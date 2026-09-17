@@ -1,0 +1,168 @@
+import AVFoundation
+import GlyvoxCore
+import SwiftUI
+
+struct ConfigurationPage: View {
+    @Environment(AppContainer.self) private var container
+
+    var body: some View {
+        @Bindable var settings = container.settings
+        PageScaffold {
+            SectionTitle("Appearance")
+            Card {
+                SettingRow(title: "Theme") {
+                    HStack(spacing: 10) {
+                        ForEach(AppearanceMode.allCases) { mode in
+                            ChoiceTile(title: mode.title, selected: settings.appearance == mode, action: { settings.appearance = mode }) {
+                                ThemePreview(mode: mode)
+                            }
+                        }
+                    }
+                }
+                RowDivider()
+                SettingRow(title: "Recording window") {
+                    HStack(spacing: 10) {
+                        ForEach(HUDStyle.allCases) { style in
+                            ChoiceTile(title: style.title, selected: settings.hudStyle == style, action: { settings.hudStyle = style }) {
+                                HUDPreview(style: style)
+                            }
+                        }
+                    }
+                }
+            }
+
+            SectionTitle("Keyboard Shortcuts")
+            Card {
+                SettingRow(title: "Dictation", subtitle: settings.hotkeyBehavior == .hold ? "Hold to record, release when done" : "Press to start, press again to stop") {
+                    HotkeyRecorderView()
+                }
+                RowDivider()
+                SettingRow(title: "Push to talk or toggle") {
+                    Picker("", selection: $settings.hotkeyBehavior) {
+                        Text("Hold to talk").tag(HotkeyBehavior.hold)
+                        Text("Toggle").tag(HotkeyBehavior.toggle)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 200)
+                }
+                RowDivider()
+                SettingRow(title: "Cancel recording", subtitle: "Discards the active recording") {
+                    KeyCap(text: "esc")
+                }
+            }
+
+            SectionTitle("Behaviour")
+            Card {
+                SettingRow(title: "Insert text via") {
+                    Picker("", selection: $settings.insertionMethod) {
+                        Text("Accessibility, then paste").tag(InsertionMethod.auto)
+                        Text("Always paste").tag(InsertionMethod.paste)
+                    }
+                    .labelsHidden()
+                    .frame(width: 220)
+                }
+                RowDivider()
+                SettingRow(title: "Read app context", subtitle: "Window title, text near the cursor, selection") {
+                    Toggle("", isOn: $settings.useAppContext).labelsHidden().toggleStyle(.switch)
+                }
+                RowDivider()
+                SettingRow(title: "Maximum recording") {
+                    Stepper("\(settings.maxRecordingSeconds) s", value: $settings.maxRecordingSeconds, in: 10...1800, step: 10)
+                        .frame(width: 120)
+                }
+            }
+
+            SectionTitle("Permissions")
+            Card {
+                SettingRow(title: "Microphone", subtitle: micStatus) {
+                    if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized {
+                        Button("Request…") { Task { _ = await AudioRecorder.requestMicrophoneAccess() } }
+                            .buttonStyle(SoftButtonStyle())
+                    } else {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                }
+                RowDivider()
+                SettingRow(title: "Accessibility", subtitle: "Cursor insertion, app context, modifier-only shortcuts") {
+                    if AppContextReader.isAccessibilityTrusted {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Button("Grant…") { AppContextReader.requestAccessibility(); container.openAccessibilitySettings() }
+                            .buttonStyle(SoftButtonStyle())
+                    }
+                }
+            }
+        }
+    }
+
+    private var micStatus: String {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: return "Granted · \(MicrophoneInfo.defaultName)"
+        case .denied: return "Denied. Enable it in System Settings ▸ Privacy & Security ▸ Microphone"
+        case .restricted: return "Restricted"
+        default: return "Not requested yet"
+        }
+    }
+}
+
+/// Tiny window mock-up for the theme picker.
+struct ThemePreview: View {
+    let mode: AppearanceMode
+
+    var body: some View {
+        ZStack {
+            switch mode {
+            case .light: window(dark: false)
+            case .dark: window(dark: true)
+            case .auto:
+                window(dark: false)
+                window(dark: true).mask(
+                    Path { p in
+                        p.move(to: CGPoint(x: 96, y: 0)); p.addLine(to: CGPoint(x: 96, y: 60)); p.addLine(to: CGPoint(x: 0, y: 60)); p.closeSubpath()
+                    }
+                )
+            }
+        }
+    }
+
+    private func window(dark: Bool) -> some View {
+        ZStack {
+            LinearGradient(colors: dark ? [Color(white: 0.16), Color(white: 0.10)] : [Color(white: 0.96), Color(white: 0.88)], startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 4) {
+                    Circle().fill(.red).frame(width: 6, height: 6)
+                    Circle().fill(.yellow).frame(width: 6, height: 6)
+                    Circle().fill(.green).frame(width: 6, height: 6)
+                }
+                RoundedRectangle(cornerRadius: 3).fill(dark ? Color.white.opacity(0.14) : Color.black.opacity(0.10)).frame(width: 60, height: 8)
+                RoundedRectangle(cornerRadius: 3).fill(dark ? Color.white.opacity(0.09) : Color.black.opacity(0.06)).frame(width: 84, height: 24)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+/// Preview tile for the recording-window picker.
+struct HUDPreview: View {
+    let style: HUDStyle
+
+    var body: some View {
+        ZStack {
+            Color.primary.opacity(0.05)
+            switch style {
+            case .classic:
+                IndicatorView(snapshot: HUDSnapshot(state: .recording, levels: HUDPreview.sample, elapsed: 4.2), style: .classic)
+                    .scaleEffect(0.5)
+            case .mini:
+                IndicatorView(snapshot: HUDSnapshot(state: .recording, levels: HUDPreview.sample, elapsed: 4.2), style: .mini)
+                    .scaleEffect(0.55)
+            case .none:
+                Image(systemName: "eye.slash").font(.system(size: 22)).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    static let sample: [Float] = (0..<DictationPipeline.levelHistoryLength).map { Float(0.2 + 0.7 * abs(sin(Double($0) * 0.8))) }
+}
