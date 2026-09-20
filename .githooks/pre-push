@@ -1,0 +1,5 @@
+#!/bin/sh
+# Glyvox local release hook. Installed by moon run glyvox:release-setup.
+set -eu
+root=$(git rev-parse --show-toplevel)
+exec python3 "$root/scripts/release.py" pre-push "$@"
