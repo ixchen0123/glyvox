@@ -1,0 +1,82 @@
+# Accessibility access
+
+macOS grants access to a particular app identity. Two switches labelled Glyvox
+do not prove that the currently running binary is trusted. Glyvox checks
+`AXIsProcessTrusted()` for its own process; it must never treat an earlier prompt
+or a saved preference as permission.
+
+## Recover an existing installation
+
+On the affected Mac:
+
+1. Quit all running copies of Glyvox, including development builds.
+2. Install the GitHub release in Applications and eject its DMG.
+3. In System Settings → Privacy & Security → Accessibility, turn off the old
+   Glyvox entries and remove them using the minus button.
+4. Use the plus button to add the installed copy in Applications and enable it.
+5. Open that same app. Home should show Accessibility granted and the shortcut
+   should become active. Hold the actual dictation key to verify capture and
+   insertion in another app.
+
+Removing an Accessibility entry does not remove application settings, models,
+credentials, or history. Do not reset all apps' permissions or modify TCC.db.
+On a managed work Mac, an organization policy may control the setting; involve
+the administrator if it is locked or the above recovery fails.
+
+Home and Configuration expose a setup sheet with the running app's location,
+Show in Finder, a live recheck, and Copy Diagnostics. Diagnostics include only
+OS/app versions, bundle ID, signing identity, permission status, and paths of
+running Glyvox copies. Copying is user initiated and uploads nothing.
+
+## Build identities
+
+| Build | Bundle ID | Display name | Public updater |
+|---|---|---|---|
+| Release | `com.ixchen.glyvox` | Glyvox | Enabled |
+| Debug | `com.ixchen.glyvox.debug` | Glyvox Debug | Disabled |
+
+Debug now has its own UserDefaults domain and asks for its own permissions.
+The existing shared model/history directory and Keychain service are unchanged.
+Older debug copies with the release or legacy bundle ID must be quit and their
+stale Accessibility entries removed once. The app cannot transfer their grants.
+
+Public releases currently use ad-hoc signing because no Developer ID certificate
+is configured. Their designated requirement is a `cdhash`, so a changed binary
+does not match the previous build's identity. Reauthorization after updates can
+still be necessary. The UI changes and separate debug ID do not eliminate that
+distribution limitation.
+
+For reliable public distribution, enroll in the Apple Developer Program and
+use a consistent Developer ID Application identity, hardened runtime, and
+notarization in the local release workflow. Keep the release bundle ID stable.
+Sparkle's Ed25519 signature authenticates updates but does not establish macOS
+permission identity. Do not substitute an identifier-only designated requirement
+to try to preserve grants; that would discard the signer binding.
+
+## Implementation and evidence
+
+`SystemPermissions` publishes live Accessibility and microphone state. It polls
+without prompting, refreshes on activation and wake, and refreshes after an
+explicit request. A prompt is asynchronous, not a successful grant. The hotkey
+service retries after a grant and stops its monitor after revocation. A trusted
+process with a failed event tap gets a shortcut error, not a permission error.
+Text insertion and context reading retain their checks at the point of use.
+
+The September 21 M5 screenshot shows enabled switches while the app reports
+untrusted. Locally inspected 0.1.2 release and development signatures differ:
+the release uses a binary hash, development uses an Apple Development certificate,
+and both previously used the release bundle ID. These are verified identity
+differences; which stale entry the M5 matched remains unverified without diagnostics
+from that Mac. No permissions on the personal M4 were reset to test this.
+
+Tests cover changes without hotkey activity, revocation, asynchronous prompts,
+observable view invalidation, and fresh-process state. M4 tests cannot establish
+that M5 TCC recovery succeeded. Release validation must include an actual update
+and permission/shortcut/insertion check on the affected second Mac.
+
+References:
+
+- [Apple code-signing identity and designated requirements](https://developer.apple.com/library/archive/technotes/tn2206/_index.html)
+- [Apple DTS on ad-hoc signing and TCC](https://developer.apple.com/forums/thread/125438)
+- [Apple Developer ID distribution](https://developer.apple.com/developer-id/)
+- [Rectangle's Accessibility recovery procedure](https://github.com/rxhanson/Rectangle#try-resetting-the-macos-accessibility-permissions-for-rectangle)
