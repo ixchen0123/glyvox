@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import GlyvoxCore
 import CoreAudio
 import os
@@ -13,7 +14,10 @@ enum MicrophoneSelfTest {
                 NSApp.terminate(nil)
                 return
             }
-            let recorder = AudioRecorder()
+            let notifications = RecordingNotificationCenter()
+            let recorder = AudioRecorder(notifications: notifications)
+            let interruptions = InterruptionCount()
+            recorder.interruptionHandler = { _ in interruptions.increment() }
             let devices = MicrophoneDevices.available()
             log.notice("microphone-test: found \(devices.count) input devices")
             let choices = [MicrophonePreference.systemDefault] + devices.map {
@@ -24,15 +28,26 @@ enum MicrophoneSelfTest {
             for cycle in 1...max(1, cycles) {
                 for choice in choices {
                     do {
+                        let initialInterruptions = interruptions.value
                         try recorder.start(microphone: choice)
                         let selected = recorder.activeMicrophone.map { device in
                             route(recorder.inputRouteID, contains: device.id)
                         } ?? false
                         try await Task.sleep(for: .milliseconds(600))
+                        // A delayed configuration notification must not kill a healthy input.
+                        notifications.postConfigurationChange()
+                        try await Task.sleep(for: .milliseconds(200))
+                        // Exercise a real engine restart without changing the Mac's audio devices.
+                        notifications.engine?.stop()
+                        notifications.postConfigurationChange()
+                        try await Task.sleep(for: .milliseconds(400))
+                        let resumed = notifications.engine?.isRunning == true
                         let samples = recorder.stop()
-                        let captured = samples.count > Int(AudioRecorder.sampleRate * 0.7)
-                        if !selected || !captured { failures += 1 }
-                        log.notice("microphone-test: cycle=\(cycle) \(choice.name, privacy: .public) routeVerified=\(selected) samples=\(samples.count) \(selected && captured ? "PASS" : "FAIL", privacy: .public)")
+                        let captured = samples.count > Int(AudioRecorder.sampleRate * 1.1)
+                        let uninterrupted = interruptions.value == initialInterruptions
+                        let passed = selected && captured && resumed && uninterrupted
+                        if !passed { failures += 1 }
+                        log.notice("microphone-test: cycle=\(cycle) \(choice.name, privacy: .public) routeVerified=\(selected) resumed=\(resumed) uninterrupted=\(uninterrupted) samples=\(samples.count) \(passed ? "PASS" : "FAIL", privacy: .public)")
                     } catch {
                         recorder.cancel()
                         failures += 1
@@ -56,4 +71,31 @@ enum MicrophoneSelfTest {
         guard AudioObjectGetPropertyData(route, &address, 0, nil, &size, &devices) == noErr else { return false }
         return devices.contains(device)
     }
+}
+
+/// Captures only this self-test's engine; no system-wide route or format changes.
+private final class RecordingNotificationCenter: NotificationCenter, @unchecked Sendable {
+    weak var engine: AVAudioEngine?
+
+    override func addObserver(forName name: NSNotification.Name?, object obj: Any?, queue: OperationQueue?,
+                              using block: @escaping @Sendable (Notification) -> Void) -> NSObjectProtocol {
+        if name == .AVAudioEngineConfigurationChange { engine = obj as? AVAudioEngine }
+        return NotificationCenter.default.addObserver(forName: name, object: obj, queue: queue, using: block)
+    }
+
+    override func removeObserver(_ observer: Any) {
+        NotificationCenter.default.removeObserver(observer)
+    }
+
+    func postConfigurationChange() {
+        guard let engine else { return }
+        NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: engine)
+    }
+}
+
+private final class InterruptionCount: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    var value: Int { lock.lock(); defer { lock.unlock() }; return count }
+    func increment() { lock.lock(); count += 1; lock.unlock() }
 }
