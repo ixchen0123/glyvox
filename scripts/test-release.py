@@ -3,6 +3,9 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+
+import release_signing
 
 spec = importlib.util.spec_from_file_location('release', Path(__file__).with_name('release.py'))
 release = importlib.util.module_from_spec(spec)
@@ -25,6 +28,7 @@ class ReleaseTests(unittest.TestCase):
 
     def manifest(self):
         return {'commit': 'a' * 40, 'tag': 'v0.1.1-build.3', 'version': '0.1.1', 'build': 3,
+                'signing': dict(release_signing.POLICY),
                 'sha256': {'Glyvox-0.1.1-3-arm64.dmg': 'b' * 64, 'appcast.xml': 'c' * 64}}
 
     def test_manifest_binds_archive_to_commit(self):
@@ -50,6 +54,48 @@ class ReleaseTests(unittest.TestCase):
         manifest['sha256']['appcast.xml'] = 'invalid'
         with self.assertRaises(RuntimeError):
             release.validate_manifest(manifest, 'a' * 40, manifest['tag'])
+
+    def test_manifest_rejects_unsigned_or_changed_identity(self):
+        for field, value in [('bundleID', 'com.ixchen.glyvox.debug'),
+                             ('teamID', 'OTHERTEAM'), ('certificateSHA1', '0' * 40),
+                             ('designatedRequirement', 'identifier "com.ixchen.glyvox"'),
+                             ('designatedRequirement', 'cdhash H"' + 'a' * 40 + '"')]:
+            with self.subTest(field=field, value=value):
+                manifest = self.manifest()
+                manifest['signing'][field] = value
+                with self.assertRaises(RuntimeError):
+                    release.validate_manifest(manifest, 'a' * 40, manifest['tag'])
+        manifest = self.manifest()
+        del manifest['signing']
+        with self.assertRaises(RuntimeError):
+            release.validate_manifest(manifest, 'a' * 40, manifest['tag'])
+
+    def test_missing_certificate_does_not_fall_back(self):
+        with patch.object(release_signing, 'command') as command:
+            command.return_value.stdout = b'0 valid identities found'
+            with self.assertRaisesRegex(RuntimeError, 'never fall back'):
+                release_signing.preflight()
+
+    def test_previous_release_identity_cannot_silently_change(self):
+        release.validate_continuity(self.manifest())
+        for field in ('bundleID', 'teamID', 'designatedRequirement'):
+            manifest = self.manifest()
+            manifest['signing'][field] = 'changed'
+            with self.assertRaises(RuntimeError):
+                release.validate_continuity(manifest)
+
+    def test_only_known_legacy_release_can_migrate_without_signing_metadata(self):
+        legacy = {'tag': 'v0.1.4-build.6', 'commit': '7dbd3aaac6a669715c64c150238f71d397e0ad26'}
+        release.validate_continuity(legacy)
+        for replacement in ({'tag': 'v0.1.5-build.7'}, {'commit': 'a' * 40}):
+            with self.assertRaises(RuntimeError):
+                release.validate_continuity(legacy | replacement)
+
+    def test_ad_hoc_signature_is_rejected_before_packaging(self):
+        with patch.object(release_signing, 'command') as command:
+            command.return_value.stderr = b'Signature=adhoc\nTeamIdentifier=not set\n'
+            with self.assertRaisesRegex(RuntimeError, 'ad-hoc release'):
+                release_signing.inspect_app(Path('fixture.app'))
 
 if __name__ == '__main__':
     unittest.main()
