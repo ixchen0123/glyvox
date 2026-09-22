@@ -28,14 +28,14 @@ Added 2026-09-21:
 
 ## Status
 
-| Goal | State (2026-09-21) |
+| Goal | State (2026-09-23) |
 |---|---|
 | 1 | Glyvox branding throughout the app, CLI and developer tools; compact Codex-inspired sidebar with monochrome symbols and quiet selection; native cards, key caps and theme/HUD previews; dark recording pill at bottom centre with Classic / Mini / None. Configuration and Models share equal 16-point card insets, 8-point heading gaps and 20-point section gaps; settings rows add no extra vertical inset. Existing settings and data survive the rename. Onboarding still missing. |
 | 2 | Done: `Transcriber` / `Refiner` protocols, `EngineFactory`, per-stage config. Ten speech engines kept (see `docs/model-atlas.html`); everything else was removed on purpose. |
 | 3 | Provider presets, `/models` picker, one-click anonymous model downloads. Codex and Claude Code discover their model lists and per-model thinking levels from the installed CLI; custom model IDs remain available. CLI model and effort choices survive provider switches. First-run onboarding not yet built. Refinement includes dedicated Cerebras and Groq options with separate Keychain keys, live model discovery, provider-specific reasoning parameters, and migration of the former Groq server preset. |
-| 4 | Done: `RefinementProfile` + `ProfileStore`, Profiles tab, prompt preview. |
-| 5 | Done: add / delete in Profiles tab; built-ins cannot be deleted. |
-| 6 | Done: per-profile reset, base-rules reset, "Reset all profiles to defaults". |
+| 4 | Done: `RefinementProfile` + `ProfileStore`; Profiles pairs a compact list with an open editor. Instructions lead, optional Task expands when configured, and icon selection and prompt preview live in menus. |
+| 5 | Done: create, rename, duplicate and delete in Profiles. Duplication copies the selected profile, including Verbatim behavior, without activating it. Built-ins cannot be deleted. |
+| 6 | Done: confirmed per-profile and full resets; a separate shared-rules editor supports Save, Cancel and Restore defaults. |
 | 7 | Sparkle checks and verified installation on quit, with local builds for each main push. From 0.1.5, the release gate requires a pinned Apple Development certificate and a stable designated requirement, inspects the packaged DMG, and exercises real certificate-signed and legacy-migration updates. Developer ID/notarization and M5 permission continuity remain unverified; see `docs/updates.md`. |
 | 8 | Device pickers in the toolbar, menu bar and Configuration save a persistent device UID. Multi-input devices also save an input channel in Configuration. Explicit channel mapping preserves microphone audio on discrete-channel interfaces without mixing loopback; unavailable channels fail visibly. Missing devices fail visibly without selecting another input; same-input audio reconfiguration recovers without clearing captured audio. Missing or changed inputs report a specific error; see `docs/microphones.md`. `com.ixchen.glyvox` imports legacy settings and credentials. |
 | 9 | Live Accessibility/microphone state, running-copy diagnostics, and a separate Debug identity. The ad-hoc release defect is removed from 0.1.5; users migrating from older builds may need to grant access again. Later releases must preserve the approved signing identity. Verification on the affected M5 remains outstanding; see `docs/accessibility.md`. Keychain navigation/background reads are silent; selected-key approval is explicit, migration preserves inaccessible current entries, and key editors report write failures. Pending microphone requests cancel with shortcut release. See `docs/keychain-access.md`. |
