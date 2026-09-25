@@ -5,7 +5,8 @@ let package = Package(
     name: "GlyvoxCore",
     platforms: [.macOS("15.0")],
     products: [
-        .library(name: "GlyvoxCore", targets: ["GlyvoxCore"]),
+        // Keep engine dependencies out of the app preview's JIT linking work.
+        .library(name: "GlyvoxCore", type: .dynamic, targets: ["GlyvoxCore"]),
         .executable(name: "glyvox-cli", targets: ["glyvox-cli"]),
     ],
     dependencies: [
