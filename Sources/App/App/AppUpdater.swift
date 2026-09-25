@@ -9,6 +9,7 @@ import os
 @MainActor
 @Observable
 final class AppUpdater: NSObject, SPUUpdaterDelegate {
+    // The updater fixture compiles this file independently of GlyvoxCore.
     private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "updates")
 
     private(set) var isStarted = false

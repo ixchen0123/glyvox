@@ -5,11 +5,14 @@ import GlyvoxCore
 // local engines load from ~/Library/Application Support/Transcribar/Models.
 //
 //   glyvox-cli transcribe <audio> [--whisper VARIANT | --qwen3 [ID] | --cohere [ID] | --sensevoice | --firered | --apple [LOCALE] | --elevenlabs [MODEL]]
-//                              [--url BASE --model M --key K] [--lang zh] [--vocab "A,B"]
-//   glyvox-cli refine "<text>" [--llm-url BASE] [--llm-model M] [--llm-key K] [--mode clean|concise|summary] [--instructions "..."] [--task "..."]
+//                              [--url BASE --model M] [--lang zh] [--vocab "A,B"]
+//   glyvox-cli refine "<text>" [--llm-url BASE] [--llm-model M] [--mode clean|concise|summary] [--instructions "..."] [--task "..."]
 //                           [--family general|email|workChat|personalChat|document|code|terminal] [--dict "Term=alias1,alias2;Term2"]
 //   glyvox-cli run <audio> (all of the above flags)
 //   glyvox-cli prompt  (print the system prompt for the given --mode/--family/--dict)
+//
+// Keys come from GLYVOX_ASR_KEY and GLYVOX_LLM_KEY. --key / --llm-key still work,
+// but command-line arguments are visible to other processes and in shell history.
 
 struct Args {
     var positional: [String] = []
@@ -67,11 +70,13 @@ func makeTranscriber(_ args: Args) -> any Transcriber {
     if args["firered"] != nil { return SherpaTranscriber(model: .fireRed) }
     if let locale = args.optionalValue("apple", default: defaults.appleLocale) { return AppleSpeechTranscriber(locale: locale) }
     if let model = args.optionalValue("elevenlabs", default: defaults.elevenLabsModel) {
-        return ElevenLabsTranscriber(modelId: model, apiKey: args["key"] ?? ProcessInfo.processInfo.environment["ELEVENLABS_API_KEY"])
+        return ElevenLabsTranscriber(modelId: model, apiKey: asrKey ?? ProcessInfo.processInfo.environment["ELEVENLABS_API_KEY"])
     }
     if let base = args["url"], args["whisper"] == nil {
         guard let url = URL(string: base) else { die("bad --url") }
-        return OpenAICompatibleTranscriber(baseURL: url, model: args["model"] ?? defaults.model, apiKey: args["key"])
+        let model = args["model"] ?? defaults.model
+        if url.host == "api.openai.com", model == "gpt-transcribe" { return OpenAITranscriber(apiKey: asrKey) }
+        return OpenAICompatibleTranscriber(baseURL: url, model: model, apiKey: asrKey)
     }
     return WhisperKitTranscriber(variant: args["whisper"] ?? defaults.whisperModel)
 }
@@ -82,7 +87,7 @@ func makeRefiner(_ args: Args) -> any Refiner {
     return OpenAICompatibleRefiner(
         baseURL: url,
         model: args["llm-model"] ?? defaults.model,
-        apiKey: args["llm-key"],
+        apiKey: args["llm-key"] ?? ProcessInfo.processInfo.environment["GLYVOX_LLM_KEY"],
         timeout: Double(args["timeout"] ?? "60") ?? 60
     )
 }
@@ -117,6 +122,7 @@ func refineAndPrint(_ text: String, _ args: Args) async throws {
 }
 
 let args = Args(Array(CommandLine.arguments.dropFirst()))
+let asrKey = args["key"] ?? ProcessInfo.processInfo.environment["GLYVOX_ASR_KEY"]
 guard let command = args.positional.first else {
     die("usage: glyvox-cli transcribe|refine|run|prompt ...")
 }

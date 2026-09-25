@@ -1,10 +1,10 @@
 import GlyvoxCore
 import SwiftUI
 
-/// One row of the models table: local engines and remote providers share it.
+/// One downloadable or built-in speech model.
 /// Everything else (installed, loaded, download, delete) derives from `select`.
 struct ModelEntry: Identifiable {
-    enum Storage { case download(sizeLabel: String), builtIn, cloud }
+    enum Storage { case download(sizeLabel: String), builtIn }
     let id: String
     let title: String
     let vendor: String
@@ -27,13 +27,10 @@ struct ModelEntry: Identifiable {
     func isSelected(_ current: ASRConfig) -> Bool {
         let mine = config(from: current)
         guard mine.kind == current.kind else { return false }
-        // Remote rows stay selected when the user picks another model on the same endpoint.
-        if current.kind == .openAICompatible { return URL(string: mine.baseURL)?.host == URL(string: current.baseURL)?.host }
         return mine.engineID == current.engineID
     }
 
     var isDownloadable: Bool { if case .download = storage { return true } else { return false } }
-    var isCloud: Bool { if case .cloud = storage { return true } else { return false } }
 }
 
 enum ModelCatalogue {
@@ -73,38 +70,131 @@ enum ModelCatalogue {
             tags: ["ZH-TW", "EN"], speed: 5, accuracy: 3, storage: .builtIn,
             note: "Built in, no download."
         ) { $0.kind = .apple },
-        ModelEntry(
-            id: "openai", title: "gpt-4o-transcribe", vendor: "OpenAI · API", color: .green, symbol: "cloud",
-            tags: ["EN", "ZH"], speed: 3, accuracy: 4, storage: .cloud,
-            note: "Cloud accuracy ceiling for English and clean Chinese."
-        ) { apply(EndpointPreset.asr[0], to: &$0) },
-        ModelEntry(
-            id: "groq", title: "Whisper v3 Turbo", vendor: "Groq · API", color: .orange, symbol: "cloud",
-            tags: ["99 languages"], speed: 4, accuracy: 3, storage: .cloud,
-            note: "Cheapest, fastest cloud fallback."
-        ) { apply(EndpointPreset.asr[1], to: &$0) },
-        ModelEntry(
-            id: "elevenlabs", title: "Scribe v2", vendor: "ElevenLabs · API", color: .indigo, symbol: "cloud",
-            tags: ["90 languages"], speed: 3, accuracy: 5, storage: .cloud,
-            note: "Strongest commercial multilingual model."
-        ) { $0.kind = .elevenLabs; $0.elevenLabsModel = "scribe_v2" },
     ]
+}
 
-    private static func apply(_ preset: EndpointPreset, to config: inout ASRConfig) {
-        config.kind = .openAICompatible
-        config.baseURL = preset.baseURL
-        config.model = preset.defaultModel
-        config.apiKeyRef = preset.keyRef
+/// Shared column geometry keeps both tables aligned, including at the minimum window width.
+struct ModelComparisonColumns<Identity: View, Speed: View, Accuracy: View, Cost: View, Accessory: View>: View {
+    @ViewBuilder var identity: Identity
+    @ViewBuilder var speed: Speed
+    @ViewBuilder var accuracy: Accuracy
+    @ViewBuilder var cost: Cost
+    @ViewBuilder var accessory: Accessory
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            identity.frame(maxWidth: .infinity, alignment: .leading)
+            speed.frame(width: 72, alignment: .leading)
+            accuracy.frame(width: 72, alignment: .leading)
+            cost.frame(width: 88, alignment: .leading)
+            accessory.frame(width: 20)
+        }
+    }
+}
+
+struct ModelTableHeader: View {
+    let cost: String
+    var body: some View {
+        ModelComparisonColumns {
+            Text("Model")
+        } speed: {
+            Text("Speed")
+        } accuracy: {
+            Text("Accuracy")
+        } cost: {
+            Text(cost)
+        } accessory: {
+            Color.clear.frame(height: 1)
+        }
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.secondary)
+        .padding(Theme.cardPadding)
+    }
+}
+
+struct ModelMetric: View {
+    let title: String
+    let fraction: Double?
+    let label: String
+    let detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SegmentMeter(fraction: fraction)
+            Text(label).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+        }
+        .help(detail)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(label). \(detail)")
+    }
+}
+
+struct CloudModelRow: View {
+    @Environment(AppContainer.self) private var container
+    let preset: EndpointPreset.Speech
+    let model: SpeechModelInfo
+    @State private var hovering = false
+
+    var body: some View {
+        let selected = container.settings.asr.kind == preset.kind && container.settings.asr.model == model.id
+        Button {
+            container.settings.asr.select(preset.kind)
+            container.settings.asr.selectModel(model.id)
+        } label: {
+            ModelComparisonColumns {
+                HStack(spacing: 10) {
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 14))
+                        .foregroundStyle(selected ? Color.accentColor : .secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.title).font(.system(size: 14, weight: .medium))
+                        Text(model.quality).font(.system(size: 11.5)).foregroundStyle(.secondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            } speed: {
+                ModelMetric(title: "Speed", fraction: speedFraction,
+                            label: model.realtimeSpeedFactor.map { "\($0.formatted())×" } ?? "Not rated",
+                            detail: model.speedDetail)
+            } accuracy: {
+                ModelMetric(title: "Accuracy", fraction: model.wordErrorRate.map { 1 - $0 / 100 },
+                            label: model.wordErrorRate.map { "\($0.formatted())% WER" } ?? "Not rated",
+                            detail: model.qualityDetail + (model.wordErrorRate == nil ? " No numeric rating is available." : " WER is word error rate; lower is better."))
+            } cost: {
+                Text(model.price).font(.system(size: 12)).monospacedDigit().foregroundStyle(.secondary)
+                    .help(model.billing)
+            } accessory: {
+                Color.clear.frame(height: 1)
+            }
+            .padding(Theme.cardPadding)
+            .background(selected ? Color.primary.opacity(0.06) : (hovering ? Color.primary.opacity(0.03) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityLabel("\(model.title), \(model.quality), speed: \(model.speed), \(model.price)")
+        .accessibilityValue(selected ? "Selected" : "Not selected")
+        .help(model.qualityDetail + " " + model.speedDetail)
+    }
+
+    private var speedFraction: Double? {
+        guard let factor = model.realtimeSpeedFactor,
+              let fastest = SpeechModelInfo.models(for: preset.kind).compactMap(\.realtimeSpeedFactor).max(),
+              fastest > 0 else { return nil }
+        return factor / fastest
     }
 }
 
 struct ModelRow: View {
     @Environment(AppContainer.self) private var container
     let entry: ModelEntry
-    @State private var progress: ModelDownloader.Progress?
     @State private var error: String?
     @State private var installed = false
     @State private var hovering = false
+    @State private var confirmDelete = false
+
+    private var progress: ModelDownloader.Progress? { container.downloads.jobs[entryConfig.engineID]?.progress }
+    private var downloadError: String? { container.downloads.jobs[entryConfig.engineID]?.error }
 
     private var entryConfig: ASRConfig { entry.config(from: container.settings.asr) }
 
@@ -112,33 +202,41 @@ struct ModelRow: View {
         @Bindable var settings = container.settings
         let selected = entry.isSelected(settings.asr)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                HStack(spacing: 10) {
-                    Button {
-                        guard installed else { return }
-                        entry.select(&settings.asr)
-                    } label: {
+            ModelComparisonColumns {
+                Button {
+                    guard installed else { return }
+                    entry.select(&settings.asr)
+                } label: {
+                    HStack(spacing: 10) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 14))
                             .foregroundStyle(selected ? Color.accentColor : Color.secondary.opacity(installed ? 0.6 : 0.3))
-                    }
-                    .buttonStyle(.plain)
-                    .help(installed ? "Use this model" : "Download first")
-                    IconBadge(symbol: entry.symbol, color: entry.color, size: 22)
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 6) {
+                        IconBadge(symbol: entry.symbol, color: entry.color, size: 22)
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(entry.title).font(.system(size: 14, weight: .medium))
-                            ForEach(entry.tags, id: \.self) { PillTag(text: $0) }
+                            Text(entry.vendor).font(.system(size: 11.5)).foregroundStyle(.secondary)
+                            HStack(spacing: 4) {
+                                ForEach(entry.tags, id: \.self) { PillTag(text: $0) }
+                            }
+                            loadStateLabel
                         }
-                        Text(entry.vendor).font(.system(size: 11.5)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
+                    .contentShape(Rectangle())
                 }
-                .frame(width: 300, alignment: .leading)
-                SegmentMeter(value: entry.speed).frame(width: 70, alignment: .leading)
-                SegmentMeter(value: entry.accuracy).frame(width: 70, alignment: .leading)
-                storageLabel.frame(width: 84, alignment: .leading)
-                loadStateLabel
-                Spacer()
+                .buttonStyle(.plain)
+                .accessibilityLabel("Use \(entry.title)")
+                .accessibilityValue(selected ? "Selected" : "Not selected")
+                .help(installed ? "Use this model" : "Download first")
+            } speed: {
+                ModelMetric(title: "Speed", fraction: Double(entry.speed) / 5, label: "\(entry.speed) / 5",
+                            detail: "Glyvox's relative guidance for local models. Actual speed depends on your Mac.")
+            } accuracy: {
+                ModelMetric(title: "Accuracy", fraction: Double(entry.accuracy) / 5, label: "\(entry.accuracy) / 5",
+                            detail: "Glyvox's relative guidance for local models. " + entry.note)
+            } cost: {
+                storageLabel
+            } accessory: {
                 actions
             }
             if let progress {
@@ -148,15 +246,16 @@ struct ModelRow: View {
                 }
                 .padding(.leading, 56)
             }
-            if let error {
+            if let error = error ?? downloadError {
                 Text(error).font(.system(size: 11.5)).foregroundStyle(.orange).padding(.leading, 56)
             }
         }
         .padding(Theme.cardPadding)
-        .background(hovering ? Color.primary.opacity(0.03) : .clear)
+        .background(selected ? Color.primary.opacity(0.06) : (hovering ? Color.primary.opacity(0.03) : .clear))
         .onHover { hovering = $0 }
         .help(entry.note)
         .onAppear { installed = LocalModels.isInstalled(entryConfig) }
+        .onChange(of: container.downloads.jobs[entryConfig.engineID]) { _, _ in installed = LocalModels.isInstalled(entryConfig) }
     }
 
     @ViewBuilder
@@ -189,49 +288,69 @@ struct ModelRow: View {
             Text(installed ? size : "—").font(.system(size: 12.5)).foregroundStyle(.secondary).monospacedDigit()
         case .builtIn:
             Text("built in").font(.system(size: 12.5)).foregroundStyle(.secondary)
-        case .cloud:
-            Image(systemName: "cloud").font(.system(size: 13)).foregroundStyle(.secondary)
         }
     }
 
     @ViewBuilder
     private var actions: some View {
         if progress != nil {
-            ProgressView().controlSize(.small)
+            Button { container.downloads.cancel(entryConfig) } label: {
+                Image(systemName: "xmark.circle").font(.system(size: 15))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help("Cancel download")
+            .accessibilityLabel("Cancel download of \(entry.title)")
         } else if !installed, entry.isDownloadable {
-            Button { Task { await download() } } label: {
+            Button { download() } label: {
                 Image(systemName: "arrow.down.circle").font(.system(size: 16))
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.accentColor)
             .help("Download")
-        } else if installed, let folder = LocalModels.folder(for: entryConfig) {
-            Button {
-                try? FileManager.default.removeItem(at: folder)
-                installed = LocalModels.isInstalled(entryConfig)
-            } label: { Image(systemName: "trash").font(.system(size: 13)) }
+            .accessibilityLabel("Download \(entry.title)")
+        } else if installed, LocalModels.folder(for: entryConfig) != nil {
+            Button { confirmDelete = true } label: { Image(systemName: "trash").font(.system(size: 13)) }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .opacity(hovering ? 1 : 0.35)
-            .help("Delete downloaded files")
-            .disabled(entry.isSelected(container.settings.asr))
+            .help(entry.isSelected(container.settings.asr) ? "Choose another model before deleting this one" : "Delete downloaded files")
+            .accessibilityLabel("Delete \(entry.title)")
+            .disabled(entry.isSelected(container.settings.asr) || container.pipeline.isBusy || container.engineStatus.state(for: entryConfig.engineID) == .loading)
+            .confirmationDialog("Delete \(entry.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) { deleteFiles() }
+            } message: {
+                Text(storageMessage)
+            }
         } else {
             Color.clear.frame(width: 16, height: 16)
         }
     }
 
-    private func download() async {
-        let config = entryConfig
-        error = nil
-        progress = ModelDownloader.Progress(fraction: 0, currentFile: "")
+    private var storageMessage: String {
+        if case .download(let size) = entry.storage { return "Frees \(size). You can download it again later." }
+        return "You can download it again later."
+    }
+
+    private func deleteFiles() {
         do {
-            try await ModelDownloader.shared.download(config) { p in Task { @MainActor in progress = p } }
-            installed = LocalModels.isInstalled(config)
-            entry.select(&container.settings.asr)
-            container.models.loadSpeechModel()
+            try LocalModels.remove(entryConfig)
+            error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = "Could not delete the model files: \(error.localizedDescription)"
         }
-        progress = nil
+        installed = LocalModels.isInstalled(entryConfig)
+    }
+
+    private func download() {
+        let config = entryConfig
+        let originalSelection = container.settings.asr
+        error = nil
+        container.downloads.start(config) {
+            // Completing a background download must not override a newer choice.
+            if container.settings.asr == originalSelection {
+                entry.select(&container.settings.asr)
+                container.models.loadSpeechModel()
+            }
+        }
     }
 }
