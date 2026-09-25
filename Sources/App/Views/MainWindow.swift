@@ -133,6 +133,36 @@ struct MainWindowView: View {
     }
 }
 
+/// An open capsule rim around the icon's raised waveform and caret.
+private struct SidebarBrandMark: View {
+    // Scale the original compact mark uniformly to 1.25×.
+    private let scale: CGFloat = 25 / 364
+    private let levels: [CGFloat] = [0.36, 0.66, 1, 0.72, 0.48]
+
+    var body: some View {
+        ZStack {
+            NeumorphicSurface(shape: Capsule(), depth: 1, translucent: true, outlineOnly: true)
+
+            HStack(spacing: 30 * scale) {
+                ForEach(levels.indices, id: \.self) { index in
+                    NeumorphicSurface(shape: Capsule(), depth: 0.375)
+                        .frame(width: 38 * scale, height: 190 * levels[index] * scale)
+                }
+                NeumorphicSurface(shape: Capsule(), depth: 0.375)
+                    .frame(width: 38 * scale, height: 208 * scale)
+                    .padding(.leading, 20 * scale)
+            }
+        }
+        .frame(width: 744 * scale, height: 364 * scale)
+        .frame(height: 30)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Glyvox")
+        .accessibilityAddTraits(.isImage)
+        .accessibilityIdentifier("sidebar.wordmark")
+        .allowsHitTesting(false)
+    }
+}
+
 struct SidebarView: View {
     @Environment(AppContainer.self) private var container
     let openMicrophone: () -> Void
@@ -140,11 +170,7 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Image("SidebarWordmark")
-                .renderingMode(.template)
-                .foregroundStyle(.primary)
-                .accessibilityLabel("Glyvox")
-                .accessibilityIdentifier("sidebar.wordmark")
+            SidebarBrandMark()
                 .padding(.horizontal, 10)
                 .padding(.top, 54)
                 .padding(.bottom, 20)
