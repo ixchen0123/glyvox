@@ -1,14 +1,23 @@
 import GlyvoxCore
 import SwiftUI
 
-struct ProfileEditor: View {
+/// The selected profile's sections. The picker sits in the Profile heading, as the
+/// provider pickers do on Models.
+struct ProfileEditor<Chooser: View>: View {
     @Environment(AppContainer.self) private var container
     let profile: RefinementProfile
+    /// Set to this profile's id to focus its name field, then cleared.
+    @Binding var nameFocusRequest: UUID?
+    @ViewBuilder var chooser: Chooser
+    @State private var nameDraft = ""
     @State private var showTask = false
+    @FocusState private var nameFocused: Bool
 
     private var current: RefinementProfile {
         container.profiles.profiles.first { $0.id == profile.id } ?? profile
     }
+
+    private var isActive: Bool { current.id == container.profiles.activeProfileID }
 
     private func binding<T>(_ keyPath: WritableKeyPath<RefinementProfile, T>) -> Binding<T> {
         Binding(get: { current[keyPath: keyPath] }, set: { value in
@@ -19,23 +28,69 @@ struct ProfileEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
-            // Label on the left, switch at the trailing edge, as in every settings row.
-            HStack(spacing: Theme.controlSpacing) {
-                Text("Refine transcript").font(.system(size: 13, weight: .medium))
-                Spacer()
-                if current.id != container.profiles.activeProfileID {
-                    Button("Use Profile") { container.profiles.setActive(current.id) }
-                        .controlSize(.small)
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("profiles.activate")
+        PageSection("Profile", trailing: { chooser }) {
+            SettingsCard {
+                SettingRow(title: "Name") {
+                    TextField("Profile name", text: $nameDraft)
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .frame(width: Theme.fieldWidth)
+                        .focused($nameFocused)
+                        .accessibilityLabel("Profile name")
+                        .accessibilityIdentifier("profiles.name")
+                        .onSubmit(commitName)
+                        .onExitCommand {
+                            nameDraft = current.name
+                            nameFocused = false
+                        }
+                        .onChange(of: nameFocused) { _, focused in
+                            if !focused { commitName() }
+                        }
                 }
-                Toggle("Refine transcript", isOn: binding(\.usesLLM))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
+                RowDivider()
+                SettingRow(title: "Dictation") {
+                    if isActive {
+                        HStack(spacing: 8) {
+                            StatusDot(.ok)
+                            Text("In Use").foregroundStyle(.secondary)
+                        }
+                        .frame(minHeight: 28)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("Current dictation profile")
+                    } else {
+                        Button("Use Profile") { container.profiles.setActive(current.id) }
+                            .buttonStyle(SoftButtonStyle())
+                            .accessibilityIdentifier("profiles.activate")
+                    }
+                }
+                RowDivider()
+                SettingRow(
+                    title: "Refine transcript",
+                    subtitle: current.usesLLM ? nil : "Vocabulary and script conversion still apply"
+                ) {
+                    Toggle("Refine transcript", isOn: binding(\.usesLLM))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                }
             }
-            if current.usesLLM {
-                ProfileTextEditor(title: "Profile instructions", text: binding(\.instructions), height: 200)
+            .onAppear {
+                nameDraft = current.name
+                showTask = !current.task.isEmpty
+                focusNameIfRequested()
+            }
+            .onDisappear(perform: commitName)
+            .onChange(of: current.name) { _, name in
+                if !nameFocused { nameDraft = name }
+            }
+            .onChange(of: current.task) { _, task in
+                if !task.isEmpty { showTask = true }
+            }
+            .onChange(of: nameFocusRequest) { _, _ in focusNameIfRequested() }
+        }
+
+        if current.usesLLM {
+            PageSection("Instructions") {
+                ProfileTextEditor(title: "Profile instructions", text: binding(\.instructions), height: 180, showsTitle: false)
                 DisclosureGroup("Task", isExpanded: $showTask) {
                     ProfileTextEditor(
                         title: "Task", text: binding(\.task), height: 90,
@@ -45,17 +100,32 @@ struct ProfileEditor: View {
                     .padding(.top, Theme.sectionTitleSpacing)
                 }
                 .settingsDisclosure()
-            } else {
-                Text("No AI refinement. Vocabulary and script conversion still apply.")
-                    .supportingText()
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.bottom, 2)
-        .onAppear { showTask = !current.task.isEmpty }
-        .onChange(of: current.task) { _, task in
-            if !task.isEmpty { showTask = true }
+    }
+
+    private func focusNameIfRequested() {
+        guard nameFocusRequest == profile.id else { return }
+        nameFocusRequest = nil
+        Task {
+            await Task.yield()
+            nameFocused = true
         }
+    }
+
+    /// An empty draft restores the saved name rather than leaving the profile untitled.
+    private func commitName() {
+        let name = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            nameDraft = current.name
+            return
+        }
+        if name != current.name {
+            var updated = current
+            updated.name = name
+            container.profiles.update(updated)
+        }
+        nameDraft = name
     }
 }
 
