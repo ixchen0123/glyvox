@@ -2,6 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>GlyvoxCheckoutURL</key>
+	<string>$(GLYVOX_CHECKOUT_URL)</string>
+	<key>GlyvoxCustomerPortalURL</key>
+	<string>$(GLYVOX_CUSTOMER_PORTAL_URL)</string>
+	<key>GlyvoxDistribution</key>
+	<string>$(GLYVOX_DISTRIBUTION)</string>
+	<key>GlyvoxPolarBenefit</key>
+	<string>$(GLYVOX_POLAR_BENEFIT)</string>
+	<key>GlyvoxPolarOrganization</key>
+	<string>$(GLYVOX_POLAR_ORGANIZATION)</string>
+	<key>GlyvoxTrialDays</key>
+	<string>$(GLYVOX_TRIAL_DAYS)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -17,7 +29,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.0</string>
+	<string>0.4.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>

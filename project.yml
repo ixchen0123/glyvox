@@ -39,8 +39,14 @@ targets:
       path: Sources/App/Info.plist
       properties:
         CFBundleDisplayName: "$(GLYVOX_DISPLAY_NAME)"
-        CFBundleShortVersionString: "0.3.0"
+        CFBundleShortVersionString: "0.4.0"
         CFBundleVersion: "1"
+        GlyvoxDistribution: "$(GLYVOX_DISTRIBUTION)"
+        GlyvoxPolarOrganization: "$(GLYVOX_POLAR_ORGANIZATION)"
+        GlyvoxPolarBenefit: "$(GLYVOX_POLAR_BENEFIT)"
+        GlyvoxCheckoutURL: "$(GLYVOX_CHECKOUT_URL)"
+        GlyvoxCustomerPortalURL: "$(GLYVOX_CUSTOMER_PORTAL_URL)"
+        GlyvoxTrialDays: "$(GLYVOX_TRIAL_DAYS)"
         LSUIElement: true
         LSMinimumSystemVersion: "15.0"
         NSMicrophoneUsageDescription: "Glyvox uses the microphone to record what you dictate."
@@ -65,6 +71,14 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         GLYVOX_DISPLAY_NAME: Glyvox
+        # Ordinary source builds are fully unlocked. Only the official release
+        # workflow opts into licensing after validating public merchant config.
+        GLYVOX_DISTRIBUTION: community
+        GLYVOX_POLAR_ORGANIZATION: ""
+        GLYVOX_POLAR_BENEFIT: ""
+        GLYVOX_CHECKOUT_URL: ""
+        GLYVOX_CUSTOMER_PORTAL_URL: ""
+        GLYVOX_TRIAL_DAYS: "14"
       configs:
         Release:
           # Never ship Xcode's debug entitlements. The release script pins and
