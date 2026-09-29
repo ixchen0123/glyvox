@@ -8,8 +8,8 @@
 	<string>$(GLYVOX_CUSTOMER_PORTAL_URL)</string>
 	<key>GlyvoxDistribution</key>
 	<string>$(GLYVOX_DISTRIBUTION)</string>
-	<key>GlyvoxPolarBenefit</key>
-	<string>$(GLYVOX_POLAR_BENEFIT)</string>
+	<key>GlyvoxPolarBenefits</key>
+	<string>$(GLYVOX_POLAR_BENEFITS)</string>
 	<key>GlyvoxPolarOrganization</key>
 	<string>$(GLYVOX_POLAR_ORGANIZATION)</string>
 	<key>GlyvoxTrialDays</key>

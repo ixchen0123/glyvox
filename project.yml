@@ -43,7 +43,7 @@ targets:
         CFBundleVersion: "1"
         GlyvoxDistribution: "$(GLYVOX_DISTRIBUTION)"
         GlyvoxPolarOrganization: "$(GLYVOX_POLAR_ORGANIZATION)"
-        GlyvoxPolarBenefit: "$(GLYVOX_POLAR_BENEFIT)"
+        GlyvoxPolarBenefits: "$(GLYVOX_POLAR_BENEFITS)"
         GlyvoxCheckoutURL: "$(GLYVOX_CHECKOUT_URL)"
         GlyvoxCustomerPortalURL: "$(GLYVOX_CUSTOMER_PORTAL_URL)"
         GlyvoxTrialDays: "$(GLYVOX_TRIAL_DAYS)"
@@ -75,7 +75,7 @@ targets:
         # workflow opts into licensing after validating public merchant config.
         GLYVOX_DISTRIBUTION: community
         GLYVOX_POLAR_ORGANIZATION: ""
-        GLYVOX_POLAR_BENEFIT: ""
+        GLYVOX_POLAR_BENEFITS: ""
         GLYVOX_CHECKOUT_URL: ""
         GLYVOX_CUSTOMER_PORTAL_URL: ""
         GLYVOX_TRIAL_DAYS: "14"
