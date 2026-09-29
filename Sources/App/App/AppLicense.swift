@@ -7,15 +7,16 @@ import Foundation
         let channel = info["GlyvoxDistribution"] as? String ?? "community"
         // An unknown channel is a broken official build, never a free fallback.
         let distribution: LicenseStore.Distribution = isolated || channel == "community" ? .community : .official
-        let config: PolarConfiguration?
-        if let org = (info["GlyvoxPolarOrganization"] as? String).flatMap(UUID.init(uuidString:)),
-           let benefits = (info["GlyvoxPolarBenefits"] as? String).flatMap(PolarConfiguration.parseBenefitIDs),
-           let checkout = (info["GlyvoxCheckoutURL"] as? String).flatMap(PolarConfiguration.parseCheckoutURL),
-           let portal = (info["GlyvoxCustomerPortalURL"] as? String).flatMap(PolarConfiguration.parsePortalURL),
-           let days = (info["GlyvoxTrialDays"] as? String).flatMap(Int.init), (1...90).contains(days) {
-            config = PolarConfiguration(organizationID: org, benefitIDs: benefits, checkoutURL: checkout, portalURL: portal, trialDays: days)
-        } else { config = nil }
+        // Never choose the environment from a launch argument or an editable
+        // preference. Debug cannot contact production; Release cannot use test keys.
+        #if DEBUG
+        let environment = PolarEnvironment.sandbox
+        #else
+        let environment = PolarEnvironment.production
+        #endif
+        let config = PolarConfiguration.from(info: info, environment: environment)
         return LicenseStore(distribution: distribution, configuration: config,
-            storage: KeychainLicenseStorage(bundleID: bundle.bundleIdentifier ?? AppIdentity.bundleID))
+            storage: KeychainLicenseStorage(bundleID: bundle.bundleIdentifier ?? AppIdentity.bundleID,
+                                            environment: environment))
     }
 }

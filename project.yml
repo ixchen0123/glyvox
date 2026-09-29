@@ -42,6 +42,7 @@ targets:
         CFBundleShortVersionString: "0.4.0"
         CFBundleVersion: "1"
         GlyvoxDistribution: "$(GLYVOX_DISTRIBUTION)"
+        GlyvoxPolarEnvironment: "$(GLYVOX_POLAR_ENVIRONMENT)"
         GlyvoxPolarOrganization: "$(GLYVOX_POLAR_ORGANIZATION)"
         GlyvoxPolarBenefits: "$(GLYVOX_POLAR_BENEFITS)"
         GlyvoxCheckoutURL: "$(GLYVOX_CHECKOUT_URL)"
@@ -74,6 +75,7 @@ targets:
         # Ordinary source builds are fully unlocked. Only the official release
         # workflow opts into licensing after validating public merchant config.
         GLYVOX_DISTRIBUTION: community
+        GLYVOX_POLAR_ENVIRONMENT: production
         GLYVOX_POLAR_ORGANIZATION: ""
         GLYVOX_POLAR_BENEFITS: ""
         GLYVOX_CHECKOUT_URL: ""
@@ -85,6 +87,7 @@ targets:
           # validates the certificate; it must not override signing with '-'.
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
         Debug:
+          GLYVOX_POLAR_ENVIRONMENT: sandbox
           PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.debug
           PRODUCT_NAME: Glyvox Debug
           GLYVOX_DISPLAY_NAME: Glyvox Debug

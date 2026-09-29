@@ -8,13 +8,14 @@ from licensing import build_settings, verify_app
 
 class LicensingBuildTests(unittest.TestCase):
     def config(self):
-        return dict(organization_id="11111111-1111-4111-8111-111111111111",
+        return dict(environment="production", organization_id="11111111-1111-4111-8111-111111111111",
                     benefit_ids=["22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"],
                     checkout_url="https://buy.polar.sh/polar_cl_test-only",
                     customer_portal_url="https://polar.sh/test-only/portal", trial_days=14)
 
     def test_missing_invalid_and_substituted_values_are_rejected(self):
-        cases = [dict(organization_id=""), dict(benefit_ids=[]), dict(benefit_ids="bad"),
+        cases = [dict(environment="sandbox"), dict(environment="staging"), dict(environment=None),
+                 dict(organization_id=""), dict(benefit_ids=[]), dict(benefit_ids="bad"),
                  dict(benefit_ids=["bad"]), dict(benefit_ids=[None]), dict(benefit_ids=["00000000-0000-0000-0000-000000000000"]),
                  dict(benefit_ids=[self.config()["benefit_ids"][0]] * 2), dict(trial_days=True), dict(trial_days=0),
                  dict(checkout_url="http://polar.sh/checkout/test"), dict(checkout_url="https://polar.sh.evil.test/a"),
@@ -46,7 +47,7 @@ class LicensingBuildTests(unittest.TestCase):
             self.assertIn("GLYVOX_POLAR_BENEFITS=" + ",".join(self.config()["benefit_ids"]), settings)
             app = root / "Fixture.app"
             (app / "Contents").mkdir(parents=True)
-            keys = ["GlyvoxDistribution", "GlyvoxPolarOrganization", "GlyvoxPolarBenefits",
+            keys = ["GlyvoxDistribution", "GlyvoxPolarEnvironment", "GlyvoxPolarOrganization", "GlyvoxPolarBenefits",
                     "GlyvoxCheckoutURL", "GlyvoxCustomerPortalURL", "GlyvoxTrialDays"]
             info = dict(zip(keys, [x.split("=", 1)[1] for x in settings]))
             plist = app / "Contents/Info.plist"
@@ -56,9 +57,30 @@ class LicensingBuildTests(unittest.TestCase):
             plist.write_bytes(plistlib.dumps(info))
             with self.assertRaises(RuntimeError): verify_app(app, settings)
             info["GlyvoxPolarBenefits"] = ",".join(self.config()["benefit_ids"])
+            info["GlyvoxPolarEnvironment"] = "sandbox"
+            plist.write_bytes(plistlib.dumps(info))
+            with self.assertRaises(RuntimeError): verify_app(app, settings)
+            info["GlyvoxPolarEnvironment"] = "production"
             info["GlyvoxDistribution"] = "community"
             plist.write_bytes(plistlib.dumps(info))
             with self.assertRaises(RuntimeError): verify_app(app, settings)
+
+    def test_sandbox_settings_cannot_be_used_for_an_official_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sandbox.json"
+            config = self.config() | dict(environment="sandbox",
+                checkout_url="https://sandbox.polar.sh/checkout/test-only",
+                customer_portal_url="https://sandbox.polar.sh/test-only/portal")
+            path.write_text(json.dumps(config))
+            sandbox = build_settings(path, environment="sandbox")
+            self.assertIn("GLYVOX_POLAR_ENVIRONMENT=sandbox", sandbox)
+            with self.assertRaises(RuntimeError): build_settings(path)
+            for field, url in [("checkout_url", self.config()["checkout_url"]),
+                               ("customer_portal_url", self.config()["customer_portal_url"]),
+                               ("checkout_url", "https://sandbox.polar.sh.evil.test/checkout/test-only")]:
+                path.write_text(json.dumps(config | {field: url}))
+                with self.subTest(field=field, url=url), self.assertRaises(RuntimeError):
+                    build_settings(path, environment="sandbox")
 
 
 if __name__ == "__main__": unittest.main()

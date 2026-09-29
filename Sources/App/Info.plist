@@ -10,6 +10,8 @@
 	<string>$(GLYVOX_DISTRIBUTION)</string>
 	<key>GlyvoxPolarBenefits</key>
 	<string>$(GLYVOX_POLAR_BENEFITS)</string>
+	<key>GlyvoxPolarEnvironment</key>
+	<string>$(GLYVOX_POLAR_ENVIRONMENT)</string>
 	<key>GlyvoxPolarOrganization</key>
 	<string>$(GLYVOX_POLAR_ORGANIZATION)</string>
 	<key>GlyvoxTrialDays</key>
