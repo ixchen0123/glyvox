@@ -31,6 +31,7 @@ class ReleaseTests(unittest.TestCase):
         selection = release.core_test_selection(source, 'credential-free')
         self.assertIn('-only-testing:GlyvoxCoreTests/OnboardingProgressTests', selection)
         self.assertIn('-only-testing:GlyvoxCoreTests/CLIProcessTests', selection)
+        self.assertIn('-only-testing:GlyvoxCoreTests/TextDeliveryRegressionTests', selection)
         self.assertNotIn('-only-testing:GlyvoxCoreTests/AppIdentityTests', selection)
         self.assertFalse(any('CredentialTests' in name or 'RefinerWireTests' in name for name in selection))
         self.assertEqual(release.core_test_selection(source, 'full'), [])

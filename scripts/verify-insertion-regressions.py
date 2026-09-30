@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Fail if an insertion regression is missing, skipped or failed in an Xcode result."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+# Stable regression contract. Renaming or retiring a case requires an intentional
+# contract update; test discovery alone must not silently shrink this gate.
+REQUIRED_TESTS = (
+    'TextDeliveryRegressionTests/testAcceptedAXWriteWaitsForTheValueAndReportsDeliveryOnce()',
+    'TextDeliveryRegressionTests/testAlternateSelectionRangeStillDelivers()',
+    'TextDeliveryRegressionTests/testAlwaysPasteCapturesAndDeliversToNativeEditor()',
+    'TextDeliveryRegressionTests/testAmbiguousAXWriteNeverPastesOrRepeatsTheWrite()',
+    'TextDeliveryRegressionTests/testAppActivationWaitsForOriginalFieldBeforePaste()',
+    'TextDeliveryRegressionTests/testApplicationWindowFallsBackToSystemEditorFocus()',
+    'TextDeliveryRegressionTests/testAutoPastesOnceAfterExplicitAXRejection()',
+    'TextDeliveryRegressionTests/testCancellationDuringAXVerificationNeverCopiesOrPastes()',
+    'TextDeliveryRegressionTests/testCancelledInsertionNeverChangesClipboardOrDestination()',
+    'TextDeliveryRegressionTests/testChangedFieldOrSelectionPreservesRecoveryTextWithoutPasting()',
+    'TextDeliveryRegressionTests/testPermissionLossDoesNotDeliverText()',
+    'TextDeliveryRegressionTests/testPipelineWithContextOffCapturesPastesAndSavesDeliveredHistory()',
+    'TextDeliveryRegressionTests/testRejectedWriteWithChangedDestinationNeverPastes()',
+    'TextDeliveryRegressionTests/testUnknownSelectionAndForeignSystemFocusCannotAuthorizePaste()',
+    'TextDeliveryRegressionTests/testWebEditorCaptureWaitsForItsFieldThenDelivers()',
+    'TextInsertionTests/testAccessibilityVerificationDeadlineKeepsAnUnchangedWriteUncertain()',
+    'TextInsertionTests/testAccessibilityVerificationWaitsForTheValueWithoutRepeatingTheWrite()',
+    'TextInsertionTests/testCancellationStopsPendingVerificationWithoutAnotherWrite()',
+    'TextInsertionTests/testCancelledAccessibilityWriteDoesNotTouchTheDestination()',
+    'TextInsertionTests/testCaptureKeepsNativeSelectionAndDoesNotEnableWebAccessibility()',
+    'TextInsertionTests/testCaptureNeverSubstitutesAnotherAppOrAnUnknownSelection()',
+    'TextInsertionTests/testCaptureWaitsForTheWebEditorToExposeItsRealFieldAndCaret()',
+    'TextInsertionTests/testEditorWithOnlySelectedTextRangesStillExposesItsCaret()',
+    'TextInsertionTests/testEmptyClipboardIsRestoredAfterPaste()',
+    'TextInsertionTests/testFailedPasteKeepsTextAvailableWithoutRetry()',
+    'TextInsertionTests/testFocusChangeBeforeAccessibilityWritePreventsTheWrite()',
+    'TextInsertionTests/testFocusRestorationWaitsForTheFieldAndSelectionAfterAppActivation()',
+    'TextInsertionTests/testPasteDoesNotOverwriteNewClipboardOwnership()',
+    'TextInsertionTests/testPasteRestoresAllOriginalItemsAndFormats()',
+    'TextInsertionTests/testSelectionFallbackRejectsMultipleCaretsMalformedRangesAndTransportErrors()',
+    'TextInsertionTests/testUTF16ReplacementPreservesMultilingualTextAndRejectsInvalidRanges()',
+    'TextInsertionTests/testUncertainAccessibilityWriteIsNeverRepeated()',
+    'TextInsertionTests/testUnknownAndChangedSelectionCannotAuthorizeInsertion()',
+    'TextInsertionTests/testUnsupportedAccessibilityWriteAllowsPasteOnlyForAnUnchangedDestination()',
+)
+
+
+def validate_test_tree(tree, required=REQUIRED_TESTS):
+    results = {name: [] for name in required}
+
+    def descendant_results(node):
+        values = []
+        for child in node.get('children', []):
+            if 'result' in child:
+                values.append(child['result'])
+            values.extend(descendant_results(child))
+        return values
+
+    def walk(node):
+        if isinstance(node, list):
+            for child in node:
+                walk(child)
+        elif isinstance(node, dict):
+            name = node.get('nodeIdentifier')
+            if node.get('nodeType') == 'Test Case' and name in results:
+                url = node.get('nodeIdentifierURL', '')
+                if '/GlyvoxCoreTests/' in url:
+                    results[name].append(node.get('result'))
+                    results[name].extend(descendant_results(node))
+            for child in node.get('children', []):
+                walk(child)
+
+    walk(tree.get('testNodes', []))
+    missing = [name for name, values in results.items() if not values]
+    unsuccessful = {name: values for name, values in results.items()
+                    if values and any(value != 'Passed' for value in values)}
+    if missing or unsuccessful:
+        detail = []
+        if missing:
+            detail.append('Missing required insertion tests: ' + ', '.join(missing))
+        if unsuccessful:
+            detail.append('Required insertion tests did not pass: ' + json.dumps(unsuccessful))
+        raise RuntimeError('; '.join(detail))
+    return {'required': len(required), 'passed': len(results), 'tests': sorted(results)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('result_bundle', type=Path)
+    parser.add_argument('--report', type=Path)
+    args = parser.parse_args()
+    result = subprocess.run(['xcrun', 'xcresulttool', 'get', 'test-results', 'tests',
+                             '--path', str(args.result_bundle)], check=True,
+                            text=True, capture_output=True)
+    report = validate_test_tree(json.loads(result.stdout))
+    report['resultBundle'] = str(args.result_bundle.resolve())
+    if args.report:
+        args.report.write_text(json.dumps(report, indent=2) + '\n')
+    print(f"PASS: all {report['required']} mandatory insertion regressions executed and passed")
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (RuntimeError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f'Insertion regression gate failed: {error}', file=sys.stderr)
+        sys.exit(1)
