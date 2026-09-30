@@ -15,6 +15,13 @@ python3 -B scripts/test-prompt-gate.py
 python3 -B scripts/verify-prompt.py
 ```
 
+使用者排除 API-key／credential 測試時，`prepare` 加上
+`--test-scope credential-free`，push 保留
+`GLYVOX_RELEASE_TEST_SCOPE=credential-free`。已提交的 local allowlist 取代完整
+core suite，跨身分 Keychain fixture 也排除；scope 與 exclusions 記在
+`release.json` 和 release notes。其餘簽章、updater、封裝及下載驗證不變。
+不得將此範圍描述為完整 credential 驗收。未指定時仍跑完整 suite。
+
 `test-local-e2e.py` 是無 API 憑證的核心測試選集。release prepare 在建立新成品時另跑完整核心 suite；重用成品會略過，依 skill 第 3 節補齊本次測試。兩者都不能代替 App 的實際流程。原生 fixture 的 HUD 會短暫出現，與其他 UI 操作錯開執行。
 
 Moon 可用時採用既有 tasks。若 Moon 或 XcodeGen 不在 PATH，依 repo 現有工具與發佈腳本處理；可用 `dist/tools/xcodegen/bin/xcodegen generate` 與直接 `xcodebuild`。Xcode 指令保留 `-skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc`，序列化執行，不指定 `-derivedDataPath`。
