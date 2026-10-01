@@ -39,7 +39,7 @@ targets:
       path: Sources/App/Info.plist
       properties:
         CFBundleDisplayName: "$(GLYVOX_DISPLAY_NAME)"
-        CFBundleShortVersionString: "0.4.2"
+        CFBundleShortVersionString: "0.4.3"
         CFBundleVersion: "1"
         GlyvoxDistribution: "$(GLYVOX_DISTRIBUTION)"
         GlyvoxPolarEnvironment: "$(GLYVOX_POLAR_ENVIRONMENT)"
