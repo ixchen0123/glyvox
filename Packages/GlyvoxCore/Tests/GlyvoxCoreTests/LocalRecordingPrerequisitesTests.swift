@@ -3,6 +3,94 @@ import XCTest
 
 @MainActor
 final class LocalRecordingPrerequisitesTests: XCTestCase {
+    func testUnloadedModelShowsLoadingThenStartsRecording() async throws {
+        let fixture = try StartupFixture()
+        defer { fixture.cleanUp() }
+        var states: [PipelineState] = []
+        fixture.pipeline.onStateChange = { states.append($0) }
+        let start = Task { try await fixture.pipeline.startFromAutomation() }
+        await fixture.speech.waitForPreparation()
+        XCTAssertEqual(fixture.pipeline.state, .preparingModel)
+        XCTAssertEqual(fixture.recorder.starts, 0)
+        XCTAssertEqual(fixture.microphoneRequests, 0)
+        await fixture.speech.finishPreparation()
+        try await start.value
+        XCTAssertEqual(states, [.preparingModel, .recording])
+        XCTAssertEqual(fixture.recorder.starts, 1)
+        XCTAssertEqual(fixture.microphoneRequests, 1)
+        XCTAssertNil(fixture.pipeline.lastIssue)
+    }
+
+    func testAlreadyLoadedModelStartsWithoutLoadingHUD() async throws {
+        let fixture = try StartupFixture(ready: true)
+        defer { fixture.cleanUp() }
+        var states: [PipelineState] = []
+        fixture.pipeline.onStateChange = { states.append($0) }
+        try await fixture.pipeline.startFromAutomation()
+        XCTAssertEqual(states, [.recording])
+        let loads = await fixture.speech.loads
+        XCTAssertEqual(loads, 0)
+        XCTAssertEqual(fixture.recorder.starts, 1)
+    }
+
+    func testReleaseDuringLoadingCancelsWithoutStartingMicrophone() async throws {
+        let fixture = try StartupFixture()
+        defer { fixture.cleanUp() }
+        let start = Task { try await fixture.pipeline.startFromAutomation() }
+        await fixture.speech.waitForPreparation()
+        fixture.pipeline.stopAndProcess()
+        await fixture.speech.finishPreparation()
+        do { try await start.value; XCTFail("Released startup must stay cancelled") }
+        catch is CancellationError {}
+        XCTAssertEqual(fixture.pipeline.state, .idle)
+        XCTAssertEqual(fixture.recorder.starts, 0)
+        XCTAssertEqual(fixture.microphoneRequests, 0)
+        XCTAssertNil(fixture.pipeline.lastIssue)
+    }
+
+    func testSetupChangeDuringLoadingCannotStartOldRecording() async throws {
+        let fixture = try StartupFixture()
+        defer { fixture.cleanUp() }
+        let start = Task { try await fixture.pipeline.startFromAutomation() }
+        await fixture.speech.waitForPreparation()
+        fixture.settings.asr.kind = .senseVoice
+        await fixture.speech.finishPreparation()
+        do { try await start.value; XCTFail("Changed setup must reject the old request") }
+        catch { XCTAssertTrue(error.localizedDescription.contains("setup changed")) }
+        XCTAssertEqual(fixture.recorder.starts, 0)
+        XCTAssertEqual(fixture.microphoneRequests, 0)
+    }
+
+    func testLoadFailureReportsReasonWithoutOpeningMicrophone() async throws {
+        let fixture = try StartupFixture()
+        defer { fixture.cleanUp() }
+        let start = Task { try await fixture.pipeline.startFromAutomation() }
+        await fixture.speech.waitForPreparation()
+        await fixture.speech.finishPreparation(fail: true)
+        do { try await start.value; XCTFail("Load failure must stop startup") }
+        catch { XCTAssertTrue(error.localizedDescription.contains("Fixture model failed to load")) }
+        XCTAssertEqual(fixture.recorder.starts, 0)
+        XCTAssertEqual(fixture.microphoneRequests, 0)
+    }
+
+    func testDictationJoinsAnExistingModelLoad() async throws {
+        let fixture = try StartupFixture()
+        defer { fixture.cleanUp() }
+        let load = Task { try await fixture.factory.prepare(fixture.settings.asr) }
+        await fixture.speech.waitForPreparation()
+        let start = Task { try await fixture.pipeline.startFromAutomation() }
+        for _ in 0..<100 where fixture.pipeline.state != .preparingModel {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(fixture.pipeline.state, .preparingModel)
+        await fixture.speech.finishPreparation()
+        try await load.value
+        try await start.value
+        let loads = await fixture.speech.loads
+        XCTAssertEqual(loads, 1)
+        XCTAssertEqual(fixture.recorder.starts, 1)
+    }
+
     private func environment() -> RecordingPrerequisites.Environment {
         .init(microphoneAuthorized: true, accessibilityAuthorized: true,
               devices: [.init(id: 7, uid: "local-test-input", name: "Test input", inputChannelCount: 2)],
@@ -101,6 +189,78 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
         try RecordingPrerequisites.check(asr: .init(kind: .apple), llm: .init(kind: .appleIntelligence),
             refinementEnabled: true, microphone: .systemDefault, insertionEnabled: true,
             environment: environment)
+    }
+}
+
+@MainActor
+private final class StartupFixture {
+    let suite = "glyvox.model-startup.\(UUID().uuidString)"
+    let directory: URL
+    let defaults: UserDefaults
+    let settings: AppSettings
+    let speech: StartupSpeech
+    let factory: EngineFactory
+    let recorder = LocalPrerequisiteRecorder()
+    var microphoneRequests = 0
+    var pipeline: DictationPipeline!
+
+    init(ready: Bool = false) throws {
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        settings = AppSettings(defaults: defaults)
+        settings.asr = ASRConfig(kind: .parakeet)
+        settings.llm = LLMConfig(kind: .none)
+        settings.useAppContext = false
+        settings.livePreviewEnabled = false
+        speech = StartupSpeech(id: settings.asr.engineID, ready: ready)
+        factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in
+            XCTFail("Local model startup must not access credentials"); return nil
+        }, transcriberBuilder: { [speech] _ in speech })
+        pipeline = DictationPipeline(settings: settings,
+            dictionary: DictionaryStore(directory: directory), profiles: ProfileStore(directory: directory),
+            history: nil, factory: factory, recorder: recorder,
+            recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { [weak self] in
+                await MainActor.run { self?.microphoneRequests += 1 }
+                return true
+            })
+        pipeline.insertionEnabled = false
+    }
+
+    func cleanUp() {
+        pipeline.cancel()
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: directory)
+    }
+}
+
+private actor StartupSpeech: Transcriber {
+    nonisolated let id: String
+    private var ready: Bool
+    private(set) var loads = 0
+    private var continuation: CheckedContinuation<Void, Error>?
+
+    init(id: String, ready: Bool) { self.id = id; self.ready = ready }
+    func isReady() -> Bool { ready }
+    func prepare() async throws {
+        loads += 1
+        try await withCheckedThrowingContinuation { continuation = $0 }
+        ready = true
+    }
+    func waitForPreparation() async {
+        for _ in 0..<200 {
+            if continuation != nil { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail("Model preparation did not start")
+    }
+    func finishPreparation(fail: Bool = false) {
+        if fail { continuation?.resume(throwing: RecordingPrerequisiteError("Fixture model failed to load")) }
+        else { continuation?.resume() }
+        continuation = nil
+    }
+    func unload() async { ready = false }
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        Transcript(text: "Fixture speech", engine: id, latencyMs: 0)
     }
 }
 
