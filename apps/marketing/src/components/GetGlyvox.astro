@@ -1,13 +1,13 @@
 ---
+import LicenseCard from "./LicenseCard.astro";
 import Button from "./ui/Button.astro";
 import Surface from "./ui/Surface.astro";
-import { paidPlan, siteLinks } from "../data/site";
+import { siteLinks } from "../data/site";
 
 /**
- * The close: every way to get Glyvox, side by side. The ready-to-run app is
- * the paid option; until src/data/site.ts has a real `paidPlan`, it says so
- * and sends visitors to the pricing page. Donations show a disabled key until
- * the Buy Me a Coffee URL is set.
+ * The close: the two ways to get Glyvox, side by side. Build it yourself
+ * for free, or a one-time license for the ready-to-run app (LicenseCard,
+ * shared with the pricing page; prices come from src/data/site.ts).
  */
 ---
 
@@ -19,8 +19,7 @@ import { paidPlan, siteLinks } from "../data/site";
   <div class="section-heading">
     <h2 id="get-heading">Get Glyvox</h2>
     <p>
-      Free to build from source. The paid option is a ready-to-run app, so you
-      don’t need Xcode.
+      Free to build from source, or a one-time license for the ready-to-run app.
     </p>
   </div>
 
@@ -36,56 +35,6 @@ import { paidPlan, siteLinks } from "../data/site";
       </Button>
     </Surface>
 
-    <Surface as="article" class="offer offer-featured" data-offer="">
-      <h3>{paidPlan?.name ?? "Ready-to-run app"}</h3>
-      <p class="offer-price">
-        {paidPlan ? paidPlan.price : "Coming"}
-        {paidPlan?.period && <span> / {paidPlan.period}</span>}
-      </p>
-      <p class="offer-note">
-        {paidPlan?.description ??
-          "Install it like any Mac app. Price and date aren’t announced yet."}
-      </p>
-      {paidPlan ? (
-        <Button
-          href={paidPlan.url}
-          variant="primary"
-          size="lg"
-          icon="right"
-          class="offer-action"
-        >
-          {paidPlan.action}
-        </Button>
-      ) : (
-        <Button
-          href="/pricing/"
-          variant="primary"
-          size="lg"
-          icon="right"
-          class="offer-action"
-        >
-          See pricing
-        </Button>
-      )}
-    </Surface>
-
-    <Surface as="article" class="offer" data-offer="">
-      <h3>Support the project</h3>
-      <p class="offer-price">Any amount</p>
-      <p class="offer-note">Pays for development time. Unlocks nothing.</p>
-      {siteLinks.buyMeACoffee ? (
-        <Button
-          href={siteLinks.buyMeACoffee}
-          icon="external"
-          class="offer-action"
-        >
-          Donate
-        </Button>
-      ) : (
-        <Button disabled class="offer-action">
-          Donations not set up yet
-        </Button>
-      )}
-    </Surface>
+    <LicenseCard context="offer" name="offer-macs" />
   </div>
 </section>
