@@ -19,42 +19,44 @@ const formatDate = (date: string) =>
   description="Changes to Glyvox, newest first. Unreleased work is marked as unreleased."
 >
   <SiteHeader />
-  <!-- Read mode: dated, source-grounded entries on the shared silver surface. -->
-  <main id="main" class="changelog wrap">
-    <div class="changelog-intro">
-      <h1>Changelog</h1>
-    </div>
-    <div class="changelog-entries">
-      {changelog.map((entry) => (
-        <article class="changelog-entry" aria-labelledby={entry.id}>
-          <div class="entry-meta">
-            {entry.date ? (
-              <time datetime={entry.date}>{formatDate(entry.date)}</time>
-            ) : (
-              <span class="unreleased-label">Unreleased</span>
-            )}
-          </div>
-          <div class="entry-content">
-            <h2 id={entry.id}>
-              <a href={`#${entry.id}`}>{entry.title}</a>
-            </h2>
-            <p class="entry-summary">{entry.summary}</p>
-            <ul class="change-list">
-              {entry.changes.map((change) => (
-                <li>
-                  <h3>{change.title}</h3>
-                  <p>{change.description}</p>
-                </li>
-              ))}
-            </ul>
-            {entry.source && (
-              <a class="text-link entry-source" href={entry.source.url}>
-                {entry.source.label} <Arrow direction="external" />
-              </a>
-            )}
-          </div>
-        </article>
-      ))}
+  <!-- Read mode: dated, source-grounded entries on the page island. -->
+  <main id="main" class="island">
+    <div class="changelog wrap">
+      <div class="changelog-intro">
+        <h1>Changelog</h1>
+      </div>
+      <div class="changelog-entries">
+        {changelog.map((entry) => (
+          <article class="changelog-entry" aria-labelledby={entry.id}>
+            <div class="entry-meta">
+              {entry.date ? (
+                <time datetime={entry.date}>{formatDate(entry.date)}</time>
+              ) : (
+                <span class="unreleased-label">Unreleased</span>
+              )}
+            </div>
+            <div class="entry-content">
+              <h2 id={entry.id}>
+                <a href={`#${entry.id}`}>{entry.title}</a>
+              </h2>
+              <p class="entry-summary">{entry.summary}</p>
+              <ul class="change-list">
+                {entry.changes.map((change) => (
+                  <li>
+                    <h3>{change.title}</h3>
+                    <p>{change.description}</p>
+                  </li>
+                ))}
+              </ul>
+              {entry.source && (
+                <a class="text-link entry-source" href={entry.source.url}>
+                  {entry.source.label} <Arrow direction="external" />
+                </a>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   </main>
   <SiteFooter />
