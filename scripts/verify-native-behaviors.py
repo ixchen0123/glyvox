@@ -446,6 +446,7 @@ def verify(directory: Path, skip_hud: bool) -> None:
         "EventTapHotkey.swift": source("Sources/App/Hotkeys/EventTapHotkey.swift"),
         "Hotkey.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/Hotkey.swift"),
         "HotkeyPressState.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/HotkeyPressState.swift"),
+        "HotkeyTriggerState.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/HotkeyTriggerState.swift"),
     }, HOTKEY_FIXTURE)
     run_suite(directory, "microphone-selection", {
         "MicrophoneStore.swift": source("Sources/App/App/MicrophoneStore.swift"),
