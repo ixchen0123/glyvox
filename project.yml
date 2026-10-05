@@ -50,7 +50,8 @@ targets:
         GlyvoxTrialDays: "$(GLYVOX_TRIAL_DAYS)"
         LSUIElement: true
         LSMinimumSystemVersion: "15.0"
-        NSMicrophoneUsageDescription: "Glyvox uses the microphone to record what you dictate."
+        NSMicrophoneUsageDescription: "Glyvox uses the microphone for dictation and meeting recordings."
+        NSAudioCaptureUsageDescription: "Glyvox records audio from the meeting app you choose for transcription."
         NSHumanReadableCopyright: ""
         SUFeedURL: https://github.com/ixchen0123/glyvox/releases/latest/download/appcast.xml
         SUPublicEDKey: "OfxXCWN57nT7jmfbzyk6meZT19SD10JU9Z6fyhBA6Nc="
