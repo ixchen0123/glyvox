@@ -7,6 +7,7 @@ import sys
 
 from licensing import build_settings, verify_app
 from release import ROOT, xcodegen
+from swiftpm_lock import restore, verify
 
 
 def main():
@@ -14,10 +15,12 @@ def main():
     # open production checkout, or fall back to an unlocked licensing test.
     settings = build_settings(ROOT / "scripts/licensing-sandbox.json", environment="sandbox")
     subprocess.run([str(xcodegen()), "generate"], cwd=ROOT, check=True)
+    restore(ROOT)
     command = ["xcodebuild", "-project", "glyvox.xcodeproj", "-scheme", "glyvox",
                "-configuration", "Debug", "-skipPackagePluginValidation", "-skipMacroValidation",
-               "-packageAuthorizationProvider", "netrc", *settings]
+               "-packageAuthorizationProvider", "netrc", "-onlyUsePackageVersionsFromResolvedFile", *settings]
     subprocess.run([*command, "build"], cwd=ROOT, check=True)
+    verify(ROOT)
     result = subprocess.check_output([*command, "-showBuildSettings", "-json"], cwd=ROOT, text=True)
     built = next(item["buildSettings"] for item in json.loads(result) if item["target"] == "glyvox")
     app = Path(built["TARGET_BUILD_DIR"]) / built["FULL_PRODUCT_NAME"]

@@ -24,19 +24,19 @@ tasks:
 
   build:
     description: Build the Glyvox macOS app.
-    command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc build
+    command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile build
     toolchains: system
     deps: [generate]
 
   test:
     description: Run GlyvoxCore tests in the app's Xcode build tree.
-    command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc test
+    command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile test
     toolchains: system
     deps: [generate]
 
   build-release:
     description: Build an optimized Apple Silicon app for packaging.
-    command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Release -destination generic/platform=macOS ARCHS=arm64 -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc build
+    command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Release -destination generic/platform=macOS ARCHS=arm64 -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile build
     toolchains: system
     deps: [generate]
 
