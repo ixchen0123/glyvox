@@ -7,9 +7,12 @@ dictation statistics.
 
 ## Capture and controls
 
-History's Add Recording menu contains Import Media and Record Meeting; the native
-menu bar also offers Record Meeting. The setup sheet explicitly selects All Apps
-or one running app. Browser selection includes all that browser's audio. Glyvox
+Meetings is a dedicated sidebar page below History and above Models / Settings.
+Its header contains Import and Record Meeting; the menu bar opens the same flow.
+The compact setup sheet selects All Apps or one running app and an optional
+microphone. Clicking App audio immediately opens a visible chooser with loading,
+retry, permissions and empty states. Refresh retains the selected app and marks
+it unavailable if it exits. Browser selection includes all that browser's audio. Glyvox
 excludes its own process audio. Microphone capture uses the device and optional
 channel selected in the sidebar when recording starts.
 
@@ -17,12 +20,14 @@ channel selected in the sidebar when recording starts.
 on one serial queue. It registers no screen output and retains no video frames.
 Screen & System Audio Recording permission is required; microphone access is
 requested only when enabled. A missing selected device or app produces an error.
-There is no echo cancellation: the setup sheet recommends headphones and asks
-that participants know about recording.
+There is no echo cancellation: use headphones when microphone and speaker audio could feed back. The sheet
+asks that participants know about recording.
 
-The sheet shows elapsed time and separate Receiving/Waiting for audio meters.
-Close leaves capture running; History and the menu bar reopen the sheet or stop
-and save. Starting offers Cancel; finishing shows saving progress. Meeting work
+Start closes setup and shows elapsed time plus Receiving/Waiting meters on
+Meetings. Leaving the page keeps recording; Meetings and the menu bar provide
+Stop and Save. Starting offers Cancel; finishing shows saving progress.
+The saved recording appears immediately with its date, duration and Transcribe
+action, before any ASR runs. It remains in the library after restarting the app. Meeting work
 shares the pipeline busy gate with dictation, media jobs and data cleanup.
 
 ## Timeline, storage and limits
@@ -50,22 +55,32 @@ shares the pipeline busy gate with dictation, media jobs and data cleanup.
 
 Sleep or capture failure cancels an unfinished start; during capture it stops
 and saves. Normal Quit cancels an unfinished start, stops recording
-and waits for finalization. After a process interruption, History exposes Recover
-Meeting; its recovery menu lists individual dated drafts. `scanDrafts` isolates
+and waits for finalization. After a process interruption, Meetings lists
+individual dated drafts with a Recover Recording action. `scanDrafts` isolates
 unreadable session metadata, preserving corrupt files while listing other valid
 drafts. A separate recovery issue offers Retry to rescan. Recovery saves the
 available audio without creating a transcript.
 
 ## Transcription and deletion
 
-After saving, Transcribe opens the existing `MediaImportSheet`. The user chooses
-local Turbo or Soniox and speaker identification; cloud upload still requires
+Every saved recording has a Transcribe action that opens `MediaImportSheet`
+with that recording as an immutable payload; it never uses the most recent
+capture as an implicit source. The user chooses
+any supported local model or Soniox and speaker identification; cloud upload still requires
 Upload and Transcribe. Local ASR reads a bounded stereo-to-mono average; SpeakerKit
 uses the same downmix for its separate whole-session stage and memory preflight.
 See [media transcription](media-transcription.md).
 
+The library includes untranscribed audio, all transcript versions and transcripts
+whose audio has been removed. Show in Finder opens the actual managed WAV;
+Save Audio exports a byte-preserving copy. Managed data uses the legacy
+`~/Library/Application Support/Transcribar/` root, with WAVs in `Recordings/` and
+interrupted sessions in `MeetingStaging/`.
+
 Meeting assets ignore dictation retention and remain until explicit audio
-removal. Save Audio preserves both WAV channels. History-only cleanup preserves
+removal. Save Audio preserves both WAV channels. Global cleanup is in Settings, with
+confirmations naming dictation and meeting data; History has no global-delete
+action. Text-only cleanup preserves
 recordings and interrupted drafts; audio-only, combined cleanup and Reset remove
 them. Transcripts follow the existing independent text/audio deletion rules.
 Schema v6 adds optional capture details to the recording asset.

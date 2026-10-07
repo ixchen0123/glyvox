@@ -17,7 +17,7 @@ struct MenuView: View {
             Text(container.meeting?.state == .finishing ? "Saving Meeting…" : "Recording Meeting")
             Button("Stop and Save Meeting") { Task { await container.meeting?.stop() } }
                 .disabled(container.meeting?.state != .recording)
-            Button("Show Meeting…") { container.meeting?.isPresented = true; show(.history) }
+            Button("Show Meeting…") { show(.meetings) }
             Divider()
             Button("Quit Glyvox") { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
         } else if container.media?.isBusy == true {
@@ -52,7 +52,7 @@ struct MenuView: View {
             }
             .help(container.hotkeys.statusText)
         }
-        Button("Record Meeting…") { container.meeting?.isPresented = true; show(.history) }
+        Button("Record Meeting…") { show(.meetings); container.meeting?.isPresented = true }
             .disabled(container.pipeline.isBusy || container.meeting == nil)
         Button("History…") { show(.history) }
         Button("Settings…") { show(.configuration) }
