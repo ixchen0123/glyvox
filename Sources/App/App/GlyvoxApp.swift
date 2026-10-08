@@ -10,18 +10,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// queued behind the caller, so quitting deadlocked. Instead: cancel, free the
     /// models, then terminate again.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        #if DEBUG
+        // Offscreen renders own disposable containers. Do not instantiate the
+        // user's shared container or enter normal model cleanup while exiting.
+        if RenderMode.isActive { return .terminateNow }
+        #endif
         if shutdownFinished { return .terminateNow }
         if !shutdownStarted {
             let app = AppContainer.shared
             if app.cleanup.isRunning { return .terminateCancel }
-            if app.cleanup.finishedScope != .reset && (app.pipeline.hasRecoverableRecording || app.pipeline.historyStorageError != nil ||
+            // A copy that never opened app data has no unsaved work to discard.
+            // Its unavailable HistoryStore must not open another quit alert.
+            if app.dataLease != nil && app.cleanup.finishedScope != .reset && (app.pipeline.hasRecoverableRecording || app.pipeline.historyStorageError != nil ||
                app.dictionary.persistenceError != nil || app.profiles.persistenceError != nil ||
                (app.pipeline.isBusy && !app.pipeline.isMaintainingData) || app.downloads.isBusy) {
                 let alert = NSAlert()
                 alert.messageText = "Quit with unfinished work?"
                 alert.informativeText = app.meeting?.isBusy == true
-                    ? "Glyvox will stop and save the meeting before quitting. If saving fails, captured audio remains available for recovery in History."
-                    : "Saved media jobs can resume from History. Unsaved changes and captured audio kept for retry will be lost. Active dictation and downloads will stop. Keep Glyvox open to finish or save your work."
+                    ? "Glyvox will stop and save the meeting before quitting. If saving fails, captured audio remains available for recovery in Meetings."
+                    : "Saved media jobs can resume from Meetings. Unsaved changes and captured audio kept for retry will be lost. Active dictation and downloads will stop. Keep Glyvox open to finish or save your work."
                 alert.addButton(withTitle: "Keep Open")
                 alert.addButton(withTitle: app.meeting?.isBusy == true ? "Save Meeting and Quit" : "Quit and Discard")
                 guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
@@ -164,7 +171,7 @@ struct GlyvoxApp: App {
                 Button("Check for Updates…") { container.updates.checkForUpdates() }
                     .disabled(!container.updates.canCheckForUpdates)
             }
-            // Configuration is the app's settings, so ⌘, opens it.
+            // ⌘, opens Settings.
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { show(.configuration) }
                     .keyboardShortcut(",")
