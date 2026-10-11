@@ -4,7 +4,8 @@ import GlyvoxCore
 // Headless harness for evaluation and debugging. Same engines as the app;
 // local engines load from ~/Library/Application Support/Transcribar/Models.
 //
-//   glyvox-cli transcribe <audio> [--whisper VARIANT | --qwen3 [ID] | --cohere [ID] | --sensevoice | --firered | --parakeet | --apple [LOCALE] | --elevenlabs [MODEL]]
+//   glyvox-cli download [--whisper VARIANT | --gguf ID]
+//   glyvox-cli transcribe <audio> [--gguf ID | --whisper VARIANT | --qwen3 [ID] | --cohere [ID] | --sensevoice | --firered | --parakeet | --apple [LOCALE] | --elevenlabs [MODEL]]
 //                              [--url BASE --model M] [--lang zh] [--vocab "A,B"]
 //   glyvox-cli refine "<text>" [--llm-url BASE] [--llm-model M] [--mode clean|concise|summary] [--instructions "..."] [--task "..."]
 //                           [--family general|email|workChat|personalChat|document|code|terminal] [--dict "Term=alias1,alias2;Term2"]
@@ -64,6 +65,7 @@ func parseDictionary(_ spec: String?) -> [DictionaryEntry] {
 
 func makeTranscriber(_ args: Args) -> any Transcriber {
     let defaults = ASRConfig()
+    if let id = args.optionalValue("gguf", default: "whisper-tiny") { return GGUFTranscriber(modelID: id) }
     if let id = args.optionalValue("cohere", default: defaults.cohereModel) { return CohereTranscriber(modelId: id) }
     if let id = args.optionalValue("qwen3", default: defaults.qwen3Model) { return Qwen3ASRTranscriber(modelId: id) }
     if args["sensevoice"] != nil { return SherpaTranscriber(model: .senseVoice) }
@@ -129,6 +131,15 @@ guard let command = args.positional.first else {
 }
 
 switch command {
+case "download":
+    let config: ASRConfig
+    if let id = args.optionalValue("gguf", default: "whisper-tiny"), let entry = GGUFModelCatalog.model(id) {
+        config = entry.config
+    } else if let id = args["whisper"], WhisperModelVariant(rawValue: id) != nil {
+        config = ASRConfig(kind: .whisperKit, whisperModel: id)
+    } else { die("download needs --gguf <catalogue ID> or --whisper <supported Core ML variant>") }
+    try await ModelDownloader().download(config, progress: { _ in })
+    print("[download] \(config.engineID) installed=\(LocalModels.isInstalled(config))")
 case "transcribe", "run":
     guard args.positional.count > 1 else { die("missing audio path") }
     let samples = try AudioFile.load(path: args.positional[1])
