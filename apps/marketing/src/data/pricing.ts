@@ -5,6 +5,8 @@
 import { licenses } from "./site";
 
 export const pricesCheckedOn = "October 2026";
+// The same date on the Traditional Chinese pricing page; change both together.
+export const pricesCheckedOnZh = "2026 年 10 月";
 
 // A heavy but ordinary workday: 100 dictations of 15 seconds, 22 workdays.
 export const workload = {
@@ -47,6 +49,8 @@ export const workloadSummary = {
 export type CostRow = {
   name: string;
   detail: string;
+  /** The Traditional Chinese (Taiwan) pricing page's labels. */
+  zh: { name: string; detail: string };
   oneTime: number;
   monthly: number;
   glyvox: boolean;
@@ -57,6 +61,7 @@ export const costRows: CostRow[] = [
   {
     name: "All local",
     detail: "Nothing leaves your Mac",
+    zh: { name: "全部在本機", detail: "什麼都不會離開你的 Mac" },
     oneTime: license,
     monthly: 0,
     glyvox: true,
@@ -64,6 +69,7 @@ export const costRows: CostRow[] = [
   {
     name: "Local speech + Cerebras",
     detail: "Transcripts go to Cerebras",
+    zh: { name: "本機語音辨識 + Cerebras", detail: "逐字稿送到 Cerebras" },
     oneTime: license,
     monthly: cerebrasPerMonth,
     glyvox: true,
@@ -71,6 +77,10 @@ export const costRows: CostRow[] = [
   {
     name: "Groq + Cerebras",
     detail: "Audio to Groq, transcripts to Cerebras",
+    zh: {
+      name: "Groq + Cerebras",
+      detail: "音訊送到 Groq，逐字稿送到 Cerebras",
+    },
     oneTime: license,
     monthly: groqPerMonth + cerebrasPerMonth,
     glyvox: true,
@@ -78,6 +88,7 @@ export const costRows: CostRow[] = [
   {
     name: "Wispr Flow Pro",
     detail: "Billed yearly",
+    zh: { name: "Wispr Flow Pro", detail: "年繳" },
     oneTime: 0,
     monthly: 12,
     glyvox: false,
@@ -85,6 +96,7 @@ export const costRows: CostRow[] = [
   {
     name: "Typeless Pro",
     detail: "Billed yearly",
+    zh: { name: "Typeless Pro", detail: "年繳" },
     oneTime: 0,
     monthly: 12,
     glyvox: false,
