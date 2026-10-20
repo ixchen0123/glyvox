@@ -40,6 +40,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertTrue(result.didInsert)
         XCTAssertEqual(delivered, 1)
         XCTAssertEqual(editor.posts, 1)
+        await inserter.finishClipboardRestoration()
         XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.previousClipboard)
     }
 
@@ -115,6 +116,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertNil(result.notice)
         XCTAssertEqual(editor.pasted, [Editor.dictation])
         XCTAssertEqual(delivered, 1)
+        await inserter.finishClipboardRestoration()
         XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.previousClipboard)
     }
 
@@ -131,6 +133,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             XCTAssertNil(result.notice)
             XCTAssertEqual(editor.pasted, [Editor.dictation])
             XCTAssertEqual(delivered, 1)
+            await inserter.finishClipboardRestoration()
             XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.previousClipboard)
         }
     }
@@ -514,6 +517,104 @@ final class TextDeliveryRegressionTests: XCTestCase {
         try await verifyPipelineDelivery(dropPaste: true, refinementEnabled: true, caretless: true)
     }
 
+    func testHoldShortcutImmediatelyAfterConfirmedDeliveryStartsRecording() async throws {
+        try await verifyNextDictationAfterDelivery(toggle: false)
+    }
+
+    func testToggleShortcutImmediatelyAfterConfirmedDeliveryStartsRecording() async throws {
+        try await verifyNextDictationAfterDelivery(toggle: true)
+    }
+
+    func testQuitAndMaintenanceWaitForDeliveredDictationHistory() async throws {
+        let fixture = try DeliveryPipelineFixture(texts: ["First dictation"])
+        defer { fixture.close() }
+        fixture.inserter.restoreDelay = 30
+        var releasedWhileFinishing: Bool?
+        var maintenanceRefused: Bool?
+        var previous = fixture.pipeline.state
+        fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] state in
+            defer { previous = state }
+            guard let pipeline else { return }
+            guard previous == .inserting, state == .idle else { return }
+            releasedWhileFinishing = pipeline.isFinishingDelivery && pipeline.hasPendingDelivery
+            do { try pipeline.beginDataMaintenance(); maintenanceRefused = false; pipeline.endDataMaintenance() }
+            catch { maintenanceRefused = true }
+        }
+        try await fixture.dictate(toggle: false)
+        try await fixture.waitUntilReleased()
+        XCTAssertEqual(releasedWhileFinishing, true, "The pipeline is released before history is saved")
+        XCTAssertEqual(maintenanceRefused, true, "Data maintenance cannot begin under an unsaved delivered dictation")
+        XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), "First dictation")
+
+        // Quit: bounded wait for the tail and an immediate clipboard restore.
+        let started = ContinuousClock.now
+        await fixture.pipeline.finishPendingDelivery(flushClipboard: true)
+        XCTAssertLessThan(started.duration(to: .now), .seconds(5))
+        XCTAssertFalse(fixture.pipeline.hasPendingDelivery)
+        XCTAssertFalse(fixture.pipeline.isFinishingDelivery)
+        XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), Editor.previousClipboard)
+        XCTAssertEqual(try fixture.history.recent(limit: 5).map(\.finalText), ["First dictation"])
+        XCTAssertEqual(fixture.pipeline.lastOutcome?.final, "First dictation")
+        XCTAssertNoThrow(try fixture.pipeline.beginDataMaintenance())
+        fixture.pipeline.endDataMaintenance()
+    }
+
+    func testShortcutDuringExclusiveWorkShowsReasonInsteadOfDroppingPress() async throws {
+        let fixture = try DeliveryPipelineFixture(texts: ["Unused"])
+        defer { fixture.close() }
+        fixture.pipeline.isProcessingMedia = true
+        fixture.pipeline.startRecording()
+        guard case .failed(let message) = fixture.pipeline.state else {
+            return XCTFail("A rejected shortcut must be visible, got \(fixture.pipeline.state)")
+        }
+        XCTAssertTrue(message.contains("media transcription"))
+        XCTAssertFalse(fixture.pipeline.isRecording)
+        XCTAssertEqual(fixture.recorder.starts, 0)
+        fixture.pipeline.isProcessingMedia = false
+        fixture.pipeline.isCapturingMeeting = true
+        fixture.pipeline.toggle()
+        guard case .failed(let meeting) = fixture.pipeline.state else { return XCTFail("Meeting press was dropped") }
+        XCTAssertTrue(meeting.contains("meeting"))
+        XCTAssertEqual(fixture.recorder.starts, 0)
+    }
+
+    private func verifyNextDictationAfterDelivery(toggle: Bool) async throws {
+        let fixture = try DeliveryPipelineFixture(texts: ["First dictation", "Second dictation"])
+        defer { fixture.close() }
+        // A realistic restore delay: the old dead window lasted at least this long.
+        fixture.inserter.restoreDelay = 1.5
+        try await fixture.dictate(toggle: toggle)
+        let released = try await fixture.waitUntilReleased()
+        XCTAssertEqual(fixture.delivered, 1)
+        XCTAssertLessThan(released, .milliseconds(750), "The pipeline must not wait out the clipboard restore")
+        XCTAssertTrue(fixture.inserter.hasPendingClipboardRestoration)
+        XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), "First dictation")
+
+        // The very next press records instead of being swallowed.
+        if toggle { fixture.pipeline.toggle() } else { fixture.pipeline.startRecording() }
+        for _ in 0..<200 where !fixture.pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(fixture.pipeline.isRecording, "A press right after delivery must start recording")
+        XCTAssertEqual(fixture.recorder.starts, 2)
+        XCTAssertTrue(fixture.inserter.hasPendingClipboardRestoration,
+                      "The first restore is still pending when the next recording starts")
+        if toggle { fixture.pipeline.toggle() } else { fixture.pipeline.stopAndProcess() }
+        for _ in 0..<400 where fixture.delivered < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(fixture.delivered, 2)
+        XCTAssertEqual(fixture.editor.pasted, ["First dictation", "Second dictation"],
+                       "The second paste is the second transcript, not a restored clipboard")
+        XCTAssertEqual(fixture.editor.value, "First dictationSecond dictation")
+
+        await fixture.pipeline.finishPendingDelivery()
+        XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), Editor.previousClipboard,
+                       "The user's clipboard returns after both dictations")
+        XCTAssertEqual(try fixture.history.recent(limit: 5).map(\.finalText).sorted(),
+                       ["First dictation", "Second dictation"])
+        XCTAssertTrue(try fixture.history.recent(limit: 5).allSatisfy { $0.outputSucceeded == true })
+        XCTAssertEqual(fixture.pipeline.lastOutcome?.final, "Second dictation")
+        XCTAssertEqual(fixture.outcomes, ["First dictation", "Second dictation"], "Outcomes keep their order")
+        XCTAssertNil(fixture.pipeline.historyStorageError)
+    }
+
     private func verifyPipelineDelivery(copyWithinApp: Bool = false, permissionLost: Bool = false,
                                         refinementFails: Bool = false, dropPaste: Bool = false,
                                         refinementEnabled: Bool = false, caretless: Bool = false) async throws {
@@ -551,7 +652,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertTrue(pipeline.isRecording)
         if permissionLost { editor.trusted = false }
         pipeline.stopAndProcess()
-        for _ in 0..<200 where pipeline.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<200 where pipeline.isBusy || pipeline.isFinishingDelivery { try await Task.sleep(for: .milliseconds(5)) }
         let copiedOnly = copyWithinApp || permissionLost || dropPaste
         XCTAssertEqual(editor.pasted, copiedOnly ? [] : [Editor.dictation])
         XCTAssertEqual(delivered, copiedOnly ? 0 : 1)
@@ -584,11 +685,89 @@ final class TextDeliveryRegressionTests: XCTestCase {
     }
 }
 
+/// Drives the production pipeline into the disposable editor for repeated dictations.
+@MainActor
+private final class DeliveryPipelineFixture {
+    let editor = Editor()
+    let inserter: TextInserter
+    let recorder = DeliveryRecorder()
+    let history: HistoryStore
+    let pipeline: DictationPipeline
+    private(set) var delivered = 0
+    private(set) var outcomes: [String] = []
+    private let suite = "glyvox.delivery-tail.\(UUID().uuidString)"
+    private let directory: URL
+
+    init(texts: [String]) throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        settings.asr = ASRConfig(kind: .parakeet)
+        settings.llm.select(.none)
+        settings.useAppContext = false
+        settings.livePreviewEnabled = false
+        history = try HistoryStore(directory: directory)
+        inserter = editor.inserter()
+        let script = SpeechScript(texts)
+        pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory),
+            profiles: ProfileStore(directory: directory), history: history,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in
+                XCTFail("Delivery regression tests must not read credentials"); return nil
+            }, transcriberBuilder: { _ in ScriptedSpeech(script: script) }), recorder: recorder,
+            inserter: inserter, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
+        pipeline.onOutputDelivered = { [weak self] in self?.delivered += 1 }
+        pipeline.onOutcome = { [weak self] in self?.outcomes.append($0.final) }
+    }
+
+    func dictate(toggle: Bool) async throws {
+        if toggle { pipeline.toggle() } else { pipeline.startRecording() }
+        for _ in 0..<200 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(pipeline.isRecording)
+        if toggle { pipeline.toggle() } else { pipeline.stopAndProcess() }
+    }
+
+    /// Returns how long the pipeline stayed busy after confirmed delivery.
+    @discardableResult
+    func waitUntilReleased() async throws -> Duration {
+        let target = delivered + 1
+        for _ in 0..<400 where delivered < target { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(delivered, target, "Delivery must be confirmed")
+        let confirmed = ContinuousClock.now
+        for _ in 0..<600 where pipeline.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(pipeline.isBusy)
+        return confirmed.duration(to: .now)
+    }
+
+    func close() {
+        pipeline.cancel()
+        try? history.close()
+        editor.close()
+        try? FileManager.default.removeItem(at: directory)
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+    }
+}
+
+private final class SpeechScript: @unchecked Sendable {
+    private let lock = NSLock()
+    private var texts: [String]
+    init(_ texts: [String]) { self.texts = texts }
+    func next() -> String { lock.withLock { texts.count > 1 ? texts.removeFirst() : texts[0] } }
+}
+
+private struct ScriptedSpeech: Transcriber {
+    let id = "delivery-regression-speech"
+    let script: SpeechScript
+    func prepare() async throws {}
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        Transcript(text: script.next(), engine: id, latencyMs: 0)
+    }
+}
+
 private final class DeliveryRecorder: AudioRecording, @unchecked Sendable {
     var isRecording = false
+    var starts = 0
     var levelHandler: (@Sendable (Float) -> Void)?
     var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
-    func start(microphone: MicrophonePreference) throws { isRecording = true }
+    func start(microphone: MicrophonePreference) throws { isRecording = true; starts += 1 }
     func stop() -> [Float] { isRecording = false; return [Float](repeating: 0.1, count: 16000) }
     func cancel() { isRecording = false }
 }
