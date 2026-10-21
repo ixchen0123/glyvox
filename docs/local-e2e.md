@@ -145,7 +145,9 @@ These fixtures never open audio devices, play audio or request permissions.
 `--render-window models-performance <output>` measures production Home-to-Models
 layout at 784 × 600 and 784 × 1000 in both appearances, using disposable data.
 It records layout milliseconds and materialized local rows for five visits per
-case, checks empty/short/capped table heights and saves JSON/PNGs. Set
+case, checks empty/short/capped table heights and saves JSON/PNGs. It also
+requires a collapsed Experimental group to keep the selected and downloading
+Experimental models listed. Set
 `GLYVOX_RENDER_VERIFY_MODEL_LAZINESS=1` to require bounded initial row creation.
 Verify table scrolling and provider/search filters in the live window as well. No models are loaded,
 cloud calls made or credentials read.
