@@ -13,6 +13,8 @@ import sys
 # Caretless cases cover editors that draw their own text, such as Zed and Warp;
 # their paste is sent unverified rather than reported as failed. Other caretless
 # apps (Finder, an Electron app without a caret) keep the recovery outcome.
+# Retries of caretless recordings copy only; Try It delivers through the
+# explicit practice channel, never by pasting into Glyvox itself.
 REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testIgnoredPasteKeepsRecoveryTextAndDoesNotReportDelivery()',
     'TextDeliveryRegressionTests/testDelayedPasteReportsDeliveryOnlyAfterExpectedTextArrives()',
@@ -34,6 +36,10 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testCaretlessNonEditorThroughPipelineKeepsRecoveryNoticeAndUndeliveredHistory()',
     'TextDeliveryRegressionTests/testCaretlessPasteAfterRefinementFailureSaysRawTextPasted()',
     'TextDeliveryRegressionTests/testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard()',
+    'TextDeliveryRegressionTests/testRetryOfCaretlessRecordingCopiesWithoutPasting()',
+    'TextDeliveryRegressionTests/testRetryOfCaretRecordingStillPastesAndConfirms()',
+    'TextDeliveryRegressionTests/testPracticeDictationReachesPracticeEditorThroughPipeline()',
+    'TextDeliveryRegressionTests/testPracticeChannelIsIgnoredOutsidePractice()',
     'HistoryStoreTests/testDeliveryStatusRoundTripsWithoutSchemaChange()',
     'TextInsertionTests/testUnconfirmedPasteDoesNotOverwriteNewClipboardOrClaimItKeptText()',
     'TextInsertionTests/testCancellationAfterUnconfirmedPasteKeepsRecoveryText()',
