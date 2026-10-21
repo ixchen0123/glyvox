@@ -121,12 +121,12 @@ struct OnboardingWelcomeDemo: View {
                 .frame(height: 64)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(number)")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .appFont(.supporting, weight: .semibold, design: .rounded)
                     .foregroundStyle(.secondary)
                     .frame(width: 18, height: 18)
                     .background { NeumorphicSurface(shape: Circle(), inset: true, depth: 1.2) }
                 Text(title)
-                    .font(.system(size: 12, weight: .medium))
+                    .appFont(.detail, weight: .medium)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -181,7 +181,7 @@ private struct OnboardingTypedLine: View {
     var body: some View {
         HStack(spacing: 1) {
             Text(text.isEmpty ? " " : text)
-                .font(.system(size: 11.5))
+                .appFont(.annotation)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if caret {
@@ -239,7 +239,7 @@ struct OnboardingAccessibilitySwitch: View {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
                     .frame(width: 22, height: 22)
-                Text("Glyvox").font(.system(size: 13))
+                Text("Glyvox").appFont(.body)
                 Spacer(minLength: 12)
                 ZStack(alignment: on ? .trailing : .leading) {
                     SoftInsetTrack(shape: Capsule())
@@ -277,7 +277,7 @@ struct OnboardingChoiceCard: View {
                         .font(.system(size: 14))
                         .frame(width: 30, height: 30)
                         .background { NeumorphicSurface(shape: RoundedRectangle(cornerRadius: 9, style: .continuous), inset: true, depth: 1.5) }
-                    Text(title).font(.system(size: 14, weight: .semibold))
+                    Text(title).appFont(.heading)
                     Spacer(minLength: 4)
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 16))
