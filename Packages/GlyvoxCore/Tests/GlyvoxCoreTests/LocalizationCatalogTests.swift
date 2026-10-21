@@ -11,6 +11,7 @@ final class LocalizationCatalogTests: XCTestCase {
     private static let catalogs = [
         "Sources/App/Localizable.xcstrings",
         "Sources/App/InfoPlist.xcstrings",
+        "Sources/App/AppShortcuts.xcstrings",
         "Packages/GlyvoxCore/Sources/GlyvoxCore/Resources/Localizable.xcstrings",
     ]
 
@@ -42,6 +43,23 @@ final class LocalizationCatalogTests: XCTestCase {
             }
         }
         XCTAssertTrue(problems.isEmpty, problems.sorted().joined(separator: "\n"))
+    }
+
+    /// Siri and Shortcuts reject an App Shortcut phrase without the app name, in any language.
+    func testAppShortcutPhrasesKeepTheApplicationName() throws {
+        let url = Self.repository.appendingPathComponent("Sources/App/AppShortcuts.xcstrings")
+        let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: [String: Any]])
+        XCTAssertEqual(Set(strings.keys), ["Start dictation in ${applicationName}", "Stop dictation in ${applicationName}",
+                                           "Cancel dictation in ${applicationName}"])
+        for (key, entry) in strings {
+            XCTAssertTrue(key.contains("${applicationName}"), key)
+            let localizations = try XCTUnwrap(entry["localizations"] as? [String: [String: Any]], key)
+            for (language, localization) in localizations {
+                let value = (localization["stringUnit"] as? [String: Any])?["value"] as? String ?? ""
+                XCTAssertEqual(value.components(separatedBy: "${applicationName}").count, 2, "\(language): \(value)")
+            }
+        }
     }
 
     func testCoreBundleResolvesTraditionalChinese() throws {
