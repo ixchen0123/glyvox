@@ -1056,6 +1056,16 @@
         }
       }
     },
+    "Choose a script using its absolute file path." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請使用絕對檔案路徑選擇腳本。"
+          }
+        }
+      }
+    },
     "Choose a speech model in Models." : {
       "localizations" : {
         "zh-Hant" : {
@@ -1980,6 +1990,17 @@
         }
       }
     },
+    "Left %@" : {
+      "comment" : "A modifier key on the left side of the keyboard, e.g. Left ⌥",
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左 %@"
+          }
+        }
+      }
+    },
     "Light" : {
       "localizations" : {
         "zh-Hant" : {
@@ -2690,6 +2711,26 @@
         }
       }
     },
+    "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions and reopen Glyvox." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查資料夾權限並重新打開 Glyvox。"
+          }
+        }
+      }
+    },
+    "Profiles could not be read. The original is preserved as %@ in the data folder. Defaults are shown until you restore your file." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取模式。原始檔案已在資料夾中保留為 %@。在你復原該檔案前，會先顯示預設值。"
+          }
+        }
+      }
+    },
     "Published base API rate. Paid keyterm and entity-detection add-ons are off." : {
       "localizations" : {
         "zh-Hant" : {
@@ -3062,6 +3103,17 @@
         }
       }
     },
+    "Right %@" : {
+      "comment" : "A modifier key on the right side of the keyboard, e.g. Right ⌥",
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右 %@"
+          }
+        }
+      }
+    },
     "Runs on the Neural Engine." : {
       "localizations" : {
         "zh-Hant" : {
@@ -3375,6 +3427,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可在 EN、ES、FR、DE、HI、RU、PT、JA、IT 與 NL 之間切換。此模式不支援華語；會忽略「語言」設定。"
+          }
+        }
+      }
+    },
+    "System Default" : {
+      "comment" : "The microphone macOS currently uses",
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統預設"
           }
         }
       }
