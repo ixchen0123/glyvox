@@ -9,8 +9,8 @@ import { href, type Locale } from "../i18n";
  * Private meeting transcription, in each language. Every statement follows
  * docs/meeting-recording.md and docs/media-transcription.md. Button and
  * setting names are the app's own in the page's language: the zh-Hant values
- * in its string catalogs, quoted with 「」. Published builds through 0.10.2
- * show English labels, and the zh-TW intro says so. Keep both languages
+ * in its string catalogs, quoted with 「」. Builds through 0.10.2 show
+ * English labels, and the zh-TW intro says so. Keep both languages
  * aligned.
  */
 interface Props {
@@ -26,7 +26,7 @@ const zh = locale === "zh-tw";
 {zh ? (
   <GuideLayout
     guide={guide}
-    intro="Glyvox 的「會議」頁面可以錄下 App 音訊與你的麥克風，或匯入音訊、影片檔，再用你選的模型轉成逐字稿。選本機模型時，錄音和逐字稿都留在你的 Mac。App 介面從下一個版本起支援英文與繁體中文，跟隨 macOS 的語言設定；0.10.2 及更早的版本只顯示英文。下文的按鈕名稱照繁體中文介面書寫。"
+    intro="Glyvox 的「會議」頁面可以錄下 App 音訊與你的麥克風，或匯入音訊、影片檔，再用你選的模型轉成逐字稿。選本機模型時，錄音和逐字稿都留在你的 Mac。App 介面從 0.11.0 起支援英文與繁體中文，跟隨 macOS 的語言設定；0.10.2 及更早的版本只顯示英文。下文的按鈕名稱照繁體中文介面書寫。"
   >
     <Surface class="guide-section">
       <h2 id="requirements">需要準備什麼？</h2>
