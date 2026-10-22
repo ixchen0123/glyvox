@@ -1,0 +1,290 @@
+{
+  "label": "p14-20261022-release0110-correction",
+  "prompt_version": "p14",
+  "default_rules_sha256": "53d3d743f2f2cb049c6a34437dc4eef71994d708ab0674bb1a8c30b7ad84a6ae",
+  "assembly_sources": {
+    "LLM/PromptBuilder.swift": "209374fab2429ad199cbf6dea751a30dcb9fc387164787b34f9a2b9dc0097c8b",
+    "LLM/RefinementProfile.swift": "e9292dcd67ea518c4c52c4c2a530963513ee3a3341f392dd71296cc0621af35e",
+    "Context/AppFamily.swift": "6920638311b48ca0a062dd1a386d7269909ba09a860d77c111ee743f75a0b6cb",
+    "Dictionary/DictionaryPostProcessor.swift": "20e9c848bbb978f8b13be33617e5a4ce0a558c76c10a94eea80dac1514d3d244"
+  },
+  "cases_sha256": "5ffb55b5fe00a213194fb6589609a6dd808d72c4ac9dc1c25586046a554fad8c",
+  "cli_sha256": "00b132c1ebc080e4618e73bacf42b26029ca588ec53cb5da63d0059d743e9c17",
+  "cases": "correction_cases.json",
+  "model": "glyvox-release-eval-0110",
+  "runs": 3,
+  "total": 30,
+  "max": 30,
+  "results": [
+    {
+      "id": "gemma-homophone",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "所以如果 Gemini 失敗的話，會 fallback 到 Gemma 的我們自行架設的模型，是這樣子嗎？",
+          "seconds": 16.26,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "所以如果 Gemini 失敗的話，會 fallback 到 Gemma 的我們自行架設的模型，是這樣子嗎？",
+          "seconds": 3.21,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "所以如果 Gemini 失敗的話，會 fallback 到 Gemma 的我們自行架設的模型，是這樣子嗎？",
+          "seconds": 3.21,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "number-version",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "那是不是要額外 fallback 端點的規則，來去做 3.8 Flash？",
+          "seconds": 2.31,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "那是不是要額外 fallback 端點的規則，來去做 3.8 Flash？",
+          "seconds": 2.31,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "那是不是要額外 fallback 端點的規則，來去做 3.8 Flash？",
+          "seconds": 2.31,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "qwen-asr-name",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們接了兩個本地引擎，一個是 Whisper，另一個是 Qwen3-ASR，兩個都可以在設定裡面切換。",
+          "seconds": 12.86,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們接了兩個本地引擎，一個是 Whisper，另一個是 Qwen3-ASR，兩個都可以在設定裡面切換。",
+          "seconds": 2.6,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們接了兩個本地引擎，一個是 Whisper，另一個是 Qwen3-ASR，兩個都可以在設定裡面切換。",
+          "seconds": 2.62,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "claude-code",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我認為使用 Claude Code 是一個非常好的方法，因為 Claude Code 相較於用 API 計費很省錢。",
+          "seconds": 13.11,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我認為使用 Claude Code 是一個非常好的方法，因為 Claude Code 相較於用 API 計費很省錢。",
+          "seconds": 2.5,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我認為使用 Claude Code 是一個非常好的方法，因為 Claude Code 相較於用 API 計費很省錢。",
+          "seconds": 2.49,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "zh-homophones-1",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "第一個是輔助使用權限會因為簽章改變而失效。第二個是長句子的轉錄會被截斷。",
+          "seconds": 12.98,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "第一個是輔助使用權限會因為簽章改變而失效。第二個是長句子的轉錄會被截斷。",
+          "seconds": 2.36,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "第一個是輔助使用權限會因為簽章改變而失效。第二個是長句子的轉錄會被截斷。",
+          "seconds": 2.35,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "zh-homophones-2",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "照理來說我只按一次發送的話，應該也是不太可能收到兩則訊息，這個其實也很奇怪",
+          "seconds": 12.72,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "照理來說我只按一次發送的話，應該也是不太可能收到兩則訊息，這個其實也很奇怪",
+          "seconds": 2.09,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "照理來說我只按一次發送的話，應該也是不太可能收到兩則訊息，這個其實也很奇怪",
+          "seconds": 2.08,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "speech-recognition-term",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "再來是語音辨識的部分，我們接了兩個本地引擎。",
+          "seconds": 12.41,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "再來是語音辨識的部分，我們接了兩個本地引擎。",
+          "seconds": 1.43,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "再來是語音辨識的部分，我們接了兩個本地引擎。",
+          "seconds": 1.41,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "git-pull",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "先把 develop branch 的 content 把它 pull 下來，然後再開 PR。",
+          "seconds": 12.7,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "先把 develop branch 的 content 把它 pull 下來，然後再開 PR。",
+          "seconds": 1.78,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "先把 develop branch 的 content 把它 pull 下來，然後再開 PR。",
+          "seconds": 1.79,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "keep-last-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "請先查看這兩個評測資料夾，分析兩位專家判官的建議。角色之前有些版本未測試，可以跳過嗎？",
+          "seconds": 15.34,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "請先查看這兩個評測資料夾，比較兩位專家判官的建議並進行深入分析。角色之前有些版本未測試，可以跳過嗎？",
+          "seconds": 3.71,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "請查看這兩個評測資料夾，分析兩位專家判官的建議。角色之前有些版本未測試，可以跳過嗎？",
+          "seconds": 3.36,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "no-overcorrection",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我今天晚上會晚一點回家，你們先吃飯不用等我。",
+          "seconds": 12.06,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我今天晚上會晚一點回家，你們先吃飯不用等我。",
+          "seconds": 1.23,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我今天晚上會晚一點回家，你們先吃飯不用等我。",
+          "seconds": 1.22,
+          "stderr": ""
+        }
+      ]
+    }
+  ]
+}

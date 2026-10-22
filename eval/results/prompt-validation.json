@@ -1,24 +1,24 @@
 {
   "prompt_version": "p14",
   "model": "qwen/qwen3.8-27b",
-  "model_instance": "glyvox-release-eval-060",
+  "model_instance": "glyvox-release-eval-0110",
   "datasets": {
     "correction_cases.json": {
-      "candidate": "p14-20261004-release060-correction.json",
-      "candidate_sha256": "5768c48a3617baf63331aa5f5d7fabf5b4d6e6e6f40deb353eadf2abc802f107",
+      "candidate": "p14-20261022-release0110-correction.json",
+      "candidate_sha256": "fa84a7a1dd1e4e1b5d5e28345a891909abe0ae55d4cef5230bd0712379453e17",
       "baseline": "p5-qwen38-correction.json",
       "baseline_sha256": "a9dfbd38a2c1dd8a2b314b27599a19b068b46c5c137e638ada8d3bf54a7e9e04"
     },
     "holdout_cases.json": {
-      "candidate": "p14-20261004-release060-holdout.json",
-      "candidate_sha256": "fadda1efc9de895de806f32301b0db679ffcec4e322f0efe30593599f9a75434",
+      "candidate": "p14-20261022-release0110-holdout.json",
+      "candidate_sha256": "badafd42bf2ed21b16a738d512bb939afccf4a791c27ea251ab56849253be465",
       "baseline": "p5-qwen38-holdout.json",
       "baseline_sha256": "6251b65c6f7c3b01cc5e9b7a58cbd427cd36a315f13a33b3c16c0a8a44e0d781"
     },
     "context_correction_cases.json": {
       "baseline": "p11-20260928-context.json",
-      "candidate": "p14-20261004-release060-context.json",
-      "candidate_sha256": "7b095b67ed263a48420e4466826c85f362c78328881ea9576df82f4753a02de9",
+      "candidate": "p14-20261022-release0110-context.json",
+      "candidate_sha256": "9fe2d32ef637cca84b1b38bb2f77eafef805a1cad2cb67685a7a78f3406febfb",
       "baseline_sha256": "ccb8f946f6d461cd45af56d841850f78b792701daf86c7dc3a1b1e1ce8685803"
     }
   }
