@@ -57,7 +57,8 @@ python3 scripts/test-local-e2e.py      # or: pnpm test:local
 ```
 
 It must finish with no failures, including the mandatory insertion regressions
-it checks in the test results. It never uses API keys or cloud services. The
+it checks in the test results and the `GlyvoxAppTests` logic tests for App
+code. It never uses API keys or cloud services. The
 complete `GlyvoxCoreTests` suite (`xcodebuild ... test`) also contains
 credential and cloud-provider tests. All unit tests live in
 `Packages/GlyvoxCore/Tests`; add new tests there, and add a new test class to
