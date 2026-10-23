@@ -9,10 +9,17 @@ project's [GPL-3.0-only license](LICENSE). Everyone taking part follows the
 [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as
 described in [SECURITY.md](SECURITY.md), not in a public issue.
 
+This guide covers the workflow. [docs/development.md](docs/development.md)
+summarizes the architecture and interface rules you need for most changes.
+[`CLAUDE.md`](CLAUDE.md) (identical to [`AGENTS.md`](AGENTS.md)) is the complete
+engineering contract used by the maintainer and coding agents; read the parts
+that cover your change and ignore its Maintainer environment section.
+
 ## Setup
 
-Follow [Build from source](README.md#build-from-source). In short, from a fresh
-clone:
+You need an Apple silicon Mac, Xcode 27 or later with its Metal toolchain,
+Python 3.12 or later and Git. Follow [Build from source](README.md#build-from-source)
+for the full commands. In short, from a fresh clone:
 
 ```sh
 bash scripts/make-sherpa-xcframeworks.sh            # once: pinned native libraries
@@ -21,6 +28,9 @@ xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug \
   -skipPackagePluginValidation -skipMacroValidation \
   -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile build
 ```
+
+With Node.js and pnpm, `pnpm build:app` and `pnpm test:local` run the same steps
+through the pinned [moon](https://moonrepo.dev) task runner.
 
 - `project.yml` is the source of truth for the Xcode project. Regenerate with
   `python3 scripts/generate-project.py` after changing it; do not run bare
@@ -33,6 +43,10 @@ xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug \
   and Accessibility permissions across rebuilds. Ad-hoc builds are
   development-only and run without Hardened Runtime; team-signed builds keep it.
   `python3 scripts/verify-adhoc-launch.py` builds and launches a fresh ad-hoc clone.
+- The Debug app is named **Glyvox Debug** and uses its own bundle identifier,
+  so it never replaces an installed official build. Debug builds run
+  `scripts/check-checkout.py` as a build phase; on a contributor clone it only
+  warns.
 
 ## Tests
 
@@ -45,19 +59,23 @@ python3 scripts/test-local-e2e.py      # or: pnpm test:local
 It must finish with no failures, including the mandatory insertion regressions
 it checks in the test results. It never uses API keys or cloud services. The
 complete `GlyvoxCoreTests` suite (`xcodebuild ... test`) also contains
-credential and cloud-provider tests.
+credential and cloud-provider tests. All unit tests live in
+`Packages/GlyvoxCore/Tests`; add new tests there, and add a new test class to
+the allowlist in `scripts/test-local-e2e.py` when it needs no credentials.
 
 Run the script tests that match your change:
 
 | Change | Command |
 |---|---|
 | Release, signing or project scripts | `python3 -B scripts/test-release.py` |
+| Insertion fixtures or their scripts | `python3 -B scripts/test-insertion-regressions.py` and `python3 -B scripts/test-live-insertion.py` |
 | Swift package pins or third-party files | `python3 scripts/acknowledgements.py generate`, then `python3 -B scripts/test-acknowledgements.py` |
 | Native library inputs | `python3 -B scripts/test-native-inputs.py` |
-| Prompts | see "Prompt changes" in `CLAUDE.md`; prompts are scored with `eval/run_correction_eval.py` |
-| Website (`apps/marketing`) | `pnpm check:marketing` and `pnpm build:marketing` |
+| User-facing text | `python3 scripts/localization.py check` (see below) |
+| Prompts | score with `eval/run_correction_eval.py`; see [docs/development.md](docs/development.md#prompts) |
+| Website (`apps/marketing`) | `pnpm check:marketing` and `pnpm build:marketing`, then look at desktop and mobile widths |
 
-Interface changes need a look at the real result. Debug builds can render pages
+Interface changes need a look at the real result. Debug builds render pages
 into PNG files with isolated, disposable data:
 
 ```sh
@@ -65,8 +83,33 @@ APP="<path to Glyvox Debug.app>/Contents/MacOS/Glyvox Debug"
 "$APP" --e2e-local /tmp/glyvox-render --render-window all /tmp/glyvox-render/out
 ```
 
-Check light and dark appearances. [docs/local-e2e.md](docs/local-e2e.md)
-describes the other local fixtures. Never point them at your real app data.
+Check light and dark appearances, Default and Larger text sizes
+(`GLYVOX_RENDER_TEXT_SIZE=larger`) and both Chinese interfaces. For accessibility,
+`--render-window a11y-audit <out>` walks the real accessibility tree of every
+page. [docs/local-e2e.md](docs/local-e2e.md) describes the other local fixtures.
+Never point them at your real app data, and do not use live insertion or
+microphone fixtures unless you mean to test on your own Mac.
+
+## Localization
+
+The app ships in English, Simplified Chinese (zh-Hans) and Traditional Chinese
+(Taiwan, zh-Hant). New user-facing text must be localizable: a SwiftUI string
+literal, `String(localized:)` in the app or `String(localized:, bundle: .module)`
+in GlyvoxCore. After a Debug build:
+
+```sh
+python3 scripts/localization.py sync     # add new keys to the string catalogs
+# translate the reported keys into zh-Hans and zh-Hant
+python3 scripts/localization.py check    # must report every key translated
+```
+
+Translate zh-Hans directly with Mainland interface terms and zh-Hant with Taiwan
+terms; never convert one into the other. Reuse the terms already in the
+catalogs. Do not localize prompts, identifiers, saved values, model or provider
+names, or key names. To render a language, pass
+`-AppleLanguages '(zh-Hans)' -AppleLocale zh_CN` (or `'(zh-Hant)'` and `zh_TW`)
+before `--e2e-local`. [docs/development.md](docs/development.md#localization)
+lists the remaining rules.
 
 ## Dependencies and third-party notices
 
@@ -84,41 +127,7 @@ The generator fails on a new dependency, license file or unrecognized license
 until you review it in `ThirdParty/acknowledgements.json`. Texts for components
 without a Swift package checkout live in `ThirdParty/licenses/` with their pinned
 source URL and SHA-256. CI and release preparation fail when the notices are stale.
-
-## Coding contract
-
-[`CLAUDE.md`](CLAUDE.md) (identical to [`AGENTS.md`](AGENTS.md)) is the detailed
-engineering contract for this repository, for people and coding agents alike.
-Read the parts that cover your change. The essentials:
-
-- `Packages/GlyvoxCore` holds the engine-agnostic logic and all tests;
-  `Sources/App` is the SwiftUI shell.
-- Speech and refinement are provider-agnostic: a new engine implements
-  `Transcriber` or `Refiner`, gets a provider-kind case and is wired in
-  `EngineFactory`. Never hard-code a provider in the pipeline or views.
-- Refinement is best-effort: an error or timeout must still deliver the raw
-  transcript.
-- Secrets go in the Keychain, never in preferences, files or logs.
-- Follow the interface rules in [docs/PRODUCT.md](docs/PRODUCT.md) and reuse the
-  shared components in `Theme.swift` and `SoftControls.swift`.
-- Swift language mode 5 on a Swift 6 compiler; keep `@MainActor` on UI-facing
-  types and `Sendable` on protocols.
-- Keep each `AGENTS.md` and its `CLAUDE.md` byte-for-byte identical when you
-  change guidance.
-
-## Localization
-
-The app ships in English and Traditional Chinese (Taiwan). New user-facing text
-must be localizable (`String(localized:)` or a SwiftUI string literal). After a
-Debug build:
-
-```sh
-python3 scripts/localization.py sync     # add new keys to the string catalogs
-# translate the reported keys in Sources/App/Localizable.xcstrings (zh-Hant)
-python3 scripts/localization.py check    # must report every key translated
-```
-
-Use Taiwan vocabulary and the terms already in the catalog.
+Never hand-edit the generated files.
 
 ## Commits and pull requests
 
@@ -128,8 +137,14 @@ Use Taiwan vocabulary and the terms already in the catalog.
 - Keep each pull request to one change, with tests and any documentation it
   affects. Do not commit generated build output, models, API keys or personal
   configuration such as `Config/Local.xcconfig`.
-- Describe how you verified the change, including the macOS version and
-  whether you checked the running app.
+- Fill in the pull request template: describe how you verified the change,
+  including the macOS version, the commands you ran and whether you checked the
+  running app. Say what you could not verify.
+- When you change behavior described in `docs/PRODUCT.md`, `docs/*.md`,
+  `CLAUDE.md` or `AGENTS.md`, update them in the same pull request. `CLAUDE.md` and
+  `AGENTS.md` must stay byte-for-byte identical (`cmp CLAUDE.md AGENTS.md`).
+- CI builds an unsigned app and runs the credential-free suite and script tests
+  on macOS with Xcode 27. A pull request is ready when CI passes.
 
 ## Headless harness
 
