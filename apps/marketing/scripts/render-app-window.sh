@@ -4,6 +4,9 @@
 # with an isolated empty data directory (--e2e-local), so no history, usage
 # count or personal setting appears. The fixture never starts the shortcut, so
 # the sidebar footer reads "Finish Setup".
+# It renders the English interface for the English pages and the Traditional
+# Chinese (zh-Hant, Taiwan) interface for the /zh-tw/ pages, which the app
+# ships from 0.11.0. Render from a Debug build of the current release's sources.
 # The renders are converted to grayscale, as the app looks with the system's
 # Graphite accent; the site carries no hue (scripts/check-neutral.mjs).
 #
@@ -24,30 +27,43 @@ command -v magick >/dev/null || { echo "ImageMagick (magick) is required." >&2; 
 out="apps/marketing/public/app"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/data" "$work/renders" "$out"
+mkdir -p "$out"
 
-GLYVOX_RENDER_MIC_DEVICES=single GLYVOX_RENDER_HEIGHT=1000 \
-  "$app/Contents/MacOS/Glyvox Debug" --e2e-local "$work/data" \
-  --render-window configuration "$work/renders" >/dev/null
+version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
 
-for appearance in light dark; do
-  magick -quiet "$work/renders/configuration-$appearance.png" \
-    -colorspace Gray -colorspace sRGB -strip -quality 86 \
-    "$out/configuration-$appearance.webp"
-done
-python3 - "$out" <<'PY'
+# Site locale, output prefix, app launch arguments (placed before --e2e-local).
+render() {
+  local locale="$1" prefix="$2"
+  shift 2
+  mkdir -p "$work/data-$locale" "$work/renders-$locale"
+  GLYVOX_RENDER_MIC_DEVICES=single GLYVOX_RENDER_HEIGHT=1000 \
+    "$app/Contents/MacOS/Glyvox Debug" "$@" --e2e-local "$work/data-$locale" \
+    --render-window configuration "$work/renders-$locale" >/dev/null
+  for appearance in light dark; do
+    magick -quiet "$work/renders-$locale/configuration-$appearance.png" \
+      -colorspace Gray -colorspace sRGB -strip -quality 86 \
+      "$out/$prefix-$appearance.webp"
+  done
+}
+render en configuration
+render zh-tw configuration-zh-tw -AppleLanguages '(zh-Hant)' -AppleLocale zh_TW
+
+python3 - "$out" "$version" <<'PY'
 import json
 import sys
 from pathlib import Path
 
-for appearance in ("light", "dark"):
-    image = Path(sys.argv[1]) / f"configuration-{appearance}.webp"
-    origin = (f"Origin: native Glyvox Debug Settings window in {appearance} mode, "
-              "rendered at 784 by 1000 points with isolated empty data and one "
-              "fixture microphone by apps/marketing/scripts/render-app-window.sh; "
-              "converted to grayscale WebP. No image-generation model was used.")
-    image.with_suffix(image.suffix + ".json").write_text(
-        json.dumps({"prompt": origin}, indent=2) + "\n", encoding="utf-8")
+languages = {"configuration": "English", "configuration-zh-tw": "Traditional Chinese (zh-Hant, Taiwan)"}
+for prefix, language in languages.items():
+    for appearance in ("light", "dark"):
+        image = Path(sys.argv[1]) / f"{prefix}-{appearance}.webp"
+        origin = (f"Origin: native Glyvox {sys.argv[2]} Debug Settings window in "
+                  f"{appearance} mode with the {language} interface, rendered at "
+                  "784 by 1000 points with isolated empty data and one fixture "
+                  "microphone by apps/marketing/scripts/render-app-window.sh; "
+                  "converted to grayscale WebP. No image-generation model was used.")
+        image.with_suffix(image.suffix + ".json").write_text(
+            json.dumps({"prompt": origin}, indent=2) + "\n", encoding="utf-8")
 PY
 chmod 644 "$out"/configuration-*.webp
 ls -l "$out"
