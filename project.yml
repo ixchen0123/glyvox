@@ -108,6 +108,33 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.debug
           PRODUCT_NAME: Glyvox Debug
           GLYVOX_DISPLAY_NAME: Glyvox Debug
+  # Logic tests for App-only code. The bundle compiles the App sources itself
+  # instead of loading the app as a test host, so no test launches Glyvox,
+  # reads its preferences or history, or starts hotkeys, the menu or the updater.
+  GlyvoxAppTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Sources/App
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
+          - "*.xcstrings"
+          - "Assets.xcassets"
+          - "Resources"
+      - path: Tests/GlyvoxAppTests
+    dependencies:
+      - package: GlyvoxCore
+        embed: true
+      - package: Sparkle
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.apptests
+        PRODUCT_NAME: GlyvoxAppTests
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: GlyvoxAppTests.TestBundleSetup
+        # The app target owns string extraction for the catalogues.
+        SWIFT_EMIT_LOC_STRINGS: NO
 schemes:
   glyvox:
     build:
@@ -120,3 +147,4 @@ schemes:
       # Core tests build into the app's DerivedData instead of a second SwiftPM tree.
       targets:
         - package: GlyvoxCore/GlyvoxCoreTests
+        - GlyvoxAppTests
