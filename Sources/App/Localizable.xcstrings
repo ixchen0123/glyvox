@@ -926,6 +926,16 @@
         }
       }
     },
+    "Accurate, fast and light on memory. English only." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準確、快速，而且很省記憶體。僅支援英文。"
+          }
+        }
+      }
+    },
     "Acknowledgements" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1412,6 +1422,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快好了。你的模型仍在下載中。"
+          }
+        }
+      }
+    },
+    "Also recognizes 29 other languages. Uses about 3 GB of memory." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也能辨識其他 29 種語言。使用約 3 GB 記憶體。"
           }
         }
       }
@@ -5273,6 +5293,16 @@
         }
       }
     },
+    "Light on memory and recognizes many languages. Its first start can take a minute." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很省記憶體，可辨識多種語言。第一次啟動可能要一分鐘左右。"
+          }
+        }
+      }
+    },
     "List every local model, with provider filters and experimental models." : {
       "localizations" : {
         "zh-Hant" : {
@@ -5912,12 +5942,42 @@
         }
       }
     },
+    "More accurate for %@, but uses about 3 GB of memory." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辨識%@更準確，但使用約 3 GB 記憶體。"
+          }
+        }
+      }
+    },
+    "More accurate, uses more memory" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "較準確，使用較多記憶體"
+          }
+        }
+      }
+    },
     "More languages, larger download" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "支援更多語言，下載檔較大"
+          }
+        }
+      }
+    },
+    "Most accurate for %@ in Glyvox's tests. Uses about 3 GB of memory." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Glyvox 的測試中辨識%@最準確。使用約 3 GB 記憶體。"
           }
         }
       }
@@ -9718,12 +9778,12 @@
         }
       }
     },
-    "Small and fast, and works well on any Mac." : {
+    "Small and fast for Chinese; weaker with English and other languages." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "小巧快速，在任何 Mac 上都很好用。"
+            "value" : "中文辨識小巧快速；英文和其他語言較弱。"
           }
         }
       }
@@ -9734,16 +9794,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "較小、較快"
-          }
-        }
-      }
-    },
-    "Smaller and faster; weaker with English terms in Chinese speech." : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "較小、較快；中文夾雜英文詞時較弱。"
           }
         }
       }
@@ -11303,6 +11353,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在使用此模式時套用"
+          }
+        }
+      }
+    },
+    "Uses less memory" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用較少記憶體"
           }
         }
       }
