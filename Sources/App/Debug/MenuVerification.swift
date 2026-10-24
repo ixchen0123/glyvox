@@ -49,11 +49,16 @@ enum MenuVerification {
            Bundle.main.localizations.contains(requested) {
             precondition(language == requested, "Requested \(requested) but the menu resolved \(language)")
         }
-        let quitTitles = ["en": "Quit Glyvox", "es": "Salir de Glyvox", "ja": "Glyvox を終了",
+        let quitTitles = ["en": "Quit Glyvox", "ar": "إنهاء Glyvox", "es": "Salir de Glyvox",
+                          "fr": "Quitter Glyvox", "hi": "Glyvox से बाहर निकलें", "id": "Keluar dari Glyvox",
+                          "ja": "Glyvox を終了", "pt-BR": "Encerrar o Glyvox", "ru": "Завершить Glyvox",
                           "zh-Hans": "退出 Glyvox", "zh-Hant": "結束 Glyvox"]
-        if let expected = quitTitles[language] {
-            precondition(L("Quit Glyvox") == expected, "Unexpected \(language) title: \(L("Quit Glyvox"))")
+        // Every shipped language needs an entry, so a new one cannot silently skip this check.
+        for shipped in Bundle.main.localizations where shipped != "Base" {
+            precondition(quitTitles[shipped] != nil, "Add \(shipped) to the menu fixture's Quit titles")
         }
+        let expected = quitTitles[language] ?? "Quit Glyvox"
+        precondition(L("Quit Glyvox") == expected, "Unexpected \(language) title: \(L("Quit Glyvox"))")
         func makeMenu() -> NSMenu {
             let menu = NSHostingMenu(rootView: MenuView().environment(app))
             menu.update()
