@@ -28,6 +28,11 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.10.0
+  # Opt-in product telemetry and crash reports, configured only in official
+  # non-Debug builds after consent. See docs/telemetry.md.
+  PostHog:
+    url: https://github.com/PostHog/posthog-ios
+    exactVersion: 3.92.4
 targets:
   glyvox:
     type: application
@@ -41,6 +46,7 @@ targets:
       - package: GlyvoxCore
         embed: true
       - package: Sparkle
+      - package: PostHog
     preBuildScripts:
       # Debug builds warn when this folder is off main or behind origin/main.
       # Local refs only; it never fails or slows the build.
@@ -64,6 +70,8 @@ targets:
         GlyvoxCheckoutURL: "$(GLYVOX_CHECKOUT_URL)"
         GlyvoxCustomerPortalURL: "$(GLYVOX_CUSTOMER_PORTAL_URL)"
         GlyvoxTrialDays: "$(GLYVOX_TRIAL_DAYS)"
+        GlyvoxTelemetryToken: "$(GLYVOX_TELEMETRY_TOKEN)"
+        GlyvoxTelemetryHost: "$(GLYVOX_TELEMETRY_HOST)"
         LSUIElement: true
         LSMinimumSystemVersion: "15.0"
         NSMicrophoneUsageDescription: "Glyvox uses the microphone for dictation and meeting recordings."
@@ -98,6 +106,11 @@ targets:
         GLYVOX_CHECKOUT_URL: ""
         GLYVOX_CUSTOMER_PORTAL_URL: ""
         GLYVOX_TRIAL_DAYS: "14"
+        # Official releases pass the public PostHog project token and host from
+        # scripts/telemetry-config.json. Every other build leaves them empty and
+        # never offers telemetry. See docs/telemetry.md.
+        GLYVOX_TELEMETRY_TOKEN: ""
+        GLYVOX_TELEMETRY_HOST: ""
       configs:
         Release:
           # Never ship Xcode's debug entitlements. The release script pins and
@@ -127,6 +140,7 @@ targets:
       - package: GlyvoxCore
         embed: true
       - package: Sparkle
+      - package: PostHog
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.apptests

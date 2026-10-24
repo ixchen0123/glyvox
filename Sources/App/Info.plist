@@ -14,6 +14,10 @@
 	<string>$(GLYVOX_POLAR_ENVIRONMENT)</string>
 	<key>GlyvoxPolarOrganization</key>
 	<string>$(GLYVOX_POLAR_ORGANIZATION)</string>
+	<key>GlyvoxTelemetryHost</key>
+	<string>$(GLYVOX_TELEMETRY_HOST)</string>
+	<key>GlyvoxTelemetryToken</key>
+	<string>$(GLYVOX_TELEMETRY_TOKEN)</string>
 	<key>GlyvoxTrialDays</key>
 	<string>$(GLYVOX_TRIAL_DAYS)</string>
 	<key>CFBundleDevelopmentRegion</key>
