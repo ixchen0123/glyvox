@@ -4,9 +4,9 @@
 // Recheck the prices on `pricesCheckedOn` before publishing a new date.
 import { licenses } from "./site";
 
-export const pricesCheckedOn = "October 2026";
-// The same date on the Traditional Chinese pricing page; change both together.
-export const pricesCheckedOnZh = "2026 年 10 月";
+// The month the list prices were checked, written out in each page's
+// language by PricingPage.astro.
+export const pricesCheckedOn = { year: 2026, month: 10 };
 
 // A heavy but ordinary workday: 100 dictations of 15 seconds, 22 workdays.
 export const workload = {
@@ -47,10 +47,8 @@ export const workloadSummary = {
 };
 
 export type CostRow = {
-  name: string;
-  detail: string;
-  /** The Traditional Chinese (Taiwan) pricing page's labels. */
-  zh: { name: string; detail: string };
+  /** The row's labels are copy: `pricing.rows[id]` in src/i18n/messages. */
+  id: "local" | "local-cerebras" | "groq-cerebras" | "wispr" | "typeless";
   oneTime: number;
   monthly: number;
   glyvox: boolean;
@@ -59,44 +57,31 @@ export type CostRow = {
 // Glyvox rows say what leaves the Mac; the models are in the page's note.
 export const costRows: CostRow[] = [
   {
-    name: "All local",
-    detail: "Nothing leaves your Mac",
-    zh: { name: "全部在本機", detail: "什麼都不會離開你的 Mac" },
+    id: "local",
     oneTime: license,
     monthly: 0,
     glyvox: true,
   },
   {
-    name: "Local speech + Cerebras",
-    detail: "Transcripts go to Cerebras",
-    zh: { name: "本機語音辨識 + Cerebras", detail: "逐字稿送到 Cerebras" },
+    id: "local-cerebras",
     oneTime: license,
     monthly: cerebrasPerMonth,
     glyvox: true,
   },
   {
-    name: "Groq + Cerebras",
-    detail: "Audio to Groq, transcripts to Cerebras",
-    zh: {
-      name: "Groq + Cerebras",
-      detail: "音訊送到 Groq，逐字稿送到 Cerebras",
-    },
+    id: "groq-cerebras",
     oneTime: license,
     monthly: groqPerMonth + cerebrasPerMonth,
     glyvox: true,
   },
   {
-    name: "Wispr Flow Pro",
-    detail: "Billed yearly",
-    zh: { name: "Wispr Flow Pro", detail: "年繳" },
+    id: "wispr",
     oneTime: 0,
     monthly: 12,
     glyvox: false,
   },
   {
-    name: "Typeless Pro",
-    detail: "Billed yearly",
-    zh: { name: "Typeless Pro", detail: "年繳" },
+    id: "typeless",
     oneTime: 0,
     monthly: 12,
     glyvox: false,
