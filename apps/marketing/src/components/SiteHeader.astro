@@ -2,57 +2,43 @@
 import Brand from "./ui/Brand.astro";
 import Arrow from "./Arrow.astro";
 import Button from "./ui/Button.astro";
+import LanguageMenu from "./LanguageMenu.astro";
 import { siteLinks } from "../data/site";
 import {
   href,
+  languageChoices,
   languageTag,
   localeOf,
   localizedPath,
-  switchTarget,
 } from "../i18n";
+import { messages } from "../i18n/messages";
 
 const locale = localeOf(Astro.url.pathname);
 const path = Astro.url.pathname.replace(/\/$/, "");
-const copy = {
-  en: {
-    labels: ["Pricing", "Support", "Changelog"],
-    home: "Glyvox home",
-    nav: "Main navigation",
-    github: "Glyvox on GitHub",
-    source: "Source on GitHub",
-    get: "Get Glyvox",
-    menu: "Menu",
-    switchTo: "Read this page in Traditional Chinese",
-    switchHome:
-      "This page is in English only. Open the Traditional Chinese homepage.",
-    english: "",
-  },
-  "zh-tw": {
-    labels: ["價格", "支援", "更新紀錄"],
-    // Support and Changelog are English only, and say so.
-    english: "（英文）",
-    home: "Glyvox 首頁",
-    nav: "主要導覽",
-    github: "Glyvox 的 GitHub",
-    source: "GitHub 原始碼",
-    get: "取得 Glyvox",
-    menu: "選單",
-    switchTo: "Read this page in English",
-    switchHome: "這一頁沒有英文版。前往英文首頁。",
-  },
-}[locale];
-const links = ["/pricing/", "/support/", "/changelog/"].map((target, index) => {
+const copy = messages[locale].header;
+// An English page linked from a translated one says so ("（英文）",
+// " (inglés)"…).
+const english = messages[locale].english;
+const links = [
+  { target: "/pricing/", label: copy.pricing },
+  { target: "/support/", label: copy.support },
+  { target: "/changelog/", label: copy.changelog },
+].map(({ target, label }) => {
   const link = href(target, locale);
   return {
     href: link,
-    label: copy.labels[index],
-    // An English page linked from a translated one says so.
+    label,
     hreflang: localeOf(link) === locale ? undefined : "en",
-    note: localeOf(link) === locale ? "" : copy.english,
+    note: localeOf(link) === locale ? "" : english,
   };
 });
-const language = switchTarget(Astro.url.pathname);
-// The globe-and-letter mark used beside the language name.
+
+// Chinese and Japanese mark English pages in four characters; the other
+// languages' marks need the wider header layout (languages.css).
+const compactNotes = ["zh-tw", "zh-cn", "ja"].includes(locale);
+const languages = languageChoices(Astro.url.pathname);
+const currentLanguage = languages.find((entry) => entry.current)!;
+// The globe-and-letter mark on the language key and menu row.
 const languagePath =
   "M12 3.25a8.75 8.75 0 1 0 0 17.5 8.75 8.75 0 0 0 0-17.5Zm0 0c-2.3 2.4-3.45 5.32-3.45 8.75S9.7 18.35 12 20.75m0-17.5c2.3 2.4 3.45 5.32 3.45 8.75S14.3 18.35 12 20.75M3.6 9.25h16.8M3.6 14.75h16.8";
 const current = links.findIndex(
@@ -70,6 +56,7 @@ const githubPath =
   class:list={[
     "site-header",
     links.some((link) => link.note) && "site-header-long",
+    links.some((link) => link.note) && !compactNotes && "site-header-longer",
   ]}
 >
   <div class="header-blur" aria-hidden="true">
@@ -110,15 +97,31 @@ const githubPath =
       ))}
     </nav>
     <div class="header-actions">
-      <a
-        class="nav-link header-language"
-        href={language.path}
-        hreflang={languageTag[language.locale]}
-        lang={languageTag[language.locale]}
-        title={language.translated ? copy.switchTo : copy.switchHome}
+      <!-- The language menu: a native popover listing every language in
+           its own name (LanguageMenu.astro), so it works without
+           JavaScript; the footer lists the same links. -->
+      <Button
+        iconOnly
+        label={`${copy.language}: ${currentLanguage.label}`}
+        class="header-language"
+        popovertarget="language-menu"
       >
-        {language.label}
-      </a>
+        <svg
+          slot="icon"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d={languagePath}
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          ></path>
+        </svg>
+      </Button>
       <Button
         href={siteLinks.source}
         iconOnly
@@ -190,11 +193,10 @@ const githubPath =
       {copy.source}
       <Arrow direction="external" />
     </a>
-    <a
-      class="menu-link"
-      href={language.path}
-      hreflang={languageTag[language.locale]}
-      lang={languageTag[language.locale]}
+    <button
+      type="button"
+      class="menu-link menu-language"
+      popovertarget="language-menu"
       style="--i: 5"
     >
       <svg
@@ -211,7 +213,19 @@ const githubPath =
           stroke-linecap="round"
         ></path>
       </svg>
-      {language.label}
-    </a>
+      <span>
+        {copy.language}
+        <span class="nav-note" lang={languageTag[locale]}>
+          {" · "}
+          {currentLanguage.label}
+        </span>
+      </span>
+    </button>
   </nav>
+  <LanguageMenu
+    languages={languages}
+    label={copy.language}
+    homeOnly={copy.homeOnly}
+    pageLang={languageTag[locale]}
+  />
 </header>

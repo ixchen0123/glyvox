@@ -4,30 +4,20 @@ import Button from "./ui/Button.astro";
 import Surface from "./ui/Surface.astro";
 import { siteLinks } from "../data/site";
 import type { Locale } from "../i18n";
+import { messages } from "../i18n/messages";
 
 interface Props {
   locale?: Locale;
 }
 const { locale = "en" } = Astro.props;
 const onSale = Boolean(siteLinks.checkout);
-const copy =
-  locale === "zh-tw"
-    ? {
-        title: "取得 Glyvox",
-        intro: `可以免費從原始碼自行編譯，或一次買斷現成可用的 App。${onSale ? "" : "官方版尚未開賣。"}`,
-        build: "自己編譯",
-        free: "免費",
-        note: "所有功能。需要在 Apple 晶片 Mac 上使用 Xcode。",
-        action: "自行編譯說明",
-      }
-    : {
-        title: "Get Glyvox",
-        intro: `Free to build from source, or a one-time license for the ready-to-run app.${onSale ? "" : " The official app isn’t on sale yet."}`,
-        build: "Build it yourself",
-        free: "Free",
-        note: "Every feature. Needs Xcode on an Apple silicon Mac.",
-        action: "Build instructions",
-      };
+const text = messages[locale];
+const copy = {
+  ...text.get,
+  intro: onSale
+    ? text.get.intro
+    : `${text.get.intro}${text.gap}${text.get.notOnSale}`,
+};
 
 /**
  * The close: the two ways to get Glyvox, side by side. Build it yourself
