@@ -1,0 +1,646 @@
+[
+ {
+  "en": "Glyvox",
+  "id": "Glyvox (tidak diterjemahkan)"
+ },
+ {
+  "en": "dictation",
+  "id": "dikte"
+ },
+ {
+  "en": "dictate",
+  "id": "mendikte"
+ },
+ {
+  "en": "dictated",
+  "id": "didiktekan"
+ },
+ {
+  "en": "refinement",
+  "id": "penyempurnaan"
+ },
+ {
+  "en": "refine",
+  "id": "menyempurnakan"
+ },
+ {
+  "en": "refined",
+  "id": "disempurnakan"
+ },
+ {
+  "en": "tidy (words)",
+  "id": "merapikan"
+ },
+ {
+  "en": "cleanup (refinement)",
+  "id": "perapian"
+ },
+ {
+  "en": "profile",
+  "id": "profil"
+ },
+ {
+  "en": "built-in profile",
+  "id": "profil bawaan"
+ },
+ {
+  "en": "Clean (profile)",
+  "id": "Rapi"
+ },
+ {
+  "en": "Concise (profile)",
+  "id": "Padat"
+ },
+ {
+  "en": "Summary (profile)",
+  "id": "Ringkasan"
+ },
+ {
+  "en": "Verbatim (profile)",
+  "id": "Verbatim"
+ },
+ {
+  "en": "speech",
+  "id": "ucapan"
+ },
+ {
+  "en": "speech model",
+  "id": "model ucapan"
+ },
+ {
+  "en": "speech recognition",
+  "id": "pengenalan ucapan"
+ },
+ {
+  "en": "speech language",
+  "id": "bahasa ucapan"
+ },
+ {
+  "en": "transcript",
+  "id": "transkrip"
+ },
+ {
+  "en": "transcribe",
+  "id": "transkripsikan / mentranskripsi"
+ },
+ {
+  "en": "transcription",
+  "id": "transkripsi"
+ },
+ {
+  "en": "retranscribe",
+  "id": "transkripsi ulang"
+ },
+ {
+  "en": "raw text / raw transcript",
+  "id": "teks mentah / transkrip mentah"
+ },
+ {
+  "en": "History",
+  "id": "Riwayat"
+ },
+ {
+  "en": "Home",
+  "id": "Beranda"
+ },
+ {
+  "en": "Meetings",
+  "id": "Rapat"
+ },
+ {
+  "en": "meeting",
+  "id": "rapat"
+ },
+ {
+  "en": "Models",
+  "id": "Model"
+ },
+ {
+  "en": "Settings",
+  "id": "Pengaturan"
+ },
+ {
+  "en": "Profiles",
+  "id": "Profil"
+ },
+ {
+  "en": "meeting minutes",
+  "id": "notulen rapat"
+ },
+ {
+  "en": "action items",
+  "id": "butir tindakan"
+ },
+ {
+  "en": "decisions & follow-ups",
+  "id": "keputusan & tindak lanjut"
+ },
+ {
+  "en": "summary",
+  "id": "ringkasan"
+ },
+ {
+  "en": "summarize",
+  "id": "ringkas / meringkas"
+ },
+ {
+  "en": "recording",
+  "id": "rekaman"
+ },
+ {
+  "en": "record",
+  "id": "merekam"
+ },
+ {
+  "en": "recording window",
+  "id": "jendela rekaman"
+ },
+ {
+  "en": "kept / waiting recording",
+  "id": "rekaman menunggu (dicoba lagi)"
+ },
+ {
+  "en": "shortcut",
+  "id": "pintasan"
+ },
+ {
+  "en": "keyboard shortcuts",
+  "id": "pintasan papan ketik"
+ },
+ {
+  "en": "Apple Shortcuts",
+  "id": "Pintasan Apple"
+ },
+ {
+  "en": "Trigger Delay",
+  "id": "Jeda Pemicu"
+ },
+ {
+  "en": "Hold (shortcut behavior)",
+  "id": "Tahan"
+ },
+ {
+  "en": "Press",
+  "id": "Tekan"
+ },
+ {
+  "en": "Toggle",
+  "id": "Alihkan"
+ },
+ {
+  "en": "let go",
+  "id": "lepaskan"
+ },
+ {
+  "en": "press again",
+  "id": "tekan lagi"
+ },
+ {
+  "en": "clipboard",
+  "id": "Papan Klip"
+ },
+ {
+  "en": "paste",
+  "id": "tempel"
+ },
+ {
+  "en": "pasted, unconfirmed",
+  "id": "ditempel, belum dikonfirmasi"
+ },
+ {
+  "en": "insert / insertion",
+  "id": "sisipkan / penyisipan"
+ },
+ {
+  "en": "insert at cursor",
+  "id": "sisipkan di kursor"
+ },
+ {
+  "en": "delivery (text)",
+  "id": "pengiriman teks"
+ },
+ {
+  "en": "live preview",
+  "id": "pratinjau langsung"
+ },
+ {
+  "en": "live transcript",
+  "id": "transkrip langsung"
+ },
+ {
+  "en": "preview source",
+  "id": "sumber pratinjau"
+ },
+ {
+  "en": "Trial & License",
+  "id": "Uji Coba & Lisensi"
+ },
+ {
+  "en": "trial",
+  "id": "uji coba"
+ },
+ {
+  "en": "license",
+  "id": "lisensi"
+ },
+ {
+  "en": "license key",
+  "id": "kunci lisensi"
+ },
+ {
+  "en": "activate / deactivate",
+  "id": "aktifkan / nonaktifkan"
+ },
+ {
+  "en": "customer portal",
+  "id": "portal pelanggan"
+ },
+ {
+  "en": "device slot",
+  "id": "slot perangkat"
+ },
+ {
+  "en": "API key",
+  "id": "kunci API"
+ },
+ {
+  "en": "provider",
+  "id": "penyedia"
+ },
+ {
+  "en": "provider keys",
+  "id": "kunci penyedia"
+ },
+ {
+  "en": "endpoint",
+  "id": "endpoint"
+ },
+ {
+  "en": "base URL",
+  "id": "URL dasar"
+ },
+ {
+  "en": "host",
+  "id": "host"
+ },
+ {
+  "en": "routing",
+  "id": "perutean"
+ },
+ {
+  "en": "fallback",
+  "id": "cadangan"
+ },
+ {
+  "en": "Keychain",
+  "id": "Rantai Kunci"
+ },
+ {
+  "en": "Accessibility",
+  "id": "Aksesibilitas"
+ },
+ {
+  "en": "System Settings",
+  "id": "Pengaturan Sistem"
+ },
+ {
+  "en": "Privacy & Security",
+  "id": "Privasi & Keamanan"
+ },
+ {
+  "en": "Applications (folder)",
+  "id": "Aplikasi"
+ },
+ {
+  "en": "menu bar",
+  "id": "bar menu"
+ },
+ {
+  "en": "sidebar",
+  "id": "bar samping"
+ },
+ {
+  "en": "app",
+  "id": "app"
+ },
+ {
+  "en": "app rule",
+  "id": "aturan app"
+ },
+ {
+  "en": "app family",
+  "id": "kelompok app"
+ },
+ {
+  "en": "Choose profile by app",
+  "id": "Pilih profil menurut app"
+ },
+ {
+  "en": "app context",
+  "id": "konteks app"
+ },
+ {
+  "en": "microphone",
+  "id": "mikrofon"
+ },
+ {
+  "en": "input channel",
+  "id": "saluran input"
+ },
+ {
+  "en": "System Default (microphone)",
+  "id": "Default sistem"
+ },
+ {
+  "en": "download",
+  "id": "unduh / unduhan"
+ },
+ {
+  "en": "install",
+  "id": "instal"
+ },
+ {
+  "en": "load / loaded",
+  "id": "muat / dimuat"
+ },
+ {
+  "en": "unload",
+  "id": "lepas (dari memori)"
+ },
+ {
+  "en": "idle",
+  "id": "menganggur"
+ },
+ {
+  "en": "memory",
+  "id": "memori"
+ },
+ {
+  "en": "local",
+  "id": "lokal"
+ },
+ {
+  "en": "on this Mac",
+  "id": "di Mac ini"
+ },
+ {
+  "en": "on-device",
+  "id": "di perangkat"
+ },
+ {
+  "en": "cloud",
+  "id": "cloud"
+ },
+ {
+  "en": "online service",
+  "id": "layanan online"
+ },
+ {
+  "en": "locale (Apple Speech)",
+  "id": "varian bahasa"
+ },
+ {
+  "en": "Chinese script",
+  "id": "aksara Tionghoa"
+ },
+ {
+  "en": "Mandarin / Cantonese",
+  "id": "Mandarin / Kanton"
+ },
+ {
+  "en": "vocabulary",
+  "id": "kosakata"
+ },
+ {
+  "en": "dictionary",
+  "id": "kamus"
+ },
+ {
+  "en": "keyterm / keyword hints",
+  "id": "istilah kunci / petunjuk kata kunci"
+ },
+ {
+  "en": "language hint",
+  "id": "petunjuk bahasa"
+ },
+ {
+  "en": "automatic detection",
+  "id": "deteksi otomatis"
+ },
+ {
+  "en": "base system prompt",
+  "id": "prompt sistem dasar"
+ },
+ {
+  "en": "prompt",
+  "id": "prompt"
+ },
+ {
+  "en": "thinking effort",
+  "id": "upaya berpikir"
+ },
+ {
+  "en": "temperature",
+  "id": "suhu"
+ },
+ {
+  "en": "token",
+  "id": "token"
+ },
+ {
+  "en": "context window",
+  "id": "jendela konteks"
+ },
+ {
+  "en": "speaker",
+  "id": "pembicara"
+ },
+ {
+  "en": "identify speakers",
+  "id": "kenali pembicara"
+ },
+ {
+  "en": "timestamp",
+  "id": "stempel waktu"
+ },
+ {
+  "en": "timeline",
+  "id": "lini masa"
+ },
+ {
+  "en": "cleanup (data)",
+  "id": "pembersihan"
+ },
+ {
+  "en": "reset",
+  "id": "atur ulang"
+ },
+ {
+  "en": "recover / recovery",
+  "id": "pulihkan / pemulihan"
+ },
+ {
+  "en": "retry",
+  "id": "coba lagi"
+ },
+ {
+  "en": "discard",
+  "id": "buang"
+ },
+ {
+  "en": "delete / remove",
+  "id": "hapus"
+ },
+ {
+  "en": "cannot be undone",
+  "id": "tidak dapat diurungkan"
+ },
+ {
+  "en": "retention",
+  "id": "retensi"
+ },
+ {
+  "en": "Cancel",
+  "id": "Batalkan"
+ },
+ {
+  "en": "Save",
+  "id": "Simpan"
+ },
+ {
+  "en": "Copy",
+  "id": "Salin"
+ },
+ {
+  "en": "Done",
+  "id": "Selesai"
+ },
+ {
+  "en": "Close / Dismiss",
+  "id": "Tutup"
+ },
+ {
+  "en": "Refresh",
+  "id": "Segarkan"
+ },
+ {
+  "en": "Resume",
+  "id": "Lanjutkan"
+ },
+ {
+  "en": "Pause",
+  "id": "Jeda"
+ },
+ {
+  "en": "Quit",
+  "id": "Keluar"
+ },
+ {
+  "en": "Undo",
+  "id": "Urungkan"
+ },
+ {
+  "en": "Show More / Show Less",
+  "id": "Selengkapnya / Lebih sedikit"
+ },
+ {
+  "en": "setup / set up",
+  "id": "penyiapan / siapkan"
+ },
+ {
+  "en": "onboarding Welcome",
+  "id": "Selamat datang"
+ },
+ {
+  "en": "Try It",
+  "id": "Coba"
+ },
+ {
+  "en": "timer",
+  "id": "timer"
+ },
+ {
+  "en": "Recording styles Classic/Cube/Sonic/Orbit/Silk",
+  "id": "Klasik/Kubus/Sonik/Orbit/Sutra"
+ },
+ {
+  "en": "Carved / Night / Pure Wave",
+  "id": "Gelombang Ukir / Gelombang Malam / Gelombang Murni"
+ },
+ {
+  "en": "Light / Dark (appearance)",
+  "id": "Terang / Gelap"
+ },
+ {
+  "en": "Appearance",
+  "id": "Tampilan"
+ },
+ {
+  "en": "Text size",
+  "id": "Ukuran teks"
+ },
+ {
+  "en": "Behavior",
+  "id": "Perilaku"
+ },
+ {
+  "en": "Advanced",
+  "id": "Lanjutan"
+ },
+ {
+  "en": "WPM",
+  "id": "KPM (kata per menit)"
+ },
+ {
+  "en": "WER / word error rate",
+  "id": "WER / tingkat kesalahan kata"
+ },
+ {
+  "en": "real time",
+  "id": "waktu nyata"
+ },
+ {
+  "en": "benchmark",
+  "id": "tolok ukur"
+ },
+ {
+  "en": "executable",
+  "id": "program / file yang dapat dieksekusi"
+ },
+ {
+  "en": "script",
+  "id": "skrip"
+ },
+ {
+  "en": "build (software)",
+  "id": "build"
+ },
+ {
+  "en": "self-built edition",
+  "id": "edisi rakitan sendiri"
+ },
+ {
+  "en": "crash reports",
+  "id": "laporan kerusakan"
+ },
+ {
+  "en": "anonymous usage data",
+  "id": "data penggunaan anonim"
+ },
+ {
+  "en": "Acknowledgements",
+  "id": "Ucapan terima kasih"
+ },
+ {
+  "en": "s / ms / min / h (units)",
+  "id": "dtk / md / mnt / j"
+ },
+ {
+  "en": "Experimental / Verified",
+  "id": "Eksperimental / Terverifikasi"
+ },
+ {
+  "en": "Recommended",
+  "id": "Disarankan"
+ }
+]

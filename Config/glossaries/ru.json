@@ -1,0 +1,538 @@
+{
+ "language": "ru",
+ "note": "Never translated: Glyvox, model/provider names, keycap names, paths, identifiers, URLs.",
+ "terms": [
+  {
+   "en": "dictation",
+   "ru": "диктовка"
+  },
+  {
+   "en": "dictate",
+   "ru": "диктовать"
+  },
+  {
+   "en": "refinement",
+   "ru": "доработка"
+  },
+  {
+   "en": "refine (transcript)",
+   "ru": "дорабатывать (расшифровку)"
+  },
+  {
+   "en": "refinement provider",
+   "ru": "провайдер доработки"
+  },
+  {
+   "en": "profile",
+   "ru": "профиль"
+  },
+  {
+   "en": "built-in profile",
+   "ru": "встроенный профиль"
+  },
+  {
+   "en": "Clean (profile)",
+   "ru": "Чистовик"
+  },
+  {
+   "en": "Concise (profile)",
+   "ru": "Кратко"
+  },
+  {
+   "en": "Summary (profile)",
+   "ru": "Сводка"
+  },
+  {
+   "en": "Verbatim (profile)",
+   "ru": "Дословно"
+  },
+  {
+   "en": "speech model",
+   "ru": "модель речи"
+  },
+  {
+   "en": "speech language",
+   "ru": "язык речи"
+  },
+  {
+   "en": "speech provider",
+   "ru": "провайдер речи"
+  },
+  {
+   "en": "local speech",
+   "ru": "локальная речь"
+  },
+  {
+   "en": "cloud",
+   "ru": "облако / облачный"
+  },
+  {
+   "en": "transcript",
+   "ru": "расшифровка"
+  },
+  {
+   "en": "transcribe",
+   "ru": "расшифровать"
+  },
+  {
+   "en": "retranscribe",
+   "ru": "расшифровать заново"
+  },
+  {
+   "en": "raw transcript / raw text",
+   "ru": "исходная расшифровка / исходный текст"
+  },
+  {
+   "en": "history",
+   "ru": "история"
+  },
+  {
+   "en": "meeting",
+   "ru": "встреча"
+  },
+  {
+   "en": "recording",
+   "ru": "запись"
+  },
+  {
+   "en": "audio",
+   "ru": "аудио"
+  },
+  {
+   "en": "app audio",
+   "ru": "звук приложений"
+  },
+  {
+   "en": "speaker",
+   "ru": "спикер"
+  },
+  {
+   "en": "Speaker N",
+   "ru": "Спикер N"
+  },
+  {
+   "en": "summary",
+   "ru": "сводка"
+  },
+  {
+   "en": "Summarize",
+   "ru": "Создать сводку"
+  },
+  {
+   "en": "Brief Summary",
+   "ru": "Краткая сводка"
+  },
+  {
+   "en": "Action Items",
+   "ru": "Задачи"
+  },
+  {
+   "en": "Decisions & Follow-ups",
+   "ru": "Решения и следующие шаги"
+  },
+  {
+   "en": "Meeting Minutes",
+   "ru": "Протокол встречи"
+  },
+  {
+   "en": "shortcut",
+   "ru": "сочетание клавиш"
+  },
+  {
+   "en": "Keyboard shortcuts",
+   "ru": "Сочетания клавиш"
+  },
+  {
+   "en": "Apple Shortcuts",
+   "ru": "Быстрые команды"
+  },
+  {
+   "en": "Hold (verb)",
+   "ru": "Удерживайте"
+  },
+  {
+   "en": "Press (verb)",
+   "ru": "Нажмите"
+  },
+  {
+   "en": "Toggle (mode)",
+   "ru": "Переключение"
+  },
+  {
+   "en": "Trigger Delay",
+   "ru": "Задержка срабатывания"
+  },
+  {
+   "en": "clipboard",
+   "ru": "буфер обмена"
+  },
+  {
+   "en": "paste / insert",
+   "ru": "вставить / вставка"
+  },
+  {
+   "en": "insertion at cursor",
+   "ru": "вставка у курсора"
+  },
+  {
+   "en": "delivery (of text)",
+   "ru": "вставка текста"
+  },
+  {
+   "en": "Pasted, unconfirmed",
+   "ru": "Вставлено, не подтверждено"
+  },
+  {
+   "en": "live preview",
+   "ru": "предпросмотр"
+  },
+  {
+   "en": "live text / live transcript",
+   "ru": "текст в реальном времени"
+  },
+  {
+   "en": "preview source",
+   "ru": "источник предпросмотра"
+  },
+  {
+   "en": "Home",
+   "ru": "Главная"
+  },
+  {
+   "en": "History",
+   "ru": "История"
+  },
+  {
+   "en": "Meetings",
+   "ru": "Встречи"
+  },
+  {
+   "en": "Models",
+   "ru": "Модели"
+  },
+  {
+   "en": "Profiles",
+   "ru": "Профили"
+  },
+  {
+   "en": "Settings",
+   "ru": "Настройки"
+  },
+  {
+   "en": "Vocabulary",
+   "ru": "Словарь"
+  },
+  {
+   "en": "Trial & License",
+   "ru": "Пробный период и лицензия"
+  },
+  {
+   "en": "trial",
+   "ru": "пробный период"
+  },
+  {
+   "en": "license",
+   "ru": "лицензия"
+  },
+  {
+   "en": "license key",
+   "ru": "лицензионный ключ"
+  },
+  {
+   "en": "activate / deactivate",
+   "ru": "активировать / деактивировать"
+  },
+  {
+   "en": "device slot",
+   "ru": "слот устройства"
+  },
+  {
+   "en": "customer portal",
+   "ru": "портал клиента"
+  },
+  {
+   "en": "API key",
+   "ru": "ключ API"
+  },
+  {
+   "en": "provider",
+   "ru": "провайдер"
+  },
+  {
+   "en": "endpoint",
+   "ru": "эндпоинт"
+  },
+  {
+   "en": "base URL",
+   "ru": "базовый URL"
+  },
+  {
+   "en": "host",
+   "ru": "хост"
+  },
+  {
+   "en": "Keychain",
+   "ru": "Связка ключей"
+  },
+  {
+   "en": "Allow Access",
+   "ru": "Разрешить доступ"
+  },
+  {
+   "en": "System Settings",
+   "ru": "Системные настройки"
+  },
+  {
+   "en": "Privacy & Security",
+   "ru": "Конфиденциальность и безопасность"
+  },
+  {
+   "en": "Accessibility",
+   "ru": "Универсальный доступ"
+  },
+  {
+   "en": "Screen & System Audio Recording",
+   "ru": "Запись экрана и системного аудио"
+  },
+  {
+   "en": "Applications folder",
+   "ru": "Программы"
+  },
+  {
+   "en": "menu bar",
+   "ru": "строка меню"
+  },
+  {
+   "en": "sidebar",
+   "ru": "боковое меню"
+  },
+  {
+   "en": "recording window",
+   "ru": "окно записи"
+  },
+  {
+   "en": "microphone",
+   "ru": "микрофон"
+  },
+  {
+   "en": "input channel",
+   "ru": "входной канал"
+  },
+  {
+   "en": "System Default (microphone)",
+   "ru": "Системный по умолчанию"
+  },
+  {
+   "en": "download",
+   "ru": "скачать / скачивание"
+  },
+  {
+   "en": "upload",
+   "ru": "отправить / отправка"
+  },
+  {
+   "en": "load (model into memory)",
+   "ru": "загрузить"
+  },
+  {
+   "en": "unload",
+   "ru": "выгрузить"
+  },
+  {
+   "en": "install",
+   "ru": "установить"
+  },
+  {
+   "en": "Retry",
+   "ru": "Повторить"
+  },
+  {
+   "en": "Discard (recording)",
+   "ru": "Отбросить"
+  },
+  {
+   "en": "Cancel",
+   "ru": "Отменить"
+  },
+  {
+   "en": "Delete / Remove",
+   "ru": "Удалить"
+  },
+  {
+   "en": "Reset",
+   "ru": "Сбросить"
+  },
+  {
+   "en": "Restore Defaults",
+   "ru": "Восстановить по умолчанию"
+  },
+  {
+   "en": "Done",
+   "ru": "Готово"
+  },
+  {
+   "en": "Continue",
+   "ru": "Продолжить"
+  },
+  {
+   "en": "Copy",
+   "ru": "Скопировать"
+  },
+  {
+   "en": "app context",
+   "ru": "контекст приложения"
+  },
+  {
+   "en": "Choose profile by app",
+   "ru": "Выбирать профиль по приложению"
+  },
+  {
+   "en": "app rule",
+   "ru": "правило приложения"
+  },
+  {
+   "en": "app family",
+   "ru": "группа приложений"
+  },
+  {
+   "en": "system prompt",
+   "ru": "системный промпт"
+  },
+  {
+   "en": "base rules",
+   "ru": "базовые правила"
+  },
+  {
+   "en": "thinking effort",
+   "ru": "глубина рассуждения"
+  },
+  {
+   "en": "Off",
+   "ru": "Выкл."
+  },
+  {
+   "en": "Automatic / Auto",
+   "ru": "Автоматически / Авто"
+  },
+  {
+   "en": "Recommended",
+   "ru": "Рекомендуется"
+  },
+  {
+   "en": "Verified",
+   "ru": "Проверенные"
+  },
+  {
+   "en": "Experimental",
+   "ru": "Экспериментальная / Экспериментальные"
+  },
+  {
+   "en": "Your models",
+   "ru": "Ваши модели"
+  },
+  {
+   "en": "Appearance",
+   "ru": "Оформление"
+  },
+  {
+   "en": "Behavior",
+   "ru": "Поведение"
+  },
+  {
+   "en": "Text size",
+   "ru": "Размер текста"
+  },
+  {
+   "en": "Large / Larger",
+   "ru": "Крупный / Крупнее"
+  },
+  {
+   "en": "Updates",
+   "ru": "Обновления"
+  },
+  {
+   "en": "Acknowledgements",
+   "ru": "Благодарности"
+  },
+  {
+   "en": "Data cleanup",
+   "ru": "Очистка данных"
+  },
+  {
+   "en": "Remove Audio Files",
+   "ru": "Удалить аудиофайлы"
+  },
+  {
+   "en": "Remove History",
+   "ru": "Удалить историю"
+  },
+  {
+   "en": "Reset App",
+   "ru": "Сбросить приложение"
+  },
+  {
+   "en": "Keep Recordings",
+   "ru": "Хранить записи"
+  },
+  {
+   "en": "setup / onboarding",
+   "ru": "настройка"
+  },
+  {
+   "en": "Welcome",
+   "ru": "Добро пожаловать"
+  },
+  {
+   "en": "Permissions",
+   "ru": "Разрешения"
+  },
+  {
+   "en": "Try It",
+   "ru": "Попробовать"
+  },
+  {
+   "en": "Ready",
+   "ru": "Готово"
+  },
+  {
+   "en": "WPM",
+   "ru": "сл/мин"
+  },
+  {
+   "en": "WER",
+   "ru": "WER (доля ошибок в словах)"
+  },
+  {
+   "en": "script delivery",
+   "ru": "передача в скрипт"
+  },
+  {
+   "en": "Chinese script",
+   "ru": "китайская письменность"
+  },
+  {
+   "en": "Apple Speech locale",
+   "ru": "регион Apple Speech"
+  },
+  {
+   "en": "Classic / Cube / Sonic / Orbit / Silk",
+   "ru": "Классика / Куб / Соник / Орбита / Шёлк"
+  },
+  {
+   "en": "Pure / Carved / Night Wave",
+   "ru": "Чистая / Резная / Ночная волна"
+  },
+  {
+   "en": "Disco",
+   "ru": "Диско"
+  },
+  {
+   "en": "anonymous usage data",
+   "ru": "анонимная статистика"
+  },
+  {
+   "en": "crash reports",
+   "ru": "отчёты о сбоях"
+  }
+ ]
+}
