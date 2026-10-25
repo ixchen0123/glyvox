@@ -1,7 +1,17 @@
 import type { Locale } from "../i18n";
 
+/** Every guide's slug, shared by its English and Traditional Chinese pages. */
+export type GuideSlug =
+  | "offline-dictation-on-mac"
+  | "mixed-chinese-english-dictation"
+  | "dictate-to-claude-code-and-terminals"
+  | "local-vs-cloud-dictation"
+  | "free-source-or-official-app"
+  | "private-meeting-transcription"
+  | "compare-mac-dictation-apps";
+
 export interface Guide {
-  slug: string;
+  slug: GuideSlug;
   title: string;
   description: string;
   summary: string;
@@ -81,25 +91,25 @@ export const guides: Guide[] = [
 export const zhGuides: Guide[] = [
   {
     slug: "mixed-chinese-english-dictation",
-    title: "在 Mac 上中英混著講的聽寫",
+    title: "在 Mac 上中英混著講：本機模型怎麼選",
     description:
-      "一句話裡夾著英文術語時，該選哪個本機語音模型？Glyvox 自己的測量比較錯誤率、英文詞保留、下載大小、記憶體與速度。",
-    summary: "幫中英混說挑本機模型，附 Glyvox 自己測出的取捨。",
+      "一句話夾著英文術語時，該選哪個本機語音模型？Glyvox 自行測量五個模型的錯誤率、英文詞保留率、下載大小、記憶體與速度。",
+    summary: "中英混說該用哪個本機模型，附 Glyvox 的實測取捨。",
     href: "/zh-tw/guides/mixed-chinese-english-dictation/",
   },
   {
     slug: "dictate-to-claude-code-and-terminals",
-    title: "用說的把提示詞送進 Claude Code、Codex 與終端機",
+    title: "用語音在 Claude Code、Codex 與終端機輸入提示詞",
     description:
-      "在 Mac 上用語音把提示詞輸入 Claude Code、Codex 與終端機：自行繪製文字的終端機怎麼貼上、怎麼沿用你的訂閱方案潤稿，以及哪些資料會離開 Mac。",
-    summary: "用說的對程式助理下指令，並沿用你已付費的方案潤稿。",
+      "在 Mac 上用語音輸入 Claude Code、Codex 與終端機的提示詞：自繪文字的終端機如何貼上、如何沿用現有訂閱潤稿，以及哪些資料會離開 Mac。",
+    summary: "用說的輸入提示詞，並沿用你已付費的訂閱潤稿。",
     href: "/zh-tw/guides/dictate-to-claude-code-and-terminals/",
   },
   {
     slug: "private-meeting-transcription",
-    title: "在 Mac 上私密地把會議轉成逐字稿",
+    title: "在自己的 Mac 上把會議轉成逐字稿",
     description:
-      "錄下 App 音訊與麥克風，或匯入音訊、影片檔，在你的 Mac 上轉成逐字稿並可選擇標出講者。說明所需權限、限制與匯出格式。",
+      "錄下 App 音訊與麥克風，或匯入音訊、影片檔，在 Mac 上轉成逐字稿，可選擇標出講者。另說明所需權限、限制與匯出格式。",
     summary: "錄下通話或匯入檔案，標出講者，再匯出字幕。",
     href: "/zh-tw/guides/private-meeting-transcription/",
   },
@@ -107,8 +117,8 @@ export const zhGuides: Guide[] = [
     slug: "compare-mac-dictation-apps",
     title: "Glyvox 與 VoiceInk、Handy、Typeless、Apple 聽寫比較",
     description:
-      "附查核日期的比較：Glyvox、VoiceInk、Handy、Typeless 與 macOS 27 的 Apple 聽寫，在價格、原始碼、語音在哪裡處理、會議功能，以及各自強項上的差異。",
-    summary: "並排比較價格、資料去向與會議功能，也寫出別人比較好的地方。",
+      "附查核日期，比較 Glyvox、VoiceInk、Handy、Typeless 與 macOS 27 的 Apple 聽寫：價格、原始碼、語音在哪裡處理、會議功能，以及各自的強項。",
+    summary: "並排比較價格、資料去向與會議功能，也列出別人做得更好的地方。",
     href: "/zh-tw/guides/compare-mac-dictation-apps/",
   },
 ];
@@ -120,3 +130,23 @@ export const zhGuides: Guide[] = [
  */
 export const guidesFor = (locale: Locale) =>
   locale === "zh-tw" ? zhGuides : guides;
+
+/** Each guide's graphic in the guide picker (GuideGlyph.astro), by slug. */
+export type GuideGlyphKind =
+  | "mixed"
+  | "terminal"
+  | "offline"
+  | "dataflow"
+  | "price"
+  | "speakers"
+  | "compare";
+
+export const guideGlyphs: Record<GuideSlug, GuideGlyphKind> = {
+  "mixed-chinese-english-dictation": "mixed",
+  "dictate-to-claude-code-and-terminals": "terminal",
+  "offline-dictation-on-mac": "offline",
+  "local-vs-cloud-dictation": "dataflow",
+  "free-source-or-official-app": "price",
+  "private-meeting-transcription": "speakers",
+  "compare-mac-dictation-apps": "compare",
+};
