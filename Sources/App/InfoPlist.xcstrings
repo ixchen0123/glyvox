@@ -35,42 +35,6 @@
             "state": "translated",
             "value": "Glyvox 會使用麥克風進行聽寫與會議錄音。"
           }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glyvox memakai mikrofon untuk dikte dan rekaman rapat."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glyvox использует микрофон для диктовки и записи встреч."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Glyvox usa o microfone para ditados e gravações de reuniões."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glyvox utilise le micro pour la dictée et l’enregistrement des réunions."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glyvox डिक्टेशन और मीटिंग रिकॉर्डिंग के लिए माइक्रोफ़ोन का उपयोग करता है।"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يستخدم Glyvox الميكروفون للإملاء وتسجيل الاجتماعات."
-          }
         }
       }
     },
@@ -106,42 +70,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Glyvox 會錄下您選擇的會議 App 音訊，用於轉錄。"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glyvox merekam audio dari app rapat yang Anda pilih untuk ditranskripsi."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glyvox записывает звук из выбранного приложения для встреч, чтобы расшифровать его."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Glyvox grava o áudio do app de reunião que você escolher para transcrevê-lo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glyvox enregistre l’audio de l’app de réunion que vous choisissez afin de le transcrire."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glyvox ट्रांसक्रिप्शन के लिए आपके चुने मीटिंग ऐप से ऑडियो रिकॉर्ड करता है।"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يسجّل Glyvox الصوت من تطبيق الاجتماعات الذي تختاره لتحويله إلى نص."
           }
         }
       }

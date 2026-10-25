@@ -60,9 +60,7 @@ enum MenuVerification {
            Bundle.main.localizations.contains(requested) {
             precondition(language == requested, "Requested \(requested) but the menu resolved \(language)")
         }
-        let quitTitles = ["en": "Quit Glyvox", "ar": "إنهاء Glyvox", "es": "Salir de Glyvox",
-                          "fr": "Quitter Glyvox", "hi": "Glyvox से बाहर निकलें", "id": "Keluar dari Glyvox",
-                          "ja": "Glyvox を終了", "pt-BR": "Encerrar o Glyvox", "ru": "Завершить Glyvox",
+        let quitTitles = ["en": "Quit Glyvox", "es": "Salir de Glyvox", "ja": "Glyvox を終了",
                           "zh-Hans": "退出 Glyvox", "zh-Hant": "結束 Glyvox"]
         // Every shipped language needs an entry, so a new one cannot silently skip this check.
         for shipped in Bundle.main.localizations where shipped != "Base" {
