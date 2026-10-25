@@ -44,11 +44,7 @@ export const es: Messages = {
       "Glyvox | Dictado en tu idioma y transcripción de reuniones para Mac",
     description:
       "Glyvox es una app de código abierto para Mac que escribe lo que dices en cualquier app, en tu idioma y con términos en inglés de por medio, y transcribe reuniones. La voz y el refinamiento funcionan en tu Mac o con tu propio proveedor. Compilarla desde el código es gratis.",
-    headline: [
-      "Habla en tu idioma,",
-      "con términos en inglés.",
-      "Transcribe tus reuniones.",
-    ],
+    headline: ["Habla en cualquier app.", "Transcribe cualquier reunión."],
     headlineGap: " ",
     get: "Obtener Glyvox",
     source: "Ver el código",
