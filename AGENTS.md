@@ -144,15 +144,20 @@ and Local releases below.
 - `apps/marketing` is the Astro marketing website, initialized from Cloudflare's
   official Astro Framework Starter and deployed with Workers static assets.
   Read its `PRODUCT.md` and `DESIGN.md` before changing content or design, and
-  build pages from its reusable components in `src/components/ui/`. Traditional
-  Chinese (Taiwan) pages live under `/zh-tw/` with the English slug;
-  `translatedPaths` in `src/i18n/index.ts` drives reciprocal hreflang, sitemap
-  alternates and the language switch. Add a translation to `_redirects`, the
-  analytics path allowlist and `llms.txt` together; translated pages quote the
-  app's zh-Hant catalog labels. The Traditional Chinese interface ships from
-  0.11.0; pages may note that 0.10.2 and earlier show English labels.
-  Translated pages mark links to English-only pages （英文）, and their header
-  folds its links into the menu up to 700 px. JavaScript packages
+  build pages from its reusable components in `src/components/ui/`. The site ships
+  the app's interface languages: English at the root, translations under
+  `/<code>/` with the English slug (zh-tw, zh-cn, es, ja, fr, pt-br, ru, ar, hi,
+  id). `src/i18n/locales.json` (code, BCP 47 tag, Open Graph locale, own name,
+  direction, translated paths) drives hreflang, sitemap alternates, the language
+  menu, the analytics path allowlist and `check-search.py`; add a translated page
+  there together with its page file, `_redirects` aliases and `llms.txt`. Copy lives
+  in one file per language in `src/i18n/messages`; translated pages quote the app's
+  catalog labels for that language and say the released app still shows English
+  until `interfaceReleased` marks that language's release. Links to English-only
+  pages carry the language's "(English)" mark; Chinese and Japanese headers fold
+  their links into the menu up to 700 px, the other languages up to 900 px. Arabic
+  is right to left: use logical properties, keep the top-left light, and keep app
+  pictures, the waveform, the HUD and key caps left to right. JavaScript packages
   use the root pnpm workspace and lockfile; do not add nested repositories or lockfiles.
   `pnpm dev:marketing`, `pnpm check:marketing`, `pnpm build:marketing`, and
   `pnpm preview:marketing` run its independent Moon tasks. Website-only changes
@@ -1011,8 +1016,13 @@ and Local releases below.
 
 ## Localization
 
-The app ships English, Spanish (es), Japanese (ja), Simplified Chinese (zh-Hans)
-and Traditional Chinese (Taiwan, zh-Hant), following the macOS language, through String Catalogs: `Sources/App/Localizable.xcstrings`, `Sources/App/InfoPlist.xcstrings`
+The app ships the interface languages listed in `Config/languages.json`: English
+(source), Arabic (ar, right to left), Spanish (es), French (fr), Hindi (hi),
+Indonesian (id), Japanese (ja), Portuguese (Brazil, pt-BR), Russian (ru),
+Simplified Chinese (zh-Hans) and Traditional Chinese (Taiwan, zh-Hant), following
+the macOS language. `scripts/localization.py`, `LocalizationCatalogTests`, the
+menu fixture and project.yml's `CFBundleLocalizations` follow that one list; add a
+language there first. Strings live in String Catalogs: `Sources/App/Localizable.xcstrings`, `Sources/App/InfoPlist.xcstrings`
 and GlyvoxCore's `Resources/Localizable.xcstrings`. Write user-facing copy as
 localizable literals: SwiftUI `Text`/`Button` literals, the shared components'
 resource parameters, `String(localized:)` in the app and
@@ -1035,26 +1045,54 @@ shortcut labels localize only their side word through
 `Hotkey.displayCaps`/`localizedDisplayString`; `keyCaps`/`displayString` stay
 English for logs and matching. `Sources/App/AppShortcuts.xcstrings` holds App
 Shortcut phrases, and every translation keeps `${applicationName}`. After a Debug
-build, run `python3 scripts/localization.py sync`, translate new keys into es,
-ja, zh-Hans and zh-Hant and run `check`, which reports counts per language; `audit`
-lists literals that bypass localization. Translate zh-Hans directly with Mainland
-interface terms (设置, 默认, 菜单, 剪贴板, 快捷键, 复制, 润色 for refinement, 模式
-for profile), never by converting zh-Hant; zh-Hant uses Taiwan terms. Both keep “…”
-quotes and the existing glossary in the catalogs. Spanish uses tú, sentence case
-and macOS Spanish terms (Ajustes, Llavero, portapapeles); Japanese uses です／ます,
-「」 quotes and macOS Japanese terms (設定, キーチェーン, クリップボード), with
-モード for profile and noun forms for the Hold/Press verbs that compose sentences.
-`docs/localization.md` is the glossary; the es and ja catalogs are machine-drafted
-and need native review. When one English word needs different translations in
-different places, use a keyed entry with `defaultValue` (`TextSizeDefault`,
-`HomeSummaryHeading`, `OnboardingStepShortcut`). Fit translations to the fixed
-layouts (sidebar, segmented controls, model table headers, the 190-point menu
-titles) rather than widening them. `LocalizationCatalogTests` fails on missing,
-stale or placeholder-mismatched entries in any of the four languages. Verify UI
-changes in es (`-AppleLanguages '(es)' -AppleLocale es_ES`), ja (`-AppleLanguages
-'(ja)' -AppleLocale ja_JP`), zh-Hans (`-AppleLanguages '(zh-Hans)' -AppleLocale
-zh_CN`) and zh-Hant (`-AppleLanguages '(zh-Hant)' -AppleLocale zh_TW`) renders as
-well as English, including Spanish at the Larger text size.
+build, run `python3 scripts/localization.py sync`, translate new keys into every
+shipped language and run `check`, which reports counts per language; `audit`
+lists literals that bypass localization. `export <lang> <file>` writes a
+language's untranslated keys with English, comments and es/ja/zh-Hant references;
+`import <lang> <file> [--dry-run]` merges a translator's file after checking
+placeholders, plural categories and `${applicationName}`. Keys whose only number
+is a count use CLDR plural variations where the language needs them (Russian,
+Arabic, French); a plural form may spell out its number, `other` keeps every
+argument. Each language's glossary and style notes are `Config/glossaries/<code>.json`
+(`docs/localization.md` summarizes conventions); reuse their terms. Translate
+zh-Hans directly with Mainland interface terms (设置, 默认, 菜单, 剪贴板, 快捷键,
+复制, 润色 for refinement, 模式 for profile), never by converting zh-Hant; zh-Hant
+uses Taiwan terms. Japanese uses モード for profile, matching 模式. Follow Apple's
+macOS terminology in each language; Indonesian buttons and menu items use title
+case, the other non-English languages sentence case. Every catalog except
+zh-Hans and zh-Hant is machine-drafted and render-reviewed and needs native
+review. When one English word needs different translations in different places,
+use a keyed entry with `defaultValue` (`TextSizeDefault`, `HomeSummaryHeading`,
+`OnboardingStepShortcut`). Fit translations to the fixed layouts (sidebar,
+segmented controls, model table headers, the 190-point menu titles) where a short
+form exists. `LocalizationCatalogTests` fails on missing,
+stale or placeholder-mismatched entries in any shipped language and when the
+bundle localizations differ from the list. Verify UI changes with the
+`-AppleLanguages '(<code>)' -AppleLocale <locale>` renders of every shipped
+language at Default and Larger text size (es_ES, fr_FR, pt_BR, ru_RU, hi_IN,
+id_ID, ja_JP, zh_CN, zh_TW, ar_SA), including long-running languages (Russian,
+French, Indonesian) and Hindi's vowel signs. Letter-spacing (`.tracking`) applies
+only to Latin, Greek and Cyrillic interface scripts.
+Right to left: when the bundle resolves a right-to-left language,
+`GlyvoxApp.registerInterfaceDirection` adds `AppleTextDirection` to the volatile
+argument domain so AppKit mirrors even when only the app is set to Arabic.
+Page structure mirrors (sidebar on the right; leading and trailing follow the
+language). Light stays at the physical top left: draw lit gradient faces through
+`physicalLight()` and physical offsets through `physicalOffset`, since SwiftUI
+mirrors `.topLeading` gradients, `.offset(x:)` and custom paths while Canvas and
+`SurfaceShadows` stay physical. The brand mark, app icon, Home waveform, HUD
+capsule (Timer position names a physical side), audio bars and media transports
+stay left to right; `SoftSlider(timeline: true)` marks a media position and value
+sliders mirror. Key caps and shortcut strings keep modifier-first order (`KeyCaps`
+lays out left to right; `localizedDisplayString` carries Unicode isolates). Use
+forward/backward SF Symbol variants for direction. The window buttons keep their
+16-point inset from the leading edge; renders assert it in both directions.
+Read-only user content aligns by its own writing direction (`naturalAlignment(for:)`,
+`WritingDirection` for AppKit text); editable fields keep AppKit's interface
+alignment, since changing it while editing disturbs the field editor. Check RTL
+changes with Arabic renders and the RTL cases of `verify-native-shadows.swift` and
+`verify-sidebar-selection.swift`; `-AppleTextDirection YES
+-NSForceRightToLeftWritingDirection YES` mirrors an English render.
 An unsaved Chinese script follows the first Chinese preferred language
 (`ChineseScript.systemDefault`: Simplified with zh-CN, otherwise Traditional, and
 Auto when no Chinese language is listed). Unsaved Apple Speech and live-preview
