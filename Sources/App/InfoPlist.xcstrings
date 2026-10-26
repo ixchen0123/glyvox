@@ -9,31 +9,31 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Glyvox uses the microphone for dictation and meeting recordings."
+            "value": "Glyvox uses the microphone for dictation and audio recordings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox usa el micrófono para el dictado y la grabación de reuniones."
+            "value": "Glyvox usa el micrófono para el dictado y las grabaciones de audio."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox は音声入力と会議の録音にマイクを使用します。"
+            "value": "Glyvox は音声入力と音声の録音にマイクを使用します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox 使用麦克风进行听写和会议录音。"
+            "value": "Glyvox 使用麦克风进行听写和录音。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox 會使用麥克風進行聽寫與會議錄音。"
+            "value": "Glyvox 會使用麥克風進行聽寫與錄音。"
           }
         }
       }
@@ -45,31 +45,31 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Glyvox records audio from the meeting app you choose for transcription."
+            "value": "Glyvox records audio from the app you choose for transcription."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox graba el audio de la app de reuniones que elijas para transcribirlo."
+            "value": "Glyvox graba el audio de la app que elijas para transcribirlo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox は、選択した会議アプリの音声を文字起こしのために録音します。"
+            "value": "Glyvox は、選択した App の音声を文字起こしのために録音します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox 会录制你选择的会议 App 的音频，用于转录。"
+            "value": "Glyvox 会录制你选择的 App 的音频，用于转录。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox 會錄下您選擇的會議 App 音訊，用於轉錄。"
+            "value": "Glyvox 會錄下您選擇的 App 音訊，用於轉錄。"
           }
         }
       }

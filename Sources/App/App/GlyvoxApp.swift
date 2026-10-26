@@ -54,10 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let alert = NSAlert()
                 alert.messageText = String(localized: "Quit with unfinished work?")
                 alert.informativeText = app.meeting?.isBusy == true
-                    ? String(localized: "Glyvox will stop and save the meeting before quitting. If saving fails, captured audio remains available for recovery in Meetings.")
-                    : String(localized: "Saved media jobs can resume from Meetings. Unsaved changes and captured audio kept for retry will be lost. Active dictation and downloads will stop. Keep Glyvox open to finish or save your work.")
+                    ? String(localized: "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe.")
+                    : String(localized: "Saved media jobs can resume from Transcribe. Unsaved changes and captured audio kept for retry will be lost. Active dictation and downloads will stop. Keep Glyvox open to finish or save your work.")
                 alert.addButton(withTitle: String(localized: "Keep Open"))
-                alert.addButton(withTitle: app.meeting?.isBusy == true ? String(localized: "Save Meeting and Quit") : String(localized: "Quit and Discard"))
+                alert.addButton(withTitle: app.meeting?.isBusy == true ? String(localized: "Save Recording and Quit") : String(localized: "Quit and Discard"))
                 guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
                 app.media?.cancel()
                 app.pipeline.cancel()
