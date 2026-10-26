@@ -610,6 +610,7 @@ def verify(directory: Path, skip_hud: bool, show_hud: bool = False) -> None:
             "SurfaceShadows.swift": source("Sources/App/Views/SurfaceShadows.swift"),
             "WritingDirection.swift": source("Sources/App/Views/WritingDirection.swift"),
             "HUDTimerOptions.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/HUDTimerOptions.swift"),
+            "LiveTextOptions.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/LiveTextOptions.swift"),
             "ModuleBundle.swift": MODULE_BUNDLE,
             "PipelineState.swift": "import Foundation\npublic enum PipelineState" + source(
                 "Packages/GlyvoxCore/Sources/GlyvoxCore/Pipeline/DictationPipeline.swift"
