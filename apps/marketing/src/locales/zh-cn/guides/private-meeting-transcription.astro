@@ -8,140 +8,118 @@ import { href, type Locale } from "../../../i18n";
 /**
  * Private meeting transcription, in each language. Every statement follows
  * docs/meeting-recording.md and docs/media-transcription.md. Button and
- * setting names are the app's own in the page's language: the zh-Hant values
- * in its string catalogs, quoted with 「」. Builds through 0.10.2 show
- * English labels, and the zh-TW intro says so. Keep both languages
- * aligned.
+ * setting names are the app's own in the page's language: the zh-Hans values
+ * in its string catalogs, quoted with 「」. Keep every language aligned.
  */
 const locale: Locale = "zh-cn";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "private-meeting-transcription",
 )!;
-const zh = locale === "zh-tw";
 ---
 
 <GuideLayout guide={guide}>
-  <GuideSection id="requirements" title="What do I need?">
+  <GuideSection id="requirements" title="需要准备什么？">
     <ul>
-      <li>An Apple silicon Mac with macOS 15 or later.</li>
+      <li>搭载 Apple 芯片、macOS 15 或更高版本的 Mac。</li>
       <li>
-        Screen &amp; System Audio Recording permission to record meetings.
-        Microphone access is requested only when you include the microphone.
+        录制会议需要「录屏与系统录音」权限；只有开启「包含麦克风」时才会请求麦克风权限。
       </li>
-      <li>
-        An installed local speech model, or a Soniox API key for cloud
-        transcription.
-      </li>
-      <li>
-        Headphones when your microphone could pick up the speakers: there is no
-        echo cancellation.
-      </li>
+      <li>已安装的本机语音模型，或用于云端转录的 Soniox API 密钥。</li>
+      <li>Glyvox 没有回声消除；麦克风可能收到扬声器的声音时，请戴耳机。</li>
     </ul>
   </GuideSection>
 
-  <GuideSection id="record" title="Record a meeting">
+  <GuideSection id="record" title="录制会议">
     <ol class="guide-steps">
       <li>
-        <h3>Open Record Meeting</h3>
+        <h3>打开「录制会议」</h3>
+        <p>在「会议」页面点按「录制会议」，也可以从菜单栏打开同样的流程。</p>
+      </li>
+      <li>
+        <h3>选择录什么</h3>
         <p>
-          Choose Record Meeting on the Meetings page. The menu bar opens the
-          same flow.
+          「App 音频」可选「所有 App」或某个正在运行的
+          App；选择浏览器会录下它的全部声音。「包含麦克风」使用侧边栏中选定的麦克风。只录声音，从不录画面。
         </p>
       </li>
       <li>
-        <h3>Choose what to capture</h3>
+        <h3>开始录音，并告知所有人</h3>
         <p>
-          For App audio, pick All Apps or one running app; a browser includes
-          all of its audio. Include microphone uses the microphone selected in
-          the sidebar. Only audio is captured, never screen video.
+          点按「开始录音」，并让与会者知道你在录音。离开「会议」页面也会继续录；要结束时，在「会议」页面或菜单栏点按「停止并保存」。
         </p>
       </li>
       <li>
-        <h3>Start, and tell everyone</h3>
+        <h3>先保存，再做别的</h3>
         <p>
-          Choose Start Recording, and let participants know you are recording.
-          Recording continues if you leave Meetings; stop it with Stop and Save
-          on Meetings or in the menu bar.
-        </p>
-      </li>
-      <li>
-        <h3>It is saved before anything else happens</h3>
-        <p>
-          The recording appears with its date and duration. Nothing has been
-          transcribed or uploaded yet.
+          录音会带着日期和时长出现在列表中。此时还没有转录，也没有上传任何内容。
         </p>
       </li>
     </ol>
   </GuideSection>
 
-  <GuideSection id="import" title="Or import a file">
+  <GuideSection id="import" title="或者导入文件">
     <p>
-      Choose Import… on Meetings or drop a file. Audio and video files can be up
-      to two hours long with exactly one audio track; export the track you want
-      from a multi-track file first. Glyvox keeps a 16 kHz copy and never
-      changes the original.
+      在「会议」页面点按「导入…」，或直接把文件拖进来。音频或视频最长两小时，且只能有一条音轨；多音轨文件请先导出需要的那一条。Glyvox
+      会另存一份 16 kHz 副本，从不改动原始文件。
     </p>
   </GuideSection>
 
-  <GuideSection id="transcribe" title="Transcribe with speakers">
+  <GuideSection id="transcribe" title="转录并标出发言人">
     <p>
-      Choose Transcribe… on a recording, pick a model and language, and turn on
-      Identify speakers if you want labels. Speaker identification runs on your
-      Mac; the first time, download its model from the same sheet.
+      在录音上点按「转录…」，选择模型和语言；需要标签时开启「识别发言人」。发言人识别在你的
+      Mac 上运行；第一次使用时，在同一个窗口中下载它的模型。
     </p>
     <ul>
       <li>
-        Speaker labels are estimates, shown as Speaker 1, Speaker 2 and so on,
-        never guessed names. Rename or reassign them. Overlapping voices are not
-        separated.
+        发言人标签是估计结果，显示为「发言人 1」「发言人
+        2」等，从不猜测人名；你可以改名或重新指定。重叠的说话声不会被分开。
       </li>
       <li>
-        Whisper keeps word timings; other local models give segment timings. An
-        interrupted transcription can Resume from its last finished segment.
+        Whisper
+        保留逐词时间，其他本机模型提供分段时间。转录中断后可以点按「继续」，从上次完成的分段接着处理。
       </li>
       <li>
-        Parakeet does not support Chinese. For Chinese, or Chinese and English
-        mixed, choose a model that supports it, such as Qwen3-ASR.
+        Parakeet 不支持中文。中文或中英混说，请选择支持的模型，例如 Qwen3-ASR。
       </li>
     </ul>
   </GuideSection>
 
-  <GuideSection id="privacy" title="What leaves my Mac?">
+  <GuideSection id="privacy" title="哪些会议数据会离开 Mac？">
     <div
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="Compare where meeting data goes"
+      aria-label="比较会议数据的去向"
     >
       <table class="guide-table">
-        <caption>Data sent at each step</caption>
+        <caption>每个步骤发送的数据</caption>
         <thead>
           <tr>
-            <th scope="col">Step</th>
-            <th scope="col">What is sent</th>
+            <th scope="col">步骤</th>
+            <th scope="col">发送的内容</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Recording</th>
-            <td>Nothing. The audio is saved on this Mac.</td>
+            <th scope="row">录音</th>
+            <td>不发送，音频保存在这台 Mac 上。</td>
           </tr>
           <tr>
-            <th scope="row">Local transcription</th>
-            <td>Nothing. Speaker identification also runs locally.</td>
+            <th scope="row">本机转录</th>
+            <td>不发送，发言人识别也在本机运行。</td>
           </tr>
           <tr>
-            <th scope="row">Soniox transcription</th>
+            <th scope="row">Soniox 转录</th>
             <td>
-              After you choose Upload and Transcribe, the audio goes to Soniox
-              on your API key, and charges may apply. A local WAV remains.
+              点按「上传并转录」后，音频会使用你的 API 密钥上传到
+              Soniox，可能产生费用；本机仍保留一份 WAV。
             </td>
           </tr>
           <tr>
-            <th scope="row">Summarize</th>
+            <th scope="row">生成摘要</th>
             <td>
-              After you confirm, the transcript goes to your selected refinement
-              provider; local refinement keeps it on your Mac.
+              确认之后，转录文本会发送给你选择的润色服务商；使用本机润色则留在你的
+              Mac 上。
             </td>
           </tr>
         </tbody>
@@ -149,45 +127,37 @@ const zh = locale === "zh-tw";
     </div>
   </GuideSection>
 
-  <GuideSection id="export" title="Edit and export">
+  <GuideSection id="export" title="编辑和导出">
     <p>
-      Your edits sit beside the original; switch between Edited and Original,
-      and Copy and Export use the one shown. Export TXT, JSON, SRT or VTT;
-      subtitles keep each turn’s time and speaker. Select a timestamp to play
-      the recording from there.
+      你的修改与原文并存，可以在「已编辑」和「原始」之间切换；「复制」和「导出」使用当前显示的版本。可导出
+      TXT、JSON、SRT 或
+      VTT，字幕保留每段发言的时间和发言人。点选时间戳即可从那里播放录音。
     </p>
     <p>
-      Meeting recordings ignore dictation’s audio retention and stay until you
-      remove the audio. Deleting a transcript keeps its recording.
+      会议录音不受听写音频保留设置的影响，会一直保留到你删除音频为止；删除转录稿不会删除录音。
     </p>
   </GuideSection>
 
-  <GuideSection id="limits" title="Limits">
+  <GuideSection id="limits" title="限制">
     <ul>
-      <li>Each recording or file can be up to two hours long.</li>
+      <li>每段录音或文件最长两小时。</li>
+      <li>开始录音需要约 2 GB 可用空间；连续 15 秒收不到音频时会停止录制。</li>
+      <li>长文件的发言人识别需要足够的可用内存，开始前会先检查。</li>
       <li>
-        Starting a recording needs about 2 GB of free space. Capture stops after
-        15 seconds without receiving audio.
-      </li>
-      <li>
-        Speaker identification on long files needs enough free memory and checks
-        before it starts.
-      </li>
-      <li>
-        Glyvox has not published accuracy measurements for meeting
-        transcription or speaker labels. Try it with your own recordings.
+        Glyvox
+        尚未公布会议转录或发言人标签的准确率测量，请用你自己的录音试一试。
       </li>
     </ul>
     <div class="guide-actions">
       <Button href={href("/pricing/", locale)} icon="right">
-        See Pricing
+        查看价格
       </Button>
       <Button
         href={href("/guides/compare-mac-dictation-apps/", locale)}
         variant="quiet"
         icon="right"
       >
-        Compare With Other Apps
+        与其他 App 比较
       </Button>
     </div>
   </GuideSection>

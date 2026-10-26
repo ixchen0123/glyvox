@@ -1,67 +1,62 @@
 import type { PageCopy } from "../types";
 
-// TRANSLATE: placeholder English copy; translate every string.
 export const zhTw: PageCopy = {
   chrome: {
-    breadcrumb: "Breadcrumb",
-    home: "Home",
-    guides: "Guides",
-    related: "Related guides",
+    breadcrumb: "導覽路徑",
+    home: "首頁",
+    guides: "指南",
+    related: "相關指南",
   },
   notFound: {
-    title: "Page not found — Glyvox",
-    heading: "This page doesn’t exist",
-    action: "Go to the homepage",
+    title: "找不到頁面 — Glyvox",
+    heading: "這個頁面不存在",
+    action: "回到首頁",
   },
   hub: {
-    title: "Mac dictation setup and model guides | Glyvox",
+    title: "Mac 聽寫設定與模型指南｜Glyvox",
     description:
-      "Practical Glyvox guides for offline Mac dictation in your language, mixed Chinese and English, dictating into Claude Code and terminals, local and cloud models, private meeting transcription, comparisons with other apps, and the free source build or official app.",
-    heading: "Dictation guides",
-    help: [
-      "Already set up and something is wrong?",
-      "Check permissions, shortcuts and common problems.",
-    ],
-    pricing: "Compare Pricing",
-    changes: "See What Changed",
+      "Glyvox 實用指南：用你的語言在 Mac 上離線聽寫、中英混著講、用語音輸入 Claude Code 與終端機、本機與雲端模型、在自己的 Mac 上轉錄會議、與其他 App 比較，以及免費原始碼版與官方版怎麼選。",
+    heading: "聽寫指南",
+    help: ["設定好了卻出問題？", "檢查權限、快速鍵與常見問題。"],
+    pricing: "比較價格",
+    changes: "查看更新紀錄",
   },
   support: {
-    title: "Support — Glyvox",
-    description:
-      "Fix common Glyvox problems with permissions, shortcuts and models, or report a bug.",
-    heading: "Support",
+    title: "支援 — Glyvox",
+    description: "解決 Glyvox 權限、快速鍵與模型的常見問題，或回報錯誤。",
+    heading: "支援",
   },
   privacy: {
-    title: "Privacy | Glyvox",
+    title: "隱私｜Glyvox",
     description:
-      "How Glyvox handles dictation data, optional app usage data and website analytics, and how to change either choice.",
-    heading: "Privacy",
+      "Glyvox 如何處理聽寫資料、選用的 App 使用資料與網站分析，以及如何更改這兩項選擇。",
+    heading: "隱私",
   },
   changelog: {
-    title: "Changelog — Glyvox",
+    title: "更新紀錄 — Glyvox",
     description:
-      "Glyvox release history, from the first source build to speech models per profile, local intelligence and a new native interface.",
-    heading: "Changelog",
-    nav: "Release versions",
-    latest: "Latest release",
-    source: "Source",
-    releaseNotes: "Release notes",
-    initialSource: "Initial source",
-    sourceFor: (label, version) => `${label} for ${version}`,
-    firstBuild: "the first source build",
+      "Glyvox 的版本歷史：從第一個原始碼版本，到各模式專屬的語音模型、本機智慧功能與全新的原生介面。",
+    heading: "更新紀錄",
+    nav: "各版本",
+    latest: "最新版本",
+    source: "原始碼",
+    releaseNotes: "版本說明",
+    initialSource: "原始碼",
+    sourceFor: (label, version) =>
+      `${version}${/[0-9A-Za-z]$/.test(version) ? " " : ""}的${label}`,
+    firstBuild: "第一個原始碼版本",
     availability: [
-      "Published installers are personal-use builds signed with Apple Development, without notarization. See ",
-      "installation guidance",
+      "已發布的安裝檔是以 Apple Development 簽署、未經公證的個人使用版本。請參閱",
+      "安裝說明",
       ".",
     ],
   },
   guides: {
     "offline-dictation-on-mac": {
-      title: "Set up offline dictation on your Mac",
+      title: "在 Mac 上設定離線聽寫",
       description:
-        "Set up Glyvox with local speech recognition and optional local AI cleanup. Check Mac requirements, which model to choose, Glyvox's own English, Japanese and Korean measurement, permissions and profiles.",
-      summary:
-        "Choose a speech model for your language, keep cleanup local, and make your first dictation.",
+        "用本機語音辨識與選用的本機 AI 潤稿設定 Glyvox。包含 Mac 需求、模型怎麼選、Glyvox 自行測量的英文、日文與韓文結果，以及權限與模式設定。",
+      summary: "依語言選語音模型，潤稿也留在本機，完成第一次聽寫。",
     },
     "mixed-chinese-english-dictation": {
       title: "在 Mac 上中英混著講：本機模型怎麼選",
@@ -76,18 +71,16 @@ export const zhTw: PageCopy = {
       summary: "用說的輸入提示詞，並沿用你已付費的訂閱潤稿。",
     },
     "local-vs-cloud-dictation": {
-      title: "Choose local or cloud dictation",
+      title: "聽寫該用本機還是雲端？",
       description:
-        "Compare Glyvox's local and cloud speech and refinement options. See where audio, transcripts and enabled app context go before choosing a setup.",
-      summary:
-        "See where your audio and text go with each combination of models.",
+        "比較 Glyvox 本機與雲端的語音辨識和潤稿選項。選定組合前，先看清楚音訊、逐字稿與已開啟的 App 情境會送到哪裡。",
+      summary: "每種模型組合下，音訊與文字分別送到哪裡。",
     },
     "free-source-or-official-app": {
-      title: "Choose the free source build or official app",
+      title: "免費原始碼版還是官方版？",
       description:
-        "Compare Glyvox's complete free source build with its one-time official app license, including setup, updates, Mac limits and current availability.",
-      summary:
-        "Compare setup, updates and license terms, including what is available now.",
+        "比較 Glyvox 功能完整的免費原始碼版與一次買斷的官方版授權：安裝方式、更新、Mac 數量限制與目前供應情形。",
+      summary: "比較安裝、更新與授權條款，以及現在能取得哪一種。",
     },
     "private-meeting-transcription": {
       title: "在自己的 Mac 上把會議轉成逐字稿",

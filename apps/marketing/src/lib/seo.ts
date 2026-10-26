@@ -11,8 +11,16 @@ export const defaultTitle =
   "Glyvox | Mac dictation and meeting transcription, local or cloud";
 export const defaultDescription =
   "Glyvox is an open-source Mac app that types what you say into any app, in your language with English and technical terms mixed in, and transcribes meetings. Speech and refinement run on your Mac or with your own provider. Free to build from source.";
-export const socialImageAlt =
-  "Glyvox: Speak into any app. Transcribe meetings. Keep it on your Mac. Open source, with local or cloud models.";
+/** The social card's text, described in each page's language. */
+export const socialImageAlt: Record<Locale, string> = {
+  en: "Glyvox: Speak into any app. Transcribe meetings. Keep it on your Mac. Open source, with local or cloud models.",
+  "zh-tw":
+    "Glyvox：在任何 App 裡用說的輸入，把會議轉成逐字稿，資料留在你的 Mac。開放原始碼，可用本機或雲端模型。",
+  "zh-cn":
+    "Glyvox：在任何 App 里用说的输入，把会议转成文字稿，数据留在你的 Mac。开源，可用本地或云端模型。",
+  es: "Glyvox: habla en cualquier app, transcribe reuniones y mantenlo en tu Mac. Código abierto, con modelos locales o en la nube.",
+  ja: "Glyvox：どのアプリにも話して入力し、会議を文字起こし。データは Mac に。オープンソースで、ローカルまたはクラウドのモデルを使えます。",
+};
 
 /** HTML routes use the same trailing slash as Astro's directory output. */
 export function canonicalURL(path: string, site: URL): URL {
