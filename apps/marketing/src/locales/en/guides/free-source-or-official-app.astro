@@ -1,0 +1,124 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import Button from "../../../components/ui/Button.astro";
+import { guidesFor } from "../../../data/guides";
+import type { Locale } from "../../../i18n";
+import { licenses, siteLinks } from "../../../data/site";
+
+const locale: Locale = "en";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "free-source-or-official-app",
+)!;
+const onSale = Boolean(siteLinks.checkout);
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="availability" title="What can I get now?">
+    {onSale ? (
+      <p>
+        You can build Glyvox from source or choose an official-app license on
+        the <a href="/pricing/">pricing page</a>.
+      </p>
+    ) : (
+      <p>
+        The <a href={siteLinks.build}>source build</a> is available now. The
+        official app is not on sale yet. Existing personal-use release builds
+        are signed with Apple Development and are not notarized; they are not a
+        supported public installer.
+      </p>
+    )}
+    <p>
+      Both paths require an Apple silicon Mac with macOS 15 or later. Apple
+      SpeechAnalyzer and Apple Intelligence require macOS 26 or later.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="compare" title="How do the two options differ?">
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Compare the source build and official app"
+    >
+      <table class="guide-table">
+        <caption>Source build and official-app license</caption>
+        <thead>
+          <tr>
+            <th scope="col">Choice</th>
+            <th scope="col">Free source build</th>
+            <th scope="col">Official app</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Price</th>
+            <td>$0</td>
+            <td>
+              {licenses
+                .map((plan) => `${plan.price} for ${plan.macs}`)
+                .join("; ")}
+              . One-time, in US dollars before tax.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Features</th>
+            <td>Every feature, with no locked tier.</td>
+            <td>The same features, ready to run.</td>
+          </tr>
+          <tr>
+            <th scope="row">Setup</th>
+            <td>Build with Xcode using the repository instructions.</td>
+            <td>No Xcode or build step.</td>
+          </tr>
+          <tr>
+            <th scope="row">Updates</th>
+            <td>Pull source changes and rebuild.</td>
+            <td>Updates to the version you buy are included.</td>
+          </tr>
+          <tr>
+            <th scope="row">Trial</th>
+            <td>No trial limit.</td>
+            <td>A 14-day full-feature trial, started when you choose.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </GuideSection>
+
+  <GuideSection id="license" title="Is the official app a subscription?">
+    <p>
+      No. The personal license is a one-time purchase and does not expire. The
+      plans differ only in how many Macs can be active at once. You can
+      deactivate a Mac to move the license to another one.
+    </p>
+    <p>
+      The source is licensed under{" "}
+      <a href={`${siteLinks.source}/blob/main/LICENSE`}>GPL-3.0-only</a>. The
+      repository's license covers the source; the official app's purchase terms
+      describe its personal license.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="model-costs" title="Do I also pay for models?">
+    <p>
+      Local speech and refinement have no API charges. Cloud providers bill you
+      directly, whichever edition you use.
+    </p>
+    <p>
+      See the{" "}
+      <a href="/pricing/#provider-costs">
+        dated cost comparison and workload assumptions
+      </a>
+      , or choose a <a href="/guides/offline-dictation-on-mac/">local setup</a>.
+    </p>
+    <div class="guide-actions">
+      <Button href={siteLinks.build} icon="external">
+        Build from Source
+      </Button>
+      <Button href="/pricing/" variant="quiet" icon="right">
+        View Pricing
+      </Button>
+    </div>
+  </GuideSection>
+</GuideLayout>

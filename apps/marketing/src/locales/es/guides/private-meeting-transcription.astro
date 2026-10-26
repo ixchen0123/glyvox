@@ -1,0 +1,194 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import Button from "../../../components/ui/Button.astro";
+import { guidesFor } from "../../../data/guides";
+import { href, type Locale } from "../../../i18n";
+
+/**
+ * Private meeting transcription, in each language. Every statement follows
+ * docs/meeting-recording.md and docs/media-transcription.md. Button and
+ * setting names are the app's own in the page's language: the zh-Hant values
+ * in its string catalogs, quoted with 「」. Builds through 0.10.2 show
+ * English labels, and the zh-TW intro says so. Keep both languages
+ * aligned.
+ */
+const locale: Locale = "es";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "private-meeting-transcription",
+)!;
+const zh = locale === "zh-tw";
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="requirements" title="What do I need?">
+    <ul>
+      <li>An Apple silicon Mac with macOS 15 or later.</li>
+      <li>
+        Screen &amp; System Audio Recording permission to record meetings.
+        Microphone access is requested only when you include the microphone.
+      </li>
+      <li>
+        An installed local speech model, or a Soniox API key for cloud
+        transcription.
+      </li>
+      <li>
+        Headphones when your microphone could pick up the speakers: there is no
+        echo cancellation.
+      </li>
+    </ul>
+  </GuideSection>
+
+  <GuideSection id="record" title="Record a meeting">
+    <ol class="guide-steps">
+      <li>
+        <h3>Open Record Meeting</h3>
+        <p>
+          Choose Record Meeting on the Meetings page. The menu bar opens the
+          same flow.
+        </p>
+      </li>
+      <li>
+        <h3>Choose what to capture</h3>
+        <p>
+          For App audio, pick All Apps or one running app; a browser includes
+          all of its audio. Include microphone uses the microphone selected in
+          the sidebar. Only audio is captured, never screen video.
+        </p>
+      </li>
+      <li>
+        <h3>Start, and tell everyone</h3>
+        <p>
+          Choose Start Recording, and let participants know you are recording.
+          Recording continues if you leave Meetings; stop it with Stop and Save
+          on Meetings or in the menu bar.
+        </p>
+      </li>
+      <li>
+        <h3>It is saved before anything else happens</h3>
+        <p>
+          The recording appears with its date and duration. Nothing has been
+          transcribed or uploaded yet.
+        </p>
+      </li>
+    </ol>
+  </GuideSection>
+
+  <GuideSection id="import" title="Or import a file">
+    <p>
+      Choose Import… on Meetings or drop a file. Audio and video files can be up
+      to two hours long with exactly one audio track; export the track you want
+      from a multi-track file first. Glyvox keeps a 16 kHz copy and never
+      changes the original.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="transcribe" title="Transcribe with speakers">
+    <p>
+      Choose Transcribe… on a recording, pick a model and language, and turn on
+      Identify speakers if you want labels. Speaker identification runs on your
+      Mac; the first time, download its model from the same sheet.
+    </p>
+    <ul>
+      <li>
+        Speaker labels are estimates, shown as Speaker 1, Speaker 2 and so on,
+        never guessed names. Rename or reassign them. Overlapping voices are not
+        separated.
+      </li>
+      <li>
+        Whisper keeps word timings; other local models give segment timings. An
+        interrupted transcription can Resume from its last finished segment.
+      </li>
+      <li>
+        Parakeet does not support Chinese. For Chinese, or Chinese and English
+        mixed, choose a model that supports it, such as Qwen3-ASR.
+      </li>
+    </ul>
+  </GuideSection>
+
+  <GuideSection id="privacy" title="What leaves my Mac?">
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Compare where meeting data goes"
+    >
+      <table class="guide-table">
+        <caption>Data sent at each step</caption>
+        <thead>
+          <tr>
+            <th scope="col">Step</th>
+            <th scope="col">What is sent</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Recording</th>
+            <td>Nothing. The audio is saved on this Mac.</td>
+          </tr>
+          <tr>
+            <th scope="row">Local transcription</th>
+            <td>Nothing. Speaker identification also runs locally.</td>
+          </tr>
+          <tr>
+            <th scope="row">Soniox transcription</th>
+            <td>
+              After you choose Upload and Transcribe, the audio goes to Soniox
+              on your API key, and charges may apply. A local WAV remains.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Summarize</th>
+            <td>
+              After you confirm, the transcript goes to your selected refinement
+              provider; local refinement keeps it on your Mac.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </GuideSection>
+
+  <GuideSection id="export" title="Edit and export">
+    <p>
+      Your edits sit beside the original; switch between Edited and Original,
+      and Copy and Export use the one shown. Export TXT, JSON, SRT or VTT;
+      subtitles keep each turn’s time and speaker. Select a timestamp to play
+      the recording from there.
+    </p>
+    <p>
+      Meeting recordings ignore dictation’s audio retention and stay until you
+      remove the audio. Deleting a transcript keeps its recording.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="limits" title="Limits">
+    <ul>
+      <li>Each recording or file can be up to two hours long.</li>
+      <li>
+        Starting a recording needs about 2 GB of free space. Capture stops after
+        15 seconds without receiving audio.
+      </li>
+      <li>
+        Speaker identification on long files needs enough free memory and checks
+        before it starts.
+      </li>
+      <li>
+        Glyvox has not published accuracy measurements for meeting
+        transcription or speaker labels. Try it with your own recordings.
+      </li>
+    </ul>
+    <div class="guide-actions">
+      <Button href={href("/pricing/", locale)} icon="right">
+        See Pricing
+      </Button>
+      <Button
+        href={href("/guides/compare-mac-dictation-apps/", locale)}
+        variant="quiet"
+        icon="right"
+      >
+        Compare With Other Apps
+      </Button>
+    </div>
+  </GuideSection>
+</GuideLayout>

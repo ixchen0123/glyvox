@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
-import { guides, zhGuides } from "../data/guides";
+import { guides, guidesFor } from "../data/guides";
 import { siteLinks } from "../data/site";
-import { languageName, locales, localizedPath, translatedPaths } from "../i18n";
+import { languageName, locales, localizedPath } from "../i18n";
+import { pages } from "../locales";
 import { messages } from "../i18n/messages";
 
 // Optional navigation for tools that read llms.txt. HTML is authoritative;
@@ -9,23 +10,27 @@ import { messages } from "../i18n/messages";
 export const GET: APIRoute = ({ site }) => {
   if (!site) throw new Error("The site directory requires Astro.site.");
   const url = (path: string) => new URL(path, site).href;
-  // Each language's homepage and pricing page, in that language. The
-  // Traditional Chinese guides follow their own section.
+  // Every page in every other language, in that language.
   const translated = locales
-    .filter((locale) => locale !== "en" && locale !== "zh-tw")
+    .filter((locale) => locale !== "en")
     .map((locale) => {
       const home = messages[locale].home;
       const pricing = messages[locale].pricing;
-      const lines = [
+      const copy = pages[locale];
+      return [
         `## ${languageName[locale]}`,
         "",
         `- [Glyvox](${url(localizedPath("/", locale))}): ${home.description}`,
-      ];
-      if (translatedPaths[locale].includes("/pricing/"))
-        lines.push(
-          `- [${pricing.heading}](${url(localizedPath("/pricing/", locale))}): ${pricing.description}`,
-        );
-      return lines.join("\n");
+        `- [${pricing.heading}](${url(localizedPath("/pricing/", locale))}): ${pricing.description}`,
+        `- [${copy.support.heading}](${url(localizedPath("/support/", locale))}): ${copy.support.description}`,
+        `- [${copy.changelog.heading}](${url(localizedPath("/changelog/", locale))}): ${copy.changelog.description}`,
+        `- [${copy.privacy.heading}](${url(localizedPath("/privacy/", locale))}): ${copy.privacy.description}`,
+        `- [${copy.hub.heading}](${url(localizedPath("/guides/", locale))}): ${copy.hub.description}`,
+        ...guidesFor(locale).map(
+          (guide) =>
+            `- [${guide.title}](${url(guide.href)}): ${guide.description}`,
+        ),
+      ].join("\n");
     })
     .join("\n\n");
   return new Response(
@@ -45,12 +50,6 @@ The linked pages contain current product facts and availability. The source buil
 ## Guides
 
 ${guides.map((guide) => `- [${guide.title}](${url(guide.href)}): ${guide.description}`).join("\n")}
-
-## Traditional Chinese (Taiwan)
-
-- [Glyvox 首頁](${url("/zh-tw/")}): 中英混合聽寫、會議逐字稿與功能介紹。
-- [價格](${url("/zh-tw/pricing/")}): 自行編譯、官方授權與服務商費用。
-${zhGuides.map((guide) => `- [${guide.title}](${url(guide.href)}): ${guide.description}`).join("\n")}
 
 ${translated}
 
