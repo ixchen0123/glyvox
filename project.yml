@@ -61,7 +61,7 @@ targets:
       properties:
         CFBundleDisplayName: "$(GLYVOX_DISPLAY_NAME)"
         CFBundleLocalizations: [en, es, ja, zh-Hans, zh-Hant]
-        CFBundleShortVersionString: "0.19.0"
+        CFBundleShortVersionString: "0.19.1"
         CFBundleVersion: "1"
         GlyvoxDistribution: "$(GLYVOX_DISTRIBUTION)"
         GlyvoxPolarEnvironment: "$(GLYVOX_POLAR_ENVIRONMENT)"
