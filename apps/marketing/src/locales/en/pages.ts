@@ -8,14 +8,14 @@ export const en: PageCopy = {
     related: "Related guides",
   },
   notFound: {
-    title: "Page not found — Glyvox",
+    title: "Page not found | Glyvox",
     heading: "This page doesn’t exist",
     action: "Go to the homepage",
   },
   hub: {
     title: "Mac dictation setup and model guides | Glyvox",
     description:
-      "Practical Glyvox guides for offline Mac dictation in your language, mixed Chinese and English, dictating into Claude Code and terminals, local and cloud models, private meeting transcription, comparisons with other apps, and the free source build or official app.",
+      "Glyvox guides: offline dictation, mixed Chinese and English, coding agents, local or cloud models, private transcription, app comparisons and editions.",
     heading: "Dictation guides",
     help: [
       "Already set up and something is wrong?",
@@ -25,19 +25,19 @@ export const en: PageCopy = {
     changes: "See What Changed",
   },
   support: {
-    title: "Support — Glyvox",
+    title: "Glyvox support: permissions, shortcuts and models",
     description:
       "Fix common Glyvox problems with permissions, shortcuts and models, or report a bug.",
     heading: "Support",
   },
   privacy: {
-    title: "Privacy | Glyvox",
+    title: "Glyvox privacy: what stays on your Mac",
     description:
       "How Glyvox handles dictation data, optional app usage data and website analytics, and how to change either choice.",
     heading: "Privacy",
   },
   changelog: {
-    title: "Changelog — Glyvox",
+    title: "Glyvox changelog: every release, newest first",
     description:
       "Glyvox release history, from the first source build to speech models per profile, local intelligence and a new native interface.",
     heading: "Changelog",
@@ -58,21 +58,22 @@ export const en: PageCopy = {
     "offline-dictation-on-mac": {
       title: "Set up offline dictation on your Mac",
       description:
-        "Set up Glyvox with local speech recognition and optional local AI cleanup. Check Mac requirements, which model to choose, Glyvox's own English, Japanese and Korean measurement, permissions and profiles.",
+        "Set up Glyvox with local speech recognition and optional local cleanup: Mac requirements, which model to choose, permissions and profiles.",
       summary:
         "Choose a speech model for your language, keep cleanup local, and make your first dictation.",
     },
     "mixed-chinese-english-dictation": {
       title: "Dictate mixed Chinese and English on a Mac",
       description:
-        "Choose a local speech model for sentences that mix Mandarin and English terms. Glyvox's own measurement compares errors, English terms kept, size, memory and speed.",
+        "Choose a local speech model for Mandarin mixed with English terms, with Glyvox’s own measurement of errors, terms kept, size, memory and speed.",
       summary:
         "Pick a local model for mixed Mandarin and English, with Glyvox's own measured trade-offs.",
     },
     "dictate-to-claude-code-and-terminals": {
       title: "Dictate prompts into Claude Code, Codex and terminals",
+      metaTitle: "Dictate prompts into Claude Code, Codex and terminals",
       description:
-        "Speak prompts into Claude Code, Codex and terminal apps on a Mac. See how pasting works in self-drawing terminals, refinement on your existing plan, and what leaves your Mac.",
+        "Speak prompts into Claude Code, Codex and terminals on a Mac: how pasting works in self-drawing terminals, refinement on your plan, and what leaves your Mac.",
       summary:
         "Speak prompts into coding agents and terminals, and refine them on the plan you already pay for.",
     },
@@ -100,8 +101,9 @@ export const en: PageCopy = {
     "compare-mac-dictation-apps": {
       title:
         "Compare Glyvox with VoiceInk, Handy, Typeless and Apple Dictation",
+      metaTitle: "Glyvox vs VoiceInk, Handy, Typeless and Apple Dictation",
       description:
-        "A dated comparison of Glyvox, VoiceInk, Handy, Typeless and Apple Dictation on macOS 27: price, source, where speech runs, recording and file transcription, and where each is better.",
+        "A dated comparison of Glyvox, VoiceInk, Handy, Typeless and Apple Dictation: price, source, where speech runs, file transcription and where each is better.",
       summary:
         "See prices, data flow and transcription of recordings and files side by side, including where others are better.",
     },
