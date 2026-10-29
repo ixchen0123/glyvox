@@ -187,8 +187,9 @@ and Local releases below.
   guide, labels in `guideLinks.labels` of every language's messages file. Guide and
   text-page sections are `GuideSection`: a numbered heading on the island at the top
   left over an unframed body whose material follows its content (never a heading
-  inside a raised card), and guide titles have no intro line. Homepage section titles and intros are centered
-  (`main.home`); subpages keep them at the leading edge. The header keys sit one 10 px step apart through the
+  inside a raised card), and guide titles have no intro line. Homepage section titles
+  are centered (`main.home`) and have no intro line; subpages keep their titles and
+  intros at the leading edge. The header keys sit one 10 px step apart through the
   `.header-actions` gap, never margins. Bento tiles play on arrival, repeat twice
   while on screen, then rest, and hold after a touch (`bento.ts` sets up
   `.bento:not(.specimens)`); the visitor's ⌃⌥ drives a demo only while the
@@ -197,17 +198,29 @@ and Local releases below.
   Setup guides, Questions, Get Glyvox; the hero states what Glyvox is in one
   `home.lede` sentence. Until `siteLinks.checkout` is set, the hero's key leads to
   `#get-glyvox`, the source build holds the primary key there and on Pricing,
-  and `NotifyRow` offers GitHub releases and the changelog feed; the dictation
+  and `NotifyRow` offers GitHub releases and the changelog feed; the hero has no
+  availability line, its facts line is a dimmed small label, and its waveform card
+  is only the well with equal insets (the pretend dictation's pill floats under
+  it); the dictation
   sample after the hero (`DictationPreview`, `preview.ts`), titled "Hold, speak,
   let go", is the one telling of how dictation works: its three steps sit centered
-  on the island above separate objects and light as it plays. Every showcase is a
-  scene of separate objects on the island, never one raised slab, and its story is
-  told by the scroll (pinned on desktop, reversible): the sample above 700 px,
-  Transcribe's four beats on windows at least 1001×760, the provider board's three
-  cards above 1000 px; Pricing plans are separate cards and text pages frame no
-  section in a well; headings rise word by word, the content under them rises block by block
-  on every page, and the hero drifts with the pointer (`flourish.ts`); the Transcribe section and the provider board follow the scroll (`meetings.ts`,
-  `pipeline.ts`). Reduce Motion and no-JS keep resting frames. The one accent,
+  on the island above separate objects (the profile picker and Run key under the
+  pill, between the two cards) and light as it plays. Every showcase is a scene of
+  separate objects on the island, never one raised slab, and its story is told by
+  the scroll (reversible). On the homepage a title always arrives before its content,
+  which follows from further down at a different speed. The bento, Transcribe, the
+  provider board and the interface use `Section sticky`: the title holds one header
+  height below the site header (40 px on phones) over the header's progressive blur
+  while the content scrolls under it, and `sticky.ts` makes items arrive one at a
+  time as the title settles; Transcribe's stage and the provider cards pin under the
+  title where they fit and play their story over a runway, otherwise each plays as
+  it passes. Transcribe's turns are rows in one transcript card. Pricing plans are
+  separate cards and text pages frame no section in a well; headings rise word by
+  word, subpage content rises block by block, and the hero drifts with the pointer
+  (`flourish.ts`). Scroll-driven animations need `cssMinify: "esbuild"`: Lightning
+  CSS folds `animation-timeline` into the `animation` shorthand, which Chrome drops,
+  and `check-search.py` rejects such a build. Reduce Motion and no-JS keep resting
+  frames. The one accent,
   `--accent` (the app's system blue), marks progress only (the sample's current step and tracks, the Transcribe playhead and beat number, the provider channels). JavaScript packages
   use the root pnpm workspace and lockfile; do not add nested repositories or lockfiles.
   `pnpm dev:marketing`, `pnpm check:marketing`, `pnpm build:marketing`, and
