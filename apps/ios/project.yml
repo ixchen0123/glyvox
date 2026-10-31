@@ -1,0 +1,190 @@
+name: GlyvoxiOS
+options:
+  bundleIdPrefix: com.ixchen
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+  xcodeVersion: "27.0"
+# Builds from source sign to run locally unless the git-ignored Config/Local.xcconfig
+# names a team (see Config/Local.xcconfig.example); devices and TestFlight need one.
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+settings:
+  base:
+    # Swift 6 language mode, as in GlyvoxCore and the Mac app.
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+packages:
+  GlyvoxCore:
+    path: ../../Packages/GlyvoxCore
+targets:
+  Glyvox:
+    type: application
+    platform: iOS
+    sources:
+      - path: Glyvox
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
+      - path: Shared
+      # The keyboard's view also renders inside the app's Debug screenshots.
+      - path: Keyboard/KeyboardView.swift
+      - path: Keyboard/KeyboardModel.swift
+      # The Mac app's neumorphic material, shared value for value (see DESIGN.md).
+      - path: ../../Sources/App/Views/SurfaceShadows.swift
+        group: Mac Design
+      - path: ../../Sources/App/Views/NeumorphicSurface.swift
+        group: Mac Design
+      - path: ../../Sources/App/Views/NavigationStyle.swift
+        group: Mac Design
+      # Third-party notices are generated for the shared package graph.
+      - path: ../../Sources/App/Resources/Acknowledgements.txt
+        group: Glyvox/Resources
+        buildPhase: resources
+    dependencies:
+      - package: GlyvoxCore
+        embed: true
+      - target: GlyvoxKeyboard
+      - target: GlyvoxWidgets
+    entitlements:
+      path: Glyvox/Glyvox.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.ixchen.glyvox]
+        # Core ML speech models and their first compile need more than the default limit.
+        com.apple.developer.kernel.increased-memory-limit: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox
+        PRODUCT_NAME: Glyvox
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    info:
+      path: Glyvox/Info.plist
+      properties:
+        CFBundleDisplayName: Glyvox
+        CFBundleLocalizations: [en, es, ja, zh-Hans, zh-Hant]
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        NSMicrophoneUsageDescription: "Glyvox records your voice to turn it into text."
+        NSSpeechRecognitionUsageDescription: "Glyvox can use Apple's on-device speech recognition to turn your voice into text."
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [audio]
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.ixchen.glyvox
+            CFBundleURLSchemes: [glyvox]
+
+  GlyvoxKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
+      - path: Shared/AppGroup.swift
+      - path: Shared/KeyboardBridge.swift
+      - path: Shared/Shared.xcstrings
+      - path: ../../Sources/App/Views/SurfaceShadows.swift
+        group: Mac Design
+    entitlements:
+      path: Keyboard/Keyboard.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.ixchen.glyvox]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.keyboard
+        PRODUCT_NAME: GlyvoxKeyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Glyvox
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).KeyboardViewController"
+          NSExtensionAttributes:
+            # Full Access lets the keyboard reach the shared App Group; it still
+            # types spaces, deletions and returns without it.
+            RequestsOpenAccess: true
+            PrimaryLanguage: mul
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+
+  GlyvoxWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
+      - path: Shared/AppGroup.swift
+      - path: Shared/DictationActivity.swift
+      - path: Shared/DictationIntents.swift
+      - path: Shared/Shared.xcstrings
+    entitlements:
+      path: Widgets/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.ixchen.glyvox]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.widgets
+        PRODUCT_NAME: GlyvoxWidgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Glyvox
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSSupportsLiveActivities: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  GlyvoxiOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Glyvox
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Glyvox.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Glyvox"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  Glyvox:
+    build:
+      targets:
+        Glyvox: all
+        GlyvoxiOSTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: GlyvoxiOSTests
+          parallelizable: true
+    archive:
+      config: Release
