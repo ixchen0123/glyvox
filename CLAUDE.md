@@ -96,7 +96,8 @@ where releases are made. Keep it on `main`; it is the only checkout of `main`.
   push. It removes only worktrees and branches already merged into main with
   nothing uncommitted, no claim and no activity for two hours (moving their
   `dist/` evidence to the main folder first), drops dead claims, deletes merged
-  origin branches, and lists everything it keeps.
+  origin branches, lists everything it keeps, then prunes `dist/` (see Disk
+  hygiene).
 - Do features and fixes in a separate worktree on a branch (`claude/<topic>`,
   `codex/<topic>`) created from the latest `origin/main`. Only a single small
   commit may go directly on `main` in the main folder, with no other session active.
@@ -109,6 +110,47 @@ where releases are made. Keep it on `main`; it is the only checkout of `main`.
 - `dist/` is ignored and is deleted with its worktree. Before removing one, move
   its `dist/validation/` and `dist/releases/` evidence into the main folder's
   `dist/` without overwriting, and update vault notes that cite the old path.
+
+### Disk hygiene
+
+`dist/` (ignored) holds evidence, not inputs. It reached 22 GB because every
+run copied reproducible bulk into itself: downloaded speech models (10 GB),
+built apps, exported source trees with `node_modules` and vendored
+frameworks, test bundles and the DMG of every release.
+
+- Evidence (reports, JSON, logs, renders, notes, small audio fixtures) stays
+  where it was written: vault records cite it by path, so never rename, move,
+  compress or rewrite it. Reproducible bulk (model files, `.app`, frameworks,
+  DerivedData, SourcePackages, `node_modules`, DMGs on GitHub, `.xcresult`
+  once its JSON summary exists) is disposable.
+- `scripts/prune_artifacts.py` removes that bulk from runs (children of
+  `dist/validation`, `dist/releases` and `dist/`; `dist/tools` is exempt)
+  with no file changed for 3 days: model weights, built products and
+  dependency trees at once, DMGs outside the newest 3 release folders,
+  `.xcresult` bundles after 14 days except in those 3, and `.impeccable/review`
+  and `.impeccable/build` entries after 30 days. It lists each run's removals
+  in that run's `PRUNED.txt`. `parallel_work.py cleanup --apply` runs it, so
+  the routine cleanup at the start of every task and after each push keeps
+  `dist/` bounded; `--no-prune` skips it. Run it alone with `--apply`, or
+  without to preview.
+- Keep the bulk out in the first place. `--e2e-local` data directories,
+  `GLYVOX_E2E_MODEL_ROOT`, exported sources, scratch builds and fixture
+  apps go in a temporary directory removed when the run ends, not under
+  `dist/`; fill a model root with `cp -c` clones from installed models, which
+  cost no space, and download only when the download itself is under test.
+  Copy only the report, JSON and screenshots a record will cite into
+  `dist/validation/<date>-<topic>/`. Reuse one run folder per task and render
+  only the pages, states and languages the change touches; a re-render
+  overwrites its earlier frames instead of adding numbered copies.
+- `dist/` should stay under 5 GB. The prune prints its size and, above that
+  budget, the largest runs. Then decide, without asking: delete superseded
+  render runs older than 60 days that no vault note cites (read vault notes
+  one file at a time, skipping any that do not open: an iCloud file can block
+  `grep -r` indefinitely), keep their JSON and notes, and add a line to the
+  run's `PRUNED.txt`.
+- A new kind of bulky output (a new model format, build product or cache
+  directory) is added to `prune_artifacts.py`'s lists and to
+  `scripts/test-prune-artifacts.py` in the same change.
 
 ### Release Mac
 
@@ -2078,7 +2120,7 @@ Events or synthetic input. Release `--insertion-matrix` (or
 gate; other editors only add `insertionMatrix` to `release.json` and the notes.
 `.github/workflows/ci.yml` runs the unsigned build, `test-local-e2e.py
 --unsigned`, `verify-adhoc-launch.py` and the release, insertion-regression,
-live-insertion, parallel-work and acknowledgement script tests on the `xcode-27` GitHub image
+live-insertion, parallel-work, artifact-pruning and acknowledgement script tests on the `xcode-27` GitHub image
 with Xcode 27.0. `--unsigned` is CI-only; release builds keep the pinned identity.
 The ad-hoc negative control (a Hardened Runtime re-signed copy that dyld must
 refuse) is mandatory where a tiny ad-hoc + Hardened Runtime probe shows the host

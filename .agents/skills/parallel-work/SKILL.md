@@ -24,6 +24,7 @@ Glyvox 常同時有多個 session、worktree 與 subagent 在改同一個 reposi
    ```
 
    它只移除已合併進 main、沒有未提交檔案、沒有 claim、且超過 2 小時未動的 worktree 與 branch（移除前先把 `dist/validation`、`dist/releases` 證據複製到主資料夾的 `dist/`），刪除失效的 claim，並列出要保留的未合併工作。未合併、有未提交檔案、有 claim 或剛建立的 worktree 一律保留。
+   最後它會呼叫 `scripts/prune_artifacts.py`，從主資料夾的 `dist/` 移除閒置 3 天以上 run 的可重建大檔（模型、`.app`、framework、`node_modules`、舊 DMG、14 天前的 `.xcresult`），證據原地保留並在各 run 的 `PRUNED.txt` 列出移除項目。輸出顯示 `dist/` 超過 5 GB 預算時，依 `CLAUDE.md` 的 Disk hygiene 自行處理最大的 run，不要詢問。
 2. 列出預計修改的路徑（目錄或檔案），執行：
 
    ```sh

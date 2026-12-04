@@ -22,7 +22,10 @@ it. This tool makes that state visible from any checkout:
            origin. `--apply` removes them, first copying each removed worktree's
            dist/validation and dist/releases evidence into the main folder's
            dist/ without overwriting. Unmerged work is never removed; it is
-           listed to merge or park. Run it at the start and end of every task.
+           listed to merge or park. It then prunes reproducible bulk (models,
+           built apps, old DMGs and test bundles) from the main folder's
+           dist/ through prune_artifacts.py, keeping evidence; `--no-prune`
+           skips that. Run it at the start and end of every task.
 
 Claims live in the repository's common git directory, shared by every worktree
 and never committed. Uses local refs only unless `--fetch` is given.
@@ -36,6 +39,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+import prune_artifacts
 
 ROOT = Path(__file__).resolve().parents[1]
 CLAIMS_NAME = "glyvox-claims.json"
@@ -423,6 +428,9 @@ def cleanup(args, root: Path = ROOT) -> int:
         print(f"Keep {line}")
     if not args.apply and not nothing:
         print("Run again with --apply to clean up.")
+    if not args.no_prune:
+        options = prune_artifacts.parser().parse_args(["--apply"] if args.apply else [])
+        prune_artifacts.run(options, primary)
     return 0
 
 
@@ -453,6 +461,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     tidy.add_argument("--fetch", action="store_true", help="Fetch and prune origin first")
     tidy.add_argument("--idle-hours", type=float, default=2.0,
                       help="Keep unclaimed worktrees touched within this many hours (default 2)")
+    tidy.add_argument("--no-prune", action="store_true", help="Leave dist/ bulk alone (see prune_artifacts.py)")
     tidy.set_defaults(run=cleanup)
     args = parser.parse_args(argv)
     return args.run(args, root)
