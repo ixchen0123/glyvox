@@ -11,8 +11,10 @@ enum MicrophoneSelfTest {
     static func run() {
         Task {
             let log = Logger(subsystem: AppIdentity.logSubsystem, category: "microphone-test")
-            guard await AudioRecorder.requestMicrophoneAccess() else {
-                log.error("microphone-test: FAIL permission denied")
+            // Unattended runs never raise the permission prompt, like capture-latency.
+            let status = AVCaptureDevice.authorizationStatus(for: .audio)
+            guard status == .authorized else {
+                log.error("microphone-test: UNVERIFIED microphone access is not granted (status=\(status.rawValue)); grant it in a normal run first")
                 NSApp.terminate(nil)
                 return
             }
@@ -105,9 +107,11 @@ enum MicrophoneSelfTest {
         for device in devices where !previewDevices.contains(device) {
             if previews.levels[device.uid] != nil || previews.errors[device.uid] != nil { failures += 1 }
         }
+        // A room's noise floor is never exact zero; zero means the input delivered no audio.
+        let requireSignal = ProcessInfo.processInfo.environment["GLYVOX_MICROPHONE_TEST_REQUIRE_SIGNAL"] == "1"
         for device in previewDevices {
             let received = previews.levels[device.uid] != nil
-            let passed = received && previews.errors[device.uid] == nil
+            let passed = received && previews.errors[device.uid] == nil && (!requireSignal || (peaks[device.uid] ?? 0) > 0)
             if !passed { failures += 1 }
             log.notice("microphone-preview-test: \(device.name, privacy: .public) received=\(received) peak=\(peaks[device.uid] ?? 0) steps=\(String(describing: observed[device.uid]?.sorted()), privacy: .public) error=\(previews.errors[device.uid] ?? "none", privacy: .public) \(passed ? "PASS" : "FAIL", privacy: .public)")
         }

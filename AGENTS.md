@@ -1743,6 +1743,9 @@ scripts and docs cite.
   recover the same input without clearing captured samples, and leave the Core
   Audio notification queue before engine operations. The microphone self-test
   must check interruption callbacks and resumed capture, not sample count alone.
+  Switching the input to a non-default device keeps the old device's client
+  format; set the new hardware's rate and channels before installing the tap,
+  also when rebuilding it after a configuration change (`docs/microphones.md`).
 - Source builds sign ad-hoc through `Config/Signing.xcconfig` unless the git-ignored
   `Config/Local.xcconfig` names a team (`Config/Local.xcconfig.example`).
   `scripts/generate-project.py` creates it for the pinned team when that certificate

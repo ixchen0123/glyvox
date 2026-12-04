@@ -133,6 +133,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             do {
                 if !MicrophoneDevices.route(input.auAudioUnit.deviceID, contains: device.id) {
                     try input.auAudioUnit.setDeviceID(device.id)
+                    try Self.adoptHardwareFormat(of: input)
                 }
             } catch {
                 let code = (error as NSError).code
@@ -187,6 +188,38 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         }
     }
 
+    /// Switching the HAL device keeps the previous device's client format: with a
+    /// 4-channel 96 kHz default, a 1-channel 48 kHz microphone gets
+    /// "Format mismatch", no tap and no audio. Give the input the new hardware's
+    /// rate and channels before the tap reads its format.
+    private static func adoptHardwareFormat(of input: AVAudioInputNode) throws {
+        let hardware = input.inputFormat(forBus: 0)
+        let client = input.outputFormat(forBus: 0)
+        guard let format = clientFormat(hardware: hardware, client: client) else { return }
+        guard let unit = input.audioUnit else { throw AudioRecorderError.formatUnavailable }
+        var description = format.streamDescription.pointee
+        let status = AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1,
+                                          &description, UInt32(MemoryLayout<AudioStreamBasicDescription>.size))
+        guard status == noErr else {
+            log.error("recorder: adopting hardware format rate=\(hardware.sampleRate) channels=\(hardware.channelCount) failed code=\(status)")
+            throw AudioRecorderError.formatUnavailable
+        }
+        log.notice("recorder: adopted hardware format rate=\(hardware.sampleRate) channels=\(hardware.channelCount) replacing rate=\(client.sampleRate) channels=\(client.channelCount)")
+    }
+
+    /// The client format the input needs, or nil when it already matches the hardware.
+    static func clientFormat(hardware: AVAudioFormat, client: AVAudioFormat) -> AVAudioFormat? {
+        guard hardware.sampleRate > 0, hardware.channelCount > 0,
+              client.sampleRate != hardware.sampleRate || client.channelCount != hardware.channelCount else { return nil }
+        // Formats above two channels need a layout; interfaces expose discrete inputs.
+        let layout = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | hardware.channelCount)
+        return hardware.channelCount <= 2
+            ? AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: hardware.sampleRate,
+                            channels: hardware.channelCount, interleaved: false)
+            : layout.map { AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: hardware.sampleRate,
+                                         interleaved: false, channelLayout: $0) }
+    }
+
     static func captureConverter(from inputFormat: AVAudioFormat, channelIndex: Int) throws -> AVAudioConverter {
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0,
               let targetFormat = AVAudioFormat(
@@ -222,7 +255,8 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             return
         }
         let format = input.outputFormat(forBus: 0)
-        if engine.isRunning, format == converter?.inputFormat {
+        let matchesHardware = Self.clientFormat(hardware: input.inputFormat(forBus: 0), client: format) == nil
+        if engine.isRunning, matchesHardware, format == converter?.inputFormat {
             Self.log.notice("recorder: configuration notification ignored; input is healthy device=\(device.name, privacy: .public)")
             return
         }
@@ -232,6 +266,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         input.removeTap(onBus: 0)
         flushConverter()
         do {
+            try Self.adoptHardwareFormat(of: input)
             try installCaptureTap(on: engine)
             engine.prepare()
             try engine.start()

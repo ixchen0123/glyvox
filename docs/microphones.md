@@ -37,6 +37,20 @@ format even though permission was granted and audio buffers were arriving.
 Do not mix all device channels: on this interface, inputs 3 and 4 are
 [computer-audio loopback](https://support.focusrite.com/hc/en-gb/articles/13414231413906-Can-I-Simultaneously-Record-All-4-Inputs-of-My-Scarlett-2i2-4th-Generation).
 
+## Selecting a device
+
+`AVAudioEngine` creates its input on the system default device. When the
+selected microphone is a different device, the recorder switches the input's
+HAL device, but the input keeps the previous device's client format. With a
+Scarlett 2i2 (4 channels, 96 kHz) as the default, the 1-channel 48 kHz MacBook
+Pro Microphone then failed with "Format mismatch" and "Failed to create tap": its
+picker meter stayed empty, a selected recording captured nothing, and an engine
+restart raised an uncaught exception. After every switch, and before rebuilding
+the tap after a configuration change, the recorder sets the input's client format
+to the new hardware's sample rate and channel count (`AudioRecorder.clientFormat`;
+formats above two channels use a discrete layout). The route check still leaves
+an input already routed to the selected device untouched.
+
 ## Settings changes
 
 Apple's [AVAudioEngine configuration notification](https://developer.apple.com/documentation/foundation/nsnotification/name-swift.struct/avaudioengineconfigurationchange)
@@ -65,7 +79,11 @@ It does not change macOS input/output settings.
 To isolate a device, set `GLYVOX_MICROPHONE_TEST_DEVICE` to its name or UID.
 `GLYVOX_MICROPHONE_TEST_CHANNEL` selects a one-based input number.
 `GLYVOX_MICROPHONE_TEST_REQUIRE_SIGNAL=1` also fails a recording containing
-only zeros. Logs include the channel, frame count and signal peak, never audio.
+only zeros. `GLYVOX_MICROPHONE_TEST_PREVIEWS=1` checks the picker previews
+instead; with the signal requirement, every previewed device must report a level
+above zero (a room's noise floor is never exact zero). The self-test never asks
+for microphone access: without it, it logs UNVERIFIED and exits. Test a switched
+device with a system default whose rate or channel count differs from it. Logs include the channel, frame count and signal peak, never audio.
 `AudioRecorderTests` feeds known signals through the production converter at
 44.1/48 kHz, checks that every selected discrete input reaches mono, and verifies
 that unselected inputs, including loopback, remain excluded. Hardware signal

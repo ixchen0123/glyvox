@@ -66,6 +66,35 @@ final class AudioRecorderTests: XCTestCase {
         }
     }
 
+    /// A switched device gets its own hardware format instead of the previous default's.
+    func testSwitchedInputAdoptsTheNewHardwareFormat() throws {
+        // The 4-channel 96 kHz Scarlett default left on a 1-channel 48 kHz built-in microphone.
+        let stale = try discreteFormat(channels: 4, sampleRate: 96_000)
+        let builtIn = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32,
+            sampleRate: 48_000, channels: 1, interleaved: false))
+        let adopted = try XCTUnwrap(AudioRecorder.clientFormat(hardware: builtIn, client: stale))
+        XCTAssertEqual(adopted.sampleRate, 48_000)
+        XCTAssertEqual(adopted.channelCount, 1)
+        XCTAssertEqual(adopted.commonFormat, .pcmFormatFloat32)
+        XCTAssertFalse(adopted.isInterleaved)
+        XCTAssertNoThrow(try AudioRecorder.captureConverter(from: adopted, channelIndex: 0))
+
+        // Only the rate or only the channel count differing still needs the new format.
+        let rateOnly = try XCTUnwrap(AudioRecorder.clientFormat(
+            hardware: try discreteFormat(channels: 4, sampleRate: 48_000), client: stale))
+        XCTAssertEqual(rateOnly.sampleRate, 48_000)
+        XCTAssertEqual(rateOnly.channelCount, 4)
+        // An interface's fourth input stays selectable after the switch.
+        XCTAssertNoThrow(try AudioRecorder.captureConverter(from: rateOnly, channelIndex: 3))
+        let channelsOnly = try XCTUnwrap(AudioRecorder.clientFormat(
+            hardware: try discreteFormat(channels: 2, sampleRate: 96_000), client: stale))
+        XCTAssertEqual(channelsOnly.channelCount, 2)
+
+        // A matching or unreadable hardware format leaves the input alone.
+        XCTAssertNil(AudioRecorder.clientFormat(hardware: try discreteFormat(channels: 4, sampleRate: 96_000), client: stale))
+        XCTAssertNil(AudioRecorder.clientFormat(hardware: AVAudioFormat(), client: stale))
+    }
+
     private func discreteFormat(channels: AVAudioChannelCount, sampleRate: Double) throws -> AVAudioFormat {
         let layout = try XCTUnwrap(AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channels))
         return try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate,
