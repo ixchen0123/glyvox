@@ -65,16 +65,16 @@ export const licenses: License[] = [
   {
     id: "one-mac",
     name: "1 Mac",
-    title: "One Mac",
+    title: "1 Mac",
     price: "$29",
-    macs: "one Mac",
+    macs: "1 Mac",
   },
   {
     id: "three-macs",
     name: "3 Macs",
-    title: "Three Macs",
+    title: "3 Macs",
     price: "$49",
-    macs: "up to three Macs",
+    macs: "up to 3 Macs",
   },
 ];
 

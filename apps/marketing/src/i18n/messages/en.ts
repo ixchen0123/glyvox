@@ -282,11 +282,11 @@ export const en: Messages = {
     restNotOnSale: " Every feature, with a 14-day trial once it’s on sale.",
     see: "See pricing",
     plans: {
-      "one-mac": { name: "1 Mac", title: "One Mac", macs: "one Mac" },
+      "one-mac": { name: "1 Mac", title: "1 Mac", macs: "1 Mac" },
       "three-macs": {
         name: "3 Macs",
-        title: "Three Macs",
-        macs: "up to three Macs",
+        title: "3 Macs",
+        macs: "up to 3 Macs",
       },
     },
   },

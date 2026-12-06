@@ -248,11 +248,11 @@ export const zhCn: Messages = {
     restNotOnSale: "全部功能；开售后附 14 天试用。",
     see: "查看价格",
     plans: {
-      "one-mac": { name: "1 台 Mac", title: "一台 Mac", macs: "一台 Mac" },
+      "one-mac": { name: "1 台 Mac", title: "1 台 Mac", macs: "1 台 Mac" },
       "three-macs": {
         name: "3 台 Mac",
-        title: "三台 Mac",
-        macs: "最多三台 Mac",
+        title: "3 台 Mac",
+        macs: "最多 3 台 Mac",
       },
     },
   },

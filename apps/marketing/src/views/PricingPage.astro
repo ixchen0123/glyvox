@@ -38,8 +38,9 @@ const breadcrumbs = [
   { name: copy.heading, path: localizedPath("/pricing/", locale) },
 ];
 
-// One primary key per page: the one-Mac license once checkout is open, until
-// then the source build, which is the path available today.
+// Until checkout opens the source build, the path available today, holds the
+// page's primary key. Once it opens, both license keys are primary (the
+// owner's 2026-12-07 decision) and the source build steps back.
 const onSale = Boolean(siteLinks.checkout);
 
 // Western digits in every language, grouped the language's way.
@@ -141,7 +142,7 @@ const columnClasses = ["cost-setup", "cost-month", "cost-year", "cost-three"];
                 <Button
                   href={siteLinks.checkout}
                   data-analytics-plan={plan.id}
-                  variant={index === 0 ? "primary" : "secondary"}
+                  variant="primary"
                   icon="external"
                 >
                   {copy.buy(plan.macs)}

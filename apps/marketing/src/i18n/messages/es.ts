@@ -304,11 +304,11 @@ export const es: Messages = {
       " Todas las funciones, con una prueba de 14 días cuando salga a la venta.",
     see: "Ver precios",
     plans: {
-      "one-mac": { name: "1 Mac", title: "Un Mac", macs: "un Mac" },
+      "one-mac": { name: "1 Mac", title: "1 Mac", macs: "1 Mac" },
       "three-macs": {
         name: "3 Macs",
-        title: "Tres Macs",
-        macs: "hasta tres Macs",
+        title: "3 Macs",
+        macs: "hasta 3 Macs",
       },
     },
   },

@@ -511,13 +511,13 @@ outlined `SidebarWordmark` SVG remains the installer's wordmark only.
 
 The site's keys (`SoftButtonStyle`). Renders `<a>` with `href`, otherwise `<button>`.
 
-| Prop                 | Values                                    | Notes                                                                                      |
-| -------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `variant`            | `primary`, `secondary` (default), `quiet` | One `primary` in view at a time. `quiet` is an inline text action.                         |
-| `size`               | `md` (44px), `lg` (48px)                  | `lg` for hero and closing actions.                                                         |
-| `icon`               | `none`, `right`, `down`, `external`       | Trailing arrow.                                                                            |
-| `iconOnly` + `label` |                                           | 44px square key; `label` is the accessible name and tooltip. Put the SVG in `slot="icon"`. |
-| `disabled`           |                                           | Renders a pressed-in, non-interactive `<span aria-disabled>`.                              |
+| Prop                 | Values                                    | Notes                                                                                                  |
+| -------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `variant`            | `primary`, `secondary` (default), `quiet` | One `primary` in view at a time (except Pricing's two license keys). `quiet` is an inline text action. |
+| `size`               | `md` (44px), `lg` (48px)                  | `lg` for hero and closing actions.                                                                     |
+| `icon`               | `none`, `right`, `down`, `external`       | Trailing arrow.                                                                                        |
+| `iconOnly` + `label` |                                           | 44px square key; `label` is the accessible name and tooltip. Put the SVG in `slot="icon"`.             |
+| `disabled`           |                                           | Renders a pressed-in, non-interactive `<span aria-disabled>`.                                          |
 
 Keys are raised rounded rectangles on `--radius-control`. Hover lightens the top
 of the face; pressing sinks the key into a well. Focus shows the 2px ink ring.
@@ -978,13 +978,15 @@ caps (⌃ before ⌥, as macOS prints shortcuts).
 Pricing keeps its copy to labels, prices and short checks; details belong in
 the questions. The plans are three equal raised cards under two group titles
 on the island, "Open source" (Build it yourself, `$0`) and "Ready-to-run app"
-(One Mac `$29`, Three Macs `$49`, raised with the hero spread); titles,
+(1 Mac `$29`, 3 Macs `$49`, raised with the hero spread); titles,
 prices and keys line up across all three (`src/styles/pricing.css`). Each
 group's checklist (`pricing.sourceIncludes`, `pricing.licenseIncludes`) is
 its own well carved into the island under its cards, headed by its list
 label, each item checked in a small recessed socket. License actions are the
 purchase, disabled "Not on sale yet" until `siteLinks.checkout` is set; until
-then build instructions hold the page's primary key, after that One Mac. At
+then build instructions hold the page's primary key, after that both license
+keys are primary (the one exception to one primary key in view). Plan titles
+and keys write Mac counts as numerals in every language. At
 `1000px` or less the groups stack (the source card beside its list); at
 `560px` or less everything is one column. A note gives the currency and tax
 basis. "What a year of dictation costs" follows as two objects sharing one
