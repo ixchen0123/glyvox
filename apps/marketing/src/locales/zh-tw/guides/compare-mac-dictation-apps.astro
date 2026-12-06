@@ -3,7 +3,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { licenses } from "../../../data/site";
+import { licenses, siteLinks } from "../../../data/site";
 import { href, type Locale } from "../../../i18n";
 
 /**
@@ -18,6 +18,7 @@ const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
 const [oneMac, threeMacs] = licenses;
+const onSale = Boolean(siteLinks.checkout);
 
 type Row = {
   name: string;
@@ -34,8 +35,12 @@ type Row = {
 const rows: Row[] = [
   {
     name: "Glyvox",
-    price: `自行編譯免費；官方版一次買斷，一台 Mac US${oneMac.price}、三台 US${threeMacs.price}（尚未開賣）`,
-    available: "否：官方版尚未開賣、未經公證；可用 Xcode 自行編譯",
+    price: onSale
+      ? `自行編譯免費；官方版一次買斷，1 台 Mac US${oneMac.price}、3 台 US${threeMacs.price}`
+      : `自行編譯免費；官方版一次買斷，一台 Mac US${oneMac.price}、三台 US${threeMacs.price}（尚未開賣）`,
+    available: onSale
+      ? "部分：官方版已開賣，但尚未經過公證；可用 Xcode 自行編譯"
+      : "否：官方版尚未開賣、未經公證；可用 Xcode 自行編譯",
     source: "開放原始碼（GPL-3.0）",
     speech: "在 Mac 上，或用自己金鑰的雲端服務",
     cleanup: "本機、自備金鑰的雲端，或透過 Claude Code、Codex 沿用訂閱",
@@ -306,7 +311,11 @@ const sources = [
 
   <GuideSection id="gaps" title="Glyvox 目前還缺什麼">
     <ul>
-      <li>官方版尚未開賣，也還沒有經過公證的公開安裝檔。</li>
+      <li>
+        {onSale
+          ? "還沒有經過公證的公開安裝檔。"
+          : "官方版尚未開賣，也還沒有經過公證的公開安裝檔。"}
+      </li>
       <li>只支援 Mac，沒有手機版。</li>
       <li>選項多，第一次設定就得挑模型。</li>
       <li>

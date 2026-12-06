@@ -364,6 +364,9 @@ and Local releases below.
   Access application): `PUBLIC_SITE_ENV=dev` makes every page noindex, keeps
   analytics off and points the license buttons at the Polar Sandbox checkout in
   `scripts/licensing-sandbox.json`; production builds never contain that link.
+  Production `siteLinks.checkout` is the live Polar link from
+  `scripts/licensing-config.json` (sales opened 2026-12-07, site still behind
+  Access); the guides keep saying release builds are not notarized.
   Website analytics follow `apps/marketing/ANALYTICS.md`: consent before SDK
   loading, explicit production configuration, anonymous event allowlists (including slug-only `guide_clicked`), no
   native dictation data or replay, and privacy-page revocation. Keep event names,

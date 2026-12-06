@@ -3,7 +3,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { licenses } from "../../../data/site";
+import { licenses, siteLinks } from "../../../data/site";
 import { href, type Locale } from "../../../i18n";
 
 /**
@@ -18,6 +18,7 @@ const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
 const [oneMac, threeMacs] = licenses;
+const onSale = Boolean(siteLinks.checkout);
 
 type Row = {
   name: string;
@@ -34,9 +35,12 @@ type Row = {
 const rows: Row[] = [
   {
     name: "Glyvox",
-    price: `Source build free; official app ${oneMac.price} for one Mac or ${threeMacs.price} for three, one-time, not on sale yet`,
-    available:
-      "No: the official app is not on sale or notarized; the source build needs Xcode",
+    price: onSale
+      ? `Source build free; official app ${oneMac.price} for one Mac or ${threeMacs.price} for three, one-time`
+      : `Source build free; official app ${oneMac.price} for one Mac or ${threeMacs.price} for three, one-time, not on sale yet`,
+    available: onSale
+      ? "Partly: the official app is on sale but not notarized yet; the source build needs Xcode"
+      : "No: the official app is not on sale or notarized; the source build needs Xcode",
     source: "Open source (GPL-3.0)",
     speech: "On your Mac, or cloud providers on your own key",
     cleanup:
@@ -323,8 +327,9 @@ const sources = [
   <GuideSection id="gaps" title="What Glyvox lacks today">
     <ul>
       <li>
-        The official app is not on sale, and there is no notarized public
-        installer yet.
+        {onSale
+          ? "There is no notarized public installer yet."
+          : "The official app is not on sale, and there is no notarized public installer yet."}
       </li>
       <li>It runs only on the Mac, with no phone app.</li>
       <li>There are many choices, and first setup means picking models.</li>

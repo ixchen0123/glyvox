@@ -1,4 +1,5 @@
-import sandboxLicensing from "../../../../scripts/licensing-sandbox.json";
+import { checkout_url as productionCheckoutURL } from "../../../../scripts/licensing-config.json";
+import { checkout_url as sandboxCheckoutURL } from "../../../../scripts/licensing-sandbox.json";
 
 const repository = "https://github.com/ixchen0123/glyvox";
 
@@ -10,21 +11,21 @@ const repository = "https://github.com/ixchen0123/glyvox";
 export const siteEnvironment: "production" | "dev" =
   import.meta.env.PUBLIC_SITE_ENV === "dev" ? "dev" : "production";
 
-// Only Polar Sandbox's generated checkout-link redirect is accepted for dev.
-// The condition repeats the environment test so production bundles drop the
-// sandbox link entirely.
-const sandboxCheckout =
+// The checkout link: the dev site's Polar Sandbox link, production's live
+// Polar checkout everywhere else (the owner opened sales on 2026-12-07;
+// Cloudflare Access still keeps the site private). Each build carries only
+// its own link, checked against the shape Polar generates.
+const checkout =
   import.meta.env.PUBLIC_SITE_ENV === "dev"
-    ? sandboxLicensing.checkout_url
-    : "";
-if (
-  sandboxCheckout &&
-  !/^https:\/\/sandbox-api\.polar\.sh\/v1\/checkout-links\/polar_cl_[A-Za-z0-9]+\/redirect$/.test(
-    sandboxCheckout,
-  )
-) {
+    ? sandboxCheckoutURL
+    : productionCheckoutURL;
+const checkoutShape =
+  import.meta.env.PUBLIC_SITE_ENV === "dev"
+    ? /^https:\/\/sandbox-api\.polar\.sh\/v1\/checkout-links\/polar_cl_[A-Za-z0-9]+\/redirect$/
+    : /^https:\/\/buy\.polar\.sh\/polar_cl_[A-Za-z0-9]+$/;
+if (!checkoutShape.test(checkout)) {
   throw new Error(
-    "scripts/licensing-sandbox.json checkout_url must be a Polar Sandbox checkout link.",
+    "The checkout_url in scripts/licensing-*.json is not a Polar checkout link for this build.",
   );
 }
 
@@ -34,11 +35,9 @@ export const siteLinks = {
   issues: `${repository}/issues`,
   // GitHub's Watch menu (Custom ▸ Releases) notifies on each release.
   releases: `${repository}/releases`,
-  // The production Polar checkout link (scripts/licensing-config.json
-  // `checkout_url`). Leave empty while the merchant account is in test mode:
-  // until it is set, license actions read "Not on sale yet" and are disabled.
-  // The dev site always uses the Polar Sandbox checkout instead.
-  checkout: sandboxCheckout,
+  // The Polar checkout link above. An empty value would close sales again:
+  // license actions read "Not on sale yet" and are disabled.
+  checkout,
 };
 
 // Link to the repository's GPL-3.0-only license.

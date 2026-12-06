@@ -64,10 +64,13 @@ sale before `siteLinks.checkout` is set.
   `license` and `pricing` copy in `src/i18n/messages` words them, including
   the `licenseIncludes` lists. Change them only with the Polar products.
   Self-built editions stay complete and free.
-- Purchase is not open yet (the merchant account is in test mode). License actions
-  read "Not on sale yet" and stay disabled until `siteLinks.checkout` holds the
-  production checkout link from `scripts/licensing-config.json`. The homepage's
-  Get Glyvox section says so in every language.
+- Purchase is open (owner decision, 2026-12-07): `siteLinks.checkout` holds the
+  live Polar checkout link from `scripts/licensing-config.json`, so production
+  license actions start real purchases; the dev site uses the Polar Sandbox
+  link instead. Cloudflare Access still keeps glyvox.com private. Release
+  builds are signed with Apple Development and not notarized: the guides say so
+  in every language, and the site never claims a notarized installer. Emptying
+  `siteLinks.checkout` closes sales again ("Not on sale yet", disabled keys).
 - `src/data/site.ts` also controls the license link (footer). The site asks for
   no donations: Glyvox is paid through its official license.
 - Pricing may state only: the open-source build is $0 with no locked features; the

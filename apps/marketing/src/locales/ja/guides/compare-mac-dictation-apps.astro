@@ -3,7 +3,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { licenses } from "../../../data/site";
+import { licenses, siteLinks } from "../../../data/site";
 import { href, type Locale } from "../../../i18n";
 
 /**
@@ -18,6 +18,7 @@ const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
 const [oneMac, threeMacs] = licenses;
+const onSale = Boolean(siteLinks.checkout);
 
 type Row = {
   name: string;
@@ -34,9 +35,12 @@ type Row = {
 const rows: Row[] = [
   {
     name: "Glyvox",
-    price: `ソースからのビルドは無料。公式アプリは買い切りで Mac 1 台 ${oneMac.price}、3 台 ${threeMacs.price}（まだ販売していません）`,
-    available:
-      "いいえ：公式アプリは未販売で、公証も受けていません。ソースからのビルドには Xcode が必要",
+    price: onSale
+      ? `ソースからのビルドは無料。公式アプリは買い切りで Mac 1 台 ${oneMac.price}、3 台 ${threeMacs.price}`
+      : `ソースからのビルドは無料。公式アプリは買い切りで Mac 1 台 ${oneMac.price}、3 台 ${threeMacs.price}（まだ販売していません）`,
+    available: onSale
+      ? "一部：公式アプリは販売中ですが、まだ公証を受けていません。ソースからのビルドには Xcode が必要"
+      : "いいえ：公式アプリは未販売で、公証も受けていません。ソースからのビルドには Xcode が必要",
     source: "オープンソース（GPL-3.0）",
     speech: "Mac 上、または自分のキーでクラウドのプロバイダ",
     cleanup:
@@ -317,7 +321,9 @@ const sources = [
   <GuideSection id="gaps" title="Glyvox にいま足りないもの">
     <ul>
       <li>
-        公式アプリはまだ販売しておらず、公証を受けた一般向けのインストーラもまだありません。
+        {onSale
+          ? "公証を受けた一般向けのインストーラはまだありません。"
+          : "公式アプリはまだ販売しておらず、公証を受けた一般向けのインストーラもまだありません。"}
       </li>
       <li>動作するのは Mac だけで、スマートフォンのアプリはありません。</li>
       <li>選択肢が多く、最初の設定ではモデルを選ぶ必要があります。</li>

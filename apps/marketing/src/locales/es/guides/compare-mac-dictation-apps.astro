@@ -3,7 +3,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { licenses } from "../../../data/site";
+import { licenses, siteLinks } from "../../../data/site";
 import { href, type Locale } from "../../../i18n";
 
 /**
@@ -18,6 +18,7 @@ const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
 const [oneMac, threeMacs] = licenses;
+const onSale = Boolean(siteLinks.checkout);
 const usd = (price: string) => `${price.replace("$", "")} US$`;
 
 type Row = {
@@ -35,9 +36,12 @@ type Row = {
 const rows: Row[] = [
   {
     name: "Glyvox",
-    price: `Gratis si la compilas desde el código; app oficial por ${usd(oneMac.price)} para un Mac o ${usd(threeMacs.price)} para tres, pago único, aún no a la venta`,
-    available:
-      "No: la app oficial no está a la venta ni notarizada; la versión desde el código necesita Xcode",
+    price: onSale
+      ? `Gratis si la compilas desde el código; app oficial por ${usd(oneMac.price)} para un Mac o ${usd(threeMacs.price)} para tres, pago único`
+      : `Gratis si la compilas desde el código; app oficial por ${usd(oneMac.price)} para un Mac o ${usd(threeMacs.price)} para tres, pago único, aún no a la venta`,
+    available: onSale
+      ? "En parte: la app oficial está a la venta, pero aún no está notarizada; la versión desde el código necesita Xcode"
+      : "No: la app oficial no está a la venta ni notarizada; la versión desde el código necesita Xcode",
     source: "Código abierto (GPL-3.0)",
     speech: "En tu Mac, o proveedores en la nube con tu propia clave",
     cleanup:
@@ -331,8 +335,9 @@ const sources = [
   <GuideSection id="gaps" title="Lo que le falta hoy a Glyvox">
     <ul>
       <li>
-        La app oficial no está a la venta y todavía no hay un instalador público
-        notarizado.
+        {onSale
+          ? "Todavía no hay un instalador público notarizado."
+          : "La app oficial no está a la venta y todavía no hay un instalador público notarizado."}
       </li>
       <li>Solo funciona en Mac, sin app para el teléfono.</li>
       <li>
