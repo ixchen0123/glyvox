@@ -249,7 +249,9 @@ and Local releases below.
   left over an unframed body whose material follows its content (never a heading
   inside a raised card), and guide titles have no intro line. Homepage section titles
   are centered (`main.home`) and have no intro line; subpages keep their titles and
-  intros at the leading edge. The header keys sit one 10 px step apart through the
+  intros at the leading edge. Support is one screen (`TextPage fit`): no scroll
+  hold, the island fills the window down to the footer, nothing to scroll where it
+  fits. The header keys sit one 10 px step apart through the
   `.header-actions` gap, never margins. Bento tiles play on arrival, repeat twice
   while on screen, then rest, and hold after a touch (`bento.ts` sets up
   `.bento:not(.specimens)`); the visitor's ⌃⌥ drives a demo only while the

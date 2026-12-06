@@ -997,7 +997,12 @@ three-year total over a usage track filled to its share of the most
 expensive setup; phones drop the per-month column. Then one note with the
 workload, models, token budget and price date, then the questions.
 Support is troubleshooting disclosures, then an issue link; it asks for no
-donations.
+donations. It is a one-screen page (`TextPage fit`, `.island-fit`): no scroll
+hold above its content, and the island fills the window between the header
+and the footer with a 48px floor under the content, so from about 900px tall
+the whole page, footer included, shows without scrolling and no empty band
+sits above the footer. Taller content (open answers, phones) scrolls as on
+any subpage.
 
 ### Guide and text-page sections (`GuideSection.astro`)
 
