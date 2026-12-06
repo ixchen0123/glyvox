@@ -324,7 +324,12 @@ and Local releases below.
   Capture at 784 by 1000 points so the recording choices, Disco and timer row
   fit; keep the website frame dimensions and bottom-anchored callouts aligned,
   with per-language callout positions where the layouts differ.
-  Keep the generated WebP origin sidecars with those screenshots. At 700px or
+  Keep the generated WebP origin sidecars with those screenshots.
+  The repository README's banner and framed windows live in
+  `apps/marketing/readme/` (outside `docs/`, so they never count as an app change
+  for a release); regenerate them with `apps/marketing/scripts/render-readme.sh`
+  from a Debug build when the pages they show change. They use isolated sample
+  data and one fixture microphone, grayscale, light and dark. At 700px or
   less, and with reduced motion, the light/dark divider rests at half.
   Keep the changelog current with published app releases: one entry per product
   version, dated from GitHub publication in Asia/Taipei, with a release/source link.
