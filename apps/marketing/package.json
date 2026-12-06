@@ -16,6 +16,9 @@
     "preview": "wrangler dev --ip 127.0.0.1",
     "deploy": "pnpm run build && wrangler deploy",
     "deploy:check": "pnpm run build && wrangler deploy --dry-run",
+    "build:dev": "PUBLIC_SITE_ENV=dev SITE_URL=https://dev.glyvox.com PUBLIC_POSTHOG_ENABLED=false astro build --outDir dist-dev",
+    "deploy:dev": "pnpm run build:dev && wrangler deploy --env dev",
+    "deploy:dev:check": "pnpm run build:dev && wrangler deploy --env dev --dry-run",
     "astro": "astro"
   },
   "dependencies": {

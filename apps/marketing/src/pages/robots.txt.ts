@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { siteEnvironment } from "../data/site";
 
 // Search policies checked 2026-10-05. Named groups document discovery intent;
 // the wildcard keeps the existing access for training and user-triggered agents.
@@ -16,8 +17,11 @@ const searchAgents = [
   "*",
 ];
 
+// The dev site (PUBLIC_SITE_ENV=dev) asks every crawler to stay out.
 export const GET: APIRoute = ({ site }) =>
   new Response(
-    `${searchAgents.map((agent) => `User-agent: ${agent}\nAllow: /\n`).join("\n")}\n${site ? `Sitemap: ${new URL("sitemap-index.xml", site)}\n` : ""}`,
+    siteEnvironment === "dev"
+      ? "User-agent: *\nDisallow: /\n"
+      : `${searchAgents.map((agent) => `User-agent: ${agent}\nAllow: /\n`).join("\n")}\n${site ? `Sitemap: ${new URL("sitemap-index.xml", site)}\n` : ""}`,
     { headers: { "Content-Type": "text/plain; charset=utf-8" } },
   );

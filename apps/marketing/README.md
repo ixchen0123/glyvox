@@ -89,6 +89,22 @@ Astro uses `https://glyvox.com` for canonical/social URLs, the sitemap, and its
 deployment. This is a build-time setting; changing a runtime Worker variable does
 not update generated pages.
 
+### Development site
+
+`https://dev.glyvox.com` is the development copy of the website, served by the
+`glyvox-marketing-dev` Worker (`wrangler.jsonc` environment `dev`). Its build
+sets `PUBLIC_SITE_ENV=dev`: every page is `noindex`, `robots.txt` disallows all
+crawlers, PostHog stays off, and the Pricing and Get Glyvox license buttons
+open the Polar Sandbox checkout from `scripts/licensing-sandbox.json`
+(`checkout_url`), so test purchases use Polar's test cards and never reach the
+production merchant account. Production builds drop the sandbox link entirely.
+The same Cloudflare Access application as `glyvox.com` must cover the
+`dev.glyvox.com` hostname before deploying.
+
+- `pnpm --filter @glyvox/marketing build:dev` builds `dist-dev/`.
+- `pnpm --filter @glyvox/marketing deploy:dev:check` adds a Wrangler dry run.
+- `pnpm --filter @glyvox/marketing deploy:dev` builds and deploys it.
+
 For **Cloudflare Workers Builds** connected to this monorepo:
 
 | Setting           | Value                                                                                                    |

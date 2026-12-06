@@ -14,4 +14,20 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
   },
+  "env": {
+    // The development site: `pnpm deploy:dev` builds dist-dev with
+    // PUBLIC_SITE_ENV=dev (noindex, Polar Sandbox checkout) and deploys it as the
+    // glyvox-marketing-dev Worker. Cloudflare Access protects the hostname.
+    "dev": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "dev.glyvox.com", "custom_domain": true }],
+      "assets": {
+        "directory": "./dist-dev",
+        "binding": "ASSETS",
+        "html_handling": "auto-trailing-slash",
+        "not_found_handling": "404-page",
+      },
+    },
+  },
 }

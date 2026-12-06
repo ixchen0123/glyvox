@@ -18,6 +18,7 @@ import {
   type Breadcrumb,
 } from "../lib/seo";
 import { changelog } from "../data/changelog";
+import { siteEnvironment } from "../data/site";
 import {
   alternatesFor,
   direction,
@@ -42,11 +43,13 @@ interface Props {
 const {
   title = defaultTitle,
   description = defaultDescription,
-  noindex = false,
+  noindex: pageNoindex = false,
   breadcrumbs = [],
   home = false,
   article,
 } = Astro.props;
+// The dev site (PUBLIC_SITE_ENV=dev) is never indexed.
+const noindex = pageNoindex || siteEnvironment === "dev";
 const locale = localeOf(Astro.url.pathname);
 const text = messages[locale];
 const canonical =

@@ -357,6 +357,11 @@ and Local releases below.
   description (160) widths, CJK counting double. Keep `_redirects` aligned
   with canonical HTML routes. IndexNow defaults to a dry run; submission is a
   separate explicit command after publication, never a build side effect.
+  `https://dev.glyvox.com` is the development site (`pnpm --filter
+  @glyvox/marketing deploy:dev`, Worker environment `dev`, behind the same
+  Access application): `PUBLIC_SITE_ENV=dev` makes every page noindex, keeps
+  analytics off and points the license buttons at the Polar Sandbox checkout in
+  `scripts/licensing-sandbox.json`; production builds never contain that link.
   Website analytics follow `apps/marketing/ANALYTICS.md`: consent before SDK
   loading, explicit production configuration, anonymous event allowlists (including slug-only `guide_clicked`), no
   native dictation data or replay, and privacy-page revocation. Keep event names,

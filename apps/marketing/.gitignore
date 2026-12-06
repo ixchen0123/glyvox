@@ -1,6 +1,7 @@
 # Local website output and tool state
 node_modules/
 dist/
+dist-dev/
 .astro/
 .wrangler/
 *.tsbuildinfo
