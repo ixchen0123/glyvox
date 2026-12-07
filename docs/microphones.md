@@ -51,6 +51,16 @@ to the new hardware's sample rate and channel count (`AudioRecorder.clientFormat
 formats above two channels use a discrete layout). The route check still leaves
 an input already routed to the selected device untouched.
 
+Each new engine also builds its default-device route (a `CADefaultDeviceAggregate`)
+on a Core Audio thread. A switch that lands while that route is still settling
+fails with `kAudioHardwareIllegalOperationError` (`'nope'`, logged with "listener
+was already added"), intermittently (twice on 2026-12-07) with the Scarlett as
+the default and the MacBook Pro Microphone selected (AD-158). The recorder then
+discards that engine and tries a fresh one, up to
+`AudioRecorder.deviceSelectionAttempts` (3) times; any other failure is reported
+at once. Error messages show Core Audio codes as four-character codes
+(`AudioErrorCode.text`: `'nope'`, not 1,852,797,029).
+
 ## Settings changes
 
 Apple's [AVAudioEngine configuration notification](https://developer.apple.com/documentation/foundation/nsnotification/name-swift.struct/avaudioengineconfigurationchange)

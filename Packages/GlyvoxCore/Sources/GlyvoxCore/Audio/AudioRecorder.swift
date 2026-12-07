@@ -1,4 +1,7 @@
 import AVFoundation
+#if os(macOS)
+import CoreAudio
+#endif
 import Foundation
 import os
 
@@ -23,10 +26,28 @@ public enum AudioRecorderError: Error, LocalizedError {
             return String(localized: "Input \(channel) is unavailable on this microphone. Choose an input channel in Settings.", bundle: .module)
         case .microphoneUnavailable(let name): return String(localized: "\(name) is unavailable. Reconnect it or choose another microphone.", bundle: .module)
         case .sessionUnavailable(let code):
+            let code = AudioErrorCode.text(code)
             return String(localized: "The microphone could not start (audio error \(code)). Try again.", bundle: .module)
         case .deviceSetupFailed(let name, let code):
+            let code = AudioErrorCode.text(code)
             return String(localized: "macOS could not open \(name) (audio error \(code)). Try System default or reconnect the microphone.", bundle: .module)
         }
+    }
+}
+
+/// Core Audio reports four-character codes: show `'nope'`, not a grouped
+/// decimal such as 1,852,797,029. Other codes stay plain integers.
+public enum AudioErrorCode {
+    public static func text(_ code: Int) -> String {
+        guard let fourCC = fourCharacterCode(code) else { return String(code) }
+        return "'\(fourCC)'"
+    }
+
+    static func fourCharacterCode(_ code: Int) -> String? {
+        guard code > 0, code <= Int(UInt32.max) else { return nil }
+        let bytes = withUnsafeBytes(of: UInt32(code).bigEndian, Array.init)
+        guard bytes.allSatisfy({ (0x20...0x7E).contains($0) }) else { return nil }
+        return String(decoding: bytes, as: UTF8.self)
     }
 }
 
@@ -124,23 +145,27 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             throw AudioRecorderError.microphoneUnavailable(preference.name)
         }
         // Recreate the engine to discard the previous device's format and route.
-        let engine = AVAudioEngine()
-        let input = engine.inputNode
-        // AVAudioEngine already follows the system input through a managed route.
-        // Preserve that route when it already contains the selected input. Only
-        // override it to select a different physical device.
-        if preference.uid != nil {
+        let engine = try Self.retryingDeviceSelection { attempt in
+            let engine = AVAudioEngine()
+            let input = engine.inputNode
+            // AVAudioEngine already follows the system input through a managed route.
+            // Preserve that route when it already contains the selected input. Only
+            // override it to select a different physical device.
+            guard preference.uid != nil,
+                  !MicrophoneDevices.route(input.auAudioUnit.deviceID, contains: device.id) else { return engine }
             do {
-                if !MicrophoneDevices.route(input.auAudioUnit.deviceID, contains: device.id) {
-                    try input.auAudioUnit.setDeviceID(device.id)
-                    try Self.adoptHardwareFormat(of: input)
-                }
+                try input.auAudioUnit.setDeviceID(device.id)
             } catch {
                 let code = (error as NSError).code
-                Self.log.error("recorder: selecting device=\(device.name, privacy: .public) id=\(device.id) failed code=\(code)")
-                throw AudioRecorderError.deviceSetupFailed(device.name, code)
+                Self.log.error("recorder: selecting device=\(device.name, privacy: .public) id=\(device.id) attempt=\(attempt) failed code=\(AudioErrorCode.text(code), privacy: .public)")
+                throw error
             }
+            try Self.adoptHardwareFormat(of: input)
+            return engine
+        } failure: { error in
+            .deviceSetupFailed(device.name, (error as NSError).code)
         }
+        let input = engine.inputNode
         inputChannelIndex = preference.channelIndex ?? 0
         try installCaptureTap(on: engine)
         self.engine = engine
@@ -168,11 +193,42 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         } catch {
             cancel()
             let code = (error as NSError).code
-            Self.log.error("recorder: starting device=\(device.name, privacy: .public) id=\(device.id) failed code=\(code)")
+            Self.log.error("recorder: starting device=\(device.name, privacy: .public) id=\(device.id) failed code=\(AudioErrorCode.text(code), privacy: .public)")
             throw AudioRecorderError.deviceSetupFailed(device.name, code)
         }
         lock.lock(); recording = true; lock.unlock()
         Self.log.notice("recorder: started device=\(device.name, privacy: .public) requested=\(device.id) route=\(input.auAudioUnit.deviceID) systemDefault=\(preference.uid == nil) input=\(self.inputChannelIndex + 1) channels=\(input.outputFormat(forBus: 0).channelCount)")
+    }
+
+    /// Fresh engines tried before a device switch fails (AD-158).
+    static let deviceSelectionAttempts = 3
+
+    /// Each new AVAudioEngine builds its default-device route on a Core Audio
+    /// thread. A switch that lands while that is still settling fails with
+    /// kAudioHardwareIllegalOperationError ('nope') and leaves the unit's
+    /// listeners inconsistent, so retry on a fresh engine rather than the same one.
+    static func retryingDeviceSelection<T>(
+        attempts: Int = deviceSelectionAttempts,
+        _ body: (Int) throws -> T,
+        failure: (any Error) -> AudioRecorderError
+    ) throws -> T {
+        var attempt = 1
+        while true {
+            do {
+                return try body(attempt)
+            } catch where attempt < attempts && isTransientDeviceSelection(error) {
+                attempt += 1
+            } catch let error as AudioRecorderError {
+                throw error
+            } catch {
+                throw failure(error)
+            }
+        }
+    }
+
+    static func isTransientDeviceSelection(_ error: any Error) -> Bool {
+        guard !(error is AudioRecorderError) else { return false }
+        return (error as NSError).code == Int(kAudioHardwareIllegalOperationError)
     }
 
     private func installCaptureTap(on engine: AVAudioEngine) throws {

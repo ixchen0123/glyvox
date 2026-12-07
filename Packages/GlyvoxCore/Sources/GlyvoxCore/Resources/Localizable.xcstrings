@@ -11464,30 +11464,30 @@
         }
       }
     },
-    "The microphone could not start (audio error %lld). Try again." : {
+    "The microphone could not start (audio error %@). Try again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo iniciar el micrófono (error de audio %lld). Inténtalo de nuevo."
+            "value" : "No se pudo iniciar el micrófono (error de audio %@). Inténtalo de nuevo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "マイクを開始できませんでした（オーディオエラー %lld）。もう一度お試しください。"
+            "value" : "マイクを開始できませんでした（オーディオエラー %@）。もう一度お試しください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法启动麦克风（音频错误 %lld）。请重试。"
+            "value" : "无法启动麦克风（音频错误 %@）。请重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法啟動麥克風（音訊錯誤 %lld）。請再試一次。"
+            "value" : "無法啟動麥克風（音訊錯誤 %@）。請再試一次。"
           }
         }
       }
@@ -13734,36 +13734,36 @@
         }
       }
     },
-    "macOS could not open %@ (audio error %lld). Try System default or reconnect the microphone." : {
+    "macOS could not open %@ (audio error %@). Try System default or reconnect the microphone." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "macOS could not open %1$@ (audio error %2$lld). Try System default or reconnect the microphone."
+            "value" : "macOS could not open %1$@ (audio error %2$@). Try System default or reconnect the microphone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS no pudo abrir %1$@ (error de audio %2$lld). Prueba Predeterminado del sistema o vuelve a conectar el micrófono."
+            "value" : "macOS no pudo abrir %1$@ (error de audio %2$@). Prueba Predeterminado del sistema o vuelve a conectar el micrófono."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS で %1$@ を開けませんでした（オーディオエラー %2$lld）。「システムのデフォルト」を試すか、マイクを再接続してください。"
+            "value" : "macOS で %1$@ を開けませんでした（オーディオエラー %2$@）。「システムのデフォルト」を試すか、マイクを再接続してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 无法打开“%1$@”（音频错误 %2$lld）。请尝试使用系统默认设备，或重新连接麦克风。"
+            "value" : "macOS 无法打开“%1$@”（音频错误 %2$@）。请尝试使用系统默认设备，或重新连接麦克风。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 無法打開「%1$@」（音訊錯誤 %2$lld）。請試用系統預設，或重新連接麥克風。"
+            "value" : "macOS 無法打開「%1$@」（音訊錯誤 %2$@）。請試用系統預設，或重新連接麥克風。"
           }
         }
       }
