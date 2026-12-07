@@ -254,11 +254,13 @@ and Local releases below.
   reporting) quoting the app's catalog labels, with "On this page" beside them;
   add answers rather than squeezing it to one screen. Feedback (`/feedback/`,
   AD-154) is the private intake beside GitHub Issues: a form (problem or idea,
-  details, optional version, Mac and email) that posts to the Worker's
+  details, optional version, Mac, email and up to three images) that posts to the Worker's
   `POST /api/feedback` (`worker/feedback.ts`), which validates it, rate-limits by
   IP and sends one `survey sent` event to a headless PostHog survey
   (`worker/feedback-config.json`; production only from the deployed production
-  Worker, everything else to the dev survey). It never loads the analytics SDK or
+  Worker, everything else to the dev survey). Images go to the private R2 bucket
+  `FEEDBACK_IMAGES` with their metadata removed, are deleted after 90 days and
+  reach the survey only as signed links (`worker/feedback-images.ts`). It never loads the analytics SDK or
   needs analytics consent, never forwards the IP and never creates a GitHub issue:
   the maintainer turns actionable messages into issues. Support's reporting
   section leads to it first and GitHub second; works without JavaScript. The header keys sit one 10 px step apart through the

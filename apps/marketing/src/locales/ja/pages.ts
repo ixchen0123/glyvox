@@ -60,8 +60,21 @@ export const ja: PageCopy = {
     macPlaceholder: "macOS 26.1、MacBook Air M3",
     email: "メールアドレス",
     emailHint: "返信が必要な場合のみ。",
+    images: "スクリーンショット",
+    imagesHint:
+      "画像は 3 枚まで（PNG、JPEG、WebP、GIF）。ここにペーストやドロップもできます。",
+    addImages: "画像を追加",
+    removeImage: (name) => `${name} を削除`,
+    imageCount: (count) => `画像 ${count} 枚を添付済み（最大 3 枚）`,
+    imagesFull: "添付できる画像は 3 枚までです。",
+    imageUnreadable:
+      "このファイルはフォームで読み込めません。PNG、JPEG、WebP、GIF の画像を使ってください。",
+    imageTooLarge:
+      "この画像は縮小しても大きすぎます。小さい画像を選んでください。",
+    imagesInvalid:
+      "使えない画像がありました。PNG、JPEG、WebP、GIF の画像を 3 枚まで添付してください。",
     note: [
-      "API キー、ライセンスキー、共有したくない音声入力の内容は含めないでください。",
+      "API キー、ライセンスキー、共有したくない音声入力の内容は、テキストにもスクリーンショットにも含めないでください。",
       "フィードバックの保存について",
       "。",
     ],

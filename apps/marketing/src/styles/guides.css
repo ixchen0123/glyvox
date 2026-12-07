@@ -875,6 +875,120 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-6) var(--space-5);
   }
+  /* Images: thumbnails on raised tiles, each with a small remove key at its
+     corner, then the Add Images key. With JavaScript the file input is an
+     invisible layer over that key; without it the native input shows. A
+     file dragged over the form outlines the field. */
+  .feedback-images {
+    border-radius: var(--radius-field);
+    outline: 2px dashed transparent;
+    outline-offset: 10px;
+    transition: outline-color 160ms ease;
+  }
+  .feedback-images.is-dropping {
+    outline-color: var(--muted);
+  }
+  .feedback-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .feedback-thumbs[hidden] {
+    display: none;
+  }
+  .feedback-thumb {
+    position: relative;
+    width: 120px;
+    height: 90px;
+    margin: 0;
+    border-radius: var(--radius-field);
+    background: var(--fill-control);
+    box-shadow: var(--edge), var(--raise-control);
+  }
+  .feedback-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+  .feedback-thumb-remove {
+    position: absolute;
+    top: -8px;
+    inset-inline-end: -8px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: var(--fill-control);
+    color: var(--ink);
+    box-shadow: var(--edge), var(--raise-control);
+    cursor: pointer;
+  }
+  /* A 44 px touch target around the small key. */
+  .feedback-thumb-remove::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+  .feedback-thumb-remove:active {
+    background: var(--pressed);
+    box-shadow: var(--press);
+  }
+  .feedback-thumb-remove svg,
+  .feedback-pick svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .feedback-pick {
+    position: relative;
+    justify-self: start;
+    margin-top: var(--space-1);
+    cursor: pointer;
+  }
+  .feedback-pick[hidden] {
+    display: none;
+  }
+  .js .feedback-file {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .js .feedback-file::-webkit-file-upload-button {
+    cursor: pointer;
+  }
+  .feedback-pick:has(.feedback-file:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  html:not(.js) .feedback-pick {
+    display: contents;
+  }
+  html:not(.js) .feedback-pick > :not(.feedback-file) {
+    display: none;
+  }
+  .guide-body .feedback-images-status,
+  .feedback-images-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .feedback-images-status:empty {
+    display: none;
+  }
   .feedback-form:has(input[value="problem"]:checked) [data-kind="idea"],
   .feedback-form:has(input[value="idea"]:checked) [data-kind="problem"] {
     display: none;

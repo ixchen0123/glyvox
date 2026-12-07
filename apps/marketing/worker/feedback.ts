@@ -5,9 +5,17 @@
 // the form works without the analytics SDK and without analytics consent
 // (sending it is the visitor's own request), ad blockers that block PostHog's
 // hosts do not drop it, and the visitor's IP address never reaches PostHog.
+// Attached images go to a private R2 bucket and the response carries signed
+// links to them (feedback-images.ts).
 // Nothing here creates a public GitHub issue: the maintainer triages.
 import config from "./feedback-config.json" with { type: "json" };
 import languages from "../src/i18n/locales.json" with { type: "json" };
+import {
+  imageLimits,
+  prepareImages,
+  storeImages,
+  type ImageEnv,
+} from "./feedback-images.ts";
 
 export const feedbackPath = "/api/feedback";
 
@@ -17,8 +25,9 @@ export const feedbackLimits = {
   version: 80,
   mac: 120,
   email: 254,
-  /** The whole request body, in bytes. */
+  /** The whole request body, in bytes, without and with images. */
   body: 16_384,
+  upload: imageLimits.count * imageLimits.bytes + 65_536,
   /** A person cannot read and fill the form faster than this. */
   minimumMs: 2500,
 } as const;
@@ -27,7 +36,7 @@ export interface FeedbackLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-export interface FeedbackEnv {
+export interface FeedbackEnv extends ImageEnv {
   /** Workers rate limiting (wrangler.jsonc `ratelimits`), per client IP. */
   FEEDBACK_LIMIT?: FeedbackLimiter;
   /** Which survey receives submissions (wrangler.jsonc `vars`): only the
@@ -127,6 +136,7 @@ export function captureBody(
   target: ReturnType<typeof surveyFor>,
   submissionId: string,
   now: Date,
+  images: string[] = [],
 ) {
   const { environment, survey } = target;
   const q = survey.questions;
@@ -137,6 +147,7 @@ export function captureBody(
   if (feedback.version) answers[q.version.id] = feedback.version;
   if (feedback.mac) answers[q.mac.id] = feedback.mac;
   if (feedback.email) answers[q.email.id] = feedback.email;
+  if (images.length) answers[q.images.id] = images.join("\n");
   return {
     api_key: config.token,
     event: "survey sent",
@@ -163,6 +174,7 @@ export function captureBody(
       environment,
       event_schema_version: 1,
       feedback_kind: feedback.kind,
+      feedback_images: images.length,
       locale: feedback.locale,
     },
   };
@@ -213,20 +225,43 @@ export async function handleFeedback(
     return json(403, { error: "origin" });
 
   const type = request.headers.get("Content-Type") ?? "";
-  const isForm = type.startsWith("application/x-www-form-urlencoded");
-  if (!isForm && !type.startsWith("application/json"))
+  const isJson = type.startsWith("application/json");
+  const isMultipart = type.startsWith("multipart/form-data");
+  if (
+    !isJson &&
+    !isMultipart &&
+    !type.startsWith("application/x-www-form-urlencoded")
+  )
     return json(415, { error: "type" });
+  // The page's script asks for JSON answers; a form the browser posts by
+  // itself (no JavaScript) gets redirected back to the page.
+  const isForm =
+    !isJson &&
+    !(request.headers.get("Accept") ?? "").includes("application/json");
+  const limit = isMultipart ? feedbackLimits.upload : feedbackLimits.body;
   const declared = Number(request.headers.get("Content-Length") ?? 0);
-  if (declared > feedbackLimits.body) return json(413, { error: "size" });
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).length > feedbackLimits.body)
-    return json(413, { error: "size" });
+  if (declared > limit) return json(413, { error: "size" });
+  const raw = new Uint8Array(await request.arrayBuffer());
+  if (raw.length > limit) return json(413, { error: "size" });
 
   let fields: Record<string, unknown>;
+  let files: File[] = [];
   try {
-    fields = isForm
-      ? Object.fromEntries(new URLSearchParams(raw))
-      : (JSON.parse(raw) as Record<string, unknown>);
+    if (isMultipart) {
+      const data = await new Response(raw, {
+        headers: { "Content-Type": type },
+      }).formData();
+      fields = {};
+      for (const [name, value] of data) {
+        if (typeof value === "string") fields[name] = value;
+        else if (name === "images") files.push(value as File);
+      }
+    } else {
+      const text = new TextDecoder().decode(raw);
+      fields = isJson
+        ? (JSON.parse(text) as Record<string, unknown>)
+        : Object.fromEntries(new URLSearchParams(text));
+    }
     if (!fields || typeof fields !== "object" || Array.isArray(fields))
       throw new Error("not an object");
   } catch {
@@ -236,6 +271,8 @@ export async function handleFeedback(
     typeof fields.locale === "string" && codes.has(fields.locale)
       ? fields.locale
       : "en";
+  const failed = (status: number, error: string) =>
+    isForm ? formPage(url, locale, "failed") : json(status, { error });
 
   if (env.FEEDBACK_LIMIT) {
     const key = request.headers.get("CF-Connecting-IP") ?? "unknown";
@@ -249,12 +286,31 @@ export async function handleFeedback(
   const read = readFeedback(fields);
   if (!read.ok && read.reason === "spam")
     return isForm ? formPage(url, locale, "sent") : json(200, { ok: true });
-  if (!read.ok)
-    return isForm
-      ? formPage(url, locale, "failed")
-      : json(400, { error: "invalid" });
+  if (!read.ok) return failed(400, "invalid");
+  const images = await prepareImages(files);
+  if (!images) return failed(400, "images");
+  const { FEEDBACK_IMAGES: bucket, FEEDBACK_IMAGE_SECRET: secret } = env;
+  if (images.length && (!bucket || !secret)) {
+    console.error("feedback: images sent but no bucket or secret configured");
+    return failed(502, "unavailable");
+  }
 
+  const submissionId = newId();
+  const stored: string[] = [];
   try {
+    const links =
+      images.length && bucket && secret
+        ? (
+            await storeImages(
+              images,
+              submissionId,
+              { FEEDBACK_IMAGES: bucket, FEEDBACK_IMAGE_SECRET: secret },
+              url.origin,
+              now(),
+              stored,
+            )
+          ).links
+        : [];
     const response = await send(`${config.host}/i/v0/e/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -265,8 +321,9 @@ export async function handleFeedback(
             env.FEEDBACK_SURVEY,
             request.headers.get("CF-Connecting-IP"),
           ),
-          newId(),
+          submissionId,
           now(),
+          links,
         ),
       ),
       signal: AbortSignal.timeout(8000),
@@ -274,9 +331,9 @@ export async function handleFeedback(
     if (!response.ok) throw new Error(`PostHog answered ${response.status}`);
   } catch (error) {
     console.error("feedback: capture failed", String(error));
-    return isForm
-      ? formPage(url, locale, "failed")
-      : json(502, { error: "unavailable" });
+    // Images of a message that never arrived are not kept.
+    if (stored.length) await bucket?.delete(stored).catch(() => {});
+    return failed(502, "unavailable");
   }
   return isForm ? formPage(url, locale, "sent") : json(200, { ok: true });
 }

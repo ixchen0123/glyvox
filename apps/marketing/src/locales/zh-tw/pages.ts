@@ -57,8 +57,20 @@ export const zhTw: PageCopy = {
     macPlaceholder: "macOS 26.1、MacBook Air M3",
     email: "電子郵件",
     emailHint: "想收到回覆時再填。",
+    images: "截圖",
+    imagesHint:
+      "最多 3 張圖片：PNG、JPEG、WebP 或 GIF。也可以直接貼上或拖曳到這裡。",
+    addImages: "加入圖片",
+    removeImage: (name) => `移除 ${name}`,
+    imageCount: (count) => `已附加 ${count} 張圖片（最多 3 張）`,
+    imagesFull: "最多只能附加 3 張圖片。",
+    imageUnreadable:
+      "表單無法讀取這個檔案。請使用 PNG、JPEG、WebP 或 GIF 圖片。",
+    imageTooLarge: "這張圖片縮小後仍然太大，請換一張較小的圖片。",
+    imagesInvalid:
+      "有一張圖片無法使用。請使用 PNG、JPEG、WebP 或 GIF，最多 3 張。",
     note: [
-      "請不要附上 API 金鑰、授權碼，或任何你不想給別人看的聽寫內容。",
+      "請不要附上 API 金鑰、授權碼，或任何你不想給別人看的聽寫內容，文字和截圖都一樣。",
       "意見回饋如何保存",
       "。",
     ],

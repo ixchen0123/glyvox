@@ -60,8 +60,24 @@ export const es: PageCopy = {
     macPlaceholder: "macOS 26.1, MacBook Air M3",
     email: "Correo electrónico",
     emailHint: "Solo si quieres una respuesta.",
+    images: "Capturas de pantalla",
+    imagesHint:
+      "Hasta 3 imágenes: PNG, JPEG, WebP o GIF. También puedes pegarlas o soltarlas aquí.",
+    addImages: "Añadir imágenes",
+    removeImage: (name) => `Quitar ${name}`,
+    imageCount: (count) =>
+      count === 1
+        ? "1 de 3 imágenes adjuntas"
+        : `${count} de 3 imágenes adjuntas`,
+    imagesFull: "Puedes adjuntar hasta 3 imágenes.",
+    imageUnreadable:
+      "El formulario no puede leer ese archivo. Usa PNG, JPEG, WebP o GIF.",
+    imageTooLarge:
+      "Esa imagen es demasiado grande, incluso reducida. Prueba con una más pequeña.",
+    imagesInvalid:
+      "Una de las imágenes no se pudo usar. Usa PNG, JPEG, WebP o GIF, hasta 3 imágenes.",
     note: [
-      "No incluyas claves de API, claves de licencia ni nada que hayas dictado y no quieras compartir. ",
+      "No incluyas claves de API, claves de licencia ni nada que hayas dictado y no quieras compartir, ni en el texto ni en las capturas. ",
       "Cómo se guardan los comentarios",
       ".",
     ],

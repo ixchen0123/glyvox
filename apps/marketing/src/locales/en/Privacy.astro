@@ -178,6 +178,12 @@ import Button from "../../components/ui/Button.astro";
     website analytics.
   </p>
   <p>
+    Images you attach are stored separately, in a private Cloudflare R2 bucket,
+    after the website’s server removes their hidden details, such as the place a
+    photo was taken. Only the developer can open them, through links in the
+    survey response, and they are deleted automatically after 90 days.
+  </p>
+  <p>
     The form works whatever your analytics choice is and never loads PostHog in
     your browser. It sets no cookies, does not pass on your IP address and is
     not linked to your visits or to analytics. Cloudflare uses your IP address

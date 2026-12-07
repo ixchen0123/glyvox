@@ -91,7 +91,9 @@ sale before `siteLinks.checkout` is set.
   the maintainer turns actionable messages into issues (or vault Work items)
   without the sender's personal details. Messages never become public issues
   automatically. The form asks only for what triage needs: problem or idea, the
-  details, and optionally the Glyvox version, the Mac and an email for a reply.
+  details, and optionally the Glyvox version, the Mac, an email for a reply
+  and up to three screenshots. Screenshots stay private: a private bucket,
+  metadata removed, signed links only the developer opens, deleted after 90 days.
 - Transcribe (the app page formerly named Meetings; its record button is Record
   Audio) is general audio transcription, not a meeting feature: meetings are
   one use case among calls, lectures and other recordings. It records app

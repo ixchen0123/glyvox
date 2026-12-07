@@ -2,7 +2,7 @@
   "_comment": [
     "The feedback form's destination: two headless (api) PostHog surveys in the website's US project 645700.",
     "The token is the project's public phc_ token; it already ships in the website bundle. Never put a phx_ personal key here.",
-    "glyvox.com sends to production; every other host (dev.glyvox.com, wrangler dev) sends to dev.",
+    "Only the deployed production Worker (FEEDBACK_SURVEY=production, a public client IP) sends to production; dev.glyvox.com and wrangler dev send to dev.",
     "Question IDs come from PostHog (survey-get) and must match the survey; see apps/marketing/ANALYTICS.md."
   ],
   "host": "https://us.i.posthog.com",
@@ -30,6 +30,10 @@
         "email": {
           "id": "a6609339-655d-4614-909b-20e5e9117999",
           "question": "Email for a reply"
+        },
+        "images": {
+          "id": "25056bbb-0a44-42a5-a724-cf387f884599",
+          "question": "Images (signed links, expire after 90 days)"
         }
       }
     },
@@ -55,6 +59,10 @@
         "email": {
           "id": "bb241ea6-82aa-4841-a9da-d742bc4f8174",
           "question": "Email for a reply"
+        },
+        "images": {
+          "id": "dfa4e3d5-9748-499b-96a6-b68ae9666d5f",
+          "question": "Images (signed links, expire after 90 days)"
         }
       }
     }

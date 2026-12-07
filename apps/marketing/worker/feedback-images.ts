@@ -1,0 +1,377 @@
+// Images attached to a feedback message (worker/feedback.ts). They go to a
+// private R2 bucket (wrangler.jsonc `FEEDBACK_IMAGES`, which deletes them
+// after 90 days), never to PostHog: the survey response carries one signed
+// link per image, and GET /api/feedback/image/<key> serves an image only for
+// a valid, unexpired signature (`FEEDBACK_IMAGE_SECRET`). The bytes are
+// checked to be PNG, JPEG, WebP or GIF whatever the upload claims, and photo
+// metadata (EXIF location, XMP, comments) is removed before storing; a JPEG
+// keeps only its orientation so photos still show upright.
+
+export const imageLimits = {
+  count: 3,
+  /** Each image, in bytes. The page shrinks larger pictures before sending. */
+  bytes: 6 * 1024 * 1024,
+  /** Links and stored files last as long as the bucket's lifecycle rule. */
+  days: 90,
+} as const;
+
+export const imagePathPrefix = "/api/feedback/image/";
+
+export type ImageKind = "png" | "jpg" | "webp" | "gif";
+
+const contentTypes: Record<ImageKind, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+
+/** The subset of R2Bucket this file uses (tests pass a Map-backed fake). */
+export interface ImageBucket {
+  put(
+    key: string,
+    value: Uint8Array,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<unknown>;
+  get(key: string): Promise<{
+    body: ReadableStream | Uint8Array | ArrayBuffer | string;
+    httpMetadata?: { contentType?: string };
+  } | null>;
+  delete(keys: string | string[]): Promise<unknown>;
+}
+
+export interface ImageEnv {
+  FEEDBACK_IMAGES?: ImageBucket;
+  FEEDBACK_IMAGE_SECRET?: string;
+}
+
+const ascii = (bytes: Uint8Array, start: number, length: number) =>
+  String.fromCharCode(...bytes.subarray(start, start + length));
+
+/** What the bytes are, whatever the upload's name or type says. */
+export function sniffImage(bytes: Uint8Array): ImageKind | null {
+  if (
+    bytes.length > 8 &&
+    bytes[0] === 0x89 &&
+    ascii(bytes, 1, 3) === "PNG" &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  )
+    return "png";
+  if (
+    bytes.length > 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  )
+    return "jpg";
+  if (
+    bytes.length > 12 &&
+    ascii(bytes, 0, 4) === "RIFF" &&
+    ascii(bytes, 8, 4) === "WEBP"
+  )
+    return "webp";
+  if (bytes.length > 6 && /^GIF8[79]a$/.test(ascii(bytes, 0, 6))) return "gif";
+  return null;
+}
+
+function concat(parts: Uint8Array[]) {
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+}
+
+/** The orientation (1–8) in a JPEG's Exif APP1 payload, or 0. */
+function exifOrientation(payload: Uint8Array) {
+  if (payload.length < 14 || ascii(payload, 0, 6) !== "Exif\0\0") return 0;
+  const tiff = payload.subarray(6);
+  const view = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
+  const order = ascii(tiff, 0, 2);
+  if (order !== "II" && order !== "MM") return 0;
+  const little = order === "II";
+  const ifd = view.getUint32(4, little);
+  if (ifd + 2 > tiff.length) return 0;
+  const count = view.getUint16(ifd, little);
+  for (let i = 0; i < count; i++) {
+    const entry = ifd + 2 + i * 12;
+    if (entry + 12 > tiff.length) return 0;
+    if (view.getUint16(entry, little) === 0x0112) {
+      const value = view.getUint16(entry + 8, little);
+      return value >= 1 && value <= 8 ? value : 0;
+    }
+  }
+  return 0;
+}
+
+/** An APP1 segment holding only an orientation tag. */
+function orientationSegment(orientation: number) {
+  return Uint8Array.from([
+    0xff,
+    0xe1,
+    0x00,
+    0x22,
+    ...[0x45, 0x78, 0x69, 0x66, 0x00, 0x00], // Exif\0\0
+    0x4d,
+    0x4d,
+    0x00,
+    0x2a,
+    0x00,
+    0x00,
+    0x00,
+    0x08, // MM, 42, IFD0 at 8
+    0x00,
+    0x01, // one entry
+    0x01,
+    0x12,
+    0x00,
+    0x03,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x00,
+    orientation,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00, // no next IFD
+  ]);
+}
+
+/** Drops APP1 (Exif, XMP), APP3–APP13, APP15 and comments; keeps APP0
+ * (JFIF), APP2 (ICC colour profile), APP14 (Adobe) and the image data. */
+function stripJpeg(bytes: Uint8Array): Uint8Array | null {
+  const kept: Uint8Array[] = [];
+  let orientation = 0;
+  let i = 2;
+  while (i < bytes.length) {
+    if (bytes[i] !== 0xff) return null;
+    let marker = bytes[i + 1];
+    while (marker === 0xff && i + 2 < bytes.length) marker = bytes[++i + 1];
+    if (marker === 0xd9) {
+      kept.push(bytes.subarray(i, i + 2));
+      break;
+    }
+    if ((marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+      kept.push(bytes.subarray(i, i + 2));
+      i += 2;
+      continue;
+    }
+    if (i + 4 > bytes.length) return null;
+    const end = i + 2 + ((bytes[i + 2] << 8) | bytes[i + 3]);
+    if (end > bytes.length) return null;
+    // Start of scan: the rest is image data (and, in progressive files,
+    // tables between scans), never metadata.
+    if (marker === 0xda) {
+      kept.push(bytes.subarray(i));
+      break;
+    }
+    const segment = bytes.subarray(i, end);
+    if (marker === 0xe1) orientation ||= exifOrientation(segment.subarray(4));
+    const metadata =
+      marker === 0xe1 ||
+      (marker >= 0xe3 && marker <= 0xed) ||
+      marker === 0xef ||
+      marker === 0xfe;
+    if (!metadata) kept.push(segment);
+    i = end;
+  }
+  if (orientation > 1) {
+    const at = kept[0]?.[1] === 0xe0 ? 1 : 0;
+    kept.splice(at, 0, orientationSegment(orientation));
+  }
+  return concat([bytes.subarray(0, 2), ...kept]);
+}
+
+const pngMetadata = new Set(["eXIf", "tEXt", "iTXt", "zTXt", "tIME"]);
+
+function stripPng(bytes: Uint8Array): Uint8Array | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const kept: Uint8Array[] = [bytes.subarray(0, 8)];
+  let i = 8;
+  while (i + 12 <= bytes.length) {
+    const length = view.getUint32(i);
+    const end = i + 12 + length;
+    if (end > bytes.length) return null;
+    const type = ascii(bytes, i + 4, 4);
+    if (!pngMetadata.has(type)) kept.push(bytes.subarray(i, end));
+    i = end;
+    if (type === "IEND") return concat(kept);
+  }
+  return null;
+}
+
+function stripWebp(bytes: Uint8Array): Uint8Array | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const end = Math.min(bytes.length, 8 + view.getUint32(4, true));
+  const kept: Uint8Array[] = [];
+  let i = 12;
+  while (i + 8 <= end) {
+    const size = view.getUint32(i + 4, true);
+    const next = i + 8 + size + (size % 2);
+    if (i + 8 + size > end) return null;
+    const type = ascii(bytes, i, 4);
+    if (type === "VP8X") {
+      const chunk = bytes.slice(i, Math.min(next, end));
+      chunk[8] &= ~(0x08 | 0x04); // no EXIF, no XMP
+      kept.push(chunk);
+    } else if (type !== "EXIF" && type !== "XMP ")
+      kept.push(bytes.subarray(i, Math.min(next, end)));
+    i = next;
+  }
+  const body = concat(kept);
+  const out = new Uint8Array(12 + body.length);
+  out.set(bytes.subarray(0, 12));
+  out.set(body, 12);
+  new DataView(out.buffer).setUint32(4, out.length - 8, true);
+  return out;
+}
+
+/** The image without metadata, or null when its structure is broken. */
+export function stripMetadata(bytes: Uint8Array, kind: ImageKind) {
+  if (kind === "jpg") return stripJpeg(bytes);
+  if (kind === "png") return stripPng(bytes);
+  if (kind === "webp") return stripWebp(bytes);
+  return bytes;
+}
+
+export interface PreparedImage {
+  bytes: Uint8Array;
+  kind: ImageKind;
+}
+
+/** Reads the uploads: null when any is not a usable image or there are too
+ * many or too large. Empty file inputs (no file chosen) are ignored. */
+export async function prepareImages(
+  files: File[],
+): Promise<PreparedImage[] | null> {
+  const chosen = files.filter((file) => file.size > 0);
+  if (chosen.length > imageLimits.count) return null;
+  const prepared: PreparedImage[] = [];
+  for (const file of chosen) {
+    if (file.size > imageLimits.bytes) return null;
+    const raw = new Uint8Array(await file.arrayBuffer());
+    const kind = sniffImage(raw);
+    if (!kind) return null;
+    const bytes = stripMetadata(raw, kind);
+    if (!bytes) return null;
+    prepared.push({ bytes, kind });
+  }
+  return prepared;
+}
+
+const encoder = new TextEncoder();
+
+async function signature(secret: string, key: string, expires: number) {
+  const hmac = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign(
+    "HMAC",
+    hmac,
+    encoder.encode(`${key}.${expires}`),
+  );
+  return [...new Uint8Array(mac)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/** Stores the images under the submission's ID and returns their signed
+ * links, in order. */
+export async function storeImages(
+  images: PreparedImage[],
+  submissionId: string,
+  env: Required<ImageEnv>,
+  origin: string,
+  now: Date,
+  /** Receives each key as soon as it is stored, so a caller can delete
+   * what was stored when a later step fails. */
+  keys: string[] = [],
+) {
+  const expires =
+    Math.floor(now.getTime() / 1000) + imageLimits.days * 24 * 60 * 60;
+  const links: string[] = [];
+  for (const [index, image] of images.entries()) {
+    const key = `${submissionId}/${index + 1}.${image.kind}`;
+    await env.FEEDBACK_IMAGES.put(key, image.bytes, {
+      httpMetadata: { contentType: contentTypes[image.kind] },
+    });
+    keys.push(key);
+    const sig = await signature(env.FEEDBACK_IMAGE_SECRET, key, expires);
+    links.push(`${origin}${imagePathPrefix}${key}?exp=${expires}&sig=${sig}`);
+  }
+  return { keys, links };
+}
+
+const keyShape =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[1-3]\.(png|jpg|webp|gif)$/;
+
+function equal(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++)
+    difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
+}
+
+const imageHeaders = {
+  "Cache-Control": "private, max-age=3600",
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy":
+    "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Referrer-Policy": "no-referrer",
+  "X-Robots-Tag": "noindex, nofollow",
+};
+
+/** GET /api/feedback/image/<submission>/<n>.<ext>?exp=…&sig=… */
+export async function handleImage(
+  request: Request,
+  env: ImageEnv,
+  now: () => Date = () => new Date(),
+): Promise<Response> {
+  const notFound = () =>
+    new Response("Not found", {
+      status: 404,
+      headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+    });
+  if (request.method !== "GET" && request.method !== "HEAD")
+    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  if (!env.FEEDBACK_IMAGES || !env.FEEDBACK_IMAGE_SECRET) return notFound();
+  const url = new URL(request.url);
+  const key = url.pathname.slice(imagePathPrefix.length);
+  const expires = Number(url.searchParams.get("exp"));
+  const sig = url.searchParams.get("sig") ?? "";
+  if (
+    !keyShape.test(key) ||
+    !Number.isInteger(expires) ||
+    expires * 1000 < now().getTime() ||
+    !equal(sig, await signature(env.FEEDBACK_IMAGE_SECRET, key, expires))
+  )
+    return notFound();
+  const object = await env.FEEDBACK_IMAGES.get(key);
+  if (!object) return notFound();
+  const kind = key.slice(key.lastIndexOf(".") + 1) as ImageKind;
+  return new Response(
+    request.method === "HEAD" ? null : (object.body as BodyInit),
+    {
+      headers: {
+        ...imageHeaders,
+        "Content-Type": contentTypes[kind],
+        "Content-Disposition": `inline; filename="feedback-${key.replace("/", "-")}"`,
+      },
+    },
+  );
+}

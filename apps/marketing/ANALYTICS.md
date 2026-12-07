@@ -98,10 +98,25 @@ chooses to send. It never loads `posthog-js`, sets no cookie or storage and
 works with analytics declined, GPC/DNT or a blocker. The form posts to the
 site's own Worker, `POST /api/feedback` (`worker/feedback.ts`), which:
 
-- accepts only `POST` from this site's own origin, JSON or a plain form post
-  (the no-JavaScript path, answered with a 303 back to `#sent` or `#failed`),
-  bodies up to 16 KB, and the fields `kind` (problem or idea), `details`
+- accepts only `POST` from this site's own origin, as JSON, a plain form post
+  or `multipart/form-data` (the page's script sends multipart with
+  `Accept: application/json`; a post without it is the no-JavaScript path,
+  answered with a 303 back to `#sent` or `#failed`), bodies up to 16 KB
+  without images, and the fields `kind` (problem or idea), `details`
   (10–5,000 characters), optional `version`, `mac` and `email`, and `locale`;
+- takes up to three `images` (6 MB each; the page redraws larger pictures and
+  HEIC as JPEG before sending), recognised by their bytes as PNG, JPEG, WebP
+  or GIF whatever their name or type, and removes their metadata (Exif and
+  its location, XMP, comments, PNG text chunks; a JPEG keeps only its
+  orientation) before storing them in the private R2 bucket `FEEDBACK_IMAGES`
+  (`glyvox-feedback`, `glyvox-feedback-dev` for the dev site) as
+  `<submission id>/<n>.<ext>`. The buckets' lifecycle rule deletes objects
+  after 90 days. Images are never sent to PostHog: the response's Images
+  answer lists one link per image,
+  `/api/feedback/image/<key>?exp=…&sig=…`, signed with HMAC-SHA-256 by the
+  `FEEDBACK_IMAGE_SECRET` Worker secret and valid for the same 90 days; the
+  route serves only a valid, unexpired signature, sandboxed and not indexed.
+  If PostHog does not take the message, its images are deleted;
 - drops submissions from bots silently (a filled hidden `website` field, or
   `elapsed` under 2.5 s since the page loaded) and rate-limits five per minute
   per client IP with the Workers rate-limiting binding (`FEEDBACK_LIMIT`);
@@ -109,11 +124,12 @@ site's own Worker, `POST /api/feedback` (`worker/feedback.ts`), which:
   new anonymous `distinct_id`, `$process_person_profile: false`,
   `$geoip_disable: true`, a fresh `$survey_submission_id`, `$survey_completed`
   and `$survey_response_<question id>` for answered questions only, plus
-  `site`, `environment`, `feedback_kind` and `locale`. The visitor's IP address
+  `site`, `environment`, `feedback_kind`, `feedback_images` (a count) and
+  `locale`. The visitor's IP address
   is used only for the rate limit and is never sent.
 
-The surveys are headless (`api`) PostHog surveys, launched, with the same five
-questions: [Website feedback](https://us.posthog.com/project/645700/surveys/01a24eab-a7fe-0000-2b01-c7f5ec7d516c)
+The surveys are headless (`api`) PostHog surveys, launched, with the same six
+questions (the sixth, Images, holds the signed links): [Website feedback](https://us.posthog.com/project/645700/surveys/01a24eab-a7fe-0000-2b01-c7f5ec7d516c)
 for production and [Website feedback (dev site)](https://us.posthog.com/project/645700/surveys/01a24eab-afd5-0000-ab7a-e4f6eb1e541c)
 for everything else. `worker/feedback-config.json` holds their IDs, question
 IDs and the public project token. Only the production Worker

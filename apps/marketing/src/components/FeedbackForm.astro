@@ -10,7 +10,9 @@ import { href, type Locale } from "../i18n";
  * it sends in place and shows the outcome under the form; without it the
  * browser posts the form and the Worker returns to #sent or #failed here.
  * The problem/idea choice swaps the labels and shows the version fields
- * through CSS alone.
+ * through CSS alone. Up to three images go with it (to a private bucket, see
+ * worker/feedback-images.ts): with JavaScript they can also be pasted or
+ * dropped and show as thumbnails; without it the native file input shows.
  */
 interface Props {
   locale: Locale;
@@ -18,6 +20,7 @@ interface Props {
 const { locale } = Astro.props;
 const copy = pages[locale].feedback;
 const privacy = `${href("/privacy/", locale)}#feedback`;
+const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
 ---
 
 <div class="feedback">
@@ -36,11 +39,13 @@ const privacy = `${href("/privacy/", locale)}#feedback`;
     class="feedback-form"
     method="post"
     action="/api/feedback"
+    enctype="multipart/form-data"
     data-feedback
     data-sending={copy.sending}
     data-failed={copy.failed}
     data-busy={copy.busy}
     data-invalid={copy.invalid}
+    data-images-invalid={copy.imagesInvalid}
   >
     <input type="hidden" name="locale" value={locale} />
     <input type="hidden" name="elapsed" value="" data-elapsed />
@@ -84,6 +89,43 @@ const privacy = `${href("/privacy/", locale)}#feedback`;
         maxlength="5000"
         aria-describedby="feedback-details-hint"
       ></textarea>
+    </div>
+
+    <div
+      class="feedback-field feedback-images"
+      role="group"
+      aria-labelledby="feedback-images-label"
+      data-images
+      data-remove={copy.removeImage("{name}")}
+      data-counts={counts}
+      data-full={copy.imagesFull}
+      data-unreadable={copy.imageUnreadable}
+      data-too-large={copy.imageTooLarge}
+    >
+      <span class="feedback-label" id="feedback-images-label">
+        {copy.images}
+        <span class="feedback-optional">{copy.optional}</span>
+      </span>
+      <p id="feedback-images-hint" class="feedback-hint">
+        {copy.imagesHint}
+      </p>
+      <ul class="feedback-thumbs" data-images-list hidden></ul>
+      <label class="key feedback-pick">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 3v10M3 8h10"></path>
+        </svg>
+        <span>{copy.addImages}</span>
+        <input
+          class="feedback-file"
+          type="file"
+          name="images"
+          multiple
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          aria-describedby="feedback-images-hint"
+          data-images-input
+        />
+      </label>
+      <p class="feedback-images-status" role="status" data-images-status></p>
     </div>
 
     <div class="feedback-row" data-kind="problem">

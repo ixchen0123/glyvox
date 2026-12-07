@@ -60,8 +60,22 @@ export const en: PageCopy = {
     macPlaceholder: "macOS 26.1, MacBook Air M3",
     email: "Email",
     emailHint: "Only if you’d like a reply.",
+    images: "Screenshots",
+    imagesHint:
+      "Up to 3 images: PNG, JPEG, WebP or GIF. You can also paste or drop them here.",
+    addImages: "Add Images",
+    removeImage: (name) => `Remove ${name}`,
+    imageCount: (count) =>
+      count === 1 ? "1 of 3 images attached" : `${count} of 3 images attached`,
+    imagesFull: "You can attach up to 3 images.",
+    imageUnreadable:
+      "That file isn’t an image the form can read. Use PNG, JPEG, WebP or GIF.",
+    imageTooLarge:
+      "That image is too large to send, even made smaller. Try a smaller one.",
+    imagesInvalid:
+      "One of the images couldn’t be used. Use PNG, JPEG, WebP or GIF, up to 3 images.",
     note: [
-      "Leave out API keys, license keys and anything you dictated that you wouldn’t share. ",
+      "Leave out API keys, license keys and anything you dictated that you wouldn’t share, in text and in screenshots. ",
       "How feedback is stored",
       ".",
     ],

@@ -14,6 +14,13 @@
   // Only this Worker answers into the production feedback survey; the dev
   // environment and `wrangler dev` (a loopback client) use the dev survey.
   "vars": { "FEEDBACK_SURVEY": "production" },
+  // Images attached to feedback (worker/feedback-images.ts): a private bucket
+  // whose lifecycle rule deletes objects after 90 days (set with
+  // `wrangler r2 bucket lifecycle add`, not here). The links in the survey
+  // are signed with the FEEDBACK_IMAGE_SECRET secret (`wrangler secret put`).
+  "r2_buckets": [
+    { "binding": "FEEDBACK_IMAGES", "bucket_name": "glyvox-feedback" },
+  ],
   "ratelimits": [
     {
       "name": "FEEDBACK_LIMIT",
@@ -36,6 +43,12 @@
       "preview_urls": false,
       "routes": [{ "pattern": "dev.glyvox.com", "custom_domain": true }],
       "vars": { "FEEDBACK_SURVEY": "dev" },
+      "r2_buckets": [
+        {
+          "binding": "FEEDBACK_IMAGES",
+          "bucket_name": "glyvox-feedback-dev",
+        },
+      ],
       "ratelimits": [
         {
           "name": "FEEDBACK_LIMIT",

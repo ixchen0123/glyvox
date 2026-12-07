@@ -1053,7 +1053,14 @@ optional muted hint, then the field: raised like a key (`--fill-control`,
 Keyboard focus uses the site's ink outline, never the accent. The problem/idea
 choice is a segmented picker of radio inputs; the selection swaps the details
 label and hint and shows the version and Mac fields (side by side, stacked at
-`700px` or less) through CSS alone. The one primary key sends; the status line
+`700px` or less) through CSS alone. Screenshots (both kinds) is a group
+under the details: up to three thumbnails on raised `120×90px` tiles, each with
+a small raised remove key (`24px`, with a `44px` touch area) at its top
+trailing corner, then a secondary Add Images key whose file input is an
+invisible layer over it (without JavaScript the native file input shows
+instead). Images can also be pasted anywhere in the form or dropped on it; a
+file dragged over the form outlines the group with a muted dashed line. The
+key hides once three are attached. The one primary key sends; the status line
 beside it is plain ink text. After sending, a short thank-you (semibold line,
 sentence and a text link to send more) replaces the form.
 

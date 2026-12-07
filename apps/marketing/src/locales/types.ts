@@ -53,6 +53,19 @@ export interface PageCopy {
     macPlaceholder: string;
     email: string;
     emailHint: string;
+    /** Up to three attached images (FeedbackForm.astro, scripts/feedback.ts). */
+    images: string;
+    imagesHint: string;
+    addImages: string;
+    /** A thumbnail's remove button, named with the file's name. */
+    removeImage: (name: string) => string;
+    /** Announced after a change: how many of the three are attached. */
+    imageCount: (count: number) => string;
+    imagesFull: string;
+    imageUnreadable: string;
+    imageTooLarge: string;
+    /** The Worker refused an image (wrong type, too large, too many). */
+    imagesInvalid: string;
     /** Before, inside and after the link to Privacy's feedback section. */
     note: [string, string, string];
     submit: string;
