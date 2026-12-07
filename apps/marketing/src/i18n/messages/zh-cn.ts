@@ -43,15 +43,10 @@ export const zhCn: Messages = {
     // Phrases wrap as wholes (.hero h1 span), so phones break at commas.
     headline: ["中英混着讲，", "说完就打好。"],
     headlineGap: "",
-    lede: "Mac 上的听写 App：按住快捷键说话，松开后整理好的文字就出现在光标位置。录音和音视频文件也能转成文字稿。",
+    lede: "按住快捷键说话，松开后整理好的文字就出现在光标位置，可在 Mac 本机或用你自己的服务商处理。",
     get: "获取 Glyvox",
     source: "查看源代码",
-    sample: "试试示例",
-    facts: [
-      "开源",
-      "本机运行，或用你自己的服务商",
-      "macOS 15 及以上、Apple 芯片",
-    ],
+    requirements: "macOS 15 及以上、Apple 芯片",
     guidesTitle: "设置指南",
     featuresTitle: "Glyvox 帮你处理的事",
     faqTitle: "常见问题",

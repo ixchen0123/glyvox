@@ -267,15 +267,21 @@ and Local releases below.
   `.bento:not(.specimens)`); the visitor's ⌃⌥ drives a demo only while the
   pointer or focus is on it, never from VoiceOver commands elsewhere. The
   homepage runs hero, sample, features, Transcribe, provider board, interface,
-  Setup guides, Questions, Get Glyvox; the hero states what Glyvox is in one
-  `home.lede` sentence. Until `siteLinks.checkout` is set, the hero's key leads to
+  Setup guides, Questions, Get Glyvox. The hero is four layers (AD-156): one
+  promise (`home.headline`, dictation only; transcription has its own section),
+  one `home.lede` sentence saying how it works, one primary key with View source
+  as a quiet link beside it, and one dimmed small line of system requirements
+  (`home.requirements`); no third action, facts list or availability line. Until
+  `siteLinks.checkout` is set, the hero's key leads to
   `#get-glyvox`, the source build holds the primary key there and on Pricing,
-  and `NotifyRow` offers GitHub releases and the changelog feed; the hero has no
-  availability line, its facts line is a dimmed small label, and its waveform card
-  is only the well with equal insets (the pretend dictation's pill floats under
-  it); the dictation
+  and `NotifyRow` offers GitHub releases and the changelog feed. The waveform card
+  is only the well with equal insets; the first time it is on screen it plays one
+  pretend dictation by itself (`dictate.ts`, never with Reduce Motion), its pill
+  floating under it over a line that shows the spoken words (`home.spoken`) and
+  then rests on the clean sentence (`home.outputs[0]`), which no-JS and Reduce
+  Motion show from the start. The dictation
   sample after the hero (`DictationPreview`, `preview.ts`), titled "Hold, speak,
-  let go", is the one telling of how dictation works: its three steps stand over
+  let go", is the full telling of how dictation works: its three steps stand over
   separate objects in three shared columns (the well, the pill on its groove, the
   card), each control on the object it acts on (the Run key in the well, the
   profile picker in the card) and light as it plays. Every showcase is a scene of
@@ -326,7 +332,7 @@ and Local releases below.
   `pnpm dev:marketing`, `pnpm check:marketing`, `pnpm build:marketing`, and
   `pnpm preview:marketing` run its independent Moon tasks. Website-only changes
   require those checks and desktop/mobile browser verification, not Xcode tests.
-  Keep the hero waveform card 84px below its facts line, or 60px at viewport
+  Keep the hero waveform card 84px below its requirements line, or 60px at viewport
   widths of 700px or less.
   The homepage's interface section shows the real Settings window; regenerate
   `public/app/` with `apps/marketing/scripts/render-app-window.sh` from a Debug

@@ -12,9 +12,9 @@ Access, restricted to the owner's Google identity.
 The primary audience values a quiet Mac utility, control over their models and
 their data, and less typing.
 Positioning: Glyvox is a late entrant among dictation apps, so the site does
-not lead with what every dictation app does (cleaning up ums). The hero names
-the jobs (speak into any app, transcribe anything) and the privacy-minded user
-who wants processing that can stay on the Mac.
+not lead with what every dictation app does (cleaning up ums). The hero makes
+one promise (speak into any app) and names the privacy-minded user who wants
+processing that can stay on the Mac; transcription has its own section.
 The site addresses an international audience in the app's interface
 languages: dictate in your own language, mixing in English or technical
 terms, with speech and refinement on the Mac or with your own provider. The
@@ -190,18 +190,22 @@ hue anywhere except the app's status dots; one graphite key marks the primary
 action. Raised keys and recessed wells explain the interaction. Keep readable
 contrast, a 13px text floor, visible keyboard focus, reduced-motion behavior,
 and useful content without JavaScript. Mac visitors read SF Pro, the app's face.
-The first viewport is the hero alone, at every window size: the positioning
-headline (the jobs, in two short lines: "Speak into any app. Transcribe
-anything."; in Traditional and Simplified Chinese the audience and the job:
-中英混著講，說完就打好。),
-the "Get Glyvox", source and sample actions, three quiet facts (open source;
-on the Mac or with your own provider; macOS 15+ on Apple silicon), and Home's waveform card from the app
-(decorative bars, no metrics, the app's first-run caption), drawn in 3D as one
-folded metal ribbon, pointed at both ends, where WebGL allows (the HTML card otherwise); no paragraph. The
-caption works: holding ⌃⌥ or pressing the waveform plays a pretend dictation
-that adds a bar, without recording anything.
-Nothing else shows until the visitor scrolls. The headline says transcription,
-not dictation: Glyvox records live but transcribes and refines after release.
+The first viewport is the hero alone, at every window size, and it holds four
+layers so the visitor always knows what matters first (AD-156, after a study of
+startup heroes in the vault): one promise ("Speak into any app."; in
+Traditional and Simplified Chinese the audience and the job:
+中英混著講，說完就打好。), one sentence on how it works (hold a shortcut, speak,
+clean text at the cursor, on the Mac or with your own provider), one "Get
+Glyvox" key with View source as a quiet link, and one dimmed line of system
+requirements (macOS 15+ on Apple silicon). Then Home's waveform card from the
+app (decorative bars, no metrics, the app's first-run caption for assistive
+technology), drawn in 3D as one folded metal ribbon, pointed at both ends,
+where WebGL allows (the HTML card otherwise). It shows the product working
+without being asked: the first time it is on screen it plays one pretend
+dictation, and the line under it shows the spoken words, fillers and all, then
+rests on the clean sentence that landed at the cursor. Holding ⌃⌥ or pressing
+the waveform plays another, without recording anything.
+Nothing else shows until the visitor scrolls.
 The shortcut is shown in the hero caption and the bento. The close must state
 availability plainly and offer both paths: build free, or the license (one card
 with a 1 Mac / 3 Macs choice).

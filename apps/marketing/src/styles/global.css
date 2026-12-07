@@ -1268,30 +1268,14 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     gap: 14px var(--space-6);
     margin-top: var(--space-9);
   }
+  /* The one small line under the keys, the system requirements; it never
+     competes with them. */
   .hero-meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-1) 0;
     margin-top: var(--space-5);
-    padding: 0;
-    list-style: none;
     font-size: var(--step--1);
     font-weight: 500;
     color: var(--quiet);
-    /* A small label under the keys; it never competes with them. */
     opacity: 0.6;
-  }
-  .hero-meta li + li::before {
-    content: "";
-    display: inline-block;
-    width: 3px;
-    height: 3px;
-    margin: 0 var(--space-3);
-    border-radius: 50%;
-    background: currentColor;
-    opacity: 0.6;
-    vertical-align: 0.25em;
   }
 
   /* Home's hero card (HeroCard.astro, HomeHero.swift): a raised card with a
@@ -1299,10 +1283,15 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
      side. The face is drawn on its own layer (::before) so that it can fade
      when the machined card takes its place (src/scripts/hero3d.ts). */
   .hero-card {
+    /* The recording pill and the said line float under the card; the space
+       they need stays reserved so nothing moves when they appear. */
+    --said-gap: var(--space-4);
+    --pill: 40px;
     position: relative;
     isolation: isolate;
     width: min(100%, 880px);
     margin-top: var(--space-21);
+    margin-bottom: calc(var(--said-gap) * 2 + var(--pill) + 1.6em);
     padding: calc(var(--space-8) * 2 / 3);
     border-radius: var(--radius-card);
     animation: rise 900ms var(--ease-out) both;
@@ -1380,6 +1369,71 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   .hero-card.is-refining .hud-bars span {
     opacity: 0.3;
+  }
+  /* What was said (src/scripts/dictate.ts): directly under the card at rest,
+     the clean sentence that landed at the cursor, ending in the caret. While
+     the pill shows, the line steps down under it and holds the spoken words,
+     fillers and all, quieter; refining dims them before the clean sentence
+     takes their place. Until the script has set it up the line waits, so the
+     clean sentence never flashes before the pretend dictation. */
+  .hero-said {
+    position: absolute;
+    top: calc(100% + var(--said-gap));
+    inset-inline: 0;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+    font-size: var(--step-0);
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--ink);
+    text-wrap: balance;
+    pointer-events: none;
+    transition:
+      translate 420ms var(--ease-out),
+      color 240ms ease,
+      opacity 240ms ease,
+      filter 240ms ease;
+  }
+  .hero-said-text::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-inline-start: 3px;
+    border-radius: 1px;
+    background: var(--accent);
+    vertical-align: -0.16em;
+  }
+  :root.js .hero-said:not([data-said-state]) {
+    opacity: 0;
+  }
+  .hero-said:is([data-said-state="spoken"], [data-said-state="refining"]) {
+    translate: 0 calc(var(--pill) + var(--said-gap));
+    color: var(--muted);
+  }
+  .hero-said[data-said-state="refining"] {
+    opacity: 0.55;
+    filter: blur(0.6px);
+  }
+  .hero-said[data-said-state="refining"] .hero-said-text::after {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-said[data-said-state="done"] .hero-said-text {
+      animation: said-land 520ms var(--ease-out) both;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-said {
+      transition: none;
+    }
+  }
+  @keyframes said-land {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
   }
   @keyframes rise {
     from {
@@ -2583,8 +2637,12 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       margin-top: var(--space-7);
     }
     .hero-card {
+      --said-gap: var(--space-3);
       margin-top: var(--space-15);
       padding: calc(var(--space-4) * 2 / 3);
+    }
+    .hero-said {
+      font-size: var(--step--1);
     }
     .wave {
       --bar-gap: 9px;
@@ -2670,16 +2728,6 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   @media (max-width: 560px) {
     .site-header-inner {
       grid-template-columns: 1fr auto;
-    }
-    /* The hero facts would wrap with a separator opening the second line;
-       on phones they stack, one fact per line, without separators. */
-    .hero-meta {
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
-    .hero-meta li + li::before {
-      display: none;
     }
     .header-links {
       display: none;

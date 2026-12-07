@@ -234,7 +234,7 @@ Gradients run from the top-left corner to the bottom right (`135deg`).
 
 - **Ink** (`#222222` / `#dedede`): headings and primary text.
 - **Muted** (`#5c5c5c` / `#a3a3a3`): supporting text; 5.3:1 or better on the island in both appearances.
-- **Quiet** (`#5e5e5e` / `#a3a3a3`): only the hero's facts line, a small label under the keys that never competes with them. It is dimmed further to 60% opacity (owner's choice, 2026-10-30), which puts it below AA (about 2.4:1 light, 3.1:1 dark); the same facts are in the lede, the FAQ and Get Glyvox.
+- **Quiet** (`#5e5e5e` / `#a3a3a3`): only the hero's requirements line, a small label under the keys that never competes with them. It is dimmed further to 60% opacity (owner's choice, 2026-10-30), which puts it below AA (about 2.4:1 light, 3.1:1 dark); the same requirements are in the FAQ and Get Glyvox.
 
 The app's secondary label colour is lighter; the site darkens it to meet WCAG AA.
 
@@ -383,11 +383,13 @@ every state and the palette in the current appearance.
 
 ### Hero copy
 
-The headline, then one sentence that says what Glyvox is (`home.lede`:
-`--step-1`, muted, at most `38rem`, `24px` below), the three keys, then the
-facts line, dimmed. There is no availability line. Until checkout opens the
-primary key (Get Glyvox) leads down to `#get-glyvox` on the page, where the
-free build is; once it opens, to Pricing. The lede rises with the keys.
+Four layers, each with one job (AD-156): the headline, a single promise; one
+sentence on how it works (`home.lede`: `--step-1`, muted, at most `38rem`,
+`24px` below); one primary key (Get Glyvox) with View source beside it as a
+quiet link; then the requirements line (`home.requirements`), dimmed. There is
+no third action, facts list or availability line. Until checkout opens the
+primary key leads down to `#get-glyvox` on the page, where the free build
+is; once it opens, to Pricing. The lede rises with the keys.
 
 ### Hero card (`HeroCard.astro`, `ui/Waveform.astro`)
 
@@ -399,8 +401,10 @@ Each dictation adds a bar.", stays only for assistive technology. The forty
 bars are decorative; their heights are a fixed pattern shaped like the app's
 `0.26 + 0.74 × √share` mapping, not data.
 
-The card sits `84px` below the hero facts line, reduced to `60px` at widths
-of `700px` or less.
+The card sits `84px` below the hero requirements line, reduced to `60px` at
+widths of `700px` or less. Below it the card reserves room for the pill and
+the said line (`--said-gap` `16px`, `12px` on phones), so nothing moves when
+they appear.
 
 `Waveform` is the well: `70px` tall (`56px` on phones), raised gray bars up to
 `32px`, and a `40px` graphite caret. Bars grow from 12% on load. Like the app,
@@ -420,6 +424,18 @@ Nothing is recorded. Holds under 0.3 s, a third key (so VoiceOver's ⌃⌥ comma
 never add a bar), a touch that turns into a scroll, or the card leaving the
 screen cancel it; eight seconds stop it. With reduced motion the live bar holds
 one level and nothing animates.
+
+The card also plays one pretend dictation by itself, 1.4 s after it is first on
+screen in a visible tab (3.2 s long; never with reduced motion), so the hero
+shows the product working. The said line (`.hero-said`, decorative) sits
+directly under the card at rest, holding the clean sentence (`home.outputs[0]`)
+in ink with an accent caret. While the pill shows it steps down beneath the
+pill and fills with the spoken words (`home.spoken`) word by word in muted ink
+(`Intl.Segmenter` breaks CJK), dims and softens while Refining, then the clean
+sentence rises back into place and stays. A visitor's own holds replay it at
+one word per 0.22 s; only those count as `demo_started`. Without JavaScript,
+and with reduced motion, the clean sentence is simply there; with JavaScript
+it waits hidden until the script sets it up, so it never flashes first.
 
 **Hero ribbon (`src/scripts/hero3d.ts`, `hero3d-scene.ts`).** Where WebGL2 is
 available, three.js draws the card again over the HTML as one folded ribbon of
@@ -561,10 +577,11 @@ language's catalog labels); scripts read them from
 its `data-refining` and `data-transcribing` attributes.
 
 The sample (`DictationPreview.astro`, `src/styles/sample.css`) is the
-homepage's one telling of how dictation works, the first section after the
+homepage's full telling of how dictation works (the hero card plays only its
+short version), the first section after the
 hero, titled "Hold, speak, let go" (each language's `preview.title`). It
-renders its own section (`id="try"`, which the hero's "Try the sample" key
-targets) and is a scene of separate objects on the island, never one panel.
+renders its own section (`id="try"`) and is a scene of separate objects on the
+island, never one panel.
 The three steps (`preview.steps`: "Hold ⌃ ⌥ and speak" with real keycaps,
 "Let go, and Glyvox tidies it", "It lands at your cursor") sit centered
 under the title, outside any card: a raised number above each label, joined

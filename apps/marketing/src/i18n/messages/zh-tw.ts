@@ -45,11 +45,10 @@ export const zhTw: Messages = {
     // Phrases wrap as wholes (.hero h1 span), so phones break at commas.
     headline: ["中英混著講，", "說完就打好。"],
     headlineGap: "",
-    lede: "Mac 上的聽寫 App：按住快捷鍵說話，放開後整理好的文字就出現在游標位置。錄音和影音檔也能轉成逐字稿。",
+    lede: "按住快捷鍵說話，放開後整理好的文字就出現在游標位置，可在 Mac 本機或用你自己的服務商處理。",
     get: "取得 Glyvox",
     source: "查看原始碼",
-    sample: "試試範例",
-    facts: ["開放原始碼", "可完全在本機處理", "Apple 晶片、macOS 15 以上"],
+    requirements: "Apple 晶片、macOS 15 以上",
     guidesTitle: "設定指南",
     featuresTitle: "Glyvox 替你做的事",
     faqTitle: "常見問題",

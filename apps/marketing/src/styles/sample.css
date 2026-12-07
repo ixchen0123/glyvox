@@ -377,7 +377,7 @@
   /* Pinned (wide windows with room, motion allowed; preview.ts): the scene
      holds while the runway below it scrolls past, and the scroll position
      drives the story. */
-  /* "Try the sample" lands where the story starts. */
+  /* A link to #try lands where the story starts. */
   .sample.is-pinned {
     scroll-margin-top: calc(var(--pin-top, 96px) - var(--header) - 24px);
   }

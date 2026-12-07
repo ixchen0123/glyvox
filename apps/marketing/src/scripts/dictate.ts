@@ -9,6 +9,13 @@
 // decorative (aria-hidden visuals); a hidden line carries the instruction. Any
 // third key cancels a keyboard hold, so VoiceOver's ⌃⌥ commands never add a
 // bar. With reduced motion the live bar holds one level and nothing animates.
+//
+// The card also tells the story unasked: the first time it is on screen it
+// plays one pretend dictation by itself, and the line under it shows the
+// spoken words appear, fillers and all, then give way to the clean sentence
+// that lands at the cursor, which stays. Only the visitor's own holds count
+// as a demo in analytics. With reduced motion it never plays by itself and
+// the clean sentence simply stays.
 
 import { captureWebsiteEvent } from "./analytics";
 
@@ -21,6 +28,40 @@ function setup(card: HTMLElement) {
   const wave = card.querySelector<HTMLElement>(".wave")!;
   const caret = wave.querySelector<HTMLElement>(".wave-caret")!;
   const label = card.querySelector<HTMLElement>("[data-hud-label]")!;
+  const said = card.querySelector<HTMLElement>("[data-said]");
+  const saidText = said?.querySelector<HTMLElement>(".hero-said-text");
+  const clean = saidText?.textContent ?? "";
+  // The spoken words, revealed one word at a time (CJK by the browser's own
+  // word breaks), as live text arrives while someone speaks.
+  const words = (() => {
+    const spoken = said?.dataset.spoken ?? "";
+    const lang = document.documentElement.lang || "en";
+    // Punctuation joins the word before it rather than taking a step.
+    const parts: { text: string; word: boolean }[] =
+      "Segmenter" in Intl
+        ? [
+            ...new Intl.Segmenter(lang, { granularity: "word" }).segment(
+              spoken,
+            ),
+          ].map((part) => ({ text: part.segment, word: !!part.isWordLike }))
+        : spoken
+            .split(/(?<=\s)/)
+            .map((text) => ({ text, word: !!text.trim() }));
+    const steps: string[] = [];
+    let text = "";
+    for (const part of parts) {
+      if (part.word && text.trim()) steps.push(text.trimEnd());
+      text += part.text;
+    }
+    if (text.trim()) steps.push(text);
+    if (steps.length) steps[steps.length - 1] = spoken;
+    return steps;
+  })();
+  const autoSeconds = 3.2; // the pretend dictation that plays by itself
+  const wordSeconds = 0.22; // pace of the spoken words in a visitor's hold
+  let auto = false;
+  let played = false;
+  let shown = -1;
   // The app's Refining state in the page's language (Hud.astro).
   const refining =
     card.querySelector<HTMLElement>("[data-hud]")?.dataset.refining ??
@@ -36,10 +77,51 @@ function setup(card: HTMLElement) {
   let lastMeter = 0;
   let autoStop = 0;
   let visible = false;
+  let autoTimer = 0;
+
+  // The line under the card: the spoken words while recording and refining,
+  // then the clean sentence.
+  const showSaid = (state: "spoken" | "refining" | "done") => {
+    if (!said || !saidText) return;
+    said.dataset.saidState = state;
+    if (state === "done") {
+      saidText.textContent = clean;
+      shown = -1;
+    }
+  };
+  const revealWords = (count: number) => {
+    if (!saidText || count === shown) return;
+    shown = count;
+    saidText.textContent =
+      count > 0 ? words[Math.min(count, words.length) - 1] : "";
+  };
+  if (still.matches) showSaid("done");
+
+  // Plays by itself once, after the hero's own entrance has settled, the
+  // first time the card is on screen in a visible tab.
+  const ready = () =>
+    visible &&
+    !played &&
+    !still.matches &&
+    !document.hidden &&
+    state === "idle";
+  const scheduleAuto = () => {
+    clearTimeout(autoTimer);
+    if (!ready()) return;
+    autoTimer = window.setTimeout(() => {
+      if (ready()) start(true);
+    }, 1400);
+  };
+  document.addEventListener("visibilitychange", scheduleAuto);
 
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!visible) cancel();
+    if (!visible) {
+      clearTimeout(autoTimer);
+      cancel();
+    } else {
+      scheduleAuto();
+    }
   }).observe(card);
 
   // Syllable-like bursts inside slower phrases, between 0.15 and 1.
@@ -61,18 +143,25 @@ function setup(card: HTMLElement) {
     for (const bar of meter) bar.style.setProperty("--level", "0.14");
   };
 
-  function start() {
+  function start(byItself = false) {
     if (state !== "idle") return;
-    captureWebsiteEvent("demo_started", {
-      demo: "waveform",
-      placement: "hero",
-    });
+    played = true;
+    clearTimeout(autoTimer);
+    auto = byItself;
+    if (!byItself) {
+      captureWebsiteEvent("demo_started", {
+        demo: "waveform",
+        placement: "hero",
+      });
+    }
     state = "recording";
     started = performance.now();
     lastMeter = 0;
     card.classList.add("is-recording");
     label.textContent = "0:00.0";
     resetMeter();
+    revealWords(0);
+    showSaid("spoken");
 
     live = document.createElement("span");
     live.className = "wave-bar is-live";
@@ -87,7 +176,7 @@ function setup(card: HTMLElement) {
     leaving?.classList.add("is-leaving");
 
     frame = requestAnimationFrame(tick);
-    autoStop = window.setTimeout(stop, 8000);
+    autoStop = window.setTimeout(stop, byItself ? autoSeconds * 1000 : 8000);
   }
 
   function tick(now: number) {
@@ -106,6 +195,11 @@ function setup(card: HTMLElement) {
       }
       meter.at(-1)?.style.setProperty("--level", level.toFixed(3));
       label.textContent = format(seconds);
+      revealWords(
+        auto
+          ? Math.ceil((seconds / (autoSeconds * 0.85)) * words.length)
+          : Math.ceil(seconds / wordSeconds),
+      );
     }
     frame = requestAnimationFrame(tick);
   }
@@ -119,6 +213,8 @@ function setup(card: HTMLElement) {
     state = "refining";
     card.classList.replace("is-recording", "is-refining");
     label.textContent = refining;
+    revealWords(words.length);
+    showSaid("refining");
 
     const settled = live;
     const gone = leaving;
@@ -141,6 +237,7 @@ function setup(card: HTMLElement) {
         leaving = null;
         state = "idle";
         resetMeter();
+        showSaid("done");
       },
       still.matches ? 0 : 650,
     );
@@ -157,6 +254,7 @@ function setup(card: HTMLElement) {
     card.classList.remove("is-recording");
     state = "idle";
     resetMeter();
+    showSaid("done");
   }
 
   // Keyboard: ⌃⌥ alone, while the card is on screen and the visitor is at

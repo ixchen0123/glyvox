@@ -41,17 +41,12 @@ export const ja: Messages = {
     description:
       "オープンソースの Mac 音声入力アプリ。英語の用語まじりでどのアプリにも入力し、録音も文字起こし。Mac 上でも自分のプロバイダでも動きます。",
     // Phrases wrap as wholes (.hero h1 span).
-    headline: ["声で、\u200bどこでも入力。", "なんでも、\u200b文字起こし。"],
+    headline: ["声で、\u200bどこでも入力。"],
     headlineGap: "",
-    lede: "Mac 用の音声入力アプリです。ショートカットを押したまま話すと、整った文章がカーソル位置に入ります。録音やファイルの文字起こしもできます。",
+    lede: "ショートカットを押したまま話すだけで、Mac 上または自分のプロバイダで整えた文章がカーソル位置に入ります。",
     get: "Glyvox を入手",
     source: "ソースを見る",
-    sample: "サンプルを試す",
-    facts: [
-      "オープンソース",
-      "Mac 上でも、自分のプロバイダでも",
-      "macOS 15 以降・Apple シリコン",
-    ],
+    requirements: "macOS 15 以降・Apple シリコン",
     guidesTitle: "設定ガイド",
     featuresTitle: "Glyvox がしてくれること",
     faqTitle: "よくある質問",

@@ -94,8 +94,10 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
 
   <main id="main" class="island home">
     <section class="hero wrap" aria-labelledby="hero-heading">
-      <!-- Exactly one screen tall at every size: the first view is the copy
-           and Home's waveform card, nothing else. -->
+      <!-- Exactly one screen tall at every size: the first view is one
+           promise, one sentence, one key with a quiet source link, one
+           requirements line and Home's waveform card, which plays one
+           pretend dictation by itself. Nothing else. -->
       <div class="hero-stage">
         <div class="hero-copy">
           <h1 id="hero-heading">
@@ -118,20 +120,17 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
             >
               {copy.get}
             </Button>
-            <Button href={siteLinks.source} size="lg" icon="external">
+            <Button href={siteLinks.source} variant="quiet" icon="external">
               {copy.source}
             </Button>
-            <Button href="#try" variant="quiet" icon="down">
-              {copy.sample}
-            </Button>
           </div>
-          <ul class="hero-meta">
-            {copy.facts.map((fact) => (
-              <li>{fact}</li>
-            ))}
-          </ul>
+          <p class="hero-meta">{copy.requirements}</p>
         </div>
-        <HeroCard locale={locale} />
+        <HeroCard
+          locale={locale}
+          spoken={copy.spoken}
+          clean={copy.outputs[0]}
+        />
       </div>
     </section>
 

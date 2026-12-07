@@ -63,16 +63,18 @@ export interface Messages {
   home: {
     title?: string;
     description?: string;
+    /** One promise; lines only where a sentence breaks (zh). */
     headline: string[];
     /** Between headline phrases: " " in spaced scripts. */
     headlineGap: string;
     /** The sentence under the headline that says what Glyvox is. */
     lede: string;
-    /** Under the hero's actions until the official app is on sale. */
+    /** The hero's one key. */
     get: string;
+    /** The hero's quiet link to the source code. */
     source: string;
-    sample: string;
-    facts: string[];
+    /** The one small line under the hero's actions: system requirements. */
+    requirements: string;
     guidesTitle: string;
     featuresTitle: string;
     /** The homepage questions, before Get Glyvox (also FAQPage data). */
