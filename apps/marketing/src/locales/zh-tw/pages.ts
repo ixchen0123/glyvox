@@ -24,7 +24,8 @@ export const zhTw: PageCopy = {
   },
   support: {
     title: "Glyvox 支援：權限、快速鍵與模型",
-    description: "解決 Glyvox 權限、快速鍵與模型的常見問題，或回報錯誤。",
+    description:
+      "解決 Glyvox 安裝、權限、聽寫、模型與授權的常見問題，或回報錯誤。",
     heading: "支援",
   },
   privacy: {

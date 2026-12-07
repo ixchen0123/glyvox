@@ -28,7 +28,7 @@ export const en: PageCopy = {
   support: {
     title: "Glyvox support: permissions, shortcuts and models",
     description:
-      "Fix common Glyvox problems with permissions, shortcuts and models, or report a bug.",
+      "Fix common Glyvox problems with installing, permissions, dictation, models and licenses, or report a bug.",
     heading: "Support",
   },
   privacy: {

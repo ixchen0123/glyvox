@@ -484,25 +484,6 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       0px 320px,
       0px 160px;
   }
-  /* A one-screen page (TextPage `fit`, Support): no hold above the content,
-     and the island grows to fill the window between the header and the
-     footer, so where the content fits the page does not scroll and the
-     footer rests at the window's bottom edge (from about 900px tall on
-     desktop). Taller content scrolls as on
-     any subpage, still opening the island over the first scroll. */
-  body:has(> .island-fit) {
-    display: flex;
-    flex-direction: column;
-  }
-  .island-fit {
-    flex: 1 0 auto;
-    /* The island already reaches the footer, so only a small floor of
-       space stays under the content. */
-    padding-bottom: var(--space-12);
-  }
-  .island-scroll .site-header + .island-fit {
-    --island-hold: 0px;
-  }
   /* Scroll-linked scripts measure the settled layout (story.ts). */
   .island-scroll.island-measure .site-header + .island {
     animation: none;

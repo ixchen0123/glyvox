@@ -8,7 +8,37 @@ import { localizedPath, type Locale } from "../../i18n";
 const locale: Locale = "es";
 ---
 
-<GuideSection id="problems" title="Problemas habituales">
+<GuideSection id="install" title="Instalar y actualizar">
+  <div class="question-list">
+    <Disclosure summary="macOS no deja abrir Glyvox">
+      <p>
+        Las versiones oficiales están firmadas, pero aún no notarizadas, así que
+        macOS pregunta una vez antes del primer arranque. Abre Ajustes del
+        Sistema ▸ Privacidad y seguridad, baja hasta Seguridad, elige «Abrir
+        igualmente» junto a Glyvox y confirma.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Glyvox no se actualiza">
+      <p>
+        Las versiones oficiales buscan actualizaciones una vez al día y las
+        instalan al salir. Para buscar ahora, abre Ajustes ▸ Actualizaciones y
+        elige «Buscar actualizaciones…».
+      </p>
+      <p>
+        Una compilación desde el código se actualiza desde el código: descarga
+        la última versión y vuelve a compilar.
+      </p>
+    </Disclosure>
+    <Disclosure summary="¿Qué versión tengo?">
+      <p>
+        Ajustes ▸ Actualizaciones muestra la versión y el número de compilación
+        junto a Glyvox.
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="permissions" title="Permisos y atajos">
   <div class="question-list">
     <Disclosure summary="No aparece nada al soltar">
       <p>
@@ -24,23 +54,9 @@ const locale: Locale = "es";
     </Disclosure>
     <Disclosure summary="No se graba nada">
       <p>
-        Permite el micrófono cuando macOS lo pida. Elige la entrada en la barra
-        de herramientas de la ventana, en la barra de menús o en Ajustes ▸
+        Permite el micrófono cuando macOS lo pida. Elige la entrada con el botón
+        del micrófono de la barra lateral, en la barra de menús o en Ajustes ▸
         Micrófono.
-      </p>
-    </Disclosure>
-    <Disclosure summary="El primer dictado tarda un minuto">
-      <p>
-        Después de descargar un modelo, la primera vez que se usa se compila
-        para el Neural Engine. La ventana de grabación muestra «Cargando» hasta
-        que está listo.
-      </p>
-    </Disclosure>
-    <Disclosure summary="El refinamiento local es lento">
-      <p>
-        Los modelos de razonamiento pueden pensar de 10 a 60 segundos antes de
-        limpiar una sola línea. Deja «Esfuerzo de razonamiento» en «Desactivado»
-        en Modelos ▸ Refinamiento.
       </p>
     </Disclosure>
     <Disclosure summary="La tecla fn no funciona como atajo">
@@ -50,27 +66,123 @@ const locale: Locale = "es";
         necesitan Accesibilidad.
       </p>
     </Disclosure>
-    <Disclosure summary="El chino sale con la escritura equivocada">
-      <p>Elige la escritura en Modelos ▸ Opciones de voz ▸ Escritura china.</p>
+  </div>
+</GuideSection>
+
+<GuideSection id="dictation" title="Dictado">
+  <div class="question-list">
+    <Disclosure summary="Dice «Dictado copiado» en lugar de escribir">
+      <p>
+        Glyvox solo pega en el campo donde empezaste y comprueba que el texto
+        llegó. Si el campo cambió o la app no pudo confirmar el pegado, el texto
+        queda en el portapapeles: pulsa ⌘V para pegarlo.
+      </p>
+      <p>El Historial muestra por qué no se insertó cada dictado.</p>
+    </Disclosure>
+    <Disclosure summary="Un dictado falló">
+      <p>
+        Glyvox guarda la grabación cuando falla el reconocimiento de voz.
+        Elige «Reintentar» o «Descartar grabación» en Inicio, o «Recuperar
+        último dictado» en la barra de menús.
+      </p>
+    </Disclosure>
+    <Disclosure summary="El primer dictado tarda un minuto">
+      <p>
+        Después de descargar un modelo, la primera vez que se usa se compila
+        para el Neural Engine. La ventana de grabación muestra «Cargando» hasta
+        que está listo.
+      </p>
     </Disclosure>
   </div>
 </GuideSection>
 
-<GuideSection aside id="report" title="¿Sigues sin solucionarlo?">
-  <p>
-    Abre una incidencia con tu versión de macOS y los modelos de voz y de
-    refinamiento que usas.
-  </p>
-  <div class="support-actions">
-    <Button href={siteLinks.issues} icon="external">
-      Abrir una incidencia
-    </Button>
+<GuideSection id="models" title="Modelos e idiomas">
+  <div class="question-list">
+    <Disclosure summary="El refinamiento local es lento">
+      <p>
+        Los modelos de razonamiento pueden pensar de 10 a 60 segundos antes de
+        limpiar una sola línea. Deja «Esfuerzo de razonamiento» en «Desactivado»
+        en Modelos ▸ Refinamiento.
+      </p>
+    </Disclosure>
+    <Disclosure summary="La voz sale en otro idioma">
+      <p>
+        «Detectar automáticamente» deduce el idioma de lo que dices. Si se
+        equivoca, elige tu idioma en Modelos ▸ Opciones de voz ▸ Idioma.
+      </p>
+    </Disclosure>
+    <Disclosure summary="El chino sale con la escritura equivocada">
+      <p>Elige la escritura en Modelos ▸ Opciones de voz ▸ Escritura china.</p>
+    </Disclosure>
+    <Disclosure summary="Una descarga de modelo se detuvo">
+      <p>
+        Las descargas siguen aunque cambies de página. Glyvox comprueba cada
+        archivo antes de instalarlo y nunca usa una descarga sin terminar:
+        vuelve a empezarla en Modelos.
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="license" title="Licencia y compra">
+  <div class="question-list">
+    <Disclosure summary="¿Dónde está mi clave de licencia?">
+      <p>
+        En tu portal de cliente. En Inicio, elige «Prueba y licencia…» ▸ «Buscar
+        mi licencia» e inicia sesión con el correo que usaste al comprar.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Pasar a otro Mac">
+      <p>
+        En el Mac anterior, elige «Prueba y licencia…» ▸ «Desactivar este Mac…».
+        Luego introduce tu clave en el nuevo y elige «Activar este Mac».
+      </p>
+      <p>
+        Si ya no tienes el Mac anterior, elige «Gestionar dispositivos» y
+        elimínalo en el portal de cliente.
+      </p>
+    </Disclosure>
+    <Disclosure summary="¿Cómo funciona la prueba?">
+      <p>
+        La prueba incluye todas las funciones durante 14 días y empieza solo
+        cuando eliges «Iniciar prueba de 14 días». Las compilaciones desde el
+        código no necesitan licencia.
+      </p>
+    </Disclosure>
+  </div>
+  <div class="guide-actions">
     <Button
-      href={localizedPath("/guides/offline-dictation-on-mac/", locale)}
+      href={localizedPath("/pricing/", locale)}
       variant="quiet"
       icon="right"
     >
-      Guía de configuración local
+      Comparar precios
+    </Button>
+  </div>
+</GuideSection>
+
+<GuideSection id="report" title="¿Sigues sin solucionarlo?">
+  <p>Abre una incidencia en GitHub e incluye:</p>
+  <ul>
+    <li>tu versión de macOS y el modelo de tu Mac</li>
+    <li>la versión de Glyvox que aparece en Ajustes ▸ Actualizaciones</li>
+    <li>el modelo de voz y el proveedor de refinamiento que usas</li>
+    <li>qué hiciste, qué esperabas y qué pasó</li>
+  </ul>
+  <p>
+    Las incidencias son públicas. No incluyas claves de API, claves de licencia
+    ni nada que hayas dictado y no quieras compartir.
+  </p>
+  <div class="support-actions">
+    <Button href={siteLinks.issues} variant="primary" icon="external">
+      Abrir una incidencia
+    </Button>
+    <Button
+      href={localizedPath("/guides/", locale)}
+      variant="quiet"
+      icon="right"
+    >
+      Guías de configuración
     </Button>
     <Button href={siteLinks.build} variant="quiet" icon="external">
       Instrucciones de compilación

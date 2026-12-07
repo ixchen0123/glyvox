@@ -25,7 +25,7 @@ export const zhCn: PageCopy = {
   support: {
     title: "Glyvox 支持：权限、快捷键与模型",
     description:
-      "解决 Glyvox 在权限、快捷键和模型方面的常见问题，或者报告错误。",
+      "解决 Glyvox 在安装、权限、听写、模型和许可证方面的常见问题，或者报告错误。",
     heading: "支持",
   },
   privacy: {

@@ -996,13 +996,14 @@ figures aligned to the end, each setup saying what leaves the Mac, each
 three-year total over a usage track filled to its share of the most
 expensive setup; phones drop the per-month column. Then one note with the
 workload, models, token budget and price date, then the questions.
-Support is troubleshooting disclosures, then an issue link; it asks for no
-donations. It is a one-screen page (`TextPage fit`, `.island-fit`): no scroll
-hold above its content, and the island fills the window between the header
-and the footer with a 48px floor under the content, so from about 900px tall
-the whole page, footer included, shows without scrolling and no empty band
-sits above the footer. Taller content (open answers, phones) scrolls as on
-any subpage.
+Support is troubleshooting disclosures grouped in six sections (installing
+and updating, permissions and shortcuts, dictation, models and languages,
+license and purchase, still stuck?), then what to include in an issue and
+the issue link; it asks for no donations. It is a full-length subpage with
+the usual scroll hold and "On this page", never a page that almost fits one
+screen: a short page left an empty band above the footer or a scroll of a
+few pixels (2026-12-07 owner decision). Answers quote the app's catalog
+labels in each language; new answers go in the matching section.
 
 ### Guide and text-page sections (`GuideSection.astro`)
 
@@ -1013,10 +1014,7 @@ on phones). The content picks its material: steps are raised number keycaps
 on a recessed track; `guide-decisions` is a grid of raised cards (four make
 2 + 2); tables and troubleshooting sit in a raised panel; plain lists use
 recessed dots; Privacy's event list is a grid of small cards and its
-analytics choice a settings card. Support's "Still stuck?" is a raised card
-beside the troubleshooting (`GuideSection aside`), sticky on desktop; its top
-lines up with the troubleshooting card, not its heading (the section and the
-card share the article's rows through `subgrid`).
+analytics choice a settings card.
 
 With at least three sections, `GuideToc` ("On this page", `208px` wide,
 sticky `124px` from the top, hidden at `1000px` or less) lists them, a raised

@@ -8,7 +8,29 @@ import { localizedPath, type Locale } from "../../i18n";
 const locale: Locale = "zh-tw";
 ---
 
-<GuideSection id="problems" title="常見問題">
+<GuideSection id="install" title="安裝與更新">
+  <div class="question-list">
+    <Disclosure summary="macOS 不讓我打開 Glyvox">
+      <p>
+        官方版已簽署，但還沒經過 Apple 公證，所以第一次打開前 macOS
+        會先確認一次。請到「系統設定」▸「隱私權與安全性」，捲到「安全性」，在
+        Glyvox 旁按「強制打開」，再確認一次。
+      </p>
+    </Disclosure>
+    <Disclosure summary="Glyvox 沒有更新">
+      <p>
+        官方版每天檢查一次更新，並在你結束 App
+        時安裝。想立刻檢查，請到「設定」▸「更新」按「檢查更新項目⋯」。
+      </p>
+      <p>自行編譯的版本從原始碼更新：拉取最新程式碼後重新編譯。</p>
+    </Disclosure>
+    <Disclosure summary="我用的是哪個版本？">
+      <p>「設定」▸「更新」會在 Glyvox 旁顯示版本與建置編號。</p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="permissions" title="權限與快速鍵">
   <div class="question-list">
     <Disclosure summary="放開快速鍵後什麼都沒出現">
       <p>
@@ -24,18 +46,7 @@ const locale: Locale = "zh-tw";
     <Disclosure summary="沒有錄到聲音">
       <p>
         macOS
-        詢問時請允許使用麥克風。輸入裝置可以在視窗工具列、選單列或「設定」▸「麥克風」中選擇。
-      </p>
-    </Disclosure>
-    <Disclosure summary="第一次聽寫要等一分鐘">
-      <p>
-        模型下載後，第一次執行會先為神經網路引擎編譯。準備好之前，錄音膠囊會顯示「載入中」。
-      </p>
-    </Disclosure>
-    <Disclosure summary="本機潤稿很慢">
-      <p>
-        推理模型可能先思考 10 到 60
-        秒，才潤飾一行文字。請將「思考強度」保持在「關閉」。
+        詢問時請允許使用麥克風。輸入裝置可以在側邊欄的麥克風按鈕、選單列或「設定」▸「麥克風」中選擇。
       </p>
     </Disclosure>
     <Disclosure summary="fn 鍵無法當作快速鍵">
@@ -44,24 +55,113 @@ const locale: Locale = "zh-tw";
         鍵來」設為「不執行任何動作」。只用單一修飾鍵的快速鍵也需要「輔助使用」權限。
       </p>
     </Disclosure>
-    <Disclosure summary="輸出的中文繁簡不對">
-      <p>請在「模型」▸「語音選項」▸「中文字體」選擇繁體或簡體。</p>
+  </div>
+</GuideSection>
+
+<GuideSection id="dictation" title="聽寫">
+  <div class="question-list">
+    <Disclosure summary="畫面顯示「聽寫內容已拷貝」，文字沒有打進去">
+      <p>
+        Glyvox
+        只會貼到你開始聽寫時所在的欄位，並確認文字確實送達。欄位換了，或 App
+        無法確認貼上成功時，文字會留在剪貼簿：按 ⌘V 貼上即可。
+      </p>
+      <p>「記錄」會寫出每一則聽寫沒有打進去的原因。</p>
+    </Disclosure>
+    <Disclosure summary="聽寫失敗了">
+      <p>
+        語音辨識失敗時，Glyvox
+        會保留錄音。請在「首頁」選擇「重試」或「捨棄錄音」，或在選單列選擇「復原上一次聽寫」。
+      </p>
+    </Disclosure>
+    <Disclosure summary="第一次聽寫要等一分鐘">
+      <p>
+        模型下載後，第一次執行會先為神經網路引擎編譯。準備好之前，錄音膠囊會顯示「載入中」。
+      </p>
     </Disclosure>
   </div>
 </GuideSection>
 
-<GuideSection aside id="report" title="還是無法解決？">
-  <p>請開一個 issue，附上你的 macOS 版本，以及使用的語音與潤稿模型。</p>
-  <div class="support-actions">
-    <Button href={siteLinks.issues} icon="external">
-      回報問題
-    </Button>
+<GuideSection id="models" title="模型與語言">
+  <div class="question-list">
+    <Disclosure summary="本機潤稿很慢">
+      <p>
+        推理模型可能先思考 10 到 60
+        秒，才潤飾一行文字。請在「模型」▸「潤稿」將「思考強度」保持在「關閉」。
+      </p>
+    </Disclosure>
+    <Disclosure summary="辨識出來的語言不對">
+      <p>
+        「自動偵測」會依你說的話判斷語言。如果判斷錯了，請在「模型」▸「語音選項」▸「語言」選擇你的語言。
+      </p>
+    </Disclosure>
+    <Disclosure summary="輸出的中文繁簡不對">
+      <p>請在「模型」▸「語音選項」▸「中文字體」選擇繁體或簡體。</p>
+    </Disclosure>
+    <Disclosure summary="模型下載中斷了">
+      <p>
+        切換頁面時下載會繼續進行。Glyvox
+        安裝前會檢查每個檔案，絕不使用沒下載完的檔案：請在「模型」重新開始下載。
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="license" title="授權與購買">
+  <div class="question-list">
+    <Disclosure summary="我的授權碼在哪裡？">
+      <p>
+        在你的客戶入口網站。請在「首頁」選擇「試用與授權⋯」▸「尋找我的授權」，用結帳時的電子郵件登入。
+      </p>
+    </Disclosure>
+    <Disclosure summary="換到另一台 Mac">
+      <p>
+        在舊的 Mac 上選擇「試用與授權⋯」▸「停用這台 Mac⋯」，再到新的 Mac
+        輸入授權碼，選擇「啟用這台 Mac」。
+      </p>
+      <p>
+        如果舊的 Mac 已經不在手邊，請選擇「管理裝置」，在客戶入口網站移除它。
+      </p>
+    </Disclosure>
+    <Disclosure summary="試用怎麼計算？">
+      <p>
+        試用期 14 天，所有功能都能用，只有在你選擇「開始 14
+        天試用」時才開始計算。自行編譯的版本不需要授權。
+      </p>
+    </Disclosure>
+  </div>
+  <div class="guide-actions">
     <Button
-      href={localizedPath("/guides/offline-dictation-on-mac/", locale)}
+      href={localizedPath("/pricing/", locale)}
       variant="quiet"
       icon="right"
     >
-      本機設定指南
+      比較價格
+    </Button>
+  </div>
+</GuideSection>
+
+<GuideSection id="report" title="還是無法解決？">
+  <p>請在 GitHub 開一個 issue，並附上：</p>
+  <ul>
+    <li>你的 macOS 版本與 Mac 機型</li>
+    <li>「設定」▸「更新」顯示的 Glyvox 版本</li>
+    <li>使用的語音模型與潤稿服務</li>
+    <li>你做了什麼、預期會怎樣、實際發生什麼</li>
+  </ul>
+  <p>
+    Issue 是公開的。請不要附上 API 金鑰、授權碼，或任何你不想公開的聽寫內容。
+  </p>
+  <div class="support-actions">
+    <Button href={siteLinks.issues} variant="primary" icon="external">
+      回報問題
+    </Button>
+    <Button
+      href={localizedPath("/guides/", locale)}
+      variant="quiet"
+      icon="right"
+    >
+      設定指南
     </Button>
     <Button href={siteLinks.build} variant="quiet" icon="external">
       編譯說明

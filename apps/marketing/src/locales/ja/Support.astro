@@ -8,7 +8,34 @@ import { localizedPath, type Locale } from "../../i18n";
 const locale: Locale = "ja";
 ---
 
-<GuideSection id="problems" title="よくある問題">
+<GuideSection id="install" title="インストールとアップデート">
+  <div class="question-list">
+    <Disclosure summary="macOS で Glyvox が開けない">
+      <p>
+        公式版は署名済みですが、まだ公証を受けていないため、初回の起動前に macOS
+        が一度確認します。「システム設定」▸「プライバシーとセキュリティ」で「セキュリティ」までスクロールし、Glyvox
+        の横の「このまま開く」を選んでから確認してください。
+      </p>
+    </Disclosure>
+    <Disclosure summary="Glyvox がアップデートされない">
+      <p>
+        公式版は 1 日に 1
+        回アップデートを確認し、アプリを終了したときにインストールします。すぐに確認するには、「設定」▸「アップデート」で「アップデートを確認…」を選んでください。
+      </p>
+      <p>
+        ソースからビルドした場合は、最新のコードを取得してビルドし直してください。
+      </p>
+    </Disclosure>
+    <Disclosure summary="使っているバージョンを知りたい">
+      <p>
+        「設定」▸「アップデート」の Glyvox
+        の横に、バージョンとビルド番号が表示されます。
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="permissions" title="権限とショートカット">
   <div class="question-list">
     <Disclosure summary="キーを離しても何も入力されない">
       <p>
@@ -24,7 +51,31 @@ const locale: Locale = "ja";
     <Disclosure summary="何も録音されない">
       <p>
         macOS
-        に確認されたらマイクを許可してください。入力はウインドウのツールバー、メニューバー、または「設定」▸「マイク」で選べます。
+        に確認されたらマイクを許可してください。入力はサイドバーのマイクボタン、メニューバー、または「設定」▸「マイク」で選べます。
+      </p>
+    </Disclosure>
+    <Disclosure summary="fn キーがショートカットとして使えない">
+      <p>
+        「システム設定」▸「キーボード」▸「🌐キーを押して」を「何もしない」にしてください。修飾キーひとつだけのショートカットにも、アクセシビリティの権限が必要です。
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="dictation" title="音声入力">
+  <div class="question-list">
+    <Disclosure summary="「音声入力の内容をコピーしました」と表示され、入力されない">
+      <p>
+        Glyvox
+        は音声入力を始めたときの入力欄にだけペーストし、テキストが届いたことを確認します。入力欄が変わった場合や、ペーストを確認できなかった場合は、テキストがクリップボードに残ります。⌘V
+        でペーストしてください。
+      </p>
+      <p>入力されなかった理由は「履歴」で確認できます。</p>
+    </Disclosure>
+    <Disclosure summary="音声入力に失敗した">
+      <p>
+        音声認識に失敗しても、Glyvox
+        は録音を残します。「ホーム」で「再試行」か「録音を破棄」を選ぶか、メニューバーの「前回の音声入力を復元」を使ってください。
       </p>
     </Disclosure>
     <Disclosure summary="最初の音声入力に 1 分かかる">
@@ -33,15 +84,20 @@ const locale: Locale = "ja";
         向けにモデルがコンパイルされます。準備ができるまで、録音ウインドウには「読み込み中」と表示されます。
       </p>
     </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="models" title="モデルと言語">
+  <div class="question-list">
     <Disclosure summary="ローカルの整形が遅い">
       <p>
         推論モデルは、1 行の整形の前に 10〜60
         秒考えることがあります。「モデル」▸「整形」の「推論の強度」は「オフ」のままにしてください。
       </p>
     </Disclosure>
-    <Disclosure summary="fn キーがショートカットとして使えない">
+    <Disclosure summary="違う言語で認識される">
       <p>
-        「システム設定」▸「キーボード」▸「🌐キーを押して」を「何もしない」にしてください。修飾キーひとつだけのショートカットにも、アクセシビリティの権限が必要です。
+        「自動検出」は話した内容から言語を判断します。外れる場合は、「モデル」▸「音声のオプション」▸「言語」で使う言語を選んでください。
       </p>
     </Disclosure>
     <Disclosure summary="中国語が意図しない表記で出力される">
@@ -49,24 +105,73 @@ const locale: Locale = "ja";
         「モデル」▸「音声のオプション」▸「中国語の表記」で表記を選んでください。
       </p>
     </Disclosure>
+    <Disclosure summary="モデルのダウンロードが止まった">
+      <p>
+        ページを切り替えてもダウンロードは続きます。Glyvox
+        はインストール前にすべてのファイルを確認し、途中までのダウンロードは使いません。「モデル」でもう一度ダウンロードしてください。
+      </p>
+    </Disclosure>
   </div>
 </GuideSection>
 
-<GuideSection aside id="report" title="それでも解決しない場合">
-  <p>
-    macOS のバージョンと、使っている音声モデルと整形のモデルを添えて、Issue
-    を作成してください。
-  </p>
-  <div class="support-actions">
-    <Button href={siteLinks.issues} icon="external">
-      Issue を作成
-    </Button>
+<GuideSection id="license" title="ライセンスと購入">
+  <div class="question-list">
+    <Disclosure summary="ライセンスキーはどこにある？">
+      <p>
+        カスタマーポータルにあります。「ホーム」で「試用とライセンス…」▸「ライセンスキーを確認」を選び、購入時のメールアドレスでサインインしてください。
+      </p>
+    </Disclosure>
+    <Disclosure summary="別の Mac に移したい">
+      <p>
+        元の Mac で「試用とライセンス…」▸「この Mac
+        のアクティベーションを解除…」を選び、新しい Mac でキーを入力して「この
+        Mac をアクティベート」を選んでください。
+      </p>
+      <p>
+        元の Mac
+        が手元にない場合は、「デバイスを管理」からカスタマーポータルで削除してください。
+      </p>
+    </Disclosure>
+    <Disclosure summary="試用期間について">
+      <p>
+        試用期間は 14 日間で、すべての機能が使えます。「14
+        日間の試用を開始」を選んだときに始まります。ソースからビルドした場合、ライセンスは不要です。
+      </p>
+    </Disclosure>
+  </div>
+  <div class="guide-actions">
     <Button
-      href={localizedPath("/guides/offline-dictation-on-mac/", locale)}
+      href={localizedPath("/pricing/", locale)}
       variant="quiet"
       icon="right"
     >
-      ローカル設定ガイド
+      価格を比べる
+    </Button>
+  </div>
+</GuideSection>
+
+<GuideSection id="report" title="それでも解決しない場合">
+  <p>GitHub で Issue を作成し、次の情報を添えてください。</p>
+  <ul>
+    <li>macOS のバージョンと Mac の機種</li>
+    <li>「設定」▸「アップデート」に表示される Glyvox のバージョン</li>
+    <li>使っている音声モデルと整形のプロバイダ</li>
+    <li>行った操作、期待した結果、実際に起きたこと</li>
+  </ul>
+  <p>
+    Issue は公開されます。API
+    キー、ライセンスキー、公開したくない音声入力の内容は含めないでください。
+  </p>
+  <div class="support-actions">
+    <Button href={siteLinks.issues} variant="primary" icon="external">
+      Issue を作成
+    </Button>
+    <Button
+      href={localizedPath("/guides/", locale)}
+      variant="quiet"
+      icon="right"
+    >
+      セットアップガイド
     </Button>
     <Button href={siteLinks.build} variant="quiet" icon="external">
       ビルド手順

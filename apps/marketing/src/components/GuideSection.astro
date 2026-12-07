@@ -4,22 +4,17 @@
  * then its content on the island at a reading measure. The section gives no
  * box of its own; what it holds brings its material (guides.css): steps
  * become a numbered rail, choices and labelled lists raised cards, tables
- * and troubleshooting rows a raised panel. `aside` makes the section a
- * raised side card beside the others (Support's "Still stuck?").
+ * and troubleshooting rows a raised panel.
  */
 interface Props {
   id: string;
   title: string;
-  aside?: boolean;
   class?: string;
 }
-const { id, title, aside = false, class: className } = Astro.props;
+const { id, title, class: className } = Astro.props;
 ---
 
-<section
-  class:list={["guide-section", aside && "guide-aside", className]}
-  aria-labelledby={id}
->
+<section class:list={["guide-section", className]} aria-labelledby={id}>
   <h2 id={id}>{title}</h2>
   <div class="guide-body">
     <slot />

@@ -19,21 +19,15 @@ interface Props {
   description: string;
   heading: string;
   breadcrumbs?: Breadcrumb[];
-  /**
-   * A one-screen page (Support): the island fills the window between the
-   * header and the footer, with no scroll hold, so the footer shows without
-   * scrolling wherever the content fits.
-   */
-  fit?: boolean;
 }
-const { title, description, heading, breadcrumbs, fit = false } = Astro.props;
+const { title, description, heading, breadcrumbs } = Astro.props;
 const locale = localeOf(Astro.url.pathname);
 const body = await Astro.slots.render("default");
 ---
 
 <Layout title={title} description={description} breadcrumbs={breadcrumbs}>
   <SiteHeader />
-  <main id="main" class:list={["island subpage", fit && "island-fit"]}>
+  <main id="main" class="island subpage">
     <Section level={1} first title={heading}>
       <div class="guide-layout">
         <GuideToc html={body} label={pages[locale].chrome.onThisPage} />

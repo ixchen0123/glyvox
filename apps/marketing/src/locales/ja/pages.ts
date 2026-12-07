@@ -28,7 +28,7 @@ export const ja: PageCopy = {
   support: {
     title: "Glyvox サポート：権限、ショートカット、モデル",
     description:
-      "権限、ショートカット、モデルに関する Glyvox のよくある問題を解決するか、不具合を報告できます。",
+      "インストール、権限、音声入力、モデル、ライセンスに関する Glyvox のよくある問題を解決するか、不具合を報告できます。",
     heading: "サポート",
   },
   privacy: {

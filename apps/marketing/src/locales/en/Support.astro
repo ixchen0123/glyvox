@@ -8,7 +8,34 @@ import { localizedPath, type Locale } from "../../i18n";
 const locale: Locale = "en";
 ---
 
-<GuideSection id="problems" title="Common problems">
+<GuideSection id="install" title="Installing and updating">
+  <div class="question-list">
+    <Disclosure summary="macOS won’t open Glyvox">
+      <p>
+        Official builds are signed but not notarized yet, so macOS asks once
+        before the first launch. Open System Settings ▸ Privacy & Security,
+        scroll to Security, choose Open Anyway next to Glyvox, then confirm.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Glyvox doesn’t update">
+      <p>
+        Official builds check once a day and install updates when you quit. To
+        check now, open Settings ▸ Updates and choose Check for Updates….
+      </p>
+      <p>
+        A build from source updates from source: pull the latest code and build
+        again.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Which version do I have?">
+      <p>
+        Settings ▸ Updates shows the version and build number next to Glyvox.
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="permissions" title="Permissions and shortcuts">
   <div class="question-list">
     <Disclosure summary="Nothing appears after I let go">
       <p>
@@ -24,20 +51,8 @@ const locale: Locale = "en";
     </Disclosure>
     <Disclosure summary="Nothing is recorded">
       <p>
-        Allow Microphone when macOS asks. Choose the input from the window
-        toolbar, the menu bar, or Settings ▸ Microphone.
-      </p>
-    </Disclosure>
-    <Disclosure summary="The first dictation takes a minute">
-      <p>
-        After a model downloads, its first run compiles it for the Neural
-        Engine. The recording pill shows “Loading” until it’s ready.
-      </p>
-    </Disclosure>
-    <Disclosure summary="Local refinement is slow">
-      <p>
-        Reasoning models can think for 10 to 60 seconds before a one-line
-        cleanup. Keep Thinking effort set to Off in Models ▸ Refinement.
+        Allow Microphone when macOS asks. Choose the input from the microphone
+        button in the sidebar, the menu bar, or Settings ▸ Microphone.
       </p>
     </Disclosure>
     <Disclosure summary="The fn key doesn’t work as a shortcut">
@@ -46,27 +61,119 @@ const locale: Locale = "en";
         Shortcuts made of a single modifier key also need Accessibility.
       </p>
     </Disclosure>
-    <Disclosure summary="Chinese comes out in the wrong script">
-      <p>Choose the script in Models ▸ Speech options ▸ Chinese script.</p>
+  </div>
+</GuideSection>
+
+<GuideSection id="dictation" title="Dictation">
+  <div class="question-list">
+    <Disclosure summary="It says “Dictation copied” instead of typing">
+      <p>
+        Glyvox pastes only into the field you started in, and checks that the
+        text arrived. When the field changed or the app couldn’t confirm the
+        paste, the text stays on the clipboard: press ⌘V to paste it.
+      </p>
+      <p>History shows why each dictation wasn’t inserted.</p>
+    </Disclosure>
+    <Disclosure summary="A dictation failed">
+      <p>
+        Glyvox keeps the recording when speech recognition fails. Choose Retry
+        or Discard Recording on Home, or Recover Last Dictation in the menu bar.
+      </p>
+    </Disclosure>
+    <Disclosure summary="The first dictation takes a minute">
+      <p>
+        After a model downloads, its first run compiles it for the Neural
+        Engine. The recording pill shows “Loading” until it’s ready.
+      </p>
     </Disclosure>
   </div>
 </GuideSection>
 
-<GuideSection aside id="report" title="Still stuck?">
-  <p>
-    Open an issue with your macOS version and the speech and refinement models
-    you use.
-  </p>
-  <div class="support-actions">
-    <Button href={siteLinks.issues} icon="external">
-      Open an Issue
-    </Button>
+<GuideSection id="models" title="Models and languages">
+  <div class="question-list">
+    <Disclosure summary="Local refinement is slow">
+      <p>
+        Reasoning models can think for 10 to 60 seconds before a one-line
+        cleanup. Keep Thinking effort set to Off in Models ▸ Refinement.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Speech comes out in the wrong language">
+      <p>
+        Detect Automatically picks the language from what you say. If it guesses
+        wrong, choose your language in Models ▸ Speech options ▸ Language.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Chinese comes out in the wrong script">
+      <p>Choose the script in Models ▸ Speech options ▸ Chinese script.</p>
+    </Disclosure>
+    <Disclosure summary="A model download stopped">
+      <p>
+        Downloads keep running when you switch pages. Glyvox checks every file
+        before installing it and never uses an unfinished download: start it
+        again in Models.
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="license" title="License and purchase">
+  <div class="question-list">
+    <Disclosure summary="Where is my license key?">
+      <p>
+        In your customer portal. On Home, choose Trial & License… ▸ Find My
+        License and sign in with the email you used at checkout.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Moving to another Mac">
+      <p>
+        On the old Mac, choose Trial & License… ▸ Deactivate This Mac…, then
+        enter your key on the new one and choose Activate This Mac.
+      </p>
+      <p>
+        If the old Mac is gone, choose Manage Devices and remove it in the
+        customer portal.
+      </p>
+    </Disclosure>
+    <Disclosure summary="How does the trial work?">
+      <p>
+        The trial has every feature for 14 days and starts only when you choose
+        Start 14-Day Trial. Builds from source need no license.
+      </p>
+    </Disclosure>
+  </div>
+  <div class="guide-actions">
     <Button
-      href={localizedPath("/guides/offline-dictation-on-mac/", locale)}
+      href={localizedPath("/pricing/", locale)}
       variant="quiet"
       icon="right"
     >
-      Local Setup Guide
+      Compare Pricing
+    </Button>
+  </div>
+</GuideSection>
+
+<GuideSection id="report" title="Still stuck?">
+  <p>Open an issue on GitHub and include:</p>
+  <ul>
+    <li>your macOS version and Mac model</li>
+    <li>the Glyvox version from Settings ▸ Updates</li>
+    <li>the speech model and refinement provider you use</li>
+    <li>what you did, what you expected and what happened</li>
+  </ul>
+  <p>
+    Issues are public. Leave out API keys, license keys and anything you
+    dictated that you wouldn’t share.
+  </p>
+  <div class="support-actions">
+    <Button href={siteLinks.issues} variant="primary" icon="external">
+      Open an Issue
+    </Button>
+    <Button
+      href={localizedPath("/guides/", locale)}
+      variant="quiet"
+      icon="right"
+    >
+      Setup Guides
     </Button>
     <Button href={siteLinks.build} variant="quiet" icon="external">
       Build Instructions
