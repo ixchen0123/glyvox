@@ -153,7 +153,10 @@ const locale: Locale = "en";
 </GuideSection>
 
 <GuideSection id="report" title="Still stuck?">
-  <p>Open an issue on GitHub and include:</p>
+  <p>
+    Tell the developer with the feedback form: you don’t need an account, and
+    only the developer reads it. Include:
+  </p>
   <ul>
     <li>your macOS version and Mac model</li>
     <li>the Glyvox version from Settings ▸ Updates</li>
@@ -161,11 +164,19 @@ const locale: Locale = "en";
     <li>what you did, what you expected and what happened</li>
   </ul>
   <p>
-    Issues are public. Leave out API keys, license keys and anything you
+    You can also open an issue on GitHub, where anyone can read and comment.
+    Issues are public: leave out API keys, license keys and anything you
     dictated that you wouldn’t share.
   </p>
   <div class="support-actions">
-    <Button href={siteLinks.issues} variant="primary" icon="external">
+    <Button
+      href={localizedPath("/feedback/", locale)}
+      variant="primary"
+      icon="right"
+    >
+      Send Feedback
+    </Button>
+    <Button href={siteLinks.issues} variant="quiet" icon="external">
       Open an Issue
     </Button>
     <Button

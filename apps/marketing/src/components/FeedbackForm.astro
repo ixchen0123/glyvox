@@ -1,0 +1,166 @@
+---
+import Button from "./ui/Button.astro";
+import { pages } from "../locales";
+import { href, type Locale } from "../i18n";
+
+/**
+ * The feedback form. It posts to the site's own Worker (worker/feedback.ts),
+ * which sends it to a headless PostHog survey; it never loads the analytics
+ * SDK and needs no analytics consent. With JavaScript (src/scripts/feedback.ts)
+ * it sends in place and shows the outcome under the form; without it the
+ * browser posts the form and the Worker returns to #sent or #failed here.
+ * The problem/idea choice swaps the labels and shows the version fields
+ * through CSS alone.
+ */
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const copy = pages[locale].feedback;
+const privacy = `${href("/privacy/", locale)}#feedback`;
+---
+
+<div class="feedback">
+  <p id="failed" class="feedback-outcome feedback-failed" tabindex="-1">
+    {copy.failed}
+  </p>
+  <div id="sent" class="feedback-outcome feedback-sent" tabindex="-1">
+    <p class="feedback-sent-title">{copy.sentTitle}</p>
+    <p>{copy.sentBody}</p>
+    <a class="text-link" href="#feedback-form">
+      {copy.another}
+    </a>
+  </div>
+  <form
+    id="feedback-form"
+    class="feedback-form"
+    method="post"
+    action="/api/feedback"
+    data-feedback
+    data-sending={copy.sending}
+    data-failed={copy.failed}
+    data-busy={copy.busy}
+    data-invalid={copy.invalid}
+  >
+    <input type="hidden" name="locale" value={locale} />
+    <input type="hidden" name="elapsed" value="" data-elapsed />
+    <div class="feedback-trap" aria-hidden="true">
+      <label>
+        Website
+        <input name="website" tabindex="-1" autocomplete="off" />
+      </label>
+    </div>
+
+    <fieldset class="feedback-kind">
+      <legend class="feedback-label">{copy.kind}</legend>
+      <div class="segmented">
+        <label>
+          <input type="radio" name="kind" value="problem" checked />
+          {copy.problem}
+        </label>
+        <label>
+          <input type="radio" name="kind" value="idea" />
+          {copy.idea}
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="feedback-field">
+      <label class="feedback-label" for="feedback-details">
+        <span data-kind="problem">{copy.problemLabel}</span>
+        <span data-kind="idea">{copy.ideaLabel}</span>
+      </label>
+      <p id="feedback-details-hint" class="feedback-hint">
+        <span data-kind="problem">{copy.problemHint}</span>
+        <span data-kind="idea">{copy.ideaHint}</span>
+      </p>
+      <textarea
+        id="feedback-details"
+        class="feedback-input"
+        name="details"
+        rows="7"
+        required
+        minlength="10"
+        maxlength="5000"
+        aria-describedby="feedback-details-hint"
+      ></textarea>
+    </div>
+
+    <div class="feedback-row" data-kind="problem">
+      <div class="feedback-field">
+        <label class="feedback-label" for="feedback-version">
+          {copy.version}
+          <span class="feedback-optional">{copy.optional}</span>
+        </label>
+        <p id="feedback-version-hint" class="feedback-hint">
+          {copy.versionHint}
+        </p>
+        <input
+          id="feedback-version"
+          class="feedback-input"
+          name="version"
+          maxlength="80"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="0.21.4"
+          aria-describedby="feedback-version-hint"
+        />
+      </div>
+      <div class="feedback-field">
+        <label class="feedback-label" for="feedback-mac">
+          {copy.mac}
+          <span class="feedback-optional">{copy.optional}</span>
+        </label>
+        <p class="feedback-hint" aria-hidden="true">
+          &nbsp;
+        </p>
+        <input
+          id="feedback-mac"
+          class="feedback-input"
+          name="mac"
+          maxlength="120"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder={copy.macPlaceholder}
+        />
+      </div>
+    </div>
+
+    <div class="feedback-field feedback-email">
+      <label class="feedback-label" for="feedback-email">
+        {copy.email}
+        <span class="feedback-optional">{copy.optional}</span>
+      </label>
+      <p id="feedback-email-hint" class="feedback-hint">
+        {copy.emailHint}
+      </p>
+      <input
+        id="feedback-email"
+        class="feedback-input"
+        name="email"
+        type="email"
+        maxlength="254"
+        autocomplete="email"
+        spellcheck="false"
+        aria-describedby="feedback-email-hint"
+      />
+    </div>
+
+    <p class="feedback-note">
+      {copy.note[0]}
+      <a href={privacy}>{copy.note[1]}</a>
+      {copy.note[2]}
+    </p>
+    <div class="feedback-actions">
+      <Button type="submit" variant="primary" data-feedback-submit>
+        {copy.submit}
+      </Button>
+      <p class="feedback-status" role="status" data-feedback-status></p>
+    </div>
+  </form>
+</div>
+
+<script>
+  import "../scripts/segmented";
+  import "../scripts/feedback";
+</script>

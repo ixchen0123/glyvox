@@ -9,11 +9,11 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "build": "astro build && python3 scripts/check-search.py",
-    "check": "astro check && prettier --check . && node scripts/check-neutral.mjs && node --test scripts/test-analytics.mjs",
+    "check": "astro check && prettier --check . && node scripts/check-neutral.mjs && node --test scripts/test-analytics.mjs scripts/test-feedback.mjs",
     "format": "prettier --write .",
     "search:check": "python3 scripts/check-search.py",
     "search:submit": "python3 scripts/check-search.py && node scripts/indexnow.mjs",
-    "preview": "wrangler dev --ip 127.0.0.1",
+    "preview": "wrangler dev --ip 127.0.0.1 --var FEEDBACK_SURVEY:dev",
     "deploy": "pnpm run build && wrangler deploy",
     "deploy:check": "pnpm run build && wrangler deploy --dry-run",
     "build:dev": "PUBLIC_SITE_ENV=dev SITE_URL=https://dev.glyvox.com PUBLIC_POSTHOG_ENABLED=false astro build --outDir dist-dev",

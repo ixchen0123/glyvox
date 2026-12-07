@@ -1,0 +1,48 @@
+---
+import TextPage from "./TextPage.astro";
+import GuideSection from "../components/GuideSection.astro";
+import FeedbackForm from "../components/FeedbackForm.astro";
+import Button from "../components/ui/Button.astro";
+import { pages } from "../locales";
+import { siteLinks } from "../data/site";
+import { localizedPath, type Locale } from "../i18n";
+
+/**
+ * Feedback: the private form first (no account; only the developer reads
+ * it), then the public route on GitHub. The form is the intake, GitHub the
+ * public tracker: the maintainer turns actionable messages into issues.
+ */
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const copy = pages[locale].feedback;
+const breadcrumbs = [
+  { name: pages[locale].chrome.home, path: localizedPath("/", locale) },
+  { name: copy.heading, path: localizedPath("/feedback/", locale) },
+];
+---
+
+<TextPage
+  title={copy.title}
+  description={copy.description}
+  heading={copy.heading}
+  breadcrumbs={breadcrumbs}
+>
+  <GuideSection id="send" title={copy.send}>
+    <p>{copy.intro}</p>
+    <FeedbackForm locale={locale} />
+  </GuideSection>
+
+  <GuideSection id="github" title={copy.public}>
+    <p>{copy.publicBody}</p>
+    <div class="guide-actions">
+      <Button href={siteLinks.issues} icon="external">
+        {copy.searchIssues}
+      </Button>
+      <Button href={siteLinks.newIssue} variant="quiet" icon="external">
+        {copy.newIssue}
+      </Button>
+    </div>
+  </GuideSection>
+</TextPage>

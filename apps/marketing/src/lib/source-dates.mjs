@@ -58,6 +58,10 @@ const views = {
   "/guides/": ["src/views/GuidesHub.astro"],
   "/support/": ["src/views/SupportPage.astro"],
   "/privacy/": ["src/views/PrivacyPage.astro"],
+  "/feedback/": [
+    "src/views/FeedbackPage.astro",
+    "src/components/FeedbackForm.astro",
+  ],
   "/changelog/": ["src/views/ChangelogPage.astro"],
 };
 
@@ -76,6 +80,7 @@ export function sourcesOf(pathname, codes) {
     "/guides/": [`src/locales/${code}/pages.ts`],
     "/support/": [`src/locales/${code}/Support.astro`],
     "/privacy/": [`src/locales/${code}/Privacy.astro`],
+    "/feedback/": [`src/locales/${code}/pages.ts`],
     "/changelog/": [
       code === "en"
         ? "src/data/changelog.ts"

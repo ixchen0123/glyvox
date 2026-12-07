@@ -37,6 +37,48 @@ export const en: PageCopy = {
       "How Glyvox handles dictation data, optional app usage data and website analytics, and how to change either choice.",
     heading: "Privacy",
   },
+  feedback: {
+    title: "Glyvox feedback: report a problem or suggest an idea",
+    description:
+      "Tell Glyvox’s developer about a problem or an idea, without an account. Only the developer reads it. Or discuss it in public on GitHub.",
+    heading: "Feedback",
+    send: "Tell the developer",
+    public: "Discuss it in public",
+    intro:
+      "Report a problem or suggest an idea. You don’t need an account, and only Glyvox’s developer reads what you send.",
+    kind: "What is this about?",
+    problem: "Problem",
+    idea: "Idea",
+    problemLabel: "What happened?",
+    problemHint: "What you did, what you expected and what happened instead.",
+    ideaLabel: "What would you like Glyvox to do?",
+    ideaHint: "What you’re trying to do, and what gets in the way today.",
+    optional: "(optional)",
+    version: "Glyvox version",
+    versionHint: "Settings ▸ Updates shows it.",
+    mac: "macOS version and Mac",
+    macPlaceholder: "macOS 26.1, MacBook Air M3",
+    email: "Email",
+    emailHint: "Only if you’d like a reply.",
+    note: [
+      "Leave out API keys, license keys and anything you dictated that you wouldn’t share. ",
+      "How feedback is stored",
+      ".",
+    ],
+    submit: "Send Feedback",
+    sending: "Sending…",
+    sentTitle: "Thanks, your feedback was sent",
+    sentBody: "If you left your email, any reply will go there.",
+    another: "Send More",
+    failed:
+      "Your feedback couldn’t be sent. Try again in a minute, or open an issue on GitHub.",
+    busy: "Too many messages came from this network. Try again in a minute.",
+    invalid: "Check the fields marked below.",
+    publicBody:
+      "Problems and ideas are also tracked on GitHub, where anyone can follow and comment. Search first: someone may have reported it already. Issues are public.",
+    searchIssues: "Search Issues",
+    newIssue: "Open an Issue",
+  },
   changelog: {
     title: "Glyvox changelog: every release, newest first",
     description:

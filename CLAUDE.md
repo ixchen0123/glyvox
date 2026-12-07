@@ -252,7 +252,16 @@ and Local releases below.
   intros at the leading edge. Support is a full page, never a near-fit screen:
   six numbered sections (installing, permissions, dictation, models, license,
   reporting) quoting the app's catalog labels, with "On this page" beside them;
-  add answers rather than squeezing it to one screen. The header keys sit one 10 px step apart through the
+  add answers rather than squeezing it to one screen. Feedback (`/feedback/`,
+  AD-154) is the private intake beside GitHub Issues: a form (problem or idea,
+  details, optional version, Mac and email) that posts to the Worker's
+  `POST /api/feedback` (`worker/feedback.ts`), which validates it, rate-limits by
+  IP and sends one `survey sent` event to a headless PostHog survey
+  (`worker/feedback-config.json`; production only from the deployed production
+  Worker, everything else to the dev survey). It never loads the analytics SDK or
+  needs analytics consent, never forwards the IP and never creates a GitHub issue:
+  the maintainer turns actionable messages into issues. Support's reporting
+  section leads to it first and GitHub second; works without JavaScript. The header keys sit one 10 px step apart through the
   `.header-actions` gap, never margins. Bento tiles play on arrival, repeat twice
   while on screen, then rest, and hold after a touch (`bento.ts` sets up
   `.bento:not(.specimens)`); the visitor's ⌃⌥ drives a demo only while the

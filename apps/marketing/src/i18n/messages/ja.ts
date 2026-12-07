@@ -23,6 +23,7 @@ export const ja: Messages = {
     pricing: "価格",
     guides: "ガイド",
     support: "サポート",
+    feedback: "フィードバック",
     changelog: "更新履歴",
     rss: "RSS",
     privacy: "プライバシー",

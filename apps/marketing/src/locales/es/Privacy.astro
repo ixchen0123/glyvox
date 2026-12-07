@@ -185,3 +185,25 @@ import Button from "../../components/ui/Button.astro";
     <Button data-analytics-choice="granted">Permitir analítica</Button>
   </div>
 </GuideSection>
+
+<GuideSection id="feedback" title="El formulario de comentarios">
+  <p>
+    Cuando envías el formulario de comentarios, lo que escribiste llega al
+    desarrollador de Glyvox: tu mensaje, si es un problema o una idea, el
+    idioma de la página y, si los rellenaste, tu versión de Glyvox, tu Mac y
+    tu correo electrónico. El servidor del sitio lo pasa a PostHog, que lo
+    guarda para nosotros en Estados Unidos como respuesta de encuesta, en el
+    mismo proyecto que la analítica del sitio.
+  </p>
+  <p>
+    El formulario funciona sea cual sea tu elección de analítica y nunca carga
+    PostHog en tu navegador. No crea cookies, no transmite tu dirección IP y no
+    se vincula a tus visitas ni a la analítica. Cloudflare usa tu dirección IP
+    brevemente para limitar cuántos mensajes puede enviar una red.
+  </p>
+  <p>
+    Solo usamos tu correo electrónico para responder a ese mensaje. Para que
+    eliminemos un mensaje, envía otro pidiéndolo, con el mismo correo
+    electrónico o con detalles suficientes para encontrarlo.
+  </p>
+</GuideSection>

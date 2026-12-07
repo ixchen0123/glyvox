@@ -33,6 +33,8 @@ export const siteLinks = {
   source: repository,
   build: `${repository}#build`,
   issues: `${repository}/issues`,
+  // The issue form chooser (.github/ISSUE_TEMPLATE): bug report or feature request.
+  newIssue: `${repository}/issues/new/choose`,
   // GitHub's Watch menu (Custom ▸ Releases) notifies on each release.
   releases: `${repository}/releases`,
   // The Polar checkout link above. An empty value would close sales again:

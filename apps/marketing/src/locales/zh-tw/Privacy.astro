@@ -146,3 +146,21 @@ import Button from "../../components/ui/Button.astro";
     <Button data-analytics-choice="granted">允許分析</Button>
   </div>
 </GuideSection>
+
+<GuideSection id="feedback" title="意見回饋表單">
+  <p>
+    送出意見回饋表單時，你填寫的內容會交給 Glyvox
+    的開發者：你的訊息、它是問題還是想法、頁面的語言，以及你有填寫的 Glyvox
+    版本、Mac 和電子郵件。網站的伺服器會把它轉給 PostHog，由 PostHog
+    以問卷回覆的形式替我們存放在美國，與網站分析位於同一個專案。
+  </p>
+  <p>
+    不論你是否允許網站分析，表單都能使用，而且不會在你的瀏覽器載入
+    PostHog。它不設定 cookie、不轉交你的 IP
+    位址，也不會和你的瀏覽紀錄或分析資料連結。Cloudflare 會短暫使用你的 IP
+    位址，限制同一個網路能送出的訊息數量。
+  </p>
+  <p>
+    你的電子郵件只會用來回覆那則訊息。想刪除某則訊息，請再送一則說明，附上同一個電子郵件或足以找到它的細節。
+  </p>
+</GuideSection>

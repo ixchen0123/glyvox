@@ -37,6 +37,48 @@ export const es: PageCopy = {
       "Cómo trata Glyvox los datos de dictado, los datos de uso opcionales de la app y la analítica web, y cómo cambiar cada elección.",
     heading: "Privacidad",
   },
+  feedback: {
+    title: "Comentarios sobre Glyvox: informa de un problema o idea",
+    description:
+      "Cuéntale al desarrollador de Glyvox un problema o una idea sin crear una cuenta. Solo lo lee el desarrollador. O coméntalo en público en GitHub.",
+    heading: "Comentarios",
+    send: "Escribe al desarrollador",
+    public: "Coméntalo en público",
+    intro:
+      "Informa de un problema o propón una idea. No necesitas una cuenta, y solo el desarrollador de Glyvox lee lo que envías.",
+    kind: "¿De qué se trata?",
+    problem: "Problema",
+    idea: "Idea",
+    problemLabel: "¿Qué ha pasado?",
+    problemHint: "Qué hiciste, qué esperabas y qué pasó en su lugar.",
+    ideaLabel: "¿Qué te gustaría que hiciera Glyvox?",
+    ideaHint: "Qué intentas hacer y qué te lo impide hoy.",
+    optional: "(opcional)",
+    version: "Versión de Glyvox",
+    versionHint: "Aparece en Ajustes ▸ Actualizaciones.",
+    mac: "Versión de macOS y Mac",
+    macPlaceholder: "macOS 26.1, MacBook Air M3",
+    email: "Correo electrónico",
+    emailHint: "Solo si quieres una respuesta.",
+    note: [
+      "No incluyas claves de API, claves de licencia ni nada que hayas dictado y no quieras compartir. ",
+      "Cómo se guardan los comentarios",
+      ".",
+    ],
+    submit: "Enviar comentarios",
+    sending: "Enviando…",
+    sentTitle: "Gracias, tus comentarios se han enviado",
+    sentBody: "Si dejaste tu correo, cualquier respuesta llegará ahí.",
+    another: "Enviar otro",
+    failed:
+      "No se pudieron enviar. Inténtalo de nuevo en un minuto o abre una incidencia en GitHub.",
+    busy: "Se han enviado demasiados mensajes desde esta red. Inténtalo de nuevo en un minuto.",
+    invalid: "Revisa los campos marcados abajo.",
+    publicBody:
+      "Los problemas y las ideas también se siguen en GitHub, donde cualquiera puede seguirlos y comentar. Busca primero: puede que alguien ya lo haya publicado. Las incidencias son públicas.",
+    searchIssues: "Buscar incidencias",
+    newIssue: "Abrir una incidencia",
+  },
   changelog: {
     title: "Novedades de Glyvox: todas las versiones",
     description:

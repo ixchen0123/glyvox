@@ -1,0 +1,62 @@
+{
+  "_comment": [
+    "The feedback form's destination: two headless (api) PostHog surveys in the website's US project 645700.",
+    "The token is the project's public phc_ token; it already ships in the website bundle. Never put a phx_ personal key here.",
+    "glyvox.com sends to production; every other host (dev.glyvox.com, wrangler dev) sends to dev.",
+    "Question IDs come from PostHog (survey-get) and must match the survey; see apps/marketing/ANALYTICS.md."
+  ],
+  "host": "https://us.i.posthog.com",
+  "token": "phc_nY5uMYCxL8RLHyLYuZgRtz6BPgBmh7Cf2mNL5FRRZMkR",
+  "surveys": {
+    "production": {
+      "id": "01a24eab-a7fe-0000-2b01-c7f5ec7d516c",
+      "questions": {
+        "kind": {
+          "id": "0ad964b3-7091-4bf3-b1e6-9fbf09a73866",
+          "question": "What is this about?"
+        },
+        "details": {
+          "id": "5911ddee-7e0e-4ed2-9a9b-72a8b8781b78",
+          "question": "Details"
+        },
+        "version": {
+          "id": "e5d6f7a0-9daf-49d4-830d-e955233fe0c5",
+          "question": "Glyvox version"
+        },
+        "mac": {
+          "id": "5a6f1427-5de0-4b78-8af3-f0017c108e6c",
+          "question": "macOS version and Mac"
+        },
+        "email": {
+          "id": "a6609339-655d-4614-909b-20e5e9117999",
+          "question": "Email for a reply"
+        }
+      }
+    },
+    "dev": {
+      "id": "01a24eab-afd5-0000-ab7a-e4f6eb1e541c",
+      "questions": {
+        "kind": {
+          "id": "1b365258-3806-4d08-962a-27d94c8a00c6",
+          "question": "What is this about?"
+        },
+        "details": {
+          "id": "53924dcb-7981-4480-9022-ab950b30bdf5",
+          "question": "Details"
+        },
+        "version": {
+          "id": "233feac8-7c7d-4014-8fbe-da19a25f87d7",
+          "question": "Glyvox version"
+        },
+        "mac": {
+          "id": "9ee63036-c42a-4278-bac2-b049bfdc761b",
+          "question": "macOS version and Mac"
+        },
+        "email": {
+          "id": "bb241ea6-82aa-4841-a9da-d742bc4f8174",
+          "question": "Email for a reply"
+        }
+      }
+    }
+  }
+}

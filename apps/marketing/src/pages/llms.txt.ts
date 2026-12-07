@@ -27,6 +27,7 @@ export const GET: APIRoute = ({ site }) => {
         `- [${copy.support.heading}](${url(localizedPath("/support/", locale))}): ${copy.support.description}`,
         `- [${copy.changelog.heading}](${url(localizedPath("/changelog/", locale))}): ${copy.changelog.description}`,
         `- [${copy.privacy.heading}](${url(localizedPath("/privacy/", locale))}): ${copy.privacy.description}`,
+        `- [${copy.feedback.heading}](${url(localizedPath("/feedback/", locale))}): ${copy.feedback.description}`,
         `- [${copy.hub.heading}](${url(localizedPath("/guides/", locale))}): ${copy.hub.description}`,
         ...guidesFor(locale).map(
           (guide) =>
@@ -49,6 +50,7 @@ The linked pages contain current product facts and availability. A longer plain-
 - [Glyvox](${url("/")}): Features and an illustrative dictation sample.
 - [Pricing and availability](${url("/pricing/")}): Source build, official licenses, and provider costs.
 - [Support](${url("/support/")}): Permissions, setup, and troubleshooting.
+- [Feedback](${url("/feedback/")}): Report a problem or suggest an idea privately, or on GitHub.
 - [Changelog](${url("/changelog/")}): Product changes with original release links.
 
 ## Guides

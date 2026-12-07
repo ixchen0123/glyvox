@@ -23,6 +23,7 @@ export const zhCn: Messages = {
     pricing: "价格",
     guides: "指南",
     support: "支持",
+    feedback: "意见反馈",
     changelog: "更新日志",
     rss: "RSS",
     privacy: "隐私",

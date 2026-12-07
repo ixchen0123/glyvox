@@ -151,7 +151,9 @@ const locale: Locale = "ja";
 </GuideSection>
 
 <GuideSection id="report" title="それでも解決しない場合">
-  <p>GitHub で Issue を作成し、次の情報を添えてください。</p>
+  <p>
+    フィードバックフォームで開発者に伝えてください。アカウントは不要で、読むのは開発者だけです。次の情報を添えてください。
+  </p>
   <ul>
     <li>macOS のバージョンと Mac の機種</li>
     <li>「設定」▸「アップデート」に表示される Glyvox のバージョン</li>
@@ -159,11 +161,20 @@ const locale: Locale = "ja";
     <li>行った操作、期待した結果、実際に起きたこと</li>
   </ul>
   <p>
-    Issue は公開されます。API
+    GitHub で Issue
+    を作成することもできます。誰でも読んでコメントできます。Issue
+    は公開されるため、API
     キー、ライセンスキー、公開したくない音声入力の内容は含めないでください。
   </p>
   <div class="support-actions">
-    <Button href={siteLinks.issues} variant="primary" icon="external">
+    <Button
+      href={localizedPath("/feedback/", locale)}
+      variant="primary"
+      icon="right"
+    >
+      フィードバックを送信
+    </Button>
+    <Button href={siteLinks.issues} variant="quiet" icon="external">
       Issue を作成
     </Button>
     <Button

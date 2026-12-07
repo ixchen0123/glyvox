@@ -141,7 +141,7 @@ const locale: Locale = "zh-cn";
 </GuideSection>
 
 <GuideSection id="report" title="还是没解决？">
-  <p>请在 GitHub 提交一个 issue，并写明：</p>
+  <p>请用意见反馈表单告诉开发者：无需账号，内容只有开发者会看到。请写明：</p>
   <ul>
     <li>你的 macOS 版本和 Mac 机型</li>
     <li>「设置」▸「更新」中显示的 Glyvox 版本</li>
@@ -149,11 +149,18 @@ const locale: Locale = "zh-cn";
     <li>你做了什么、预期结果和实际结果</li>
   </ul>
   <p>
-    Issue 是公开的。请不要附上 API
-    密钥、许可证密钥，或任何你不想公开的听写内容。
+    也可以在 GitHub 提交 issue，任何人都可以阅读和评论。Issue
+    是公开的，请不要附上 API 密钥、许可证密钥，或任何你不想公开的听写内容。
   </p>
   <div class="support-actions">
-    <Button href={siteLinks.issues} variant="primary" icon="external">
+    <Button
+      href={localizedPath("/feedback/", locale)}
+      variant="primary"
+      icon="right"
+    >
+      发送反馈
+    </Button>
+    <Button href={siteLinks.issues} variant="quiet" icon="external">
       提交 Issue
     </Button>
     <Button

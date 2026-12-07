@@ -167,3 +167,25 @@ import Button from "../../components/ui/Button.astro";
     <Button data-analytics-choice="granted">Allow Analytics</Button>
   </div>
 </GuideSection>
+
+<GuideSection id="feedback" title="The feedback form">
+  <p>
+    When you send the feedback form, what you entered goes to Glyvox’s
+    developer: your message, whether it is a problem or an idea, the page’s
+    language and, if you filled them in, your Glyvox version, Mac and email
+    address. The website’s server passes it to PostHog, which stores it for us
+    in the United States as a survey response, in the same project as the
+    website analytics.
+  </p>
+  <p>
+    The form works whatever your analytics choice is and never loads PostHog in
+    your browser. It sets no cookies, does not pass on your IP address and is
+    not linked to your visits or to analytics. Cloudflare uses your IP address
+    briefly to limit how many messages one network can send.
+  </p>
+  <p>
+    We use your email address only to reply to that message. To have a message
+    deleted, send another one asking for it, with the same email address or
+    enough detail to find it.
+  </p>
+</GuideSection>

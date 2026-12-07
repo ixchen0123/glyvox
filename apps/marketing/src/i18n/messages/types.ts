@@ -47,6 +47,7 @@ export interface Messages {
     pricing: string;
     guides: string;
     support: string;
+    feedback: string;
     changelog: string;
     rss: string;
     privacy: string;

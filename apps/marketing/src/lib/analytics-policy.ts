@@ -44,6 +44,7 @@ const englishPaths = [
   "/support/",
   "/changelog/",
   "/privacy/",
+  "/feedback/",
   "/guides/",
   "/guides/offline-dictation-on-mac/",
   "/guides/local-vs-cloud-dictation/",

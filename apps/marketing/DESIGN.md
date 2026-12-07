@@ -1026,6 +1026,20 @@ sticky `124px` from the top, hidden at `1000px` or less) lists them, a raised
 thumb on a recessed track following the section being read on the selection
 curve.
 
+### Feedback form (`FeedbackForm.astro`)
+
+The form sits straight on the island inside its section, at most `640px` wide,
+with no card around it. Each field is a label in ink (semibold, body size), an
+optional muted hint, then the field: raised like a key (`--fill-control`,
+`--edge`, `--raise-control`, `--radius-field`), `44px` tall, the details field
+`168px` and resizable. "(optional)" follows the label in muted regular type.
+Keyboard focus uses the site's ink outline, never the accent. The problem/idea
+choice is a segmented picker of radio inputs; the selection swaps the details
+label and hint and shows the version and Mac fields (side by side, stacked at
+`700px` or less) through CSS alone. The one primary key sends; the status line
+beside it is plain ink text. After sending, a short thank-you (semibold line,
+sentence and a text link to send more) replaces the form.
+
 ### Guide picker (`GuideLinks.astro`, `GuideGlyph.astro`)
 
 The homepage's "Setup guides" section (設定指南, 设置指南, Guías de

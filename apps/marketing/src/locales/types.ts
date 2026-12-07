@@ -29,6 +29,44 @@ export interface PageCopy {
   };
   support: { title: string; description: string; heading: string };
   privacy: { title: string; description: string; heading: string };
+  /** The feedback page (FeedbackPage.astro, FeedbackForm.astro). */
+  feedback: {
+    title: string;
+    description: string;
+    heading: string;
+    /** Section titles: the private form, then GitHub. */
+    send: string;
+    public: string;
+    intro: string;
+    kind: string;
+    problem: string;
+    idea: string;
+    problemLabel: string;
+    problemHint: string;
+    ideaLabel: string;
+    ideaHint: string;
+    /** Marks an optional field after its label, with its brackets. */
+    optional: string;
+    version: string;
+    versionHint: string;
+    mac: string;
+    macPlaceholder: string;
+    email: string;
+    emailHint: string;
+    /** Before, inside and after the link to Privacy's feedback section. */
+    note: [string, string, string];
+    submit: string;
+    sending: string;
+    sentTitle: string;
+    sentBody: string;
+    another: string;
+    failed: string;
+    busy: string;
+    invalid: string;
+    publicBody: string;
+    searchIssues: string;
+    newIssue: string;
+  };
   changelog: {
     title: string;
     description: string;

@@ -4,6 +4,8 @@
 /pricing/index.html /pricing/ 301
 /support /support/ 301
 /support/index.html /support/ 301
+/feedback /feedback/ 301
+/feedback/index.html /feedback/ 301
 /privacy /privacy/ 301
 /privacy/index.html /privacy/ 301
 /changelog /changelog/ 301
@@ -30,6 +32,8 @@
 /zh-tw/pricing/index.html /zh-tw/pricing/ 301
 /zh-tw/support /zh-tw/support/ 301
 /zh-tw/support/index.html /zh-tw/support/ 301
+/zh-tw/feedback /zh-tw/feedback/ 301
+/zh-tw/feedback/index.html /zh-tw/feedback/ 301
 /zh-tw/privacy /zh-tw/privacy/ 301
 /zh-tw/privacy/index.html /zh-tw/privacy/ 301
 /zh-tw/changelog /zh-tw/changelog/ 301
@@ -56,6 +60,8 @@
 /zh-cn/pricing/index.html /zh-cn/pricing/ 301
 /zh-cn/support /zh-cn/support/ 301
 /zh-cn/support/index.html /zh-cn/support/ 301
+/zh-cn/feedback /zh-cn/feedback/ 301
+/zh-cn/feedback/index.html /zh-cn/feedback/ 301
 /zh-cn/privacy /zh-cn/privacy/ 301
 /zh-cn/privacy/index.html /zh-cn/privacy/ 301
 /zh-cn/changelog /zh-cn/changelog/ 301
@@ -82,6 +88,8 @@
 /es/pricing/index.html /es/pricing/ 301
 /es/support /es/support/ 301
 /es/support/index.html /es/support/ 301
+/es/feedback /es/feedback/ 301
+/es/feedback/index.html /es/feedback/ 301
 /es/privacy /es/privacy/ 301
 /es/privacy/index.html /es/privacy/ 301
 /es/changelog /es/changelog/ 301
@@ -108,6 +116,8 @@
 /ja/pricing/index.html /ja/pricing/ 301
 /ja/support /ja/support/ 301
 /ja/support/index.html /ja/support/ 301
+/ja/feedback /ja/feedback/ 301
+/ja/feedback/index.html /ja/feedback/ 301
 /ja/privacy /ja/privacy/ 301
 /ja/privacy/index.html /ja/privacy/ 301
 /ja/changelog /ja/changelog/ 301

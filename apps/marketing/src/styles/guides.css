@@ -790,6 +790,161 @@
   .guide-hub-more {
     text-align: center;
   }
+
+  /* Feedback (FeedbackForm.astro): labelled fields straight on the island,
+     no card around them. Fields are raised like keys (SoftControls'
+     softField); the problem/idea choice is a segmented picker whose
+     selection swaps the labels and shows the version fields (CSS only). */
+  .feedback {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 640px;
+  }
+  .feedback-form {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .feedback-kind {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .feedback-kind > legend {
+    float: left;
+    padding: 0;
+  }
+  .feedback-field {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .feedback-label {
+    color: var(--ink);
+    font-size: var(--step-0);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .feedback-optional {
+    margin-inline-start: 0.3em;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  /* Full-width brackets bring their own space. */
+  .feedback-optional:is(:lang(zh), :lang(ja)) {
+    margin-inline-start: 0;
+  }
+  .guide-body .feedback-hint,
+  .feedback-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
+  .feedback-input {
+    width: 100%;
+    min-height: 44px;
+    margin-top: var(--space-1);
+    padding: 11px var(--space-4);
+    border: 0;
+    border-radius: var(--radius-field);
+    background: var(--fill-control);
+    color: var(--ink);
+    box-shadow: var(--edge), var(--raise-control);
+    font: inherit;
+    font-size: var(--step-0);
+    line-height: 1.5;
+  }
+  .feedback-input::placeholder {
+    color: var(--muted);
+    opacity: 0.7;
+  }
+  textarea.feedback-input {
+    min-height: 168px;
+    resize: vertical;
+  }
+  .feedback-input:focus-visible {
+    outline-offset: 2px;
+  }
+  .feedback-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+  .feedback-form:has(input[value="problem"]:checked) [data-kind="idea"],
+  .feedback-form:has(input[value="idea"]:checked) [data-kind="problem"] {
+    display: none;
+  }
+  .guide-body .feedback-note,
+  .feedback-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+    line-height: 1.6;
+  }
+  .feedback-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+  }
+  .feedback-actions .key[disabled] {
+    cursor: progress;
+    opacity: 0.6;
+  }
+  .guide-body .feedback-status,
+  .feedback-status {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--step--1);
+  }
+  .feedback-status:empty {
+    display: none;
+  }
+  /* A hidden field only bots fill in. */
+  .feedback-trap {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* The outcome of a send, shown by :target (#sent, #failed): with
+     JavaScript feedback.ts sets the hash; without it the Worker redirects. */
+  .feedback-outcome:not(:target) {
+    display: none;
+  }
+  .feedback-outcome {
+    scroll-margin-top: calc(var(--header) + 96px);
+  }
+  .feedback-outcome:focus {
+    outline: none;
+  }
+  .feedback-sent {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+  .guide-body .feedback-sent > p {
+    margin: 0;
+  }
+  .guide-body .feedback-sent-title {
+    color: var(--ink);
+    font-size: var(--step-1);
+    font-weight: 600;
+  }
+  .feedback:has(#sent:target) .feedback-form {
+    display: none;
+  }
+  .guide-body .feedback-failed {
+    margin: 0;
+    color: var(--ink);
+    font-weight: 500;
+  }
 }
 
 @layer responsive {
@@ -925,6 +1080,12 @@
   @media (max-width: 700px) {
     .guide-article {
       gap: var(--space-14);
+    }
+    .feedback-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .feedback-row .feedback-hint[aria-hidden="true"] {
+      display: none;
     }
     .guide-section > h2 {
       font-size: var(--step-2);

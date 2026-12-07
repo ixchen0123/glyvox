@@ -37,6 +37,48 @@ export const ja: PageCopy = {
       "Glyvox が音声入力のデータ、任意のアプリの使用状況データ、ウェブサイト分析をどう扱うか、またそれぞれの選択を変更する方法を説明します。",
     heading: "プライバシー",
   },
+  feedback: {
+    title: "Glyvox へのフィードバック：問題の報告とアイデア",
+    description:
+      "アカウントなしで、Glyvox の開発者に問題やアイデアを伝えられます。読むのは開発者だけです。GitHub で公開して話し合うこともできます。",
+    heading: "フィードバック",
+    send: "開発者に伝える",
+    public: "公開で話し合う",
+    intro:
+      "問題の報告やアイデアの提案ができます。アカウントは不要で、送った内容は Glyvox の開発者だけが読みます。",
+    kind: "どんな内容ですか？",
+    problem: "問題",
+    idea: "アイデア",
+    problemLabel: "何が起きましたか？",
+    problemHint: "行った操作、期待した結果、実際に起きたこと。",
+    ideaLabel: "Glyvox に何をしてほしいですか？",
+    ideaHint: "やりたいことと、今それを妨げていること。",
+    optional: "（任意）",
+    version: "Glyvox のバージョン",
+    versionHint: "「設定」▸「アップデート」に表示されます。",
+    mac: "macOS のバージョンと Mac",
+    macPlaceholder: "macOS 26.1、MacBook Air M3",
+    email: "メールアドレス",
+    emailHint: "返信が必要な場合のみ。",
+    note: [
+      "API キー、ライセンスキー、共有したくない音声入力の内容は含めないでください。",
+      "フィードバックの保存について",
+      "。",
+    ],
+    submit: "フィードバックを送信",
+    sending: "送信中…",
+    sentTitle: "送信しました。ありがとうございます",
+    sentBody: "メールアドレスを入力した場合、返信はそちらに届きます。",
+    another: "もう一件送る",
+    failed:
+      "送信できませんでした。1 分ほど待ってからもう一度試すか、GitHub で Issue を作成してください。",
+    busy: "このネットワークからの送信が多すぎます。1 分後にもう一度お試しください。",
+    invalid: "下のマークされた項目を確認してください。",
+    publicBody:
+      "問題とアイデアは GitHub でも管理していて、誰でもフォローやコメントができます。まず検索してください。すでに報告されているかもしれません。Issue は公開されます。",
+    searchIssues: "Issue を検索",
+    newIssue: "Issue を作成",
+  },
   changelog: {
     title: "Glyvox の更新履歴：すべてのリリース",
     description:

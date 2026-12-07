@@ -25,6 +25,7 @@ export const zhTw: Messages = {
     pricing: "價格",
     guides: "指南",
     support: "支援",
+    feedback: "意見回饋",
     changelog: "更新紀錄",
     rss: "RSS",
     privacy: "隱私",

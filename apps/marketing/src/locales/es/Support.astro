@@ -162,7 +162,10 @@ const locale: Locale = "es";
 </GuideSection>
 
 <GuideSection id="report" title="¿Sigues sin solucionarlo?">
-  <p>Abre una incidencia en GitHub e incluye:</p>
+  <p>
+    Escríbele al desarrollador con el formulario de comentarios: no necesitas
+    una cuenta y solo lo lee el desarrollador. Incluye:
+  </p>
   <ul>
     <li>tu versión de macOS y el modelo de tu Mac</li>
     <li>la versión de Glyvox que aparece en Ajustes ▸ Actualizaciones</li>
@@ -170,11 +173,19 @@ const locale: Locale = "es";
     <li>qué hiciste, qué esperabas y qué pasó</li>
   </ul>
   <p>
-    Las incidencias son públicas. No incluyas claves de API, claves de licencia
-    ni nada que hayas dictado y no quieras compartir.
+    También puedes abrir una incidencia en GitHub, donde cualquiera puede leerla
+    y comentar. Las incidencias son públicas: no incluyas claves de API, claves
+    de licencia ni nada que hayas dictado y no quieras compartir.
   </p>
   <div class="support-actions">
-    <Button href={siteLinks.issues} variant="primary" icon="external">
+    <Button
+      href={localizedPath("/feedback/", locale)}
+      variant="primary"
+      icon="right"
+    >
+      Enviar comentarios
+    </Button>
+    <Button href={siteLinks.issues} variant="quiet" icon="external">
       Abrir una incidencia
     </Button>
     <Button

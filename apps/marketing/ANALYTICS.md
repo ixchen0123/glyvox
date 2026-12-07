@@ -91,6 +91,44 @@ by page copy. Track a future verified download CTA separately from
 completed app installation. Actual revenue requires verified payment-side events
 and a separate identity/consent design; do not infer it from a redirect.
 
+## Feedback form
+
+`/feedback/` (every language) is not analytics: it is a message the visitor
+chooses to send. It never loads `posthog-js`, sets no cookie or storage and
+works with analytics declined, GPC/DNT or a blocker. The form posts to the
+site's own Worker, `POST /api/feedback` (`worker/feedback.ts`), which:
+
+- accepts only `POST` from this site's own origin, JSON or a plain form post
+  (the no-JavaScript path, answered with a 303 back to `#sent` or `#failed`),
+  bodies up to 16 KB, and the fields `kind` (problem or idea), `details`
+  (10–5,000 characters), optional `version`, `mac` and `email`, and `locale`;
+- drops submissions from bots silently (a filled hidden `website` field, or
+  `elapsed` under 2.5 s since the page loaded) and rate-limits five per minute
+  per client IP with the Workers rate-limiting binding (`FEEDBACK_LIMIT`);
+- sends one `survey sent` event per submission to PostHog's capture API with a
+  new anonymous `distinct_id`, `$process_person_profile: false`,
+  `$geoip_disable: true`, a fresh `$survey_submission_id`, `$survey_completed`
+  and `$survey_response_<question id>` for answered questions only, plus
+  `site`, `environment`, `feedback_kind` and `locale`. The visitor's IP address
+  is used only for the rate limit and is never sent.
+
+The surveys are headless (`api`) PostHog surveys, launched, with the same five
+questions: [Website feedback](https://us.posthog.com/project/645700/surveys/01a24eab-a7fe-0000-2b01-c7f5ec7d516c)
+for production and [Website feedback (dev site)](https://us.posthog.com/project/645700/surveys/01a24eab-afd5-0000-ab7a-e4f6eb1e541c)
+for everything else. `worker/feedback-config.json` holds their IDs, question
+IDs and the public project token. Only the production Worker
+(`FEEDBACK_SURVEY=production` in `wrangler.jsonc`) behind Cloudflare's edge
+answers into the production survey; the `dev` environment sets `dev`, and
+`wrangler dev`, which reads the production vars and rewrites request URLs to
+glyvox.com, is recognised by its loopback client. Changing a question in
+PostHog keeps its ID; adding one means adding it to the config, the form, the
+Worker and `scripts/test-feedback.mjs` together.
+
+Read responses in PostHog ▸ Surveys. Triage there: reproduce actionable reports
+as GitHub issues or vault Work items without the sender's email or other
+personal details, and reply by email only when one was given. The privacy page's
+`#feedback` section describes this flow; keep it in step.
+
 ## PostHog project setup
 
 Use Web Analytics for visitors, sources, landing pages, bounce and Web Vitals.
@@ -138,8 +176,8 @@ by this integration. Do not turn off Cloudflare Access to make analytics work.
 
 ## Verification
 
-`pnpm check:marketing` includes consent, data filtering and dashboard provisioner
-regressions. `pnpm build:marketing` validates the generated website and discovery
+`pnpm check:marketing` includes consent, data filtering, dashboard provisioner
+and feedback endpoint regressions (`scripts/test-feedback.mjs`, a fake PostHog). `pnpm build:marketing` validates the generated website and discovery
 files. For a local browser test, run the collector and development server:
 
 ```sh

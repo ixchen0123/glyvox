@@ -22,6 +22,7 @@ export const en: Messages = {
     pricing: "Pricing",
     guides: "Guides",
     support: "Support",
+    feedback: "Feedback",
     changelog: "Changelog",
     rss: "RSS",
     privacy: "Privacy",

@@ -183,7 +183,8 @@ document.addEventListener("click", (event) => {
   else if (link.href === siteLinks.source) name = "source_clicked";
   else if (siteLinks.checkout && link.href === siteLinks.checkout)
     name = "checkout_clicked";
-  else if (link.href === siteLinks.issues) name = "support_clicked";
+  else if (link.href === siteLinks.issues || link.href === siteLinks.newIssue)
+    name = "support_clicked";
   else if (
     link.origin === location.origin &&
     pricingPaths.includes(link.pathname)

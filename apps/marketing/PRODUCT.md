@@ -85,6 +85,13 @@ sale before `siteLinks.checkout` is set.
   pages, rechecked whenever the date changes. Show the assumptions beneath the table
   and say what leaves the Mac for each cloud setup.
 - Support troubleshooting comes from the root README's First run and Known issues sections.
+- Feedback (`/feedback/`) is the private way to report a problem or suggest an
+  idea without a GitHub account; only the developer reads it. GitHub Issues stay
+  the one public tracker: the page offers searching and opening issues second, and
+  the maintainer turns actionable messages into issues (or vault Work items)
+  without the sender's personal details. Messages never become public issues
+  automatically. The form asks only for what triage needs: problem or idea, the
+  details, and optionally the Glyvox version, the Mac and an email for a reply.
 - Transcribe (the app page formerly named Meetings; its record button is Record
   Audio) is general audio transcription, not a meeting feature: meetings are
   one use case among calls, lectures and other recordings. It records app
@@ -263,7 +270,7 @@ and `ja`.
 `src/i18n/locales.json` lists each language's code, BCP 47 tag, Open Graph
 locale, own name, direction and translated paths; the search check, sitemap,
 analytics allowlist and i18n helpers all read it. Every language translates
-every page: the homepage, pricing, Support, Privacy, the changelog (with its
+every page: the homepage, pricing, Support, Feedback, Privacy, the changelog (with its
 own feed) and every guide. Homepage and pricing copy lives in
 `src/i18n/messages`; the other pages in `src/locales/<code>/`.
 Translations use natural wording for their audience (Taiwan wording for
