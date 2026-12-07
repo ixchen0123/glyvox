@@ -162,6 +162,10 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     --muted: #5c5c5c;
     /* At least 4.5:1 on every surface it sits on, the well included. */
     --quiet: #5e5e5e;
+    /* The header's page links: a step nearer ink than muted, so they read
+       clearly over the chrome and the tinted blur: 9.7:1 on the chrome, 8.7:1
+       on the island (dark: 7.2:1 and 9:1). */
+    --nav-ink: #3d3d3d;
     --status-ok: #34c759;
     --status-attention: #ff9500;
     --status-busy: #ffcc00;
@@ -306,6 +310,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       --ink: #dedede;
       --muted: #a3a3a3;
       --quiet: #a3a3a3;
+      --nav-ink: #c7c7c7;
       --status-ok: #30d158;
       --status-attention: #ff9f0a;
       --status-busy: #ffd60a;
@@ -961,7 +966,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     border-radius: 999px;
     font-size: var(--step-0);
     font-weight: 500;
-    color: var(--muted);
+    color: var(--nav-ink);
     transition:
       color 160ms ease,
       background 160ms ease;

@@ -23,6 +23,7 @@ colors:
   ink: "#222222"
   muted: "#5c5c5c"
   quiet: "#5e5e5e"
+  nav-ink: "#3d3d3d"
   hud-top: "#2b2b2b"
   hud-bottom: "#1a1a1a"
   hud-well: "#141414"
@@ -44,6 +45,7 @@ colors:
   dark-key-bottom: "#cccccc"
   dark-ink: "#dedede"
   dark-muted: "#a3a3a3"
+  dark-nav-ink: "#c7c7c7"
 typography:
   display:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
@@ -888,6 +890,9 @@ The header sits on the chrome and stays at the top as the page scrolls. It is
 a three-column grid with equal outer columns: the Brand mark at the start; at
 the window's true centre, Pricing, Support and Changelog as capsule links (the
 current page sits in a recessed well, like the app's sidebar selection). The
+other links are `--nav-ink` (`#3d3d3d` light, `#c7c7c7` dark), a step nearer
+ink than muted, so they hold at least 7:1 on the chrome and the island; the
+current one and a hovered one are ink. The
 well is one element in its link's grid cell. Moving between these pages, a
 cross-document view transition slides it to the new link on
 `SelectionMotion.curve` (`360ms`, `--ease-select`) while the labels crossfade
