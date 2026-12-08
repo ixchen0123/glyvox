@@ -341,6 +341,9 @@ extension DictationPipeline {
     public static let releaseGraceSeconds: Double = 0.35
     /// Shorter recordings are discarded as accidental presses.
     public static let minimumRecordingSeconds: Double = 0.3
+    /// A recording held this long that captured no samples at all reports that
+    /// no audio arrived instead of ending silently (AD-160).
+    static let noAudioNoticeSeconds: Double = 1
 
     public func stopAndProcess() {
         if recordingRequest != nil && !isRecording {
@@ -389,6 +392,7 @@ extension DictationPipeline {
         }
         recordingAtStart = nil
         let seconds = Double(samples.count) / AudioRecorder.sampleRate
+        let heldSeconds = recordingStartedAt.map { Date().timeIntervalSince($0) } ?? 0
         lastRecordingDuration = seconds
         recordingStartedAt = nil
 
@@ -396,6 +400,13 @@ extension DictationPipeline {
             live?.cancel()
             discardRefinementPreparation()
             releaseSpeechSessionPin()
+            if samples.isEmpty, heldSeconds >= Self.noAudioNoticeSeconds {
+                // The input ran without delivering anything (AD-160): say so rather
+                // than treat it like a tap too short to record.
+                reportFailure(.recordingFailed)
+                fail(AudioRecorderError.noAudio(snapshot.microphone.displayName).localizedDescription)
+                return
+            }
             set(.idle)
             return
         }
@@ -601,6 +612,11 @@ extension DictationPipeline {
     func pressToCaptureMs(for token: UUID) -> Int? {
         captureLatency?.token == token ? captureLatency?.pressToCaptureMs : nil
     }
+
+    /// The latest session's press-to-capture duration, read by the Debug
+    /// capture-latency fixture: a silent room's recording ends without an
+    /// outcome (AD-143), yet its capture timing is still measured.
+    public var latestPressToCaptureMs: Int? { captureLatency?.pressToCaptureMs }
 }
 
 /// The first audio buffer's arrival time, stamped once on the audio thread.

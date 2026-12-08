@@ -135,6 +135,8 @@ requests access or changes the input device. It runs `--e2e-trials` (default 5)
 recorder trials, then the same number of production pipeline startups held for
 `--e2e-recording-ms` (default 600). Speech is a fixture that ignores the samples,
 history is absent and insertion is off, so no audio or speech content is kept.
+A quiet room's recording is skipped as silence (AD-143) and leaves no outcome;
+the fixture then reads the pipeline's measured `latestPressToCaptureMs`.
 The report names the default input and whether it is Bluetooth. Launch the app
 with `open -n` so TCC attributes access to the Debug identity, not the shell.
 

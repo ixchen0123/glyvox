@@ -174,6 +174,17 @@ extension DictationPipeline {
         }
     }
 
+    /// Where History says a dictation went (AD-159). Read app context only
+    /// decides what reaches refinement: without it the context is empty, yet the
+    /// destination is known locally, so name the captured insertion target, else
+    /// the app that was frontmost when recording started. Its window title, URL and
+    /// text stay unread.
+    func historyApp(context: AppContext, target: InsertionTarget?, snapshot: RecordingSnapshot) -> AppContext {
+        guard context.bundleId == nil else { return context }
+        guard let bundleID = target?.bundleID ?? snapshot.profileApp else { return .empty }
+        return AppContext(bundleId: bundleID, appName: applicationName(bundleID))
+    }
+
     /// The destination app's name for a file path's `{app}` field.
     static func appName(bundleID: String) -> String? {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map {
@@ -186,8 +197,9 @@ extension DictationPipeline {
     /// outcome continue in a tail that keeps their order and that quit and data
     /// maintenance wait for.
     func finishDelivery(_ report: DeliveryReport, transcript: Transcript, refinement: RefinementStage, final: String,
-                        samples: [Float], seconds: Double, context: AppContext, snapshot: RecordingSnapshot,
-                        token: UUID, processingStarted: TimeInterval, timings: DictationTimings) {
+                        samples: [Float], seconds: Double, context: AppContext, target: InsertionTarget?,
+                        snapshot: RecordingSnapshot, token: UUID, processingStarted: TimeInterval,
+                        timings: DictationTimings) {
         let output = snapshot.output
         var notice = report.notice
         var noticeRequiresAttention = report.noticeRequiresAttention
@@ -202,13 +214,14 @@ extension DictationPipeline {
                 : String(localized: "\(reason); raw text is available in History.", bundle: .module)
         }
 
+        let app = historyApp(context: context, target: target, snapshot: snapshot)
         let record = DictationRecord(
-            appBundleId: context.bundleId,
-            appName: context.appName,
+            appBundleId: app.bundleId,
+            appName: app.appName,
             windowTitle: context.windowTitle,
             url: context.url,
             mode: snapshot.profile.name,
-            family: AppFamily.classify(context).rawValue,
+            family: AppFamily.classify(app).rawValue,
             rawTranscript: transcript.text,
             refinedText: refinement.refined,
             finalText: final,

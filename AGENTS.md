@@ -1194,6 +1194,11 @@ and Local releases below.
   Cursor insertion remains independent of this setting. The Edit shortcut is the
   one explicit exception: pressing it reads only the focused selection, once,
   through `AppContextReader.readSelection` (no title, URL or nearby text).
+  History names the destination app either way (AD-159): without the opt-in,
+  `DictationPipeline.historyApp` takes the captured insertion target's bundle ID,
+  else the app frontmost at recording start, named locally
+  (`DictationPipeline.applicationName`). It never enters the prompt context, so
+  refinement still receives no app, title, URL or text unless opted in.
 - Sensitive provider requests use `ProviderTransport`: no persistent cache, cookies
   or credential storage, and redirects stay on the original scheme, normalized
   host and effective port. Injected test sessions remain supported. Anonymous model
@@ -1779,6 +1784,14 @@ scripts and docs cite.
   Switching the input to a non-default device keeps the old device's client
   format; set the new hardware's rate and channels before installing the tap,
   also when rebuilding it after a configuration change (`docs/microphones.md`).
+  A running engine is not proof of audio either (AD-160): Core Audio can start
+  one whose tap never fires. The recorder checks buffers every 0.25 s
+  (`CaptureStallPolicy`: first buffer within 0.5 s on wired inputs, 2.5 s on
+  Bluetooth, Continuity, virtual and unknown ones, at least four tap buffers;
+  no gap over 1.5 s), restarts on a fresh engine keeping captured samples, and
+  after two silent restarts in a row reports `AudioRecorderError.noAudio`. A
+  recording held 1 s or more that captured no samples says no audio arrived
+  instead of ending like a short tap.
 - Source builds sign ad-hoc through `Config/Signing.xcconfig` unless the git-ignored
   `Config/Local.xcconfig` names a team (`Config/Local.xcconfig.example`).
   `scripts/generate-project.py` creates it for the pinned team when that certificate

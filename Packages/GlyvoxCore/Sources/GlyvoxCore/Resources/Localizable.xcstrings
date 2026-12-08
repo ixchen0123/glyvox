@@ -7457,6 +7457,34 @@
         }
       }
     },
+    "No audio arrived from %@. Record again, or choose another microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No llegó audio de %@. Vuelve a grabar o elige otro micrófono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」から音声が届きませんでした。もう一度録音するか、別のマイクを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有收到来自“%@”的音频。请重新录音，或选择其他麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有收到來自「%@」的音訊。請重新錄音，或選擇其他麥克風。"
+          }
+        }
+      }
+    },
     "No audio buffers were received. Check the selected app, microphone and permissions." : {
       "localizations" : {
         "es" : {

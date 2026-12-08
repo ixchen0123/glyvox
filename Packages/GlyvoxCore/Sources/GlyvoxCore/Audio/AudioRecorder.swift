@@ -13,6 +13,8 @@ public enum AudioRecorderError: Error, LocalizedError {
     case deviceSetupFailed(String, Int)
     case inputChanged
     case inputChannelUnavailable(Int)
+    /// The input started but no audio arrived, even from fresh engines (AD-160).
+    case noAudio(String)
     /// iOS could not activate the audio session or start the input.
     case sessionUnavailable(Int)
 
@@ -25,6 +27,7 @@ public enum AudioRecorderError: Error, LocalizedError {
         case .inputChannelUnavailable(let channel):
             return String(localized: "Input \(channel) is unavailable on this microphone. Choose an input channel in Settings.", bundle: .module)
         case .microphoneUnavailable(let name): return String(localized: "\(name) is unavailable. Reconnect it or choose another microphone.", bundle: .module)
+        case .noAudio(let name): return String(localized: "No audio arrived from \(name). Record again, or choose another microphone.", bundle: .module)
         case .sessionUnavailable(let code):
             let code = AudioErrorCode.text(code)
             return String(localized: "The microphone could not start (audio error \(code)). Try again.", bundle: .module)
@@ -70,7 +73,7 @@ public extension AudioRecording {
 #if os(macOS)
 /// Unchecked: the AVAudioEngine route, observers and interruption handler are
 /// configured on the main thread by the owner, while the realtime tap touches
-/// only `samples`, `converter`, `recording` and the sample/level callbacks under `lock`.
+/// only `samples`, `converter`, `recording`, `lastBufferAt` and the sample/level callbacks under `lock`.
 /// AVAudioEngine/AVAudioConverter are not Sendable, and an actor hop is not
 /// allowed on the realtime audio thread.
 public final class AudioRecorder: AudioRecording, @unchecked Sendable {
@@ -81,6 +84,15 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
     private let notifications: NotificationCenter
     private var configurationObserver: NSObjectProtocol?
     private var configurationCheck: DispatchWorkItem?
+    /// Checks that the input keeps delivering buffers (AD-160); main queue.
+    private var stallTimer: DispatchSourceTimer?
+    private var stallPolicy = CaptureStallPolicy(firstBufferDeadline: 0.5)
+    private var preference: MicrophonePreference?
+    /// When the current engine started; main queue.
+    private var engineStartedAt: TimeInterval = 0
+    /// Fresh engines in a row that have not delivered a buffer; main queue.
+    private var restartsWithoutAudio = 0
+    private var restarts = 0
     private var converter: AVAudioConverter?
     private var samples: [Float] = []
     private var sampleCallback: (@Sendable ([Float]) -> Void)?
@@ -89,6 +101,8 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
     private var recording = false
     private var monitoringOnly = false
     private var inputChannelIndex = 0
+    /// The current engine's latest accepted buffer, nil until its first; under `lock`.
+    private var lastBufferAt: TimeInterval?
 
     /// Optional preview receives the same converted samples after the capture lock
     /// is released. Monitoring-only sessions never feed transcription.
@@ -139,13 +153,42 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         if recording { lock.unlock(); throw AudioRecorderError.alreadyRecording }
         samples.removeAll(keepingCapacity: true)
         self.monitoringOnly = monitoringOnly
+        lastBufferAt = nil
         lock.unlock()
 
         guard let device = preference.resolve(in: MicrophoneDevices.available(), systemDefaultID: MicrophoneDevices.systemDefaultID) else {
             throw AudioRecorderError.microphoneUnavailable(preference.name)
         }
-        // Recreate the engine to discard the previous device's format and route.
-        let engine = try Self.retryingDeviceSelection { attempt in
+        let engine = try Self.makeEngine(for: device, preference: preference)
+        let input = engine.inputNode
+        inputChannelIndex = preference.channelIndex ?? 0
+        try installCaptureTap(on: engine)
+        self.engine = engine
+        self.preference = preference
+        activeMicrophone = device
+        observeConfiguration(of: engine)
+
+        do {
+            engine.prepare()
+            try engine.start()
+        } catch {
+            cancel()
+            let code = (error as NSError).code
+            Self.log.error("recorder: starting device=\(device.name, privacy: .public) id=\(device.id) failed code=\(AudioErrorCode.text(code), privacy: .public)")
+            throw AudioRecorderError.deviceSetupFailed(device.name, code)
+        }
+        lock.lock(); recording = true; lock.unlock()
+        let format = input.outputFormat(forBus: 0)
+        stallPolicy = CaptureStallPolicy.forInput(transport: device.transportType, sampleRate: format.sampleRate)
+        restartsWithoutAudio = 0
+        restarts = 0
+        startStallChecks()
+        Self.log.notice("recorder: started device=\(device.name, privacy: .public) requested=\(device.id) route=\(input.auAudioUnit.deviceID) systemDefault=\(preference.uid == nil) input=\(self.inputChannelIndex + 1) channels=\(format.channelCount)")
+    }
+
+    /// Recreates the engine to discard the previous device's format and route.
+    private static func makeEngine(for device: Microphone, preference: MicrophonePreference) throws -> AVAudioEngine {
+        try retryingDeviceSelection { attempt in
             let engine = AVAudioEngine()
             let input = engine.inputNode
             // AVAudioEngine already follows the system input through a managed route.
@@ -165,13 +208,12 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         } failure: { error in
             .deviceSetupFailed(device.name, (error as NSError).code)
         }
-        let input = engine.inputNode
-        inputChannelIndex = preference.channelIndex ?? 0
-        try installCaptureTap(on: engine)
-        self.engine = engine
-        activeMicrophone = device
-        // Core Audio also posts this for output changes and startup negotiation.
-        // Leave its notification queue before touching or releasing the engine.
+    }
+
+    /// Core Audio also posts this for output changes and startup negotiation.
+    /// Leave its notification queue before touching or releasing the engine.
+    private func observeConfiguration(of engine: AVAudioEngine) {
+        if let configurationObserver { notifications.removeObserver(configurationObserver) }
         configurationObserver = notifications.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self, weak engine] _ in
@@ -186,18 +228,74 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
                 DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100), execute: check)
             }
         }
+    }
 
-        do {
-            engine.prepare()
-            try engine.start()
-        } catch {
-            cancel()
-            let code = (error as NSError).code
-            Self.log.error("recorder: starting device=\(device.name, privacy: .public) id=\(device.id) failed code=\(AudioErrorCode.text(code), privacy: .public)")
-            throw AudioRecorderError.deviceSetupFailed(device.name, code)
+    // MARK: - Silent input (AD-160)
+
+    private func startStallChecks() {
+        stallTimer?.cancel()
+        engineStartedAt = ProcessInfo.processInfo.systemUptime
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + .milliseconds(250), repeating: .milliseconds(250), leeway: .milliseconds(50))
+        timer.setEventHandler { [weak self] in self?.checkForStall() }
+        stallTimer = timer
+        timer.resume()
+    }
+
+    private func checkForStall() {
+        guard isRecording, let device = activeMicrophone else { return }
+        let last = lock.withLock { lastBufferAt }
+        if last != nil { restartsWithoutAudio = 0 }
+        let now = ProcessInfo.processInfo.systemUptime
+        switch stallPolicy.action(startedAt: engineStartedAt, lastBufferAt: last, now: now,
+                                  restartsWithoutAudio: restartsWithoutAudio) {
+        case .wait:
+            return
+        case .restart:
+            restartsWithoutAudio += 1
+            restarts += 1
+            let silence = now - (last ?? engineStartedAt)
+            Self.log.error("recorder: no audio for \(silence, format: .fixed(precision: 2))s device=\(device.name, privacy: .public) firstBuffer=\(last != nil); restarting attempt=\(self.restartsWithoutAudio)")
+            restartInput()
+        case .giveUp:
+            stallTimer?.cancel()
+            stallTimer = nil
+            reportInterruption(.noAudio(device.name))
         }
-        lock.lock(); recording = true; lock.unlock()
-        Self.log.notice("recorder: started device=\(device.name, privacy: .public) requested=\(device.id) route=\(input.auAudioUnit.deviceID) systemDefault=\(preference.uid == nil) input=\(self.inputChannelIndex + 1) channels=\(input.outputFormat(forBus: 0).channelCount)")
+    }
+
+    /// Replaces a silent engine with a fresh one on the same preference,
+    /// keeping the samples already captured.
+    private func restartInput() {
+        guard let old = engine, let preference else { return }
+        configurationCheck?.cancel()
+        configurationCheck = nil
+        old.inputNode.removeTap(onBus: 0)
+        old.stop()
+        flushConverter()
+        lock.withLock { lastBufferAt = nil }
+        guard let device = preference.resolve(in: MicrophoneDevices.available(), systemDefaultID: MicrophoneDevices.systemDefaultID) else {
+            stallTimer?.cancel()
+            stallTimer = nil
+            reportInterruption(.microphoneUnavailable(preference.displayName))
+            return
+        }
+        do {
+            let fresh = try Self.makeEngine(for: device, preference: preference)
+            try installCaptureTap(on: fresh)
+            engine = fresh
+            activeMicrophone = device
+            observeConfiguration(of: fresh)
+            fresh.prepare()
+            try fresh.start()
+            engineStartedAt = ProcessInfo.processInfo.systemUptime
+            Self.log.notice("recorder: restarted input device=\(device.name, privacy: .public) route=\(fresh.inputNode.auAudioUnit.deviceID)")
+        } catch {
+            stallTimer?.cancel()
+            stallTimer = nil
+            let reason = (error as? AudioRecorderError) ?? .deviceSetupFailed(device.name, (error as NSError).code)
+            reportInterruption(reason)
+        }
     }
 
     /// Fresh engines tried before a device switch fails (AD-158).
@@ -346,6 +444,8 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
     /// Stops and returns everything captured since `start()`, plus tail padding.
     public func stop() -> [Float] {
         guard let engine else { return [] }
+        stallTimer?.cancel()
+        stallTimer = nil
         configurationCheck?.cancel()
         configurationCheck = nil
         if let configurationObserver { notifications.removeObserver(configurationObserver) }
@@ -355,13 +455,16 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         flushConverter()
         self.engine = nil
         activeMicrophone = nil
+        preference = nil
+        let restarts = self.restarts
         lock.lock(); defer { lock.unlock() }
         converter = nil
         recording = false
         monitoringOnly = false
+        lastBufferAt = nil
         var out = samples
         let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
-        Self.log.notice("recorder: stopped frames=\(out.count) peak=\(peak)")
+        Self.log.notice("recorder: stopped frames=\(out.count) peak=\(peak) restarts=\(restarts)")
         samples.removeAll()
         if !out.isEmpty {
             out.append(contentsOf: [Float](repeating: 0, count: Int(Self.tailPaddingSeconds * Self.sampleRate)))
@@ -420,6 +523,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
 
         let count = Int(out.frameLength)
         let chunk = Array(UnsafeBufferPointer(start: channel, count: count))
+        lastBufferAt = ProcessInfo.processInfo.systemUptime
 
         if !monitoringOnly { samples.append(contentsOf: chunk) }
         let preview = monitoringOnly ? nil : sampleCallback

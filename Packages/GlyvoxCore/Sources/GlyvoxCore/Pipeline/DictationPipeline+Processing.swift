@@ -212,7 +212,7 @@ extension DictationPipeline {
             return
         }
         finishDelivery(report, transcript: transcript, refinement: refinement, final: final, samples: samples,
-                       seconds: seconds, context: context, snapshot: snapshot, token: token,
+                       seconds: seconds, context: context, target: target, snapshot: snapshot, token: token,
                        processingStarted: processingStarted, timings: timings)
         // Counted after delivery and the state change; onboarding practice is not counted.
         if delivery == .normal || delivery == .retry {

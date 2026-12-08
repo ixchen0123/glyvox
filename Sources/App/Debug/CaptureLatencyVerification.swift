@@ -48,7 +48,7 @@ enum CaptureLatencyVerification {
         }
         report["pressToCaptureMs"] = summary(pressToCapture)
         report["trials"] = trials
-        report["method"] = "recorderFirstBufferMs: AudioRecorder.start to its first level callback. pressToCaptureMs: production DictationPipeline startup (prerequisites passed by fixture, model ready) to its first captured buffer, read from the outcome timings."
+        report["method"] = "recorderFirstBufferMs: AudioRecorder.start to its first level callback. pressToCaptureMs: production DictationPipeline startup (prerequisites passed by fixture, model ready) to its first captured buffer, read from the outcome timings, or from the pipeline when a quiet room's recording was skipped as silence."
         report["audioStored"] = false
         report["status"] = "passed"
         return report
@@ -92,7 +92,11 @@ enum CaptureLatencyVerification {
             try await Task.sleep(for: .milliseconds(20))
         }
         await factory.unloadAll()
-        guard let value = pipeline.lastOutcome?.timings.pressToCaptureMs else { throw Failure.noBuffer }
+        // A quiet room's recording is skipped as silence (AD-143) and leaves no
+        // outcome; its capture timing was still measured.
+        guard let value = pipeline.lastOutcome?.timings.pressToCaptureMs ?? pipeline.latestPressToCaptureMs else {
+            throw Failure.noBuffer
+        }
         return value
     }
 

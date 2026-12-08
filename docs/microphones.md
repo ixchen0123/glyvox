@@ -61,6 +61,26 @@ discards that engine and tries a fresh one, up to
 at once. Error messages show Core Audio codes as four-character codes
 (`AudioErrorCode.text`: `'nope'`, not 1,852,797,029).
 
+## Inputs that start silent
+
+Core Audio can also start an engine whose tap never fires: `isRunning` is true,
+the HAL I/O thread runs and the configuration check finds the route and format
+healthy, yet no buffer arrives. On 2026-12-08 it happened twice in about forty
+recordings with Ableton Live holding the Scarlett as the default and the MacBook
+Pro Microphone selected; both logs show the same setup as a working recording,
+then `recorder: stopped frames=0` and no first-buffer timing (AD-160). Nothing
+reports it, so the recorder watches for buffers every 0.25 s. `CaptureStallPolicy`
+allows the first buffer 0.5 s on built-in, USB, PCI, FireWire, Thunderbolt,
+HDMI, DisplayPort and AVB inputs and 2.5 s on others (Bluetooth, Continuity,
+virtual, aggregate, unknown), never less than four 4096-frame tap buffers at the
+input's rate, and a running input 1.5 s without a buffer. Past a deadline the
+recorder replaces the engine with a fresh one on the same preference, keeping the
+samples already captured, and logs `recorder: no audio for …; restarting`. After
+two fresh engines in a row deliver nothing it reports
+`AudioRecorderError.noAudio` ("No audio arrived from …"), which the pipeline
+shows like any interruption. A dictation held 1 s or more that still captured no
+samples shows the same message instead of ending silently like a short tap.
+
 ## Settings changes
 
 Apple's [AVAudioEngine configuration notification](https://developer.apple.com/documentation/foundation/nsnotification/name-swift.struct/avaudioengineconfigurationchange)

@@ -243,6 +243,12 @@ public final class DictationPipeline {
               app.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
         return app.bundleIdentifier
     }
+    /// The name History shows for a destination's bundle ID (AD-159): the running
+    /// app's own name, else its bundle's. Read locally; never part of a prompt.
+    public var applicationName: @MainActor (String) -> String? = { bundleID in
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.localizedName
+            ?? DictationPipeline.appName(bundleID: bundleID)
+    }
     /// Shift pressed while recording asks to send after delivery (AD-104).
     public internal(set) var sendLocked = false
     /// A short label the recording window shows while recording, such as the
