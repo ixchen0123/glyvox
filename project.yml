@@ -158,6 +158,10 @@ schemes:
       config: Debug
     test:
       config: Debug
+      # Tests compare English copy: run them in English whatever the Mac's language.
+      # Tests of other languages resolve those languages explicitly.
+      language: en
+      region: US
       # Core tests build into the app's DerivedData instead of a second SwiftPM tree.
       # Both bundles run in parallel test clones: every test owns its fixtures.
       targets:
