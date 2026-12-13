@@ -1,0 +1,587 @@
+{
+  "label": "p17-20261213-gemma-holdout",
+  "prompt_version": "p17",
+  "default_rules_sha256": "88b87075b85b25ae4055367505766abdebc24e6dc95ecd7078fa123cb1f839fa",
+  "assembly_sources": {
+    "LLM/PromptBuilder.swift": "ec1953b5d94416cd2cab732ae9750a1b5dfd135776302f5bd2050086b72db0e9",
+    "LLM/RefinementProfile.swift": "dfaebdedf540487bd2a89e1f11f1997b7070688ed0b000c6af0d97d8cfa43d7d",
+    "Context/AppFamily.swift": "368362c7ae788a7d41d18c320fe4b6fc7c77a6bbfa9f8b3f960201d8f08fc121",
+    "Dictionary/DictionaryPostProcessor.swift": "20e9c848bbb978f8b13be33617e5a4ce0a558c76c10a94eea80dac1514d3d244"
+  },
+  "cases_sha256": "421c0661fb0bf7f3bc2c14f2a37836d80fe264fa2c0558906bec34bfbe7201ef",
+  "cli_sha256": "4ff7f07d5f9a860787c22e8143bc17145e9a3c4640a6f24e86c0f0ece71d2ee9",
+  "cases": "holdout_cases.json",
+  "model": "gemma4",
+  "runs": 3,
+  "total": 60,
+  "max": 63,
+  "results": [
+    {
+      "id": "deploy-homophone",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "等一下我們先把新版本部署到 dev 環境，確認沒問題再上正式機。",
+          "seconds": 1.22,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "等一下我們先把新版本部署到 dev 環境，確認沒問題再上正式機。",
+          "seconds": 0.53,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "等一下我們先把新版本部署到 dev 環境，確認沒問題再上正式機。",
+          "seconds": 0.52,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "reproduce-homophone",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這個 bug 在我的手機上沒辦法重現，你那邊可以再試一次嗎？",
+          "seconds": 0.95,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這個 bug 在我的手機上沒辦法重現，你那邊可以再試一次嗎？",
+          "seconds": 0.65,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這個 bug 在我的手機上沒辦法重現，你那邊可以再試一次嗎？",
+          "seconds": 0.59,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "branch-homophone",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "請幫我從 develop 開一個新的分支，名字叫 fix-login。",
+          "seconds": 0.84,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "請幫我從 develop 開一個新的分支，名字叫 fix-login。",
+          "seconds": 0.5,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "請幫我從 develop 開一個新的分支，名字叫 fix-login。",
+          "seconds": 0.46,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "supabase-context",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把使用者的設定存到 Supabase 的 profiles 表裡面。",
+          "seconds": 0.81,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把使用者的設定存到 Supabase 的 profiles 表裡面。",
+          "seconds": 0.41,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把使用者的設定存到 Supabase 的 profiles 表裡面。",
+          "seconds": 0.41,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "swiftui-term",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這個畫面用 SwiftUI 的 @Observable 重寫會比較乾淨。",
+          "seconds": 0.57,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這個畫面用 SwiftUI 的 @Observable 重寫會比較乾淨。",
+          "seconds": 0.45,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這個畫面用 SwiftUI 的 @Observable 重寫會比較乾淨。",
+          "seconds": 0.44,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "lm-studio-term",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "LM Studio 的伺服器沒有開，所以 refine 的步驟都失敗了",
+          "seconds": 0.78,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "LM Studio 的伺服器沒有開，所以 refine 的步驟都失敗了",
+          "seconds": 0.47,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "LM Studio 的伺服器沒有開，所以 refine 的步驟都失敗了",
+          "seconds": 0.47,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "recent-dictation-term",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "昨天說的那個 FireRed 模型，中文真的比較準。",
+          "seconds": 0.8,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "昨天說的那個 FireRed 模型，中文真的比較準。",
+          "seconds": 0.41,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "昨天說的那個 FireRed 模型，中文真的比較準。",
+          "seconds": 0.4,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "milliseconds-number",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "現在 API 的延遲大概 200 毫秒左右，比上週快了一倍",
+          "seconds": 0.84,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "現在 API 的延遲大概 200 毫秒左右，比上週快了一倍",
+          "seconds": 0.52,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "現在 API 的延遲大概 200 毫秒左右，比上週快了一倍",
+          "seconds": 0.51,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "readme-term",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "記得順便更新專案的 README 檔案。",
+          "seconds": 0.75,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "記得順便更新專案的 README 檔案。",
+          "seconds": 0.38,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "記得順便更新專案的 README 檔案。",
+          "seconds": 0.4,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "no-change-business",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們下週二會跟客戶開會，討論新的報價方案。",
+          "seconds": 0.81,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們下週二會跟客戶開會，討論新的報價方案。",
+          "seconds": 0.48,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們下週二會跟客戶開會，討論新的報價方案。",
+          "seconds": 0.47,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "no-change-idiom",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這家店的咖啡很有質感，下次一起去。",
+          "seconds": 0.75,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這家店的咖啡很有質感，下次一起去。",
+          "seconds": 0.39,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這家店的咖啡很有質感，下次一起去。",
+          "seconds": 0.37,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "keep-last-question-2",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我剛剛看了一下 log，好像是 token 過期了，所以 request 一直被拒絕，那我們是不是應該在過期前就先自動 refresh 呢？",
+          "seconds": 1.71,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我剛剛看了一下 log，好像是 token 過期了，所以 request 一直被拒絕，那我們是不是應該在過期前就先自動 refresh 呢？",
+          "seconds": 0.89,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我剛剛看了一下 log，好像是 token 過期了，所以 request 一直被拒絕，那我們是不是應該在過期前就先自動 refresh 呢？",
+          "seconds": 0.81,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ui-rounded-corners",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把卡片的圓角改成 12，旁邊按鈕的圓角也一起調小一點。",
+          "seconds": 1.35,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把卡片的圓角改成 12，旁邊按鈕的圓角也一起調小一點。",
+          "seconds": 0.58,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把卡片的圓角改成 12，旁邊按鈕的圓角也一起調小一點。",
+          "seconds": 0.58,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ui-frosted-glass",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "側邊欄的背景想改成毛玻璃的效果，後面的內容稍微模糊就好。",
+          "seconds": 0.86,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "側邊欄的背景想改成毛玻璃的效果，後面的內容稍微模糊就好。",
+          "seconds": 0.53,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "側邊欄的背景想改成毛玻璃的效果，後面的內容稍微模糊就好。",
+          "seconds": 0.49,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "component-in-code",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把這個按鈕抽成共用的元件，其他頁面就可以直接引用。",
+          "seconds": 1.06,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把這個按鈕抽成共用的元件，其他頁面就可以直接引用。",
+          "seconds": 0.63,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "把這個按鈕抽成共用的元件，其他頁面就可以直接引用。",
+          "seconds": 0.66,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "keep-original-document",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "合約的原件請直接寄到公司，影本我們自己留存就好。",
+          "seconds": 0.9,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "合約的原件請直接寄到公司，影本我們自己留存就好。",
+          "seconds": 0.95,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "合約的原件請直接寄到公司，影本我們自己留存就好。",
+          "seconds": 0.64,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "refactor-homophone",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "登入那段程式碼太亂了，下禮拜找時間把它重構一下",
+          "seconds": 1.05,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "登入那段程式碼太亂了，下禮拜找時間把它重構一下",
+          "seconds": 0.62,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "登入那段程式碼太亂了，下禮拜找時間把它重構一下",
+          "seconds": 0.68,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "typography-terms",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "標題的字重改成 Semibold，內文跟背景的對比度也要再拉高一點。",
+          "seconds": 1.3,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "標題的字重改成 Semibold，內文跟背景的對比度也要再拉高一點。",
+          "seconds": 0.78,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "標題的字重改成 Semibold，內文跟背景的對比度也要再拉高一點。",
+          "seconds": 0.73,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "async-homophone",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這支 API 要改成非同步呼叫，不然畫面會卡住。",
+          "seconds": 1.05,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這支 API 要改成非同步呼叫，不然畫面會卡住。",
+          "seconds": 0.58,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "這支 API 要改成非同步呼叫，不然畫面會卡住。",
+          "seconds": 0.56,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "garbled-term-two-ways",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們先在 API 前面加一層負載平衡，等流量變大再調整負載平衡的規則",
+          "seconds": 1.04,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們先在 API 前面加一層負載平衡，等流量變大再調整負載平衡的規則",
+          "seconds": 0.7,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "我們先在 API 前面加一層負載平衡，等流量變大再調整負載平衡的規則",
+          "seconds": 0.7,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "repeated-product-name",
+      "passed": 0,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": false,
+          "text": "我想要做一個 Glyvox 的 iOS 版，界面風格能沿用 Mac 版就沿用。我其實就是想讓 AirDrop 也有 iOS 的版本，AirDrop 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
+          "seconds": 1.74,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": false,
+          "text": "我想要做一個 Glyvox 的 iOS 版，界面風格能沿用 Mac 版就沿用。我其實就是想讓 AirDrop 也有 iOS 的版本，AirDrop 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
+          "seconds": 1.4,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": false,
+          "text": "我想要做一個 Glyvox 的 iOS 版，界面風格能沿用 Mac 版就沿用。我其實就是想讓 AirDrop 也有 iOS 的版本，AirDrop 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
+          "seconds": 1.34,
+          "stderr": ""
+        }
+      ]
+    }
+  ]
+}

@@ -569,5 +569,19 @@
    "selasa",
    "Wednesday"
   ]
+ },
+ {
+  "id": "en-garbled-design-term",
+  "language": "en",
+  "script": "auto",
+  "family": "workChat",
+  "app": "Slack",
+  "raw": "we're keeping the new morphism look so the cards still get soft shadows but the buttons lose their gradient fills",
+  "expect": [
+   "eumorphi"
+  ],
+  "forbid": [
+   "new morphism"
+  ]
  }
 ]

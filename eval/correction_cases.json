@@ -32,5 +32,6 @@
    "expect": ["跳過"], "forbid": []},
   {"id": "no-overcorrection", "family": "personalChat", "app": "Messages", "window": "媽媽",
    "raw": "我今天晚上會晚一點回家，你們先吃飯不用等我。",
-   "expect": ["晚一點回家", "先吃飯"], "forbid": []}
+   "expect": ["晚一點回家", "先吃飯"], "forbid": []},
+  {"id": "garbled-design-term", "family": "general", "app": "Claude", "raw": "请你注意，我的意思并不是说所有让界面有心理物主义样子的那个 shadow shadow 的那些边边线也都要改成，也都要消除。我的意思是。 例如，button的background color、section的background color、tag的小键层全部都要移除。我并没有要移除新礼物主义的设计。", "expect": ["新擬物主義", "漸層"], "forbid": ["心理物主義", "新禮物主義", "鍵層"]}
 ]

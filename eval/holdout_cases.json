@@ -36,5 +36,14 @@
   {"id": "keep-last-question-2", "family": "code", "app": "Warp", "window": "Claude Code",
    "profile": "concise",
    "raw": "呃我剛剛看了一下 log，好像是 token 過期了，所以 request 一直被拒絕，那我們是不是應該在過期前就先自動 refresh 呢？",
-   "expect": ["refresh"], "forbid": []}
+   "expect": ["refresh"], "forbid": []},
+  {"id": "ui-rounded-corners", "family": "code", "app": "Xcode", "window": "CardView.swift", "raw": "把卡片的元角改成十二點，旁邊按鈕的元角也一起調小一點。", "expect": ["圓角"], "forbid": ["元角"]},
+  {"id": "ui-frosted-glass", "family": "document", "app": "Figma", "window": "Settings redesign", "raw": "側邊欄的背景想改成貓玻璃的效果，後面的內容稍微模糊就好。", "expect": ["毛玻璃"], "forbid": ["貓玻璃"]},
+  {"id": "component-in-code", "family": "code", "app": "Cursor", "window": "Button.tsx — web", "raw": "把這個按鈕抽成共用的原件，其他頁面就可以直接引用。", "expect": ["元件"], "forbid": ["原件"]},
+  {"id": "keep-original-document", "family": "email", "app": "Mail", "window": "合約寄送", "raw": "合約的原件請直接寄到公司，影本我們自己留存就好。", "expect": ["原件"], "forbid": ["元件"]},
+  {"id": "refactor-homophone", "family": "workChat", "app": "Slack", "window": "#frontend", "raw": "登入那段程式碼太亂了，下禮拜找時間把它重購一下。", "expect": ["重構"], "forbid": ["重購"]},
+  {"id": "typography-terms", "family": "document", "app": "Figma", "window": "Typography", "raw": "标题的字中改成 semibold，内文跟背景的对笔度也要再拉高一点。", "expect": ["字重", "對比度"], "forbid": ["字中", "對筆度"]},
+  {"id": "async-homophone", "family": "code", "app": "Cursor", "window": "api.ts — web", "raw": "這支 API 要改成飛同步呼叫，不然畫面會卡住。", "expect": ["非同步"], "forbid": ["飛同步"]},
+  {"id": "garbled-term-two-ways", "family": "workChat", "app": "Slack", "window": "#backend", "raw": "我們先在 API 前面加一層附在平衡，等流量變大再調整負債平衡的規則。", "expect": ["負載平衡"], "forbid": ["附在平衡", "負債平衡"]},
+  {"id": "repeated-product-name", "family": "general", "app": "Claude", "raw": "我想要做一个 Gly Vox 的 iOS 版，界面风格能沿用 Mac 版就沿用。我其实就是想让 AirDrop 也有 iOS 的版本，AirDrop 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植过去。", "expect": ["Draft"], "forbid": ["AirDrop"]}
 ]

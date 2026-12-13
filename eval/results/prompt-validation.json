@@ -1,31 +1,31 @@
 {
- "prompt_version": "p17",
- "model": "qwen/qwen3.8-27b",
- "model_instance": "qwen/qwen3.8-27b",
+ "prompt_version": "p18",
+ "model": "google/gemma-4-26b-a4b",
+ "model_instance": "google/gemma-4-26b-a4b",
  "datasets": {
   "correction_cases.json": {
-   "candidate": "p17-20261105-correction.json",
-   "candidate_sha256": "6d3fe353c7866fc2500d0ada8f2d50751832b41529c69da4d8a544eb13fec63d",
-   "baseline": "p5-qwen38-correction.json",
-   "baseline_sha256": "a9dfbd38a2c1dd8a2b314b27599a19b068b46c5c137e638ada8d3bf54a7e9e04"
+   "candidate": "p18-20261213-gemma-correction.json",
+   "candidate_sha256": "0a43646f1bfd0a42940ff85ff0c08e9de257fce5093ec965ad553f3f61489c5c",
+   "baseline": "p17-20261213-gemma-correction.json",
+   "baseline_sha256": "decf59cc0f0b064d2c16af52b9eeb5d6e02beaa291607a27bb3c0e1bf42e9672"
   },
   "holdout_cases.json": {
-   "candidate": "p17-20261105-holdout.json",
-   "candidate_sha256": "f2e193b70f87463faf392c954bb92c8f5823328df25fa978d7a3b7ad107807c6",
-   "baseline": "p5-qwen38-holdout.json",
-   "baseline_sha256": "6251b65c6f7c3b01cc5e9b7a58cbd427cd36a315f13a33b3c16c0a8a44e0d781"
+   "candidate": "p18-20261213-gemma-holdout.json",
+   "candidate_sha256": "105b18d236b01bae0140e562d5ca92d132298db21498c152d812fb93336f458a",
+   "baseline": "p17-20261213-gemma-holdout.json",
+   "baseline_sha256": "b7c241e7a2bba886b9259be32bbb1970b62472f966dcce727df7c69b6dde50aa"
   },
   "context_correction_cases.json": {
-   "candidate": "p17-20261105-context.json",
-   "candidate_sha256": "6e3132022235eaaca538c448b2b2c4f03ac92609e925e8f1f78f5f289eb99660",
-   "baseline": "p11-20260928-context.json",
-   "baseline_sha256": "ccb8f946f6d461cd45af56d841850f78b792701daf86c7dc3a1b1e1ce8685803"
+   "candidate": "p18-20261213-gemma-context.json",
+   "candidate_sha256": "f497b22c9a9397c6492168e16f0be0d4f0aa99b001c52065265e190ca186291b",
+   "baseline": "p17-20261213-gemma-context.json",
+   "baseline_sha256": "3d70e96898baae57942a3d3e41095219ba12f94daabc27fbe9f44956f6ae414b"
   },
   "multilingual_cases.json": {
-   "candidate": "p17-20261105-multilingual.json",
-   "candidate_sha256": "e656992a352632da392e3ed78af18c56190696c413ffd818e9d778da213981b5",
-   "baseline": "p16-20261105-multilingual.json",
-   "baseline_sha256": "8f2ea18b34e0ca4d3ee74916570a761164a0587435e13d28a1db263c907e928d"
+   "candidate": "p18-20261213-gemma-multilingual.json",
+   "candidate_sha256": "49e8fbb8ff54669a5cd506da19776d3c1da67d43732847893c0a29f522af25dd",
+   "baseline": "p17-20261213-gemma-multilingual.json",
+   "baseline_sha256": "1985d9a9be1b75d35e9496d3eb582ea4fd121f00e1dff19a4e7f4ef15e4d6594"
   }
  }
 }

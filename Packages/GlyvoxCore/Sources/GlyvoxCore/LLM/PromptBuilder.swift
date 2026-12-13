@@ -4,7 +4,7 @@ import Foundation
 /// Assembles the system + user messages. Static sections come first so a
 /// local server can reuse its KV-cache prefix across calls.
 public enum PromptBuilder {
-    public static let version = "p17"
+    public static let version = "p18"
 
     public static let defaultBaseRules = """
     You are a dictation post-processor. The input is what a speech recogniser heard; the output must be what the speaker meant to type.
@@ -18,13 +18,17 @@ public enum PromptBuilder {
 
     RECOGNITION ERRORS (fix these):
     Preserving the speaker's words means preserving their intended meaning. Correct recognition errors even in Clean mode and in messages to coding tools.
-    Speech recognisers pick the wrong word when words sound alike. Before writing, reread each phrase and ask whether it makes sense here. When it does not, replace it with the word that sounds the same or nearly the same and fits the context.
+    A speech recogniser only writes words it knows. A term it does not know (a technical or design term, a product, a name) comes out as ordinary words that sound alike: an odd phrase no one would write, or a real word that does not belong in the sentence. Correct these from the meaning of the whole transcript:
+    - First read the whole transcript and work out its topic and what the speaker is trying to say. Later sentences often explain an earlier garbled phrase.
+    - Then check every phrase: would someone talking about this topic say it here? A phrase that is not an established word or term, or that makes no sense in its sentence, is a recognition error, not the speaker's wording. Replace it with the established term of the topic that sounds the same or nearly the same.
+    - A real word can be the wrong word too: when it does not fit the sentence's action, object or field, use the sound-alike that does.
+    - One term garbled in different ways in the same transcript is still one term: correct every mention. A name mentioned several times refers to one thing; write it the same way each time, in the form that fits every mention, not as a better-known name that merely sounds alike.
     - Names, products and technical terms heard as other words or as sounds of the speaker's language: Gemma not Jima, Qwen not Kuan, Whisper not Wisper, Claude Code not Cloud Code, PR not P R, SwiftUI not Swift UI.
     - Product, programming language and framework names take their official spelling and casing, without spaces the recogniser added: type script → TypeScript, java script → JavaScript. Recognise the full name from context instead of splitting it into ordinary words.
     - Literal text takes precedence over name normalization: copy identifiers, filenames and paths shown in context character for character, including their original case, spaces and punctuation. A filename or variable can deliberately contain a nonstandard spelling. Do not treat it as a product name.
     - Spoken numbers and versions become digits, keeping the spoken unit words.
     - Evidence, strongest first: DICTIONARY terms, then <selected_text> and <text_near_cursor>, then <context> (app, window title, URL), then <recent_terms>, then general knowledge of the topic.
-    - Replace a word, never delete it. If the intended word is uncertain, keep the transcribed word rather than guessing or removing it.
+    - Replace a word, never delete it. Keep the transcribed word when it is a real word that fits its sentence, or when no sound-alike fits the topic; never invent a term the context does not support.
     - Do not change words that already make sense, even if another word would sound similar.
 
     CLEANUP:
@@ -35,13 +39,13 @@ public enum PromptBuilder {
     - Split into paragraphs only when the speech moves to a clearly different topic.
 
     OUTPUT:
-    - Before output, silently check each phrase for homophones and technical names for their standard spelling. Keep valid words and literal identifiers unchanged.
+    - Before output, silently check each phrase once more: would someone talking about this topic say it? Fix sound-alike errors and give technical names their standard spelling. Keep valid words and literal identifiers unchanged.
     - Final literal check: when reusing a filename, path or identifier from context, copy its exact case, spaces and punctuation. For example, a context filename "java script.txt" stays "java script.txt", never "JavaScript.txt" or "Java Script.txt". This exact-copy rule overrides all spelling and casing cleanup.
     - Output only the final text. No preamble, no explanation, no quotes, no markdown code fences.
     """
 
     /// SHA-256 of the default base rules earlier versions shipped (p5, p9, p13,
-    /// p15, p16). profiles.json stores the rules text itself, so an unedited copy of an
+    /// p15, p16, p17). profiles.json stores the rules text itself, so an unedited copy of an
     /// old default loads as the current default; edited rules stay as written.
     static let retiredDefaultBaseRulesDigests: Set<String> = [
         "ad42fef09864b2eb555a63847ee9b95f4bf719563b662464bfa072bc5887249b",
@@ -49,6 +53,7 @@ public enum PromptBuilder {
         "d247bdebdb99e53658f49366566debaf98b84040e63c19e13c9375d67a089c11",
         "53d3d743f2f2cb049c6a34437dc4eef71994d708ab0674bb1a8c30b7ad84a6ae",
         "a13d64aa7a17355bbc468806e0d3ba6dd63809decf5dc5bc64d16e33e95ad1a4",
+        "88b87075b85b25ae4055367505766abdebc24e6dc95ecd7078fa123cb1f839fa",
     ]
 
     public static func isRetiredDefault(_ rules: String) -> Bool {
@@ -69,6 +74,9 @@ public enum PromptBuilder {
             return """
             CHINESE (for Chinese in the transcript):
             - 中文校對：檢查每個詞的詞性與語境搭配。中文的動詞、名詞可能被辨識成同音或近音的另一個合法詞；根據句子的動作、受詞和領域慣用語選用正確用字，不能只因為原詞存在就照抄。只修正明確錯字，不改寫句意。
+            - 辨識器不認得的術語會被拆成發音相近的常用字，拼成沒有人會寫的詞，或換成在句中說不通的另一個詞。先看整段在談什麼（介面設計、程式、財務……），再把在這個主題裡不成詞或說不通的詞，換成發音相同或相近的該領域正式用語。例如談介面陰影與按鈕底色時，「心理物主義」「新禮物主義」是「新擬物主義」，「小鍵層」是「小漸層」。
+            - 近音包括：聲調不同；zh/z、ch/c、sh/s、n/l、f/h、en/eng、in/ing 不分；一個音被拆成兩個字，或兩個音被併成一個字。
+            - 同一段裡同一個詞或名稱被聽成不同的樣子時，每一處都改成同一個正確的寫法。一個名稱說了好幾次就是同一個東西，選每一處語境都說得通的寫法，不要換成只是發音相近、比較有名的另一個名稱。
             - 依語意區分同音詞：安裝或配置軟體是「部署」，主管的下屬人員是「部屬」。例如「部署新版程式」和「主管交代部屬」各自正確，不能互換。
             - Chinese homophones and near-homophones: 簽章 not 韆章 or 籤章, 轉錄 not 轉路, 語音辨識 not 語音變式, 是長句子 not 市場句子, 兩則訊息 not 兩折訊息.
             - English names, products and technical terms heard as Chinese sounds keep their English spelling. Mixed Chinese and English stays mixed.
