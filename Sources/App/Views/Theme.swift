@@ -513,7 +513,7 @@ struct IconBadge: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-            .fill(LinearGradient(colors: [color.opacity(0.95), color.opacity(0.75)], startPoint: .top, endPoint: .bottom))
+            .fill(color.opacity(0.85))
             .frame(width: size, height: size)
             .overlay(
                 Image(systemName: symbol)

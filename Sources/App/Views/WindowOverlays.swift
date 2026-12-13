@@ -190,13 +190,9 @@ struct MicrophoneLevelMeter: View {
         HStack(spacing: 2.5) {
             ForEach(1...Self.cellCount, id: \.self) { step in
                 Capsule()
-                    .fill(LinearGradient(
-                        colors: step <= Self.steps(for: level)
-                            ? [Color.primary.opacity(0.85), Color.primary.opacity(0.6)]
-                            // Increase Contrast keeps the empty cells distinct from the well.
-                            : contrast == .increased ? [Color.primary.opacity(0.28), Color.primary.opacity(0.22)]
-                            : [Color.primary.opacity(0.10), Color.primary.opacity(0.06)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .fill(Color.primary.opacity(step <= Self.steps(for: level) ? 0.72
+                        // Increase Contrast keeps the empty cells distinct from the well.
+                        : contrast == .increased ? 0.25 : 0.08))
                     .overlay {
                         Capsule().strokeBorder(.white.opacity(step <= Self.steps(for: level) ? 0.18 : 0), lineWidth: 0.5)
                     }

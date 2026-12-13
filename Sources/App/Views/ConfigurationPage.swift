@@ -421,7 +421,7 @@ struct ThemePreview: View {
 
     private func window(dark: Bool) -> some View {
         ZStack {
-            LinearGradient(colors: dark ? [Color(white: 0.16), Color(white: 0.10)] : [Color(white: 0.96), Color(white: 0.88)], startPoint: .top, endPoint: .bottom)
+            Color(white: dark ? 0.13 : 0.92)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 4) {
                     Circle().fill(.red).frame(width: 6, height: 6)

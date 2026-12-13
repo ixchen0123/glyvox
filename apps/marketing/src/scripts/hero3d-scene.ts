@@ -322,11 +322,9 @@ export function mount(
     const token = (name: string) =>
       new Color(style.getPropertyValue(name).trim());
     const night = dark.matches;
-    // Light: the bars' silver; dark: the caret's lighter graphite, which
-    // the dark island needs to read as metal.
-    ribbonMaterial.color.copy(
-      night ? token("--caret-top") : token("--bar-top"),
-    );
+    // Light: silver; dark: a lighter graphite, which the dark island needs
+    // to read as metal (--ribbon).
+    ribbonMaterial.color.copy(token("--ribbon"));
     groundMaterial.opacity = night ? 0.5 : 0.16;
     key.intensity = night ? 1.6 : 2;
     scene.environmentIntensity = night ? 0.7 : 1.35;
@@ -340,7 +338,7 @@ export function mount(
     dotMaterial.uniforms.shine.value.copy(
       night
         ? new Color(0xffffff)
-        : token("--bar-top").lerp(new Color(0xffffff), 0.6),
+        : token("--ribbon").lerp(new Color(0xffffff), 0.6),
     );
     dotMaterial.blending = night ? AdditiveBlending : NormalBlending;
     dotMaterial.needsUpdate = true;

@@ -294,9 +294,7 @@ struct HomeHero: View {
         let height = Self.barMax * bar.height
         let hoverScale = min(Self.caretHeight / height, magnify)
         return Capsule()
-            .fill(LinearGradient(colors: [soft.raisedTop.mix(with: soft.caretTop, by: tint),
-                                          soft.raisedBottom.mix(with: soft.caretBottom, by: tint)],
-                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(soft.raised.mix(with: soft.caret, by: tint))
             .overlay(
                 Capsule().strokeBorder(LinearGradient(colors: [soft.rim, soft.rim.opacity(0)],
                                                       startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
@@ -321,7 +319,7 @@ struct HomeHero: View {
     private var caret: some View {
         let shape = RoundedRectangle(cornerRadius: Self.caretWidth / 2, style: .continuous)
         return shape
-            .fill(LinearGradient(colors: [soft.caretTop, soft.caretBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(soft.caret)
             .overlay(shape.strokeBorder(LinearGradient(colors: [soft.rim, soft.rim.opacity(0)],
                                                        startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75))
             .background {
@@ -403,13 +401,9 @@ struct HomeHero: View {
 
     // MARK: Surface
 
+    /// One flat tone: the cast shadows, not a ramp or a sheen, carry the card's depth.
     private var surface: some View {
-        ZStack {
-            LinearGradient(colors: [soft.surfaceTop, soft.surfaceBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
-            RadialGradient(colors: [soft.light.opacity(0.2), soft.light.opacity(0)],
-                           center: UnitPoint(x: 0.15, y: 0), startRadius: 0, endRadius: 420)
-        }
-        .physicalLight()
+        soft.surface
     }
 
     /// The raised card catches the top-left light and casts its shade down-right.
@@ -498,32 +492,26 @@ private struct HomeHeroTranscript: View {
 }
 
 /// Neutral soft-UI colours: one surface, a pressed well, raised bars, and the
-/// light and shade that give them depth.
+/// light and shade that give them depth. Every face is one flat tone.
 private struct SoftPalette {
-    let surfaceTop, surfaceBottom, well, raisedTop, raisedBottom, caretTop, caretBottom, light, shade, rim: Color
+    let surface, well, raised, caret, light, shade, rim: Color
 
     init(dark: Bool) {
         if dark {
-            // A gentle ramp just above the 0.15 island; depth comes from the shadows.
-            surfaceTop = Color(white: 0.19)
-            surfaceBottom = Color(white: 0.17)
+            // Just above the 0.15 island; depth comes from the shadows.
+            surface = Color(white: 0.18)
             well = Color(white: 0.14)
-            raisedTop = Color(white: 0.34)
-            raisedBottom = Color(white: 0.22)
-            caretTop = Color(white: 0.62)
-            caretBottom = Color(white: 0.42)
+            raised = Color(white: 0.28)
+            caret = Color(white: 0.52)
             light = .white.opacity(0.09)
             shade = .black.opacity(0.75)
             rim = .white.opacity(0.16)
         } else {
-            // Mid-tone on the 0.90 island, leaving the white highlight room to show.
-            surfaceTop = Color(white: 0.91)
-            surfaceBottom = Color(white: 0.89)
+            // The 0.90 island's mid-tone, leaving the white highlight room to show.
+            surface = Color(white: 0.90)
             well = Color(white: 0.85)
-            raisedTop = Color(white: 0.79)
-            raisedBottom = Color(white: 0.54)
-            caretTop = Color(white: 0.52)
-            caretBottom = Color(white: 0.30)
+            raised = Color(white: 0.665)
+            caret = Color(white: 0.41)
             light = .white
             shade = .black.opacity(0.32)
             rim = .white.opacity(0.9)

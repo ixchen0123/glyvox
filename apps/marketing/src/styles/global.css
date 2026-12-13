@@ -116,39 +116,34 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     --chrome: #f2f2f2; /* white 0.95 */
     --island: #e6e6e6; /* white 0.90 */
     --island-edge: rgb(0 0 0 / 0.06);
-    /* SoftRaisedSurface faces: cards 0.91 → 0.89, controls 0.93 → 0.89. */
-    --face-top: #e8e8e8;
-    --face-bottom: #e3e3e3;
-    --control-top: #ededed;
-    --control-bottom: #e3e3e3;
-    --control-hover-top: #f2f2f2;
+    /* SoftRaisedSurface faces, one flat tone each: cards 0.90, controls 0.91. */
+    --face: #e6e6e6;
+    --control: #e8e8e8;
+    --control-hover: #ebebeb;
     --pressed: #dedede; /* 0.87 */
     /* Wells: Home's pressed track (0.85) and the shallow NeumorphicSurface. */
     --well: #d9d9d9;
     --well-soft: #e3e3e3;
-    /* Raised waveform bars and the caret (HomeHero SoftPalette). */
-    --bar-top: #c9c9c9; /* 0.79 */
-    --bar-bottom: #8a8a8a; /* 0.54 */
-    --caret-top: #858585; /* 0.52 */
-    --caret-bottom: #4d4d4d; /* 0.30 */
+    /* Raised waveform bars and the caret (HomeHero SoftPalette), flat. */
+    --bar: #aaaaaa; /* 0.665 */
+    --caret: #696969; /* 0.41 */
+    /* The hero's 3D metal ribbon (hero3d-scene.ts): lit by its own scene. */
+    --ribbon: #c9c9c9;
     /* The homepage thread (thread.ts): a silver band's face and back. */
     --thread-front: #fafafa;
     --thread-back: #9c9c9c;
     --thread-shade: rgb(0 0 0 / 0.13);
-    /* Keycaps (NeumorphicSurface raised: 0.97 → 0.80). */
-    --cap-top: #f7f7f7;
-    --cap-bottom: #cccccc;
+    /* Keycaps (NeumorphicSurface raised face: 0.885). */
+    --cap: #e2e2e2;
     /* The one primary action: graphite, like the recording pill. */
-    --key-top: #2b2b2b; /* 0.17 */
-    --key-bottom: #1a1a1a; /* 0.10 */
-    --key-hover-top: #363636;
-    --key-hover-bottom: #222222;
+    --key: #232323; /* 0.135 */
+    --key-hover: #2c2c2c;
+    --key-pressed: #1a1a1a; /* 0.10 */
     --key-ink: rgb(255 255 255 / 0.95);
     --key-rim: rgb(255 255 255 / 0.2);
     /* The recording pill (IndicatorPanel) is always dark, in both
        appearances, so these are never redefined for dark mode. */
-    --hud-top: #2b2b2b;
-    --hud-bottom: #1a1a1a;
+    --hud: #222222; /* 0.135 */
     --hud-ink: rgb(255 255 255 / 0.95);
     --hud-rim: rgb(255 255 255 / 0.2);
     --hud-well: #141414;
@@ -216,19 +211,13 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     --groove:
       inset 0 1px 0 var(--groove-shade), inset 0 2px 0 var(--groove-light);
 
-    --fill-card: linear-gradient(135deg, var(--face-top), var(--face-bottom));
-    --fill-control: linear-gradient(
-      135deg,
-      var(--control-top),
-      var(--control-bottom)
-    );
-    --fill-cap: linear-gradient(135deg, var(--cap-top), var(--cap-bottom));
-    --fill-bar: linear-gradient(135deg, var(--bar-top), var(--bar-bottom));
-    --fill-caret: linear-gradient(
-      135deg,
-      var(--caret-top),
-      var(--caret-bottom)
-    );
+    /* Faces are one flat tone: light and shade alone lift them, never a
+       gradient across the face. */
+    --fill-card: var(--face);
+    --fill-control: var(--control);
+    --fill-cap: var(--cap);
+    --fill-bar: var(--bar);
+    --fill-caret: var(--caret);
 
     /* SF Pro on Apple devices; Inter elsewhere. */
     --font:
@@ -282,28 +271,24 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       --chrome: #363636; /* 0.21 */
       --island: #262626; /* 0.15 */
       --island-edge: rgb(255 255 255 / 0.08);
-      --face-top: #303030; /* 0.19 */
-      --face-bottom: #2b2b2b; /* 0.17 */
-      --control-top: #373737; /* 0.215 */
-      --control-bottom: #2e2e2e; /* 0.18 */
-      --control-hover-top: #3d3d3d;
+      --face: #2e2e2e; /* 0.18 */
+      --control: #333333; /* 0.20 */
+      --control-hover: #363636;
       --pressed: #262626;
       --well: #242424; /* 0.14 */
       --well-soft: #242424;
-      --bar-top: #575757; /* 0.34 */
-      --bar-bottom: #383838; /* 0.22 */
-      --caret-top: #9e9e9e; /* 0.62 */
-      --caret-bottom: #6b6b6b; /* 0.42 */
+      --bar: #474747; /* 0.28 */
+      --caret: #858585; /* 0.52 */
+      /* The caret's lighter graphite, which the dark island needs to read as metal. */
+      --ribbon: #9e9e9e;
       --thread-front: #b3b3b3;
       --thread-back: #5c5c5c;
       --thread-shade: rgb(0 0 0 / 0.5);
-      --cap-top: #575757;
-      --cap-bottom: #383838;
+      --cap: #474747; /* 0.28 */
       /* On the dark island the high-contrast key is the light one. */
-      --key-top: #ebebeb;
-      --key-bottom: #cccccc;
-      --key-hover-top: #f5f5f5;
-      --key-hover-bottom: #d6d6d6;
+      --key: #dcdcdc;
+      --key-hover: #e6e6e6;
+      --key-pressed: #cccccc;
       --key-ink: #1a1a1a;
       --key-rim: rgb(255 255 255 / 0.6);
 
@@ -590,11 +575,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       background 160ms ease;
   }
   .key:hover {
-    background: linear-gradient(
-      135deg,
-      var(--control-hover-top),
-      var(--control-bottom)
-    );
+    background: var(--control-hover);
   }
   .key:active {
     background: var(--pressed);
@@ -602,7 +583,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     transition-duration: 60ms;
   }
   .key-primary {
-    background: linear-gradient(135deg, var(--key-top), var(--key-bottom));
+    background: var(--key);
     color: var(--key-ink);
     box-shadow:
       inset 1px 1px 0 var(--key-rim),
@@ -610,14 +591,10 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     font-weight: 600;
   }
   .key-primary:hover {
-    background: linear-gradient(
-      135deg,
-      var(--key-hover-top),
-      var(--key-hover-bottom)
-    );
+    background: var(--key-hover);
   }
   .key-primary:active {
-    background: var(--key-bottom);
+    background: var(--key-pressed);
     box-shadow:
       inset 2px 3px 6px rgb(0 0 0 / 0.55),
       inset -1px -1px 0 var(--key-rim);
@@ -1302,13 +1279,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background:
-      radial-gradient(
-        70% 120% at 15% 0%,
-        color-mix(in srgb, var(--light), transparent 80%),
-        transparent 70%
-      ),
-      var(--fill-card);
+    background: var(--fill-card);
     box-shadow:
       inset 1px 1px 0 color-mix(in srgb, var(--rim), transparent 30%),
       inset 0 0 0 0.5px var(--hairline),
@@ -1516,11 +1487,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   /* The hovered bar deepens toward the caret's tone; it never takes a hue. */
   .wave-bar.is-hovered i {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--bar-top), var(--caret-top) 90%),
-      color-mix(in srgb, var(--bar-bottom), var(--caret-bottom) 90%)
-    );
+    background: color-mix(in srgb, var(--bar), var(--caret) 90%);
   }
   .wave-caret {
     flex: none;
@@ -1659,7 +1626,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     gap: 10px;
     padding: 6px 14px 6px 6px;
     border-radius: 20px;
-    background: linear-gradient(135deg, var(--hud-top), var(--hud-bottom));
+    background: var(--hud);
     color: var(--hud-ink);
     box-shadow:
       inset 1px 1px 0 var(--hud-rim),

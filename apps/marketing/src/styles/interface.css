@@ -208,7 +208,7 @@
     height: 9px;
     margin-right: -4.5px;
     border-radius: 50%;
-    background: var(--key-bottom);
+    background: var(--key-pressed);
     box-shadow:
       0 0 0 2.5px var(--chrome),
       1px 2px 4px rgb(0 0 0 / 0.35);
@@ -321,7 +321,7 @@
     transition: background 360ms var(--ease-select);
   }
   .spec-switch.is-on {
-    background: var(--key-bottom);
+    background: var(--key-pressed);
     box-shadow:
       inset 1.5px 2px 5px rgb(0 0 0 / 0.45),
       inset -1px -1px 3px var(--light-soft);

@@ -169,8 +169,7 @@ private struct OnboardingBar: View {
     var body: some View {
         let dark = scheme == .dark
         Capsule()
-            .fill(LinearGradient(colors: [Color(white: dark ? 0.62 : 0.6), Color(white: dark ? 0.46 : 0.46)],
-                                 startPoint: .top, endPoint: .bottom))
+            .fill(Color(white: dark ? 0.54 : 0.53))
             .frame(width: 4, height: height)
             .background {
                 SurfaceShadows(shape: Capsule(), shadows: [

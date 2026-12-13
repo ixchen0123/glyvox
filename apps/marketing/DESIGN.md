@@ -4,45 +4,37 @@ description: The app window's neutral neumorphism, built out into a page.
 colors:
   chrome: "#f2f2f2"
   island: "#e6e6e6"
-  face-top: "#e8e8e8"
-  face-bottom: "#e3e3e3"
-  control-top: "#ededed"
-  control-bottom: "#e3e3e3"
-  control-hover-top: "#f2f2f2"
+  face: "#e6e6e6"
+  control: "#e8e8e8"
+  control-hover: "#ebebeb"
   pressed: "#dedede"
   well: "#d9d9d9"
   well-soft: "#e3e3e3"
-  bar-top: "#c9c9c9"
-  bar-bottom: "#8a8a8a"
-  caret-top: "#858585"
-  caret-bottom: "#4d4d4d"
-  cap-top: "#f7f7f7"
-  cap-bottom: "#cccccc"
-  key-top: "#2b2b2b"
-  key-bottom: "#1a1a1a"
+  bar: "#aaaaaa"
+  caret: "#696969"
+  ribbon: "#c9c9c9"
+  cap: "#e2e2e2"
+  key: "#232323"
+  key-pressed: "#1a1a1a"
   ink: "#222222"
   muted: "#5c5c5c"
   quiet: "#5e5e5e"
   nav-ink: "#3d3d3d"
-  hud-top: "#2b2b2b"
-  hud-bottom: "#1a1a1a"
+  hud: "#222222"
   hud-well: "#141414"
   status-ok: "#34c759"
   status-attention: "#ff9500"
   status-busy: "#ffcc00"
   dark-chrome: "#363636"
   dark-island: "#262626"
-  dark-face-top: "#303030"
-  dark-face-bottom: "#2b2b2b"
-  dark-control-top: "#373737"
-  dark-control-bottom: "#2e2e2e"
+  dark-face: "#2e2e2e"
+  dark-control: "#333333"
   dark-well: "#242424"
-  dark-bar-top: "#575757"
-  dark-bar-bottom: "#383838"
-  dark-caret-top: "#9e9e9e"
-  dark-caret-bottom: "#6b6b6b"
-  dark-key-top: "#ebebeb"
-  dark-key-bottom: "#cccccc"
+  dark-bar: "#474747"
+  dark-caret: "#858585"
+  dark-ribbon: "#9e9e9e"
+  dark-key: "#dcdcdc"
+  dark-key-pressed: "#cccccc"
   dark-ink: "#dedede"
   dark-muted: "#a3a3a3"
   dark-nav-ink: "#c7c7c7"
@@ -118,21 +110,21 @@ spacing:
   card-mobile: "22px"
 components:
   key-primary:
-    backgroundColor: "{colors.key-bottom}"
+    backgroundColor: "{colors.key}"
     textColor: "#ffffff"
     typography: "{typography.action}"
     rounded: "{rounded.control}"
     padding: "0 24px"
     height: "48px"
   key:
-    backgroundColor: "{colors.control-top}"
+    backgroundColor: "{colors.control}"
     textColor: "{colors.ink}"
     typography: "{typography.action}"
     rounded: "{rounded.control}"
     padding: "0 20px"
     height: "44px"
   panel:
-    backgroundColor: "{colors.face-top}"
+    backgroundColor: "{colors.face}"
     textColor: "{colors.ink}"
     rounded: "{rounded.card}"
     padding: "{spacing.card}"
@@ -154,7 +146,7 @@ components:
     rounded: "{rounded.pill}"
     padding: "6px 12px"
   hud:
-    backgroundColor: "{colors.hud-bottom}"
+    backgroundColor: "{colors.hud}"
     textColor: "#ffffff"
     typography: "{typography.rounded}"
     rounded: "20px"
@@ -215,20 +207,23 @@ All values are the app's `Color(white:)` levels.
 
 ### Surfaces
 
-| Token                                | Light            | Dark             | App source                                    |
-| ------------------------------------ | ---------------- | ---------------- | --------------------------------------------- |
-| `--chrome`                           | `#f2f2f2` (0.95) | `#363636` (0.21) | `Theme.chromeBackground`                      |
-| `--island`                           | `#e6e6e6` (0.90) | `#262626` (0.15) | `Theme.islandBackground`                      |
-| `--face-top` / `--face-bottom`       | 0.91 / 0.89      | 0.19 / 0.17      | `SoftRaisedSurface` cards, `HomeHero` surface |
-| `--control-top` / `--control-bottom` | 0.93 / 0.89      | 0.215 / 0.18     | `SoftRaisedSurface` controls                  |
-| `--pressed`                          | 0.87             | 0.15             | pressed controls                              |
-| `--well`                             | 0.85             | 0.14             | Home's waveform well, `SoftInsetTrack`        |
-| `--well-soft`                        | 0.89             | 0.14             | shallow `NeumorphicSurface` wells, chips      |
-| `--bar-*`                            | 0.79 → 0.54      | 0.34 → 0.22      | Home's raised waveform bars                   |
-| `--caret-*`                          | 0.52 → 0.30      | 0.62 → 0.42      | Home's caret                                  |
-| `--cap-*`                            | 0.97 → 0.80      | 0.34 → 0.22      | `KeyCap`                                      |
+| Token         | Light            | Dark             | App source                                    |
+| ------------- | ---------------- | ---------------- | --------------------------------------------- |
+| `--chrome`    | `#f2f2f2` (0.95) | `#363636` (0.21) | `Theme.chromeBackground`                      |
+| `--island`    | `#e6e6e6` (0.90) | `#262626` (0.15) | `Theme.islandBackground`                      |
+| `--face`      | 0.90             | 0.18             | `SoftRaisedSurface` cards, `HomeHero` surface |
+| `--control`   | 0.91             | 0.20             | `SoftRaisedSurface` controls                  |
+| `--pressed`   | 0.87             | 0.15             | pressed controls                              |
+| `--well`      | 0.85             | 0.14             | Home's waveform well, `SoftInsetTrack`        |
+| `--well-soft` | 0.89             | 0.14             | shallow `NeumorphicSurface` wells, chips      |
+| `--bar`       | 0.665            | 0.28             | Home's raised waveform bars                   |
+| `--caret`     | 0.41             | 0.52             | Home's caret                                  |
+| `--cap`       | 0.885            | 0.28             | `KeyCap` (`NeumorphicSurface` raised face)    |
 
-Gradients run from the top-left corner to the bottom right (`135deg`).
+Every face, card, control, key, bar and background is one flat tone: never a
+gradient or a sheen across it. Light and shade (the cast shadows, inner
+shadows, rims and grooves) carry all the depth. `--ribbon` is only the hero's
+3D metal ribbon, which its own scene lights.
 
 ### Text
 
@@ -240,9 +235,10 @@ The app's secondary label colour is lighter; the site darkens it to meet WCAG AA
 
 ### Primary key
 
-Graphite, like the recording pill: `#2b2b2b → #1a1a1a` with white text in light
+Graphite, like the recording pill: flat `#232323` with white text in light
 mode. On the dark island a graphite key would read as a hole, so dark mode
-inverts it to the high-contrast light key (`#ebebeb → #cccccc`, dark text).
+inverts it to the high-contrast light key (flat `#dcdcdc`, dark text).
+Pressed, it sinks to `--key-pressed`.
 Either way it is the one achromatic key with the most contrast on the screen.
 
 ### Light and shade
@@ -394,7 +390,7 @@ is; once it opens, to Pricing. The lede rises with the keys.
 ### Hero card (`HeroCard.astro`, `ui/Waveform.astro`)
 
 Home's hero card from the app, without its metrics (the site never shows usage
-counts): a raised card with a faint top-left sheen around the waveform well,
+counts): a raised card with a flat face around the waveform well,
 nothing else, with the same inset on every side (two thirds of `32px`; two
 thirds of `16px` on phones). The app's first-run line, "Hold ⌃⌥ and speak.
 Each dictation adds a bar.", stays only for assistive technology. The forty

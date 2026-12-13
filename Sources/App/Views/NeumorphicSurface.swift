@@ -1,13 +1,13 @@
 import SwiftUI
 
 /// Home's neutral material, scaled down for controls and instrument tracks.
-/// Light falls from the top left; wells reverse the same light and shade.
+/// Light falls from the top left; wells reverse the same light and shade. Faces are
+/// one flat tone: only the light and shade around them give depth.
 private struct NeumorphicPalette {
-    let top, bottom, well, light, shade: Color
+    let face, well, light, shade: Color
 
     init(dark: Bool) {
-        top = Color(white: dark ? 0.34 : 0.97)
-        bottom = Color(white: dark ? 0.22 : 0.80)
+        face = Color(white: dark ? 0.28 : 0.885)
         light = .white.opacity(dark ? 0.09 : 1)
         shade = .black.opacity(dark ? 0.75 : 0.28)
         well = Color(white: dark ? 0.14 : 0.90)
@@ -30,8 +30,7 @@ struct NeumorphicSurface<S: InsettableShape>: View {
                     .shadow(.inner(color: palette.shade, radius: depth * 1.5, x: depth, y: depth))
                     .shadow(.inner(color: palette.light, radius: depth * 1.5, x: -depth, y: -depth)))
             } else {
-                shape.fill(LinearGradient(colors: [palette.top, palette.bottom],
-                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+                shape.fill(palette.face)
                     .background {
                         SurfaceShadows(shape: shape, shadows: [
                             .init(color: palette.shade.opacity(0.65), radius: depth, x: depth * 0.6, y: depth),
@@ -106,9 +105,9 @@ struct MicrophoneButtonStyle: ButtonStyle {
                     if configuration.isPressed {
                         NeumorphicSurface(shape: shape, inset: true, depth: 2.5)
                     } else {
-                        // The sidebar's own tone, lifted by its light and shade like the brand capsule.
-                        shape.fill(LinearGradient(colors: [Color(white: dark ? 0.235 : 0.965), Color(white: dark ? 0.205 : 0.935)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
+                        // The sidebar's own tone, one flat face lifted by its light and shade
+                        // like the brand capsule.
+                        shape.fill(Color(white: dark ? 0.22 : 0.95))
                             .background {
                                 SurfaceShadows(shape: shape, shadows: [
                                     .init(color: .black.opacity(dark ? 0.55 : 0.22), radius: 4, x: 2, y: 3),

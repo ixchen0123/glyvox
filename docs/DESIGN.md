@@ -109,12 +109,14 @@ control geometry and top-left lighting in both appearances.
 
 Pages sit on `Theme.islandBackground`: white level 0.90 in light mode and 0.15
 in dark mode. In both appearances the island stays darker than the chrome and at
-the Home hero's surface gray (0.91–0.89 light, around the base; 0.19–0.17 dark,
-just above it), so the hero and other neumorphic elements rise softly from it
+the Home hero's surface gray (0.90 light, the same gray; 0.18 dark, just above
+it), so the hero and other neumorphic elements rise softly from it
 instead of floating on white or near-black. The light mid-tone leaves the white
 highlight about 0.10 of headroom; the light hero's well (0.85) and bars
-(0.79–0.54) step down from its surface in the same order. Light cards (0.91–0.89),
-controls (0.93–0.89) and inset tracks (0.85) follow the same step. The chrome is
+(0.665) step down from its surface in the same order. Light cards (0.90),
+controls (0.91) and inset tracks (0.85) follow the same step. Every face and
+background is one flat tone, never a gradient or sheen; light and shade carry
+the depth. The chrome is
 therefore the lighter layer in both appearances. The window chrome, behind the sidebar and around the island, uses
 `SidebarBackground`: one fully opaque neutral color, white level 0.95 in light
 mode and 0.21 in dark mode, with no translucency or desktop blur. The window
@@ -288,9 +290,9 @@ mode and brighter in dark mode than the bars, the hovered bar deepens toward
 it, and a new dictation lifts the caret's shadow instead of a coloured glow. The well is pressed in
 with inner shade and light. The well is 60 pt tall with 24 pt minimum horizontal inner
 insets, bringing the waveform closer to all four edges without enlarging the
-bars. Light-mode bar faces use a darker silver gradient against the pale well.
-The hero surface is grayscale with a deliberately faint 0.02 gray ramp and a
-20% top-left sheen, and its edge highlight is faint (30% of the rim colour). The card is raised from the island: with
+bars. Light-mode bar faces are a flat darker silver (0.665) against the pale well.
+The hero surface is one flat gray (0.90 light, 0.18 dark) with no ramp or sheen,
+and its edge highlight is faint (30% of the rim colour). The card is raised from the island: with
 light from the top left, `SurfaceShadows` casts a 12-point highlight 6–7 points
 up-left (the palette's light color) and a 12-point shade 7–9 points down-right
 (its shade at 70% opacity in dark mode, 85% in light mode). With no history it shows the icon's

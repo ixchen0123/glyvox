@@ -457,8 +457,8 @@ and Local releases below.
   own inset is its leading gutter. Use `Theme.islandRadius` (12-point continuous
   corners) and `Theme.islandBackground`: 0.90 white in light mode and 0.15 in
   dark mode. In both appearances the island must stay darker than the chrome and
-  at the Home hero's surface gray (light hero 0.91–0.89 around it; dark hero
-  0.19–0.17 just above it) so neumorphic elements rise from it. Keep it a mid-tone
+  at the Home hero's surface gray (light hero 0.90, the same gray; dark hero
+  0.18 just above it) so neumorphic elements rise from it. Keep it a mid-tone
   with room for both the white highlight and the shade; never brighten it toward
   white or darken it toward black. Separate it with a hairline edge only, no shadow or sidebar divider.
   The island clips its page,
@@ -753,9 +753,9 @@ and Local releases below.
   deletion and every completed save retry; reject stale asynchronous count results.
   Home's waveform well is 60 points tall with 24-point minimum horizontal inner insets.
   The hero card itself is raised: `SurfaceShadows` casts a soft highlight up-left
-  and a shade down-right from the top-left light. Never leave it flat. Keep its
-  surface gradient and top-left sheen subtle (a 0.02 gray ramp); the cast
-  shadows carry the depth, with a clearly darker light-mode shade.
+  and a shade down-right from the top-left light. Never leave it unlit. Its
+  surface is one flat tone (0.90 light, 0.18 dark) with no ramp or sheen; the
+  cast shadows carry the depth, with a clearly darker light-mode shade.
   Keep light-mode bars visibly darker than the well, with raised highlights and
   down-right shadows. Preserve bar heights and hover behavior. The caret and the
   hovered bar are neutral gray, a step darker in light mode and brighter in dark
@@ -821,7 +821,12 @@ and Local releases below.
   half for `Card` sections and a quarter for controls. Render each face and its edges
   in one `drawingGroup`, cast shadows outside it. Faces are one flat tone, like the
   microphone button: never a gradient across the face, including the tinted
-  prominent fill. Edge rims and hairlines stay barely visible (half their former
+  prominent fill. This holds for every fill in the app and on the website, large
+  or subtle: cards, controls, keycaps, tags, the microphone button, Home's hero
+  surface, bars and caret, meter cells, appearance previews, `IconBadge` and the
+  recording HUD's capsule and live-text glass. Light and shade (cast and inner
+  shadows, the faint lit rims, grooves) carry all the depth and stay; masks that
+  fade content and the HUD styles' own artwork are not fills. Edge rims and hairlines stay barely visible (half their former
   strength: white rim 0.024 dark, 0.135 light; hairline 0.0175, inset tracks 0.02) so light and shade, not an outline, shape them; Increase
   Contrast keeps its explicit edges. Never lower their contrast to
   make them subtle; shrink the spread instead. Controls are raised: `SoftButtonStyle`
@@ -1371,7 +1376,7 @@ one. When the bundle resolves a right-to-left language,
 `GlyvoxApp.registerInterfaceDirection` adds `AppleTextDirection` to the volatile
 argument domain so AppKit mirrors even when only the app is set to that language.
 Page structure mirrors (sidebar on the right; leading and trailing follow the
-language). Light stays at the physical top left: draw lit gradient faces through
+language). Light stays at the physical top left: draw lit gradient rims through
 `physicalLight()` and physical offsets through `physicalOffset`, since SwiftUI
 mirrors `.topLeading` gradients, `.offset(x:)` and custom paths while Canvas and
 `SurfaceShadows` stay physical. The brand mark, app icon, Home waveform, HUD

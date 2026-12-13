@@ -615,8 +615,7 @@ struct HUDGlass<S: InsettableShape>: View {
                 shape.fill(Color(white: 0.12))
             } else {
                 shape.fill(.ultraThinMaterial)
-                shape.fill(LinearGradient(colors: [Color.black.opacity(0.42), Color.black.opacity(0.56)],
-                                          startPoint: .top, endPoint: .bottom))
+                shape.fill(Color.black.opacity(0.49))
             }
             shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.05)],
                                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
@@ -790,9 +789,7 @@ struct IndicatorView: View {
         .fixedSize()
         .background(
             RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .fill(LinearGradient(colors: [Color(white: 0.17), Color(white: 0.10)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .physicalLight()
+                .fill(Color(white: 0.135))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 17, style: .continuous)
