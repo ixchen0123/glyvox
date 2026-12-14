@@ -1,5 +1,6 @@
 import AVFoundation
 #if os(macOS)
+import AudioToolbox
 import CoreAudio
 #endif
 import Foundation
@@ -71,26 +72,27 @@ public extension AudioRecording {
 }
 
 #if os(macOS)
-/// Unchecked: the AVAudioEngine route, observers and interruption handler are
-/// configured on the main thread by the owner, while the realtime tap touches
-/// only `samples`, `converter`, `recording`, `lastBufferAt` and the sample/level callbacks under `lock`.
-/// AVAudioEngine/AVAudioConverter are not Sendable, and an actor hop is not
-/// allowed on the realtime audio thread.
+/// Unchecked: the capture unit, device listeners, timers and interruption handler
+/// are configured on the main thread by the owner, while the HAL input callback
+/// touches only `samples`, `converter`, `monitoringOnly`, `lastBufferAt` and the
+/// sample/level callbacks under `lock`. AVAudioConverter is not Sendable, and an
+/// actor hop is not allowed on the realtime audio thread.
 public final class AudioRecorder: AudioRecording, @unchecked Sendable {
     public static let sampleRate: Double = 16_000
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "recorder")
 
-    private var engine: AVAudioEngine?
-    private let notifications: NotificationCenter
-    private var configurationObserver: NSObjectProtocol?
+    /// The AUHAL capturing the selected device (AD-163); main queue.
+    private var capture: CaptureUnit?
+    /// Listens for the capturing device's removal and format changes; main queue.
+    private var deviceListeners: DeviceListeners?
     private var configurationCheck: DispatchWorkItem?
     /// Checks that the input keeps delivering buffers (AD-160); main queue.
     private var stallTimer: DispatchSourceTimer?
     private var stallPolicy = CaptureStallPolicy(firstBufferDeadline: 0.5)
     private var preference: MicrophonePreference?
-    /// When the current engine started; main queue.
+    /// When the current unit started; main queue.
     private var engineStartedAt: TimeInterval = 0
-    /// Fresh engines in a row that have not delivered a buffer; main queue.
+    /// Fresh units in a row that have not delivered a buffer; main queue.
     private var restartsWithoutAudio = 0
     private var restarts = 0
     private var converter: AVAudioConverter?
@@ -101,7 +103,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
     private var recording = false
     private var monitoringOnly = false
     private var inputChannelIndex = 0
-    /// The current engine's latest accepted buffer, nil until its first; under `lock`.
+    /// The current unit's latest accepted buffer, nil until its first; under `lock`.
     private var lastBufferAt: TimeInterval?
 
     /// Optional preview receives the same converted samples after the capture lock
@@ -113,7 +115,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
 
     /// Called on the audio thread with the RMS level of each buffer (0...1).
     /// Stored under the capture lock: the owner replaces it on the main thread
-    /// while a late tap block may still be reading it on the audio thread.
+    /// while a late input callback may still be reading it on the audio thread.
     public var levelHandler: (@Sendable (Float) -> Void)? {
         get { lock.withLock { levelCallback } }
         set { lock.withLock { levelCallback = newValue } }
@@ -121,13 +123,15 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
     /// Delivered on the main queue if the active input is interrupted.
     public var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
     public private(set) var activeMicrophone: Microphone?
-    /// Actual HAL route, which may be AVAudioEngine's private aggregate device.
-    public var inputRouteID: UInt32? { engine?.inputNode.auAudioUnit.deviceID }
+    /// The Core Audio device the input unit actually captures.
+    public var inputRouteID: UInt32? { capture?.deviceID }
 
-    public convenience init() { self.init(notifications: .default) }
+    public init() {}
 
-    public init(notifications: NotificationCenter) {
-        self.notifications = notifications
+    deinit {
+        stallTimer?.cancel()
+        configurationCheck?.cancel()
+        deviceListeners?.remove()
     }
 
     public var isRecording: Bool {
@@ -155,79 +159,86 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         self.monitoringOnly = monitoringOnly
         lastBufferAt = nil
         lock.unlock()
+        closeCapture()
 
+        // System Default resolves to a device once, here: the recording stays on it
+        // even if macOS changes its default input meanwhile.
         guard let device = preference.resolve(in: MicrophoneDevices.available(), systemDefaultID: MicrophoneDevices.systemDefaultID) else {
             throw AudioRecorderError.microphoneUnavailable(preference.name)
         }
-        let engine = try Self.makeEngine(for: device, preference: preference)
-        let input = engine.inputNode
         inputChannelIndex = preference.channelIndex ?? 0
-        try installCaptureTap(on: engine)
-        self.engine = engine
-        self.preference = preference
-        activeMicrophone = device
-        observeConfiguration(of: engine)
-
         do {
-            engine.prepare()
-            try engine.start()
+            try startCapture(on: device)
         } catch {
-            cancel()
-            let code = (error as NSError).code
-            Self.log.error("recorder: starting device=\(device.name, privacy: .public) id=\(device.id) failed code=\(AudioErrorCode.text(code), privacy: .public)")
-            throw AudioRecorderError.deviceSetupFailed(device.name, code)
+            Self.log.error("recorder: starting device=\(device.name, privacy: .public) id=\(device.id) failed: \(error.localizedDescription, privacy: .public)")
+            throw error
         }
+        self.preference = preference
         lock.lock(); recording = true; lock.unlock()
-        let format = input.outputFormat(forBus: 0)
-        stallPolicy = CaptureStallPolicy.forInput(transport: device.transportType, sampleRate: format.sampleRate)
+        let format = capture?.format
+        stallPolicy = CaptureStallPolicy.forInput(transport: device.transportType, sampleRate: format?.sampleRate ?? 0)
         restartsWithoutAudio = 0
         restarts = 0
         startStallChecks()
-        Self.log.notice("recorder: started device=\(device.name, privacy: .public) requested=\(device.id) route=\(input.auAudioUnit.deviceID) systemDefault=\(preference.uid == nil) input=\(self.inputChannelIndex + 1) channels=\(format.channelCount)")
+        Self.log.notice("recorder: started device=\(device.name, privacy: .public) requested=\(device.id) route=\(self.inputRouteID ?? 0) systemDefault=\(preference.uid == nil) input=\(self.inputChannelIndex + 1) channels=\(format?.channelCount ?? 0) rate=\(format?.sampleRate ?? 0)")
     }
 
-    /// Recreates the engine to discard the previous device's format and route.
-    private static func makeEngine(for device: Microphone, preference: MicrophonePreference) throws -> AVAudioEngine {
+    /// Opens a fresh unit on `device` and starts it, replacing the current one.
+    private func startCapture(on device: Microphone) throws {
+        let capture = try Self.openCapture(on: device, channelIndex: inputChannelIndex, owner: self)
+        // The converter is current before the first buffer arrives.
+        lock.withLock { converter = capture.converter }
+        do {
+            try capture.start()
+        } catch {
+            capture.dispose()
+            lock.withLock { converter = nil }
+            throw AudioRecorderError.deviceSetupFailed(device.name, (error as NSError).code)
+        }
+        self.capture = capture
+        activeMicrophone = device
+        deviceListeners = DeviceListeners(deviceID: device.id) { [weak self] in
+            self?.scheduleConfigurationCheck()
+        }
+    }
+
+    /// Stops and releases the current unit, draining its converter into the samples.
+    private func closeCapture() {
+        deviceListeners?.remove()
+        deviceListeners = nil
+        guard let capture else { return }
+        capture.stop()
+        capture.drain()
+        flushConverter()
+        capture.dispose()
+        self.capture = nil
+    }
+
+    private static func openCapture(on device: Microphone, channelIndex: Int, owner: AudioRecorder) throws -> CaptureUnit {
         try retryingDeviceSelection { attempt in
-            let engine = AVAudioEngine()
-            let input = engine.inputNode
-            // AVAudioEngine already follows the system input through a managed route.
-            // Preserve that route when it already contains the selected input. Only
-            // override it to select a different physical device.
-            guard preference.uid != nil,
-                  !MicrophoneDevices.route(input.auAudioUnit.deviceID, contains: device.id) else { return engine }
             do {
-                try input.auAudioUnit.setDeviceID(device.id)
+                return try CaptureUnit.open(device: device, channelIndex: channelIndex, owner: owner)
             } catch {
                 let code = (error as NSError).code
-                Self.log.error("recorder: selecting device=\(device.name, privacy: .public) id=\(device.id) attempt=\(attempt) failed code=\(AudioErrorCode.text(code), privacy: .public)")
+                Self.log.error("recorder: opening device=\(device.name, privacy: .public) id=\(device.id) attempt=\(attempt) failed code=\(AudioErrorCode.text(code), privacy: .public)")
                 throw error
             }
-            try Self.adoptHardwareFormat(of: input)
-            return engine
         } failure: { error in
             .deviceSetupFailed(device.name, (error as NSError).code)
         }
     }
 
-    /// Core Audio also posts this for output changes and startup negotiation.
-    /// Leave its notification queue before touching or releasing the engine.
-    private func observeConfiguration(of engine: AVAudioEngine) {
-        if let configurationObserver { notifications.removeObserver(configurationObserver) }
-        configurationObserver = notifications.addObserver(
-            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
-        ) { [weak self, weak engine] _ in
-            DispatchQueue.main.async { [weak self, weak engine] in
-                guard let self, let engine, self.engine === engine, self.isRecording else { return }
-                self.configurationCheck?.cancel()
-                let check = DispatchWorkItem { [weak self, weak engine] in
-                    guard let self, let engine, self.engine === engine, self.isRecording else { return }
-                    self.recoverConfiguration(of: engine)
-                }
-                self.configurationCheck = check
-                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100), execute: check)
-            }
+    /// Core Audio reports the device's removal and rate or channel changes on the
+    /// main queue; coalesce them before touching the unit.
+    private func scheduleConfigurationCheck() {
+        guard capture != nil, isRecording else { return }
+        configurationCheck?.cancel()
+        let check = DispatchWorkItem { [weak self] in
+            guard let self, self.isRecording else { return }
+            self.recoverConfiguration()
         }
+        configurationCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100), execute: check)
     }
 
     // MARK: - Silent input (AD-160)
@@ -240,6 +251,11 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         timer.setEventHandler { [weak self] in self?.checkForStall() }
         stallTimer = timer
         timer.resume()
+    }
+
+    private func stopStallChecks() {
+        stallTimer?.cancel()
+        stallTimer = nil
     }
 
     private func checkForStall() {
@@ -258,53 +274,41 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             Self.log.error("recorder: no audio for \(silence, format: .fixed(precision: 2))s device=\(device.name, privacy: .public) firstBuffer=\(last != nil); restarting attempt=\(self.restartsWithoutAudio)")
             restartInput()
         case .giveUp:
-            stallTimer?.cancel()
-            stallTimer = nil
+            stopStallChecks()
             reportInterruption(.noAudio(device.name))
         }
     }
 
-    /// Replaces a silent engine with a fresh one on the same preference,
+    /// Replaces a silent unit with a fresh one on the same preference,
     /// keeping the samples already captured.
     private func restartInput() {
-        guard let old = engine, let preference else { return }
+        guard let preference else { return }
         configurationCheck?.cancel()
         configurationCheck = nil
-        old.inputNode.removeTap(onBus: 0)
-        old.stop()
-        flushConverter()
+        closeCapture()
         lock.withLock { lastBufferAt = nil }
         guard let device = preference.resolve(in: MicrophoneDevices.available(), systemDefaultID: MicrophoneDevices.systemDefaultID) else {
-            stallTimer?.cancel()
-            stallTimer = nil
+            stopStallChecks()
             reportInterruption(.microphoneUnavailable(preference.displayName))
             return
         }
         do {
-            let fresh = try Self.makeEngine(for: device, preference: preference)
-            try installCaptureTap(on: fresh)
-            engine = fresh
-            activeMicrophone = device
-            observeConfiguration(of: fresh)
-            fresh.prepare()
-            try fresh.start()
+            try startCapture(on: device)
             engineStartedAt = ProcessInfo.processInfo.systemUptime
-            Self.log.notice("recorder: restarted input device=\(device.name, privacy: .public) route=\(fresh.inputNode.auAudioUnit.deviceID)")
+            Self.log.notice("recorder: restarted input device=\(device.name, privacy: .public) route=\(self.inputRouteID ?? 0)")
         } catch {
-            stallTimer?.cancel()
-            stallTimer = nil
+            stopStallChecks()
             let reason = (error as? AudioRecorderError) ?? .deviceSetupFailed(device.name, (error as NSError).code)
             reportInterruption(reason)
         }
     }
 
-    /// Fresh engines tried before a device switch fails (AD-158).
+    /// Fresh units tried before opening a device fails (AD-158).
     static let deviceSelectionAttempts = 3
 
-    /// Each new AVAudioEngine builds its default-device route on a Core Audio
-    /// thread. A switch that lands while that is still settling fails with
-    /// kAudioHardwareIllegalOperationError ('nope') and leaves the unit's
-    /// listeners inconsistent, so retry on a fresh engine rather than the same one.
+    /// A device that is still settling (just connected, or reconfigured by another
+    /// app) can refuse selection with kAudioHardwareIllegalOperationError ('nope').
+    /// Retry on a fresh unit rather than the same one.
     static func retryingDeviceSelection<T>(
         attempts: Int = deviceSelectionAttempts,
         _ body: (Int) throws -> T,
@@ -329,49 +333,32 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         return (error as NSError).code == Int(kAudioHardwareIllegalOperationError)
     }
 
-    private func installCaptureTap(on engine: AVAudioEngine) throws {
-        let input = engine.inputNode
-        let inputFormat = input.outputFormat(forBus: 0)
-        let converter = try Self.captureConverter(from: inputFormat, channelIndex: inputChannelIndex)
-        let targetFormat = converter.outputFormat
-        lock.lock(); self.converter = converter; lock.unlock()
-
-        input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { [weak self] buffer, _ in
-            self?.handle(buffer: buffer, converter: converter, targetFormat: targetFormat)
-        }
-    }
-
-    /// Switching the HAL device keeps the previous device's client format: with a
-    /// 4-channel 96 kHz default, a 1-channel 48 kHz microphone gets
-    /// "Format mismatch", no tap and no audio. Give the input the new hardware's
-    /// rate and channels before the tap reads its format.
-    private static func adoptHardwareFormat(of input: AVAudioInputNode) throws {
-        let hardware = input.inputFormat(forBus: 0)
-        let client = input.outputFormat(forBus: 0)
-        guard let format = clientFormat(hardware: hardware, client: client) else { return }
-        guard let unit = input.audioUnit else { throw AudioRecorderError.formatUnavailable }
-        var description = format.streamDescription.pointee
-        let status = AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1,
-                                          &description, UInt32(MemoryLayout<AudioStreamBasicDescription>.size))
-        guard status == noErr else {
-            log.error("recorder: adopting hardware format rate=\(hardware.sampleRate) channels=\(hardware.channelCount) failed code=\(status)")
-            throw AudioRecorderError.formatUnavailable
-        }
-        log.notice("recorder: adopted hardware format rate=\(hardware.sampleRate) channels=\(hardware.channelCount) replacing rate=\(client.sampleRate) channels=\(client.channelCount)")
-    }
-
     /// The client format the input needs, or nil when it already matches the hardware.
     static func clientFormat(hardware: AVAudioFormat, client: AVAudioFormat) -> AVAudioFormat? {
         guard hardware.sampleRate > 0, hardware.channelCount > 0,
               client.sampleRate != hardware.sampleRate || client.channelCount != hardware.channelCount else { return nil }
-        // Formats above two channels need a layout; interfaces expose discrete inputs.
-        let layout = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | hardware.channelCount)
-        return hardware.channelCount <= 2
-            ? AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: hardware.sampleRate,
-                            channels: hardware.channelCount, interleaved: false)
-            : layout.map { AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: hardware.sampleRate,
-                                         interleaved: false, channelLayout: $0) }
+        return captureFormat(sampleRate: hardware.sampleRate, channelCount: hardware.channelCount)
+    }
+
+    /// Float32 non-interleaved at the hardware's rate and channel count: the input
+    /// unit converts samples, never the rate, and every hardware input stays
+    /// selectable. Formats above two channels need a layout; interfaces expose
+    /// discrete inputs.
+    static func captureFormat(sampleRate: Double, channelCount: AVAudioChannelCount) -> AVAudioFormat? {
+        guard sampleRate > 0, channelCount > 0 else { return nil }
+        guard channelCount > 2 else {
+            return AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate,
+                                 channels: channelCount, interleaved: false)
+        }
+        return AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channelCount).flatMap {
+            AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, interleaved: false, channelLayout: $0)
+        }
+    }
+
+    /// Frames the input unit may deliver per callback: the device's largest I/O
+    /// buffer, at least 4096 and at most 16384 frames.
+    static func renderCapacity(deviceMaximum: Double?) -> AVAudioFrameCount {
+        AVAudioFrameCount(max(4096, min(deviceMaximum ?? 0, 16_384)))
     }
 
     static func captureConverter(from inputFormat: AVAudioFormat, channelIndex: Int) throws -> AVAudioConverter {
@@ -396,36 +383,31 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         return converter
     }
 
-    private func recoverConfiguration(of engine: AVAudioEngine) {
-        guard let device = activeMicrophone else { return }
+    /// A healthy input keeps recording. A stopped unit or a changed rate or
+    /// channel count gets a fresh unit on the same device, keeping the samples.
+    private func recoverConfiguration() {
+        guard let capture, let device = activeMicrophone else { return }
         guard MicrophoneDevices.available().contains(where: { $0.uid == device.uid && $0.id == device.id }) else {
             reportInterruption(.microphoneUnavailable(device.name))
             return
         }
-        let input = engine.inputNode
-        let route = input.auAudioUnit.deviceID
-        guard MicrophoneDevices.route(route, contains: device.id) else {
+        guard capture.deviceID == device.id else {
             reportInterruption(.inputChanged)
             return
         }
-        let format = input.outputFormat(forBus: 0)
-        let matchesHardware = Self.clientFormat(hardware: input.inputFormat(forBus: 0), client: format) == nil
-        if engine.isRunning, matchesHardware, format == converter?.inputFormat {
+        if capture.isRunning, capture.matchesHardware {
             Self.log.notice("recorder: configuration notification ignored; input is healthy device=\(device.name, privacy: .public)")
             return
         }
-        // Keep the captured samples and the selected device. Only rebuild the tap
-        // and converter if Core Audio stopped the engine or changed its format.
-        engine.stop()
-        input.removeTap(onBus: 0)
-        flushConverter()
+        closeCapture()
+        lock.withLock { lastBufferAt = nil }
         do {
-            try Self.adoptHardwareFormat(of: input)
-            try installCaptureTap(on: engine)
-            engine.prepare()
-            try engine.start()
-            Self.log.notice("recorder: resumed after configuration change device=\(device.name, privacy: .public) rate=\(format.sampleRate) channels=\(format.channelCount)")
+            try startCapture(on: device)
+            engineStartedAt = ProcessInfo.processInfo.systemUptime
+            let format = self.capture?.format
+            Self.log.notice("recorder: resumed after configuration change device=\(device.name, privacy: .public) rate=\(format?.sampleRate ?? 0) channels=\(format?.channelCount ?? 0)")
         } catch {
+            stopStallChecks()
             let reason = (error as? AudioRecorderError)
                 ?? .deviceSetupFailed(device.name, (error as NSError).code)
             reportInterruption(reason)
@@ -437,31 +419,45 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         interruptionHandler?(reason)
     }
 
+    // MARK: - Self-test hooks (Debug builds only)
+
+    /// What a Core Audio device notification does: check the input on the main queue.
+    @_spi(SelfTest) public func simulateConfigurationChange() {
+        scheduleConfigurationCheck()
+    }
+
+    /// Stops the input unit the way Core Audio can, without the recorder noticing.
+    @_spi(SelfTest) public func interruptInput() {
+        capture?.stop()
+    }
+
+    @_spi(SelfTest) public var isInputRunning: Bool { capture?.isRunning ?? false }
+
     /// Trailing silence appended to every recording so the recogniser sees a
     /// clean end of speech instead of a hard cut in the middle of the last word.
     public static let tailPaddingSeconds: Double = 0.4
 
     /// Stops and returns everything captured since `start()`, plus tail padding.
     public func stop() -> [Float] {
-        guard let engine else { return [] }
-        stallTimer?.cancel()
-        stallTimer = nil
+        stopStallChecks()
         configurationCheck?.cancel()
         configurationCheck = nil
-        if let configurationObserver { notifications.removeObserver(configurationObserver) }
-        configurationObserver = nil
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        flushConverter()
-        self.engine = nil
+        // A failed restart leaves no unit, but the recording and its samples remain.
+        let hadCapture = capture != nil
+        closeCapture()
         activeMicrophone = nil
         preference = nil
         let restarts = self.restarts
         lock.lock(); defer { lock.unlock() }
+        let wasActive = recording || hadCapture
         converter = nil
         recording = false
         monitoringOnly = false
         lastBufferAt = nil
+        guard wasActive else {
+            samples.removeAll()
+            return []
+        }
         var out = samples
         let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
         Self.log.notice("recorder: stopped frames=\(out.count) peak=\(peak) restarts=\(restarts)")
@@ -492,7 +488,8 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         _ = stop()
     }
 
-    private func handle(buffer: AVAudioPCMBuffer, converter: AVAudioConverter, targetFormat: AVAudioFormat) {
+    /// Runs on the HAL input thread with the unit's rendered buffer.
+    fileprivate func handle(buffer: AVAudioPCMBuffer, converter: AVAudioConverter, targetFormat: AVAudioFormat) {
         lock.lock()
         guard self.converter === converter, buffer.format == converter.inputFormat else {
             lock.unlock()
@@ -535,5 +532,285 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             levelHandler(AudioLevel.meter(chunk))
         }
     }
+}
+
+/// One AUHAL input unit bound to one device (AD-163).
+///
+/// AVAudioEngine always opens the system default input first, builds a
+/// `CADefaultDeviceAggregate` around it, and re-selects that aggregate by itself
+/// whenever the default device reconfigures. With a Bluetooth headset as the
+/// default, every recording switched the headset to its call profile, and the
+/// profile change moved the selected MacBook microphone back to the headset's
+/// aggregate within half a second ("The microphone input changed"), or left it
+/// delivering nothing. This unit enables input only, selects the device before it
+/// initializes, and never follows the default, so other devices stay untouched.
+///
+/// Unchecked: every stored property except `disposed` is set before the unit
+/// initializes and never changes; `buffer` and `pending` are written only by the
+/// HAL input callback, and by `drain()` once `stop()` has ended that callback,
+/// before `dispose()` releases the unit. The owner calls everything else on the
+/// main queue.
+private final class CaptureUnit: @unchecked Sendable {
+    private static let inputElement: AudioUnitElement = 1
+    private static let outputElement: AudioUnitElement = 0
+    /// Frames gathered before each delivery: the 4096-frame buffers that levels,
+    /// the HUD's level history, live preview and stall checks were tuned for,
+    /// whatever the device's I/O size (often 512 frames).
+    private static let deliveryFrames = AVAudioFrameCount(CaptureStallPolicy.tapFrames)
+
+    let unit: AudioUnit
+    /// The client format: Float32 at the hardware's rate and channel count.
+    let format: AVAudioFormat
+    let converter: AVAudioConverter
+    private let targetFormat: AVAudioFormat
+    /// One callback's frames, rendered by the unit.
+    private let buffer: AVAudioPCMBuffer
+    /// Rendered frames waiting for the next delivery.
+    private let pending: AVAudioPCMBuffer
+    private weak var owner: AudioRecorder?
+    private var disposed = false
+
+    private init(unit: AudioUnit, format: AVAudioFormat, converter: AVAudioConverter,
+                 buffer: AVAudioPCMBuffer, pending: AVAudioPCMBuffer, owner: AudioRecorder) {
+        self.unit = unit
+        self.format = format
+        self.converter = converter
+        targetFormat = converter.outputFormat
+        self.buffer = buffer
+        self.pending = pending
+        self.owner = owner
+    }
+
+    deinit { dispose() }
+
+    static func open(device: Microphone, channelIndex: Int, owner: AudioRecorder) throws -> CaptureUnit {
+        var description = AudioComponentDescription(
+            componentType: kAudioUnitType_Output, componentSubType: kAudioUnitSubType_HALOutput,
+            componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0)
+        guard let component = AudioComponentFindNext(nil, &description) else {
+            throw osStatusError(kAudioHardwareUnspecifiedError)
+        }
+        var instance: AudioUnit?
+        try check(AudioComponentInstanceNew(component, &instance))
+        guard let unit = instance else { throw osStatusError(kAudioHardwareUnspecifiedError) }
+
+        let format: AVAudioFormat
+        let converter: AVAudioConverter
+        let buffer: AVAudioPCMBuffer
+        let pending: AVAudioPCMBuffer
+        do {
+            // Input on, output off, then the device: the unit never opens another one.
+            try setProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, inputElement, UInt32(1))
+            try setProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, outputElement, UInt32(0))
+            try setProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, device.id)
+            let hardware = try hardwareFormat(of: unit)
+            guard let client = AudioRecorder.captureFormat(sampleRate: hardware.mSampleRate,
+                                                           channelCount: hardware.mChannelsPerFrame) else {
+                throw AudioRecorderError.formatUnavailable
+            }
+            format = client
+            converter = try AudioRecorder.captureConverter(from: client, channelIndex: channelIndex)
+            try setProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, inputElement,
+                            client.streamDescription.pointee)
+            let frames = AudioRecorder.renderCapacity(deviceMaximum: maximumBufferFrames(of: device.id))
+            try setProperty(unit, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, frames)
+            guard let rendered = AVAudioPCMBuffer(pcmFormat: client, frameCapacity: frames),
+                  let gathered = AVAudioPCMBuffer(pcmFormat: client, frameCapacity: frames + deliveryFrames) else {
+                throw AudioRecorderError.formatUnavailable
+            }
+            buffer = rendered
+            pending = gathered
+        } catch {
+            AudioComponentInstanceDispose(unit)
+            throw error
+        }
+
+        let capture = CaptureUnit(unit: unit, format: format, converter: converter, buffer: buffer,
+                                  pending: pending, owner: owner)
+        do {
+            try setProperty(unit, kAudioOutputUnitProperty_SetInputCallback, kAudioUnitScope_Global, 0,
+                            AURenderCallbackStruct(inputProc: captureInput,
+                                                   inputProcRefCon: Unmanaged.passUnretained(capture).toOpaque()))
+            try check(AudioUnitInitialize(unit))
+        } catch {
+            capture.dispose()
+            throw error
+        }
+        return capture
+    }
+
+    func start() throws {
+        try Self.check(AudioOutputUnitStart(unit))
+    }
+
+    /// Returns once the HAL input thread no longer calls the unit.
+    func stop() {
+        guard !disposed else { return }
+        AudioOutputUnitStop(unit)
+    }
+
+    /// Delivers frames still waiting after `stop()`, so the end of speech is kept.
+    func drain() {
+        guard !disposed else { return }
+        deliverPending()
+    }
+
+    func dispose() {
+        guard !disposed else { return }
+        disposed = true
+        AudioOutputUnitStop(unit)
+        AudioUnitUninitialize(unit)
+        AudioComponentInstanceDispose(unit)
+    }
+
+    var isRunning: Bool {
+        guard !disposed else { return false }
+        var running: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        let status = AudioUnitGetProperty(unit, kAudioOutputUnitProperty_IsRunning, kAudioUnitScope_Global, 0, &running, &size)
+        return status == noErr && running != 0
+    }
+
+    var deviceID: AudioDeviceID? {
+        guard !disposed else { return nil }
+        var device = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &device, &size)
+        return status == noErr && device != kAudioObjectUnknown ? device : nil
+    }
+
+    /// Whether the client format still matches the device's rate and channel count.
+    var matchesHardware: Bool {
+        guard !disposed, let hardware = try? Self.hardwareFormat(of: unit),
+              let current = AudioRecorder.captureFormat(sampleRate: hardware.mSampleRate,
+                                                        channelCount: hardware.mChannelsPerFrame) else { return false }
+        return AudioRecorder.clientFormat(hardware: current, client: format) == nil
+    }
+
+    /// The HAL input thread's callback: render the device's frames, gather them,
+    /// and deliver every 4096 frames.
+    fileprivate func render(flags: UnsafeMutablePointer<AudioUnitRenderActionFlags>,
+                            timeStamp: UnsafePointer<AudioTimeStamp>, bus: UInt32, frames: UInt32) -> OSStatus {
+        guard frames > 0, frames <= buffer.frameCapacity else { return noErr }
+        buffer.frameLength = frames
+        guard AudioUnitRender(unit, flags, timeStamp, bus, frames, buffer.mutableAudioBufferList) == noErr else {
+            return noErr
+        }
+        if pending.frameLength + frames > pending.frameCapacity { deliverPending() }
+        guard let source = buffer.floatChannelData, let target = pending.floatChannelData else { return noErr }
+        let offset = Int(pending.frameLength)
+        for channel in 0..<Int(format.channelCount) {
+            (target[channel] + offset).update(from: source[channel], count: Int(frames))
+        }
+        pending.frameLength += frames
+        if pending.frameLength >= Self.deliveryFrames { deliverPending() }
+        return noErr
+    }
+
+    private func deliverPending() {
+        guard pending.frameLength > 0 else { return }
+        owner?.handle(buffer: pending, converter: converter, targetFormat: targetFormat)
+        pending.frameLength = 0
+    }
+
+    /// The device side of the input element.
+    private static func hardwareFormat(of unit: AudioUnit) throws -> AudioStreamBasicDescription {
+        var format = AudioStreamBasicDescription()
+        var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+        try check(AudioUnitGetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input,
+                                       inputElement, &format, &size))
+        return format
+    }
+
+    private static func maximumBufferFrames(of device: AudioDeviceID) -> Double? {
+        var address = MicrophoneDevices.address(kAudioDevicePropertyBufferFrameSizeRange)
+        var range = AudioValueRange()
+        var size = UInt32(MemoryLayout<AudioValueRange>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &range) == noErr else { return nil }
+        return range.mMaximum
+    }
+
+    private static func setProperty<T: BitwiseCopyable>(_ unit: AudioUnit, _ property: AudioUnitPropertyID, _ scope: AudioUnitScope,
+                                       _ element: AudioUnitElement, _ value: T) throws {
+        var value = value
+        try check(AudioUnitSetProperty(unit, property, scope, element, &value, UInt32(MemoryLayout<T>.size)))
+    }
+
+    private static func check(_ status: OSStatus) throws {
+        guard status == noErr else { throw osStatusError(status) }
+    }
+
+    private static func osStatusError(_ status: OSStatus) -> NSError {
+        NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+    }
+}
+
+/// `AURenderCallback` for `CaptureUnit`; the refcon is the unit's unretained owner,
+/// alive until `dispose()` has stopped the input.
+private func captureInput(_ refCon: UnsafeMutableRawPointer,
+                          _ flags: UnsafeMutablePointer<AudioUnitRenderActionFlags>,
+                          _ timeStamp: UnsafePointer<AudioTimeStamp>,
+                          _ bus: UInt32, _ frames: UInt32,
+                          _ data: UnsafeMutablePointer<AudioBufferList>?) -> OSStatus {
+    Unmanaged<CaptureUnit>.fromOpaque(refCon).takeUnretainedValue()
+        .render(flags: flags, timeStamp: timeStamp, bus: bus, frames: frames)
+}
+
+/// Core Audio listeners on the capturing device: its removal, or a change to its
+/// rate or input channels. The callback leaves Core Audio's notification thread
+/// for the main queue before the recorder looks at anything.
+///
+/// The C listener API, not the block one: Swift wraps a closure in a new block on
+/// every call, so `AudioObjectRemovePropertyListenerBlock` never matched the block
+/// that was added and the listener kept firing after removal.
+private final class DeviceListeners {
+    private let deviceID: AudioDeviceID
+    private let target: Unmanaged<DeviceListenerTarget>
+    private var removed = false
+
+    private static var addresses: [AudioObjectPropertyAddress] {
+        var channels = MicrophoneDevices.address(kAudioDevicePropertyStreamConfiguration)
+        channels.mScope = kAudioDevicePropertyScopeInput
+        return [MicrophoneDevices.address(kAudioDevicePropertyDeviceIsAlive),
+                MicrophoneDevices.address(kAudioDevicePropertyNominalSampleRate),
+                channels]
+    }
+
+    init(deviceID: AudioDeviceID, onChange: @escaping @Sendable () -> Void) {
+        self.deviceID = deviceID
+        target = Unmanaged.passRetained(DeviceListenerTarget(onChange: onChange))
+        for var address in Self.addresses {
+            AudioObjectAddPropertyListener(deviceID, &address, deviceListener, target.toOpaque())
+        }
+    }
+
+    deinit { remove() }
+
+    func remove() {
+        guard !removed else { return }
+        removed = true
+        for var address in Self.addresses {
+            AudioObjectRemovePropertyListener(deviceID, &address, deviceListener, target.toOpaque())
+        }
+        // A notification already running on Core Audio's thread may still read the
+        // target; release it once that has certainly finished.
+        let target = target
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(2)) { target.release() }
+    }
+}
+
+/// Unchecked: immutable after creation.
+private final class DeviceListenerTarget: @unchecked Sendable {
+    let onChange: @Sendable () -> Void
+    init(onChange: @escaping @Sendable () -> Void) { self.onChange = onChange }
+}
+
+private func deviceListener(_ object: AudioObjectID, _ count: UInt32,
+                            _ addresses: UnsafePointer<AudioObjectPropertyAddress>,
+                            _ clientData: UnsafeMutableRawPointer?) -> OSStatus {
+    guard let clientData else { return noErr }
+    let target = Unmanaged<DeviceListenerTarget>.fromOpaque(clientData).takeUnretainedValue()
+    DispatchQueue.main.async { target.onChange() }
+    return noErr
 }
 #endif

@@ -39,71 +39,78 @@ Do not mix all device channels: on this interface, inputs 3 and 4 are
 
 ## Selecting a device
 
-`AVAudioEngine` creates its input on the system default device. When the
-selected microphone is a different device, the recorder switches the input's
-HAL device, but the input keeps the previous device's client format. With a
-Scarlett 2i2 (4 channels, 96 kHz) as the default, the 1-channel 48 kHz MacBook
-Pro Microphone then failed with "Format mismatch" and "Failed to create tap": its
-picker meter stayed empty, a selected recording captured nothing, and an engine
-restart raised an uncaught exception. After every switch, and before rebuilding
-the tap after a configuration change, the recorder sets the input's client format
-to the new hardware's sample rate and channel count (`AudioRecorder.clientFormat`;
-formats above two channels use a discrete layout). The route check still leaves
-an input already routed to the selected device untouched.
+The recorder captures through its own AUHAL input unit (`CaptureUnit` in
+`AudioRecorder.swift`, AD-163): input enabled, output disabled, and
+`kAudioOutputUnitProperty_CurrentDevice` set to the selected device before the
+unit initializes. It never opens the system default input, builds no
+`CADefaultDeviceAggregate` and never follows the default device, so a recording
+leaves every other device alone. System Default resolves to the default input's
+device once, at start; the recording stays on that device if macOS changes its
+default meanwhile. The client format is Float32 at the device's own rate and
+channel count (`AudioRecorder.captureFormat`; formats above two channels use a
+discrete layout), because the input unit converts samples but not the rate.
 
-Each new engine also builds its default-device route (a `CADefaultDeviceAggregate`)
-on a Core Audio thread. A switch that lands while that route is still settling
-fails with `kAudioHardwareIllegalOperationError` (`'nope'`, logged with "listener
-was already added"), intermittently (twice on 2026-12-07) with the Scarlett as
-the default and the MacBook Pro Microphone selected (AD-158). The recorder then
-discards that engine and tries a fresh one, up to
-`AudioRecorder.deviceSelectionAttempts` (3) times; any other failure is reported
-at once. Error messages show Core Audio codes as four-character codes
-(`AudioErrorCode.text`: `'nope'`, not 1,852,797,029).
+This replaced `AVAudioEngine`, which always opened the default input first,
+wrapped it in a `CADefaultDeviceAggregate`, and re-selected that aggregate by
+itself whenever the default device reconfigured. With a Bluetooth headset
+(WF-1000XM6) as the default after the Scarlett 2i2 was unplugged, every recording
+on the selected MacBook Pro Microphone switched the headset from A2DP to its
+16 kHz call profile, and the profile change moved the input back to the headset's
+aggregate within half a second: "The microphone input changed", or no buffers and
+"No audio arrived". Relaunching did not help while the headset stayed the
+default (2026-12-14). The same default route caused the earlier format mismatch
+after a switch, the intermittent `'nope'` selection failures (AD-158) and the
+silent starts while Ableton Live held the Scarlett (AD-160).
+
+A device that is still settling can still refuse selection with
+`kAudioHardwareIllegalOperationError` (`'nope'`). The recorder then discards
+that unit and tries a fresh one, up to `AudioRecorder.deviceSelectionAttempts`
+(3) times; any other failure is reported at once. Error messages show Core
+Audio codes as four-character codes (`AudioErrorCode.text`: `'nope'`, not
+1,852,797,029).
 
 ## Inputs that start silent
 
-Core Audio can also start an engine whose tap never fires: `isRunning` is true,
-the HAL I/O thread runs and the configuration check finds the route and format
-healthy, yet no buffer arrives. On 2026-12-08 it happened twice in about forty
+Core Audio could also start an engine whose tap never fired: `isRunning` was
+true, the HAL I/O thread ran and the configuration check found the route and
+format healthy, yet no buffer arrived. On 2026-12-08 it happened twice in about forty
 recordings with Ableton Live holding the Scarlett as the default and the MacBook
 Pro Microphone selected; both logs show the same setup as a working recording,
-then `recorder: stopped frames=0` and no first-buffer timing (AD-160). Nothing
-reports it, so the recorder watches for buffers every 0.25 s. `CaptureStallPolicy`
+then `recorder: stopped frames=0` and no first-buffer timing (AD-160). The input
+unit removes the default route behind it, and the check stays as a safety net:
+nothing reports a silent input, so the recorder watches for buffers every 0.25 s. `CaptureStallPolicy`
 allows the first buffer 0.5 s on built-in, USB, PCI, FireWire, Thunderbolt,
 HDMI, DisplayPort and AVB inputs and 2.5 s on others (Bluetooth, Continuity,
 virtual, aggregate, unknown), never less than four 4096-frame tap buffers at the
 input's rate, and a running input 1.5 s without a buffer. Past a deadline the
-recorder replaces the engine with a fresh one on the same preference, keeping the
+recorder replaces the unit with a fresh one on the same preference, keeping the
 samples already captured, and logs `recorder: no audio for …; restarting`. After
-two fresh engines in a row deliver nothing it reports
+two fresh units in a row deliver nothing it reports
 `AudioRecorderError.noAudio` ("No audio arrived from …"), which the pipeline
 shows like any interruption. A dictation held 1 s or more that still captured no
 samples shows the same message instead of ending silently like a short tap.
 
 ## Settings changes
 
-Apple's [AVAudioEngine configuration notification](https://developer.apple.com/documentation/foundation/nsnotification/name-swift.struct/avaudioengineconfigurationchange)
-can describe a change to input or output hardware. The notification alone does
-not establish that the microphone disconnected. Apple also warns against tearing
-down the engine inside its notification callback.
-
-`AudioRecorder` leaves that callback queue and coalesces notifications on the
-main queue. It checks the selected device's UID, actual Core Audio route and
-current format. A healthy input keeps recording. A stopped engine or changed
-format rebuilds the tap and converter for the same input, preserving accumulated
-samples. A missing or changed input, invalid format or failed restart reports the
-specific error. Private aggregate routes count as the selected input when they
-contain that physical device.
+The recorder listens to the capturing device itself: its removal
+(`kAudioDevicePropertyDeviceIsAlive`), sample rate and input channels. Core Audio
+delivers those on the main queue, where the recorder coalesces them for 100 ms
+and checks the device's UID, the unit's current device, whether the unit runs,
+and its format against the hardware. A healthy input keeps recording. A stopped
+unit or a changed rate or channel count gets a fresh unit on the same device,
+preserving accumulated samples. A missing or changed input, invalid format or
+failed restart reports the specific error. Changes to other devices, including
+the system default, never reach a recording.
 
 ## Verification
 
 Run the Xcode-built app with `GLYVOX_SELFTEST=microphones`. Set
 `GLYVOX_MICROPHONE_TEST_CYCLES=10` for repeated checks. The self-test uses the
 system default and each available input, validates the actual hardware route,
-posts a configuration notification while recording, then stops only its own
-engine and posts another notification. It checks that audio callbacks resume, no
-interruption is reported and enough audio remains to include the earlier capture.
+simulates a device notification while recording, then stops only its own input
+unit and simulates another. It checks that audio callbacks resume on the same
+device, no interruption is reported and enough audio remains to include the
+earlier capture.
 It does not change macOS input/output settings.
 
 To isolate a device, set `GLYVOX_MICROPHONE_TEST_DEVICE` to its name or UID.

@@ -5,11 +5,11 @@ import CoreAudio
 
 /// Decides when a running input that delivers no audio is restarted (AD-160).
 ///
-/// Core Audio can start an engine whose tap never fires: the engine reports
-/// running, its I/O thread runs, yet no buffer arrives. Switching a new engine
-/// from the default route to another device races the route's own setup on a
-/// Core Audio thread, most often while another app (a DAW) holds the default
-/// interface. Nothing reports it, so the recorder checks for buffers on a timer.
+/// Core Audio could start an AVAudioEngine whose tap never fired: the engine
+/// reported running, its I/O thread ran, yet no buffer arrived, most often while
+/// another app (a DAW) held the default interface. The recorder's own input unit
+/// no longer builds that default route (AD-163); nothing would report a silent
+/// input either, so the recorder still checks for buffers on a timer.
 public struct CaptureStallPolicy: Sendable, Equatable {
     public enum Action: Sendable, Equatable { case wait, restart, giveUp }
 

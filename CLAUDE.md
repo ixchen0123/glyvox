@@ -1784,19 +1784,26 @@ scripts and docs cite.
   Synthetic key events and screenshots from this shell do not work (no Accessibility /
   Screen Recording); do not rely on them. The user presses the real shortcut.
 - Use `/usr/bin/log`, not `log`: zsh has a `log` builtin.
-- `AVAudioEngineConfigurationChange` is not proof of a disconnected microphone:
-  output changes can trigger it too. Check the actual input route and format,
-  recover the same input without clearing captured samples, and leave the Core
-  Audio notification queue before engine operations. The microphone self-test
-  must check interruption callbacks and resumed capture, not sample count alone.
-  Switching the input to a non-default device keeps the old device's client
-  format; set the new hardware's rate and channels before installing the tap,
-  also when rebuilding it after a configuration change (`docs/microphones.md`).
-  A running engine is not proof of audio either (AD-160): Core Audio can start
-  one whose tap never fires. The recorder checks buffers every 0.25 s
+- Microphone capture on macOS uses the recorder's own AUHAL input unit
+  (`CaptureUnit`, AD-163), never `AVAudioEngine`: input on, output off and the
+  selected device set before the unit initializes. `AVAudioEngine` always opened
+  the system default input, wrapped it in a `CADefaultDeviceAggregate` and
+  re-selected that aggregate by itself when the default reconfigured, so a
+  Bluetooth headset left as the default after unplugging the Scarlett switched to
+  its call profile on every dictation and took the selected MacBook microphone
+  back ("The microphone input changed", or no audio), even after relaunching.
+  Never open, follow or re-route to the default device; System Default resolves
+  to a device once at start. Listen to the capturing device only (alive, rate,
+  input channels) on the main queue, recover the same device on a fresh unit
+  without clearing captured samples, and set the client format to the device's
+  own rate and channels (the unit never converts the rate). The microphone
+  self-test must check interruption callbacks, resumed capture on the same
+  device and the route, not sample count alone (`docs/microphones.md`).
+  A running input is not proof of audio either (AD-160): Core Audio can start
+  one that never delivers a buffer. The recorder checks buffers every 0.25 s
   (`CaptureStallPolicy`: first buffer within 0.5 s on wired inputs, 2.5 s on
   Bluetooth, Continuity, virtual and unknown ones, at least four tap buffers;
-  no gap over 1.5 s), restarts on a fresh engine keeping captured samples, and
+  no gap over 1.5 s), restarts on a fresh unit keeping captured samples, and
   after two silent restarts in a row reports `AudioRecorderError.noAudio`. A
   recording held 1 s or more that captured no samples says no audio arrived
   instead of ending like a short tap.

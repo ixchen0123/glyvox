@@ -96,6 +96,31 @@ final class AudioRecorderTests: XCTestCase {
         XCTAssertNil(AudioRecorder.clientFormat(hardware: AVAudioFormat(), client: stale))
     }
 
+    /// AD-163: the input unit's client format is the selected device's own rate and
+    /// channel count, and its render buffer covers any I/O buffer the device allows.
+    func testInputUnitFormatFollowsTheSelectedDevice() throws {
+        let builtIn = try XCTUnwrap(AudioRecorder.captureFormat(sampleRate: 48_000, channelCount: 1))
+        XCTAssertEqual(builtIn.sampleRate, 48_000)
+        XCTAssertEqual(builtIn.channelCount, 1)
+        XCTAssertEqual(builtIn.commonFormat, .pcmFormatFloat32)
+        XCTAssertFalse(builtIn.isInterleaved)
+        // A Bluetooth headset in its call profile.
+        let headset = try XCTUnwrap(AudioRecorder.captureFormat(sampleRate: 16_000, channelCount: 1))
+        XCTAssertNoThrow(try AudioRecorder.captureConverter(from: headset, channelIndex: 0))
+        // The Scarlett's four discrete inputs keep a layout, and its fourth stays selectable.
+        let scarlett = try XCTUnwrap(AudioRecorder.captureFormat(sampleRate: 96_000, channelCount: 4))
+        XCTAssertEqual(scarlett.channelCount, 4)
+        XCTAssertNotNil(scarlett.channelLayout)
+        XCTAssertNoThrow(try AudioRecorder.captureConverter(from: scarlett, channelIndex: 3))
+        XCTAssertNil(AudioRecorder.captureFormat(sampleRate: 0, channelCount: 1))
+        XCTAssertNil(AudioRecorder.captureFormat(sampleRate: 48_000, channelCount: 0))
+
+        XCTAssertEqual(AudioRecorder.renderCapacity(deviceMaximum: nil), 4096)
+        XCTAssertEqual(AudioRecorder.renderCapacity(deviceMaximum: 512), 4096)
+        XCTAssertEqual(AudioRecorder.renderCapacity(deviceMaximum: 8192), 8192)
+        XCTAssertEqual(AudioRecorder.renderCapacity(deviceMaximum: 1_000_000), 16_384)
+    }
+
     private func discreteFormat(channels: AVAudioChannelCount, sampleRate: Double) throws -> AVAudioFormat {
         let layout = try XCTUnwrap(AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channels))
         return try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate,
@@ -131,8 +156,8 @@ final class AudioRecorderTests: XCTestCase {
                                          count: Int(output.frameLength)))
     }
 
-    /// AD-158: a device switch that races AVAudioEngine's own default-device route
-    /// gets 'nope'; a fresh engine is tried before the user sees an error, and other
+    /// AD-158: a device that is still settling refuses selection with 'nope'; a fresh
+    /// unit is tried before the user sees an error, and other
     /// failures are reported at once.
     func testDeviceSelectionRetriesOnlyTheTransientCoreAudioRace() throws {
         let nope = NSError(domain: NSOSStatusErrorDomain, code: Int(kAudioHardwareIllegalOperationError))
