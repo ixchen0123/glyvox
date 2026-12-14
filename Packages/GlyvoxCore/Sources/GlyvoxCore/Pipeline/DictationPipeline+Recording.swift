@@ -111,7 +111,7 @@ extension DictationPipeline {
                                  llm: settings.llm, microphone: settings.microphone,
                                  output: output ?? selectedOutput(profile: profile), baseRules: profiles.baseRules,
                                  dictionary: dictionary.entries, useAppContext: settings.useAppContext,
-                                 profileApp: app,
+                                 languageNotes: profiles.languageNotes, profileApp: app,
                                  vocabularyBiasesOnDeviceSpeech: settings.vocabularyBiasesOnDeviceSpeech,
                                  request: request, speed: speedOptions())
     }

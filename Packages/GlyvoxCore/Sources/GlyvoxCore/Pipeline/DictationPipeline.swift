@@ -186,6 +186,8 @@ public final class DictationPipeline {
         let baseRules: String
         let dictionary: [DictionaryEntry]
         let useAppContext: Bool
+        /// The user's edited language notes (AD-164), captured with the base rules.
+        var languageNotes: [String: String] = [:]
         /// The destination's bundle ID that chose `profile` (AD-080); nil without one.
         var profileApp: String? = nil
         /// Captured with the dictionary so a toggle mid-recording applies to the next one.

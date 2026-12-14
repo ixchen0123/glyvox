@@ -250,7 +250,8 @@ struct RefinementSettings: View {
             baseRules: container.profiles.baseRules,
             context: .empty, family: .general, dictionary: [],
             chineseScript: container.speechConfig.effectiveChineseScript,
-            speechLanguages: container.speechConfig.refinementLanguages()
+            speechLanguages: container.speechConfig.refinementLanguages(),
+            languageNoteOverrides: container.profiles.languageNotes
         )
         do {
             let r = try await refiner.refine(req)

@@ -47,7 +47,8 @@ extension DictationPipeline {
             family: AppFamily.classify(context),
             dictionary: snapshot.dictionary,
             chineseScript: snapshot.asr.effectiveChineseScript,
-            speechLanguages: snapshot.asr.refinementLanguages()
+            speechLanguages: snapshot.asr.refinementLanguages(),
+            languageNoteOverrides: snapshot.languageNotes
         )
         let preparation = RefinementPreparation(token: token)
         refinementPreparation = preparation
@@ -337,7 +338,8 @@ extension DictationPipeline {
             family: AppFamily.classify(context),
             dictionary: snapshot.dictionary,
             chineseScript: snapshot.asr.effectiveChineseScript,
-            speechLanguages: snapshot.asr.refinementLanguages()
+            speechLanguages: snapshot.asr.refinementLanguages(),
+            languageNoteOverrides: snapshot.languageNotes
         )
         let refinementStarted = ProcessInfo.processInfo.systemUptime
         let preparation = refinementPreparation

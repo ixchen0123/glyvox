@@ -181,6 +181,35 @@
         }
       }
     },
+    "%@ (edited)" : {
+      "comment" : "Language notes: a language whose note differs from the default",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (editada)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（編集済み）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（已编辑）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（已編輯）"
+          }
+        }
+      }
+    },
     "%@ (not listed)" : {
       "localizations" : {
         "es" : {
@@ -205,6 +234,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@（未列出）"
+          }
+        }
+      }
+    },
+    "%@ (off)" : {
+      "comment" : "Language notes: a language whose note was emptied",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (desactivada)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（オフ）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（关闭）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（關閉）"
           }
         }
       }
@@ -3206,6 +3264,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入檔案"
+          }
+        }
+      }
+    },
+    "Added after the base system prompt for the languages you speak. Leave a note empty to send none." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se añaden después del prompt de sistema base para los idiomas que hablas. Deja una nota vacía para no enviar ninguna."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話す言語ごとに、基本システムプロンプトの後に追加されます。ノートを空にすると送信されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会针对你说的语言添加在基础系统提示词之后。说明留空则不发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會依你說的語言加在基本系統提示詞之後。說明留空就不會送出。"
+          }
+        }
+      }
+    },
+    "Added for the languages you speak" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se añaden para los idiomas que hablas"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話す言語ごとに追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "针对你说的语言添加"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依你說的語言加入"
           }
         }
       }
@@ -7136,6 +7250,35 @@
         }
       }
     },
+    "Chinese" : {
+      "comment" : "Language notes: the note for Mandarin and Cantonese",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chino"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文"
+          }
+        }
+      }
+    },
     "Chinese script" : {
       "localizations" : {
         "es" : {
@@ -10020,6 +10163,34 @@
         }
       }
     },
+    "Default language notes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas de idioma predeterminadas"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルトの言語ノート"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认语言说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設語言說明"
+          }
+        }
+      }
+    },
     "Default microphone" : {
       "localizations" : {
         "es" : {
@@ -11980,6 +12151,34 @@
         }
       }
     },
+    "Edit language notes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar las notas de idioma"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語ノートを編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑语言说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯語言說明"
+          }
+        }
+      }
+    },
     "Edit selection" : {
       "localizations" : {
         "es" : {
@@ -12064,6 +12263,34 @@
         }
       }
     },
+    "Edit the language notes?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Editar las notas de idioma?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語ノートを編集しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要编辑语言说明吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要編輯語言說明嗎？"
+          }
+        }
+      }
+    },
     "Edited" : {
       "localizations" : {
         "es" : {
@@ -12088,6 +12315,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已編輯"
+          }
+        }
+      }
+    },
+    "Edited language notes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas de idioma editadas"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集済みの言語ノート"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已编辑的语言说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已編輯的語言說明"
           }
         }
       }
@@ -16439,6 +16694,62 @@
         }
       }
     },
+    "Language note" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota de idioma"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語ノート"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語言說明"
+          }
+        }
+      }
+    },
+    "Language notes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas de idioma"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語ノート"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語言說明"
+          }
+        }
+      }
+    },
     "Languages" : {
       "localizations" : {
         "es" : {
@@ -20020,6 +20331,34 @@
         }
       }
     },
+    "No note is sent for this language." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envía ninguna nota para este idioma."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この言語のノートは送信されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会为此语言发送说明。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個語言不會送出說明。"
+          }
+        }
+      }
+    },
     "No numeric rating is available." : {
       "localizations" : {
         "es" : {
@@ -20828,6 +21167,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未使用"
+          }
+        }
+      }
+    },
+    "Not used for your speech language" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se usa con tu idioma de voz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声の言語では使用されません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的语音语言不会用到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的語音語言不會用到"
           }
         }
       }
@@ -28425,6 +28792,34 @@
         }
       }
     },
+    "Restore Default" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar predeterminado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルトに戻す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原預設值"
+          }
+        }
+      }
+    },
     "Restore Defaults" : {
       "localizations" : {
         "es" : {
@@ -28453,30 +28848,30 @@
         }
       }
     },
-    "Restores built-in profiles and the base system prompt, and removes app rules. Profiles you created will be deleted." : {
+    "Restores built-in profiles, the base system prompt and the language notes, and removes app rules. Profiles you created will be deleted." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restaura los perfiles integrados y el prompt de sistema base, y elimina las reglas de apps. Se eliminarán los perfiles que creaste."
+            "value" : "Restaura los perfiles integrados, el prompt de sistema base y las notas de idioma, y elimina las reglas de apps. Se eliminarán los perfiles que creaste."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内蔵のモードと基本システムプロンプトを元に戻し、アプリのルールを削除します。作成したモードは削除されます。"
+            "value" : "内蔵のモード、基本システムプロンプト、言語ノートを元に戻し、アプリのルールを削除します。作成したモードは削除されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢复内置模式和基础系统提示词，并移除 App 规则。你创建的模式将被删除。"
+            "value" : "恢复内置模式、基础系统提示词和语言说明，并移除 App 规则。你创建的模式将被删除。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還原內建模式與基本系統提示詞，並移除 App 規則。你建立的模式將被刪除。"
+            "value" : "還原內建模式、基本系統提示詞與語言說明，並移除 App 規則。你建立的模式將被刪除。"
           }
         }
       }
@@ -36504,6 +36899,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用快速鍵。結果會傳送到你的腳本與「記錄」。"
+          }
+        }
+      }
+    },
+    "Used for your speech language" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se usa con tu idioma de voz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声の言語で使用中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的语音语言会用到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的語音語言會用到"
           }
         }
       }

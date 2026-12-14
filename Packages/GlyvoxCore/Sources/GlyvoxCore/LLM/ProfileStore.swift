@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// JSON-backed profile list plus the shared base rules and the active
-/// selection. Built-in profiles are always present; a reset restores
+/// JSON-backed profile list plus the shared base rules, the user's edited
+/// language notes and the active selection. Built-in profiles are always present; a reset restores
 /// their default text without touching user-created profiles unless
 /// `resetAll` is used.
 @MainActor
@@ -10,6 +10,10 @@ import Observation
 public final class ProfileStore {
     public private(set) var profiles: [RefinementProfile] = RefinementProfile.defaults
     public private(set) var baseRules: String = PromptBuilder.defaultBaseRules
+    /// The user's edited language notes by note ID (AD-164). A missing ID uses
+    /// the default note; an empty text sends no note for that language. IDs this
+    /// version has no note for are kept unchanged.
+    public private(set) var languageNotes: [String: String] = [:]
     public private(set) var activeProfileID: UUID = RefinementProfile.cleanID
     /// Choose profile by app (AD-080). Off by default; rules are kept while off.
     public private(set) var choosesProfileByApp = false
@@ -31,6 +35,8 @@ public final class ProfileStore {
         // Added in 0.12; older files omit both and older versions ignore them.
         var choosesProfileByApp: Bool?
         var appRules: LossyAppProfileRules?
+        // Added in 0.22; older files omit it and older versions ignore it.
+        var languageNotes: [String: String]?
     }
 
     public init(directory: URL) {
@@ -54,6 +60,16 @@ public final class ProfileStore {
     }
 
     public var baseRulesAreDefault: Bool { baseRules == PromptBuilder.defaultBaseRules }
+
+    /// The note the prompt uses for `id`: the user's text or the default.
+    public func languageNote(_ id: String) -> String {
+        languageNotes[id] ?? PromptBuilder.defaultLanguageNote(id) ?? ""
+    }
+
+    /// True when no shipped language's note is edited or emptied.
+    public var languageNotesAreDefault: Bool {
+        PromptBuilder.languageNoteIDs.allSatisfy { languageNotes[$0] == nil }
+    }
 
     public func isDefault(_ profile: RefinementProfile) -> Bool {
         guard let d = RefinementProfile.defaultProfile(id: profile.id) else { return false }
@@ -220,11 +236,24 @@ public final class ProfileStore {
         save()
     }
 
-    /// Restores every built-in profile and the base rules, and removes user profiles
-    /// and app rules.
+    /// Saves edited notes by note ID. Text equal to the default (ignoring
+    /// surrounding whitespace) is stored as unedited, so it follows later
+    /// defaults; empty text turns that language's note off.
+    public func setLanguageNotes(_ notes: [String: String]) {
+        for (id, text) in notes {
+            guard let original = PromptBuilder.defaultLanguageNote(id) else { continue }
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            languageNotes[id] = trimmed == original ? nil : trimmed
+        }
+        save()
+    }
+
+    /// Restores every built-in profile, the base rules and the language notes, and
+    /// removes user profiles and app rules.
     public func resetAll() {
         profiles = RefinementProfile.defaults
         baseRules = PromptBuilder.defaultBaseRules
+        languageNotes = [:]
         activeProfileID = RefinementProfile.cleanID
         choosesProfileByApp = false
         appRules = []
@@ -255,6 +284,7 @@ public final class ProfileStore {
         profiles = loaded
         // An unedited copy of an older default follows the current default.
         baseRules = p.baseRules.isEmpty || PromptBuilder.isRetiredDefault(p.baseRules) ? PromptBuilder.defaultBaseRules : p.baseRules
+        languageNotes = p.languageNotes ?? [:]
         activeProfileID = loaded.contains(where: { $0.id == p.activeProfileID }) ? p.activeProfileID : RefinementProfile.cleanID
         choosesProfileByApp = p.choosesProfileByApp ?? false
         // Keep one rule per app or family, each naming a profile that exists.
@@ -277,7 +307,8 @@ public final class ProfileStore {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let p = Persisted(version: 1, baseRules: baseRules, profiles: profiles, activeProfileID: activeProfileID,
-                          choosesProfileByApp: choosesProfileByApp, appRules: LossyAppProfileRules(appRules, unreadable: unreadableAppRules))
+                          choosesProfileByApp: choosesProfileByApp, appRules: LossyAppProfileRules(appRules, unreadable: unreadableAppRules),
+                          languageNotes: languageNotes.isEmpty ? nil : languageNotes)
         do {
             let data = try encoder.encode(p)
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)

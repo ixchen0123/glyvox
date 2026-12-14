@@ -7,7 +7,7 @@ struct ProfilesPage: View {
     @State private var nameFocusRequest: UUID?
     @State private var presentedSheet: ProfileSheet?
     @State private var confirmation: ProfileConfirmation?
-    @State private var showsBasePromptWarning = false
+    @State private var editWarning: ProfileSheet?
 
     init(selection: UUID? = nil) {
         _selection = State(initialValue: selection)
@@ -31,10 +31,22 @@ struct ProfilesPage: View {
                         title: container.profiles.baseRulesAreDefault ? "Default prompt" : "Custom prompt",
                         subtitle: "Shared by all AI refinement profiles"
                     ) {
-                        Button("Edit…") { showsBasePromptWarning = true }
+                        Button("Edit…") { editWarning = .basePrompt }
                             .buttonStyle(SoftButtonStyle())
                             .accessibilityLabel("Edit base system prompt")
                             .accessibilityIdentifier("profiles.editBasePrompt")
+                    }
+                    RowDivider()
+                    SettingRow(
+                        title: container.profiles.languageNotesAreDefault
+                            ? LocalizedStringResource("Default language notes")
+                            : LocalizedStringResource("Edited language notes"),
+                        subtitle: "Added for the languages you speak"
+                    ) {
+                        Button("Edit…") { editWarning = .languageNotes }
+                            .buttonStyle(SoftButtonStyle())
+                            .accessibilityLabel("Edit language notes")
+                            .accessibilityIdentifier("profiles.editLanguageNotes")
                     }
                 }
             }
@@ -73,13 +85,18 @@ struct ProfilesPage: View {
         .sheet(item: $presentedSheet) { sheet in
             switch sheet {
             case .basePrompt: BaseSystemPromptEditor()
+            case .languageNotes: LanguageNotesEditor()
             case .prompt(let profile): ProfilePromptPreview(profile: profile)
             }
         }
-        .alert("Edit the base system prompt?", isPresented: $showsBasePromptWarning) {
+        .alert(
+            editWarning == .languageNotes ? Text("Edit the language notes?") : Text("Edit the base system prompt?"),
+            isPresented: Binding(get: { editWarning != nil }, set: { if !$0 { editWarning = nil } }),
+            presenting: editWarning
+        ) { sheet in
             Button("Cancel", role: .cancel) {}
-            Button("Continue Editing") { presentedSheet = .basePrompt }
-        } message: {
+            Button("Continue Editing") { presentedSheet = sheet }
+        } message: { _ in
             Text("Affects all AI profiles. Removing rules may reduce accuracy or make AI answer your dictation. Defaults can be restored.")
         }
         .confirmationDialog(
@@ -149,13 +166,15 @@ struct ProfilesPage: View {
     }
 }
 
-private enum ProfileSheet: Identifiable {
+private enum ProfileSheet: Identifiable, Equatable {
     case basePrompt
+    case languageNotes
     case prompt(RefinementProfile)
 
     var id: String {
         switch self {
         case .basePrompt: "base-prompt"
+        case .languageNotes: "language-notes"
         case .prompt(let profile): "prompt-\(profile.id)"
         }
     }
@@ -189,7 +208,7 @@ private enum ProfileConfirmation {
             store.appRules.contains { $0.profileID == profile.id }
                 ? String(localized: "Its app rules are removed too. This cannot be undone.")
                 : String(localized: "This cannot be undone.")
-        case .resetAll: String(localized: "Restores built-in profiles and the base system prompt, and removes app rules. Profiles you created will be deleted.")
+        case .resetAll: String(localized: "Restores built-in profiles, the base system prompt and the language notes, and removes app rules. Profiles you created will be deleted.")
         }
     }
 }

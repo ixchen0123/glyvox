@@ -261,6 +261,11 @@ enum DebugRender {
             if pageName == "meetings" { try? MediaPreview.seedMeetings(history) }
             else { try? MediaPreview.seed(history) }
         }
+        // `GLYVOX_RENDER_LANGUAGE_NOTES=edited` edits Chinese and empties English (AD-164),
+        // only in isolated render data.
+        if RenderMode.value("LANGUAGE_NOTES") == "edited", container.isolatedData {
+            container.profiles.setLanguageNotes(["zh": "CHINESE: keep technical terms in English.", "en": ""])
+        }
         // Profiles with Choose profile by app on and sample rules (AD-080).
         if pageName == "profiles-by-app" || pageName == "home-by-app" {
             let profiles = container.profiles
@@ -313,6 +318,11 @@ enum DebugRender {
                         ModelInfoSheet(info: ModelInfo(entry: entry)).ignoresSafeArea()
                             .environment(\.controlActiveState, .key)
                             .background(Color(nsColor: .windowBackgroundColor))
+                    } else if pageName == "language-notes" {
+                        // AD-164: the language notes editor.
+                        LanguageNotesEditor().ignoresSafeArea()
+                            .environment(\.controlActiveState, .key)
+                            .background(Color(nsColor: .windowBackgroundColor))
                     } else if pageName == "cleanup" {
                         DataCleanupProgress().ignoresSafeArea()
                             .environment(\.controlActiveState, .key)
@@ -350,7 +360,7 @@ enum DebugRender {
                 let host = NSHostingView(rootView: root)
                 let width = Double(env["GLYVOX_RENDER_WIDTH"] ?? "") ?? Double(Theme.windowWidth)
                 var frame = NSRect(x: 0, y: 0, width: width, height: Double(env["GLYVOX_RENDER_HEIGHT"] ?? "") ?? height)
-                if pageName.hasPrefix("license-") || ["cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording"].contains(pageName) {
+                if pageName.hasPrefix("license-") || ["cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "language-notes"].contains(pageName) {
                     // The sheet sizes to its content; render exactly that size.
                     frame.size = host.fittingSize
                     print("LICENSE_SIZE \(pageName) \(suffix) \(Int(frame.width)) x \(Int(frame.height))")
@@ -358,7 +368,7 @@ enum DebugRender {
                 host.frame = frame
                 // The main window's buttons, so their inset is checked in each layout direction.
                 let mainWindow = !pageName.hasPrefix("license-") && !pageName.hasPrefix("meeting-") && !pageName.hasPrefix("media-")
-                    && !["cleanup", "model-languages", "permissions", "automation", "speech-preview", "refinement"].contains(pageName)
+                    && !["cleanup", "model-languages", "permissions", "automation", "speech-preview", "refinement", "language-notes"].contains(pageName)
                 let window = NSWindow(contentRect: frame, styleMask: (pageName.hasPrefix("media-") || pageName.hasPrefix("meeting-")) ? [.borderless]
                                       : mainWindow ? [.titled, .closable, .miniaturizable, .fullSizeContentView] : [.titled, .fullSizeContentView],
                                       backing: .buffered, defer: false)
@@ -400,7 +410,7 @@ enum DebugRender {
                 guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
                 host.cacheDisplay(in: host.bounds, to: rep)
                 if let png = rep.representation(using: NSBitmapImageRep.FileType.png, properties: [:]) {
-                    let name = pageName.hasPrefix("license-") || pageName.hasPrefix("onboarding-") || ["permissions", "refinement", "speech-preview", "automation", "cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "profiles-by-app", "home-by-app"].contains(pageName) ? pageName : page.rawValue
+                    let name = pageName.hasPrefix("license-") || pageName.hasPrefix("onboarding-") || ["permissions", "refinement", "speech-preview", "automation", "cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "profiles-by-app", "home-by-app", "language-notes"].contains(pageName) ? pageName : page.rawValue
                     try? png.write(to: dir.appendingPathComponent("\(name)-\(suffix).png"))
                 }
             }

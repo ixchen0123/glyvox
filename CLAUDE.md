@@ -1229,7 +1229,13 @@ and Local releases below.
   note needs its cases. Notes are assembled in code from
   `ASRConfig.refinementLanguages` (the selected speech language, or the first three
   preferred languages under Auto), computed the same way for the warm-up prefix and
-  the final request. An unedited copy of an older default loads as the current
+  the final request. Users edit or empty each note in Profiles > Base system prompt >
+  Language notes (AD-164): `ProfileStore.languageNotes` stores, in profiles.json and
+  keyed by `PromptBuilder.languageNoteIDs`, only notes that differ from
+  `PromptBuilder.defaultLanguageNote`; an empty note sends none, the recording
+  snapshot captures them with the base rules, and Reset All clears them. The default
+  base rules stay under 600 tokens (p19: 554 with the Qwen3 tokenizer); measure a
+  changed default before shipping it. An unedited copy of an older default loads as the current
   default (`PromptBuilder.retiredDefaultBaseRulesDigests`); add the outgoing default's
   digest whenever the default changes. Whisper prompts carry only the script
   sentence; Whisper repeats bare dictionary terms on silence, so terms go only to
@@ -1285,9 +1291,9 @@ and Local releases below.
   instructions, then Profile by app (the switch, rule rows
   with a profile picker and remove button, and a Rule priority row holding the Add
   Rule menu of families, open apps and Choose App…; rules stay saved but hidden while
-  the switch is off), with the shared base system prompt in a separate last section.
-  Show a warning before opening its editor; keep edits in a draft until Save, with
-  Cancel and Restore defaults. Use the existing `ProfileStore.baseRules` pipeline.
+  the switch is off), with the shared base system prompt and the language notes in a
+  separate last section. Show a warning before opening either editor; keep edits in a
+  draft until Save, with Cancel and Restore defaults (per language for notes). Use the existing `ProfileStore.baseRules` pipeline.
 - Setup stays preset-driven: providers come from `EndpointPreset`, models from
   `ModelCatalog`. Do not add UI that requires typing a prompt to get a good result.
 
@@ -1609,6 +1615,7 @@ text through providers' real-time APIs, are 0.19.0.
 The in-app interface language, Disco intensity and the 600-second default
 recording limit are 0.20.0.
 Home's dictation timing with per-model speeds and the tidier model rows are 0.21.0.
+Editable language notes and the shorter p19 base prompt are 0.22.0.
 
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with

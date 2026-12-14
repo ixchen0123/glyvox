@@ -13,10 +13,13 @@ public struct MobileDictationSnapshot: Sendable, Equatable {
     public var vocabularyBiasesOnDeviceSpeech: Bool
     public var keepsAudio: Bool
     public var recordingSeconds: Int
+    /// The user's edited language notes (AD-164).
+    public var languageNotes: [String: String]
 
     public init(asr: ASRConfig, profile: RefinementProfile, llm: LLMConfig, baseRules: String,
                 dictionary: [DictionaryEntry], vocabularyBiasesOnDeviceSpeech: Bool = true,
-                keepsAudio: Bool = false, recordingSeconds: Int = SpeechInputLimits.defaultRecordingSeconds) {
+                keepsAudio: Bool = false, recordingSeconds: Int = SpeechInputLimits.defaultRecordingSeconds,
+                languageNotes: [String: String] = [:]) {
         self.asr = asr
         self.profile = profile
         self.llm = llm
@@ -25,6 +28,7 @@ public struct MobileDictationSnapshot: Sendable, Equatable {
         self.vocabularyBiasesOnDeviceSpeech = vocabularyBiasesOnDeviceSpeech
         self.keepsAudio = keepsAudio
         self.recordingSeconds = recordingSeconds
+        self.languageNotes = languageNotes
     }
 }
 
@@ -145,7 +149,8 @@ public final class MobileDictation {
             dictionary: dictionary.entries,
             vocabularyBiasesOnDeviceSpeech: settings.vocabularyBiasesOnDeviceSpeech,
             keepsAudio: settings.audioRetention != .off,
-            recordingSeconds: SpeechInputLimits.recordingSeconds(settings.maxRecordingSeconds, for: asr.kind))
+            recordingSeconds: SpeechInputLimits.recordingSeconds(settings.maxRecordingSeconds, for: asr.kind),
+            languageNotes: profiles.languageNotes)
     }
 
     /// Checks the setup without opening the microphone; nil when ready.
@@ -353,7 +358,8 @@ public final class MobileDictation {
             family: AppFamily.classify(.empty),
             dictionary: snapshot.dictionary,
             chineseScript: snapshot.asr.effectiveChineseScript,
-            speechLanguages: snapshot.asr.refinementLanguages())
+            speechLanguages: snapshot.asr.refinementLanguages(),
+            languageNoteOverrides: snapshot.languageNotes)
         let started = ProcessInfo.processInfo.systemUptime
         do {
             let refined = try await OperationDeadline.run(seconds: llm.timeoutSeconds) {

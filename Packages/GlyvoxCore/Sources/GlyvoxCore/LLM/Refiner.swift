@@ -11,6 +11,9 @@ public struct RefineRequest: Sendable {
     /// Canonical speech languages whose writing notes the prompt adds
     /// (`ASRConfig.refinementLanguages`); empty adds none.
     public var speechLanguages: [String]
+    /// The user's edited language notes by note ID (`ProfileStore.languageNotes`);
+    /// a missing ID uses the default note, an empty one adds none.
+    public var languageNoteOverrides: [String: String]
 
     public init(
         transcript: String,
@@ -20,7 +23,8 @@ public struct RefineRequest: Sendable {
         family: AppFamily,
         dictionary: [DictionaryEntry],
         chineseScript: ChineseScript = .auto,
-        speechLanguages: [String] = []
+        speechLanguages: [String] = [],
+        languageNoteOverrides: [String: String] = [:]
     ) {
         self.transcript = transcript
         self.profile = profile
@@ -30,6 +34,7 @@ public struct RefineRequest: Sendable {
         self.dictionary = dictionary
         self.chineseScript = chineseScript
         self.speechLanguages = speechLanguages
+        self.languageNoteOverrides = languageNoteOverrides
     }
 }
 

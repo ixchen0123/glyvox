@@ -88,7 +88,8 @@ enum SelfTest {
                 transcript: "嗯 那個 我們今天要討論三件事 第一 專案進度 第二 預算問題 第三 下週排程",
                 profile: c.profiles.activeProfile,
                 baseRules: c.profiles.baseRules,
-                context: .empty, family: .general, dictionary: []
+                context: .empty, family: .general, dictionary: [],
+                languageNoteOverrides: c.profiles.languageNotes
             )
             let started = Date()
             do {

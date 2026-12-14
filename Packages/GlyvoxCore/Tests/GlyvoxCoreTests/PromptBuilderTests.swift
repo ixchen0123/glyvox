@@ -43,7 +43,7 @@ final class PromptBuilderTests: XCTestCase {
         XCTAssertTrue(edited.hasPrefix("BASE RULES OVERRIDE"))
         XCTAssertTrue(edited.contains("PROFILE Concise"))
         XCTAssertTrue(edited.contains("Cut everything to one sentence."))
-        XCTAssertFalse(edited.contains("You are a dictation post-processor"))
+        XCTAssertFalse(edited.contains("You clean up dictation"))
 
         // Selected text switches to edit mode.
         let ctx = AppContext(bundleId: "com.apple.Notes", selectedText: "hello world")
