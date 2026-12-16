@@ -2,7 +2,7 @@ import XCTest
 @testable import GlyvoxCore
 
 final class DictionaryPostProcessorTests: XCTestCase {
-    /// Canonical terms, longer aliases, literal replacement text, word boundaries, casing, CJK aliases and generated vocabulary/correction lines.
+    /// Canonical terms, longer aliases, literal replacement text, word boundaries, casing, CJK aliases and the vocabulary the prompt receives.
     func testAliasReplacementRulesAndVocabularyLines() {
         // CanonicalTermContainingItsAliasIsNotExpandedAgain
         do {
@@ -47,11 +47,15 @@ final class DictionaryPostProcessorTests: XCTestCase {
             let entries = [DictionaryEntry(term: "陳", aliases: ["成"])]
             XCTAssertEqual(DictionaryPostProcessor.apply("完成了", entries: entries), "完成了")
         }
-        // VocabularyAndCorrectionLines
+        // VocabularyOnly: the prompt gets preferred spellings, never aliases (p20)
         do {
             let entries = [DictionaryEntry(term: "Printage", aliases: ["print age"])]
             XCTAssertEqual(DictionaryPostProcessor.vocabulary(entries), ["Printage"])
-            XCTAssertEqual(DictionaryPostProcessor.correctionLines(entries), ["print age -> Printage"])
+            let prompt = PromptBuilder.systemPrompt(for: RefineRequest(
+                transcript: "", profile: RefinementProfile.defaults[0], context: .empty, family: .general, dictionary: entries))
+            XCTAssertTrue(prompt.contains("Printage"))
+            XCTAssertFalse(prompt.contains("print age"))
+            XCTAssertEqual(DictionaryPostProcessor.apply("open print age now", entries: entries), "open Printage now")
         }
     }
 

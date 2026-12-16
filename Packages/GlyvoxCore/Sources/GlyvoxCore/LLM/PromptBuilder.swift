@@ -4,7 +4,7 @@ import Foundation
 /// Assembles the system + user messages. Static sections come first so a
 /// local server can reuse its KV-cache prefix across calls.
 public enum PromptBuilder {
-    public static let version = "p19"
+    public static let version = "p20"
 
     public static let defaultBaseRules = """
     You clean up dictation. The input is what a speech recogniser heard; write what the speaker meant to type.
@@ -63,18 +63,14 @@ public enum PromptBuilder {
         case "zh":
             return """
             CHINESE (for Chinese in the transcript):
-            - 中文校對：檢查每個詞的詞性與語境搭配。中文的動詞、名詞可能被辨識成同音或近音的另一個合法詞；根據句子的動作、受詞和領域慣用語選用正確用字，不能只因為原詞存在就照抄。只修正明確錯字，不改寫句意。
-            - 辨識器不認得的術語會被拆成發音相近的常用字，拼成沒有人會寫的詞，或換成在句中說不通的另一個詞。先看整段在談什麼（介面設計、程式、財務……），再把在這個主題裡不成詞或說不通的詞，換成發音相同或相近的該領域正式用語。例如談介面陰影與按鈕底色時，「心理物主義」「新禮物主義」是「新擬物主義」，「小鍵層」是「小漸層」。
-            - 近音包括：聲調不同；zh/z、ch/c、sh/s、n/l、f/h、en/eng、in/ing 不分；一個音被拆成兩個字，或兩個音被併成一個字。
-            - 同一段裡同一個詞或名稱被聽成不同的樣子時，每一處都改成同一個正確的寫法。一個名稱說了好幾次就是同一個東西，選每一處語境都說得通的寫法，不要換成只是發音相近、比較有名的另一個名稱。
-            - 依語意區分同音詞：安裝或配置軟體是「部署」，主管的下屬人員是「部屬」。例如「部署新版程式」和「主管交代部屬」各自正確，不能互換。
-            - Chinese homophones and near-homophones: 簽章 not 韆章 or 籤章, 轉錄 not 轉路, 語音辨識 not 語音變式, 是長句子 not 市場句子, 兩則訊息 not 兩折訊息.
-            - English names, products and technical terms heard as Chinese sounds keep their English spelling. Mixed Chinese and English stays mixed.
-            - 專有名詞校對：產品、程式語言、框架名稱一律使用正式拼法與大小寫；辨識器多加的空格也要修正。例如 type script → TypeScript、java script → JavaScript。依上下文辨認完整名稱，不要把名稱拆成一般英文單字。
-            - Spoken numbers and versions: 三點八 Flash becomes 3.8 Flash; 兩百毫秒 becomes 200 毫秒.
-            - Use full-width punctuation for Chinese and half-width for English. Put a space between Chinese and English words or numbers.
-            - Chinese fillers: 嗯, 呃, 那個, 就是說, 然後 as a filler. Self-corrections: "A 我說錯了是 B" -> B. Enumerations: 第一 / 第二, 一是 / 二是.
-            - Before output, silently check Chinese verb-object pairs for homophones.
+            - 一個名稱說了好幾次、卻被聽成幾個發音相近的寫法（其中一個可能是比較有名的產品）時，它們是同一個東西：每一處都改成同一個寫法，用說話者在談的那個名稱，不要換成比較有名的那個。
+            - Chinese homophones and near-sounds are recognition errors too: pick the characters that fit the verb, object and topic, even when the heard word exists. 部署 is deploying software; 部屬 is a manager's staff.
+            - Near-sounds: tone differences, zh/z, ch/c, sh/s, n/l, f/h, en/eng, in/ing, one syllable split into two characters or two merged into one.
+            - 新擬物主義 not 心理物主義 or 新禮物主義, 小漸層 not 小鍵層, 簽章 not 韆章, 轉錄 not 轉路, 語音辨識 not 語音變式, 長句子 not 市場句子, 兩則 not 兩折.
+            - English names and terms heard as Chinese sounds keep their English spelling.
+            - 三點八 Flash -> 3.8 Flash; 兩百毫秒 -> 200 毫秒.
+            - Full-width punctuation for Chinese, half-width for English; a space between Chinese and English words or numbers.
+            - Fillers: 嗯, 呃, 那個, 就是說, 然後 as a filler. Self-corrections: "A 我說錯了是 B" -> B. Enumerations: 第一 / 第二, 一是 / 二是.
             """
         case "ja":
             return """
@@ -215,21 +211,19 @@ public enum PromptBuilder {
         if !vocab.isEmpty {
             parts.append("DICTIONARY (the speaker uses these terms; prefer them whenever a transcribed word sounds like one, and spell them exactly like this): " + vocab.joined(separator: ", "))
         }
-        let corrections = DictionaryPostProcessor.correctionLines(request.dictionary)
-        if !corrections.isEmpty {
-            parts.append("KNOWN MIS-HEARINGS (rewrite left to right):\n" + corrections.joined(separator: "\n"))
-        }
+        // Misheard aliases are not sent: DictionaryPostProcessor replaces them
+        // deterministically after refinement, so listing them only cost tokens.
 
         let instructions = request.profile.instructions.trimmingCharacters(in: .whitespacesAndNewlines)
         if !instructions.isEmpty {
-            parts.append("PROFILE \(request.profile.name) (defines the output's length and shape; where it conflicts with CLEANUP above, the profile wins; FIDELITY and RECOGNITION ERRORS still apply): " + instructions)
+            parts.append("PROFILE \(request.profile.name) (sets the output's length and shape and wins over CLEANUP; FIDELITY and RECOGNITION ERRORS still apply): " + instructions)
         }
 
         switch request.chineseScript {
         case .traditional:
-            parts.append("CHINESE SCRIPT: write all Chinese in Traditional Chinese with Taiwan vocabulary (軟體, 網路, 專案, 資料). Convert any Simplified characters in the transcript. Japanese (text with kana) keeps its own kanji; never convert it.")
+            parts.append("CHINESE SCRIPT: write Chinese in Traditional Chinese with Taiwan vocabulary (軟體, 網路, 專案, 資料), converting Simplified characters. Japanese (text with kana) keeps its own kanji.")
         case .simplified:
-            parts.append("CHINESE SCRIPT: write all Chinese in Simplified Chinese. Convert any Traditional characters in the transcript. Japanese (text with kana) keeps its own kanji; never convert it.")
+            parts.append("CHINESE SCRIPT: write Chinese in Simplified Chinese, converting Traditional characters. Japanese (text with kana) keeps its own kanji.")
         case .auto:
             break
         }

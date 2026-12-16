@@ -24,6 +24,8 @@ final class PromptLanguageNotesTests: XCTestCase {
             XCTAssertTrue(prompt(languages: languages).contains("部署"), "\(languages)")
             // AD-162: terms the recogniser garbled are corrected from the topic.
             XCTAssertTrue(prompt(languages: languages).contains("新擬物主義"), "\(languages)")
+            // AD-166: without this rule p20 renamed a repeated product to a better-known one.
+            XCTAssertTrue(prompt(languages: languages).contains("用說話者在談的那個名稱"), "\(languages)")
         }
         for languages in [["es"], ["ja"], ["fr"], []] {
             XCTAssertFalse(prompt(languages: languages).contains("CHINESE ("), "\(languages)")
@@ -83,7 +85,7 @@ final class PromptLanguageNotesTests: XCTestCase {
         }
     }
 
-    /// AD-164: the default base rules stay short (p19 measured 554 Qwen tokens,
+    /// AD-164: the default base rules stay short (p19 and p20 measured 554 Qwen tokens,
     /// under the 600 the user set); characters stand in for tokens here.
     func testDefaultBaseRulesStayUnderTheLengthBudget() {
         XCTAssertLessThan(PromptBuilder.defaultBaseRules.count, 2_700)

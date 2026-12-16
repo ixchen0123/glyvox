@@ -1,31 +1,31 @@
 {
- "prompt_version": "p19",
+ "prompt_version": "p20",
  "model": "google/gemma-4-26b-a4b",
  "model_instance": "google/gemma-4-26b-a4b",
  "datasets": {
   "correction_cases.json": {
-   "candidate": "p19-20261214-gemma-correction.json",
-   "candidate_sha256": "f3fbb5ea569df5bf4d0883f7fc4da825b09ab097e2b16a76d53a208390579664",
-   "baseline": "p18-20261213-gemma-correction.json",
-   "baseline_sha256": "0a43646f1bfd0a42940ff85ff0c08e9de257fce5093ec965ad553f3f61489c5c"
+   "candidate": "p20-20261216-gemma-correction.json",
+   "candidate_sha256": "453176c47f570535fdefdca0198d0771a73b6aff0fc5a5e842b94dd2759e70e5",
+   "baseline": "p19-20261214-gemma-correction.json",
+   "baseline_sha256": "f3fbb5ea569df5bf4d0883f7fc4da825b09ab097e2b16a76d53a208390579664"
   },
   "holdout_cases.json": {
-   "candidate": "p19-20261214-gemma-holdout.json",
-   "candidate_sha256": "d9b09e83d3d595d3ac22cae6eebfedf0c9b986398bdf90c5578c6bc2549a3763",
-   "baseline": "p18-20261213-gemma-holdout.json",
-   "baseline_sha256": "105b18d236b01bae0140e562d5ca92d132298db21498c152d812fb93336f458a"
+   "candidate": "p20-20261216-gemma-holdout.json",
+   "candidate_sha256": "47f1b11145e87659427492b924c6c3cc1106e8100b4061dd258dfe8d83a85601",
+   "baseline": "p19-20261214-gemma-holdout.json",
+   "baseline_sha256": "d9b09e83d3d595d3ac22cae6eebfedf0c9b986398bdf90c5578c6bc2549a3763"
   },
   "context_correction_cases.json": {
-   "candidate": "p19-20261214-gemma-context.json",
-   "candidate_sha256": "7d3a1caf06bbe6a499bd4c2964793069e6ce3743138cb064a8d3d97d84d49eeb",
-   "baseline": "p18-20261213-gemma-context.json",
-   "baseline_sha256": "f497b22c9a9397c6492168e16f0be0d4f0aa99b001c52065265e190ca186291b"
+   "candidate": "p20-20261216-gemma-context.json",
+   "candidate_sha256": "48c4bce097c30d9b86c40132e7eda278519061beaea2db0b0911ccc76142efcc",
+   "baseline": "p19-20261214-gemma-context.json",
+   "baseline_sha256": "7d3a1caf06bbe6a499bd4c2964793069e6ce3743138cb064a8d3d97d84d49eeb"
   },
   "multilingual_cases.json": {
-   "candidate": "p19-20261214-gemma-multilingual.json",
-   "candidate_sha256": "260945b9f750cf06920f99f67985885ebab5129bca7d63613e4a952f9bcaa834",
-   "baseline": "p18-20261213-gemma-multilingual.json",
-   "baseline_sha256": "49e8fbb8ff54669a5cd506da19776d3c1da67d43732847893c0a29f522af25dd"
+   "candidate": "p20-20261216-gemma-multilingual.json",
+   "candidate_sha256": "670a3b9ba5ff49fc2418c37037235d7d1f2b435cf94a2b18519a6568735efc81",
+   "baseline": "p19-20261214-gemma-multilingual.json",
+   "baseline_sha256": "260945b9f750cf06920f99f67985885ebab5129bca7d63613e4a952f9bcaa834"
   }
  }
 }

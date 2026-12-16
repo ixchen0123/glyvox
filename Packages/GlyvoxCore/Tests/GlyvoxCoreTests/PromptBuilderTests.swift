@@ -26,7 +26,9 @@ final class PromptBuilderTests: XCTestCase {
         XCTAssertLessThan(fidelity, dictionary)
         XCTAssertLessThan(dictionary, mode)
         XCTAssertLessThan(mode, destination)
-        XCTAssertTrue(prompt.contains("flows -> Floze"))
+        // AD-166: only the preferred spelling is sent; DictionaryPostProcessor replaces aliases.
+        XCTAssertTrue(prompt.contains("Floze"))
+        XCTAssertFalse(prompt.contains("flows"))
 
         // Summary leads with its TASK; Clean does not.
         let summary = PromptBuilder.systemPrompt(for: request(profile: profile(RefinementProfile.summaryID)))

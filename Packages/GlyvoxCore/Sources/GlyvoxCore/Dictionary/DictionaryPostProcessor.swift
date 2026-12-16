@@ -29,19 +29,10 @@ public enum DictionaryPostProcessor {
         return output
     }
 
-    /// Comma-separated vocabulary for ASR biasing and the LLM prompt.
+    /// Preferred spellings for ASR biasing and the LLM prompt. Misheard aliases
+    /// stay out of the prompt: `apply` replaces them after refinement.
     public static func vocabulary(_ entries: [DictionaryEntry]) -> [String] {
         entries.map { $0.term.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-    }
-
-    /// "misheard -> correct" lines for the LLM prompt.
-    public static func correctionLines(_ entries: [DictionaryEntry]) -> [String] {
-        entries.flatMap { entry in
-            entry.aliases
-                .map { $0.trimmingCharacters(in: .whitespaces) }
-                .filter { !$0.isEmpty }
-                .map { "\($0) -> \(entry.term)" }
-        }
     }
 
     // MARK: - Internals

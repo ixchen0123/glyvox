@@ -1217,7 +1217,9 @@ and Local releases below.
   or credential storage, and redirects stay on the original scheme, normalized
   host and effective port. Injected test sessions remain supported. Anonymous model
   downloads keep their separate CDN-capable transport.
-- `DictionaryPostProcessor.apply` runs last, after the LLM. Do not move it.
+- `DictionaryPostProcessor.apply` runs last, after the LLM. Do not move it. The prompt
+  lists only Vocabulary's preferred spellings (DICTIONARY); misheard aliases never enter
+  it (p20, AD-166), since `apply` replaces them after refinement.
 - Refinement output passes `RefinementFidelity` before delivery. A result that
   repeats an earlier same-app dictation the new speech does not resemble, or that
   changes the transcript's language without a profile TASK or selected text (losing
@@ -1243,8 +1245,9 @@ and Local releases below.
   keyed by `PromptBuilder.languageNoteIDs`, only notes that differ from
   `PromptBuilder.defaultLanguageNote`; an empty note sends none, the recording
   snapshot captures them with the base rules, and Reset All clears them. The default
-  base rules stay under 600 tokens (p19: 554 with the Qwen3 tokenizer); measure a
-  changed default before shipping it. An unedited copy of an older default loads as the current
+  base rules stay under 600 tokens (p19 and p20: 554 with the Qwen3 tokenizer); measure a
+  changed default before shipping it. The Chinese note keeps its rule that a name said
+  several times is one thing written one way: without it p20 lost a held-out case. An unedited copy of an older default loads as the current
   default (`PromptBuilder.retiredDefaultBaseRulesDigests`); add the outgoing default's
   digest whenever the default changes. Whisper prompts carry only the script
   sentence; Whisper repeats bare dictionary terms on silence, so terms go only to
