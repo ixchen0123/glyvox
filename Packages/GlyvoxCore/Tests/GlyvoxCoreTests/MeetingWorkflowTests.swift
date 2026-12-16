@@ -28,7 +28,7 @@ final class MeetingWorkflowTests: XCTestCase {
             XCTAssertEqual(legacy.asr.kind, .whisperKit)
             XCTAssertNoThrow(try legacy.validate())
             for model in MediaConfiguration.LocalModel.allCases.filter({ $0 != .gguf && $0 != .coreML }) {
-                let config = MediaConfiguration(language: model == .apple ? "" : "en", localModel: model, appleLocale: "en-US")
+                let config = MediaConfiguration(language: model == .apple ? "" : model == .haasJa ? "ja" : "en", localModel: model, appleLocale: "en-US")
                 XCTAssertNoThrow(try config.validate(), model.title)
                 let saved = try JSONDecoder().decode(MediaConfiguration.self, from: JSONEncoder().encode(config))
                 XCTAssertEqual(saved, config)
@@ -127,7 +127,7 @@ final class MeetingWorkflowTests: XCTestCase {
     func testFactoryMediaWindowsUseSegmentBoundsNeverPrepareImplicitlyOrInventText() async throws {
         do { // ActualFactoryRoutesAllAddedLocalEnginesWithHonestSegmentBounds
             for model in MediaConfiguration.LocalModel.allCases where model.kind != .whisperKit {
-                let config = MediaConfiguration(language: model == .apple ? "" : "en", localModel: model, appleLocale: "en-US")
+                let config = MediaConfiguration(language: model == .apple ? "" : model == .haasJa ? "ja" : "en", localModel: model, appleLocale: "en-US")
                 let speech = SegmentSpeech(ready: true)
                 let engine = factory(speech)
                 let words = try await engine.transcribeMediaWindow(Array(repeating: 0.1, count: 8_000), offset: 12.25, config: config.asr)

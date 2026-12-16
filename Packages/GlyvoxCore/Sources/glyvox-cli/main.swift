@@ -66,6 +66,7 @@ func parseDictionary(_ spec: String?) -> [DictionaryEntry] {
 func makeTranscriber(_ args: Args) -> any Transcriber {
     let defaults = ASRConfig()
     if args["orukeet"] != nil { return SherpaTranscriber(model: .orukeet) }
+    if args["haas-ja"] != nil { return SherpaTranscriber(model: .haasJa) }
     if let id = args["coreml"] { return FluidAudioTranscriber(modelID: id) }
     if let id = args.optionalValue("gguf", default: "whisper-tiny") { return GGUFTranscriber(modelID: id) }
     if let id = args.optionalValue("cohere", default: defaults.cohereModel) { return CohereTranscriber(modelId: id) }

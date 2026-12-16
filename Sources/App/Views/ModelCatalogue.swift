@@ -196,7 +196,10 @@ enum ModelCatalogue {
     } + [
         ModelEntry(id: "sherpa:orukeet", vendor: "Oruk · ONNX", provider: "Oruk", brand: .oruk,
                    tags: ["ONNX"], speed: 0, accuracy: 0, storage: .download(sizeLabel: "487 MB"),
-                   note: String(localized: "25 European languages.")) { $0.kind = .orukeet }
+                   note: String(localized: "25 European languages.")) { $0.kind = .orukeet },
+        ModelEntry(id: "sherpa:haasJa", vendor: "Third Intelligence · ONNX", provider: "Third Intelligence", brand: .thirdIntelligence,
+                   tags: ["ONNX"], speed: 0, accuracy: 0, storage: .download(sizeLabel: "541 MB"),
+                   note: SpeechLanguagePolicy.capabilities(for: ASRConfig(kind: .haasJa)).summary) { $0.kind = .haasJa }
     ] + CoreMLSpeechModelCatalog.models.map { model in
         // AD-083 (eval/eja-asr): Parakeet TDT v2 matched Qwen3-ASR 1.7B on English at a tenth of its latency.
         let rated = model.id == "parakeet-v2"
@@ -227,8 +230,14 @@ extension ModelCatalogue {
             "coreml:parakeet-redux", "coreml:phonon-2", "coreml:parakeet-110m", "coreml:parakeet-ja",
             "gguf:whisper-tiny", "gguf:moonshine-tiny", "gguf:moonshine-tiny-zh", "gguf:breeze-asr-25",
             "gguf:canary-180m-flash", "gguf:fun-asr-nano-2512", "gguf:gigaam-v3-ctc",
-            "sherpa:orukeet", "whisper:large-v3", "whisper:distil-large-v3_594MB",
+            "sherpa:orukeet", "sherpa:haasJa", "whisper:large-v3", "whisper:distil-large-v3_594MB",
         ].map { ($0, coverage) })
+        // 2026-12-16 model refresh: downloaded, loaded and transcribed through the app.
+        for id in ["gguf:cohere-transcribe-2.0", "gguf:cohere-transcribe-2.0-nano", "gguf:gigaam-v4-e2e-rnnt",
+                   "gguf:gigaam-multilingual-v2-e2e-rnnt", "gguf:granite-speech-5.0-470m-turboctc",
+                   "gguf:nemotron-labs-unified-asr-0.6b", "sherpa:haasJa"] {
+            evidence[id] = "AD-170 local verification (2026-12-16)"
+        }
         for id in ["qwen3:1.7b", "qwen3:0.6b", "sherpa:senseVoice", "sherpa:fireRed", "whisper:turbo"] {
             evidence[id] = mixed
         }

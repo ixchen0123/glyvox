@@ -218,6 +218,7 @@ struct MenuView: View {
         case .senseVoice, .senseVoiceMultilingual: return "SenseVoice"
         case .parakeet: return "Parakeet"
         case .orukeet: return "Orukeet"
+        case .haasJa: return "Haas-ja"
         case .fluidAudio: return CoreMLSpeechModelCatalog.model(container.speechConfig.model)?.creator ?? String(localized: "Core ML speech")
         case .transcribeCpp: return GGUFModelCatalog.model(container.speechConfig.model)?.creator ?? String(localized: "Local speech")
         case .whisperKit: return "WhisperKit"

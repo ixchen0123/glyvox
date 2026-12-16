@@ -13,6 +13,7 @@ public enum ASRProviderKind: String, Codable, CaseIterable, Sendable, Identifiab
     case whisperKit
     case fluidAudio
     case orukeet
+    case haasJa
     case transcribeCpp
     case apple
     case openAICompatible
@@ -434,6 +435,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         switch kind {
         case .fluidAudio: return "fluidaudio:\(model)"
         case .orukeet: return "sherpa-onnx:orukeet"
+        case .haasJa: return "sherpa-onnx:haasJa"
         case .transcribeCpp: return "transcribe-cpp:\(model)"
         case .whisperKit: return "whisperkit:\(whisperModel)"
         case .qwen3: return "qwen3-asr:\(qwen3Model)"
@@ -494,6 +496,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         switch kind {
         case .fluidAudio: return CoreMLSpeechModelCatalog.model(model)?.title ?? "Choose a Core ML speech model"
         case .orukeet: return "Orukeet"
+        case .haasJa: return "Haas-ja"
         case .transcribeCpp: return GGUFModelCatalog.model(model)?.title ?? "Choose a local speech model"
         case .whisperKit: return "WhisperKit · \(whisperModel)"
         case .qwen3: return "Qwen3-ASR · \((qwen3Model as NSString).lastPathComponent)"
@@ -516,6 +519,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         switch kind {
         case .fluidAudio: return CoreMLSpeechModelCatalog.model(model)?.title ?? model
         case .orukeet: return "Orukeet"
+        case .haasJa: return "Haas-ja"
         case .transcribeCpp: return GGUFModelCatalog.model(model)?.title ?? model
         case .whisperKit: return WhisperModelVariant(rawValue: whisperModel)?.title ?? "Whisper \(whisperModel)"
         case .qwen3:
@@ -544,7 +548,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     public var modelSource: String? {
         switch kind {
         case .qwen3, .cohere: return "MLX"
-        case .fireRed, .senseVoice, .senseVoiceMultilingual, .parakeet, .orukeet: return "ONNX"
+        case .fireRed, .senseVoice, .senseVoiceMultilingual, .parakeet, .orukeet, .haasJa: return "ONNX"
         case .whisperKit, .fluidAudio: return "Core ML"
         case .transcribeCpp: return GGUFModelCatalog.model(model).map { "GGUF \($0.quantization)" } ?? "GGUF"
         case .apple: return nil

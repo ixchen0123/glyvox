@@ -90,12 +90,13 @@ public actor EngineFactory {
         case .cohere: engine = CohereTranscriber(modelId: config.cohereModel)
         #if os(macOS)
         case .orukeet: engine = SherpaTranscriber(model: .orukeet)
+        case .haasJa: engine = SherpaTranscriber(model: .haasJa)
         case .fireRed: engine = SherpaTranscriber(model: .fireRed)
         case .senseVoice: engine = SherpaTranscriber(model: .senseVoice)
         case .senseVoiceMultilingual: engine = SherpaTranscriber(model: .senseVoiceMultilingual)
         case .parakeet: engine = SherpaTranscriber(model: .parakeet)
         #else
-        case .orukeet, .fireRed, .senseVoice, .senseVoiceMultilingual, .parakeet:
+        case .orukeet, .haasJa, .fireRed, .senseVoice, .senseVoiceMultilingual, .parakeet:
             // sherpa-onnx has no iOS slice in Vendor/; GGUF and Core ML serve iPhone.
             return CredentialFailureEngine(id: id, error: PlatformUnavailableError())
         #endif

@@ -104,7 +104,7 @@ public enum ModelSpeechPreview {
 
     public static func supports(_ asr: ASRConfig) -> Bool {
         switch asr.kind {
-        case .parakeet, .senseVoice, .senseVoiceMultilingual, .orukeet: return true
+        case .parakeet, .senseVoice, .senseVoiceMultilingual, .orukeet, .haasJa: return true
         default: return false
         }
     }

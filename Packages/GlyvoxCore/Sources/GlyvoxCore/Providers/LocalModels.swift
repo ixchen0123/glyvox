@@ -17,6 +17,7 @@ public enum LocalModels {
         switch config.kind {
         case .fluidAudio: return hasCoreMLSpeech(config.model)
         case .orukeet: return hasSherpa(.orukeet)
+        case .haasJa: return hasSherpa(.haasJa)
         case .transcribeCpp: return hasGGUF(config.model)
         case .whisperKit: return hasWhisper(config.whisperModel) && hasWhisperTokenizer
         case .qwen3: return hasQwen3(config.qwen3Model)
@@ -36,6 +37,7 @@ public enum LocalModels {
         switch config.kind {
         case .fluidAudio: return coreMLSpeechFolder(for: config.model)
         case .orukeet: return sherpaFolder(for: .orukeet)
+        case .haasJa: return sherpaFolder(for: .haasJa)
         case .transcribeCpp: return ggufFolder(for: config.model)
         case .whisperKit: return whisperFolder(for: config.whisperModel)
         case .qwen3: return qwen3Folder(for: config.qwen3Model)

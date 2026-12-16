@@ -1,8 +1,8 @@
 # Local speech model catalogue
 
 `WhisperModelVariant` owns the seven v3 / distilled Core ML choices. `GGUFModelCatalog`
-owns the 69 GGUF variants from the reviewed Handy catalogue and transcribe.cpp
-v0.2.4. The bundled resource includes one quantization per variant, exact file
+owns the 75 GGUF variants from the reviewed Handy catalogue and transcribe.cpp
+v0.6.0. The bundled resource includes one quantization per variant, exact file
 bytes, immutable Hugging Face revision, SHA-256, languages, creator and license.
 Models, Profiles and Transcribe resolve the same exact entry; unavailable stored
 IDs require setup rather than substituting a different model. Rows show the runtime
@@ -36,8 +36,8 @@ Transcribe uses measured segment timing for GGUF and the existing SpeakerKit pat
 for optional speaker identification. Streaming/diarization/translation in an
 upstream model name does not advertise those tasks in dictation.
 
-Source contracts: [transcribe.cpp v0.2.4](https://github.com/handy-computer/transcribe.cpp/tree/v0.2.4),
-[official Swift distribution](https://github.com/handy-computer/transcribe.cpp/blob/v0.2.4/bindings/swift/README.md).
+Source contracts: [transcribe.cpp v0.6.0](https://github.com/handy-computer/transcribe.cpp/tree/v0.6.0),
+[official Swift distribution](https://github.com/handy-computer/transcribe.cpp/blob/v0.6.0/bindings/swift/README.md).
 Research and verification records belong to the Glyvox vault, under AD-051.
 
 `CoreMLSpeechModelCatalog` adds eight FluidAudio variants: Parakeet v2, v3 INT8,
@@ -53,6 +53,18 @@ Distil-Whisper variants are English-only, including Auto (resolved to English).
 Their `distil-whisper_` folders differ from OpenAI's; all share the v3 tokenizer
 and native word timing. Orukeet uses its fixed upstream INT8 archive through the
 existing sherpa-onnx transducer, retaining the same European-language limitation.
+
+## 2026-12-16 refresh (AD-170)
+
+transcribe.cpp moved to v0.6.0 and added Cohere Transcribe 2 and 2 Nano (the
+language may be left on Auto), GigaAM v4 (Russian, English), GigaAM Multilingual
+v2, Granite Speech 5.0 470M TurboCTC (English) and Nemotron Labs Unified 0.6B.
+sherpa-onnx moved to v2.0.4 (same ONNX Runtime 1.28.2) for Haas-ja v1.0
+(Japanese, int8, pinned k2-fsa archive); older sherpa-onnx exits the process on
+this model. FluidAudio stays on 0.17.7: 0.18.7 bundles LuxTTS G2P data derived
+from GPL-3.0 espeak-ng, so Phonon-2.5 waits until that data can be left out.
+First-run recommendations are unchanged: none of the new models has been
+measured with the accuracy corpora yet.
 
 ## Pinned Qwen3-ASR and Whisper downloads
 

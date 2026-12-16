@@ -66,6 +66,7 @@ Additional Core ML creators retrieved October 12, 2026:
 | Oruk | [Oruk model organization](https://huggingface.co/oruk) profile avatar |
 | Moondream | [Moondream model organization](https://huggingface.co/moondream) profile avatar |
 | Fermion | [Fermion Research](https://huggingface.co/FermionResearch) profile avatar |
+| Third Intelligence | [Third Intelligence](https://huggingface.co/third-intelligence) profile avatar |
 | Hugging Face / Distil-Whisper | [Hugging Face organization avatar](https://github.com/huggingface.png?size=128) |
 
 Hugging Face's avatar CDN can return WebP despite a PNG/JPEG suffix. These assets

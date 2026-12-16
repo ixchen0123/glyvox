@@ -496,10 +496,10 @@
     },
     "transcribecppkit/CTranscribe": {
       "name": "transcribe.cpp",
-      "version": "0.2.4",
+      "version": "0.6.0",
       "license": "MIT",
       "source": "https://github.com/handy-computer/transcribe.cpp",
-      "url": "https://github.com/handy-computer/transcribe.cpp/releases/download/v0.2.4/TranscribeCpp.xcframework.zip",
+      "url": "https://github.com/handy-computer/transcribe.cpp/releases/download/v0.6.0/TranscribeCpp.xcframework.zip",
       "files": {
         "TranscribeCpp.xcframework/LICENSE": "MIT"
       },
@@ -519,6 +519,14 @@
           "files": {
             "TranscribeCpp.xcframework/LICENSE.miniz": "MIT"
           }
+        },
+        {
+          "name": "Silero VAD",
+          "license": "MIT",
+          "source": "https://github.com/snakers4/silero-vad",
+          "files": {
+            "TranscribeCpp.xcframework/LICENSE.silero_vad": "MIT"
+          }
         }
       ]
     }
@@ -526,7 +534,7 @@
   "native": {
     "SherpaOnnxC": {
       "name": "sherpa-onnx",
-      "version": "1.13.8",
+      "version": "2.0.4",
       "license": "Apache-2.0",
       "source": "https://github.com/k2-fsa/sherpa-onnx",
       "files": {

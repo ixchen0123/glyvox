@@ -180,7 +180,7 @@ final class SpeechVocabularyTests: XCTestCase {
         do {
             let hints = TranscriptionHints(language: "en", vocabulary: ["Supabase"])
             for model in SherpaTranscriber.Model.allCases {
-                let language = model == .fireRed ? "zh" : "en"
+                let language = model == .fireRed ? "zh" : model == .haasJa ? "ja" : "en"
                 var modelHints = hints
                 modelHints.language = language
                 let configuration = try Configuration(model: model, hints: modelHints)

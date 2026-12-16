@@ -3,9 +3,9 @@
   "libraries": [
     {
       "id": "SherpaOnnxC",
-      "version": "1.13.8",
-      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/xcframework/sherpa-onnx-v1.13.8-macos-static.xcframework.zip",
-      "sha256": "93f7a064abe99e0d6185a88c5b36ce18c4bff35cd0d5e4e81f81151de8e3e7e5"
+      "version": "2.0.4",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/xcframework/sherpa-onnx-v2.0.4-macos-static.xcframework.zip",
+      "sha256": "6bf091daa974d63f63230b5f444d6439108d068e27d0f394e7465ab349e194b6"
     },
     {
       "id": "onnxruntime",

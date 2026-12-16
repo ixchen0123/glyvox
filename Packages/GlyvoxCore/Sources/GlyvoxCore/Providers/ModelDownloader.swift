@@ -105,6 +105,7 @@ public actor ModelDownloader {
             }
             try await ModelDownloadTransfer.install(files, progress: progress)
         case .orukeet: try await downloadSherpa(model: .orukeet, progress: progress)
+        case .haasJa: try await downloadSherpa(model: .haasJa, progress: progress)
         case .transcribeCpp:
             let entry = try GGUFModelCatalog.bundled.require(config.model)
             guard let file = LocalModels.ggufFile(for: entry.id), let url = entry.downloadURL else {

@@ -84,6 +84,9 @@ public enum SpeechLanguagePolicy {
         switch config.kind {
         case .fluidAudio:
             return CoreMLSpeechModelCatalog.model(config.model)?.languageCapabilities ?? unknown(config.model)
+        case .haasJa:
+            return capability("Haas-ja", ["ja"], true, .notApplied,
+                              String(localized: "Recognizes \(languageName("ja")) only.", bundle: .module))
         case .orukeet:
             return capability("Orukeet", parakeetLanguages, true, .notApplied,
                               String(localized: "Automatically recognizes 25 European languages.", bundle: .module))

@@ -86,7 +86,7 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
 public struct MediaConfiguration: Codable, Sendable, Equatable {
     public enum Engine: String, Codable, Sendable, CaseIterable { case local, soniox }
     public enum LocalModel: String, Codable, CaseIterable, Sendable {
-        case whisperTurbo, whisperLargeV3, whisperTurboCompressed, qwenLarge, qwenSmall, cohere, senseVoiceMultilingual, senseVoice, fireRed, parakeet, apple, orukeet, gguf, coreML, whisperDistilLargeV3, whisperDistilCompressed, whisperDistilTurbo, whisperDistilTurboCompressed
+        case whisperTurbo, whisperLargeV3, whisperTurboCompressed, qwenLarge, qwenSmall, cohere, senseVoiceMultilingual, senseVoice, fireRed, parakeet, apple, orukeet, haasJa, gguf, coreML, whisperDistilLargeV3, whisperDistilCompressed, whisperDistilTurbo, whisperDistilTurboCompressed
         public var title: String {
             switch self {
             case .whisperTurbo: return WhisperModelVariant.turbo.title
@@ -105,6 +105,7 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
             case .whisperDistilTurbo: return WhisperModelVariant.distilTurbo.title
             case .whisperDistilTurboCompressed: return WhisperModelVariant.distilTurboCompressed.title
             case .orukeet: return "Orukeet"
+            case .haasJa: return "Haas-ja"
             case .coreML: return String(localized: "Core ML speech model", bundle: .module)
             case .gguf: return String(localized: "GGUF speech model", bundle: .module)
             case .apple: return "Apple Speech"
@@ -120,6 +121,7 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
             case .fireRed: return .fireRed
             case .parakeet: return .parakeet
             case .orukeet: return .orukeet
+            case .haasJa: return .haasJa
             case .coreML: return .fluidAudio
             case .gguf: return .transcribeCpp
             case .apple: return .apple

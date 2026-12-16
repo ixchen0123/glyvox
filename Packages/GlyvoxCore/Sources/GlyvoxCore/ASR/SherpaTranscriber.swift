@@ -242,6 +242,7 @@ public actor SherpaTranscriber: Transcriber {
             case .fireRed: kind = .fireRed
             case .parakeet: kind = .parakeet
             case .orukeet: kind = .orukeet
+            case .haasJa: kind = .haasJa
             }
             let config = ASRConfig(kind: kind, language: hints.language ?? "")
             language = try SpeechLanguagePolicy.resolve(config).language
@@ -289,7 +290,7 @@ public actor SherpaTranscriber: Transcriber {
                 config.model_config.model_type = c("fire_red_asr")
                 config.model_config.fire_red_asr.encoder = c(onnx("encoder"))
                 config.model_config.fire_red_asr.decoder = c(onnx("decoder"))
-            case .parakeet, .orukeet:
+            case .parakeet, .orukeet, .haasJa:
                 config.model_config.model_type = c("nemo_transducer")
                 config.model_config.transducer.encoder = c(onnx("encoder"))
                 config.model_config.transducer.decoder = c(onnx("decoder"))

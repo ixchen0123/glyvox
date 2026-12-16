@@ -8,7 +8,7 @@ final class GGUFModelTests: XCTestCase {
         // CatalogArtifactsArePinnedAndCoverCompetitorFamilies
         do {
             let models = GGUFModelCatalog.models
-            XCTAssertEqual(models.count, 69)
+            XCTAssertEqual(models.count, 75)
             XCTAssertEqual(Set(models.map(\.id)).count, models.count)
             // Rows of the same runtime are told apart by title alone.
             let titles = Dictionary(grouping: models, by: \.title).filter { $0.value.count > 1 }.keys.sorted()
@@ -96,7 +96,7 @@ final class GGUFModelTests: XCTestCase {
     func testNativeABIMatchesAndAdapterRejectsInvalidInputBeforeLoading() async {
         // NativeDistributionMatchesItsABI
         do {
-            XCTAssertEqual(String(cString: transcribe_version()), "0.2.4")
+            XCTAssertEqual(String(cString: transcribe_version()), "0.6.0")
             XCTAssertEqual(transcribe_abi_struct_size(TRANSCRIBE_ABI_RUN_PARAMS), MemoryLayout<transcribe_run_params>.size)
             var params = transcribe_run_params()
             transcribe_run_params_init(&params)

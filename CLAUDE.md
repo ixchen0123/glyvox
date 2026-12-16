@@ -1875,7 +1875,7 @@ scripts and docs cite.
 - speech-swift has no releases and is pinned to a revision in `Packages/GlyvoxCore/Package.swift`.
   Move the pin deliberately and re-run the Qwen3 and Cohere self-tests.
 - Speech engines kept on purpose: Parakeet TDT 0.6B v3 INT8, Qwen3-ASR 1.7B/0.6B, FireRedASR2-AED, Cohere Transcribe 2B,
-  SenseVoice-small (original) and SenseVoice Cantonese (retired), Whisper Large v3, standard and compressed Turbo, Apple SpeechAnalyzer. Cloud APIs are Soniox v5, Groq Turbo,
+  Haas-ja v1.0 (Japanese), SenseVoice-small (original) and SenseVoice Cantonese (retired), Whisper Large v3, standard and compressed Turbo, Apple SpeechAnalyzer. Cloud APIs are Soniox v5, Groq Turbo,
   ElevenLabs Scribe v2, OpenAI GPT-Transcribe, Deepgram Nova-3, AssemblyAI Universal-3.5 Pro
   and Universal-3.6 Pro batch preview (`universal-3-6-pro-preview`),
   Cartesia Ink-Whisper, Speechmatics Enhanced, xAI Grok Voice Transcribe 2.0,
