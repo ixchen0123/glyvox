@@ -3,6 +3,176 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-25-0": {
+    title: "Siete modelos nuevos en tu Mac",
+    changes: [
+      {
+        title: "Siete modelos de voz locales nuevos",
+        description:
+          "Modelos añade Cohere Transcribe 2 y 2 Nano, GigaAM v4 y GigaAM Multilingual v2, Granite Speech 5.0 470M TurboCTC, Nemotron Labs Unified 0.6B y Haas-ja v1.0 para japonés. Cada uno se ejecuta en este Mac después de descargarlo.",
+      },
+      {
+        title: "El nombre del perfil encabeza Perfiles",
+        description:
+          "El nombre del perfil seleccionado es ahora el título de la página y el menú para cambiar de perfil. Muestra En uso o el botón Usar perfil, y el lápiz lo renombra ahí mismo. Elegir un perfil para editarlo no lo activa.",
+      },
+    ],
+  },
+  "0-24-0": {
+    title: "Respuestas más rápidas cuando quieras",
+    changes: [
+      {
+        title: "Modo rápido para el refinamiento",
+        description:
+          "El interruptor Modo rápido, bajo Esfuerzo de razonamiento, usa el nivel de pago más rápido del proveedor cuando el modelo elegido lo ofrece. Viene desactivado y se guarda por proveedor, Ajustes indica cuánto cuesta y una petición rápida rechazada se reenvía una vez a velocidad normal.",
+      },
+      {
+        title: "Un prompt de refinamiento más corto",
+        description:
+          "Las variantes mal oídas de Vocabulario ya no se envían al modelo de refinamiento; Glyvox las sigue reemplazando después. La nota de idioma para chino también es mucho más corta.",
+      },
+    ],
+  },
+  "0-23-0": {
+    title: "El razonamiento, junto a cada modelo",
+    changes: [
+      {
+        title: "Esfuerzo de razonamiento por modelo",
+        description:
+          "Esfuerzo de razonamiento está ahora junto al modelo en todos los proveedores de refinamiento y ofrece solo los niveles que ese modelo acepta, o indica No compatible.",
+      },
+      {
+        title: "Ajustes en la nube que sí se aplican",
+        description:
+          "Antes, el selector de la nube ignoraba el modelo, y con el modelo Claude Haiku predeterminado el ajuste no hacía nada. Ahora cada petición sigue las reglas del modelo.",
+      },
+    ],
+  },
+  "0-22-0": {
+    title: "Notas de idioma editables",
+    changes: [
+      {
+        title: "Edita la nota de cada idioma",
+        description:
+          "En Perfiles, abre Prompt de sistema base y Notas de idioma para editar, vaciar o restaurar las instrucciones de cada idioma. Una nota vacía no envía nada para ese idioma.",
+      },
+      {
+        title: "Un prompt base más ligero",
+        description:
+          "El prompt de sistema base predeterminado mide poco más de la mitad que antes, con las mismas reglas. Si nunca lo editaste, se actualiza solo; tu texto se conserva.",
+      },
+    ],
+  },
+  "0-21-9": {
+    title: "Solo el micrófono que elegiste",
+    changes: [
+      {
+        title: "La grabación no toca el dispositivo por defecto",
+        description:
+          "Glyvox ahora captura directamente el micrófono elegido. Unos auriculares Bluetooth que sean la entrada por defecto del Mac ya no pasan a calidad de llamada en cada dictado ni le quitan la grabación a tu micrófono.",
+      },
+    ],
+  },
+  "0-21-8": {
+    title: "Términos confusos, según el contexto",
+    changes: [
+      {
+        title: "El refinamiento corrige según el tema",
+        description:
+          "Antes de arreglar un término que el reconocimiento partió en palabras que suenan parecido, el refinamiento lee todo el dictado para entender el tema, y escribe igual cada mención de ese término o de un nombre repetido.",
+      },
+    ],
+  },
+  "0-21-7": {
+    title: "Superficies más planas",
+    changes: [
+      {
+        title: "Un solo tono en cada superficie",
+        description:
+          "Las teclas, el botón de micrófono de la barra lateral, la onda de Inicio, los medidores y la ventana de grabación usan un color plano en lugar de un degradado. La luz y la sombra siguen dando volumen.",
+      },
+    ],
+  },
+  "0-21-6": {
+    title: "El historial vuelve a nombrar la app",
+    changes: [
+      {
+        title: "La app de destino, sin leer el contexto",
+        description:
+          "Con Leer el contexto de la app desactivado, que es lo predeterminado, el historial mostraba App desconocida. Ahora anota la app a la que dictaste, y el refinamiento sigue sin recibir nada de ella salvo que actives ese ajuste.",
+      },
+      {
+        title: "Un micrófono mudo se reinicia solo",
+        description:
+          "Si macOS inicia una entrada que no entrega audio, Glyvox la reinicia, conserva lo ya capturado y te avisa si no llega audio.",
+      },
+    ],
+  },
+  "0-21-5": {
+    title: "El primer dictado, a la primera",
+    changes: [
+      {
+        title: "Reintento al cambiar de micrófono",
+        description:
+          "Cambiar al micrófono elegido podía fallar en el primer dictado mientras macOS aún preparaba el audio. Glyvox ahora lo reintenta y muestra los códigos de error de Core Audio en su forma legible de cuatro caracteres.",
+      },
+    ],
+  },
+  "0-21-4": {
+    title: "Micrófonos con formatos distintos",
+    changes: [
+      {
+        title: "Cada micrófono usa su propio formato",
+        description:
+          "Con una interfaz de audio multicanal como entrada por defecto, elegir otro micrófono podía dejar el medidor vacío, no capturar nada o cerrar la app. Glyvox ahora usa el formato del micrófono elegido.",
+      },
+    ],
+  },
+  "0-21-3": {
+    title: "Notas escritas en cada idioma",
+    changes: [
+      {
+        title: "Muletillas y correcciones en más idiomas",
+        description:
+          "Las instrucciones de refinamiento sobre muletillas, autocorrecciones, listas y puntuación usan ahora palabras de cada idioma. A chino, japonés y español se suman inglés, coreano, francés, alemán, italiano, portugués, ruso, árabe, hindi e indonesio.",
+      },
+    ],
+  },
+  "0-21-2": {
+    title: "Detalles de cada modelo",
+    changes: [
+      {
+        title: "Un botón de información en cada modelo",
+        description:
+          "Cada modelo local y en la nube de Modelos tiene un botón de información. Pasa el puntero o haz clic para ver el desarrollador o proveedor, cómo se ejecuta, tamaño o precio, nivel de prueba, valoraciones e idiomas.",
+      },
+    ],
+  },
+  "0-21-1": {
+    title: "El silencio no escribe nada",
+    changes: [
+      {
+        title: "Sin texto inventado en silencio",
+        description:
+          "Las grabaciones sin voz ya no se envían al modelo de voz, y Glyvox descarta los fragmentos de Groq Whisper marcados como sin voz o que repiten su propio prompt, así que ya no aparecen frases de subtítulos.",
+      },
+    ],
+  },
+  "0-21-0": {
+    title: "Mira en qué se va el tiempo",
+    changes: [
+      {
+        title: "Tiempos de dictado en Inicio",
+        description:
+          "Una tarjeta nueva divide un dictado medio en habla, transcripción y refinamiento, con los segundos por cada 100 palabras. Mostrar estadísticas avanzadas lista la velocidad de cada modelo de voz y de refinamiento que has usado.",
+      },
+      {
+        title: "Filas de modelos más limpias",
+        description:
+          "Modelos deja más espacio a los nombres, quita la etiqueta Verificado de las filas, hunde la fila del modelo en uso y marca un modelo cargado como En uso.",
+      },
+    ],
+  },
   "0-20-0": {
     title: "Tu idioma, tu Disco",
     changes: [

@@ -8,11 +8,279 @@ export interface ChangelogEntry {
 }
 
 // Newest first, one entry per product version. Rebuilds share an entry.
-// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-10-29.
+// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-16.
 // Descriptions: published notes and commits between the corresponding tags.
 // These are personal-use Apple Development builds, not notarized distribution.
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
+  {
+    id: "0-25-0",
+    version: "0.25.0",
+    date: "2026-12-16",
+    title: "Seven new models on your Mac",
+    changes: [
+      {
+        title: "Seven new local speech models",
+        description:
+          "Models adds Cohere Transcribe 2 and 2 Nano, GigaAM v4 and GigaAM Multilingual v2, Granite Speech 5.0 470M TurboCTC, Nemotron Labs Unified 0.6B and Haas-ja v1.0 for Japanese. Each runs on this Mac after you download it.",
+      },
+      {
+        title: "Profiles opens with the profile's name",
+        description:
+          "The selected profile's name is now the page heading and the menu for switching profiles. It shows In Use or a Use Profile button, and the pencil renames the profile in place. Choosing a profile to edit does not activate it.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.25.0-build.612",
+    },
+  },
+  {
+    id: "0-24-0",
+    version: "0.24.0",
+    date: "2026-12-16",
+    title: "Faster answers, when you want them",
+    changes: [
+      {
+        title: "Fast mode for refinement",
+        description:
+          "A Fast mode switch under Thinking effort uses a provider's faster paid tier when the selected model offers one. It is off by default and saved per provider, Settings names what it costs, and a refused fast request is sent once more at standard speed.",
+      },
+      {
+        title: "A shorter refinement prompt",
+        description:
+          "Misheard aliases from Vocabulary no longer go to the refinement model; Glyvox still replaces them after refinement. The Chinese language note is also much shorter.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.24.0-build.609",
+    },
+  },
+  {
+    id: "0-23-0",
+    version: "0.23.0",
+    date: "2026-12-16",
+    title: "Thinking effort beside every model",
+    changes: [
+      {
+        title: "Set thinking effort per model",
+        description:
+          "Thinking effort now sits beside the model for every refinement provider and offers only the levels that model accepts, or says Not supported.",
+      },
+      {
+        title: "Cloud settings that actually apply",
+        description:
+          "Before, the cloud picker ignored the model, and with the default Claude Haiku model the setting did nothing. Requests now follow each model's own rules.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.23.0-build.606",
+    },
+  },
+  {
+    id: "0-22-0",
+    version: "0.22.0",
+    date: "2026-12-14",
+    title: "Language notes you can edit",
+    changes: [
+      {
+        title: "Edit each language's writing note",
+        description:
+          "In Profiles, open Base system prompt and then Language notes to edit, empty or restore the instructions for each language. An empty note sends nothing for that language.",
+      },
+      {
+        title: "A leaner base prompt",
+        description:
+          "The default base system prompt is a little over half its former length, with the same rules. A default you never edited updates itself; your own text stays.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.22.0-build.604",
+    },
+  },
+  {
+    id: "0-21-9",
+    version: "0.21.9",
+    date: "2026-12-14",
+    title: "The microphone you chose, only",
+    changes: [
+      {
+        title: "Recording leaves the default device alone",
+        description:
+          "Glyvox now captures the selected microphone directly. A Bluetooth headset that is the Mac's default input no longer switches to call quality on each dictation or takes the recording away from your microphone.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.9-build.602",
+    },
+  },
+  {
+    id: "0-21-8",
+    version: "0.21.8",
+    date: "2026-12-13",
+    title: "Garbled terms, read in context",
+    changes: [
+      {
+        title: "Refinement corrects terms from the topic",
+        description:
+          "Refinement now reads the whole dictation for its subject before fixing a term that speech recognition split into sound-alike words, and writes every mention of that term or a repeated name the same way.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.8-build.600",
+    },
+  },
+  {
+    id: "0-21-7",
+    version: "0.21.7",
+    date: "2026-12-13",
+    title: "Flatter surfaces",
+    changes: [
+      {
+        title: "One flat tone on every surface",
+        description:
+          "Key caps, the sidebar microphone button, Home's waveform, meters and the recording window use one flat color instead of a gradient. Light and shadow still give them depth.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.7-build.598",
+    },
+  },
+  {
+    id: "0-21-6",
+    version: "0.21.6",
+    date: "2026-12-08",
+    title: "History names the app again",
+    changes: [
+      {
+        title: "The destination app, without reading context",
+        description:
+          "History had shown Unknown app while Read app context was off, the default. It now records the app you dictated into, and refinement still receives nothing from it unless you turn that setting on.",
+      },
+      {
+        title: "A silent microphone restarts itself",
+        description:
+          "If macOS starts an input that delivers no audio, Glyvox restarts it and keeps what it already captured, and tells you when no audio arrives.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.6-build.595",
+    },
+  },
+  {
+    id: "0-21-5",
+    version: "0.21.5",
+    date: "2026-12-07",
+    title: "First dictation, first try",
+    changes: [
+      {
+        title: "Retry a busy microphone switch",
+        description:
+          "Switching to a selected microphone could fail on the first dictation while macOS was still setting up audio. Glyvox now retries, and shows any Core Audio error code in its readable four-character form.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.5-build.593",
+    },
+  },
+  {
+    id: "0-21-4",
+    version: "0.21.4",
+    date: "2026-12-04",
+    title: "Switching between different interfaces",
+    changes: [
+      {
+        title: "Selected microphones use their own format",
+        description:
+          "With a multichannel audio interface as the Mac's default, choosing another microphone could leave its meter empty, capture nothing or crash. Glyvox now uses the selected microphone's own format.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.4-build.581",
+    },
+  },
+  {
+    id: "0-21-3",
+    version: "0.21.3",
+    date: "2026-11-05",
+    title: "Writing notes in each language",
+    changes: [
+      {
+        title: "Fillers and self-corrections for more languages",
+        description:
+          "Refinement instructions for fillers, self-corrections, lists and punctuation are now written with each language's own words, adding English, Korean, French, German, Italian, Portuguese, Russian, Arabic, Hindi and Indonesian to Chinese, Japanese and Spanish.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.3-build.578",
+    },
+  },
+  {
+    id: "0-21-2",
+    version: "0.21.2",
+    date: "2026-11-04",
+    title: "Details for every model",
+    changes: [
+      {
+        title: "An info button on every model",
+        description:
+          "Each local and cloud model in Models has an info button. Hover it or click it to see the developer or provider, how it runs, size or price, testing tier, ratings and languages.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.2-build.575",
+    },
+  },
+  {
+    id: "0-21-1",
+    version: "0.21.1",
+    date: "2026-11-02",
+    title: "Silence stays silent",
+    changes: [
+      {
+        title: "No invented text from a quiet room",
+        description:
+          "Recordings without speech are no longer sent to the speech model, and Glyvox drops Groq Whisper segments that are marked as not speech or that repeat its own prompt, so subtitle-like lines no longer appear.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.1-build.573",
+    },
+  },
+  {
+    id: "0-21-0",
+    version: "0.21.0",
+    date: "2026-11-01",
+    title: "See where dictation time goes",
+    changes: [
+      {
+        title: "Dictation timing on Home",
+        description:
+          "A new card splits an average dictation into speaking, transcription and refinement, with seconds per 100 words. Show Advanced Statistics lists the speed of every speech and refinement model you have used.",
+      },
+      {
+        title: "Tidier model rows",
+        description:
+          "Models gives names more room, drops the Verified tag from rows, sets the model in use into a recessed well and labels a loaded model In use.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.0-build.565",
+    },
+  },
   {
     id: "0-20-0",
     version: "0.20.0",
