@@ -141,26 +141,26 @@ public struct OpenAICompatibleRefiner: Refiner {
         if provider == .openRouter { body["provider"] = openRouterRouting.preferences }
         guard !minimal else { return body }
         body["temperature"] = temperature
-        if provider == .openRouter {
-            body["reasoning"] = effort == .off
-                ? ["enabled": false]
-                : ["effort": effort.rawValue, "exclude": true]
+        if provider == .openAI {
+            // Non-reasoning models reject `reasoning_effort`, and reasoning models reject
+            // `temperature` unless reasoning is off (`none`).
+            if let level = effort.supported(in: OpenAIReasoning.levels(for: model)) {
+                body["reasoning_effort"] = level == .off ? "none" : level.rawValue
+                if level != .off { body["temperature"] = nil }
+            }
+        } else if provider == .openRouter {
+            // OpenRouter maps its `reasoning` object onto each upstream model; models that
+            // must reason reject `enabled: false`, so their levels start at low.
+            if let level = effort.supported(in: OpenRouterReasoning.levels(for: model)) {
+                body["reasoning"] = level == .off
+                    ? ["enabled": false]
+                    : ["effort": level.rawValue, "exclude": true]
+            }
         } else if provider == .cerebras || provider == .groq {
-            // These APIs do not accept local-server chat_template_kwargs.
-            // Unknown models get the spec-core request and temperature only.
-            let isOSS = provider == .cerebras ? model == "gpt-oss-120b"
-                : ["openai/gpt-oss-20b", "openai/gpt-oss-120b"].contains(model)
-            let supportsOff = provider == .cerebras
-                ? ["qwen-3.8-27b", "gemma-4-31b"].contains(model)
-                : model == "qwen/qwen3.8-27b"
-            if isOSS || supportsOff {
-                let levels: [ThinkingEffort] = isOSS ? [.low, .medium, .high] : ThinkingEffort.standard
-                let effective = effort.supported(in: levels) ?? .low
-                body["reasoning_effort"] = effective == .off ? "none" : effective.rawValue
-                if provider == .groq {
-                    if isOSS { body["include_reasoning"] = false }
-                    else { body["reasoning_format"] = "hidden" }
-                }
+            // These APIs reject a level the model does not list and take no local-server
+            // chat_template_kwargs; models missing from the table get temperature only.
+            if let hosted = HostedReasoning(provider: provider, model: model) {
+                body.merge(hosted.fields(for: effort)) { _, new in new }
             }
         } else {
             // Preserve existing LM Studio/vLLM behaviour and the one-shot 400 fallback.

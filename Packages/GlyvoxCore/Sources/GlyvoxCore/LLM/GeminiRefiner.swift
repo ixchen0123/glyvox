@@ -1,9 +1,8 @@
 import Foundation
 
 /// POST {baseURL}/models/{model}:generateContent — Gemini's native API. The
-/// system prompt is `systemInstruction`, and thinking is switched off with a
-/// zero thinking budget (models that cannot disable it answer 400, so the call
-/// is retried without that field).
+/// system prompt is `systemInstruction`; thinking follows `GeminiThinking`, and a
+/// 400 is retried once without the optional fields.
 public struct GeminiRefiner: Refiner {
     public let id: String
     public let baseURL: URL
@@ -27,16 +26,19 @@ public struct GeminiRefiner: Refiner {
     }
 
     /// `minimal` leaves only the fields generateContent requires, so a model that
-    /// rejects an optional one (a thinking budget it cannot disable, say) still answers.
-    func payload(for request: RefineRequest, thinkingDisabled: Bool, minimal: Bool = false) -> [String: Any] {
+    /// rejects an optional one still answers. The thinking control follows the model
+    /// (`GeminiThinking`): a token budget on 2.5, a level from Gemini 3 on.
+    func payload(for request: RefineRequest, minimal: Bool = false) -> [String: Any] {
         var payload: [String: Any] = [
             "systemInstruction": ["parts": [["text": PromptBuilder.systemPrompt(for: request)]]],
             "contents": [["role": "user", "parts": [["text": PromptBuilder.userMessage(for: request)]]]],
         ]
         guard !minimal else { return payload }
-        var generationConfig: [String: Any] = ["temperature": temperature]
-        if thinkingDisabled { generationConfig["thinkingConfig"] = ["thinkingBudget": 0] }
-        payload["generationConfig"] = generationConfig
+        let thinking = GeminiThinking(model: model)
+        var generationConfig: [String: Any] = [:]
+        if thinking.takesTemperature { generationConfig["temperature"] = temperature }
+        if let config = thinking.thinkingConfig(for: effort) { generationConfig["thinkingConfig"] = config }
+        if !generationConfig.isEmpty { payload["generationConfig"] = generationConfig }
         return payload
     }
 
@@ -55,7 +57,7 @@ public struct GeminiRefiner: Refiner {
             throw RefinerError.http(status: 401, body: String(localized: "Gemini API key is missing. Add it under Models ▸ Refinement.", bundle: .module))
         }
         let started = ProcessInfo.processInfo.systemUptime
-        let full = payload(for: request, thinkingDisabled: effort == .off)
+        let full = payload(for: request)
         let minimal = full.filter { ["systemInstruction", "contents"].contains($0.key) }
         let key = try RefinerCompatibility.Key(endpoint: baseURL, wire: "gemini-generate-content", model: model,
             options: full.filter { !["contents", "systemInstruction"].contains($0.key) }, apiKey: apiKey)

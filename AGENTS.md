@@ -1099,8 +1099,17 @@ and Local releases below.
   inference options. Store only an opaque digest, never keys or prompt/response contents.
   Failed/incomplete negotiations are not remembered; expiry or a rejected cached
   request restores the full contract. Keep the cache bounded.
-- `ThinkingEffort` is one setting mapped per provider (`reasoning_effort`, `output_config.effort`,
-  `thinkingBudget`, `--effort`, `model_reasoning_effort`). Cleanup needs none; `off` is the default.
+- `ThinkingEffort` is one setting, offered and sent per model (AD-167). `ReasoningSupport.efforts`
+  lists the levels the selected model accepts from the tables the requests use: `AnthropicThinking`
+  (budget, effort or adaptive thinking by Claude generation; `between_tools` turns Sonnet 5.5 off;
+  thinking raises `max_tokens` so the answer keeps its room), `OpenAIReasoning` (`reasoning_effort`
+  only for reasoning models; temperature only with `none` or on non-reasoning models), `OpenRouterReasoning`
+  (`reasoning`, following the upstream family), `GeminiThinking` (`thinkingBudget` on 2.5,
+  `thinkingLevel` from 3, temperature omitted there), `HostedReasoning` (Cerebras and Groq per
+  model, reasoning hidden) and the CLIs' `--effort`/`model_reasoning_effort`. Settings shows
+  Thinking effort beside the model for every provider, or Not supported; a saved level maps to the
+  nearest one the model takes, and a model that always reasons gets its lowest for `off`. Never
+  send a level a model rejects. Cleanup needs none; `off` is the default.
 - Subscription CLIs (Claude Code, Codex) are refinement providers too: `CLIRefiner` runs them
   non-interactively in a temp directory. Keep Claude Code's `--tools ""  --restricted
   --strict-mcp-config --disable-slash-commands`: without them the CLI ships its tool schemas,

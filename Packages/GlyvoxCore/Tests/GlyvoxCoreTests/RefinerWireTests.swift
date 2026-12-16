@@ -40,7 +40,7 @@ final class RefinerWireTests: XCTestCase {
 
     func testGeminiGenerateContentShape() throws {
         let refiner = GeminiRefiner(baseURL: URL(string: "https://generativelanguage.googleapis.com/v1beta")!, model: "gemini-2.5-flash", apiKey: "key-test")
-        let request = try refiner.makeRequest(refiner.payload(for: sampleRequest(), thinkingDisabled: true))
+        let request = try refiner.makeRequest(refiner.payload(for: sampleRequest()))
 
         XCTAssertEqual(request.url?.absoluteString, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
         XCTAssertEqual(request.value(forHTTPHeaderField: "x-goog-api-key"), "key-test")
@@ -54,10 +54,9 @@ final class RefinerWireTests: XCTestCase {
         let generation = try XCTUnwrap(body["generationConfig"] as? [String: Any])
         XCTAssertEqual((generation["thinkingConfig"] as? [String: Any])?["thinkingBudget"] as? Int, 0)
 
-        // Models that cannot disable thinking answer 400; the retry drops the field.
-        let retry = try refiner.makeRequest(refiner.payload(for: sampleRequest(), thinkingDisabled: false))
-        let retryGeneration = try XCTUnwrap(try json(retry)["generationConfig"] as? [String: Any])
-        XCTAssertNil(retryGeneration["thinkingConfig"])
+        // A 400 is retried with only the required fields.
+        let retry = try refiner.makeRequest(refiner.payload(for: sampleRequest(), minimal: true))
+        XCTAssertNil(try json(retry)["generationConfig"])
     }
 
     /// The factory picks each provider's wire; switching providers keeps each model choice.
@@ -121,7 +120,8 @@ final class RefinerWireTests: XCTestCase {
                 if wire == "anthropic" {
                     let messages = try XCTUnwrap(fixture.bodies[2]["messages"] as? [[String: String]])
                     XCTAssertTrue(messages[0]["content"]?.contains("Different original words") == true)
-                    XCTAssertEqual(fixture.bodies[2]["max_tokens"] as? Int, AnthropicRefiner.maxTokens)
+                    // The remembered minimal body keeps the full request's room to think.
+                    XCTAssertEqual(fixture.bodies[2]["max_tokens"] as? Int, fixture.bodies[0]["max_tokens"] as? Int)
                     XCTAssertEqual(fixture.bodies[0]["system"] as? String, fixture.bodies[2]["system"] as? String)
                 } else {
                     let contents = try XCTUnwrap(fixture.bodies[2]["contents"] as? [[String: Any]])

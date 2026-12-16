@@ -27,9 +27,10 @@ public struct AnthropicRefiner: Refiner {
     /// Dictation output is never long; this only caps runaway replies.
     static let maxTokens = 2048
 
-    /// No `temperature`: Claude 4.7 and later reject it. Depth is controlled by
-    /// `output_config.effort`, which defaults to `high` — seconds of thinking for
-    /// what is a one-line cleanup.
+    /// No `temperature`: Claude 4.7 and later reject it. Depth is set per model
+    /// through `AnthropicThinking`: `output_config.effort` where the model takes it,
+    /// and the model's own way of switching thinking on or off (a manual budget on
+    /// Haiku 4.5, `between_tools` on Sonnet 5.5, nothing on Opus 5.5, which always thinks).
     /// `minimal` drops every optional field, leaving only what the Messages API
     /// requires. Used to retry a 400: a provider that rejects an optional field
     /// must not cost the user their dictation.
@@ -41,8 +42,7 @@ public struct AnthropicRefiner: Refiner {
             "messages": [["role": "user", "content": PromptBuilder.userMessage(for: request)]],
         ]
         guard !minimal else { return payload }
-        payload["output_config"] = ["effort": effort.levelName]
-        if effort == .off { payload["thinking"] = ["type": "disabled"] }
+        payload.merge(AnthropicThinking(model: model).fields(for: effort, answerTokens: Self.maxTokens)) { _, new in new }
         return payload
     }
 
@@ -63,6 +63,8 @@ public struct AnthropicRefiner: Refiner {
         }
         let started = ProcessInfo.processInfo.systemUptime
         let full = payload(for: request)
+        // The retry keeps the full request's `max_tokens`: a model that thinks by
+        // default still needs the room when its thinking fields are dropped.
         let minimal = full.filter { ["model", "max_tokens", "system", "messages"].contains($0.key) }
         let key = try RefinerCompatibility.Key(endpoint: baseURL, wire: "anthropic-messages", model: model,
             options: full.filter { !["messages", "system"].contains($0.key) }, apiKey: apiKey)

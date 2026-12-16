@@ -65,17 +65,6 @@ struct RefinementSettings: View {
                     SettingRow(title: "Skip refinement under") {
                         SettingsNumberStepper(title: "Skip refinement under", value: $settings.llm.minWordsForLLM, in: 0...20, unit: "words")
                     }
-                    if !llm.kind.isCLI && llm.kind != .appleIntelligence {
-                        RowDivider()
-                        SettingRow(title: "Thinking effort", detail: thinkingSubtitle) {
-                            SoftSegmentedPicker("Thinking effort", selection: Binding(
-                                get: { llm.kind == .gemini && settings.llm.thinkingEffort != .off ? .high : settings.llm.thinkingEffort },
-                                set: { settings.llm.thinkingEffort = $0 }
-                            ), options: (llm.kind == .gemini ? [ThinkingEffort.off, .high] : ThinkingEffort.standard).map {
-                                ($0, llm.kind == .gemini && $0 == .high ? String(localized: "Automatic") : $0.title)
-                            }, width: 260)
-                        }
-                    }
                 }
                 .padding(.top, 8)
             }
@@ -87,14 +76,6 @@ struct RefinementSettings: View {
         .onReceive(NotificationCenter.default.publisher(for: Keychain.didChange).receive(on: DispatchQueue.main)) { note in
             if note.object as? String == llm.keyRef { cancelTest() }
         }
-    }
-
-    private var thinkingSubtitle: String {
-        if llm.kind == .gemini { return String(localized: "Off where supported; Automatic uses model default") }
-        if [.cerebras, .groq].contains(llm.kind), llm.model.contains("gpt-oss") {
-            return String(localized: "Reasoning required; Off uses minimum effort")
-        }
-        return String(localized: "Off is fastest for cleanup")
     }
 
     // MARK: - Provider rows
@@ -336,14 +317,20 @@ struct RefinementModelRow: View {
 
     private var llm: LLMConfig { container.settings.llm }
     private var tool: CLIRefiner.Tool? { llm.kind.cliTool }
+    /// The levels this provider accepts for the chosen model: the installed CLI's
+    /// own catalogue, otherwise the provider's documented per-model controls.
     private var availableEfforts: [ThinkingEffort] {
-        CLIModelInfo.selected(llm.model, in: cliModels)?.dictationEfforts ?? tool?.effortSuggestions ?? ThinkingEffort.standard
+        guard tool != nil else { return ReasoningSupport.efforts(for: llm.kind, model: llm.model) }
+        return CLIModelInfo.selected(llm.model, in: cliModels)?.dictationEfforts ?? tool?.effortSuggestions ?? ThinkingEffort.standard
     }
     private var selectedEffort: ThinkingEffort {
         llm.thinkingEffort.supported(in: availableEfforts) ?? .off
     }
-    private var effortSubtitle: String {
-        if availableEfforts.isEmpty { return String(localized: "Not supported by this model") }
+    private var effortSubtitle: String? {
+        if availableEfforts.isEmpty { return nil }
+        if !availableEfforts.contains(.off), selectedEffort == availableEfforts.first {
+            return String(localized: "This model always reasons; the lowest level is fastest")
+        }
         if llm.thinkingEffort != selectedEffort {
             return String(localized: "Saved \(llm.thinkingEffort.title.lowercased()) maps to \(selectedEffort.title.lowercased())")
         }
@@ -381,18 +368,16 @@ struct RefinementModelRow: View {
                     RefreshButton(loading: loading, help: "Reload the model list from the provider") { refreshID = UUID() }
                 }
             }
-            if tool != nil {
-                RowDivider()
-                SettingRow(title: "Thinking effort", detail: effortSubtitle) {
-                    if availableEfforts.isEmpty {
-                        Text("Not supported").foregroundStyle(.secondary)
-                    } else {
-                        SoftPicker("Thinking effort", selection: Binding(
-                            get: { selectedEffort },
-                            set: { settings.llm.thinkingEffort = $0 }
-                        ), width: 170) {
-                            ForEach(availableEfforts) { Text($0.title).tag($0) }
-                        }
+            RowDivider()
+            SettingRow(title: "Thinking effort", detail: effortSubtitle) {
+                if availableEfforts.isEmpty {
+                    Text("Not supported").foregroundStyle(.secondary)
+                } else {
+                    SoftPicker("Thinking effort", selection: Binding(
+                        get: { selectedEffort },
+                        set: { settings.llm.thinkingEffort = $0 }
+                    ), width: 170) {
+                        ForEach(availableEfforts) { Text($0.title).tag($0) }
                     }
                 }
             }

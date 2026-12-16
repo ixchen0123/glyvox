@@ -21087,34 +21087,6 @@
         }
       }
     },
-    "Not supported by this model" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este modelo no lo admite"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このモデルは非対応"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此模型不支持"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此模型不支援"
-          }
-        }
-      }
-    },
     "Not transcribed" : {
       "localizations" : {
         "es" : {
@@ -21509,62 +21481,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此模式已關閉"
-          }
-        }
-      }
-    },
-    "Off is fastest for cleanup" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivado es lo más rápido para limpiar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整えるだけなら「オフ」が最速です"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整理时“关闭”最快"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整理時「關閉」最快"
-          }
-        }
-      }
-    },
-    "Off where supported; Automatic uses model default" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivado donde se admite; Automático usa el valor del modelo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "対応している場合はオフ。「自動」ではモデルのデフォルトを使用"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在支持时关闭；“自动”使用模型默认值"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在支援時關閉；「自動」使用模型預設值"
           }
         }
       }
@@ -26037,34 +25953,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "就緒 · 不需要金鑰或伺服器"
-          }
-        }
-      }
-    },
-    "Reasoning required; Off uses minimum effort" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requiere razonamiento; Desactivado usa el mínimo esfuerzo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "推論が必要です。「オフ」では最小限の推論を使用します"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "必须推理；“关闭”使用最低强度"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "必須推理；「關閉」使用最低強度"
           }
         }
       }
@@ -34770,6 +34658,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此授權已失效"
+          }
+        }
+      }
+    },
+    "This model always reasons; the lowest level is fastest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo siempre razona; el nivel más bajo es el más rápido"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモデルは常に推論します。最も低いレベルが最速です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此模型始终会推理；最低级别最快"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此模型一定會推理；最低等級最快"
           }
         }
       }
