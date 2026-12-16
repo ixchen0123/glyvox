@@ -1646,6 +1646,7 @@ Home's dictation timing with per-model speeds and the tidier model rows are 0.21
 Editable language notes and the shorter p19 base prompt are 0.22.0.
 Thinking effort beside the model, per model, for every refinement provider is 0.23.0.
 Fast mode for refinement providers, where the selected model offers one, is 0.24.0.
+Seven new local speech models (transcribe.cpp 0.6.0, sherpa-onnx 2.0.4) are 0.25.0.
 
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with
