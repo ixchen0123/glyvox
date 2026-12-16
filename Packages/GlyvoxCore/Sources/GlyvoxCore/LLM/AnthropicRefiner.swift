@@ -10,15 +10,18 @@ public struct AnthropicRefiner: Refiner {
     public let model: String
     public let apiKey: String?
     public let effort: ThinkingEffort
+    /// Adds `speed: "fast"` where the model takes it (`FastMode`).
+    public let fastMode: Bool
     private let session: URLSession
     var compatibility = RefinerCompatibility.shared
     public let timeout: TimeInterval
 
-    public init(baseURL: URL, model: String, apiKey: String?, effort: ThinkingEffort = .off, timeout: TimeInterval = 20, session: URLSession? = nil) {
+    public init(baseURL: URL, model: String, apiKey: String?, effort: ThinkingEffort = .off, timeout: TimeInterval = 20, fastMode: Bool = false, session: URLSession? = nil) {
         self.baseURL = baseURL
         self.model = model
         self.apiKey = apiKey
         self.effort = effort
+        self.fastMode = fastMode
         self.timeout = timeout
         self.session = session ?? ProviderTransport.shared
         self.id = "anthropic:\(model)"
@@ -62,15 +65,25 @@ public struct AnthropicRefiner: Refiner {
             throw RefinerError.http(status: 401, body: String(localized: "Anthropic API key is missing. Add it under Models ▸ Refinement.", bundle: .module))
         }
         let started = ProcessInfo.processInfo.systemUptime
-        let full = payload(for: request)
+        let standard = payload(for: request)
+        let fast = try await FastRequest(enabled: fastMode, kind: .anthropic, model: model, endpoint: baseURL,
+            wire: "anthropic-messages", apiKey: apiKey, compatibility: compatibility)
+        let full = fast.adding(to: standard)
         // The retry keeps the full request's `max_tokens`: a model that thinks by
         // default still needs the room when its thinking fields are dropped.
-        let minimal = full.filter { ["model", "max_tokens", "system", "messages"].contains($0.key) }
+        let minimal = standard.filter { ["model", "max_tokens", "system", "messages"].contains($0.key) }
         let key = try RefinerCompatibility.Key(endpoint: baseURL, wire: "anthropic-messages", model: model,
-            options: full.filter { !["messages", "system"].contains($0.key) }, apiKey: apiKey)
+            options: standard.filter { !["messages", "system"].contains($0.key) }, apiKey: apiKey)
         let useMinimal = await compatibility.prefersMinimal(key)
         do {
             var (data, http) = try await send(makeRequest(useMinimal ? minimal : full))
+            var fastRefusal: Int?
+            if !useMinimal, fast.isRefusal(http.statusCode) {
+                // Fast mode has its own rate limit and is not offered to every
+                // account: the dictation goes on at standard speed.
+                fastRefusal = http.statusCode
+                (data, http) = try await send(makeRequest(standard))
+            }
             var negotiated = false
             if http.statusCode == 400, !useMinimal {
                 (data, http) = try await send(makeRequest(minimal))
@@ -93,7 +106,7 @@ public struct AnthropicRefiner: Refiner {
             let text = PromptBuilder.sanitize(reply.content.compactMap { $0.type == "text" ? $0.text : nil }.joined())
             guard !text.isEmpty else { throw RefinerError.emptyOutput }
             try Task.checkCancellation()
-            if negotiated { await compatibility.recordSuccess(key) }
+            if negotiated { await compatibility.recordSuccess(key) } else { await fast.remember(refusal: fastRefusal, in: compatibility) }
             return RefineResult(
                 text: text, engine: id, latencyMs: Int((ProcessInfo.processInfo.systemUptime - started) * 1000),
                 promptVersion: PromptBuilder.version, servedBy: reply.model

@@ -16,6 +16,9 @@ public struct CLIRefiner: Refiner {
     public let model: String
     public let effort: ThinkingEffort
     public let supportedEfforts: [ThinkingEffort]?
+    /// Fast mode, already checked against the CLI's catalogue (AD-168). Claude Code
+    /// bills it to usage credits, never the plan; Codex uses more of the plan.
+    public let fastMode: Bool
     public let timeout: TimeInterval
     private var warmOwner: UUID?
 
@@ -28,12 +31,14 @@ public struct CLIRefiner: Refiner {
         return bound
     }
 
-    public init(tool: Tool, executable: String, model: String, effort: ThinkingEffort = .off, timeout: TimeInterval = 60, supportedEfforts: [ThinkingEffort]? = nil) {
+    public init(tool: Tool, executable: String, model: String, effort: ThinkingEffort = .off, timeout: TimeInterval = 60,
+                supportedEfforts: [ThinkingEffort]? = nil, fastMode: Bool = false) {
         self.tool = tool
         self.executable = executable
         self.model = model
         self.effort = effort
         self.supportedEfforts = supportedEfforts
+        self.fastMode = fastMode
         self.timeout = timeout
         self.id = "\(tool.rawValue):\(model.isEmpty ? "default" : model)"
     }
@@ -48,7 +53,7 @@ public struct CLIRefiner: Refiner {
 
     /// Identifies a warm session: anything that changes these has to be a new process.
     func warmKey(systemPrompt: String) -> String {
-        "\(tool.rawValue)|\(executable)|\(model)|\(effectiveEffort?.rawValue ?? "default")|\(systemPrompt.hashValue)"
+        "\(tool.rawValue)|\(executable)|\(model)|\(effectiveEffort?.rawValue ?? "default")|\(fastMode ? "fast" : "standard")|\(systemPrompt.hashValue)"
     }
 
     /// Claude Code can wait on stdin, so the process can be started while the user
@@ -116,6 +121,8 @@ public struct CLIRefiner: Refiner {
             ] + Tool.claudeIsolationArguments
             if !model.isEmpty { args += ["--model", model] }
             if let effectiveEffort { args += ["--effort", effectiveEffort.levelName] }
+            // Fast mode is a setting, not a flag; the SDK opt-in leaves it off unless set.
+            if fastMode { args += ["--settings", #"{"fastMode":true}"#] }
             return args
         case .codex:
             var args = [
@@ -131,6 +138,7 @@ public struct CLIRefiner: Refiner {
             if let effectiveEffort {
                 args += ["-c", "model_reasoning_effort=\"\(effectiveEffort == .off ? "none" : effectiveEffort.rawValue)\""]
             }
+            if fastMode { args += ["-c", #"service_tier="fast""#] }
             args += codexIsolationArguments(outputFile: outputFile)
             args += ["--model", codexModel]
             args.append("-")  // prompt on stdin
@@ -203,6 +211,8 @@ public struct CLIRefiner: Refiner {
             env.removeValue(forKey: "CLAUDE_CODE_EFFORT_LEVEL")
             env.removeValue(forKey: "CLAUDE_CODE_DISABLE_THINKING")
             env.removeValue(forKey: "MAX_THINKING_TOKENS")
+            // Would silently turn off fast mode the user chose in Glyvox.
+            env.removeValue(forKey: "CLAUDE_CODE_DISABLE_FAST_MODE")
         }
         return env
     }

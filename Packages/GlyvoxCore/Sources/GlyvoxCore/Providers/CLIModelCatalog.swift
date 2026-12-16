@@ -13,17 +13,22 @@ public struct CLIModelInfo: Identifiable, Equatable, Sendable {
     public let efforts: [ThinkingEffort]?
     public let isDefault: Bool
     public let hidden: Bool
+    /// The CLI offers fast mode for this model: Claude Code's `supportsFastMode`,
+    /// Codex's `fast` speed tier (AD-168).
+    public let supportsFastMode: Bool
 
     /// Ultra is Codex's multi-agent workflow, not a per-inference effort.
     /// Tool-free refinement cannot use it; Codex otherwise silently sends Medium.
     public var dictationEfforts: [ThinkingEffort]? { efforts?.filter { $0 != .ultra } }
 
-    public init(id: String, title: String, efforts: [ThinkingEffort]? = nil, isDefault: Bool = false, hidden: Bool = false) {
+    public init(id: String, title: String, efforts: [ThinkingEffort]? = nil, isDefault: Bool = false, hidden: Bool = false,
+                supportsFastMode: Bool = false) {
         self.id = id
         self.title = title
         self.efforts = efforts
         self.isDefault = isDefault
         self.hidden = hidden
+        self.supportsFastMode = supportsFastMode
     }
 
     public static func selected(_ model: String, in models: [Self]) -> Self? {
@@ -112,8 +117,11 @@ public actor CLIModelCatalog {
             let levels = (model["supportedReasoningEfforts"] as? [[String: Any]])?.compactMap {
                 ($0["reasoningEffort"] as? String).flatMap(ThinkingEffort.cliValue)
             }
+            let speedTiers = model["additionalSpeedTiers"] as? [String] ?? []
+            let serviceTiers = (model["serviceTiers"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
             return CLIModelInfo(id: id, title: model["displayName"] as? String ?? id, efforts: levels,
-                                isDefault: model["isDefault"] as? Bool ?? false, hidden: model["hidden"] as? Bool ?? false)
+                                isDefault: model["isDefault"] as? Bool ?? false, hidden: model["hidden"] as? Bool ?? false,
+                                supportsFastMode: speedTiers.contains("fast") || serviceTiers.contains("priority"))
         }
     }
 
@@ -134,10 +142,11 @@ public actor CLIModelCatalog {
                 // without effort support. Old SDK replies omit resolvedModel too.
                 levels = model["resolvedModel"] == nil ? nil : []
             }
+            let fast = model["supportsFastMode"] as? Bool ?? false
             result.append(CLIModelInfo(id: id, title: model["displayName"] as? String ?? id,
-                                       efforts: levels, isDefault: id == "default"))
+                                       efforts: levels, isDefault: id == "default", supportsFastMode: fast))
             if let resolved = model["resolvedModel"] as? String, resolved != id {
-                result.append(CLIModelInfo(id: resolved, title: resolved, efforts: levels))
+                result.append(CLIModelInfo(id: resolved, title: resolved, efforts: levels, supportsFastMode: fast))
             }
         }
         return unique(result)

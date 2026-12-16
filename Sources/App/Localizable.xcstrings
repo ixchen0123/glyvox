@@ -13159,6 +13159,174 @@
         }
       }
     },
+    "Fast mode" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo rápido"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高速モード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速模式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速模式"
+          }
+        }
+      }
+    },
+    "Faster answers at a higher price" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas más rápidas a un precio más alto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "より高い料金で、より速く応答します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回复更快，价格更高"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回覆更快，價格較高"
+          }
+        }
+      }
+    },
+    "Faster answers at twice the price" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas más rápidas al doble de precio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 倍の料金で、より速く応答します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回复更快，价格为两倍"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回覆更快，價格為兩倍"
+          }
+        }
+      }
+    },
+    "Faster answers at up to twice the price; paid Tier 2 and 3 only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas más rápidas hasta al doble de precio; solo en los niveles de pago 2 y 3"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大 2 倍の料金で、より速く応答します。有料の Tier 2 と 3 のみ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回复更快，价格最高为两倍；仅限付费 Tier 2 和 3"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回覆更快，價格最高兩倍；僅限付費 Tier 2 與 3"
+          }
+        }
+      }
+    },
+    "Faster answers, billed to usage credits instead of your plan" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas más rápidas, cobradas a los créditos de uso en lugar de tu plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "より速く応答します。プランではなく使用量クレジットに請求されます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回复更快，从用量额度扣费，而非你的套餐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回覆更快，從用量額度扣款，而非你的方案"
+          }
+        }
+      }
+    },
+    "Faster answers; uses more of your plan" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuestas más rápidas; usa más de tu plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "より速く応答します。プランの使用量が増えます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回复更快；会用掉更多套餐额度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回覆更快；會用掉較多方案額度"
+          }
+        }
+      }
+    },
     "File" : {
       "localizations" : {
         "es" : {
@@ -36871,6 +37039,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在使用此模式時套用"
+          }
+        }
+      }
+    },
+    "Uses a faster provider when one serves this model, at its price" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa un proveedor más rápido cuando alguno ofrece este modelo, a su precio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモデルを提供する高速なプロバイダがあれば、その料金で使用します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有更快的提供商提供此模型时改用它，按其价格计费"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有更快的供應商提供此模型時改用它，依其價格計費"
           }
         }
       }

@@ -336,6 +336,26 @@ struct RefinementModelRow: View {
         }
         return String(localized: "Lower is faster and uses fewer tokens")
     }
+    /// Local servers have no faster tier to ask for; every other provider shows
+    /// the row, or Not supported for the chosen model (AD-168).
+    private var showsFastMode: Bool { llm.kind != .openAICompatible }
+    private var fastModeAvailable: Bool {
+        guard tool != nil else { return FastMode.isAvailable(for: llm.kind, model: llm.model) }
+        return CLIModelInfo.selected(llm.model, in: cliModels)?.supportsFastMode ?? false
+    }
+    /// What the faster tier costs, which is the decision the switch asks for.
+    private var fastModeSubtitle: String? {
+        guard fastModeAvailable else { return nil }
+        switch llm.kind {
+        case .anthropic: return String(localized: "Faster answers at twice the price")
+        case .openAI: return String(localized: "Faster answers at a higher price")
+        case .gemini: return String(localized: "Faster answers at up to twice the price; paid Tier 2 and 3 only")
+        case .openRouter: return String(localized: "Uses a faster provider when one serves this model, at its price")
+        case .claudeCode: return String(localized: "Faster answers, billed to usage credits instead of your plan")
+        case .codex: return String(localized: "Faster answers; uses more of your plan")
+        default: return nil
+        }
+    }
 
     var body: some View {
         @Bindable var settings = container.settings
@@ -378,6 +398,18 @@ struct RefinementModelRow: View {
                         set: { settings.llm.thinkingEffort = $0 }
                     ), width: 170) {
                         ForEach(availableEfforts) { Text($0.title).tag($0) }
+                    }
+                }
+            }
+            if showsFastMode {
+                RowDivider()
+                SettingRow(title: "Fast mode", detail: fastModeSubtitle) {
+                    if fastModeAvailable {
+                        Toggle("Fast mode", isOn: $settings.llm.fastMode)
+                            .labelsHidden().toggleStyle(.softSwitch)
+                            .accessibilityIdentifier("settings.refinementFastMode")
+                    } else {
+                        Text("Not supported").foregroundStyle(.secondary)
                     }
                 }
             }

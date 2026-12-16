@@ -580,6 +580,10 @@ public struct LLMConfig: Codable, Sendable, Equatable {
     public var minWordsForLLM: Int
     public var thinkingEffort: ThinkingEffort
     public var effortByProvider: [String: ThinkingEffort]
+    /// The provider's faster, pricier tier for the same model (AD-168), sent only
+    /// where `FastMode` says the selected model takes it. Off by default.
+    public var fastMode: Bool
+    public var fastModeByProvider: [String: Bool]
     public var openRouterRoutingByModel: [String: OpenRouterRouting]
 
     public var openRouterRouting: OpenRouterRouting {
@@ -599,6 +603,8 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         minWordsForLLM: Int = 3,
         thinkingEffort: ThinkingEffort = .off,
         effortByProvider: [String: ThinkingEffort] = [:],
+        fastMode: Bool = false,
+        fastModeByProvider: [String: Bool] = [:],
         openRouterRoutingByModel: [String: OpenRouterRouting] = [:]
     ) {
         self.kind = kind
@@ -612,12 +618,14 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         self.minWordsForLLM = minWordsForLLM
         self.thinkingEffort = thinkingEffort
         self.effortByProvider = effortByProvider
+        self.fastMode = fastMode
+        self.fastModeByProvider = fastModeByProvider
         self.openRouterRoutingByModel = openRouterRoutingByModel
     }
 
     private enum CodingKeys: String, CodingKey {
         case kind, baseURL, model, modelByProvider, cliPaths, apiKeyRef, temperature, timeoutSeconds, minWordsForLLM, thinkingEffort, effortByProvider
-        case openRouterRoutingByModel
+        case fastMode, fastModeByProvider, openRouterRoutingByModel
         /// Removed setting, still read from older stored configs.
         case disableThinking
     }
@@ -635,6 +643,8 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         timeoutSeconds = try c.decodeIfPresent(Double.self, forKey: .timeoutSeconds) ?? d.timeoutSeconds
         minWordsForLLM = try c.decodeIfPresent(Int.self, forKey: .minWordsForLLM) ?? d.minWordsForLLM
         effortByProvider = try c.decodeIfPresent([String: ThinkingEffort].self, forKey: .effortByProvider) ?? [:]
+        fastMode = try c.decodeIfPresent(Bool.self, forKey: .fastMode) ?? d.fastMode
+        fastModeByProvider = try c.decodeIfPresent([String: Bool].self, forKey: .fastModeByProvider) ?? [:]
         openRouterRoutingByModel = try c.decodeIfPresent([String: OpenRouterRouting].self, forKey: .openRouterRoutingByModel) ?? [:]
         // Migrates the old on/off switch: thinking disabled becomes effort off.
         if let effort = try c.decodeIfPresent(ThinkingEffort.self, forKey: .thinkingEffort) {
@@ -675,9 +685,11 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         guard newKind != kind else { return }
         modelByProvider[kind.rawValue] = model
         effortByProvider[kind.rawValue] = thinkingEffort
+        fastModeByProvider[kind.rawValue] = fastMode
         kind = newKind
         model = modelByProvider[newKind.rawValue] ?? newKind.defaultModel
         thinkingEffort = effortByProvider[newKind.rawValue] ?? .off
+        fastMode = fastModeByProvider[newKind.rawValue] ?? false
         if newKind == .openAICompatible, baseURL.isEmpty { baseURL = newKind.defaultBaseURL }
     }
 
@@ -694,6 +706,8 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         try c.encode(minWordsForLLM, forKey: .minWordsForLLM)
         try c.encode(thinkingEffort, forKey: .thinkingEffort)
         try c.encode(effortByProvider, forKey: .effortByProvider)
+        try c.encode(fastMode, forKey: .fastMode)
+        try c.encode(fastModeByProvider, forKey: .fastModeByProvider)
         try c.encode(openRouterRoutingByModel, forKey: .openRouterRoutingByModel)
     }
 

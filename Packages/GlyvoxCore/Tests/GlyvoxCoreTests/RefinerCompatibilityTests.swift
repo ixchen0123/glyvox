@@ -253,6 +253,8 @@ final class RefinerCompatibilityFixture: Sendable {
         var bodies: [Data] = []
         var failWarm = false
         var withholdWarm = false
+        /// Status returned to any request that asks for a fast tier (AD-168).
+        var refuseFast: Int?
     }
     private let state: Locked<State>
     let url: URL
@@ -262,6 +264,7 @@ final class RefinerCompatibilityFixture: Sendable {
     var mode: Mode { get { state.withLock { $0.mode } } set { state.withLock { $0.mode = newValue } } }
     var failWarm: Bool { get { state.withLock { $0.failWarm } } set { state.withLock { $0.failWarm = newValue } } }
     var withholdWarm: Bool { get { state.withLock { $0.withholdWarm } } set { state.withLock { $0.withholdWarm = newValue } } }
+    var refuseFast: Int? { get { state.withLock { $0.refuseFast } } set { state.withLock { $0.refuseFast = newValue } } }
 
     init(mode: Mode = .unsupported, wire: String = "chat", loopback: Bool = false) {
         self.wire = wire
@@ -295,9 +298,12 @@ final class RefinerCompatibilityFixture: Sendable {
             }
         }
         let body = try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
-        let (mode, failWarm, withholdWarm) = state.withLock { state in
+        let (mode, failWarm, withholdWarm, refuseFast) = state.withLock { state in
             state.bodies.append(bytes)
-            return (state.mode, state.failWarm, state.withholdWarm)
+            return (state.mode, state.failWarm, state.withholdWarm, state.refuseFast)
+        }
+        if let refuseFast, body["speed"] != nil || body["service_tier"] != nil {
+            return (refuseFast, Data(#"{"error":{"message":"Fast tier unavailable"}}"#.utf8))
         }
         if body["max_tokens"] as? Int == 1 {
             if withholdWarm { throw RefinerCompatibilityFixtureError.withheld }

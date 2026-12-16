@@ -187,7 +187,8 @@ public actor EngineFactory {
             let info = CLIModelInfo.selected(config.model, in: models ?? [])
             let model = tool == .codex && config.model.isEmpty ? info?.id ?? config.kind.defaultModel : config.model
             return CLIRefiner(tool: tool, executable: executable, model: model, effort: config.thinkingEffort,
-                              timeout: max(config.timeoutSeconds, 60), supportedEfforts: info?.dictationEfforts)
+                              timeout: max(config.timeoutSeconds, 60), supportedEfforts: info?.dictationEfforts,
+                              fastMode: config.fastMode && info?.supportsFastMode == true)
             #else
             _ = tool
             return nil
@@ -207,7 +208,8 @@ public actor EngineFactory {
                 timeout: config.timeoutSeconds,
                 effort: config.thinkingEffort,
                 provider: config.kind,
-                openRouterRouting: config.openRouterRouting
+                openRouterRouting: config.openRouterRouting,
+                fastMode: config.fastMode
             )
         case .anthropicMessages:
             return AnthropicRefiner(
@@ -215,7 +217,8 @@ public actor EngineFactory {
                 model: config.model,
                 apiKey: key,
                 effort: config.thinkingEffort,
-                timeout: config.timeoutSeconds
+                timeout: config.timeoutSeconds,
+                fastMode: config.fastMode
             )
         case .appleIntelligence, .cli:
             return nil  // handled above, where the executable is resolved
@@ -226,7 +229,8 @@ public actor EngineFactory {
                 apiKey: key,
                 temperature: config.temperature,
                 timeout: config.timeoutSeconds,
-                effort: config.thinkingEffort
+                effort: config.thinkingEffort,
+                fastMode: config.fastMode
             )
         }
     }

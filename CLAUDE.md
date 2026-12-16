@@ -1110,6 +1110,19 @@ and Local releases below.
   Thinking effort beside the model for every provider, or Not supported; a saved level maps to the
   nearest one the model takes, and a model that always reasons gets its lowest for `off`. Never
   send a level a model rejects. Cleanup needs none; `off` is the default.
+- Fast mode (AD-168) is one switch per refinement provider (`LLMConfig.fastMode`, saved per
+  provider like its model), off by default, shown under Thinking effort with its cost, or Not
+  supported for a model without a fast tier; custom servers have no row. `FastMode.field` is the
+  only table: Anthropic `speed: "fast"` (Opus 5.5 and later, Fable and Mythos 5.2 and later; never
+  Opus 5's beta preview), OpenAI and Gemini `service_tier: "priority"` on the models their fast or
+  priority pages list, OpenRouter `service_tier: "priority"` on every model (it falls back to a
+  standard endpoint itself). Groq and Cerebras tiers need enterprise or preview access and are not
+  offered. The field rides only on the full request, never the minimal 400 retry. A 400, 403 or 429
+  on the fast request resends the same standard request once; 400 and 403 are remembered in
+  `RefinerCompatibility` per endpoint, model and credential for its five minutes, a 429 is not.
+  Claude Code gets `--settings {"fastMode":true}` only where its catalogue reports
+  `supportsFastMode` (billed to usage credits, not the plan), Codex `-c service_tier="fast"` where
+  `model/list` offers the fast tier; the warm-session key includes the speed.
 - Subscription CLIs (Claude Code, Codex) are refinement providers too: `CLIRefiner` runs them
   non-interactively in a temp directory. Keep Claude Code's `--tools ""  --restricted
   --strict-mcp-config --disable-slash-commands`: without them the CLI ships its tool schemas,

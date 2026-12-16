@@ -12,6 +12,8 @@ public struct OpenAICompatibleRefiner: Refiner {
     public let effort: ThinkingEffort
     public let provider: LLMProviderKind
     public let openRouterRouting: OpenRouterRouting
+    /// Adds `service_tier: "priority"` where the provider and model take it (`FastMode`).
+    public let fastMode: Bool
     private let session: URLSession
     var compatibility = RefinerCompatibility.shared
 
@@ -24,6 +26,7 @@ public struct OpenAICompatibleRefiner: Refiner {
         effort: ThinkingEffort = .off,
         provider: LLMProviderKind = .openAICompatible,
         openRouterRouting: OpenRouterRouting = OpenRouterRouting(),
+        fastMode: Bool = false,
         session: URLSession? = nil
     ) {
         self.baseURL = baseURL
@@ -34,6 +37,7 @@ public struct OpenAICompatibleRefiner: Refiner {
         self.effort = effort
         self.provider = provider
         self.openRouterRouting = openRouterRouting
+        self.fastMode = fastMode
         self.session = session ?? ProviderTransport.shared
         self.id = "openai-compatible:\(baseURL.host ?? "?")/\(model)"
     }
@@ -60,13 +64,23 @@ public struct OpenAICompatibleRefiner: Refiner {
 
     public func refine(_ request: RefineRequest) async throws -> RefineResult {
         let started = ProcessInfo.processInfo.systemUptime
-        let full = payload(for: request)
-        let minimal = full.filter { ["model", "stream", "messages", "provider"].contains($0.key) }
+        let standard = payload(for: request)
+        let fast = try await FastRequest(enabled: fastMode, kind: provider, model: model, endpoint: baseURL,
+            wire: "openai-chat:\(provider.rawValue)", apiKey: apiKey, compatibility: compatibility)
+        let full = fast.adding(to: standard)
+        let minimal = standard.filter { ["model", "stream", "messages", "provider"].contains($0.key) }
         let key = try RefinerCompatibility.Key(endpoint: baseURL, wire: "openai-chat:\(provider.rawValue)", model: model,
-            options: full.filter { $0.key != "messages" }, apiKey: apiKey)
+            options: standard.filter { $0.key != "messages" }, apiKey: apiKey)
         let useMinimal = await compatibility.prefersMinimal(key)
         do {
             var (data, http) = try await post(useMinimal ? minimal : full)
+            var fastRefusal: Int?
+            if !useMinimal, fast.isRefusal(http.statusCode) {
+                // A tier the account or workspace may not use, or its own rate
+                // limit: the dictation goes on at standard speed.
+                fastRefusal = http.statusCode
+                (data, http) = try await post(standard)
+            }
             var negotiated = false
             if http.statusCode == 400, !useMinimal {
                 // A provider that rejects an optional field (reasoning_effort, temperature)
@@ -118,7 +132,7 @@ public struct OpenAICompatibleRefiner: Refiner {
             let text = PromptBuilder.sanitize(content)
             guard !text.isEmpty else { throw RefinerError.emptyOutput }
             try Task.checkCancellation()
-            if negotiated { await compatibility.recordSuccess(key) }
+            if negotiated { await compatibility.recordSuccess(key) } else { await fast.remember(refusal: fastRefusal, in: compatibility) }
             let ms = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
             let servedBy = provider == .openRouter ? reply.openrouterMetadata?.selectedProvider : reply.model
             return RefineResult(text: text, engine: id, latencyMs: ms, promptVersion: PromptBuilder.version, servedBy: servedBy)

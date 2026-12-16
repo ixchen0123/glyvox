@@ -150,6 +150,7 @@ enum DebugRender {
             if let effort = ProcessInfo.processInfo.environment["GLYVOX_RENDER_EFFORT"].flatMap(ThinkingEffort.init(rawValue:)) {
                 settings.llm.thinkingEffort = effort
             }
+            if ProcessInfo.processInfo.environment["GLYVOX_RENDER_FAST_MODE"] == "1" { settings.llm.fastMode = true }
             container = AppContainer(settings: settings, dataDirectory: LocalE2E.isActive ? LocalE2E.directory : nil)
         } else {
             container = AppContainer.shared

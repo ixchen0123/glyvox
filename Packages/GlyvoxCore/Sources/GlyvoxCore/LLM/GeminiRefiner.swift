@@ -13,8 +13,10 @@ public struct GeminiRefiner: Refiner {
     var compatibility = RefinerCompatibility.shared
     public let timeout: TimeInterval
     public let effort: ThinkingEffort
+    /// Adds top-level `service_tier: "priority"` where the model takes it (`FastMode`).
+    public let fastMode: Bool
 
-    public init(baseURL: URL, model: String, apiKey: String?, temperature: Double = 0.2, timeout: TimeInterval = 20, effort: ThinkingEffort = .off, session: URLSession? = nil) {
+    public init(baseURL: URL, model: String, apiKey: String?, temperature: Double = 0.2, timeout: TimeInterval = 20, effort: ThinkingEffort = .off, fastMode: Bool = false, session: URLSession? = nil) {
         self.baseURL = baseURL
         self.model = model
         self.apiKey = apiKey
@@ -22,6 +24,7 @@ public struct GeminiRefiner: Refiner {
         self.timeout = timeout
         self.session = session ?? ProviderTransport.shared
         self.effort = effort
+        self.fastMode = fastMode
         self.id = "gemini:\(model)"
     }
 
@@ -57,13 +60,23 @@ public struct GeminiRefiner: Refiner {
             throw RefinerError.http(status: 401, body: String(localized: "Gemini API key is missing. Add it under Models ▸ Refinement.", bundle: .module))
         }
         let started = ProcessInfo.processInfo.systemUptime
-        let full = payload(for: request)
-        let minimal = full.filter { ["systemInstruction", "contents"].contains($0.key) }
+        let standard = payload(for: request)
+        let fast = try await FastRequest(enabled: fastMode, kind: .gemini, model: model, endpoint: baseURL,
+            wire: "gemini-generate-content", apiKey: apiKey, compatibility: compatibility)
+        let full = fast.adding(to: standard)
+        let minimal = standard.filter { ["systemInstruction", "contents"].contains($0.key) }
         let key = try RefinerCompatibility.Key(endpoint: baseURL, wire: "gemini-generate-content", model: model,
-            options: full.filter { !["contents", "systemInstruction"].contains($0.key) }, apiKey: apiKey)
+            options: standard.filter { !["contents", "systemInstruction"].contains($0.key) }, apiKey: apiKey)
         let useMinimal = await compatibility.prefersMinimal(key)
         do {
             var (data, http) = try await send(makeRequest(useMinimal ? minimal : full))
+            var fastRefusal: Int?
+            if !useMinimal, fast.isRefusal(http.statusCode) {
+                // Priority inference is for paid Tier 2 and 3 projects and has its
+                // own rate limit: the dictation goes on at standard speed.
+                fastRefusal = http.statusCode
+                (data, http) = try await send(makeRequest(standard))
+            }
             var negotiated = false
             if http.statusCode == 400, !useMinimal {
                 (data, http) = try await send(makeRequest(minimal))
@@ -93,7 +106,7 @@ public struct GeminiRefiner: Refiner {
             let text = PromptBuilder.sanitize(parts.joined())
             guard !text.isEmpty else { throw RefinerError.emptyOutput }
             try Task.checkCancellation()
-            if negotiated { await compatibility.recordSuccess(key) }
+            if negotiated { await compatibility.recordSuccess(key) } else { await fast.remember(refusal: fastRefusal, in: compatibility) }
             return RefineResult(
                 text: text, engine: id, latencyMs: Int((ProcessInfo.processInfo.systemUptime - started) * 1000),
                 promptVersion: PromptBuilder.version, servedBy: reply.modelVersion
