@@ -167,11 +167,8 @@ installer wordmark. Regenerate that asset with
 `swift scripts/render-sidebar-wordmark.swift`; sidebar branding no longer
 renders it.
 
-Profiles use the name in the selection list as their only visible title. New
-profile and Rename profile open a focused inline `TextField` in that list. Short
-rows may truncate names, but their tooltip and accessibility label contain the
-full name. The rows have no profile-specific icons. Return or moving focus away
-commits a non-empty name; an empty edit keeps the previous name.
+The profile name is the editor's only visible heading. Long names can truncate
+in the heading. Its tooltip and accessibility value retain the full name.
 
 ## Layout
 
@@ -273,11 +270,8 @@ button uses `key.horizontal` and opens the native License sheet described under
 Onboarding and licensing. It shows the self-built edition or actual official
 trial/license state; it does not display sample account data. The window chrome is a solid opaque color; nothing behind the window shows through.
 
-Profiles uses a fixed 136-point list, a divider and a flexible editor. The list
-and editor scroll independently. Profile rows are 36 points high and reuse the
-navigation selection style. Keep the editor aligned with the selected row and
-its single action menu reachable at the minimum window size; do not introduce
-mobile breakpoints into this macOS layout.
+Profiles uses one scrolling column. Its profile menu, status and rename
+control share a row above the first card.
 
 Home remains the most expressive page, and its hero always leads it. Average speed,
 words, apps used and time saved sit in one row of four equal-width,
@@ -671,15 +665,16 @@ Cancel retains the previous choice.
 ### Profile editor
 
 The Profiles sidebar item uses `square.and.pencil`. The editor is one scrolling
-column in the shared 784-point window. A 200-point `SoftPicker` in the Profile
-section heading chooses the profile to edit, using names without icons.
+column in the shared 784-point window. Its 16-point semibold name and down
+chevron open the profile menu. The surface rises on hover. Selecting a name
+changes the editor only. A green dot and 11-point In Use label follow the
+active name. For other profiles, Use Profile sits beside the trailing pencil.
 
-The Profile card contains Name, Dictation and Refine transcript rows, separated
-by `RowDivider`. Name commits on Return or focus loss; an empty edit restores the
-saved name. Dictation shows In Use for the active profile or Use Profile for an
-inactive selection. Choosing a profile to edit does not activate it.
+The pencil, Rename Profile and New Profile replace this row with a focused name
+field and Done. Return, Done or focus loss commits the edit. Escape cancels.
+Empty names keep the saved name and duplicate names show an explanation.
 
-Speech model follows the Profile card and stays visible with refinement off.
+The first card holds Refine transcript alone. Speech model stays visible with refinement off.
 Its 240-point `SoftPicker` offers Use App Default, local models, cloud models
 and saved selections outside the catalogue. Use App Default follows the choice
 in Models; an explicit selection binds that speech recognition model to the
@@ -691,7 +686,7 @@ change the app default and provides a Profiles button. Keep Apple Speech locale
 available for a bound Apple model; protect the default and active bound model
 from deletion. Downloads preserve the default while a profile override is active.
 
-Instructions follows Speech model when refinement is on. Its optional Task uses
+Instructions follows Output when refinement is on. Its optional Task uses
 `DisclosureGroup` and opens when a stored task is present. Turning refinement
 off hides both fields and adds the short vocabulary and script-conversion note
 under Refine transcript. The shared Base system prompt section comes last. It

@@ -79,6 +79,10 @@ enum NativeUIVerification {
                        transportType: kAudioDeviceTransportTypeContinuityCaptureWireless)
         ], systemDefaultID: 100)
         settings.microphone = MicrophonePreference(uid: "fixture-main", name: "Fixture Main", channelIndex: 1)
+        if RenderMode.value("PROFILE_ONLY") == "1" {
+            verifyProfileHeading(container, directory: directory)
+            return
+        }
         verifyMicrophones(container, gate: gate, directory: directory)
         verifyReadiness(container, directory: directory)
         verifyPractice(container, directory: directory)
@@ -95,6 +99,52 @@ enum NativeUIVerification {
             close(window)
         }
         print("NATIVE_UI_PASS populated-vocabulary collapsed-shell light-dark")
+    }
+
+    private static func verifyProfileHeading(_ container: AppContainer, directory: URL) {
+        let profiles = container.profiles
+        let active = profiles.activeProfileID
+        let other = profiles.duplicate(id: active)!
+        container.navigation.page = .profiles
+        let window = show(MainWindowView(profileSelection: other.id).environment(container),
+                          appearance: .darkAqua, width: Theme.windowWidth, height: 640)
+        defer { close(window) }
+        func edit(_ text: String, key: String, code: UInt16) {
+            guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor else {
+                preconditionFailure("The profile name must receive keyboard focus")
+            }
+            editor.insertText(text, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+            pump()
+            window.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
+                isARepeat: false, keyCode: code)!)
+            pump()
+        }
+        precondition(profiles.activeProfileID == active)
+        capture(window, to: directory.appendingPathComponent("profile-inactive.png"))
+        precondition(press(id: "profiles.rename", in: window))
+        capture(window, to: directory.appendingPathComponent("profile-editing.png"))
+        edit("Discard", key: "\u{1b}", code: 53)
+        precondition(profiles.profiles.first { $0.id == other.id }?.name == other.name)
+        precondition(press(id: "profiles.rename", in: window))
+        edit(profiles.activeProfile.displayName, key: "\r", code: 36)
+        precondition(profiles.profiles.first { $0.id == other.id }?.name == other.name)
+        precondition(press(id: "profiles.rename", in: window))
+        edit("Review notes", key: "\r", code: 36)
+        precondition(profiles.activeProfileID == active)
+        precondition(press(id: "profiles.activate", in: window))
+        precondition(profiles.activeProfileID == other.id && profiles.activeProfile.name == "Review notes")
+        precondition(press(label: String(localized: "New Profile"), in: window))
+        edit("New notes", key: "\r", code: 36)
+        precondition(profiles.activeProfileID == other.id && profiles.profiles.contains { $0.name == "New notes" })
+        let longName = String(repeating: "Long profile name ", count: 10).trimmingCharacters(in: .whitespaces)
+        let added = profiles.profiles.first { $0.name == "New notes" }!
+        profiles.rename(id: added.id, to: longName)
+        pump()
+        let menu = find(id: "profiles.picker", in: window)
+        precondition(value(menu, "accessibilityValue") as? String == longName)
+        capture(window, to: directory.appendingPathComponent("profile-long.png"))
+        print("NATIVE_UI_PASS profile-selection rename-cancel rename-save activate new-profile-focus")
     }
 
     private static func verifyMicrophones(_ container: AppContainer, gate: AccessGate, directory: URL) {

@@ -19,10 +19,8 @@ struct ProfilesPage: View {
                 StorageNotice(message: error) { container.profiles.retrySave() }
             }
             if let profile = selectedProfile {
-                ProfileEditor(profile: profile, nameFocusRequest: $nameFocusRequest) {
-                    profilePicker
-                }
-                .id(profile.id)
+                ProfileEditor(profile: profile, nameFocusRequest: $nameFocusRequest) { selection = $0 }
+                    .id(profile.id)
             }
             ProfileAppRules(selectedProfileID: selectedProfile?.id ?? container.profiles.activeProfileID)
             PageSection("Base system prompt") {
@@ -115,20 +113,6 @@ struct ProfilesPage: View {
         } message: {
             Text(confirmation?.message(in: container.profiles) ?? "")
         }
-    }
-
-    /// One compact selector replaces the former profile list; the name field,
-    /// dictation state and instructions below all follow it.
-    private var profilePicker: some View {
-        SoftPicker("Profile", selection: Binding(
-            get: { selectedProfile?.id ?? container.profiles.activeProfileID },
-            set: { selection = $0 }
-        ), width: 200) {
-            ForEach(container.profiles.profiles) { profile in
-                Text(profile.name.isEmpty ? "Untitled profile" : profile.displayName).tag(profile.id)
-            }
-        }
-        .accessibilityIdentifier("profiles.picker")
     }
 
     @ViewBuilder

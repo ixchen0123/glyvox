@@ -1,16 +1,16 @@
 import GlyvoxCore
 import SwiftUI
 
-/// The selected profile's sections. The picker sits in the Profile heading, as the
-/// provider pickers do on Models.
-struct ProfileEditor<Chooser: View>: View {
+/// Viewing a profile and using it for dictation are independent choices.
+struct ProfileEditor: View {
     @Environment(AppContainer.self) private var container
     let profile: RefinementProfile
     /// Set to this profile's id to focus its name field, then cleared.
     @Binding var nameFocusRequest: UUID?
-    @ViewBuilder var chooser: Chooser
+    let select: (UUID) -> Void
+    @State private var hoveringName = false
+    @State private var isRenaming = false
     @State private var nameDraft = ""
-    /// Why the last typed name was refused; cleared by the next accepted name.
     @State private var nameError: String?
     @State private var showTask = false
     @FocusState private var nameFocused: Bool
@@ -30,43 +30,44 @@ struct ProfileEditor<Chooser: View>: View {
     }
 
     var body: some View {
-        PageSection("Profile", trailing: { chooser }) {
-            SettingsCard {
-                SettingRow(title: "Name", detail: nameError) {
-                    TextField("Profile name", text: $nameDraft)
-                        .softField()
-                        .labelsHidden()
-                        .frame(width: Theme.fieldWidth)
-                        .focused($nameFocused)
-                        .accessibilityLabel("Profile name")
-                        .accessibilityIdentifier("profiles.name")
-                        .onSubmit(commitName)
-                        .onExitCommand {
-                            nameDraft = current.displayName
-                            nameFocused = false
-                        }
-                        .onChange(of: nameFocused) { _, focused in
-                            if !focused { commitName() }
-                        }
-                }
-                RowDivider()
-                SettingRow(title: "Dictation") {
+        VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
+            HStack(spacing: Theme.controlSpacing) {
+                if isRenaming {
+                    nameEditor
+                } else {
+                    profilePicker
                     if isActive {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 6) {
                             StatusDot(.ok)
-                            Text("In Use").foregroundStyle(.secondary)
+                            Text("In Use").supportingText()
                         }
-                        .frame(minHeight: 28)
-                        .accessibilityElement(children: .combine)
+                        .fixedSize()
+                        .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Current dictation profile")
                         .accessibilityAddTraits(.isStaticText)
-                    } else {
+                    }
+                    Spacer(minLength: 0)
+                    if !isActive {
                         Button("Use Profile") { container.profiles.setActive(current.id) }
                             .buttonStyle(SoftButtonStyle())
                             .accessibilityIdentifier("profiles.activate")
                     }
+                    Button(action: beginRename) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 15, weight: .medium))
+                            .frame(width: SoftControl.height, height: SoftControl.height)
+                    }
+                    .buttonStyle(SoftIconButtonStyle())
+                    .help("Rename Profile")
+                    .accessibilityLabel("Rename Profile")
+                    .accessibilityIdentifier("profiles.rename")
                 }
-                RowDivider()
+            }
+            .frame(minHeight: Theme.sectionTitleMinHeight)
+            if let nameError {
+                Text(nameError).supportingText()
+            }
+            SettingsCard {
                 SettingRow(
                     title: "Refine transcript",
                     subtitle: current.usesLLM ? nil : "Vocabulary and script conversion still apply"
@@ -76,21 +77,19 @@ struct ProfileEditor<Chooser: View>: View {
                         .toggleStyle(.softSwitch)
                 }
             }
-            .onAppear {
-                nameDraft = current.displayName
-                nameError = nil
-                showTask = !current.task.isEmpty
-                focusNameIfRequested()
-            }
-            .onDisappear(perform: commitName)
-            .onChange(of: current.displayName) { _, name in
-                if !nameFocused { nameDraft = name }
-            }
-            .onChange(of: current.task) { _, task in
-                if !task.isEmpty { showTask = true }
-            }
-            .onChange(of: nameFocusRequest) { _, _ in focusNameIfRequested() }
         }
+        .onAppear {
+            showTask = !current.task.isEmpty
+            focusNameIfRequested()
+        }
+        .onDisappear(perform: commitName)
+        .onChange(of: nameFocused) { _, focused in
+            if !focused { commitName() }
+        }
+        .onChange(of: current.task) { _, task in
+            if !task.isEmpty { showTask = true }
+        }
+        .onChange(of: nameFocusRequest) { _, _ in focusNameIfRequested() }
 
         ProfileSpeechSettings(selection: binding(\.speechModel))
 
@@ -112,25 +111,87 @@ struct ProfileEditor<Chooser: View>: View {
         }
     }
 
+    private func title(for choice: RefinementProfile) -> String {
+        choice.name.isEmpty ? String(localized: "Untitled profile") : choice.displayName
+    }
+
+    private var profilePicker: some View {
+        let name = title(for: current)
+        return Menu {
+            Picker("Profile", selection: Binding(get: { current.id }, set: { select($0) })) {
+                ForEach(container.profiles.profiles) { choice in
+                    Text(title(for: choice)).tag(choice.id)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 6) {
+                Text(name)
+                    .appFont(.statistic, weight: .semibold)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.sectionTitleLeadingInset)
+            .frame(minHeight: SoftControl.height)
+            .contentShape(SoftControl.shape)
+            .background {
+                if hoveringName { SoftRaisedSurface(shape: SoftControl.shape) }
+            }
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .onHover { hoveringName = $0 }
+        .help(name)
+        .accessibilityLabel("Profile")
+        .accessibilityValue(name)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("profiles.picker")
+    }
+
+    @ViewBuilder private var nameEditor: some View {
+        TextField("Profile name", text: $nameDraft)
+            .appFont(.statistic, weight: .semibold)
+            .focused($nameFocused)
+            .softField(focused: nameFocused)
+            .labelsHidden()
+            .accessibilityLabel("Profile name")
+            .accessibilityIdentifier("profiles.name")
+            .onSubmit(commitName)
+            .onExitCommand { isRenaming = false }
+            .task {
+                await Task.yield()
+                nameFocused = true
+            }
+        Button("Done", action: commitName)
+            .buttonStyle(SoftButtonStyle())
+    }
+
     private func focusNameIfRequested() {
         guard nameFocusRequest == profile.id else { return }
         nameFocusRequest = nil
-        Task {
-            await Task.yield()
-            nameFocused = true
-        }
+        beginRename()
+    }
+
+    private func beginRename() {
+        nameError = nil
+        nameDraft = current.displayName
+        isRenaming = true
     }
 
     /// An empty draft restores the saved name rather than leaving the profile untitled.
     /// An unedited built-in name stays stored in English and shown localized; a typed
     /// name is shown as typed. A name another profile uses is refused with a reason.
     private func commitName() {
+        guard isRenaming else { return }
+        isRenaming = false
         if case .duplicate(let other) = container.profiles.rename(id: current.id, to: nameDraft) {
             nameError = String(localized: "“\(other)” is already used by another profile.")
-        } else {
-            nameError = nil
         }
-        nameDraft = current.displayName
     }
 }
 

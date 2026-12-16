@@ -614,8 +614,11 @@ and Local releases below.
   local runtime/quantization or cloud host, and the refinement provider with a
   readable model name. Unknown or custom models fall back to their raw ID.
   `engineLabel` and `engineID` are diagnostic: help text and logs only.
-  Profiles uses the same compact picker in its
-  Profile section heading instead of a profile list; names carry it, without icons.
+  Profiles uses the selected name as a leading menu heading (16 pt semibold,
+  down chevron, raised only on hover). Show In Use next to the active name or
+  Use Profile at the trailing edge for an inactive choice. Keep the rename pencil
+  at the end. Choosing a profile to edit never activates it. New Profile, the
+  pencil and Rename Profile focus the inline field in place of the heading.
   Each profile may bind a speech model; nil means Use App Default. Store only the
   provider/model selection and custom-server endpoint/key reference, never key values
   or copies of shared language/script settings. Resolve the active profile for
@@ -1311,7 +1314,7 @@ and Local releases below.
   instances the app used). Never return `.terminateLater` from the app delegate: it deadlocks.
 - LLM behaviours are `RefinementProfile`s in `ProfileStore`, never hard-coded modes.
   Built-ins have stable ids and must stay resettable to `RefinementProfile.defaults`.
-- Profiles shows the selected profile's Name, Dictation and Refine transcript card,
+- Profiles shows the selected name menu above a Refine transcript card,
   then its speech model, Output (Send to, file and Send automatically) and
   instructions, then Profile by app (the switch, rule rows
   with a profile picker and remove button, and a Rule priority row holding the Add
@@ -1788,6 +1791,9 @@ scripts and docs cite.
   Views check `RenderMode`, never process arguments or `GLYVOX_RENDER_*` directly.
   `GLYVOX_RENDER_WIDTH` / `GLYVOX_RENDER_HEIGHT` set the window size (use a tall height to
   see lower sections); `GLYVOX_RENDER_EMPTY_HISTORY=1` shows Home's first-run state.
+  `GLYVOX_RENDER_PROFILE_ONLY=1` with `--render-window native-ui <out>` checks
+  inline name focus, Escape, duplicate names, Return, activation, creation and
+  long names. Use `--e2e-local <dir>` with `GLYVOX_E2E_MODEL_ROOT=<dir>/models`.
   `profiles-by-app` and `home-by-app` render app rules; `home-by-app` takes
   `GLYVOX_RENDER_RULE_SPEECH=<kind>[:model]` for a blocked rule's speech model.
   `GLYVOX_RENDER_SIDEBAR_COLLAPSED=1` renders the compact icon rail; compare

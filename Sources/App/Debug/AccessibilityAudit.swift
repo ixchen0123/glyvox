@@ -154,6 +154,15 @@ enum AccessibilityAudit {
             if !nodes.contains(where: { $0.role == "AXMenuButton" && $0.name == period && !$0.value.isEmpty }) {
                 problems.append("the period filter must be a menu button named \(period) with its choice as value")
             }
+        case .profiles:
+            if !nodes.contains(where: { $0.identifier == "profiles.picker" && $0.name == String(localized: "Profile")
+                && !$0.value.isEmpty && interactiveRoles.contains($0.role) }) {
+                problems.append("The profile menu must expose its name and selected profile")
+            }
+            if !nodes.contains(where: { $0.identifier == "profiles.rename" && $0.name == String(localized: "Rename Profile") })
+                || nodes.contains(where: { $0.identifier == "profiles.name" }) {
+                problems.append("Show a named rename button and keep the name field hidden until editing")
+            }
         case .configuration:
             if headings.count < 6 { problems.append("Settings sections must be headings (found \(headings.count))") }
             // SoftPicker draws its own label above the default size; the native
