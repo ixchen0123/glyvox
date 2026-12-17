@@ -101,7 +101,7 @@ export const zhTw: PageCopy = {
       `${version}${/[0-9A-Za-z]$/.test(version) ? " " : ""}的${label}`,
     firstBuild: "第一個原始碼版本",
     availability: [
-      "已發布的安裝檔是以 Apple Development 簽署、未經公證的個人使用版本。請參閱",
+      "已發布的安裝檔是以 Apple Development 簽署的免費版本，尚未經過公證。請參閱",
       "安裝說明",
       ".",
     ],

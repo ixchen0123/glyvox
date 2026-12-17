@@ -109,7 +109,7 @@ export const es: PageCopy = {
       /^\d/.test(version) ? `${label} ${version}` : `${label} de ${version}`,
     firstBuild: "la primera versión",
     availability: [
-      "Los instaladores publicados son compilaciones de uso personal firmadas con Apple Development, sin notarizar. Consulta las ",
+      "Los instaladores publicados son compilaciones gratuitas firmadas con Apple Development y aún sin notarizar. Consulta las ",
       "instrucciones de instalación",
       ".",
     ],

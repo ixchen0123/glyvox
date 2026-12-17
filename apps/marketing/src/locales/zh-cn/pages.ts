@@ -100,7 +100,7 @@ export const zhCn: PageCopy = {
     sourceFor: (label, version) => `${version} 的${label}`,
     firstBuild: "第一个源代码版本",
     availability: [
-      "已发布的安装包是以 Apple Development 签名、未经公证的个人使用版本。请参阅",
+      "已发布的安装包是以 Apple Development 签名的免费版本，尚未经过公证。请参阅",
       "安装说明",
       "。",
     ],

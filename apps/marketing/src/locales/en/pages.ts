@@ -106,7 +106,7 @@ export const en: PageCopy = {
     sourceFor: (label, version) => `${label} for ${version}`,
     firstBuild: "the first source build",
     availability: [
-      "Published installers are personal-use builds signed with Apple Development, without notarization. See ",
+      "Published installers are free builds signed with Apple Development and not yet notarized. See ",
       "installation guidance",
       ".",
     ],

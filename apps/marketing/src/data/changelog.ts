@@ -10,7 +10,7 @@ export interface ChangelogEntry {
 // Newest first, one entry per product version. Rebuilds share an entry.
 // Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-16.
 // Descriptions: published notes and commits between the corresponding tags.
-// These are personal-use Apple Development builds, not notarized distribution.
+// These are free Apple Development builds, not yet notarized.
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
