@@ -27,7 +27,7 @@ if mode == "create" {
         precondition(Keychain.set("fixture-only", for: account))
     }
     print("PASS: created eight fixture keys with the writer identity")
-    // License receipts write without interaction: add, then update in place.
+    // Non-interactive writes: add, then update in place, without a prompt.
     let silent = "keychain-selftest.\(prefix).silent"
     precondition(Keychain.set("fixture-silent", for: silent, allowInteraction: false))
     precondition(Keychain.set("fixture-silent-2", for: silent, allowInteraction: false))

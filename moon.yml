@@ -40,13 +40,6 @@ tasks:
     toolchains: system
     deps: [generate]
 
-  build-sandbox:
-    description: Build the licensed Debug app against Polar Sandbox only.
-    command: python3 scripts/build-sandbox.py
-    toolchains: system
-    options:
-      runInCI: false
-
   test-local:
     description: Run local regressions without API keys or cloud-provider tests.
     command: python3 scripts/test-local-e2e.py

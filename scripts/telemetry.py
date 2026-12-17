@@ -1,8 +1,8 @@
 """Public official-build telemetry configuration: a PostHog project token and host.
 
 The token is a client-side project token (it already ships in the website bundle),
-not a secret. Only official release builds embed it; source, community and Polar
-Sandbox builds keep the empty defaults and never offer telemetry.
+not a secret. Only official release builds embed it; source, community and Debug
+builds keep the empty defaults and never offer telemetry.
 """
 import json
 import plistlib
@@ -38,13 +38,6 @@ def verify_app(app: Path, settings: list[str]) -> None:
     for key, setting in zip(KEYS, settings, strict=True):
         if values[key] != setting.split("=", 1)[1]:
             raise RuntimeError(f"Official artifact has an incorrect {key}")
-
-
-def verify_absent(app: Path) -> None:
-    """Sandbox, Debug and community builds must embed no telemetry configuration."""
-    values = embedded(app)
-    if any(values.values()):
-        raise RuntimeError(f"This build must not embed telemetry configuration: {sorted(k for k, v in values.items() if v)}")
 
 
 if __name__ == "__main__":

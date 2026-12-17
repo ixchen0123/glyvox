@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import runpy
 import shutil
@@ -18,7 +19,6 @@ import xml.etree.ElementTree as ET
 
 from release_signing import (POLICY, build_settings as signing_settings, inspect_app, inspect_dmg,
                              preflight, validate_metadata)
-from licensing import build_settings as licensing_settings, verify_app as verify_app_license
 from telemetry import build_settings as telemetry_settings, verify_app as verify_app_telemetry
 from swiftpm_lock import restore as restore_resolution, verify as verify_resolution
 
@@ -32,6 +32,12 @@ XCODEGEN_SHA256 = "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196
 # Digest of the extracted xcodegen/ tree (binary and SettingPresets), see xcodegen_tree_digest.
 XCODEGEN_TREE_SHA256 = "5bfb20739477e4fea4498ebf319da56f4250acdf366798f2bbcd0ece2979e8f9"
 TEST_SCOPES = ("full", "credential-free")
+# Release builds are the official distribution: Sparkle updates and opt-in telemetry.
+OFFICIAL_DISTRIBUTION = "GLYVOX_DISTRIBUTION=official"
+# A byte-identical copy of the versioned DMG under a fixed name, so
+# releases/latest/download/Glyvox.dmg always fetches the current app.
+STABLE_DMG = "Glyvox.dmg"
+STABLE_DMG_SINCE = (0, 26, 0)
 
 
 def verification_for(scope):
@@ -69,6 +75,18 @@ def gh(*args, capture=False):
 def sha256(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def has_stable_dmg(version):
+    parts = tuple(map(int, version.split(".")))
+    return parts + (0,) * (3 - len(parts)) >= STABLE_DMG_SINCE
+
+
+def verify_app_distribution(app):
+    with (Path(app) / "Contents/Info.plist").open("rb") as source:
+        info = plistlib.load(source)
+    if info.get("GlyvoxDistribution") != "official":
+        raise RuntimeError("Official artifact must declare GlyvoxDistribution official")
 
 
 def version_for(project, build):
@@ -217,11 +235,14 @@ def validate_manifest(manifest, commit, tag):
     if tag != f"v{version}-build.{build}":
         raise RuntimeError("Release version/build does not match its tag")
     archive = f"Glyvox-{version}-{build}-arm64.dmg"
-    expected = {archive, "appcast.xml"}
+    expected = {archive, "appcast.xml"} | ({STABLE_DMG} if has_stable_dmg(version) else set())
     if set(manifest.get("sha256", {})) != expected:
         raise RuntimeError("Release must contain exactly the expected DMG and appcast hashes")
-    if any(not re.fullmatch(r"[0-9a-f]{64}", value) for value in manifest["sha256"].values()):
+    if any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+           for value in manifest["sha256"].values()):
         raise RuntimeError("Invalid asset checksum")
+    if STABLE_DMG in expected and manifest["sha256"][STABLE_DMG] != manifest["sha256"][archive]:
+        raise RuntimeError(f"{STABLE_DMG} must be byte-identical to {archive}")
     if "verification" in manifest:
         verification = manifest["verification"]
         if not isinstance(verification, dict) or verification != verification_for(verification.get("testScope")):
@@ -254,7 +275,10 @@ def download_and_verify(tag, commit, directory):
        "--pattern", "release.json", "--pattern", "appcast.xml", "--pattern", "*.dmg")
     manifest = json.loads((directory / "release.json").read_text())
     archive = validate_manifest(manifest, commit, tag)
+    # From 0.26.0 this includes Glyvox.dmg, whose digest must equal the versioned DMG's.
     for name, digest in manifest["sha256"].items():
+        if not (directory / name).is_file():
+            raise RuntimeError(f"Missing uploaded asset: {name}")
         if sha256(directory / name) != digest:
             raise RuntimeError(f"Uploaded asset checksum mismatch: {name}")
     ns = {"sparkle": "http://www.andymatuschak.org/xml-namespaces/sparkle"}
@@ -416,7 +440,6 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         print(f"Verified existing release assets for {tag}; push may continue.", flush=True)
         return
     source = export_snapshot(commit)
-    license_settings = licensing_settings(source / "scripts/licensing-config.json")
     official_telemetry = telemetry_settings(source / "scripts/telemetry-config.json")
     identity = preflight()
     project = re.sub(r'CFBundleVersion: "[0-9]+"', f'CFBundleVersion: "{build}"', project)
@@ -459,14 +482,14 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     print(f'Live insertion fixture: {debug_app}; reports: {output / "insertion-e2e"}', flush=True)
     matrix = insertion_matrix(source, output, debug_app, commit) if run_insertion_matrix else None
     live_insertion = live_insertion_evidence(source, output, debug_app, commit, unverified_live_insertion)
-    logged(common + license_settings + official_telemetry + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
+    logged(common + [OFFICIAL_DISTRIBUTION] + official_telemetry + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
     run(sys.executable, source / "scripts/native_inputs.py", "verify", "--vendor",
         source / "Packages/SherpaOnnxKit/Vendor", cwd=source)
     shutil.copy2(verify_resolution(source), output / "Package.resolved")
     raw = run(*common, "-configuration", "Release", "-showBuildSettings", "-json", cwd=source, capture=True)
     settings = next(item["buildSettings"] for item in json.loads(raw) if item["target"] == "glyvox")
     app = Path(settings["TARGET_BUILD_DIR"]) / settings["FULL_PRODUCT_NAME"]
-    verify_app_license(app, license_settings)
+    verify_app_distribution(app)
     verify_app_telemetry(app, official_telemetry)
     derived = Path(settings["BUILD_DIR"]).parents[1]
     # The bundled notices must match the exact SwiftPM checkouts this release linked.
@@ -488,9 +511,16 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
             if asset.is_file() and asset.suffix in (".xml", ".dmg"):
                 shutil.copy2(asset, output / asset.name)
     archive = output / f"Glyvox-{version}-{build}-arm64.dmg"
+    stable = output / STABLE_DMG
+    stable.unlink(missing_ok=True)
+    assets = [archive, output / "appcast.xml"]
+    if has_stable_dmg(version):
+        # The appcast keeps pointing at the versioned DMG; this copy only serves fixed links.
+        shutil.copyfile(archive, stable)
+        assets.append(stable)
     manifest = {"commit": commit, "tag": tag, "version": version, "build": build,
                 "signing": signing, "verification": verification, "liveInsertion": live_insertion,
-                "sha256": {p.name: sha256(p) for p in [archive, output / "appcast.xml"]}}
+                "sha256": {p.name: sha256(p) for p in assets}}
     if matrix is not None:
         manifest["insertionMatrix"] = matrix
     validate_manifest(manifest, commit, tag)
@@ -524,7 +554,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
             note.write(f"\nOptional insertion matrix: {matrix['status']} ({counts['passed']} passed, "
                        f"{counts['unverified']} unverified, {counts['failed']} failed).\n")
     # A draft creates no public tag. The workflow sets its final target after Git accepts the push.
-    gh("release", "create", tag, archive, output / "appcast.xml", output / "release.json",
+    gh("release", "create", tag, *assets, output / "release.json",
        "--repo", REPO, "--draft", "--target", "main", "--title", f"Glyvox {version} (build {build})",
        "--notes-file", notes)
     with tempfile.TemporaryDirectory(prefix="glyvox-upload-check-") as temporary:

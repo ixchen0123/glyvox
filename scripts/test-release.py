@@ -301,6 +301,94 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             release.validate_manifest(manifest, 'a' * 40, manifest['tag'])
 
+    def stable_manifest(self, version='0.26.0', stable_digest='b' * 64):
+        archive = f'Glyvox-{version}-3-arm64.dmg'
+        return self.manifest() | {'version': version, 'tag': f'v{version}-build.3',
+            'liveInsertion': {'status': 'unverified', 'commit': 'a' * 40, 'reason': 'Fixture.',
+                              'releasePolicy': 'report-unverified-after-release'},
+            'sha256': {archive: 'b' * 64, 'appcast.xml': 'c' * 64, release.STABLE_DMG: stable_digest}}
+
+    def test_stable_dmg_is_required_and_identical_from_0_26_0(self):
+        self.assertEqual(release.STABLE_DMG, 'Glyvox.dmg')
+        for version, expected in [('0.25.0', False), ('0.25.9', False), ('0.26', True), ('0.26.0', True),
+                                  ('0.26.1', True), ('1.0.0', True)]:
+            self.assertEqual(release.has_stable_dmg(version), expected, version)
+        manifest = self.stable_manifest()
+        self.assertEqual(release.validate_manifest(manifest, 'a' * 40, manifest['tag']), 'Glyvox-0.26.0-3-arm64.dmg')
+        missing = self.stable_manifest()
+        del missing['sha256'][release.STABLE_DMG]
+        different = self.stable_manifest(stable_digest='d' * 64)
+        for invalid in (missing, different, self.stable_manifest(stable_digest='invalid')):
+            with self.subTest(sha256=invalid['sha256']), self.assertRaises(RuntimeError):
+                release.validate_manifest(invalid, 'a' * 40, invalid['tag'])
+        # Older manifests keep their exact two-asset set.
+        older = self.stable_manifest('0.25.0')
+        with self.assertRaises(RuntimeError):
+            release.validate_manifest(older, 'a' * 40, older['tag'])
+        del older['sha256'][release.STABLE_DMG]
+        release.validate_manifest(older, 'a' * 40, older['tag'])
+
+    def test_download_checksums_the_versioned_and_stable_dmg(self):
+        dmg = b'signed dmg bytes'
+        digest = __import__('hashlib').sha256(dmg).hexdigest()
+        archive = 'Glyvox-0.26.0-3-arm64.dmg'
+        url = f'https://github.com/{release.REPO}/releases/download/v0.26.0-build.3/{archive}'
+        appcast = ('<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>'
+                   f'<sparkle:version>3</sparkle:version><enclosure url="{url}" length="{len(dmg)}" '
+                   'sparkle:edSignature="sig"/></item></channel></rss>').encode()
+        manifest = self.stable_manifest(stable_digest=digest)
+        manifest['sha256'] = {archive: digest, 'appcast.xml': __import__('hashlib').sha256(appcast).hexdigest(),
+                              release.STABLE_DMG: digest}
+
+        def run(stable):
+            with tempfile.TemporaryDirectory() as directory:
+                def download(*args, **kwargs):
+                    folder = Path(args[args.index('--dir') + 1])
+                    (folder / 'release.json').write_text(json.dumps(manifest))
+                    (folder / 'appcast.xml').write_bytes(appcast)
+                    (folder / archive).write_bytes(dmg)
+                    if stable is not None:
+                        (folder / release.STABLE_DMG).write_bytes(stable)
+                with patch.object(release, 'gh', side_effect=download), \
+                        patch.object(release, 'inspect_dmg', return_value=manifest['signing']):
+                    return release.download_and_verify(manifest['tag'], 'a' * 40, Path(directory))
+
+        self.assertEqual(run(dmg)['tag'], 'v0.26.0-build.3')
+        with self.assertRaisesRegex(RuntimeError, 'checksum mismatch: Glyvox.dmg'):
+            run(b'other bytes')
+        with self.assertRaisesRegex(RuntimeError, 'Missing uploaded asset: Glyvox.dmg'):
+            run(None)
+
+    def test_release_uploads_the_stable_dmg_beside_the_versioned_one(self):
+        source = (Path(__file__).with_name('release.py')).read_text()
+        self.assertIn('shutil.copyfile(archive, stable)', source)
+        self.assertIn('gh("release", "create", tag, *assets, output / "release.json"', source)
+        # The appcast is generated before the copy and keeps the versioned download URL.
+        self.assertLess(source.index('package-update.py'), source.index('shutil.copyfile(archive, stable)'))
+
+    def test_release_builds_the_official_distribution_without_licensing(self):
+        source = (Path(__file__).with_name('release.py')).read_text()
+        self.assertIn('common + [OFFICIAL_DISTRIBUTION] + official_telemetry + ["-configuration", "Release"', source)
+        self.assertIn('verify_app_distribution(app)', source)
+        self.assertEqual(release.OFFICIAL_DISTRIBUTION, 'GLYVOX_DISTRIBUTION=official')
+        self.assertNotIn('licensing', source)
+        project = (Path(__file__).resolve().parents[1] / 'project.yml').read_text()
+        self.assertIn('GLYVOX_DISTRIBUTION: community', project)
+        for removed in ('POLAR', 'TRIAL', 'CHECKOUT', 'CUSTOMER_PORTAL'):
+            self.assertNotIn(f'GLYVOX_{removed}', project)
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / 'Fixture.app'
+            (app / 'Contents').mkdir(parents=True)
+            for info, valid in [({'GlyvoxDistribution': 'official'}, True),
+                                ({'GlyvoxDistribution': 'community'}, False), ({}, False)]:
+                (app / 'Contents/Info.plist').write_bytes(__import__('plistlib').dumps(info))
+                with self.subTest(info=info):
+                    if valid:
+                        release.verify_app_distribution(app)
+                    else:
+                        with self.assertRaises(RuntimeError):
+                            release.verify_app_distribution(app)
+
     def test_manifest_rejects_invalid_hashes(self):
         manifest = self.manifest()
         manifest['sha256']['appcast.xml'] = 'invalid'
@@ -595,17 +683,6 @@ class TelemetryReleaseTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaises(RuntimeError):
                     telemetry.verify_app(self.app(directory, bad), settings)
 
-    def test_sandbox_debug_and_community_builds_embed_nothing(self):
-        with tempfile.TemporaryDirectory() as directory:
-            telemetry.verify_absent(self.app(directory, {'GlyvoxTelemetryToken': '', 'GlyvoxTelemetryHost': ''}))
-            telemetry.verify_absent(self.app(directory, {}))
-            with self.assertRaises(RuntimeError):
-                telemetry.verify_absent(self.app(directory, {'GlyvoxTelemetryToken': self.TOKEN, 'GlyvoxTelemetryHost': ''}))
-        sandbox = (self.ROOT / 'scripts/build-sandbox.py').read_text()
-        self.assertIn('verify_no_telemetry(app)', sandbox)
-        self.assertNotIn('telemetry-config.json', sandbox)
-        self.assertNotIn('GLYVOX_TELEMETRY_TOKEN=', sandbox)
-
     def test_project_defaults_are_empty_and_only_the_release_build_passes_values(self):
         project = (self.ROOT / 'project.yml').read_text()
         self.assertIn('GLYVOX_TELEMETRY_TOKEN: ""', project)
@@ -614,7 +691,7 @@ class TelemetryReleaseTests(unittest.TestCase):
         self.assertNotIn('phc_', project)
         source = (self.ROOT / 'scripts/release.py').read_text()
         self.assertEqual(source.count('official_telemetry'), 3, 'parsed once, passed to the Release build, verified')
-        self.assertIn('common + license_settings + official_telemetry + ["-configuration", "Release"', source)
+        self.assertIn('common + [OFFICIAL_DISTRIBUTION] + official_telemetry + ["-configuration", "Release"', source)
         self.assertIn('verify_app_telemetry(app, official_telemetry)', source)
         for line in source.splitlines():
             if '"-configuration", "Debug"' in line or "'-configuration', 'Debug'" in line:
