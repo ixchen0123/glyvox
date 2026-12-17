@@ -233,7 +233,7 @@ and Local releases below.
   direction, translated paths) drives hreflang, sitemap alternates, the language
   menu, the analytics path allowlist and `check-search.py`; add a translated page
   there together with its page file, `_redirects` aliases and `llms.txt`. Every page
-  exists in every language: homepage and pricing copy lives in `src/i18n/messages`,
+  exists in every language: homepage copy lives in `src/i18n/messages`,
   every other page in `src/locales/<code>/` (page copy in `pages.ts`, Support,
   Privacy and guide bodies as Astro files, release notes in `changelog.ts`, each
   language with its own changelog feed). Translated pages quote the app's catalog
@@ -250,8 +250,8 @@ and Local releases below.
   inside a raised card), and guide titles have no intro line. Homepage section titles
   are centered (`main.home`) and have no intro line; subpages keep their titles and
   intros at the leading edge. Support is a full page, never a near-fit screen:
-  six numbered sections (installing, permissions, dictation, models, license,
-  reporting) quoting the app's catalog labels, with "On this page" beside them;
+  six numbered sections (installing, permissions, dictation, models, updates and
+  source, reporting) quoting the app's catalog labels, with "On this page" beside them;
   add answers rather than squeezing it to one screen. Feedback (`/feedback/`,
   AD-154) is the private intake beside GitHub Issues: a form (problem or idea,
   details, optional version, Mac, email and up to three images) that posts to the Worker's
@@ -273,10 +273,13 @@ and Local releases below.
   promise (`home.headline`, dictation only; transcription has its own section),
   one `home.lede` sentence saying how it works, one primary key with View source
   as a quiet link beside it, and one dimmed small line of system requirements
-  (`home.requirements`); no third action, facts list or availability line. Until
-  `siteLinks.checkout` is set, the hero's key leads to
-  `#get-glyvox`, the source build holds the primary key there and on Pricing,
-  and `NotifyRow` offers GitHub releases and the changelog feed. The waveform card
+  (`home.requirements`); no third action, facts list or availability line. The
+  hero's key is Download for Mac (`siteLinks.download`, the latest release's
+  `Glyvox.dmg`). Glyvox is free (AD-172): the site never shows a price, plan,
+  trial or checkout, and `/pricing/` in every language redirects to that
+  language's `#get-glyvox`. Get Glyvox offers two cards: the signed download,
+  which holds the section's one primary key and says it is not notarized yet with
+  a link to Support's install answer, and the source build. The waveform card
   is only the well with equal insets; the first time it is on screen it plays one
   pretend dictation by itself (`dictate.ts`, never with Reduce Motion), its pill
   floating under it over a line that shows the spoken words (`home.spoken`) and
@@ -311,7 +314,7 @@ and Local releases below.
   transcript card, staggered like a conversation (the first speaker's chip and time
   at the leading edge, the second speaker's at the trailing edge); its export beat
   is as tall as the transcript, its slots filling down to the guide link on the
-  card's bottom line. Pricing plans are
+  card's bottom line. Get Glyvox's offers are
   separate cards and text pages frame no section in a well; headings rise word by
   word and subpage content rises block by block (`flourish.ts`); nothing in the
   hero drifts with the pointer. Where WebGL2 is available three.js draws the hero's
@@ -379,17 +382,13 @@ and Local releases below.
   separate explicit command after publication, never a build side effect.
   `https://dev.glyvox.com` is the development site (`pnpm --filter
   @glyvox/marketing deploy:dev`, Worker environment `dev`, behind the same
-  Access application): `PUBLIC_SITE_ENV=dev` makes every page noindex, keeps
-  analytics off and points the license buttons at the Polar Sandbox checkout in
-  `scripts/licensing-sandbox.json`; production builds never contain that link.
-  Production `siteLinks.checkout` is the live Polar link from
-  `scripts/licensing-config.json` (sales opened 2026-12-07, site still behind
-  Access); the guides keep saying release builds are not notarized.
+  Access application): `PUBLIC_SITE_ENV=dev` makes every page noindex and keeps
+  analytics off. The guides keep saying release builds are not notarized.
   Website analytics follow `apps/marketing/ANALYTICS.md`: consent before SDK
   loading, explicit production configuration, anonymous event allowlists (including slug-only `guide_clicked`), no
   native dictation data or replay, and privacy-page revocation. Keep event names,
   dashboard definitions and consent/data-filter regressions aligned. Website
-  clicks measure intent, not installs or revenue.
+  clicks measure intent (`download_clicked`), not installs.
 
 - The app icon is code: edit `scripts/render-app-icon.swift` and run it from the
   repo root. It generates waveform-only Pure Wave, Carved Wave and Night Wave
@@ -778,11 +777,9 @@ and Local releases below.
   loads. Only a loaded, empty History is a first run (`HomeHistoryContent`): a failed
   read or missing store shows History Unavailable and an error-aware Recent card.
   Home's readiness card, hero and the sidebar footer share `SetupReadiness`, which
-  also reports the pipeline's blockers (`DictationBlocker`): an official build's
-  missing trial/license (Trial & License…) and full kept-recording bounds (retry or
-  discard). A pending license read is not a blocker. The footer opens Home (Finish
-  Setup, or Recordings Waiting when that is the only issue), or the Trial & License
-  sheet (Start Trial / License) when the license is the only issue. File and system
+  also reports the pipeline's blocker (`DictationBlocker`): full kept-recording
+  bounds (retry or discard). The footer opens Home (Finish Setup, or Recordings
+  Waiting when that is the only issue). File and system
   checks behind readiness come from `SetupFacts`, measured off the main actor,
   never in view bodies; readiness reads only stored results (up to eight recent
   ones per input combination), and a fact not yet measured shows as Checking
@@ -850,7 +847,7 @@ and Local releases below.
   popovers inherit: keyboard navigation never draws the system's blue focus ring
   around soft controls. It must sit on an ancestor; inside a `ButtonStyle` it has
   no effect, and `\.isFocused` does not reach a style either.
-  Every primary action, including onboarding, License, Settings and Transcribe's
+  Every primary action, including onboarding, Settings and Transcribe's
   Record Audio, Start Recording, Stop and Save, Transcribe and Save Changes, uses
   `.primaryButtonStyle()`, which applies `SoftButtonStyle(prominent: true)`: blue
   fill, white type and the same raised, pressed and disabled geometry as secondary
@@ -1513,7 +1510,7 @@ a returning user's other provider. `AppSettings.chooseRefinement` updates the
 practice restore snapshot while practice runs. Availability uses
 `AppleIntelligenceRefiner.availability`; renders and fixtures inject it with
 `GLYVOX_RENDER_APPLE_INTELLIGENCE` (`onboarding-done-ai-*` render states; a
-`-verbatim` suffix activates Verbatim). Home renders take `GLYVOX_RENDER_LICENSE`,
+`-verbatim` suffix activates Verbatim). Home renders take
 `GLYVOX_RENDER_PENDING_RECORDINGS` and `GLYVOX_RENDER_HISTORY_ERROR`.
 Onboarding key caps size to their printed key name and never truncate it. Never execute a saved
 script during practice: Try It hides Retry, and a retry while practice runs only
@@ -1533,12 +1530,11 @@ shortcut.
 Opt-in anonymous product events and crash reports go to PostHog only from an
 official, non-Debug build whose Info.plist carries a valid `GlyvoxTelemetryToken`
 (`phc_…`) and `GlyvoxTelemetryHost` (US or EU ingestion origin), and only after
-the user chose Share Anonymous Usage Data. Source, community, isolated, Sandbox and
+the user chose Share Anonymous Usage Data. Source, community, isolated and
 Debug builds never construct the client (`TelemetryService` returns none under
 `#if DEBUG`); prove this with the fake client, never by sending. `project.yml`
 keeps both settings empty; only `release.py` passes them from
-`scripts/telemetry-config.json` and verifies the built app, and `build-sandbox.py`
-verifies their absence. Switching PostHog projects changes only that file; the app
+`scripts/telemetry-config.json` and verifies the built app. Switching PostHog projects changes only that file; the app
 shares the website's US project and tags every event `app=glyvox-mac`.
 `AppSettings.telemetryConsent` (`telemetry.consent`, outside the `settings.` keys)
 is undecided until answered. Ask with equal-weight Don’t Share and Share Anonymous
@@ -1558,48 +1554,18 @@ an event updates the enum, sanitizer schema, tests, `docs/telemetry.md` and the
 website privacy page together. IP discarding is a PostHog project setting; record
 its verified state in the vault. See `docs/telemetry.md`.
 
-## Official-build licensing
+## Free distribution
 
-Self-built editions are fully unlocked and do not install paid official Sparkle
-updates automatically. Official builds use a full-feature trial followed by a
-Polar license-key activation. Start the trial only on explicit user action,
-not during onboarding or model downloads. Gate new work through the pipeline's
-access check; access checks join the launch receipt read (or start the same
-passive read) and wait at most five seconds. `.loading` reports
-`LicenseError.loading` and never presents the License sheet; never interrupt an active recording or lock history and recovery.
-Keep license receipt writes explicitly non-interactive (`allowInteraction: false`).
-Preserve activation IDs across key rotation; a rejected old key does not prove a
-remote device was removed. Show the same anonymous device label in the app and
-Polar portal. Keep license receipts in Keychain, use public customer-portal endpoints without
-merchant tokens, validate organization/benefit/activation, and preserve verified
-licenses during transient outages. Persist an uncertain activation before the
-request; require customer-portal recovery instead of automatically retrying.
-`release.py` requires `scripts/licensing-config.json` and verifies the embedded
-configuration. Empty merchant IDs/URLs intentionally block official release.
-Debug selects Polar Sandbox at compile time; Release selects production.
-Never switch through launch arguments, preferences or a network-error fallback.
-`scripts/licensing-sandbox.json` owns separate sandbox merchant IDs and URLs;
-`moon run glyvox:build-sandbox` builds the official license flow as Debug.
-Ordinary source builds remain community editions. Sandbox receipts use a separate
-Keychain account; preserve the existing production account without migration.
-Production checkout links allow HTTPS on `polar.sh` and `buy.polar.sh`; its portals
-allow only `polar.sh`. Sandbox portals allow only `sandbox.polar.sh`; checkout also accepts the exact
-`sandbox-api.polar.sh/v1/checkout-links/polar_cl_…/redirect` route generated by Polar.
-Keep runtime and build validation aligned, verify the embedded environment, and
-never release a Sandbox artifact. Record completed sandbox checkout separately
-from production payment evidence; mocks do not prove either.
-The `benefit_ids` allowlist contains the two configured plan benefits; Polar owns their device limits.
-Validate membership before activation and persist the returned benefit ID;
-never accept an arbitrary benefit from the same organization.
-The License sheet is plain text: the sidebar's `SidebarBrandMark` at 32 points
-(its `height` parameter; the sidebar size is unchanged) with Done, one headline,
-one sentence, then the buttons that apply. Use one prominent action per state and
-the shared soft button for the rest. Do not add cards, status dots, badges,
-helper lines or footnotes. It is 440 points wide and as tall as its content,
-scrolling only past 520 points. Put an unfinished activation's recovery before
-trial, purchase and key entry. Sandbox builds keep the Sandbox tag and Test
-Purchase.
-See `docs/licensing.md`; dashboard setup, mocks and renders do not verify an actual purchase.
+Glyvox is free and open source (GPL-3.0-only) from 0.26.0 (the 2026-12-17
+decision): every build has every feature, with no trial, license key, account,
+purchase or access gate. Never add a paid gate, purchase flow or license check
+to the app or the website. `GlyvoxDistribution` only tells official builds
+(`official`, which `release.py` sets and verifies in the built app) from
+self-built community editions (the `project.yml` default): official builds offer
+opt-in telemetry and Sparkle updates; community editions update from source and
+never construct the telemetry client. Each release from 0.26.0 also publishes a
+byte-identical `Glyvox.dmg`, so the website's download link,
+`releases/latest/download/Glyvox.dmg`, always serves the newest build.
 
 ## Local releases
 
@@ -1647,13 +1613,14 @@ Editable language notes and the shorter p19 base prompt are 0.22.0.
 Thinking effort beside the model, per model, for every refinement provider is 0.23.0.
 Fast mode for refinement providers, where the selected model offers one, is 0.24.0.
 Seven new local speech models (transcribe.cpp 0.6.0, sherpa-onnx 2.0.4) are 0.25.0.
+Free official builds, with the trial, license keys and Polar removed, are 0.26.0.
 
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with
 `GLYVOX_RELEASE_TEST_SCOPE=credential-free`. The release records its exact test
 scope and exclusions in `release.json` and release notes. This replaces only
 credential/cloud tests and the cross-identity Keychain fixture with the local
-allowlist; signing, licensing configuration, updater installation, packaging and
+allowlist; signing, updater installation, packaging and
 downloaded-artifact checks remain required. Updater fixtures use disposable
 Sparkle seeds through `--ephemeral-key`; packaging still uses the existing signing key.
 
@@ -1735,8 +1702,7 @@ scripts and docs cite.
   require actual resulting text, not only a posted key event or simulated AX result.
   Missing Accessibility access blocks that live check and must remain explicit.
 - Credential-free checks: `pnpm test:local` excludes API-key and cloud-provider
-  suites, including fake keys. It includes onboarding and isolated public licensing
-  fixtures. Run `python3 scripts/verify-local-e2e-errors.py --app <Debug.app>` after
+  suites, including fake keys. It includes the onboarding fixtures. Run `python3 scripts/verify-local-e2e-errors.py --app <Debug.app>` after
   changing the E2E harness: failed actions and failed report writes must exit nonzero.
   It also runs the whole `GlyvoxAppTests` target; the runner requires executed,
   passing App cases (`app-tests.json`).
@@ -1768,7 +1734,7 @@ scripts and docs cite.
   checks live fill interpolation, paused transfers, stage changes and the Reduce
   Motion branch in both appearances, using the production view in a disposable window.
 - Accessibility (Debug): `glyvox --e2e-local <disposable-dir> --render-window a11y-audit <out>`
-  walks the real AX tree of every page, overlay, onboarding step, License and the
+  walks the real AX tree of every page, overlay, onboarding step and the
   meeting transcript editor at Default and Larger text sizes (the Larger pass sets
   the preview settings' text size) and fails on unnamed or symbol-named controls,
   unnamed images, role-less elements, pickers without names and values, and missing
@@ -2117,8 +2083,9 @@ Journaled retries repeat idempotent preparation while History is open, including
 legacy journals, without repeating completed destructive phases. Failed preparation
 with retained remote IDs exposes an explicit Repair Provider Access action using
 the existing key editor. Keep the maintenance fence and mount no editor until asked.
-Reset closes writers before removing app-owned files, removes provider keys without reading
-values, preserves license/trial accounts, and targets only the current app's TCC
+Reset closes writers before removing app-owned files, removes every Keychain account
+of the app's services (provider keys and receipts left by licensed versions before
+0.26.0) without reading values, and targets only the current app's TCC
 identity. Never promise to remove old path-based Accessibility entries. Tests use
 disposable roots and fake credentials/permission steps. See `docs/data-cleanup.md`.
 Retranscription uses a review-only pipeline policy, including explicit retries;

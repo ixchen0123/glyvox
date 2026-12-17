@@ -9,8 +9,8 @@ Maintainer environment, Checkouts and branches, Localization (languages, catalog
 rules, terminology), Recording and recovery invariants (recording limits),
 Speech language compatibility, Local speech output guards, Refinement fidelity,
 Secrets, and the Swift 6 rules in Rules. These do not: Local releases, Sparkle,
-official-build licensing, telemetry, hotkeys, cursor insertion and delivery,
-the HUD, the menu bar, onboarding steps, and the Mac window and sidebar rules.
+telemetry, hotkeys, cursor insertion and delivery, the HUD, the menu bar,
+onboarding steps, and the Mac window and sidebar rules.
 
 Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
 
@@ -100,7 +100,8 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
 - Device and TestFlight builds need an Apple Developer team in the git-ignored
   `Config/Local.xcconfig`. Archive with `xcodebuild archive` and
   `-exportArchive`; no fastlane.
-- No paywall in the first version: payments are deferred (2026-11-01 decision).
+- No paywall, purchase or license check: Glyvox is free and open source
+  (the 2026-12-17 decision, which replaces the 2026-11-01 deferral).
 
 ## Guidance files
 

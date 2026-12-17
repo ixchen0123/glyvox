@@ -2,8 +2,8 @@
 
 Glyvox holds sensitive permissions: it records from the microphone, can
 capture app audio for meetings, and uses Accessibility access to read the
-focused field and insert text into other apps. It also stores API keys and
-license receipts in the Keychain. Please report security problems privately.
+focused field and insert text into other apps. It also stores API keys in
+the Keychain. Please report security problems privately.
 
 ## Reporting a vulnerability
 
@@ -33,7 +33,7 @@ In scope:
   continues after recording ends
 - Misuse of Accessibility access, such as reading context when Read app context
   is off, or reading password fields
-- Exposure of API keys, license keys, transcripts, recordings or history to
+- Exposure of API keys, transcripts, recordings or history to
   logs, files, other processes or unintended network destinations
 - Provider requests that leak credentials across redirects or hosts
 - Update integrity: Sparkle feed or archive verification, code-signing and

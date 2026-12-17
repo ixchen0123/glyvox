@@ -153,14 +153,15 @@ the final text to your own script instead of the cursor.
 
 ## Editions
 
-Glyvox is free software under the [GNU General Public License v3.0 only](LICENSE).
+Glyvox is free and open source under the
+[GNU General Public License v3.0 only](LICENSE). Every copy has every feature,
+with no trial, license key or account.
 
-- **Built from source (free).** Every feature is unlocked and nothing expires.
-  Self-built copies update from source; they do not install official builds.
 - **Official builds.** The maintainer publishes signed builds on
-  [GitHub Releases](https://github.com/ixchen0123/glyvox/releases) with
-  automatic updates. Official builds offer a full-feature trial followed by a
-  paid license. Licenses are not on sale yet.
+  [GitHub Releases](https://github.com/ixchen0123/glyvox/releases) that
+  update themselves.
+- **Built from source.** Change it and build it yourself. Self-built copies
+  update from source; they do not install official builds.
 
 Builds from source never send usage data or crash reports. Official builds ask
 once whether to share anonymous usage counts and crash reports, send nothing
