@@ -2,10 +2,11 @@
 
 ## Intent
 
-Help an individual Mac user understand Glyvox, trust it, and choose how to get
-it: build the open source for free, or buy a one-time license for the official
-ready-to-run app. The site must make the source, the license terms and both
-paths easy to find (vault: `Strategy/Business Model`).
+Help an individual Mac user understand Glyvox, trust it, and get it. Glyvox
+is free and open source under GPL-3.0 (owner decision, 2026-12-17, AD-172):
+download the signed app, or build it from source with Xcode. The site must make
+the download, the source and the license easy to find (vault:
+`Strategy/Business Model`).
 This is a marketing surface, separate from the native app's settings UI.
 The initial deployment at `glyvox.com` must stay private behind Cloudflare
 Access, restricted to the owner's Google identity.
@@ -25,15 +26,15 @@ short lines. Every claim stays true for an English-only user.
 Mixed Chinese and English remains one guide and one homepage example among
 others; dictation into AI coding agents (Claude Code, Codex, terminals) that
 reuses an existing subscription for refinement remains the second job shown.
-The Traditional Chinese positioning is unchanged:
-中英混著講，說完就貼上；會議也能整理成逐字稿，一次買斷. The segment decision
+The Traditional Chinese positioning:
+中英混著講，說完就貼上；會議也能整理成逐字稿。Its closing promise 一次買斷
+ended when Glyvox became free. The segment decision
 of 2026-10-22 (vault: `Strategy/`) predates this international positioning;
 the vault records the current decision. Transcribe (recording and file
 transcription, formerly named Meetings), mixing English into
 another language, and Claude Code / Codex refinement are shown on the
-homepage, not only in the changelog, guides or pricing. "一次買斷" and its
-translations describe the license terms; never imply the official app is on
-sale before `siteLinks.checkout` is set.
+homepage, not only in the changelog or guides. Copy never gives Glyvox a
+price, plan, trial or license key.
 
 ## Product truth
 
@@ -48,42 +49,24 @@ sale before `siteLinks.checkout` is set.
   refinement. Parakeet supports European languages, not Chinese; Apple Intelligence
   requires a supported Mac with macOS 26 or later and system availability.
 - Built-in profiles are Clean, Concise, Summary and Verbatim; they are editable and resettable. The website's sample is authored text, not a live microphone or model benchmark.
-- Releases so far are personal-use builds signed with Apple Development and not
-  notarized. A supported, notarized public installer is not available yet.
-  "Get Glyvox" actions lead to the pricing page; source actions lead to the
+- Glyvox is free and open source under GPL-3.0-only, with no paid edition,
+  account, license key or trial (owner decision, 2026-12-17, AD-172). Both ways
+  to get it are free and give the same app with every feature: the signed DMG
+  of the latest release (`siteLinks.download`, `Glyvox.dmg` on GitHub
+  Releases), which updates itself through Settings ▸ Updates, and a build from
+  source with Xcode, which does not update itself. The hero's primary key and
+  Get Glyvox's download card lead to the DMG; source actions lead to the
   repository and its build instructions.
-- The official ready-to-run app (no Xcode needed) is sold as a one-time license
-  for personal use: **$29 for one Mac, $49 for up to three Macs**, in US dollars
-  before applicable tax. Both licenses have every feature and differ only in how
-  many Macs can be active at once; a Mac can be deactivated to move the license.
-  Licenses don't expire, updates to the purchased version are included, and the
-  app offers a 14-day full-feature trial the user starts. While checkout is
-  closed there is no build to try, so copy says the trial comes with the
-  official app once it is on sale (`siteLinks.checkout` switches it). `licenses`
-  in `src/data/site.ts` carries the prices and plan IDs; each language's
-  `license` and `pricing` copy in `src/i18n/messages` words them, including
-  the `licenseIncludes` lists. Change them only with the Polar products.
-  Self-built editions stay complete and free.
-- Purchase is open (owner decision, 2026-12-07): `siteLinks.checkout` holds the
-  live Polar checkout link from `scripts/licensing-config.json`, so production
-  license actions start real purchases; the dev site uses the Polar Sandbox
-  link instead. Cloudflare Access still keeps glyvox.com private. Release
-  builds are signed with Apple Development and not notarized: the guides say so
-  in every language, and the site never claims a notarized installer. Emptying
-  `siteLinks.checkout` closes sales again ("Not on sale yet", disabled keys).
-- `src/data/site.ts` also controls the license link (footer). The site asks for
-  no donations: Glyvox is paid through its official license.
-- Pricing may state only: the open-source build is $0 with no locked features; the
-  license terms above; cloud providers bill users directly;
-  that both editions include dictation and Transcribe (the same app); a link to the
-  dated app comparison guide; and a dated cost comparison. That comparison prices one stated workload (dictations,
-  seconds, token budget) for three Glyvox setups (all local; Parakeet with Cerebras
-  `qwen-3.8-27b`; Groq Whisper Large v3 Turbo with Cerebras) against Wispr Flow Pro
-  and Typeless Pro. `src/data/pricing.ts` holds the workload and list prices and
-  derives every total; change inputs there, never the totals. Groq's rate comes from
-  the app's model catalogue; Cerebras, Wispr Flow and Typeless from their pricing
-  pages, rechecked whenever the date changes. Show the assumptions beneath the table
-  and say what leaves the Mac for each cloud setup.
+- Release builds are signed with Apple Development and not notarized, so macOS
+  asks once before the first launch. The guides and Support say so in every
+  language, link the steps (Support's `#install`), and the site never claims a
+  notarized installer.
+- Local models cost nothing to use; a cloud provider bills the user's own API
+  key. The site states no other cost and asks for no donations. There is no
+  pricing page: `/pricing/` in every language redirects to that language's
+  homepage `#get-glyvox` (`public/_redirects`).
+- `src/data/site.ts` holds the download, source, build, issue, release and GPL
+  license links.
 - Support troubleshooting comes from the root README's First run and Known issues sections.
 - Feedback (`/feedback/`) is the private way to report a problem or suggest an
   idea without a GitHub account; only the developer reads it. GitHub Issues stay
@@ -177,7 +160,8 @@ sale before `siteLinks.checkout` is set.
   goes straight into change items with their own descriptions. A version navigator
   follows reading position, and scroll motion respects Reduce Motion.
 - Do not invent prices, discounts, dates, performance measurements, testimonials,
-  usage counts, licensing terms, or a download or checkout URL.
+  usage counts, licensing terms or download URLs; the one download is
+  `siteLinks.download`.
 - Do not publish app renders that contain personal profiles, device names, history or usage counts.
   The homepage's interface section uses the Settings page rendered by
   `scripts/render-app-window.sh` from an isolated empty data directory, in
@@ -197,8 +181,8 @@ layers so the visitor always knows what matters first (AD-156, after a study of
 startup heroes in the vault): one promise ("Speak into any app."; in
 Traditional and Simplified Chinese the audience and the job:
 中英混著講，說完就打好。), one sentence on how it works (hold a shortcut, speak,
-clean text at the cursor, on the Mac or with your own provider), one "Get
-Glyvox" key with View source as a quiet link, and one dimmed line of system
+clean text at the cursor, on the Mac or with your own provider), one
+"Download for Mac" key (the DMG) with View source as a quiet link, and one dimmed line of system
 requirements (macOS 15+ on Apple silicon). Then Home's waveform card from the
 app (decorative bars, no metrics, the app's first-run caption for assistive
 technology), drawn in 3D as one folded metal ribbon, pointed at both ends,
@@ -208,14 +192,15 @@ dictation, and the line under it shows the spoken words, fillers and all, then
 rests on the clean sentence that landed at the cursor. Holding ⌃⌥ or pressing
 the waveform plays another, without recording anything.
 Nothing else shows until the visitor scrolls.
-The shortcut is shown in the hero caption and the bento. The close must state
-availability plainly and offer both paths: build free, or the license (one card
-with a 1 Mac / 3 Macs choice).
+The shortcut is shown in the hero caption and the bento. The close (Get
+Glyvox) offers both free paths as two cards: the signed download, featured,
+with how to open it the first time, and the source build. No prices, plans or
+trial.
 Every line of copy must inform a decision or explain the product; no taglines,
 no narration, no restating a heading. Build pages from `src/components/ui/`.
 The logo is the app sidebar's neumorphic mark (`SidebarBrandMark`): a raised
 capsule with carved waveform grooves and a caret, without lettering. The hero's
-waveform responds to the visitor. Pricing, Support and Changelog open with the
+waveform responds to the visitor. Guides, Support and Changelog open with the
 same page title block: one size, one top inset and the full content width. Scroll motion tells the dictation story (speak, refine, insert) but
 the page reads fully without it. Motion stays physical: objects rise from and
 sink into the surface and selections slide; nothing tilts or flies through
@@ -238,8 +223,8 @@ language, with no intro paragraph or Read Guide keys; the hub keeps one
 summary line per guide. The guides: offline setup
 (choosing a model for your language), mixed Chinese and English dictation
 (with the measurement above), dictating prompts into Claude Code, Codex and
-terminals, local/cloud data flow, the free
-source build versus official app, private meeting transcription, and a dated
+terminals, local/cloud data flow, downloading
+the app versus building it from source, private meeting transcription, and a dated
 comparison with VoiceInk, Handy, Typeless and Apple Dictation on macOS 27. The comparison cites each product's own pages
 or source with check dates, says where competitors are better, marks unknown
 cells "Not checked", includes whether each can be downloaded and tried today,
@@ -250,8 +235,7 @@ answers in static HTML, with descriptive internal links, visible breadcrumbs and
 semantic comparison tables. The first viewport remains the hero alone.
 Cloud refinement can receive enabled app context as well as transcript and
 instructions; some speech providers receive language and vocabulary hints.
-Local processing claims apply to the selected models, not downloads, updates or
-licensing traffic. Guides must retain these boundaries and active-profile overrides.
+Local processing claims apply to the selected models, not downloads or updates. Guides must retain these boundaries and active-profile overrides.
 
 `SEARCH.md` owns the search implementation contract and console/submission commands.
 The shared layout emits canonical URLs, site/application/page entities and a
@@ -276,13 +260,14 @@ and `ja`.
 `src/i18n/locales.json` lists each language's code, BCP 47 tag, Open Graph
 locale, own name, direction and translated paths; the search check, sitemap,
 analytics allowlist and i18n helpers all read it. Every language translates
-every page: the homepage, pricing, Support, Feedback, Privacy, the changelog (with its
-own feed) and every guide. Homepage and pricing copy lives in
+every page: the homepage, the guide hub, Support, Feedback, Privacy, the changelog (with its
+own feed) and every guide. Homepage copy lives in
 `src/i18n/messages`; the other pages in `src/locales/<code>/`.
 Translations use natural wording for their audience (Taiwan wording for
 zh-tw, Mainland interface terms for zh-cn: 设置, 快捷键, 润色, 模式) and keep
 Glyvox, provider and model names in English; app labels follow the app's
-interface in that language. Prices stay in US dollars from shared data.
+interface in that language. Competitor prices in the comparison guide stay in
+US dollars, as their own pages state them.
 No page links to an English-only version or carries an "(English)" mark.
 The header's globe key (and the phone menu's Language row) opens a language
 menu, as wide as its names, listing every language in its own name and
@@ -298,11 +283,11 @@ Cloudflare Access is configured. Keep Worker development and preview URLs disabl
 ## Website analytics
 
 PostHog measures consented website visits, acquisition, performance and explicit
-pricing/source/build/guide/demo/plan/checkout intent. Keep native dictation data outside
+download/source/build/release/guide/support/demo intent. Keep native dictation data outside
 this integration. Collection is disabled until configured and allowed, honors
 GPC/DNT, and never enables replay, autocapture, text capture or person profiles.
-The privacy page explains the data and provides revocation. Clicks do not prove
-installs or purchases. See `ANALYTICS.md` for event and deployment contracts.
-The Mac app's own opt-in usage data and crash reports are separate (official builds
+The privacy page explains the data and provides revocation. A download click
+does not prove a finished download or an install. See `ANALYTICS.md` for event and deployment contracts.
+The Mac app's own opt-in usage data and crash reports are separate (release builds
 only, same PostHog project, tagged `app=glyvox-mac`); the privacy page's
 `#app-telemetry` section must match `docs/telemetry.md` in the repository.

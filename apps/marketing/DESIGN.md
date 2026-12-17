@@ -266,7 +266,7 @@ style use `ui-rounded` where available.
 | display     | `clamp(2.5rem, 1.45rem + 4.2vw, 4.25rem)` | Hero only                                                   |
 | headline    | `clamp(1.875rem, 1.4rem + 1.6vw, 2.5rem)` | Homepage sections; every subpage title (`.page-title`); 404 |
 | entry-title | `1.625rem`                                | Subpage sections, changelog entries                         |
-| title       | `1.25rem`                                 | Tile, plan and card titles                                  |
+| title       | `1.25rem`                                 | Tile, offer and card titles                                 |
 | lead        | `1.0625rem`                               | Intros, sample text, disclosure summaries                   |
 | body        | `0.9375rem`                               | Paragraphs, actions                                         |
 | label       | `0.8125rem`                               | Field labels, chips, metadata. The floor: nothing smaller   |
@@ -320,7 +320,7 @@ bento, Transcribe, the provider board, the interface, Setup guides, Questions,
 then Get Glyvox. What Glyvox does comes before how it looks, and the
 questions sit just above the offers they answer.
 
-Subpages (Pricing, Support, Changelog) are `main.island.subpage` and open with
+Subpages (Guides, Support, Changelog) are `main.island.subpage` and open with
 the same title block: `Section level={1} first`, the headline step for the title
 (`.page-title`), and the full content width. An intro is optional; Changelog
 opens with its title alone. No subpage narrows its content. The title sits
@@ -338,26 +338,26 @@ the app's 繁體中文 | 简体中文 script picker over one mixed sentence, and
 Simplified Chinese page shows 简体中文 | 繁體中文) and the subscription refiners (Claude Code raised with its status dot, Codex recessed). The provider board
 never pins: it is about one viewport tall on desktop and stacks below `1000px`.
 
-| Max width | Changes                                                                                                                                                                                                                           |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1000px`  | Gutter `32px`, section `120px`; bento becomes two columns (wide tiles span both); pricing plans and homepage offers stack (max `560px`); the provider board stacks its three columns; the hero waveform drops its 12 oldest bars. |
-| `700px`   | Gutter `20px`, section `96px`, island inset `6px`; sample, bento, footer and changelog stack; the hero waveform shows 15 bars; the HUD shows ten bars.                                                                            |
-| `560px`   | The header shows the mark, Get Glyvox and the menu key; the links, GitHub and the language key move into the blur the menu pulls down.                                                                                          |
-| `420px`   | Hero and offer keys go full width; the hero waveform shows 12 bars.                                                                                                                                                               |
+| Max width | Changes                                                                                                                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1000px`  | Gutter `32px`, section `120px`; bento becomes two columns (wide tiles span both); homepage offers stack (max `560px`); the provider board stacks its three columns; the hero waveform drops its 12 oldest bars. |
+| `700px`   | Gutter `20px`, section `96px`, island inset `6px`; sample, bento, footer and changelog stack; the hero waveform shows 15 bars; the HUD shows ten bars.                                                          |
+| `560px`   | The header shows the mark, Get Glyvox and the menu key; the links, GitHub and the language key move into the blur the menu pulls down.                                                                        |
+| `420px`   | Hero and offer keys go full width; the hero waveform shows 12 bars.                                                                                                                                             |
 
 ## Elevation & Depth
 
 Exact values live in `:root`. They translate `SurfaceShadows` (SwiftUI radius
 r ≈ CSS blur 2r).
 
-- `--raise-hero`: `7px 9px 24px` shade, `-6px -7px 24px` light. The hero card, the featured offer and the ready-to-run pricing plan.
-- `--raise-card`: half the spread. Panels, bento tiles, the Open source pricing plan, the provider board.
+- `--raise-hero`: `7px 9px 24px` shade, `-6px -7px 24px` light. The hero card and the featured offer (the download).
+- `--raise-card`: half the spread. Panels, bento tiles, the source offer, the provider board.
 - `--raise-control`: a quarter. Keys, fields, the inserted-text card, art cards.
 - `--raise-small`: keycaps, disclosure buttons, segmented thumbs, changelog studs.
 - `--edge`: the 1px top-left rim plus a 0.5px hairline, on every raised face.
 - `--sink-hero`: Home's waveform well. `--sink-track`: segmented tracks. `--sink-soft`: art wells and the waiting result. `--sink-chip`: chips, sockets, the current nav link, disabled keys. The provider rows' selection well uses the sidebar's own 2.5px inset.
 - `--press`: a key while pressed; it sinks into a well (`--pressed` face).
-- `--groove`: RowDivider, between disclosure, price-table, fund-list and provider rows, and the bento privacy flow.
+- `--groove`: RowDivider, between disclosure, table and provider rows, above each offer's key, and the bento privacy flow.
 
 Objects inside a track or well (segmented thumbs, stage fills) keep their light
 and shade clipped inside it. Elevation is declared once per element: a shadow,
@@ -381,11 +381,10 @@ every state and the palette in the current appearance.
 
 Four layers, each with one job (AD-156): the headline, a single promise; one
 sentence on how it works (`home.lede`: `--step-1`, muted, at most `38rem`,
-`24px` below); one primary key (Get Glyvox) with View source beside it as a
-quiet link; then the requirements line (`home.requirements`), dimmed. There is
-no third action, facts list or availability line. Until checkout opens the
-primary key leads down to `#get-glyvox` on the page, where the free build
-is; once it opens, to Pricing. The lede rises with the keys.
+`24px` below); one primary key (Download for Mac, `siteLinks.download`, the
+DMG) with View source beside it as a quiet link; then the requirements line
+(`home.requirements`), dimmed. There is no third action, facts list or
+availability line. The lede rises with the keys.
 
 ### Hero card (`HeroCard.astro`, `ui/Waveform.astro`)
 
@@ -525,13 +524,13 @@ outlined `SidebarWordmark` SVG remains the installer's wordmark only.
 
 The site's keys (`SoftButtonStyle`). Renders `<a>` with `href`, otherwise `<button>`.
 
-| Prop                 | Values                                    | Notes                                                                                                  |
-| -------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `variant`            | `primary`, `secondary` (default), `quiet` | One `primary` in view at a time (except Pricing's two license keys). `quiet` is an inline text action. |
-| `size`               | `md` (44px), `lg` (48px)                  | `lg` for hero and closing actions.                                                                     |
-| `icon`               | `none`, `right`, `down`, `external`       | Trailing arrow.                                                                                        |
-| `iconOnly` + `label` |                                           | 44px square key; `label` is the accessible name and tooltip. Put the SVG in `slot="icon"`.             |
-| `disabled`           |                                           | Renders a pressed-in, non-interactive `<span aria-disabled>`.                                          |
+| Prop                 | Values                                    | Notes                                                                                      |
+| -------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `variant`            | `primary`, `secondary` (default), `quiet` | One `primary` in view at a time. `quiet` is an inline text action.                         |
+| `size`               | `md` (44px), `lg` (48px)                  | `lg` for hero and closing actions.                                                         |
+| `icon`               | `none`, `right`, `down`, `external`       | Trailing arrow.                                                                            |
+| `iconOnly` + `label` |                                           | 44px square key; `label` is the accessible name and tooltip. Put the SVG in `slot="icon"`. |
+| `disabled`           |                                           | Renders a pressed-in, non-interactive `<span aria-disabled>`.                              |
 
 Keys are raised rounded rectangles on `--radius-control`. Hover lightens the top
 of the face; pressing sinks the key into a well. Focus shows the 2px ink ring.
@@ -777,40 +776,28 @@ stand upright. Changing a choice reruns that card. Reduced
 motion, or no scroll timeline and no JavaScript, shows the finished frame
 (`--p: 1`).
 
-### Get Glyvox (`GetGlyvox.astro`) and the license card (`LicenseCard.astro`)
+### Get Glyvox (`GetGlyvox.astro`)
 
-The homepage close: two equal offers side by side, Build it yourself first
-(Free, build instructions), then the ready-to-run app's license card, raised
-with the hero spread. Until `siteLinks.checkout` is set, Build instructions is
-the section's one primary key and the license card's See pricing is
-secondary; once checkout opens, See pricing is primary. Prices use the shared
-`.price` class (with `.price-unit`), as on Pricing.
-Both cards have the same rows (title, price, note, then the action below a
-groove) as subgrid rows of one shared grid, so titles, prices, notes and keys
-line up across the cards; both keys are the large size.
-
-The license card's title sits beside a segmented **1 Mac | 3 Macs** choice;
-below it, only the chosen license's price ("one-time") and use show, and
-switching slides the new line up into place. The choice is a native radio
-group and CSS `:has()` picks the visible lines, so it works without
-JavaScript; `segmented.ts` adds the sliding thumb. Every title row is the
-choice's height (`38px`). Under `1000px` the cards stack (max `560px`). The
-pricing page lists each license as its own plan instead.
-Prices, Mac counts and inclusions come from `src/data/site.ts`. Each license's
-price keeps a visually hidden plan name, so text extraction reads "$29 (1 Mac)
-$49 (3 Macs)" rather than the run-together prices.
-
-Until checkout opens, `NotifyRow` sits under the homepage's offers (Pricing has
-none): one muted line and two quiet keys, Watch releases on
-GitHub and the changelog RSS feed in the page's language. It is the way to
-hear when the official app goes on sale; it renders nothing once it is.
+The homepage close: the two free ways to get Glyvox as two equal cards side
+by side. The download comes first, raised with the hero spread and holding
+the section's one primary key (Download for Mac, `siteLinks.download`); its
+note says what it is (a signed DMG for Apple silicon and macOS 15 or later
+that updates itself from Settings ▸ Updates) and, in a second line, that macOS
+asks once before the first launch, linking Support's install answer. Building
+from source sits beside it with a secondary key to the build instructions,
+saying it needs Xcode and that a self-built copy does not update itself.
+There are no prices, plans or trial. Both cards have the same rows (title,
+note, then the key below a groove) as subgrid rows of one shared grid, so
+titles, notes and keys line up across the cards; both keys are the large
+size. Under `1000px` the cards stack (max `560px`). Copy lives in each
+language's `get` messages.
 
 ### Questions (homepage)
 
 "Questions" (`home.faqTitle`) sits between Setup guides and Get Glyvox: the
-pricing page's raised question list with grooved `Disclosure` rows, five
-questions in each language (`home.faq`): whether Glyvox is free (the answer
-switches with `siteLinks.checkout`), which Macs it runs on, whether it works
+raised question list with grooved `Disclosure` rows, five
+questions in each language (`home.faq`): whether Glyvox is free (GPL-3.0,
+local models cost nothing, a cloud provider bills your own key), which Macs it runs on, whether it works
 offline, what leaves the Mac, and how it differs from Apple Dictation. Answers
 link to the guide or page that goes deeper. They are visible content only;
 there is no FAQ markup (see `SEARCH.md`).
@@ -840,16 +827,15 @@ outside it. Production CSS is minified with esbuild
 `animation` shorthand, which Chrome drops, removing every scroll-driven
 animation; `scripts/check-search.py` rejects a build that does.
 
-| Where            | Motion                                                                                                                                                                                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Section headings | Fade up `28px` as they enter; on the homepage what they introduce follows from further down (`96px`, `140px` of scroll later), so it slides in behind the title at a different speed.                                                                                                             |
-| Hero exit        | The copy lags the scroll (up to `70px`) and fades before it reaches the card; Home's card sinks to `0.94`; the ribbon's folds relax and it settles flat onto the island.                                                                                                                          |
-| Sample           | The steps, the well, the pill, the controls and the card follow the title one after another; above `700px` the scene pins and the scroll plays the story (`preview.ts`), otherwise it plays once mid-screen.                                                                                      |
-| Bento            | Under its sticky title, tiles rise one by one (`110px`, from `--in`, `sticky.ts`) as the title settles or as they come up, then scroll under the title's blur. Rows keep one baseline and graphics stay centered in their wells; nothing drifts against its neighbor.                             |
-| Transcribe       | The beats arrive in turn under the sticky title; the stage pins under it where it fits and the scroll runs the story, otherwise each beat plays after it arrives (`meetings.ts`).                                                                                                                 |
-| Provider board   | The cards arrive in turn; `--p` runs one dictation through them and the channels, pinned under the title where it fits (`pipeline.ts`, `sticky.ts`).                                                                                                                                              |
-| Close            | Both offers follow their title, the license from furthest (`0.94`, `140px`); both settle level.                                                                                                                                                                                                   |
-| Pricing          | Plan cards and what they include rest in place from the first frame (never mid-rise); from the cost section down, the intro, each cost table and the note rise like the questions (`flourish.ts`); inside a rising table the rows follow `60ms` apart and each three-year bar fills to its share. |
+| Where            | Motion                                                                                                                                                                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Section headings | Fade up `28px` as they enter; on the homepage what they introduce follows from further down (`96px`, `140px` of scroll later), so it slides in behind the title at a different speed.                                                                                 |
+| Hero exit        | The copy lags the scroll (up to `70px`) and fades before it reaches the card; Home's card sinks to `0.94`; the ribbon's folds relax and it settles flat onto the island.                                                                                              |
+| Sample           | The steps, the well, the pill, the controls and the card follow the title one after another; above `700px` the scene pins and the scroll plays the story (`preview.ts`), otherwise it plays once mid-screen.                                                          |
+| Bento            | Under its sticky title, tiles rise one by one (`110px`, from `--in`, `sticky.ts`) as the title settles or as they come up, then scroll under the title's blur. Rows keep one baseline and graphics stay centered in their wells; nothing drifts against its neighbor. |
+| Transcribe       | The beats arrive in turn under the sticky title; the stage pins under it where it fits and the scroll runs the story, otherwise each beat plays after it arrives (`meetings.ts`).                                                                                     |
+| Provider board   | The cards arrive in turn; `--p` runs one dictation through them and the channels, pinned under the title where it fits (`pipeline.ts`, `sticky.ts`).                                                                                                                  |
+| Close            | Both offers follow their title, the download from furthest (`0.94`, `140px`); both settle level.                                                                                                                                                                      |
 
 **GSAP (`src/scripts/story.ts`).** One `gsap.matchMedia` context, off
 entirely with reduced motion. In browsers without scroll timelines, GSAP
@@ -877,7 +863,7 @@ rises line by line out of its own line boxes on load, then the keys and facts
 follow; section headings rise word by word (character pairs in Chinese and
 Japanese) as they arrive, and the content under them rises the same way
 (`32px`, out of a `6px` blur, blocks arriving together `90ms` apart): guide tiles, guide and text-page sections,
-breadcrumbs, pricing's cost section (intro, tables, note) and questions, and changelog cards. Every page loads it
+breadcrumbs, questions and changelog cards. Every page loads it
 (`Layout.astro`). Blocks the scroll timelines already raise are left to them. Nothing in the hero drifts with the pointer (the ribbon only answers it where it is). The
 app window grows from `0.84` and `140px` below as it arrives.
 
@@ -886,22 +872,22 @@ the final state, so nothing depends on motion to be readable. Interaction
 motion: the hero's dictation (`dictate.ts`), hover magnification
 (`waveform.ts`), the island fill (`island.ts`), the segmented thumb
 (`segmented.ts`), keycaps that follow the keyboard (`keys.ts`), the bento's
-controls (`bento.ts`), the Transcribe panel (`meetings.ts`), the license and
-provider board swaps and disclosures (CSS).
+controls (`bento.ts`), the Transcribe panel (`meetings.ts`), the provider
+board swaps and disclosures (CSS).
 
 ### Disclosure (`ui/Disclosure.astro`)
 
 Native `details`/`summary` rows inside a raised panel, divided by grooves. The
 plus sits in a small raised round button and turns 45° when open, and the answer
 eases open and closed (`::details-content` with `interpolate-size`; browsers
-without it toggle at once). Used for pricing questions and support
+without it toggle at once). Used for the homepage questions and support
 troubleshooting. Answers may include `code`.
 
-### Header, footer, pricing, support
+### Header, footer, support
 
 The header sits on the chrome and stays at the top as the page scrolls. It is
 a three-column grid with equal outer columns: the Brand mark at the start; at
-the window's true centre, Pricing, Support and Changelog as capsule links (the
+the window's true centre, Guides, Support and Changelog as capsule links (the
 current page sits in a recessed well, like the app's sidebar selection). The
 other links are `--nav-ink` (`#3d3d3d` light, `#c7c7c7` dark), a step nearer
 ink than muted, so they hold at least 7:1 on the chrome and the island; the
@@ -945,7 +931,7 @@ is the full `32px` blur and the same `100px` fade sits only at its end; at
 It carries the header blur's `65%` tint (below), so the rows keep
 their contrast; they are ink, never muted, for the same reason. The
 rows sit on it below the header row, aligned with the mark, each `44px` with
-`12px` corners like the app's sidebar destinations: Pricing, Support and
+`12px` corners like the app's sidebar destinations: Guides, Support and
 Changelog, the current page resting in the `--sink-chip` well, then a groove,
 "Source on GitHub" with its external arrow, and a Language row with a globe
 glyph and the current language that opens the same language menu over the
@@ -993,30 +979,9 @@ Pictures of the app keep its left-to-right layout: the window render and its
 callouts, the Home waveform (newest bar last), the recording pill and key
 caps (⌃ before ⌥, as macOS prints shortcuts).
 
-Pricing keeps its copy to labels, prices and short checks; details belong in
-the questions. The plans are three equal raised cards under two group titles
-on the island, "Open source" (Build it yourself, `$0`) and "Ready-to-run app"
-(1 Mac `$29`, 3 Macs `$49`, raised with the hero spread); titles,
-prices and keys line up across all three (`src/styles/pricing.css`). Each
-group's checklist (`pricing.sourceIncludes`, `pricing.licenseIncludes`) is
-its own well carved into the island under its cards, headed by its list
-label, each item checked in a small recessed socket. License actions are the
-purchase, disabled "Not on sale yet" until `siteLinks.checkout` is set; until
-then build instructions hold the page's primary key, after that both license
-keys are primary (the one exception to one primary key in view). Plan titles
-and keys write Mac counts as numerals in every language. At
-`1000px` or less the groups stack (the source card beside its list); at
-`560px` or less everything is one column. A note gives the currency and tax
-basis. "What a year of dictation costs" follows as two objects sharing one
-column layout so figures line up: Glyvox's setups in a raised table and
-the subscriptions in a recessed one (its headers for screen readers only),
-figures aligned to the end, each setup saying what leaves the Mac, each
-three-year total over a usage track filled to its share of the most
-expensive setup; phones drop the per-month column. Then one note with the
-workload, models, token budget and price date, then the questions.
 Support is troubleshooting disclosures grouped in six sections (installing
-and updating, permissions and shortcuts, dictation, models and languages,
-license and purchase, still stuck?), then what to include in an issue and
+and opening it the first time, permissions and shortcuts, dictation, models
+and languages, updates and source code, still stuck?), then what to include in an issue and
 the issue link; it asks for no donations. It is a full-length subpage with
 the usual scroll hold and "On this page", never a page that almost fits one
 screen: a short page left an empty band above the footer or a scroll of a
@@ -1072,7 +1037,7 @@ so voice control finds it). No summary,
 no "Read Guide" key. The graphics are the app's parts (`guideGlyphs`, by
 slug): the 繁｜简 picker under a mixed phrase, a terminal prompt with the ink
 caret, Home's waveform well inside This Mac, the provider board's This Mac /
-Cloud rows, the $0 and license price keys, Transcribe's speaker chips, and a
+Cloud rows, a DMG key beside a `</>` source key, Transcribe's speaker chips, and a
 grooved table with one column in the selection well. Hover and keyboard focus
 lift the tile `2px` with a wider shade and give its graphic one move (the
 selection slides, a key sinks, a chip rises, bars grow, the caret blinks);
@@ -1090,7 +1055,7 @@ summary instead of the label. The Traditional Chinese homepage adds one link,
 The homepage links to the guides after the interface section, using `GuideLinks`
 as the guide picker (see Guide picker above): offline setup, mixed Chinese and
 English, coding agents and terminals,
-local/cloud data flow, source build versus official app, private meeting
+local/cloud data flow, downloading versus building from source, private meeting
 transcription, and the app comparison, each leading to the guide in the
 page's language. The mixed-language
 results table reuses `.guide-table-wide`, so on narrow regions each model
@@ -1164,7 +1129,7 @@ already running when the preference changes.
 - Do keep light at the top left in both appearances, and check both.
 - Do keep exactly one primary key in view at a time.
 - Do use the seven type steps and the `0.8125rem` floor.
-- Do keep sample, pricing, license and download claims factual. Hide anything unconfirmed.
+- Do keep sample, license and download claims factual. Glyvox is free: never show a price, plan or trial for it. Hide anything unconfirmed.
 
 ### Don't:
 

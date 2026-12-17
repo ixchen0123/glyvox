@@ -14,8 +14,8 @@ or making claims about search features.
   on `https://glyvox.com`, and an internal link from a relevant page. Titles
   are at most 60 and descriptions at most 160 wide, a wide (Chinese or
   Japanese) character counting two; `check-search.py` enforces both. A
-  subpage title names Glyvox and what the page answers ("Glyvox pricing:
-  free source build or one-time license"); the homepage and guides use
+  subpage title names Glyvox and what the page answers ("Glyvox
+  support: permissions, shortcuts and models"); the homepage and guides use
   `<title> | Glyvox` (`｜` in Traditional Chinese), and a guide whose title
   would be too wide sets `metaTitle` in its language's `pages.ts`. The
   sitemap contains canonical HTML pages, excluding the 404 and utility files.
@@ -24,7 +24,10 @@ or making claims about search features.
   build time.
 - `public/_redirects` permanently redirects slashless and `index.html` aliases
   to canonical pages. Update those explicit routes when adding an indexable page;
-  leave assets and missing URLs outside the redirect rules.
+  leave assets and missing URLs outside the redirect rules. A removed page keeps
+  its aliases pointing at its replacement: `/pricing/`, `/pricing` and
+  `/pricing/index.html` in every language lead to that language's homepage
+  `#get-glyvox` (Glyvox became free on 2026-12-17).
 - Translated pages follow `src/i18n/locales.json` (read by
   `src/i18n/index.ts`, `astro.config.mjs`, the analytics policy and
   `check-search.py`): each language at `/<code>/` + the English slug, with
@@ -32,8 +35,7 @@ or making claims about search features.
   `og:locale` (`zh_TW`, `zh_CN`, `es_ES`, `ja_JP`) with the set's other languages as
   `og:locale:alternate`, and WebPage `inLanguage` matching the page. Each
   language lists its own translated paths, so a translation set holds the
-  languages that have that page: the homepage and pricing in all five, four
-  guides in English and Traditional Chinese. Every member of a set emits the
+  languages that have that page: today every page exists in all five. Every member of a set emits the
   same `hreflang` alternates (each version, plus `x-default` pointing at the
   English page), including itself; the sitemap's `xhtml:link` alternates
   (`@astrojs/sitemap` i18n) must match them. The WebSite entity lists every
@@ -43,19 +45,19 @@ or making claims about search features.
   language, direction, reciprocity, that every page under a language prefix
   is listed and every listed page was built, and sitemap parity.
 - Keep product facts consistent across visible text, structured data, guides,
-  social previews and the optional `/llms.txt` directory. Prices and availability
-  come from shared data. Explain self-building separately from the official app.
-  Never imply that an unavailable checkout is open or that a personal-use build
-  is a notarized public installer.
+  social previews and the optional `/llms.txt` directory. Links and availability
+  come from shared data (`src/data/site.ts`). Glyvox is free: never give it a
+  price, plan or trial, and never imply that the download is a notarized
+  installer.
 - Structured data describes real entities and the page's visible content.
   Never invent ratings, reviews, offers or benchmark results to satisfy a test.
   Every language's homepage carries the WebSite, an Organization (Glyvox,
   the publisher) and the SoftwareApplication in that language, with the
-  latest changelog version, the GPL-3.0 license and offers for what can be
-  had now: the free source build at `0`, and the paid licenses only once
-  `siteLinks.checkout` is set; `check-search.py` rejects any other offer.
+  latest changelog version, the GPL-3.0 license and two free offers, the
+  download and the source build, each at price `0` in USD; `check-search.py`
+  rejects any other offer and a homepage application without one.
   Guides add a TechArticle whose `datePublished` and `dateModified` come from
-  the guide body's Git history, and `og:type` article. Pricing, Support,
+  the guide body's Git history, and `og:type` article. Support, Feedback,
   Privacy, Changelog and the guide hub carry BreadcrumbList data.
   Google's software-app rich result requires `name`, `offers.price`, and either
   `aggregateRating` or `review`. Describing the app without all those fields does
@@ -79,8 +81,8 @@ by its full title.
 The optional `/llms.txt` is a compact directory for agents that use it. Keep it
 factual and link to maintained pages. Its Facts section (platform, license,
 price and availability, latest release, where speech and text go) and the
-longer `/llms-full.txt` (the facts plus the homepage and pricing questions
-with their answers, in English) are generated from `src/data` and the
+longer `/llms-full.txt` (the facts plus the homepage questions with their
+answers, in English) are generated from `src/data` and the
 messages through `src/lib/llms.ts`, so they never drift from the pages. It is not a sitemap, an access control, or
 a promise of inclusion. The [llms.txt proposal](https://llmstxt.org/) describes
 agent navigation; [Lighthouse](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt)

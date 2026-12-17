@@ -1,10 +1,11 @@
 # Website analytics
 
 PostHog measures the website's acquisition and intent funnel. This integration
-does not instrument the macOS app. A source link is not an install, a checkout
-click is not a sale, and the automatic sample animation is not engagement.
+does not instrument the macOS app. A download click is not a finished download
+or an install, a source link is not a build, and the automatic sample animation
+is not engagement.
 
-The Mac app has its own opt-in telemetry in official builds, sent to the same
+The Mac app has its own opt-in telemetry in release builds, sent to the same
 project with `app=glyvox-mac` on every event; see `docs/telemetry.md` in the
 repository and the privacy page's `#app-telemetry` section. Filter website
 dashboards to exclude `app=glyvox-mac`, and keep both privacy sections accurate.
@@ -66,30 +67,29 @@ become `/404/`; referral origins remain, without paths or credentials.
 All events include `site=glyvox-marketing`, `environment=production` and
 `event_schema_version=1`. Keep the contract in `src/lib/analytics-policy.ts`.
 
-| Event                                          | What it answers                                                                                              |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `$pageview`, `$pageleave`                      | Which pages and referral sources attract visits? How long do consented visits last?                          |
-| `$web_vitals`                                  | Do LCP, INP, CLS or FCP show a performance problem?                                                          |
-| `pricing_clicked`                              | Which placements lead visitors to pricing, in any language?                                                  |
-| `source_clicked`, `build_instructions_clicked` | How much interest is there in self-building?                                                                 |
-| `license_plan_selected`                        | Which Mac count do visitors actively select?                                                                 |
-| `demo_started`, `demo_profile_selected`        | Do visitors intentionally try the authored samples and profiles?                                             |
-| `guide_clicked`                                | Which guides do visitors open from another page, in any language?                                            |
-| `checkout_clicked`                             | Do pricing visitors follow an enabled checkout link? `plan` means the clicked offer, not the purchased plan. |
-| `support_clicked`, `release_clicked`           | Do visitors seek help or release details?                                                                    |
+| Event                                          | What it answers                                                                     |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `$pageview`, `$pageleave`                      | Which pages and referral sources attract visits? How long do consented visits last? |
+| `$web_vitals`                                  | Do LCP, INP, CLS or FCP show a performance problem?                                 |
+| `download_clicked`                             | Which placements lead visitors to download the app, in any language?                |
+| `source_clicked`, `build_instructions_clicked` | How much interest is there in self-building?                                        |
+| `demo_started`, `demo_profile_selected`        | Do visitors intentionally try the authored samples and profiles?                    |
+| `guide_clicked`                                | Which guides do visitors open from another page, in any language?                   |
+| `support_clicked`, `release_clicked`           | Do visitors seek help or release details?                                           |
 
 `placement` is limited to header, hero, sample, footer, offer and content.
-`plan` is one-mac or three-macs. `guide` is one of the guide slugs in
+`guide` is one of the guide slugs in
 `guideSlugs` (every language shares a slug; `$pathname` tells the language);
 `src/data/guides.ts` and the test keep them aligned. Links to the page already
-open and to the guide hub are not guide clicks. Demo events exclude autoplay. Disabled checkout
-controls send nothing. No download event is invented while the site has no
-installer download CTA. The same link rules apply on every page in every
-language: build, source, checkout, pricing (`pricingPaths`: `/pricing/` and
-each `/<code>/pricing/`) and guide links are classified by destination, not
-by page copy. Track a future verified download CTA separately from
-completed app installation. Actual revenue requires verified payment-side events
-and a separate identity/consent design; do not infer it from a redirect.
+open and to the guide hub are not guide clicks. Demo events exclude autoplay.
+The same link rules apply on every page in every language: download, build,
+source, support, release and guide links are classified by destination
+(`siteLinks` in `src/data/site.ts`), not by page copy. `download_clicked` is a
+click on `siteLinks.download`, the DMG of the latest release; it is matched
+before release links because that URL is also under `/releases/`. It carries
+only `placement`. Glyvox is free, so there is no plan, pricing or checkout
+event; GitHub's own download counts, not this event, tell how many copies
+were fetched.
 
 ## Feedback form
 
@@ -150,20 +150,19 @@ personal details, and reply by email only when one was given. The privacy page's
 Use Web Analytics for visitors, sources, landing pages, bounce and Web Vitals.
 Keep project IP discarding enabled, web autocapture and session replay disabled,
 and Web Vitals enabled; the SDK applies the same restrictions after consent.
-Pin `pricing_clicked` and `build_instructions_clicked` as intent goals; enable a
-checkout goal only when sales open. `guide_clicked` measures interest in a
-guide, not a step toward purchase. Expect consent and blocker undercounting.
-Direct pricing landings appear in pageviews even without `pricing_clicked`.
+Pin `download_clicked` and `build_instructions_clicked` as intent goals.
+`guide_clicked` measures interest in a guide, not a step toward a download.
+Expect consent and blocker undercounting.
 
 [Glyvox website dashboard](https://us.posthog.com/project/645700/dashboard/2169951)
-uses nine saved insights with production/site
-filters, including acquisition, page popularity, source/build interest, demo
-use, guide interest, plan interest and visit/pricing/checkout funnels. The
-checkout funnel, "Pricing pages to checkout intent, all languages", starts on
-any pricing page (`pricingPaths`). It replaced the English and Traditional
-Chinese "Pricing pages to checkout intent" insight, which replaced the
-English-only "Pricing to checkout intent"; a rerun adds the new insight beside
-them, so delete the old ones by hand. Unique visitors use
+is the dashboard of the paid era: its pricing, plan and checkout insights
+measure events the site no longer sends. The provisioner now defines seven
+saved insights with production/site filters: acquisition, page popularity,
+download and source interest, the visit-to-download and visit-to-build
+funnels, demo use and guide interest. It finds its dashboard by description,
+and that description changed when Glyvox became free (2026-12-17), so the
+next `--apply` creates a new dashboard beside the old one; delete the old
+dashboard and its insights by hand after that run. Unique visitors use
 anonymous IDs and the funnels use a one-day conversion window.
 
 ```sh

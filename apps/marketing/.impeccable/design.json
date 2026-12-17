@@ -650,7 +650,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Tile, plan and card titles."
+        "purpose": "Tile, offer and card titles."
       },
       "lead": {
         "displayName": "Lead",
@@ -687,7 +687,7 @@
       {
         "name": "raise-card",
         "value": "4px 5px 14px rgb(0 0 0 / 0.27), -3.5px -4px 14px rgb(255 255 255)",
-        "purpose": "Panels, bento tiles, plans and scene cards: half the hero's spread."
+        "purpose": "Panels, bento tiles, offer cards and scene cards: half the hero's spread."
       },
       {
         "name": "raise-control",
@@ -797,11 +797,6 @@
         "purpose": "Headings, sample, tiles and offers rise flat; never through perspective."
       },
       {
-        "name": "license-swap",
-        "value": "140ms out, 260ms opacity / 480ms rise in",
-        "purpose": "The chosen license's price and use slide up into place."
-      },
-      {
         "name": "bento-perform",
         "value": "once at 55% visible, +220ms per column; hover or tap replays (1s apart)",
         "purpose": "Each tile's graphic does its feature, then rests; controls in it work (bento.ts)."
@@ -900,7 +895,7 @@
       "name": "Raised panel",
       "kind": "card",
       "refersTo": "panel",
-      "description": "SoftRaisedSurface at card elevation: tiles, plans, lists and tables.",
+      "description": "SoftRaisedSurface at card elevation: tiles, offer cards, lists and tables.",
       "html": "<div class=\"ds-panel\">Panel</div>",
       "css": ".ds-panel{padding:28px;border-radius:18px;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",\"Inter Variable\",sans-serif;color:#222;background:linear-gradient(135deg,#e8e8e8,#e3e3e3);box-shadow:inset 1px 1px 0 rgb(255 255 255 / .27),inset 0 0 0 .5px rgb(0 0 0 / .035),4px 5px 14px rgb(0 0 0 / .27),-3.5px -4px 14px #fff}"
     },
@@ -908,7 +903,7 @@
       "name": "Well",
       "kind": "card",
       "refersTo": "well",
-      "description": "A recessed surface: art wells, the waiting result, unavailable plans.",
+      "description": "A recessed surface: art wells and the waiting result.",
       "html": "<div class=\"ds-well\">Well</div>",
       "css": ".ds-well{padding:28px;border-radius:12px;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",\"Inter Variable\",sans-serif;color:#222;background:#e3e3e3;box-shadow:inset 2px 2.5px 5px rgb(0 0 0 / .22),inset -2px -2.5px 5px #fff}"
     },
@@ -1016,7 +1011,7 @@
       "Do keep light at the top left in both appearances, and check both.",
       "Do keep exactly one primary key in view at a time.",
       "Do use the seven type steps and the `0.8125rem` floor.",
-      "Do keep sample, pricing, license and download claims factual. Hide anything unconfirmed."
+      "Do keep sample, license and download claims factual. Glyvox is free: never show a price, plan or trial for it. Hide anything unconfirmed."
     ],
     "donts": [
       "Don't introduce a hue: no blue, violet or cyan text, fills, glows, gradients, focus rings or selection. Status dots are the only colour. `pnpm check` fails otherwise.",

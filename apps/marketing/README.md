@@ -94,11 +94,8 @@ not update generated pages.
 `https://dev.glyvox.com` is the development copy of the website, served by the
 `glyvox-marketing-dev` Worker (`wrangler.jsonc` environment `dev`). Its build
 sets `PUBLIC_SITE_ENV=dev`: every page is `noindex`, `robots.txt` disallows all
-crawlers, PostHog stays off, and the Pricing and Get Glyvox license buttons
-open the Polar Sandbox checkout from `scripts/licensing-sandbox.json`
-(`checkout_url`), so test purchases use Polar's test cards and never reach the
-production merchant account. Production builds drop the sandbox link entirely.
-The same Cloudflare Access application as `glyvox.com` must cover the
+crawlers and PostHog stays off. Otherwise it is the production site, with the
+same download and source links. The same Cloudflare Access application as `glyvox.com` must cover the
 `dev.glyvox.com` hostname before deploying.
 
 - `pnpm --filter @glyvox/marketing build:dev` builds `dist-dev/`.
@@ -126,7 +123,8 @@ and immutable caching for Astro's hashed assets.
 - `DESIGN.md` and `.impeccable/design.json` record the implemented visual system
   and component examples for future pages.
 - `src/pages/index.astro` owns the homepage (hero and sample, bento, pipeline,
-  build). `pricing.astro` and `support.astro` are the Pricing and Support pages.
+  build). `support.astro` is the Support page; `/pricing/` no longer exists and
+  redirects to the homepage's Get Glyvox section (`public/_redirects`).
   `changelog.astro` renders the product history from `src/data/changelog.ts`. Add
   entries newest first and keep unpublished changes explicitly marked as unreleased.
   `design.astro` is an unlinked, `noindex` component reference at `/design/`,
@@ -137,13 +135,10 @@ and immutable caching for Astro's hashed assets.
   Use them for new pages;
   DESIGN.md documents their props.
 - `SiteHeader.astro` and `SiteFooter.astro` are shared by every page.
-  `src/data/site.ts` owns the GitHub, build-instruction and issue destinations,
-  the two licenses (`licenses`, `licenseIncludes`: $29 for one Mac, $49 for up to
-  three; change them only with the Polar products), and optional values that stay
-  disabled until they are real: the production checkout link (`checkout`, from
-  `scripts/licensing-config.json` once payments are live), the Buy Me a Coffee
-  URL and the license link. `src/data/pricing.ts` copies cloud speech list prices
-  from the app's model catalogue; update both together.
+  `src/data/site.ts` owns the GitHub, build-instruction, issue and release
+  destinations, the download (`download`: `Glyvox.dmg` from the latest GitHub
+  release) and the GPL-3.0 license link. Glyvox is free, so the site has no
+  prices, plans or checkout.
 - `src/components/DictationPreview.astro` and `src/scripts/preview.ts` implement
   an explicitly labelled sample that plays once when it scrolls into view. Its HUD
   copies the app's `IndicatorPanel` states (timer, Decoding, Refining). It does not
@@ -182,8 +177,8 @@ and immutable caching for Astro's hashed assets.
 - Bento tiles use `ui/BentoTile.astro` (one graphic, a title, one line); the provider
   section is `PipelineStory.astro` (one board: Speech, Refinement and Insertion
   columns, each with its own place choice and provider table); the
-  homepage close is `GetGlyvox.astro`: the source build beside `LicenseCard.astro`,
-  which the pricing page shares.
+  homepage close is `GetGlyvox.astro`: the signed download beside the source
+  build.
 - Text uses SF Pro through the system font stack on Apple devices. Inter is
   self-hosted through `@fontsource-variable/inter` as the fallback elsewhere, under
   its included SIL Open Font License, copied to `public/fonts/inter-OFL.txt`; it is
@@ -192,18 +187,17 @@ and immutable caching for Astro's hashed assets.
   require consent and an explicit production build configuration; see
   [ANALYTICS.md](ANALYTICS.md). Cloudflare can inject its own browser metrics
   according to the zone's settings.
-- The GitHub action is intentional: no binary release or product license has
-  been invented. Change the CTA only after a real distribution URL is available.
+- The download key points at `siteLinks.download`, the DMG GitHub serves from
+  the latest release. Never link a build that is not published there.
 - Do not publish app window renders made from a personal profile: `--render-window`
   uses the real profile store, device name and dictation count.
 
 ## UI verification
 
-Check the homepage, pricing, support, changelog, `/design/` and the custom 404 in the
+Check the homepage, support, changelog, `/design/` and the custom 404 in the
 browser at desktop and mobile sizes, in both light and dark appearance.
 Exercise the autoplay, Run again, Stop mid-run, all three profile buttons (the
-thumb must land on the selected one), the license card's 1 Mac / 3 Macs choice
-(pointer and arrow keys, with and without JavaScript), the hero waveform's hover,
+thumb must land on the selected one), the hero waveform's hover,
 the hero's hold-to-dictate (⌃⌥ and press-and-hold; a third key cancels), the
 sticky header's blur over scrolled content, the provider board's choices (pointer, arrow keys, without JavaScript),
 the FAQ's open and close,
