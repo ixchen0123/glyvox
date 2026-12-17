@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-26-0": {
+    title: "Gratis para todos",
+    changes: [
+      {
+        title: "Sin prueba ni clave de licencia",
+        description:
+          "Glyvox ahora es gratuito y de código abierto bajo GPL-3.0. La prueba, las claves de licencia y la ventana de licencia ya no existen, y cada copia tiene todas las funciones.",
+      },
+      {
+        title: "Un enlace a la app más reciente",
+        description:
+          "Cada versión publica también Glyvox.dmg, así que el botón Descargar para Mac del sitio web siempre obtiene la compilación más reciente.",
+      },
+      {
+        title: "El texto llega al campo en el que haces clic",
+        description:
+          "Si ningún campo de texto tenía el cursor cuando empezaste a dictar, Glyvox vuelve a comprobarlo justo antes de pegar, así el texto llega al campo en el que hiciste clic mientras tanto.",
+      },
+    ],
+  },
   "0-25-0": {
     title: "Siete modelos nuevos en tu Mac",
     changes: [

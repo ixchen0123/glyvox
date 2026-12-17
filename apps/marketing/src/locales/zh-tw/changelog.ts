@@ -5,6 +5,26 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-26-0": {
+    title: "人人都能免費使用",
+    changes: [
+      {
+        title: "不再有試用期與授權碼",
+        description:
+          "Glyvox 現在是以 GPL-3.0 授權的免費開源軟體。試用期、授權碼和授權視窗都已移除，每一份都擁有全部功能。",
+      },
+      {
+        title: "一個連結就拿到最新版",
+        description:
+          "每次發佈都會另外提供 Glyvox.dmg，網站的「下載 Mac 版」按鈕永遠下載最新版本。",
+      },
+      {
+        title: "文字會送到你剛點選的欄位",
+        description:
+          "開始聽寫時若還沒有任何文字欄位出現游標，Glyvox 會在貼上前再確認一次，讓文字進入你在這段期間點選的欄位。",
+      },
+    ],
+  },
   "0-25-0": {
     title: "Mac 上的七個新模型",
     changes: [

@@ -8,11 +8,38 @@ export interface ChangelogEntry {
 }
 
 // Newest first, one entry per product version. Rebuilds share an entry.
-// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-16.
+// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-17.
 // Descriptions: published notes and commits between the corresponding tags.
 // These are free Apple Development builds, not yet notarized.
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
+  {
+    id: "0-26-0",
+    version: "0.26.0",
+    date: "2026-12-17",
+    title: "Free for everyone",
+    changes: [
+      {
+        title: "No trial or license key",
+        description:
+          "Glyvox is now free and open source under GPL-3.0. The trial, license keys and the License window are gone, and every copy has every feature.",
+      },
+      {
+        title: "One link to the newest app",
+        description:
+          "Every release now also publishes Glyvox.dmg, so the website’s Download for Mac button always gets the newest build.",
+      },
+      {
+        title: "Text reaches the field you click",
+        description:
+          "If no text field had a caret when you started dictating, Glyvox looks again just before pasting, so the text lands in a field you clicked in the meantime.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.26.0-build.623",
+    },
+  },
   {
     id: "0-25-0",
     version: "0.25.0",

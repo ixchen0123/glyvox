@@ -4,6 +4,26 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-26-0": {
+    title: "だれでも無料で",
+    changes: [
+      {
+        title: "試用期間とライセンスキーを廃止",
+        description:
+          "Glyvox は GPL-3.0 の無料オープンソースになりました。試用期間、ライセンスキー、ライセンスウインドウはなくなり、どのコピーでもすべての機能を使えます。",
+      },
+      {
+        title: "最新版へのリンクはひとつ",
+        description:
+          "各リリースで Glyvox.dmg も公開するので、ウェブサイトの「Mac 版をダウンロード」ボタンはいつも最新のビルドを取得します。",
+      },
+      {
+        title: "処理中にクリックしたフィールドへ",
+        description:
+          "音声入力を始めたときにカーソルのあるテキストフィールドがなかった場合、Glyvox はペーストの直前にもう一度確認し、その間にクリックしたフィールドにテキストを入れます。",
+      },
+    ],
+  },
   "0-25-0": {
     title: "Mac で使える 7 つの新モデル",
     changes: [

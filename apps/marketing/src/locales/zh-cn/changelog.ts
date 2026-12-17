@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-26-0": {
+    title: "人人都能免费使用",
+    changes: [
+      {
+        title: "不再有试用期和许可证密钥",
+        description:
+          "Glyvox 现在是基于 GPL-3.0 的免费开源软件。试用期、许可证密钥和许可证窗口都已移除，每一份都拥有全部功能。",
+      },
+      {
+        title: "一个链接获取最新版",
+        description:
+          "每次发布都会另外提供 Glyvox.dmg，网站的“下载 Mac 版”按钮始终下载最新版本。",
+      },
+      {
+        title: "文字会送到你刚点选的文本框",
+        description:
+          "开始听写时如果还没有任何文本框出现光标，Glyvox 会在粘贴前再检查一次，让文字进入你在此期间点选的文本框。",
+      },
+    ],
+  },
   "0-25-0": {
     title: "Mac 上的七个新模型",
     changes: [
