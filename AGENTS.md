@@ -428,8 +428,8 @@ and Local releases below.
   It is a static image, not a button or a live meter.
   The expanded sidebar is 180 points wide.
   Collapsing the sidebar keeps an icon rail. Derive its width from the unchanged
-  brand width plus equal 20-point side insets. Center destination, microphone
-  and available account icons horizontally while preserving their expanded
+  brand width plus equal 20-point side insets. Center destination and microphone
+  icons horizontally while preserving their expanded
   vertical positions and row heights. Hide text, retain tooltips and accessible
   names, and keep the sidebar toggle available to expand it again. In both sidebar
   states, place the toggle outside the sidebar in the page island's heading row, with
@@ -699,7 +699,7 @@ and Local releases below.
   up-left and a highlight rim down-right, appearing as the island arrives.
   Home summary fills use one solid neutral gray, raised inside their inset track
   with a top-left highlight and down-right shade; never a brand hue.
-  Sidebar destination, microphone and account symbols use
+  Sidebar destination and microphone symbols use
   `Theme.sidebarIconSize` (13 points).
   Keep the main window 784 points wide with resizable height (minimum 600 points).
   Hide its green zoom/full-screen button; preserve Close and Minimize.
