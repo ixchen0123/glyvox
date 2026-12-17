@@ -12,7 +12,6 @@ public enum TelemetryEvent: Equatable, Sendable {
     /// `model` is a catalogue ID bundled with the app, or `other`.
     case modelDownloadFinished(model: String, outcome: DownloadOutcome)
     case meetingTranscribed(duration: MeetingDuration, engine: SpeechEngine)
-    case license(LicenseAction)
     case consentChanged(ConsentChange)
 
     public var name: String {
@@ -23,7 +22,6 @@ public enum TelemetryEvent: Equatable, Sendable {
         case .dictationFailed: "dictation_failed"
         case .modelDownloadFinished: "model_download_finished"
         case .meetingTranscribed: "meeting_transcribed"
-        case .license: "license_event"
         case .consentChanged: "telemetry_consent_changed"
         }
     }
@@ -32,8 +30,7 @@ public enum TelemetryEvent: Equatable, Sendable {
         switch self {
         case .appLaunched(let launch):
             ["app_version": launch.appVersion, "app_build": launch.appBuild, "macos_major": String(launch.macOSMajor),
-             "arch": launch.architecture.rawValue, "interface_language": launch.interfaceLanguage.rawValue,
-             "license_state": launch.licenseState.rawValue]
+             "arch": launch.architecture.rawValue, "interface_language": launch.interfaceLanguage.rawValue]
         case .onboardingFinished(let outcome):
             ["outcome": outcome.rawValue]
         case .dictationCompleted(let summary):
@@ -51,8 +48,6 @@ public enum TelemetryEvent: Equatable, Sendable {
             ["model": model, "outcome": outcome.rawValue]
         case .meetingTranscribed(let duration, let engine):
             engine.properties.merging(["duration": duration.rawValue]) { current, _ in current }
-        case .license(let action):
-            ["action": action.rawValue]
         case .consentChanged(let change):
             ["consent": change.rawValue]
         }
@@ -66,15 +61,13 @@ public enum TelemetryEvent: Equatable, Sendable {
         public var macOSMajor: Int
         public var architecture: Architecture
         public var interfaceLanguage: InterfaceLanguage
-        public var licenseState: LicenseState
         public init(appVersion: String, appBuild: String, macOSMajor: Int, architecture: Architecture,
-                    interfaceLanguage: InterfaceLanguage, licenseState: LicenseState) {
+                    interfaceLanguage: InterfaceLanguage) {
             self.appVersion = appVersion
             self.appBuild = appBuild
             self.macOSMajor = macOSMajor
             self.architecture = architecture
             self.interfaceLanguage = interfaceLanguage
-            self.licenseState = licenseState
         }
     }
 
@@ -98,18 +91,6 @@ public enum TelemetryEvent: Equatable, Sendable {
             case "zh-Hant": self = .zhHant
             case "zh-Hans": self = .zhHans
             default: self = .other
-            }
-        }
-    }
-
-    public enum LicenseState: String, CaseIterable, Sendable {
-        case trial, licensed, expired, none
-        public init(_ access: LicenseStore.Access) {
-            switch access {
-            case .trial: self = .trial
-            case .licensed: self = .licensed
-            case .expired, .revoked: self = .expired
-            case .community, .loading, .unconfigured, .needsTrial, .locked, .clockChanged: self = .none
             }
         }
     }
@@ -176,7 +157,6 @@ public enum TelemetryEvent: Equatable, Sendable {
         case modelMissing = "model_missing"
         case credentialMissing = "credential_missing"
         case setupInvalid = "setup_invalid"
-        case licenseRequired = "license_required"
         case recordingFailed = "recording_failed"
         case speechError = "speech_error"
         case deliveryFailed = "delivery_failed"
@@ -184,11 +164,6 @@ public enum TelemetryEvent: Equatable, Sendable {
     }
 
     public enum DownloadOutcome: String, CaseIterable, Sendable { case ok, failed, cancelled }
-
-    public enum LicenseAction: String, CaseIterable, Sendable {
-        case trialStarted = "trial_started"
-        case activated = "activated"
-    }
 
     public enum ConsentChange: String, CaseIterable, Sendable { case granted, denied }
 

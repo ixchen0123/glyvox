@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// First-use progress belongs to this installation, not the model or license.
+/// First-use progress belongs to this installation, not the model.
 /// Skipping is remembered separately from completing a real dictation.
 @MainActor @Observable
 public final class OnboardingProgress {

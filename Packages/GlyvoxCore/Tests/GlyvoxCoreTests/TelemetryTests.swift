@@ -73,7 +73,7 @@ final class TelemetryTests: XCTestCase {
 
     static var sampleEvents: [TelemetryEvent] {
         [.appLaunched(.init(appVersion: "0.12.1", appBuild: "1234", macOSMajor: 26, architecture: .arm64,
-                            interfaceLanguage: .zhHant, licenseState: .trial)),
+                            interfaceLanguage: .zhHant)),
          .onboardingFinished(.completed),
          .dictationCompleted(.init(engine: .init(.senseVoiceMultilingual), refinementProvider: .appleIntelligence,
                                    profile: .clean, recordingDuration: .under15s, stopToDelivery: .under1s,
@@ -81,7 +81,6 @@ final class TelemetryTests: XCTestCase {
          .dictationFailed(.speechError),
          .modelDownloadFinished(model: "qwen3:1.7b", outcome: .ok),
          .meetingTranscribed(duration: .under1h, engine: .init(.whisperKit)),
-         .license(.trialStarted),
          .consentChanged(.granted)]
     }
 
@@ -226,11 +225,9 @@ final class TelemetryTests: XCTestCase {
     static var allEvents: [TelemetryEvent] {
         var events: [TelemetryEvent] = []
         for language in TelemetryEvent.InterfaceLanguage.allCases {
-            for license in TelemetryEvent.LicenseState.allCases {
-                for arch in TelemetryEvent.Architecture.allCases {
-                    events.append(.appLaunched(.init(appVersion: "1.0", appBuild: "7", macOSMajor: 15, architecture: arch,
-                                                     interfaceLanguage: language, licenseState: license)))
-                }
+            for arch in TelemetryEvent.Architecture.allCases {
+                events.append(.appLaunched(.init(appVersion: "1.0", appBuild: "7", macOSMajor: 15, architecture: arch,
+                                                 interfaceLanguage: language)))
             }
         }
         events += TelemetryEvent.OnboardingOutcome.allCases.map { .onboardingFinished($0) }
@@ -257,7 +254,6 @@ final class TelemetryTests: XCTestCase {
         for model in TelemetryHarness.knownModels.sorted() + ["other"] {
             for outcome in TelemetryEvent.DownloadOutcome.allCases { events.append(.modelDownloadFinished(model: model, outcome: outcome)) }
         }
-        events += TelemetryEvent.LicenseAction.allCases.map { .license($0) }
         events += TelemetryEvent.ConsentChange.allCases.map { .consentChanged($0) }
         return events
     }
@@ -315,7 +311,7 @@ final class TelemetryTests: XCTestCase {
         for value in Self.hostile {
             harness.telemetry.record(.modelDownloadFinished(model: value, outcome: .ok))
             harness.telemetry.record(.appLaunched(.init(appVersion: value, appBuild: value, macOSMajor: 26, architecture: .arm64,
-                                                        interfaceLanguage: .en, licenseState: .none)))
+                                                        interfaceLanguage: .en)))
         }
         XCTAssertTrue(harness.captured.isEmpty, "\(harness.captured)")
         harness.telemetry.record(.modelDownloadFinished(model: "other", outcome: .failed))
@@ -413,8 +409,6 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(TelemetryEvent.InterfaceLanguage(localization: "zh-Hans"), .zhHans)
         XCTAssertEqual(TelemetryEvent.InterfaceLanguage(localization: "ja"), .other)
         XCTAssertEqual(TelemetryEvent.InterfaceLanguage(localization: nil), .other)
-        XCTAssertEqual(TelemetryEvent.LicenseState(.revoked), .expired)
-        XCTAssertEqual(TelemetryEvent.LicenseState(.needsTrial), .none)
         XCTAssertEqual(TelemetryEvent.Profile(RefinementProfile(name: "Clean", instructions: "")), .custom,
                        "A user profile named like a built-in is still custom")
         for profile in RefinementProfile.defaults {

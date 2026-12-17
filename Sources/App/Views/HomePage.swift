@@ -190,12 +190,6 @@ struct HomePage: View {
 
     @ViewBuilder private var healthRows: some View {
         // Pipeline blockers lead: they refuse the shortcut even when setup is complete.
-        if readiness.licenseBlocker != nil {
-            HealthRow(ok: false, title: "License", detail: readiness.licenseDetail) {
-                Button("Trial & License…") { container.showLicense() }.buttonStyle(SoftButtonStyle())
-            }
-            RowDivider()
-        }
         if readiness.recordingsBlocked {
             HealthRow(ok: false, title: "Waiting recordings", detail: readiness.recordingsDetail) {}
             RowDivider()

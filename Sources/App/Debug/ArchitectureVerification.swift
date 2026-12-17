@@ -157,6 +157,9 @@ enum ArchitectureVerification {
         }
     }
 
+    /// Counts recording startups that reach the preflight boundary.
+    @MainActor private final class StartupProbe { var count = 0 }
+
     @MainActor private final class CleanupProbe {
         weak var app: AppContainer?
         var calls = 0
@@ -402,14 +405,18 @@ enum ArchitectureVerification {
         let names = ["dictionary.json", "profiles.json", "cleanup.json"]
         for name in names { try Data("unreadable fixture".utf8).write(to: directory.appendingPathComponent(name)) }
         let before = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
-        var accessChecks = 0
-        let blocked = AppContainer(settings: settings, dataDirectory: directory, recordingAccessCheck: { accessChecks += 1 })
+        let startups = StartupProbe()
+        let blocked = AppContainer(settings: settings, dataDirectory: directory,
+            dictationBoundary: .init(recorder: AudioRecorder(),
+                                     transcriberBuilder: { _ in preconditionFailure("A blocked copy never transcribes") },
+                                     recordingPreflight: { _, _, _, _, _ in startups.count += 1; throw CancellationError() },
+                                     requestMicrophoneAccess: { false }))
         blocked.pipeline.startRecording()
         await blocked.pipeline.retryHistorySave()
         for _ in 0..<5 { await Task.yield() }
         try require(blocked.dataLease == nil && blocked.history == nil && blocked.media == nil && blocked.meeting == nil,
                     "Second container opened shared stores")
-        try require(blocked.pipeline.isMaintainingData && accessChecks == 0, "Blocked container started work")
+        try require(blocked.pipeline.isMaintainingData && startups.count == 0, "Blocked container started work")
         try require(blocked.dictionary.persistenceError == nil && blocked.profiles.persistenceError == nil && blocked.cleanup.error == nil,
                     "Blocked container inspected shared JSON")
         try require(try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted() == before,

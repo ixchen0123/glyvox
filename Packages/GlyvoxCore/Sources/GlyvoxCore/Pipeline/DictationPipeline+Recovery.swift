@@ -88,8 +88,6 @@ extension DictationPipeline {
         set(.transcribing)
         processingTask = Task {
             do {
-                try await accessCheck()
-                guard isCurrent(token) else { return }
                 let samples = try await Task.detached(operation: loadSamples).value
                 guard isCurrent(token) else { return }
                 await process(samples: samples, seconds: Double(samples.count) / AudioRecorder.sampleRate,
@@ -97,7 +95,6 @@ extension DictationPipeline {
             } catch {
                 guard isCurrent(token) else { return }
                 fail(String(localized: "Recording could not be opened.", bundle: .module) + " " + error.localizedDescription)
-                if error is LicenseError { onRecordingBlocked?() }
             }
         }
     }

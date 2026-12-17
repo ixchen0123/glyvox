@@ -229,7 +229,7 @@ struct SetupReadiness {
     private var keys: SetupCredentialPresence { container.credentialPresence }
     private var facts: SetupFacts.Values { container.setupFacts.values(for: container.setupFactsInputs) }
 
-    /// Setup rows plus the license and kept-recording bounds the pipeline enforces,
+    /// Setup rows plus the kept-recording bound the pipeline enforces,
     /// so Home never says Ready while the shortcut would be refused.
     var issueCount: Int { setupIssueCount + blockers.count }
 
@@ -248,8 +248,6 @@ struct SetupReadiness {
         }
         if issues == 1, let blocker = blockers.first {
             switch blocker {
-            case .license(.needsTrial): return String(localized: "Start your free trial to dictate")
-            case .license: return String(localized: "A license is needed to dictate")
             case .waitingRecordings: return String(localized: "Recordings are waiting for retry")
             }
         }
@@ -261,24 +259,13 @@ struct SetupReadiness {
         guard setupIssueCount == 0, blockers.count == 1, let blocker = blockers.first else { return "Finish Setup" }
         switch blocker {
         case .waitingRecordings: return "Recordings Waiting"
-        case .license(.needsTrial): return "Start Trial"
-        case .license: return "License"
         }
     }
-
-    /// The license is the only issue, so the footer opens the License sheet
-    /// instead of Home.
-    var footerOpensLicense: Bool { setupIssueCount == 0 && blockers.count == 1 && licenseBlocker != nil }
 
     // MARK: Pipeline blockers
 
     var blockers: [DictationBlocker] {
-        DictationBlocker.current(license: container.license.access, canKeepAnotherRecording: canKeepAnotherRecording)
-    }
-
-    var licenseBlocker: LicenseStore.Access? {
-        for case .license(let access) in blockers { return access }
-        return nil
+        DictationBlocker.current(canKeepAnotherRecording: canKeepAnotherRecording)
     }
 
     var recordingsBlocked: Bool { blockers.contains(.waitingRecordings) }
@@ -289,18 +276,6 @@ struct SetupReadiness {
             return count < DictationPipeline.maximumPendingRecordings
         }
         return container.pipeline.canKeepAnotherRecording
-    }
-
-    var licenseDetail: String {
-        switch licenseBlocker {
-        case .needsTrial: String(localized: "Start a free trial or enter a license key")
-        case .expired: String(localized: "Your trial or license has ended")
-        case .revoked: String(localized: "This license is no longer active")
-        case .locked: String(localized: "License needs Keychain access")
-        case .clockChanged: String(localized: "Correct the date and time to continue your trial")
-        case .unconfigured: String(localized: "This build is missing its licensing configuration")
-        default: ""
-        }
     }
 
     var recordingsDetail: String {

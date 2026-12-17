@@ -24,7 +24,6 @@ final class IsolatedContainer {
         container = AppContainer(
             settings: settings,
             dataDirectory: root.appendingPathComponent("data", isDirectory: true),
-            recordingAccessCheck: { throw CancellationError() },
             permissions: SystemPermissions(checkAccessibility: { true }, checkMicrophone: { .authorized },
                                            promptAccessibility: { XCTFail("App tests never prompt for Accessibility") }),
             dictationBoundary: .init(recorder: AudioRecorder(),

@@ -79,7 +79,6 @@ enum CaptureLatencyVerification {
             settings: app.settings, dictionary: app.dictionary, profiles: app.profiles,
             history: nil, factory: factory, recorder: AudioRecorder(),
             recordingPreflight: { asr, _, _, _, _ in guard asr.kind.isLocal else { throw Failure.invalidSetup } },
-            accessCheck: {},
             requestMicrophoneAccess: { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized })
         pipeline.insertionEnabled = false
         defer { pipeline.cancel() }

@@ -20,7 +20,6 @@ public final class MediaJobRunner {
     public typealias WindowDecoder = @Sendable ([Float], Double, ASRConfig) async throws -> [TranscriptWord]
     public typealias SpeakerDecoder = @Sendable (URL, Double) async throws -> [SpeakerInterval]
     public typealias RemoteCleanup = @Sendable (TranscriptDocument) async throws -> Void
-    @ObservationIgnored private let accessCheck: @MainActor () async throws -> Void
     @ObservationIgnored private let windowDecoder: WindowDecoder?
     @ObservationIgnored private let speakerDecoder: SpeakerDecoder?
     @ObservationIgnored private let history: HistoryStore
@@ -34,9 +33,8 @@ public final class MediaJobRunner {
     public init(history: HistoryStore, directory: URL, factory: EngineFactory,
                 credentialReader: @escaping @Sendable (String) async throws -> String? = { try Keychain.read($0) },
                 windowDecoder: WindowDecoder? = nil, speakerDecoder: SpeakerDecoder? = nil,
-                remoteCleanup: RemoteCleanup? = nil, refinerProvider: RefinerProvider? = nil,
-                accessCheck: @escaping @MainActor () async throws -> Void = {}) {
-        self.accessCheck = accessCheck; self.refinerProvider = refinerProvider
+                remoteCleanup: RemoteCleanup? = nil, refinerProvider: RefinerProvider? = nil) {
+        self.refinerProvider = refinerProvider
         self.windowDecoder = windowDecoder; self.speakerDecoder = speakerDecoder
         self.history = history; self.directory = directory; self.factory = factory; self.credentialReader = credentialReader
         self.remoteCleanup = remoteCleanup ?? { saved in
@@ -54,7 +52,6 @@ public final class MediaJobRunner {
             let scratch = directory.appendingPathComponent("MediaStaging", isDirectory: true)
             let normalized = scratch.appendingPathComponent(UUID().uuidString + ".wav")
             do {
-                try await accessCheck()
                 try configuration.validate()
                 try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 defer { try? FileManager.default.removeItem(at: normalized) }
@@ -75,7 +72,6 @@ public final class MediaJobRunner {
         task = Task {
             defer { end() }
             do {
-                try await accessCheck()
                 try configuration.validate()
                 document = try history.createDocument(asset: asset,
                     title: MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration)
@@ -113,7 +109,6 @@ public final class MediaJobRunner {
         task = Task {
             defer { end() }
             do {
-                try await accessCheck()
                 guard let saved = try history.document(id: id), saved.stage == .completed else { throw MediaError.unavailable }
                 let refiner: (any Refiner)?
                 if let refinerProvider { refiner = await refinerProvider(configuration) }
@@ -146,7 +141,6 @@ public final class MediaJobRunner {
         document = try await Task.detached { try history.updateDocument(pending) }.value
     }
     private func run() async throws {
-        try await accessCheck()
         guard let initial = document, let id = initial.recordingID,
               let asset = try history.recording(id: id), let url = history.audioURL(for: asset) else { throw MediaError.unavailable }
         try initial.configuration.validate()

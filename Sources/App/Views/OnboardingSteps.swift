@@ -549,19 +549,6 @@ struct OnboardingPracticeStep: View {
     }
 
     var body: some View {
-        if !container.license.access.allowsUse {
-            SettingsCard {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Start your free trial to try dictation").appFont(.body, weight: .medium)
-                        Text("All features are included. Or activate a license you already have.").supportingText()
-                    }
-                    Spacer()
-                    Button("Trial & License…") { container.showLicense() }.primaryButtonStyle()
-                }
-            }
-        }
-
         Card(padding: 20, spacing: 10) {
             Text(progress.practiceDeliveries == 0 ? "READ THIS ALOUD" : "NOW SAY ANYTHING")
                 .appFont(.caption2, weight: .semibold).scriptAwareTracking(0.8)

@@ -19,15 +19,7 @@ extension DictationPipeline {
         levelHistory = []
         set(.transcribing)
         processingTask = Task {
-            do {
-                try await accessCheck()
-                guard isCurrent(token) else { return }
-                await process(samples: samples, seconds: seconds, context: context, target: nil, token: token, snapshot: snapshot)
-            } catch {
-                guard isCurrent(token) else { return }
-                fail(error.localizedDescription)
-                onRecordingBlocked?()
-            }
+            await process(samples: samples, seconds: seconds, context: context, target: nil, token: token, snapshot: snapshot)
         }
     }
 

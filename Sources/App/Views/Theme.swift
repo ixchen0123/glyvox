@@ -646,7 +646,7 @@ extension View {
         modifier(SoftControlSurface(pressed: pressed, tint: tint))
     }
 
-    /// The single primary action everywhere, including onboarding, License and Meetings:
+    /// The single primary action everywhere, including onboarding and Transcribe:
     /// the raised soft button with a blue face. Unlike the native prominent bezel it
     /// keeps its color when the window is not key.
     func primaryButtonStyle() -> some View {

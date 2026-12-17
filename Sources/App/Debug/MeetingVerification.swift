@@ -53,7 +53,7 @@ enum MeetingVerification {
                 let writer = try MeetingAudioWriter(directory: directory, microphone: true)
                 try writer.append([Float](repeating: 0, count: 16_000), track: .system, at: 0)
             }
-            let restored = MeetingController(directory: directory, history: history, canStart: { true }, accessCheck: {})
+            let restored = MeetingController(directory: directory, history: history, canStart: { true })
             guard restored.saved == nil, restored.drafts.count == 1, try history.meetings().count == 2,
                   case .recording(let chosen) = selectedOlder.source, chosen.id == saved.id else { return false }
             restored.recover(restored.drafts[0])

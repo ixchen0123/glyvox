@@ -1725,34 +1725,6 @@
         }
       }
     },
-    "%lld days left in your trial" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te quedan %lld días de prueba"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用期間の残り：%lld 日"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "试用期还剩 %lld 天"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用期剩下 %lld 天"
-          }
-        }
-      }
-    },
     "%lld dictations" : {
       "localizations" : {
         "es" : {
@@ -2226,34 +2198,6 @@
         }
       }
     },
-    "1 day left in your trial" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te queda 1 día de prueba"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用期間の残り：1 日"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "试用期还剩 1 天"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用期剩下 1 天"
-          }
-        }
-      }
-    },
     "1 dictation · %@" : {
       "localizations" : {
         "es" : {
@@ -2474,62 +2418,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CLI 至少 60 秒；逾時則使用原始文字"
-          }
-        }
-      }
-    },
-    "A license is needed to dictate" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se necesita una licencia para dictar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力にはライセンスが必要です"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要许可证才能听写"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要授權才能聽寫"
-          }
-        }
-      }
-    },
-    "A previous attempt may have used a device slot. Remove “%@” in your customer portal, then confirm." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un intento anterior puede haber usado una plaza de dispositivo. Elimina “%@” en tu portal de cliente y luego confirma."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以前の試行でデバイス枠が使用された可能性があります。カスタマーポータルで「%@」を削除してから確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "之前的尝试可能已占用一个设备名额。请在客户门户中移除“%@”，然后确认。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先前的嘗試可能已占用一個裝置名額。請在客戶入口網站移除「%@」，然後確認。"
           }
         }
       }
@@ -2900,62 +2788,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "待辦事項⋯"
-          }
-        }
-      }
-    },
-    "Activate This Mac" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar este Mac"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac をアクティベート"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "激活这台 Mac"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用這台 Mac"
-          }
-        }
-      }
-    },
-    "Activation unfinished" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activación sin terminar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクティベーションが未完了"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "激活未完成"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用尚未完成"
           }
         }
       }
@@ -3576,34 +3408,6 @@
         }
       }
     },
-    "Glyvox license key" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clave de licencia de Glyvox"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox のライセンスキー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 许可证密钥"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 授權碼"
-          }
-        }
-      }
-    },
     "Glyvox lives in the menu bar" : {
       "localizations" : {
         "es" : {
@@ -3884,34 +3688,6 @@
         }
       }
     },
-    "All features are included. Or activate a license you already have." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incluye todas las funciones. O activa una licencia que ya tengas."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべての機能が含まれます。お持ちのライセンスをアクティベートすることもできます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包含全部功能。你也可以激活已购买的许可证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包含所有功能。你也可以啟用已購買的授權。"
-          }
-        }
-      }
-    },
     "All languages" : {
       "localizations" : {
         "es" : {
@@ -4132,34 +3908,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許取用麥克風⋯"
-          }
-        }
-      }
-    },
-    "Allow access to read your saved license. A locked license never restarts your trial." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite el acceso para leer tu licencia guardada. Una licencia bloqueada nunca reinicia tu prueba."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存されたライセンスを読み取るため、アクセスを許可してください。ライセンスがロックされていても、試用期間がやり直しになることはありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请允许访问以读取已保存的许可证。许可证被锁定时绝不会重新开始试用。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請允許存取以讀取已儲存的授權。授權被鎖定時，絕不會重新開始試用期。"
           }
         }
       }
@@ -4702,30 +4450,30 @@
         }
       }
     },
-    "App data and setup are cleared. Reopen Glyvox to start again. Your license and trial records are unchanged." : {
+    "App data and setup are cleared. Reopen Glyvox to start again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se borraron los datos y la configuración de la app. Vuelve a abrir Glyvox para empezar de nuevo. Tu licencia y tus registros de prueba no cambian."
+            "value" : "Se borraron los datos y la configuración de la app. Vuelve a abrir Glyvox para empezar de nuevo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリのデータと設定を消去しました。Glyvox を開き直すと最初から始められます。ライセンスと試用の記録は変更されません。"
+            "value" : "アプリのデータと設定を消去しました。Glyvox を開き直すと最初から始められます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 数据和设置已清除。重新打开 Glyvox 即可重新开始。你的许可证和试用记录不受影响。"
+            "value" : "App 数据和设置已清除。重新打开 Glyvox 即可重新开始。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 資料與設定已清除。重新打開 Glyvox 即可重新開始。你的授權與試用記錄不受影響。"
+            "value" : "App 資料與設定已清除。重新打開 Glyvox 即可重新開始。"
           }
         }
       }
@@ -6158,62 +5906,6 @@
         }
       }
     },
-    "Buy Glyvox" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprar Glyvox"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox を購入"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "购买 Glyvox"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "購買 Glyvox"
-          }
-        }
-      }
-    },
-    "Buy or activate a license to keep dictating. Your history and settings stay available." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compra o activa una licencia para seguir dictando. Tu historial y tus ajustes siguen disponibles."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力を続けるには、ライセンスを購入またはアクティベートしてください。履歴と設定は引き続き使用できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "购买或激活许可证即可继续听写。你的历史记录和设置仍可使用。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "購買或啟用授權即可繼續聽寫。你的記錄與設定仍可使用。"
-          }
-        }
-      }
-    },
     "CLI default" : {
       "localizations" : {
         "es" : {
@@ -6858,34 +6550,6 @@
         }
       }
     },
-    "Check License" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprobar licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスを確認"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检查许可证"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檢查授權"
-          }
-        }
-      }
-    },
     "Check automatically" : {
       "localizations" : {
         "es" : {
@@ -6938,34 +6602,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檢查更新項目⋯"
-          }
-        }
-      }
-    },
-    "Check your Mac’s date and time" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa la fecha y la hora de tu Mac"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac の日付と時刻を確認してください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请检查 Mac 的日期和时间"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請檢查 Mac 的日期與時間"
           }
         }
       }
@@ -7050,34 +6686,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在檢查語言資源⋯"
-          }
-        }
-      }
-    },
-    "Checking license…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprobando licencia…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスを確認中…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在检查许可证…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在檢查授權⋯"
           }
         }
       }
@@ -8147,30 +7755,30 @@
         }
       }
     },
-    "Clears app data and setup; license and trial records stay" : {
+    "Clears app data and setup" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Borra los datos y la configuración de la app; la licencia y los registros de prueba se conservan"
+            "value" : "Borra los datos y la configuración de la app"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリのデータと設定を消去します。ライセンスと試用の記録は残ります"
+            "value" : "アプリのデータと設定を消去します"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除 App 数据和设置；许可证和试用记录会保留"
+            "value" : "清除 App 数据和设置"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除 App 資料與設定；授權與試用記錄會保留"
+            "value" : "清除 App 資料與設定"
           }
         }
       }
@@ -9211,62 +8819,6 @@
         }
       }
     },
-    "Correct the clock to continue your trial, or activate a license." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Corrige el reloj para continuar tu prueba o activa una licencia."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用を続けるには時計を修正するか、ライセンスをアクティベートしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请校正时钟以继续试用，或激活许可证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請修正時鐘以繼續試用，或啟用授權。"
-          }
-        }
-      }
-    },
-    "Correct the date and time to continue your trial" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Corrige la fecha y la hora para continuar tu prueba"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用を続けるには日付と時刻を修正してください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请校正日期和时间以继续试用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請修正日期與時間以繼續試用"
-          }
-        }
-      }
-    },
     "Could not delete the model files: %@" : {
       "localizations" : {
         "es" : {
@@ -9991,90 +9543,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法使用資料"
-          }
-        }
-      }
-    },
-    "Deactivate This Mac" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivar este Mac"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac のアクティベーションを解除"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停用这台 Mac"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停用這台 Mac"
-          }
-        }
-      }
-    },
-    "Deactivate This Mac…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivar este Mac…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac のアクティベーションを解除…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停用这台 Mac…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停用這台 Mac⋯"
-          }
-        }
-      }
-    },
-    "Deactivate this Mac?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Desactivar este Mac?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac のアクティベーションを解除しますか？"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要停用这台 Mac 吗？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要停用這台 Mac 嗎？"
           }
         }
       }
@@ -11363,34 +10831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "聽寫次數"
-          }
-        }
-      }
-    },
-    "Did you remove %@ in the customer portal?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Eliminaste %@ en el portal de cliente?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カスタマーポータルで「%@」を削除しましたか？"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已在客户门户中移除“%@”了吗？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已在客戶入口網站移除「%@」了嗎？"
           }
         }
       }
@@ -12851,34 +12291,6 @@
         }
       }
     },
-    "Every feature is unlocked. This build needs no license." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas las funciones están desbloqueadas. Esta compilación no necesita licencia."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべての機能が利用できます。このビルドにライセンスは必要ありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有功能均已解锁。此版本不需要许可证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有功能皆已解鎖。此版本不需要授權。"
-          }
-        }
-      }
-    },
     "Executable script" : {
       "localizations" : {
         "es" : {
@@ -13495,34 +12907,6 @@
         }
       }
     },
-    "Find My License" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar mi licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスキーを確認"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找回我的许可证"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尋找我的授權"
-          }
-        }
-      }
-    },
     "Find Setting" : {
       "localizations" : {
         "es" : {
@@ -13631,34 +13015,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先完成聽寫再檢查更新項目。"
-          }
-        }
-      }
-    },
-    "Finish dictation before changing your license." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina el dictado antes de cambiar tu licencia."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスを変更する前に音声入力を終えてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先完成听写再更改许可证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請先完成聽寫再變更授權。"
           }
         }
       }
@@ -13837,34 +13193,6 @@
         }
       }
     },
-    "Forget Removed Device" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Olvidar dispositivo eliminado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除したデバイスを消去"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "忘记已移除的设备"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "忘記已移除的裝置"
-          }
-        }
-      }
-    },
     "Free, and works without internet." : {
       "localizations" : {
         "es" : {
@@ -13945,34 +13273,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在兩次聽寫之間釋放記憶體"
-          }
-        }
-      }
-    },
-    "Full access until %@. No automatic charge." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acceso completo hasta el %@. Sin cargo automático."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ まですべて利用できます。自動で課金されることはありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可完整使用至 %@。不会自动扣费。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可完整使用至 %@。不會自動扣款。"
           }
         }
       }
@@ -14282,34 +13582,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已授權 · %@"
-          }
-        }
-      }
-    },
-    "Have you removed the unfinished activation in the customer portal?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Eliminaste la activación sin terminar en el portal de cliente?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カスタマーポータルで未完了のアクティベーションを削除しましたか？"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已在客户门户中移除未完成的激活了吗？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已在客戶入口網站移除未完成的啟用了嗎？"
           }
         }
       }
@@ -15419,90 +14691,6 @@
         }
       }
     },
-    "I Removed It" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo eliminé"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除しました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已移除"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已移除"
-          }
-        }
-      }
-    },
-    "I Removed It…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo eliminé…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除しました…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已移除…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已移除⋯"
-          }
-        }
-      }
-    },
-    "I Removed This Device…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminé este dispositivo…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このデバイスを削除しました…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已移除此设备…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已移除此裝置⋯"
-          }
-        }
-      }
-    },
     "Identify Speakers" : {
       "localizations" : {
         "es" : {
@@ -15639,34 +14827,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果你是從 DMG 打開 Glyvox，請先把它拖到「應用程式」並退出 DMG。移除「輔助使用」項目不會刪除你的聽寫記錄或設定。"
-          }
-        }
-      }
-    },
-    "If you rotated your key, enter the new one. Otherwise check “%@” in your customer portal." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si cambiaste tu clave, introduce la nueva. Si no, revisa “%@” en tu portal de cliente."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーを変更した場合は新しいキーを入力してください。そうでない場合は、カスタマーポータルで「%@」を確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果你已更换许可证密钥，请输入新的密钥。否则请在客户门户中检查“%@”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果你已更換授權碼，請輸入新的授權碼。否則請在客戶入口網站檢查「%@」。"
           }
         }
       }
@@ -16722,34 +15882,6 @@
         }
       }
     },
-    "Keychain access needed" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se necesita acceso al Llavero"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーチェーンへのアクセスが必要です"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要钥匙串访问权限"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要鑰匙圈存取權"
-          }
-        }
-      }
-    },
     "Language" : {
       "localizations" : {
         "es" : {
@@ -17314,146 +16446,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請告知參與者你正在錄音。音訊會儲存在這台 Mac 上。"
-          }
-        }
-      }
-    },
-    "License" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンス"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "许可证"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "授權"
-          }
-        }
-      }
-    },
-    "License key" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clave de licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスキー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "许可证密钥"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "授權碼"
-          }
-        }
-      }
-    },
-    "License needs Keychain access" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La licencia necesita acceso al Llavero"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスにはキーチェーンへのアクセスが必要です"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "许可证需要访问钥匙串"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "授權需要存取鑰匙圈"
-          }
-        }
-      }
-    },
-    "Licensed" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンス認証済み"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已授权"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已授權"
-          }
-        }
-      }
-    },
-    "License…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licencia…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンス…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "许可证…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "授權⋯"
           }
         }
       }
@@ -18639,34 +17631,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "郵件、訊息、備忘錄、Slack、瀏覽器等等。"
-          }
-        }
-      }
-    },
-    "Manage Devices" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gestionar dispositivos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デバイスを管理"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理设备"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理裝置"
           }
         }
       }
@@ -19939,34 +18903,6 @@
         }
       }
     },
-    "New license key" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nueva clave de licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新しいライセンスキー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新的许可证密钥"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新的授權碼"
-          }
-        }
-      }
-    },
     "Next Dictation" : {
       "localizations" : {
         "es" : {
@@ -20159,34 +19095,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已有 15 秒沒有收到音訊。請檢查 App 音訊與麥克風權限。"
-          }
-        }
-      }
-    },
-    "No card required." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se necesita tarjeta."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カードは不要です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无需绑定银行卡。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不需要信用卡。"
           }
         }
       }
@@ -20779,34 +19687,6 @@
         }
       }
     },
-    "No time left in your trial" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No te queda tiempo de prueba"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用期間の残りはありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "试用期已无剩余时间"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用期已無剩餘時間"
-          }
-        }
-      }
-    },
     "No words counted" : {
       "localizations" : {
         "es" : {
@@ -20887,34 +19767,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未在 Glyvox 中測試。"
-          }
-        }
-      }
-    },
-    "Not configured" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin configurar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未設定"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未配置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未設定"
           }
         }
       }
@@ -21733,34 +20585,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "官方定價"
-          }
-        }
-      }
-    },
-    "Offline. Using your last verified license." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin conexión. Se usa tu última licencia verificada."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフラインです。最後に確認したライセンスを使用しています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "离线。使用上次验证的许可证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "離線中。使用上次驗證的授權。"
           }
         }
       }
@@ -22789,34 +21613,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開首頁"
-          }
-        }
-      }
-    },
-    "Opens Trial & License" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Prueba y licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用とライセンスを開きます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开试用与许可证"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開試用與授權"
           }
         }
       }
@@ -29470,34 +28266,6 @@
         }
       }
     },
-    "SANDBOX" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SANDBOX"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サンドボックス"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沙盒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沙盒"
-          }
-        }
-      }
-    },
     "Save" : {
       "localizations" : {
         "es" : {
@@ -30736,58 +29504,30 @@
         }
       }
     },
-    "Self-built edition" : {
+    "Self-built editions update from source." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edición compilada por ti"
+            "value" : "Las ediciones compiladas por ti se actualizan desde el código fuente."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自分でビルドした版"
+            "value" : "自分でビルドした版はソースコードから更新します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自行构建版"
+            "value" : "自行构建版从源代码更新。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自行建置版"
-          }
-        }
-      }
-    },
-    "Self-built editions update from source. Official downloads use a separate paid license." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las ediciones compiladas por ti se actualizan desde el código fuente. Las descargas oficiales usan una licencia de pago aparte."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自分でビルドした版はソースコードから更新します。公式ダウンロード版は別途有料のライセンスを使用します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自行构建版从源代码更新。官方下载版使用单独付费的许可证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自行建置版從原始碼更新。官方下載版使用另外付費的授權。"
+            "value" : "自行建置版從原始碼更新。"
           }
         }
       }
@@ -33018,34 +31758,6 @@
         }
       }
     },
-    "Start %lld-Day Trial" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciar prueba de %lld días"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 日間の試用を開始"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始 %lld 天试用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始 %lld 天試用"
-          }
-        }
-      }
-    },
     "Start Dictation" : {
       "localizations" : {
         "es" : {
@@ -33102,34 +31814,6 @@
         }
       }
     },
-    "Start Trial" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciar prueba"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用を開始"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始试用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始試用"
-          }
-        }
-      }
-    },
     "Start Using Glyvox" : {
       "localizations" : {
         "es" : {
@@ -33154,34 +31838,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始使用 Glyvox"
-          }
-        }
-      }
-    },
-    "Start a free trial or enter a license key" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia una prueba gratuita o introduce una clave de licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無料試用を開始するか、ライセンスキーを入力してください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始免费试用或输入许可证密钥"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始免費試用或輸入授權金鑰"
           }
         }
       }
@@ -33238,62 +31894,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用目前的語音模型與潤稿模式開始錄音。"
-          }
-        }
-      }
-    },
-    "Start your free trial to dictate" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia tu prueba gratuita para dictar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力するには無料試用を開始してください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始免费试用以使用听写"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始免費試用以使用聽寫"
-          }
-        }
-      }
-    },
-    "Start your free trial to try dictation" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia tu prueba gratuita para probar el dictado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無料試用を開始して音声入力を試す"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始免费试用，体验听写"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始免費試用，體驗聽寫"
           }
         }
       }
@@ -34094,62 +32694,6 @@
         }
       }
     },
-    "Test Purchase" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compra de prueba"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テスト購入"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "测试购买"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "測試購買"
-          }
-        }
-      }
-    },
-    "Test purchases only. No real payments." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo compras de prueba. Sin pagos reales."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テスト購入のみです。実際の支払いは発生しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅限测试购买，不会真实付款。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "僅限測試購買，不會實際付款。"
-          }
-        }
-      }
-    },
     "Testing" : {
       "localizations" : {
         "es" : {
@@ -34606,62 +33150,6 @@
         }
       }
     },
-    "This Mac: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este Mac: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac：%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这台 Mac：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台 Mac：%@"
-          }
-        }
-      }
-    },
-    "This activation is no longer valid" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta activación ya no es válida"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このアクティベーションは無効になりました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此激活已失效"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此啟用已失效"
-          }
-        }
-      }
-    },
     "This audio file is no longer available." : {
       "localizations" : {
         "es" : {
@@ -34686,62 +33174,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此音訊檔案已無法使用。"
-          }
-        }
-      }
-    },
-    "This build can’t start a trial or accept a purchase. Contact Glyvox support for a configured build." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta compilación no puede iniciar una prueba ni aceptar compras. Contacta con el soporte de Glyvox para obtener una compilación configurada."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このビルドでは試用の開始や購入ができません。設定済みのビルドについては Glyvox のサポートにお問い合わせください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此版本无法开始试用或接受购买。请联系 Glyvox 支持以获取已配置的版本。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此版本無法開始試用或接受購買。請聯絡 Glyvox 支援以取得已設定的版本。"
-          }
-        }
-      }
-    },
-    "This build is missing its licensing configuration" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A esta compilación le falta la configuración de licencias"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このビルドにはライセンスの設定がありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此版本缺少许可证配置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此版本缺少授權設定"
           }
         }
       }
@@ -34802,34 +33234,6 @@
         }
       }
     },
-    "This license is no longer active" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta licencia ya no está activa"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このライセンスは無効になりました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此许可证已失效"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此授權已失效"
-          }
-        }
-      }
-    },
     "This model always reasons; the lowest level is fastest" : {
       "localizations" : {
         "es" : {
@@ -34854,34 +33258,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此模型一定會推理；最低等級最快"
-          }
-        }
-      }
-    },
-    "This only clears the saved activation on this Mac. It cannot release a device slot in Polar. For a rotated key, use Update Key instead." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esto solo borra la activación guardada en este Mac. No puede liberar una plaza de dispositivo en Polar. Si cambiaste la clave, usa Actualizar clave."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac に保存されたアクティベーション情報を消去するだけで、Polar のデバイス枠は解放されません。キーを変更した場合は「キーを更新」を使用してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这只会清除这台 Mac 上已保存的激活信息，无法释放 Polar 中的设备名额。如果已更换许可证密钥，请改用“更新密钥”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這只會清除這台 Mac 上已儲存的啟用資訊，無法釋放 Polar 中的裝置名額。若已更換授權碼，請改用「更新授權碼」。"
           }
         }
       }
@@ -35078,34 +33454,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此版本使用臨時簽署。更新後 macOS 可能會要求再次執行這些步驟。"
-          }
-        }
-      }
-    },
-    "This releases its device slot. Your history, models and provider keys stay on this Mac." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esto libera su plaza de dispositivo. Tu historial, tus modelos y tus claves de proveedores se quedan en este Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デバイス枠が解放されます。履歴、モデル、プロバイダのキーはこの Mac に残ります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这会释放设备名额。你的历史记录、模型和提供商密钥会留在这台 Mac 上。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這會釋放裝置名額。你的記錄、模型與供應商金鑰會留在這台 Mac 上。"
           }
         }
       }
@@ -35783,34 +34131,6 @@
         }
       }
     },
-    "Trial & License…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prueba y licencia…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用とライセンス…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "试用与许可证…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用與授權⋯"
-          }
-        }
-      }
-    },
     "Trigger Delay" : {
       "localizations" : {
         "es" : {
@@ -35867,62 +34187,6 @@
         }
       }
     },
-    "Try every feature free for %lld days" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prueba todas las funciones gratis durante %lld días"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全機能を %lld 日間無料でお試しください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免费试用全部功能 %lld 天"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免費試用所有功能 %lld 天"
-          }
-        }
-      }
-    },
-    "Try every feature free for 1 day" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prueba todas las funciones gratis durante 1 día"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全機能を 1 日間無料でお試しください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免费试用全部功能 1 天"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免費試用所有功能 1 天"
-          }
-        }
-      }
-    },
     "Try the keys first, or continue when you are ready." : {
       "localizations" : {
         "es" : {
@@ -35947,34 +34211,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先試按這些按鍵，或準備好時繼續。"
-          }
-        }
-      }
-    },
-    "Trying again before removing it may use another device slot." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver a intentarlo antes de eliminarlo puede usar otra plaza de dispositivo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除する前にもう一度試すと、別のデバイス枠が使われる場合があります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除前再次尝试，可能会再占用一个设备名额。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除前再次嘗試，可能會再占用一個裝置名額。"
           }
         }
       }
@@ -36427,62 +34663,6 @@
         }
       }
     },
-    "Update Key" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualizar clave"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーを更新"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新密钥"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新授權碼"
-          }
-        }
-      }
-    },
-    "Update Key…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualizar clave…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーを更新…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新密钥…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新授權碼⋯"
-          }
-        }
-      }
-    },
     "Updated %@" : {
       "localizations" : {
         "es" : {
@@ -36563,34 +34743,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此版本無法使用更新功能。"
-          }
-        }
-      }
-    },
-    "Updating license" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualizando la licencia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスを更新中"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在更新许可证"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在更新授權"
           }
         }
       }
@@ -37263,34 +35415,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本機通常可不填"
-          }
-        }
-      }
-    },
-    "Valid until %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Válida hasta el %@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有効期限：%@。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有效期至 %@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有效期限至 %@。"
           }
         }
       }
@@ -38170,34 +36294,6 @@
         }
       }
     },
-    "Your license has expired" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu licencia ha caducado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスの有効期限が切れました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的许可证已过期"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的授權已過期"
-          }
-        }
-      }
-    },
     "Your microphone’s physical input" : {
       "localizations" : {
         "es" : {
@@ -38334,62 +36430,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可以讀取記錄後，這裡會再次顯示你的速度、字數和節省的時間。"
-          }
-        }
-      }
-    },
-    "Your trial has ended" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu prueba ha terminado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用期間が終了しました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的试用期已结束"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的試用期已結束"
-          }
-        }
-      }
-    },
-    "Your trial or license has ended" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu prueba o licencia ha terminado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試用期間またはライセンスが終了しました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的试用或许可证已结束"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的試用或授權已結束"
           }
         }
       }
@@ -39204,62 +37244,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已略過"
-          }
-        }
-      }
-    },
-    "this Mac" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "este Mac"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这台 Mac"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台 Mac"
-          }
-        }
-      }
-    },
-    "this device" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "este dispositivo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このデバイス"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此设备"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此裝置"
           }
         }
       }

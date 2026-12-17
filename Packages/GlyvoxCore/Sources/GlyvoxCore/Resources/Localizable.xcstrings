@@ -1322,62 +1322,6 @@
         }
       }
     },
-    "Activation may have reserved a device slot. Open the customer portal and remove that pending device before trying again." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puede que la activación haya reservado una plaza de dispositivo. Abre el portal de cliente y elimina ese dispositivo pendiente antes de volver a intentarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクティベーションでデバイス枠が予約された可能性があります。もう一度試す前に、カスタマーポータルを開いて保留中のデバイスを削除してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "激活可能已占用一个设备名额。请打开客户门户，移除该待处理设备后再试一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用可能已保留一個裝置名額。請打開客戶入口網站，移除該待處理裝置後再試一次。"
-          }
-        }
-      }
-    },
-    "Activation was refused. Check the license and available device slots in the customer portal." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se rechazó la activación. Revisa la licencia y las plazas de dispositivo disponibles en el portal de cliente."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクティベーションが拒否されました。カスタマーポータルでライセンスと空いているデバイス枠を確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "激活被拒绝。请在客户门户中检查许可证和可用的设备名额。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用遭拒。請在客戶入口網站檢查授權與可用的裝置名額。"
-          }
-        }
-      }
-    },
     "Add a refinement API key in Models, or turn refinement Off." : {
       "localizations" : {
         "es" : {
@@ -1514,34 +1458,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 已在開始或處理一段錄音。"
-          }
-        }
-      }
-    },
-    "Glyvox is still checking your license. Try again in a moment." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox todavía está comprobando tu licencia. Vuelve a intentarlo en un momento."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox はまだライセンスを確認しています。しばらくしてからもう一度試してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 仍在确认你的许可证。请稍后再试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 仍在確認你的授權。請稍後再試。"
           }
         }
       }
@@ -3790,34 +3706,6 @@
         }
       }
     },
-    "Could not save the license in Keychain. Access has not been changed." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar la licencia en el Llavero. El acceso no ha cambiado."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスをキーチェーンに保存できませんでした。アクセスは変更されていません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法将许可证保存到钥匙串。访问权限未更改。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法將授權儲存到鑰匙圈。存取權未變更。"
-          }
-        }
-      }
-    },
     "Could not start recording: %@" : {
       "localizations" : {
         "es" : {
@@ -4134,34 +4022,6 @@
         }
       }
     },
-    "Deactivate this Mac before replacing its license key." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactiva este Mac antes de reemplazar su clave de licencia."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスキーを置き換える前に、この Mac のアクティベーションを解除してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更换许可证密钥前，请先停用这台 Mac。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更換授權碼前，請先停用這台 Mac。"
-          }
-        }
-      }
-    },
     "Decisions & Follow-ups" : {
       "comment" : "Meeting summary template",
       "localizations" : {
@@ -4339,30 +4199,30 @@
         }
       }
     },
-    "Deletes app data, settings, profiles, vocabulary, provider keys and downloaded models. Resets this app’s permissions. Quit when finished to restart setup. License and trial records stay." : {
+    "Deletes app data, settings, profiles, vocabulary, provider keys and downloaded models. Resets this app’s permissions. Quit when finished to restart setup." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimina los datos de la app, los ajustes, los perfiles, el vocabulario, las claves de proveedores y los modelos descargados. Restablece los permisos de esta app. Sal al terminar para volver a configurarla. La licencia y los registros de prueba se conservan."
+            "value" : "Elimina los datos de la app, los ajustes, los perfiles, el vocabulario, las claves de proveedores y los modelos descargados. Restablece los permisos de esta app. Sal al terminar para volver a configurarla."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリのデータ、設定、モード、語彙、プロバイダのキー、ダウンロードしたモデルを削除し、このアプリの権限をリセットします。完了したら終了して、設定をやり直してください。ライセンスと試用の記録は残ります。"
+            "value" : "アプリのデータ、設定、モード、語彙、プロバイダのキー、ダウンロードしたモデルを削除し、このアプリの権限をリセットします。完了したら終了して、設定をやり直してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除 App 数据、设置、模式、词汇、提供商密钥和已下载的模型，并重置此 App 的权限。完成后请退出 App 以重新设置。许可证和试用记录会保留。"
+            "value" : "删除 App 数据、设置、模式、词汇、提供商密钥和已下载的模型，并重置此 App 的权限。完成后请退出 App 以重新设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除 App 資料、設定、模式、詞彙、供應商金鑰與已下載的模型，並重置此 App 的權限。完成後請結束 App 以重新設定。授權與試用記錄會保留。"
+            "value" : "刪除 App 資料、設定、模式、詞彙、供應商金鑰與已下載的模型，並重置此 App 的權限。完成後請結束 App 以重新設定。"
           }
         }
       }
@@ -7905,34 +7765,6 @@
         }
       }
     },
-    "Open License to start your trial or activate a purchased key. Your history remains available." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Licencia para iniciar tu prueba o activar una clave comprada. Tu historial sigue disponible."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「ライセンス」を開いて試用を開始するか、購入したキーをアクティベートしてください。履歴は引き続き使用できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开“许可证”以开始试用或激活已购买的密钥。你的历史记录仍可使用。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開「授權」以開始試用或啟用已購買的授權碼。你的記錄仍可使用。"
-          }
-        }
-      }
-    },
     "OpenAI reports improved word error rate and language recognition over original Whisper models, at a lower price than GPT-4o Transcribe." : {
       "localizations" : {
         "es" : {
@@ -8379,34 +8211,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "個人訊息"
-          }
-        }
-      }
-    },
-    "Polar could not be reached. Your saved license has been kept. Try again when connected." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo conectar con Polar. Se conservó tu licencia guardada. Vuelve a intentarlo cuando tengas conexión."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Polar に接続できませんでした。保存したライセンスは保持されています。接続してからもう一度試してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接到 Polar。已保留你保存的许可证。联网后请再试一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法連線到 Polar。已保留你儲存的授權。連線後請再試一次。"
           }
         }
       }
@@ -9561,34 +9365,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已拒絕下載「%@」：它指向模型資料夾以外的位置。"
-          }
-        }
-      }
-    },
-    "Removal could not be confirmed. Update a rotated key, or remove this device in the customer portal before forgetting it here." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo confirmar la eliminación. Actualiza la clave si la cambiaste o elimina este dispositivo en el portal de cliente antes de olvidarlo aquí."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除を確認できませんでした。キーを変更した場合は更新するか、ここで消去する前にカスタマーポータルでこのデバイスを削除してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法确认是否已移除。请更新已更换的密钥，或先在客户门户中移除此设备，再在这里忘记它。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法確認是否已移除。請更新已更換的授權碼，或先在客戶入口網站移除此裝置，再於此處忘記它。"
           }
         }
       }
@@ -11408,34 +11184,6 @@
         }
       }
     },
-    "The license response could not be verified. Your saved license has been kept." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo verificar la respuesta de la licencia. Se conservó tu licencia guardada."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスの応答を検証できませんでした。保存したライセンスは保持されています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法验证许可证响应。已保留你保存的许可证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法驗證授權回應。已保留你儲存的授權。"
-          }
-        }
-      }
-    },
     "The live text connection closed early." : {
       "localizations" : {
         "es" : {
@@ -12220,34 +11968,6 @@
         }
       }
     },
-    "The system clock moved backwards. Correct the date and time to continue your trial." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El reloj del sistema retrocedió. Corrige la fecha y la hora para continuar tu prueba."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システムの時計が過去に戻りました。試用を続けるには日付と時刻を修正してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统时钟回退了。请校正日期和时间以继续试用。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系統時鐘倒退了。請修正日期與時間以繼續試用。"
-          }
-        }
-      }
-    },
     "The text could not be added to the file. Your text is kept in History." : {
       "localizations" : {
         "es" : {
@@ -12472,34 +12192,6 @@
         }
       }
     },
-    "This license or device activation is no longer valid. Check your key and devices in the customer portal." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta licencia o activación del dispositivo ya no es válida. Revisa tu clave y tus dispositivos en el portal de cliente."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このライセンスまたはデバイスのアクティベーションは無効になりました。カスタマーポータルでキーとデバイスを確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此许可证或设备激活已失效。请在客户门户中检查你的密钥和设备。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此授權或裝置啟用已失效。請在客戶入口網站檢查你的授權碼與裝置。"
-          }
-        }
-      }
-    },
     "This model is already downloading." : {
       "localizations" : {
         "es" : {
@@ -12524,34 +12216,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此模型已在下載中。"
-          }
-        }
-      }
-    },
-    "This official build is missing its licensing configuration. Contact Glyvox support." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A esta compilación oficial le falta la configuración de licencias. Contacta con el soporte de Glyvox."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この公式ビルドにはライセンスの設定がありません。Glyvox のサポートにお問い合わせください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此官方版本缺少许可证配置。请联系 Glyvox 支持。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此官方版本缺少授權設定。請聯絡 Glyvox 支援。"
           }
         }
       }
@@ -13646,34 +13310,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作聊天"
-          }
-        }
-      }
-    },
-    "Your license needs Keychain access. Choose Allow Access in License to restore it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu licencia necesita acceso al Llavero. Elige Permitir acceso en Licencia para restaurarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスにはキーチェーンへのアクセスが必要です。「ライセンス」で「アクセスを許可」を選択して復元してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的许可证需要访问钥匙串。请在“许可证”中选择“允许访问”以恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的授權需要鑰匙圈存取權。請在「授權」中選擇「允許存取」以還原。"
           }
         }
       }

@@ -36,7 +36,6 @@ final class MeetingController {
     @ObservationIgnored private let directory: URL
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let canStart: () -> Bool
-    @ObservationIgnored private let accessCheck: () async throws -> Void
     @ObservationIgnored private var session: (any MeetingCapturing)?
     typealias CaptureFactory = (URL, Bool, @escaping @Sendable (MeetingCaptureStatus) -> Void, @escaping @Sendable (String) -> Void) throws -> any MeetingCapturing
     @ObservationIgnored var captureFactory: CaptureFactory = { try MeetingCaptureSession(directory: $0, microphone: $1, onStatus: $2, onFailure: $3) }
@@ -46,8 +45,8 @@ final class MeetingController {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var activity: NSObjectProtocol?
     @ObservationIgnored private var sleepObserver: NSObjectProtocol?
-    init(directory: URL, history: HistoryStore, canStart: @escaping () -> Bool, accessCheck: @escaping () async throws -> Void) {
-        self.directory = directory; self.history = history; self.canStart = canStart; self.accessCheck = accessCheck
+    init(directory: URL, history: HistoryStore, canStart: @escaping () -> Bool) {
+        self.directory = directory; self.history = history; self.canStart = canStart
         refreshDrafts()
         sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.interrupt(reason: String(localized: "Recording stopped when the Mac went to sleep.")) }
@@ -68,7 +67,6 @@ final class MeetingController {
         generation = UUID(); let token = generation
         task = Task { [self] in
             do {
-                try await accessCheck()
                 let free = try directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
                 // Two raw tracks, final stereo WAV and its adopted copy can coexist during finalization.
                 if let free, free < 2_000_000_000 { throw MeetingError.diskSpace }

@@ -77,7 +77,7 @@ struct DataCleanupSettings: View {
         case .history: "Deletes dictations and transcripts; recordings stay"
         case .audio: "Deletes saved audio; transcripts stay"
         case .historyAndAudio: "Deletes transcripts and audio; settings and models stay"
-        case .reset: "Clears app data and setup; license and trial records stay"
+        case .reset: "Clears app data and setup"
         }
     }
     private var confirmationMessage: String {
@@ -128,7 +128,7 @@ struct DataCleanupProgress: View {
                 ProgressView(container.cleanup.currentStep ?? String(localized: "Preparing…")).controlSize(.small)
                 Text("Keep Glyvox open until this finishes.").supportingText()
             } else if container.cleanup.finishedScope == .reset {
-                Text("App data and setup are cleared. Reopen Glyvox to start again. Your license and trial records are unchanged.")
+                Text("App data and setup are cleared. Reopen Glyvox to start again.")
                 Text("macOS may retain old Accessibility entries. Remove obsolete Glyvox entries with the minus button in System Settings.").supportingText()
             } else {
                 Text(container.cleanup.error ?? String(localized: "An interrupted cleanup needs to finish before new work can start."))

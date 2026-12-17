@@ -66,11 +66,10 @@ enum NativeUIVerification {
         let recorder = PracticeRecorder()
         let container = AppContainer(settings: settings,
             dataDirectory: LocalE2E.directory.appendingPathComponent("native-ui-\(UUID())"),
-            recordingAccessCheck: { await gate.wait() },
             permissions: SystemPermissions(checkAccessibility: { true }, checkMicrophone: { .authorized },
                                            promptAccessibility: { preconditionFailure("Unexpected permission prompt") }),
             dictationBoundary: .init(recorder: recorder, transcriberBuilder: { PracticeSpeech(id: $0.engineID) },
-                                     recordingPreflight: { _, _, _, _, _ in },
+                                     recordingPreflight: { _, _, _, _, _ in await gate.wait() },
                                      requestMicrophoneAccess: { true }))
         container.microphones.useRenderDevices([
             Microphone(id: 100, uid: "fixture-main", name: "Fixture Main", inputChannelCount: 2),
@@ -190,7 +189,7 @@ enum NativeUIVerification {
         blocked("pending-startup", begin: {
             container.pipeline.startRecording()
             pump()
-            precondition(gate.continuation != nil, "Startup must be held before preflight or capture")
+            precondition(gate.continuation != nil, "Startup must be held at preflight, before capture")
         }, end: {
             container.pipeline.cancel()
             gate.release()

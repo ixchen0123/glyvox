@@ -65,7 +65,6 @@ final class AppContainer {
     let pipeline: DictationPipeline
     let media: MediaJobRunner?
     let meeting: MeetingController?
-    let license: LicenseStore
     /// Opt-in anonymous usage data and crash reports (official builds only).
     let telemetry: Telemetry
     let permissions: SystemPermissions
@@ -90,9 +89,8 @@ final class AppContainer {
     private var indicator: IndicatorPanelController?
     private var audioCleanupTask: Task<Void, Never>?
 
-    init(settings suppliedSettings: AppSettings? = nil, dataDirectory: URL? = nil, license suppliedLicense: LicenseStore? = nil,
+    init(settings suppliedSettings: AppSettings? = nil, dataDirectory: URL? = nil,
          mediaRemoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
-         recordingAccessCheck: (@MainActor @Sendable () async throws -> Void)? = nil,
          permissions suppliedPermissions: SystemPermissions? = nil,
          dictationBoundary: DictationBoundary? = nil) {
         permissions = suppliedPermissions ?? SystemPermissions()
@@ -110,8 +108,6 @@ final class AppContainer {
         let settings = suppliedSettings ?? AppSettings()
         self.settings = settings
         interfaceLanguage = InterfaceLanguageStore(storage: isolatedData ? .memory() : .appDomain)
-        let license = suppliedLicense ?? AppLicense.make(isolated: suppliedSettings != nil || RenderMode.isActive || RenderMode.excludesCredentials)
-        self.license = license
         let telemetry = TelemetryService.make(settings: settings, isolated: isolatedData)
         #if DEBUG
         // `GLYVOX_RENDER_TELEMETRY=official-undecided|official-granted|community`
@@ -170,7 +166,6 @@ final class AppContainer {
             factory: factory,
             recorder: recorder,
             recordingPreflight: recordingPreflight,
-            accessCheck: recordingAccessCheck ?? { try await license.requireAccess() },
             requestMicrophoneAccess: requestMicrophoneAccess
         )
         pipeline.practiceTarget = practiceEditor
@@ -178,7 +173,6 @@ final class AppContainer {
         // AD-104 counters stay beside History in the data folder.
         pipeline.metrics = isolatedData && dataDirectory == nil ? nil : SpeedMetricsStore(directory: lease == nil ? nil : dir)
         settings.onboarding.telemetry = telemetry
-        license.telemetry = telemetry
         downloads.telemetry = telemetry
         downloads.telemetryModelID = { TelemetryService.catalogueID(for: $0) }
         let mediaFactory = factory
@@ -190,14 +184,12 @@ final class AppContainer {
         if let history {
             media = MediaJobRunner(history: history, directory: dir, factory: factory,
                                   credentialReader: mediaCredentialReader,
-                                  remoteCleanup: mediaRemoteCleanup,
-                                  accessCheck: { try await license.requireAccess() })
+                                  remoteCleanup: mediaRemoteCleanup)
         } else { media = nil }
         if let history {
             let pipeline = pipeline
             meeting = MeetingController(directory: dir, history: history,
-                canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery },
-                accessCheck: { try await license.requireAccess() })
+                canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
         } else { meeting = nil }
         meeting?.livePreviewStarter = { [weak self] onText, onIssue in
             guard let self else { return nil }
@@ -229,12 +221,8 @@ final class AppContainer {
         guard !started, !shutdownStarted else { return }
         started = true
         telemetry.start()
-        Task {
-            await license.load()
-            // Sent only after an earlier yes; otherwise this records nothing.
-            telemetry.record(TelemetryService.launchEvent(license: license.access))
-            await license.refresh()
-        }
+        // Sent only after an earlier yes; otherwise this records nothing.
+        telemetry.record(TelemetryService.launchEvent())
         Self.log.notice("start: accessibilityTrusted=\(AppContextReader.isAccessibilityTrusted, privacy: .public)")
 
         let panel = IndicatorPanelController(pipeline: pipeline,
@@ -247,9 +235,6 @@ final class AppContainer {
         pipeline.onRecordingBlocked = { [weak self] in
             guard let self else { return }
             self.permissions.refresh()
-            // A launch read that is still running is not a missing license.
-            let access = self.license.access
-            if !access.allowsUse && access != .loading { self.license.isPresented = true }
             self.navigation.page = .home
             self.showMainWindow()
         }
@@ -408,12 +393,6 @@ final class AppContainer {
     func showOnboarding() {
         guard !pipeline.isBusy else { return }
         settings.onboarding.present()
-        showMainWindow()
-    }
-
-    func showLicense() {
-        guard !pipeline.isMaintainingData else { return }
-        license.isPresented = true
         showMainWindow()
     }
 

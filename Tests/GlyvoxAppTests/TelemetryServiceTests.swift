@@ -78,12 +78,11 @@ final class TelemetryServiceTests: XCTestCase {
         }
 
         do {
-            let event = TelemetryService.launchEvent(license: .trial(until: .distantFuture))
+            let event = TelemetryService.launchEvent()
             var properties = event.properties
             properties["app"] = TelemetrySanitizer.appTag
-            XCTAssertEqual(properties["license_state"], "trial")
-            XCTAssertEqual(Set(properties.keys), ["app_version", "app_build", "macos_major", "arch", "interface_language",
-                                                  "license_state", "app"])
+            XCTAssertEqual(Set(properties.keys), ["app_version", "app_build", "macos_major", "arch", "interface_language", "app"])
+            XCTAssertTrue(TelemetrySanitizer(isKnownModel: { _ in false }).allows(event: event.name, properties: properties))
         }
     }
 

@@ -20,7 +20,6 @@ extension DictationPipeline {
             case .setupChanged: return nil
             }
         }
-        if error is LicenseError { return .licenseRequired }
         if error is SpeechLanguageError { return .setupInvalid }
         return .other
     }

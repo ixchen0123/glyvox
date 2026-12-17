@@ -69,14 +69,12 @@ final class SetupReadinessTests: XCTestCase {
         }
     }
 
-    /// A community build has no pipeline blockers; the summary and footer count setup steps.
-    func testCommunityBuildHasNoBlockersAndSummaryAndFooterCountSetupSteps() {
+    /// Without kept recordings there are no pipeline blockers; the summary and footer count setup steps.
+    func testNoBlockersWithoutKeptRecordingsAndSummaryAndFooterCountSetupSteps() {
         withContainer { container in
             let readiness = container.readiness
             XCTAssertTrue(readiness.blockers.isEmpty)
-            XCTAssertNil(readiness.licenseBlocker)
             XCTAssertFalse(readiness.recordingsBlocked)
-            XCTAssertFalse(readiness.footerOpensLicense)
         }
 
         withContainer { container in

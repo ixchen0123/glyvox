@@ -5,57 +5,6 @@ import XCTest
 
 @MainActor
 final class PipelineAutomationTests: XCTestCase {
-    /// Access is checked before manual and automation capture or audio processing; expiry
-    /// neither interrupts a started recording nor makes captured audio unrecoverable.
-    func testAccessIsCheckedBeforeNewWorkButNeverInterruptsStartedOrCapturedAudio() async throws {
-        do { // AccessIsCheckedBeforeManualAndAutomationCaptureOrAudioProcessing
-            var checks = 0
-            let fixture = try Fixture(accessCheck: { checks += 1; throw LicenseError.accessRequired })
-            defer { fixture.cleanUp() }
-            do { try await fixture.pipeline.startFromAutomation(); XCTFail("Must reject expired access") }
-            catch {}
-            XCTAssertFalse(fixture.recorder.isRecording)
-            fixture.pipeline.startRecording()
-            try await waitUntil("Manual access check") { checks == 2 }
-            XCTAssertFalse(fixture.recorder.isRecording)
-            fixture.pipeline.processSamples(Fixture.samples)
-            try await waitUntil("Audio access check") { checks == 3 }
-            XCTAssertTrue(fixture.probe.scripts.isEmpty)
-            XCTAssertEqual(try fixture.history.count(), 0)
-            let original = try fixture.saveOriginal()
-            fixture.pipeline.retranscribe(original)
-            try await waitUntil("History access check") { checks == 4 }
-            XCTAssertEqual(try fixture.history.count(), 1)
-        }
-
-        do { // ExpiryCannotInterruptAnAlreadyStartedRecording
-            let allowed = Locked(true)
-            let fixture = try Fixture(accessCheck: { if !allowed.value { throw LicenseError.accessRequired } })
-            defer { fixture.cleanUp() }
-            try await fixture.pipeline.startFromAutomation()
-            allowed.value = false
-            try fixture.pipeline.stopFromAutomation()
-            try await finished(fixture)
-            XCTAssertEqual(fixture.probe.scripts.count, 1)
-            XCTAssertEqual(try fixture.history.count(), 1)
-        }
-
-        do { // CapturedAudioRemainsRecoverableAfterAccessExpires
-            let allowed = Locked(true)
-            let fixture = try Fixture(speech: AutomationSpeech([.failure, .text("Recovered words")]),
-                                      accessCheck: { if !allowed.value { throw LicenseError.accessRequired } })
-            defer { fixture.cleanUp() }
-            try await fixture.pipeline.startFromAutomation()
-            try fixture.pipeline.stopFromAutomation()
-            try await waitUntil("Audio retained") { fixture.pipeline.hasRecoverableRecording && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
-            allowed.value = false
-            fixture.pipeline.retryRecording()
-            try await finished(fixture)
-            XCTAssertEqual(fixture.probe.scripts.count, 1)
-            XCTAssertEqual(try fixture.history.count(), 1)
-        }
-    }
-
     /// Japanese kanji survive the Traditional script setting, the script receives only the
     /// final text after conversion and dictionary, and a real script runs once with literal
     /// stdin while audio and text are stored.
@@ -957,7 +906,7 @@ final class PipelineAutomationTests: XCTestCase {
              clock: TestClock? = nil, scriptFails: Bool = false,
              startupGate: AutomationStartupGate? = nil, deliveryGate: AutomationStartupGate? = nil,
              permissionGate: AutomationStartupGate? = nil, microphoneGranted: Bool = true, executeScript: Bool = false,
-             verbatim: Bool = false, accessCheck: @escaping @MainActor () async throws -> Void = {}) throws {
+             verbatim: Bool = false) throws {
             suite = "glyvox.pipeline-automation.\(UUID().uuidString)"
             directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -1003,7 +952,6 @@ final class PipelineAutomationTests: XCTestCase {
                     await deliveryGate?.enter()
                 },
                 recordingPreflight: { _, _, _, _, _ in await startupGate?.enter() },
-                accessCheck: accessCheck,
                 requestMicrophoneAccess: { await permissionGate?.enter(); return microphoneGranted })
             pipeline.onRecordingBlocked = { probe.blockedRecordings += 1 }
         }

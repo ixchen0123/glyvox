@@ -49,7 +49,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     /// Called only on a normal app launch, never by offscreen renders or self-tests.
     func start() {
         guard Bundle.main.object(forInfoDictionaryKey: "GlyvoxDistribution") as? String != "community" else {
-            startupError = String(localized: "Self-built editions update from source. Official downloads use a separate paid license.")
+            startupError = String(localized: "Self-built editions update from source.")
             return
         }
         guard Bundle.main.bundleIdentifier != "com.ixchen.glyvox.debug" else {

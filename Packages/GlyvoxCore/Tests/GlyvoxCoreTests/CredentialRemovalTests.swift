@@ -4,7 +4,7 @@ import Security
 
 // Excluded from the credential-free allowlist, including synthetic credential fixtures.
 final class CredentialRemovalTests: XCTestCase {
-    func testCredentialRemovalNeverReadsValuesOrDeletesLicenseAndIsRetryable() throws {
+    func testCredentialRemovalNeverReadsValuesRemovesEveryAccountAndIsRetryable() throws {
         var removed: [String] = []
         var removal = ProviderCredentialRemoval()
         removal.services = ["fixture.current", "fixture.legacy"]
@@ -19,7 +19,7 @@ final class CredentialRemovalTests: XCTestCase {
             return errSecSuccess
         }
         try removal.run()
-        XCTAssertEqual(removed, ["provider-token", "provider-token"])
+        XCTAssertEqual(removed, ["provider-token", "license.fixture.v1", "provider-token", "license.fixture.v1"])
         removal.remove = { _ in errSecInteractionNotAllowed }
         XCTAssertThrowsError(try removal.run())
         removal.remove = { _ in errSecItemNotFound }

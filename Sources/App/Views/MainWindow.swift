@@ -55,7 +55,6 @@ struct MainWindowView: View {
     }
 
     var body: some View {
-        @Bindable var license = container.license
         Group {
             if container.settings.onboarding.isPresented {
                 OnboardingView()
@@ -67,14 +66,8 @@ struct MainWindowView: View {
         .sheet(isPresented: Binding(get: { container.meeting?.isPresented == true }, set: { container.meeting?.isPresented = $0 })) {
             MeetingSheet().environment(container)
         }
-        .sheet(isPresented: $license.isPresented) { LicenseView().environment(container) }
         .sheet(isPresented: Binding(get: { container.dataAccessIssue != nil || container.cleanup.blocksWork || container.cleanup.finishedScope == .reset }, set: { _ in })) {
             DataCleanupProgress().environment(container).interactiveDismissDisabled()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            guard !container.pipeline.isBusy, let verified = license.record?.grant?.verifiedAt,
-                  Date().timeIntervalSince(verified) >= 86_400 else { return }
-            Task { await license.refresh() }
         }
         // Outermost, so sheets presented from here inherit the text size too.
         .textSize(from: container.settings)
@@ -84,7 +77,6 @@ struct MainWindowView: View {
         HStack(spacing: 0) {
             SidebarView(
                 openMicrophone: { activeOverlay = activeOverlay == .microphone ? nil : .microphone },
-                openAccount: { container.showLicense() },
                 overlayFocus: $overlayFocus
             )
             .frame(width: container.navigation.sidebarCollapsed ? Theme.sidebarCollapsedWidth : Theme.sidebarWidth)
@@ -129,26 +121,18 @@ struct MainWindowView: View {
         .frame(width: Theme.windowWidth)
         .frame(minHeight: Theme.windowMinHeight, maxHeight: .infinity)
         .overlay {
-            if let activeOverlay {
+            if activeOverlay != nil {
                 Group {
-                    if activeOverlay == .account {
-                        Color.black.opacity(0.38)
-                            .ignoresSafeArea()
-                            .onTapGesture { self.activeOverlay = nil }
-                            .accessibilityHidden(true)
-                        AccountOverlay { self.activeOverlay = nil }
-                    } else {
-                        Color.black.opacity(0.001)
-                            .ignoresSafeArea()
-                            .onTapGesture { self.activeOverlay = nil }
-                            .accessibilityHidden(true)
-                        MicrophoneSelectionOverlay(onClose: { self.activeOverlay = nil },
-                                                   renderLevel: microphoneRenderLevel)
-                            // Left edge with the capsule it belongs to; 8 pt above it (52 pt footer + 38 pt capsule).
-                            .padding(.leading, Theme.sidebarContentInset + 4)
-                            .padding(.bottom, 98)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                    }
+                    Color.black.opacity(0.001)
+                        .ignoresSafeArea()
+                        .onTapGesture { self.activeOverlay = nil }
+                        .accessibilityHidden(true)
+                    MicrophoneSelectionOverlay(onClose: { self.activeOverlay = nil },
+                                               renderLevel: microphoneRenderLevel)
+                        // Left edge with the capsule it belongs to; 8 pt above it (52 pt footer + 38 pt capsule).
+                        .padding(.leading, Theme.sidebarContentInset + 4)
+                        .padding(.bottom, 98)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 }
                 .transition(.opacity)
             }
@@ -195,7 +179,7 @@ struct MainWindowView: View {
 /// A raised capsule, drawn by light and shade alone, with the icon's waveform and caret
 /// carved into it.
 struct SidebarBrandMark: View {
-    /// The sidebar size unless another surface (the License sheet) scales the same mark up.
+    /// The sidebar size unless another surface scales the same mark up.
     var height: CGFloat = Theme.sidebarBrandHeight
     var identifier = "sidebar.wordmark"
     private var scale: CGFloat { height / 364 }
@@ -289,7 +273,6 @@ struct SidebarIcon: View {
 struct SidebarView: View {
     @Environment(AppContainer.self) private var container
     let openMicrophone: () -> Void
-    let openAccount: () -> Void
     var overlayFocus: FocusState<WindowOverlay?>.Binding
     @State private var wordsDictated = 0
     @State private var wordCountRefresh = UUID()
@@ -351,30 +334,15 @@ struct SidebarView: View {
             .accessibilityIdentifier("sidebar.microphone")
             .focusable()
             .focused(overlayFocus, equals: .microphone)
+            // Leading edge with the microphone's socket. The row keeps its 30 points
+            // when the rail hides its text, so the microphone above it never moves.
             HStack(alignment: .center) {
-                if isCollapsed { Spacer(minLength: 0) }
-                Button(action: openAccount) {
-                    Image(systemName: "key.horizontal")
-                        .font(.system(size: Theme.sidebarIconSize))
-                        .frame(width: 30, height: 30)
-                        .contentShape(RoundedRectangle(cornerRadius: 7))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("License")
-                .accessibilityLabel("License")
-                .accessibilityIdentifier("sidebar.account")
-                .focusable()
-                .focused(overlayFocus, equals: .account)
-                if isCollapsed {
-                    Spacer(minLength: 0)
-                } else {
-                    Spacer(minLength: 2)
-                    footerLabel
-                }
+                if !isCollapsed { footerLabel }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 30)
+            .padding(.leading, NavigationStyle.destinationInset + NavigationStyle.iconIslandInset)
+            .padding(.trailing, 6)
             .padding(.top, 8)
             .padding(.bottom, 14)
         }
@@ -435,14 +403,12 @@ struct SidebarView: View {
     }
 
     /// Home's readiness decides this line, so the sidebar never says Ready while
-    /// Home lists setup steps, a license or waiting recordings that need attention.
-    /// When the license is the only issue it names that step and opens the sheet.
+    /// Home lists setup steps or waiting recordings that need attention.
     @ViewBuilder private var footerLabel: some View {
         let readiness = container.readiness
         if readiness.issueCount > 0 {
-            let opensLicense = readiness.footerOpensLicense
             Button {
-                if opensLicense { container.showLicense() } else { container.navigation.page = .home }
+                container.navigation.page = .home
             } label: {
                 HStack(spacing: 6) {
                     StatusDot(.attention).accessibilityHidden(true)
@@ -455,7 +421,7 @@ struct SidebarView: View {
             .foregroundStyle(.secondary)
             .help(readiness.summary)
             .accessibilityLabel(readiness.summary)
-            .accessibilityHint(opensLicense ? Text("Opens Trial & License") : Text("Opens Home"))
+            .accessibilityHint(Text("Opens Home"))
             .accessibilityIdentifier("sidebar.finish-setup")
         } else {
             Text(footerLine)
@@ -474,12 +440,12 @@ struct SidebarView: View {
 }
 
 private extension View {
-    /// A long translation takes a second line inside the account button's 30-point
-    /// row, shrinking slightly only if two lines still do not fit, so the row and
-    /// the microphone above it never move.
+    /// A long translation takes a second line inside the footer's 30-point row,
+    /// shrinking slightly only if two lines still do not fit, so the row and the
+    /// microphone above it never move.
     func footerFit() -> some View {
         lineLimit(2)
-            .multilineTextAlignment(.trailing)
+            .multilineTextAlignment(.leading)
             .minimumScaleFactor(0.8)
             .frame(maxHeight: 30)
     }

@@ -374,7 +374,6 @@ public final class DictationPipeline {
     var recordingRequest: Task<Void, Never>?
     var recordingRequestID = UUID()
     let recordingPreflight: (@MainActor (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)?
-    let accessCheck: @MainActor () async throws -> Void
     public var speechConfig: ASRConfig { settings.speechConfig(for: profiles.activeProfile) }
     let requestMicrophoneAccess: @Sendable () async -> Bool
 
@@ -395,7 +394,6 @@ public final class DictationPipeline {
         insertText: ((String, InsertionMethod, InsertionTarget?) async -> InsertionResult)? = nil,
         sendScript: @escaping @Sendable (String, String) async throws -> Void = { try await ScriptDelivery.send(text: $0, to: $1) },
         recordingPreflight: (@MainActor (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)? = nil,
-        accessCheck: @escaping @MainActor () async throws -> Void = {},
         requestMicrophoneAccess: @escaping @Sendable () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() }
     ) {
         self.settings = settings
@@ -426,8 +424,6 @@ public final class DictationPipeline {
         self.sendScript = sendScript
         self.requestMicrophoneAccess = requestMicrophoneAccess
         self.recordingPreflight = recordingPreflight
-        self.accessCheck = accessCheck
-
     }
 
     public var isRecording: Bool { state == .recording }

@@ -56,7 +56,7 @@ enum RefinementLatencyVerification {
                     let engine = await app.factory.transcriber(for: asr)
                     guard await engine.isReady() else { throw Failure.invalidSetup }
                 }
-            }, accessCheck: { try await app.license.requireAccess() }, requestMicrophoneAccess: { true })
+            }, requestMicrophoneAccess: { true })
         pipeline.insertionEnabled = false
         pipeline.prepareRefinement = { [weak models = app.models] config in
             guard let models else { throw CancellationError() }

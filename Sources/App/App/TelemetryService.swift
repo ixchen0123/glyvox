@@ -42,16 +42,15 @@ enum TelemetryService {
                          purgeLocalData: { PostHogTelemetryClient.purgeLocalData(token: $0.token) })
     }
 
-    /// The launch event, after the license receipt read has settled.
-    static func launchEvent(license: LicenseStore.Access, bundle: Bundle = .main) -> TelemetryEvent {
+    /// The launch event.
+    static func launchEvent(bundle: Bundle = .main) -> TelemetryEvent {
         let info = bundle.infoDictionary ?? [:]
         return .appLaunched(.init(
             appVersion: info["CFBundleShortVersionString"] as? String ?? "0",
             appBuild: info["CFBundleVersion"] as? String ?? "0",
             macOSMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
             architecture: .current,
-            interfaceLanguage: .init(localization: bundle.preferredLocalizations.first),
-            licenseState: .init(license)))
+            interfaceLanguage: .init(localization: bundle.preferredLocalizations.first)))
     }
 
     /// The bundled catalogue entry a download installs, or `other`.

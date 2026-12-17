@@ -16,8 +16,8 @@ public enum AppResetAdapters {
         }
     }
 
-    /// Metadata-only enumeration, never a password read. License/trial receipts
-    /// have their own account prefix and are preserved across every service.
+    /// Metadata-only enumeration, never a password read. Every account under
+    /// the app's current and legacy services is removed.
     public static func removeProviderCredentials() throws {
         try ProviderCredentialRemoval().run()
     }
@@ -72,8 +72,7 @@ struct ProviderCredentialRemoval {
                 guard status == errSecSuccess else { throw PermissionResetError(message: String(localized: "Some provider keys could not be removed (Keychain status \(status)). Completed removals stay removed; unlock Keychain and retry.", bundle: .module)) }
                 let rows = result as? [[String: Any]] ?? (result as? [String: Any]).map { [$0] } ?? []
                 for row in rows {
-                    guard let account = row[kSecAttrAccount as String] as? String,
-                          !account.hasPrefix("license.") else { continue }
+                    guard let account = row[kSecAttrAccount as String] as? String else { continue }
                     let status = remove([kSecClass as String: kSecClassGenericPassword,
                                          kSecAttrService as String: service, kSecAttrAccount as String: account])
                     guard status == errSecSuccess || status == errSecItemNotFound else { throw PermissionResetError(message: String(localized: "Some provider keys could not be removed (Keychain status \(status)). Completed removals stay removed; unlock Keychain and retry.", bundle: .module)) }

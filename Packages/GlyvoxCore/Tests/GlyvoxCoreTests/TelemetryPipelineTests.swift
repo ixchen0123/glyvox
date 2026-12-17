@@ -1,7 +1,7 @@
 import XCTest
 @testable import GlyvoxCore
 
-/// Pipeline, onboarding, download and license events through the real consent
+/// Pipeline, onboarding and download events through the real consent
 /// gate and a fake client. Nothing is sent anywhere.
 @MainActor
 final class TelemetryPipelineTests: XCTestCase {
@@ -21,8 +21,7 @@ final class TelemetryPipelineTests: XCTestCase {
 
     private func pipeline(speech: any Transcriber = TelemetrySpeech(text: "Ship the quarterly report to Alice today"),
                           insert: InsertionResult = InsertionResult(method: .paste, notice: nil),
-                          preflight: (@MainActor (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)? = { _, _, _, _, _ in },
-                          access: @escaping @MainActor () async throws -> Void = {}) -> DictationPipeline {
+                          preflight: (@MainActor (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)? = { _, _, _, _, _ in }) -> DictationPipeline {
         let suite = "glyvox.telemetry.pipeline.\(UUID().uuidString)"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
         cleanups.append {
@@ -41,7 +40,7 @@ final class TelemetryPipelineTests: XCTestCase {
         let pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory),
             profiles: ProfileStore(directory: directory), history: nil, factory: factory,
             recorder: TelemetryRecorder(), insertText: { _, _, _ in insert },
-            recordingPreflight: preflight, accessCheck: access, requestMicrophoneAccess: { true })
+            recordingPreflight: preflight, requestMicrophoneAccess: { true })
         return pipeline
     }
 
@@ -152,13 +151,6 @@ final class TelemetryPipelineTests: XCTestCase {
             XCTAssertFalse(pipeline.isRecording)
             XCTAssertEqual(harness.captured.map { $0.properties["category"] }, expected.map { [$0] } ?? [], "\(error)")
         }
-        let harness = granted()
-        let licensed = pipeline(access: { throw LicenseError.accessRequired })
-        licensed.telemetry = harness.telemetry
-        licensed.startRecording()
-        try await settle(licensed)
-        XCTAssertEqual(harness.captured.map { $0.properties["category"] }, ["license_required"])
-
         let environment = RecordingPrerequisites.Environment(microphoneAuthorized: false, accessibilityAuthorized: true,
             devices: [], defaultDeviceID: nil, readCredential: { _ in nil }, installed: { _ in false })
         XCTAssertThrowsError(try RecordingPrerequisites.check(asr: ASRConfig(kind: .parakeet), llm: LLMConfig(kind: .none),
@@ -175,10 +167,9 @@ final class TelemetryPipelineTests: XCTestCase {
         }
     }
 
-    /// Onboarding counts only its first completion or skip, downloads report allowlisted
-    /// catalogue IDs and outcomes, and a license trial start is counted; each phase has
-    /// its own harness.
-    func testOnboardingDownloadAndLicenseEventsAreCounted() async throws {
+    /// Onboarding counts only its first completion or skip, and downloads report
+    /// allowlisted catalogue IDs and outcomes; each phase has its own harness.
+    func testOnboardingAndDownloadEventsAreCounted() async throws {
         do {
             let harness = granted()
             let suite = "glyvox.telemetry.onboarding.\(UUID().uuidString)"
@@ -231,18 +222,6 @@ final class TelemetryPipelineTests: XCTestCase {
             XCTAssertEqual(harness.captured.map { $0.properties["outcome"] }, ["ok", "failed"])
             XCTAssertEqual(harness.captured.map { $0.properties["model"] }, ["qwen3:1.7b", "qwen3:1.7b"])
         }
-
-        do {
-            let harness = granted()
-            let configuration = PolarConfiguration(organizationID: UUID(), benefitIDs: [UUID()],
-                checkoutURL: URL(string: "https://polar.sh/checkout/test-only")!, portalURL: URL(string: "https://polar.sh/test-only/portal")!)
-            let store = LicenseStore(distribution: .official, configuration: configuration, storage: TelemetryLicenseStorage())
-            store.telemetry = harness.telemetry
-            await store.load()
-            await store.startTrial()
-            XCTAssertEqual(harness.captured.map { $0.properties["action"] }, ["trial_started"])
-            XCTAssertEqual(TelemetryEvent.LicenseState(store.access), .trial)
-        }
     }
 }
 
@@ -269,10 +248,4 @@ private final class TelemetryRecorder: AudioRecording, @unchecked Sendable {
     func start(microphone: MicrophonePreference) throws { isRecording = true }
     func stop() -> [Float] { isRecording = false; return [Float](repeating: 0.1, count: 16_000) }
     func cancel() { isRecording = false }
-}
-
-private actor TelemetryLicenseStorage: LicenseStorage {
-    var value: LicenseRecord? = LicenseRecord()
-    func read(allowInteraction: Bool) throws -> LicenseRecord? { value }
-    func write(_ record: LicenseRecord) throws { value = record }
 }

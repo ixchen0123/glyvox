@@ -4,7 +4,7 @@ import AppKit
 import SwiftUI
 
 /// `--render-window a11y-audit <dir>`: walks the actual accessibility tree of every
-/// page, overlay, onboarding step and the License sheet in its own windows, at the
+/// page, overlay and onboarding step in its own windows, at the
 /// Default and Larger text sizes. Every interactive element must expose a role and a
 /// non-empty name; unnamed images must be hidden; custom controls must expose state.
 /// It writes one tree dump per surface for manual review and exits nonzero on a
@@ -93,7 +93,6 @@ enum AccessibilityAudit {
             container.profiles.setChoosesProfileByApp(false)
             container.navigation.page = .home
             audit("overlay-microphone", MainWindowView(previewOverlay: .microphone, microphoneRenderLevel: 0.4))
-            audit("overlay-account", MainWindowView(previewOverlay: .account))
             container.navigation.sidebarCollapsed = true
             audit("sidebar-collapsed", MainWindowView())
             container.navigation.sidebarCollapsed = false
@@ -103,7 +102,6 @@ enum AccessibilityAudit {
                 audit("onboarding-\(step.rawValue)", MainWindowView())
             }
             container.settings.onboarding.dismiss()
-            audit("license", LicenseView(), height: 420)
             // The transcript editor with its Recent names and Summarize menus (AD-086).
             let llm = container.settings.llm
             container.settings.llm.select(.openAICompatible)

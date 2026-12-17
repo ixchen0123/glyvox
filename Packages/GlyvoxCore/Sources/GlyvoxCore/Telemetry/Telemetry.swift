@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Where pipeline, download, onboarding, license and media code report events.
+/// Where pipeline, download, onboarding and media code report events.
 /// Recording is fire-and-forget: it never waits, throws or changes behavior.
 @MainActor
 public protocol TelemetryRecording: AnyObject {

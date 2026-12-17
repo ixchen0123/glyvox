@@ -29,7 +29,7 @@ public struct TelemetrySanitizer: Sendable {
 
     public static var eventNames: Set<String> {
         ["app_launched", "onboarding_finished", "dictation_completed", "dictation_failed",
-         "model_download_finished", "meeting_transcribed", "license_event", "telemetry_consent_changed"]
+         "model_download_finished", "meeting_transcribed", "telemetry_consent_changed"]
     }
 
     private enum Rule {
@@ -53,7 +53,6 @@ public struct TelemetrySanitizer: Sendable {
             "macos_major": .pattern(#"^[0-9]{2}$"#),
             "arch": values(TelemetryEvent.Architecture.self),
             "interface_language": values(TelemetryEvent.InterfaceLanguage.self),
-            "license_state": values(TelemetryEvent.LicenseState.self),
         ],
         "onboarding_finished": ["outcome": values(TelemetryEvent.OnboardingOutcome.self)],
         "dictation_completed": speech.merging([
@@ -67,7 +66,6 @@ public struct TelemetrySanitizer: Sendable {
         "dictation_failed": ["category": values(TelemetryEvent.FailureCategory.self)],
         "model_download_finished": ["model": .model, "outcome": values(TelemetryEvent.DownloadOutcome.self)],
         "meeting_transcribed": speech.merging(["duration": values(TelemetryEvent.MeetingDuration.self)]) { current, _ in current },
-        "license_event": ["action": values(TelemetryEvent.LicenseAction.self)],
         "telemetry_consent_changed": ["consent": values(TelemetryEvent.ConsentChange.self)],
     ]
 

@@ -5,7 +5,6 @@ import SwiftUI
 
 enum WindowOverlay: Hashable {
     case microphone
-    case account
 }
 
 struct MicrophoneSelectionOverlay: View {
@@ -216,10 +215,4 @@ extension View {
                 .accessibilityValue(Text("\(MicrophoneLevelMeter.steps(for: level)) of \(MicrophoneLevelMeter.cellCount)"))
         }
     }
-}
-
-// Retains the shared overlay entry used by Debug previews without fake billing data.
-struct AccountOverlay: View {
-    let onClose: () -> Void
-    var body: some View { LicenseView(onClose: onClose) }
 }

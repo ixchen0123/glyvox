@@ -16,7 +16,7 @@ enum TextStyle: CaseIterable, Sendable {
     case sheetTitle
     /// 18 pt semibold: page titles and sheet titles.
     case title
-    /// 17 pt semibold: the License headline.
+    /// 17 pt semibold: sheet headlines such as Retranscription.
     case headline
     /// 16 pt: compact statistics and illustration glyphs.
     case statistic

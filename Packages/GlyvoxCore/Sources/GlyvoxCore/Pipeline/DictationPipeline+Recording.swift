@@ -140,8 +140,6 @@ extension DictationPipeline {
         let recentFinals = snapshot.useAppContext ? prefetchRecentFinals(appBundleId: nil) : nil
         var speechLanguage: String?
         do {
-            try await accessCheck()
-            guard isCurrent(token) else { return }
             if let reason = profile.speechModel?.unavailableReason {
                 throw RecordingPrerequisiteError(reason, kind: .modelMissing)
             }

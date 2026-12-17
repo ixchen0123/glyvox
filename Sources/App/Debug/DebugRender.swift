@@ -53,9 +53,7 @@ enum DebugRender {
         let fixtureDirectory = env["GLYVOX_RENDER_HISTORY_COUNT"] == nil ? nil :
             FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-history-perf-\(UUID().uuidString)")
         defer { if let fixtureDirectory { try? FileManager.default.removeItem(at: fixtureDirectory) } }
-        if pageName.hasPrefix("license-") {
-            container = LicensePreview.container(String(pageName.dropFirst("license-".count)))
-        } else if pageName.hasPrefix("onboarding-") {
+        if pageName.hasPrefix("onboarding-") {
             container = PreviewData.container
             // `-verbatim` makes the saved active profile skip refinement, like Verbatim.
             let fullState = String(pageName.dropFirst("onboarding-".count))
@@ -129,9 +127,6 @@ enum DebugRender {
             if env["GLYVOX_RENDER_DETACHED_AUDIO"] == "1" {
                 try? container.history?.deleteHistoryKeepingAudio()
             }
-        } else if let scenario = env["GLYVOX_RENDER_LICENSE"] {
-            // Home and the sidebar under an official build's license: `none` (no trial yet), `expired`, ….
-            container = LicensePreview.container(scenario)
         } else if env["GLYVOX_RENDER_SAMPLE_DATA"] == "1" {
             container = PreviewData.container
             // Isolated preview settings; shows provider-dependent actions such as Summarize.
@@ -299,12 +294,7 @@ enum DebugRender {
                                          ("light", highContrast ? NSAppearance.Name.accessibilityHighContrastAqua : .aqua)] {
                 container.navigation.page = page
                 let root = Group {
-                    if pageName.hasPrefix("license-") {
-                        // A sheet has no titlebar inset, and its window is active.
-                        LicenseView().ignoresSafeArea()
-                            .environment(\.controlActiveState, .key)
-                            .background(Color(nsColor: .windowBackgroundColor))
-                    } else if pageName == "meeting-recording", let meeting = container.meeting {
+                    if pageName == "meeting-recording", let meeting = container.meeting {
                         MeetingRecordingStatus(meeting: meeting).padding(Theme.pagePadding)
                     } else if pageName.hasPrefix("meeting-") {
                         MeetingSheet().ignoresSafeArea()
@@ -343,8 +333,7 @@ enum DebugRender {
                         }
                         .background(Color(nsColor: .windowBackgroundColor))
                     } else {
-                        MainWindowView(previewOverlay: env["GLYVOX_RENDER_OVERLAY"] == "microphone" ? .microphone :
-                                       ["account", "settings"].contains(env["GLYVOX_RENDER_OVERLAY"] ?? "") ? .account : nil,
+                        MainWindowView(previewOverlay: env["GLYVOX_RENDER_OVERLAY"] == "microphone" ? .microphone : nil,
                                        microphoneRenderLevel: env["GLYVOX_RENDER_OVERLAY"] == "microphone"
                                            ? Float(env["GLYVOX_RENDER_MIC_LEVEL"] ?? "") ?? 0.42 : nil)
                     }
@@ -361,14 +350,14 @@ enum DebugRender {
                 let host = NSHostingView(rootView: root)
                 let width = Double(env["GLYVOX_RENDER_WIDTH"] ?? "") ?? Double(Theme.windowWidth)
                 var frame = NSRect(x: 0, y: 0, width: width, height: Double(env["GLYVOX_RENDER_HEIGHT"] ?? "") ?? height)
-                if pageName.hasPrefix("license-") || ["cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "language-notes"].contains(pageName) {
+                if ["cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "language-notes"].contains(pageName) {
                     // The sheet sizes to its content; render exactly that size.
                     frame.size = host.fittingSize
-                    print("LICENSE_SIZE \(pageName) \(suffix) \(Int(frame.width)) x \(Int(frame.height))")
+                    print("SHEET_SIZE \(pageName) \(suffix) \(Int(frame.width)) x \(Int(frame.height))")
                 }
                 host.frame = frame
                 // The main window's buttons, so their inset is checked in each layout direction.
-                let mainWindow = !pageName.hasPrefix("license-") && !pageName.hasPrefix("meeting-") && !pageName.hasPrefix("media-")
+                let mainWindow = !pageName.hasPrefix("meeting-") && !pageName.hasPrefix("media-")
                     && !["cleanup", "model-languages", "permissions", "automation", "speech-preview", "refinement", "language-notes"].contains(pageName)
                 let window = NSWindow(contentRect: frame, styleMask: (pageName.hasPrefix("media-") || pageName.hasPrefix("meeting-")) ? [.borderless]
                                       : mainWindow ? [.titled, .closable, .miniaturizable, .fullSizeContentView] : [.titled, .fullSizeContentView],
@@ -411,7 +400,7 @@ enum DebugRender {
                 guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
                 host.cacheDisplay(in: host.bounds, to: rep)
                 if let png = rep.representation(using: NSBitmapImageRep.FileType.png, properties: [:]) {
-                    let name = pageName.hasPrefix("license-") || pageName.hasPrefix("onboarding-") || ["permissions", "refinement", "speech-preview", "automation", "cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "profiles-by-app", "home-by-app", "language-notes"].contains(pageName) ? pageName : page.rawValue
+                    let name = pageName.hasPrefix("onboarding-") || ["permissions", "refinement", "speech-preview", "automation", "cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "profiles-by-app", "home-by-app", "language-notes"].contains(pageName) ? pageName : page.rawValue
                     try? png.write(to: dir.appendingPathComponent("\(name)-\(suffix).png"))
                 }
             }
