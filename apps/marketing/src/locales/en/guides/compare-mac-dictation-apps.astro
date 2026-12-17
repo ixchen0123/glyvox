@@ -3,7 +3,6 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { licenses, siteLinks } from "../../../data/site";
 import { href, type Locale } from "../../../i18n";
 
 /**
@@ -17,8 +16,6 @@ const locale: Locale = "en";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
-const [oneMac, threeMacs] = licenses;
-const onSale = Boolean(siteLinks.checkout);
 
 type Row = {
   name: string;
@@ -35,12 +32,9 @@ type Row = {
 const rows: Row[] = [
   {
     name: "Glyvox",
-    price: onSale
-      ? `Source build free; official app ${oneMac.price} for one Mac or ${threeMacs.price} for three, one-time`
-      : `Source build free; official app ${oneMac.price} for one Mac or ${threeMacs.price} for three, one-time, not on sale yet`,
-    available: onSale
-      ? "Partly: the official app is on sale but not notarized yet; the source build needs Xcode"
-      : "No: the official app is not on sale or notarized; the source build needs Xcode",
+    price: "Free and open source, with no paid edition",
+    available:
+      "Yes: a free signed download, not notarized yet; or build from source with Xcode",
     source: "Open source (GPL-3.0)",
     speech: "On your Mac, or cloud providers on your own key",
     cleanup:
@@ -251,10 +245,8 @@ const sources = [
       <div>
         <dt>VoiceInk</dt>
         <dd>
-          It costs less for one Mac ($25 against $29), offers a two-Mac license,
-          publishes a 14-day refund and is on sale today. It can queue files for
-          batch transcription, where Glyvox handles one file at a time, and it
-          has an iOS app.
+          It can queue files for batch transcription, where Glyvox handles one
+          file at a time, and it has an iOS app.
         </dd>
       </div>
       <div>
@@ -327,9 +319,8 @@ const sources = [
   <GuideSection id="gaps" title="What Glyvox lacks today">
     <ul>
       <li>
-        {onSale
-          ? "There is no notarized public installer yet."
-          : "The official app is not on sale, and there is no notarized public installer yet."}
+        The download is not notarized yet, so macOS asks once before the first
+        launch.
       </li>
       <li>It runs only on the Mac, with no phone app.</li>
       <li>There are many choices, and first setup means picking models.</li>
@@ -341,8 +332,8 @@ const sources = [
       <li>Recording on the Transcribe page has no echo cancellation.</li>
     </ul>
     <div class="guide-actions">
-      <Button href={href("/pricing/", locale)} icon="right">
-        See Pricing
+      <Button href={href("/#get-glyvox", locale)} icon="right">
+        Get Glyvox
       </Button>
     </div>
   </GuideSection>

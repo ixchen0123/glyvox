@@ -22,13 +22,13 @@ export const es: PageCopy = {
       "¿Ya lo tienes configurado y algo falla?",
       "Revisa permisos, atajos y problemas habituales.",
     ],
-    pricing: "Comparar precios",
+    get: "Obtener Glyvox",
     changes: "Ver novedades",
   },
   support: {
     title: "Ayuda de Glyvox: permisos, atajos y modelos",
     description:
-      "Soluciona problemas habituales de Glyvox al instalar, con permisos, dictado, modelos y licencias, o informa de un error.",
+      "Soluciona problemas habituales de Glyvox al instalar, con permisos, dictado, modelos y actualizaciones, o informa de un error.",
     heading: "Ayuda",
   },
   privacy: {
@@ -77,7 +77,7 @@ export const es: PageCopy = {
     imagesInvalid:
       "Una de las imágenes no se pudo usar. Usa PNG, JPEG, WebP o GIF, hasta 3 imágenes.",
     note: [
-      "No incluyas claves de API, claves de licencia ni nada que hayas dictado y no quieras compartir, ni en el texto ni en las capturas. ",
+      "No incluyas claves de API ni nada que hayas dictado y no quieras compartir, ni en el texto ni en las capturas. ",
       "Cómo se guardan los comentarios",
       ".",
     ],
@@ -144,12 +144,11 @@ export const es: PageCopy = {
         "Mira adónde van tu audio y tu texto con cada combinación de modelos.",
     },
     "free-source-or-official-app": {
-      title: "Elige entre la versión gratuita desde el código o la app oficial",
-      metaTitle: "Versión gratuita desde el código o app oficial | Glyvox",
+      title: "Descarga Glyvox o compílala desde el código",
       description:
-        "Compara la versión gratuita y completa compilada desde el código con la licencia única de la app oficial: instalación, actualizaciones, Macs y disponibilidad.",
+        "Glyvox es gratis y de código abierto. Compara la descarga firmada, que se actualiza sola, con compilarla en Xcode para cambiar el código o contribuir.",
       summary:
-        "Compara instalación, actualizaciones y condiciones de la licencia, incluido lo que está disponible ahora.",
+        "Las dos son gratis. Compara instalación, primera apertura, actualizaciones y lo que puedes cambiar.",
     },
     "private-meeting-transcription": {
       title: "Transcribe reuniones en privado en tu Mac",

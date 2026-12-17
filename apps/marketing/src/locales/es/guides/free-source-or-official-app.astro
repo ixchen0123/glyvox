@@ -3,96 +3,74 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { localizedPath, type Locale } from "../../../i18n";
-import { messages } from "../../../i18n/messages";
-import { licenses, siteLinks } from "../../../data/site";
+import { href, type Locale } from "../../../i18n";
+import { license, siteLinks } from "../../../data/site";
 
 const locale: Locale = "es";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "free-source-or-official-app",
 )!;
-const onSale = Boolean(siteLinks.checkout);
-const plans = messages[locale].license.plans;
-const usd = (price: string) => `${price.replace("$", "")} US$`;
-const pricing = localizedPath("/pricing/", locale);
 ---
 
 <GuideLayout guide={guide}>
-  <GuideSection id="availability" title="¿Qué puedo conseguir ahora?">
-    {onSale ? (
-      <p>
-        Puedes compilar Glyvox desde el código o elegir una licencia de la app
-        oficial en la <a href={pricing}>página de precios</a>. Las versiones
-        publicadas están firmadas con Apple Development y todavía no están
-        notarizadas.
-      </p>
-    ) : (
-      <p>
-        La <a href={siteLinks.build}>versión compilada desde el código</a> está
-        disponible ya. La app oficial aún no está a la venta. Las versiones de
-        uso personal publicadas hasta ahora están firmadas con Apple Development
-        y no están notarizadas; no son un instalador público con soporte.
-      </p>
-    )}
+  <GuideSection id="options" title="¿Cuáles son las dos formas de conseguirla?">
     <p>
-      Las dos opciones necesitan un Mac con Apple silicon y macOS 15 o
-      posterior. Apple SpeechAnalyzer y Apple Intelligence necesitan macOS 26 o
-      posterior.
+      Las dos son gratis y te dan la misma app con todas las funciones,
+      compilada desde el mismo código. No hay edición de pago, cuenta ni clave
+      de licencia.
+    </p>
+    <p>
+      Las dos necesitan un Mac con Apple silicon y macOS 15 o posterior. Apple
+      SpeechAnalyzer y Apple Intelligence necesitan macOS 26 o posterior.
     </p>
   </GuideSection>
 
-  <GuideSection id="compare" title="¿En qué se diferencian las dos opciones?">
+  <GuideSection id="compare" title="¿En qué se diferencian?">
     <div
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="Compara la versión compilada desde el código y la app oficial"
+      aria-label="Compara la descarga y la compilación desde el código"
     >
       <table class="guide-table">
-        <caption>
-          Versión compilada desde el código y licencia de la app oficial
-        </caption>
+        <caption>La descarga y la compilación desde el código</caption>
         <thead>
           <tr>
             <th scope="col">Opción</th>
-            <th scope="col">Versión gratuita desde el código</th>
-            <th scope="col">App oficial</th>
+            <th scope="col">Descarga</th>
+            <th scope="col">Compilar desde el código</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Precio</th>
-            <td>0 US$</td>
-            <td>
-              {licenses
-                .map((plan) => `${usd(plan.price)} para ${plans[plan.id].macs}`)
-                .join("; ")}
-              . Pago único, en dólares estadounidenses e impuestos aparte.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Funciones</th>
-            <td>Todas las funciones, sin niveles bloqueados.</td>
-            <td>Las mismas funciones, lista para usar.</td>
-          </tr>
-          <tr>
             <th scope="row">Instalación</th>
+            <td>Abre el DMG y arrastra Glyvox a Aplicaciones.</td>
             <td>
-              Se compila con Xcode siguiendo las instrucciones del repositorio.
+              Compílala con Xcode siguiendo las instrucciones del repositorio.
             </td>
-            <td>Sin Xcode ni paso de compilación.</td>
+          </tr>
+          <tr>
+            <th scope="row">Primera apertura</th>
+            <td>
+              Firmada, pero aún no notarizada, así que macOS pide confirmación
+              una vez antes de abrirla.
+            </td>
+            <td>Se compila en tu Mac, así que macOS no pregunta.</td>
           </tr>
           <tr>
             <th scope="row">Actualizaciones</th>
-            <td>Descarga los cambios del código y vuelve a compilar.</td>
-            <td>Incluye las actualizaciones de la versión que compras.</td>
+            <td>
+              Busca una vez al día e instala al salir. Para buscar ahora, abre
+              Ajustes ▸ Actualizaciones.
+            </td>
+            <td>Descarga el código más reciente y vuelve a compilar.</td>
           </tr>
           <tr>
-            <th scope="row">Prueba</th>
-            <td>Sin límite de prueba.</td>
+            <th scope="row">Cambios</th>
+            <td>Ejecuta el código publicado.</td>
             <td>
-              Una prueba de 14 días con todas las funciones, que empieza cuando
-              tú decides.
+              Cambia lo que quieras, prueba correcciones antes y envía tus
+              cambios.
             </td>
           </tr>
         </tbody>
@@ -100,42 +78,58 @@ const pricing = localizedPath("/pricing/", locale);
     </div>
   </GuideSection>
 
-  <GuideSection id="license" title="¿La app oficial es una suscripción?">
+  <GuideSection id="choose" title="¿Cuál elijo?">
+    <dl class="guide-decisions">
+      <div>
+        <dt>Descarga la app</dt>
+        <dd>
+          Elígela para empezar a dictar hoy y recibir las actualizaciones sin
+          hacer nada. No necesitas Xcode ni compilar.
+        </dd>
+      </div>
+      <div>
+        <dt>Compílala tú</dt>
+        <dd>
+          Elige esta opción para leer o cambiar el código, probar una corrección
+          antes de que salga o contribuir. La copia que compilas no se actualiza
+          sola.
+        </dd>
+      </div>
+    </dl>
+  </GuideSection>
+
+  <GuideSection id="license" title="¿Qué permite la licencia?">
     <p>
-      No. La licencia personal es un pago único y no caduca. Los planes solo se
-      diferencian en cuántos Macs pueden estar activos a la vez. Puedes
-      desactivar un Mac para pasar la licencia a otro.
-    </p>
-    <p>
-      El código se publica bajo la licencia{" "}
-      <a href={`${siteLinks.source}/blob/main/LICENSE`}>GPL-3.0-only</a>. La
-      licencia del repositorio cubre el código; las condiciones de compra de la
-      app oficial describen su licencia personal.
+      Glyvox tiene licencia{" "}
+      <a href={license?.url ?? siteLinks.source}>GPL-3.0-only</a>. Puedes
+      usarla, estudiarla, cambiarla y compartirla. Si compartes una versión
+      cambiada, compartes también su código con la misma licencia.
     </p>
   </GuideSection>
 
-  <GuideSection id="model-costs" title="¿También pago por los modelos?">
+  <GuideSection id="model-costs" title="¿Pago por los modelos?">
     <p>
-      La voz y el refinamiento locales no tienen cargos de API. Los proveedores
-      en la nube te cobran directamente, uses la edición que uses.
+      No a Glyvox. La voz y el refinamiento locales no tienen cargos de API.
+      Un proveedor en la nube cobra directamente a tu propia clave de API, y
+      Claude Code y Codex usan el plan que ya tienes.
     </p>
     <p>
-      Consulta la{" "}
-      <a href={`${pricing}#provider-costs`}>
-        comparación de costos fechada y sus supuestos de uso
-      </a>
-      , o elige una{" "}
-      <a href={localizedPath("/guides/offline-dictation-on-mac/", locale)}>
+      Para que todo se quede en tu Mac, elige una{" "}
+      <a href={href("/guides/offline-dictation-on-mac/", locale)}>
         configuración local
+      </a>{" "}
+      o mira{" "}
+      <a href={href("/guides/local-vs-cloud-dictation/", locale)}>
+        qué envía cada opción en la nube
       </a>
       .
     </p>
     <div class="guide-actions">
-      <Button href={siteLinks.build} icon="external">
-        Compilar desde el código
+      <Button href={siteLinks.download} variant="primary" icon="down">
+        Descargar para Mac
       </Button>
-      <Button href={pricing} variant="quiet" icon="right">
-        Ver precios
+      <Button href={siteLinks.build} variant="quiet" icon="external">
+        Instrucciones de compilación
       </Button>
     </div>
   </GuideSection>

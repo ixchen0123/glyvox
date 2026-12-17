@@ -186,14 +186,15 @@ def check(base_url=None):
         nodes = [node for schema in page.schemas for node in graph_nodes(schema)]
         require(any(node.get("@type") == "WebPage" and node.get("url") == origin + route and node.get("inLanguage") == language_of(route) for node in nodes), f"{route}: WebPage structured data missing or in the wrong language.")
         require(not any("aggregateRating" in node or "review" in node for node in nodes), f"{route}: unsupported review claim.")
-        # Offers describe only what can be had now: the free source build, and
-        # paid licenses only with a checkout link.
+        # Glyvox is free: every offer is the download or the source build at
+        # no cost, never a paid plan.
         for node in nodes:
             for offer in node.get("offers", []) if isinstance(node.get("offers"), list) else [node["offers"]] if "offers" in node else []:
-                require(offer.get("price") == "0" or "polar.sh" in offer.get("url", ""), f"{route}: offer without a free price or checkout link.")
+                require(offer.get("price") == "0" and offer.get("priceCurrency") == "USD", f"{route}: offer must be free (price 0, USD).")
         is_home = route == "/" or route in {f"/{language['code']}/" for language in prefixed}
         if is_home:
             require(any(node.get("@type") == "SoftwareApplication" and node.get("inLanguage") == language_of(route) for node in nodes), f"{route}: homepage SoftwareApplication missing or in the wrong language.")
+            require(any(node.get("@type") == "SoftwareApplication" and node.get("offers") for node in nodes), f"{route}: homepage SoftwareApplication has no free offer.")
     root_nodes = [node for schema in home.schemas for node in graph_nodes(schema)]
     require(any(node.get("@type") == "WebSite" and node.get("name") == "Glyvox" and node.get("url") == origin + "/" for node in root_nodes), "Homepage WebSite identity missing.")
     require(any(node.get("@type") == "SoftwareApplication" and node.get("name") == "Glyvox" for node in root_nodes), "Homepage software identity missing.")

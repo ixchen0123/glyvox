@@ -3,7 +3,6 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { licenses, siteLinks } from "../../../data/site";
 import { href, type Locale } from "../../../i18n";
 
 /**
@@ -17,8 +16,6 @@ const locale: Locale = "zh-tw";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
-const [oneMac, threeMacs] = licenses;
-const onSale = Boolean(siteLinks.checkout);
 
 type Row = {
   name: string;
@@ -35,12 +32,9 @@ type Row = {
 const rows: Row[] = [
   {
     name: "Glyvox",
-    price: onSale
-      ? `自行編譯免費；官方版一次買斷，1 台 Mac US${oneMac.price}、3 台 US${threeMacs.price}`
-      : `自行編譯免費；官方版一次買斷，一台 Mac US${oneMac.price}、三台 US${threeMacs.price}（尚未開賣）`,
-    available: onSale
-      ? "部分：官方版已開賣，但尚未經過公證；可用 Xcode 自行編譯"
-      : "否：官方版尚未開賣、未經公證；可用 Xcode 自行編譯",
+    price: "免費、開放原始碼，沒有付費版",
+    available:
+      "是：免費下載已簽署的 App，但尚未經過公證；也可用 Xcode 自行編譯",
     source: "開放原始碼（GPL-3.0）",
     speech: "在 Mac 上，或用自己金鑰的雲端服務",
     cleanup: "本機、自備金鑰的雲端，或透過 Claude Code、Codex 沿用訂閱",
@@ -244,11 +238,7 @@ const sources = [
     <dl class="guide-decisions">
       <div>
         <dt>VoiceInk</dt>
-        <dd>
-          單台 Mac 較便宜（US$25 對 US$29），有兩台 Mac 方案、明列 14
-          天退款，而且現在就買得到。它能批次轉錄多個檔案，Glyvox
-          一次只處理一個；另有 iOS App。
-        </dd>
+        <dd>它能批次轉錄多個檔案，Glyvox 一次只處理一個；另有 iOS App。</dd>
       </div>
       <div>
         <dt>Handy</dt>
@@ -311,11 +301,7 @@ const sources = [
 
   <GuideSection id="gaps" title="Glyvox 目前還缺什麼">
     <ul>
-      <li>
-        {onSale
-          ? "還沒有經過公證的公開安裝檔。"
-          : "官方版尚未開賣，也還沒有經過公證的公開安裝檔。"}
-      </li>
+      <li>下載的 App 尚未經過公證，第一次打開前 macOS 會先確認一次。</li>
       <li>只支援 Mac，沒有手機版。</li>
       <li>選項多，第一次設定就得挑模型。</li>
       <li>
@@ -326,8 +312,8 @@ const sources = [
       <li>「轉錄」頁的錄音沒有回音消除。</li>
     </ul>
     <div class="guide-actions">
-      <Button href={href("/pricing/", locale)} icon="right">
-        查看價格
+      <Button href={href("/#get-glyvox", locale)} icon="right">
+        取得 Glyvox
       </Button>
     </div>
   </GuideSection>

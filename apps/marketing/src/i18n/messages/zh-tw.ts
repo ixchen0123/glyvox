@@ -8,7 +8,7 @@ export const zhTw: Messages = {
   gap: "",
   layout: { skip: "跳到主要內容", rss: "Glyvox 版本更新" },
   header: {
-    pricing: "價格",
+    guides: "指南",
     support: "支援",
     changelog: "更新紀錄",
     home: "Glyvox 首頁",
@@ -22,7 +22,6 @@ export const zhTw: Messages = {
   footer: {
     nav: "頁尾",
     build: "自行編譯說明",
-    pricing: "價格",
     guides: "指南",
     support: "支援",
     feedback: "意見回饋",
@@ -46,26 +45,18 @@ export const zhTw: Messages = {
     headline: ["中英混著講，", "說完就打好。"],
     headlineGap: "",
     lede: "按住快捷鍵說話，放開後整理好的文字就出現在游標位置，可在 Mac 本機或用你自己的服務商處理。",
-    get: "取得 Glyvox",
+    get: "下載 Mac 版",
     source: "查看原始碼",
     requirements: "Apple 晶片、macOS 15 以上",
     guidesTitle: "設定指南",
     featuresTitle: "Glyvox 替你做的事",
     faqTitle: "常見問題",
     faq: {
-      price: [
+      free: [
         "Glyvox 免費嗎？",
         [
-          "是的。從原始碼自行編譯免費，所有功能都有，需要 Xcode。官方版一次買斷：一台 Mac US$29，最多三台 Mac US$49。詳見",
-          { link: "pricing", text: "價格" },
-          "。",
-        ],
-      ],
-      priceNotOnSale: [
-        "Glyvox 免費嗎？",
-        [
-          "是的。從原始碼自行編譯免費，所有功能都有，需要 Xcode。官方版將一次買斷：一台 Mac US$29，最多三台 Mac US$49，目前尚未開賣。詳見",
-          { link: "pricing", text: "價格" },
+          "是的。Glyvox 是採用 GPL-3.0 授權的免費開放原始碼軟體，沒有付費版，也不需要帳號。本機模型怎麼用都不花錢；若選用雲端服務，費用由供應商依你送出的內容，直接向你自己的 API 金鑰收取。詳見",
+          { link: "downloadGuide", text: "下載版和自行編譯的差別" },
           "。",
         ],
       ],
@@ -221,31 +212,17 @@ export const zhTw: Messages = {
   },
   get: {
     title: "取得 Glyvox",
-    build: "自行編譯",
-    free: "免費",
-    note: "所有功能，需在 Apple 晶片 Mac 上用 Xcode 編譯。",
-    action: "編譯說明",
-    notify: {
-      lead: "想在官方版開賣時知道：",
-      releases: "在 GitHub 關注版本發布",
-      feed: "訂閱更新紀錄 RSS",
+    download: {
+      title: "下載 App",
+      note: "免費、已簽署，適用搭載 Apple 晶片、macOS 15 以上的 Mac。App 會透過「設定」▸「更新」自動更新。",
+      first: "目前還沒經過 Apple 公證，所以第一次打開前 macOS 會先確認一次。",
+      help: "如何打開",
+      action: "下載 Mac 版",
     },
-  },
-  license: {
-    title: "官方版 App",
-    count: "Mac 數量",
-    once: "一次買斷",
-    use: (macs) => `可在${macs} 上個人使用。`,
-    rest: "全功能，可先試用 14 天。",
-    restNotOnSale: "全功能；開賣後可先試用 14 天。",
-    see: "查看價格",
-    plans: {
-      "one-mac": { name: "1 台 Mac", title: "1 台 Mac", macs: "1 台 Mac" },
-      "three-macs": {
-        name: "3 台 Mac",
-        title: "3 台 Mac",
-        macs: "最多 3 台 Mac",
-      },
+    source: {
+      title: "自行編譯",
+      note: "同一個 App，從 GPL-3.0 原始碼編譯，可以閱讀、修改或參與開發。需要 Xcode，自行編譯的版本不會自動更新。",
+      action: "編譯說明",
     },
   },
   guideLinks: {
@@ -256,106 +233,9 @@ export const zhTw: Messages = {
       "mixed-chinese-english-dictation": "中英混著講",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code、Codex",
       "local-vs-cloud-dictation": "本機或雲端",
-      "free-source-or-official-app": "免費版或官方版",
+      "free-source-or-official-app": "下載或自行編譯",
       "private-meeting-transcription": "會議轉成逐字稿",
       "compare-mac-dictation-apps": "聽寫比較",
-    },
-  },
-  pricing: {
-    title: "Glyvox 價格：免費自行編譯或一次買斷",
-    description:
-      "Glyvox 可從原始碼免費編譯；免編譯的官方版一次買斷：一台 Mac US$29，最多三台 Mac US$49。",
-    heading: "價格",
-    intro: "自行編譯免費，官方版一次買斷。",
-    source: "開放原始碼",
-    build: "自行編譯",
-    buildAction: "編譯說明",
-    sourceList: "原始碼版本包含",
-    sourceIncludes: ["聽寫與轉錄", "所有功能皆開放", "需用 Xcode 編譯"],
-    app: "官方版 App",
-    once: "一次買斷",
-    buy: (macs) => `購買（${macs}）`,
-    notOnSale: "尚未開賣",
-    appList: "每份授權都包含",
-    licenseIncludes: [
-      "聽寫與轉錄",
-      "全功能，免 Xcode",
-      "14 天全功能試用",
-      "所購版本的後續更新",
-      "可自行移轉到其他 Mac",
-    ],
-    currency: "以美元計價，未含稅。",
-    costTitle: "聽寫一年要花多少錢",
-    costIntro: (count) => `同樣每月 ${count} 次聽寫，五種做法各花多少。`,
-    columns: ["做法", "每月", "第一年", "三年"],
-    groups: ["Glyvox", "訂閱制"],
-    rows: {
-      local: { name: "全部在本機", detail: "資料不離開 Mac" },
-      "local-cerebras": {
-        name: "本機語音辨識 + Cerebras",
-        detail: "逐字稿送到 Cerebras",
-      },
-      "groq-cerebras": {
-        name: "Groq + Cerebras",
-        detail: "音訊送到 Groq，逐字稿送到 Cerebras",
-      },
-      wispr: { name: "Wispr Flow Pro", detail: "年繳" },
-      typeless: { name: "Typeless Pro", detail: "年繳" },
-    },
-    note: ({ checked, perDay, seconds, inputTokens, outputTokens }) =>
-      `每個工作日 ${perDay} 次聽寫，每次 ${seconds} 秒，以一台 Mac 授權計算。語音辨識：Parakeet 或 Groq Whisper Large v3 Turbo。潤稿：Apple Intelligence、LM Studio，或 Cerebras 上的 Qwen 3.8 27B（輸入 ${inputTokens} 個 token、輸出 ${outputTokens} 個）。價格為 ${checked}的公開牌價。`,
-    checked: ({ year, month }) => `${year} 年 ${month} 月`,
-    questions: "常見問題",
-    faq: {
-      subscription: [
-        "是訂閱制嗎？",
-        ["不是。授權一次買斷、不會過期，並包含所購版本的更新。"],
-      ],
-      licenses: [
-        "兩種授權差在哪裡？",
-        ["只差能同時啟用的 Mac 數量。要換到別台 Mac，先在舊的 Mac 上停用。"],
-      ],
-      trial: [
-        "可以先試用嗎？",
-        [
-          "可以。App 提供 14 天全功能試用，從你按下「開始試用」時起算，而非安裝時。",
-        ],
-      ],
-      trialNotOnSale: [
-        "可以先試用嗎？",
-        [
-          "官方版開賣後提供 14 天全功能試用，從你按下「開始試用」時起算，而非安裝時。目前尚未開賣，也沒有試用版可下載；原始碼版現在就能免費編譯，功能完全相同。",
-        ],
-      ],
-      editions: [
-        "兩個版本包含哪些功能？",
-        [
-          "同一個 App：在任何 App 裡聽寫、「轉錄」（錄下 App 音訊與麥克風，或匯入音訊、影片，可選擇標出講者、製作摘要，匯出 TXT、JSON、SRT 或 VTT）、「模式」、「詞彙」與「記錄」。官方版沒有額外功能，只是免去用 Xcode 編譯。詳見",
-          { link: "meetingGuide", text: "會議逐字稿指南" },
-          "。",
-        ],
-      ],
-      providers: [
-        "雲端供應商怎麼收費？",
-        [
-          "供應商依用量直接向你收費，使用你存在鑰匙圈裡的 API 金鑰。本機模型免費，中英混說適合哪一個，請看",
-          { link: "mixedGuide", text: "本機模型實測" },
-          "。Claude Code 與 Codex 沿用你現有的訂閱，設定方式請看",
-          { link: "agentGuide", text: "Claude Code 與終端機聽寫指南" },
-          "。",
-        ],
-      ],
-      compare: [
-        "和其他聽寫 App 比起來如何？",
-        [
-          "請看附查核日期的 ",
-          {
-            link: "comparison",
-            text: "Glyvox 與 VoiceInk、Handy、Typeless、Apple 聽寫比較",
-          },
-          "，也寫出它們做得更好的地方。",
-        ],
-      ],
     },
   },
 };

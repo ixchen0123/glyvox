@@ -1,7 +1,7 @@
 import type { GuideSlug } from "../data/guides";
 
 /**
- * The copy of every page outside the homepage and pricing (those live in
+ * The copy of every page outside the homepage (its copy lives in
  * src/i18n/messages), one file per language in src/locales/<code>/pages.ts.
  * Long page bodies (guides, Support, Privacy) are Astro files beside it, and
  * the changelog's release notes are in changelog.ts. Every language has the
@@ -24,7 +24,8 @@ export interface PageCopy {
     heading: string;
     /** "Already set up and something is wrong?" + the link to Support. */
     help: [string, string];
-    pricing: string;
+    /** The quiet link to the homepage's Get Glyvox section. */
+    get: string;
     changes: string;
   };
   support: { title: string; description: string; heading: string };

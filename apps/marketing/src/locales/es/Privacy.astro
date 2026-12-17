@@ -23,9 +23,9 @@ import Button from "../../components/ui/Button.astro";
   title="Datos de uso opcionales en la app para Mac"
 >
   <p>
-    Las descargas oficiales de Glyvox pueden enviar recuentos de uso anónimos
-    e informes de fallos, pero solo después de que elijas «Compartir datos de
-    uso anónimos». La app lo pregunta una vez, en el paso «Listo» de la
+    La app de Glyvox que descargas puede enviar recuentos de uso anónimos e
+    informes de fallos, pero solo después de que elijas «Compartir datos de uso
+    anónimos». La app lo pregunta una vez, en el paso «Listo» de la
     configuración o en «Inicio», y no envía nada antes de que respondas. Las
     versiones que compilas desde el código nunca envían datos de uso ni informes
     de fallos.
@@ -37,8 +37,7 @@ import Button from "../../components/ui/Button.astro";
         App abierta<span class="visually-hidden">:</span>
       </strong>{" "}
       versión y compilación de la app, versión principal de macOS, tipo de
-      procesador, idioma de la interfaz y estado de la licencia (prueba, con
-      licencia, caducada o ninguna).
+      procesador e idioma de la interfaz.
     </li>
     <li>
       <strong>
@@ -76,12 +75,6 @@ import Button from "../../components/ui/Button.astro";
     </li>
     <li>
       <strong>
-        Evento de licencia<span class="visually-hidden">:</span>
-      </strong>{" "}
-      prueba iniciada o licencia activada.
-    </li>
-    <li>
-      <strong>
         Elección sobre los datos de uso<span class="visually-hidden">:</span>
       </strong>{" "}
       se envía cuando activas la opción de compartir, y una vez cuando la
@@ -102,10 +95,10 @@ import Button from "../../components/ui/Button.astro";
     aleatorio que no está vinculado a ti. La app nunca envía tus palabras,
     transcripciones, audio, vocabulario, prompts, portapapeles, las apps en las
     que dictas, títulos de ventana, direcciones web, nombres ni rutas de
-    archivo, endpoints de proveedores, claves de API, claves de licencia,
-    nombres de modelos personalizados, el nombre de tu Mac ni tu correo
-    electrónico. La app solo acepta estos eventos y valores fijos y descarta
-    todo lo demás antes de enviar.
+    archivo, endpoints de proveedores, claves de API, nombres de modelos
+    personalizados, el nombre de tu Mac ni tu correo electrónico. La app solo
+    acepta estos eventos y valores fijos y descarta todo lo demás antes de
+    enviar.
   </p>
   <p>
     Desactiva la opción cuando quieras en Ajustes &gt; Comportamiento &gt;
@@ -126,8 +119,9 @@ import Button from "../../components/ui/Button.astro";
 <GuideSection id="website-analytics" title="Analítica web opcional">
   <p>
     Cuando la analítica web está habilitada, te preguntamos antes de cargar
-    PostHog. Si la permites, PostHog recibe las visitas a páginas, algunas
-    acciones de botones, el tipo de navegador y de dispositivo, mediciones de
+    PostHog. Si la permites, PostHog recibe las visitas a páginas, los clics en
+    los enlaces de descarga, código, versiones, guías y soporte, el uso de los
+    ejemplos interactivos, el tipo de navegador y de dispositivo, mediciones de
     rendimiento, dominios de referencia y etiquetas de campaña. Un identificador
     aleatorio del navegador relaciona esos eventos entre visitas.
   </p>
@@ -157,8 +151,8 @@ import Button from "../../components/ui/Button.astro";
   </p>
   <p>
     Cloudflare aloja el sitio web y gestiona por separado las solicitudes de red
-    y los controles de acceso. Los enlaces a GitHub o a pagos te llevan a esos
-    servicios, que tienen sus propias prácticas de privacidad.
+    y los controles de acceso. Los enlaces a GitHub te llevan a ese servicio,
+    que tiene sus propias prácticas de privacidad.
   </p>
   <p>
     Lee el{" "}

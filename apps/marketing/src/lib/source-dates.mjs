@@ -50,11 +50,6 @@ export function firstCommitted(file) {
 
 const views = {
   "/": ["src/views/HomePage.astro"],
-  "/pricing/": [
-    "src/views/PricingPage.astro",
-    "src/data/site.ts",
-    "src/data/pricing.ts",
-  ],
   "/guides/": ["src/views/GuidesHub.astro"],
   "/support/": ["src/views/SupportPage.astro"],
   "/privacy/": ["src/views/PrivacyPage.astro"],
@@ -76,7 +71,6 @@ export function sourcesOf(pathname, codes) {
   if (guide) return [`src/locales/${code}/guides/${guide[1]}.astro`];
   const copy = {
     "/": [`src/i18n/messages/${code}.ts`],
-    "/pricing/": [`src/i18n/messages/${code}.ts`],
     "/guides/": [`src/locales/${code}/pages.ts`],
     "/support/": [`src/locales/${code}/Support.astro`],
     "/privacy/": [`src/locales/${code}/Privacy.astro`],

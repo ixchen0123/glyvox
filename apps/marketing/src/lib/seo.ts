@@ -1,4 +1,4 @@
-import { license, licenses, siteLinks } from "../data/site";
+import { license, siteLinks } from "../data/site";
 import { languageTag, locales, type Locale } from "../i18n";
 
 export interface Breadcrumb {
@@ -114,9 +114,17 @@ export function pageStructuredData({
         isAccessibleForFree: true,
         publisher: { "@id": publisherID },
         sameAs: [siteLinks.source],
-        // The free source build is the edition available today; the
-        // official app's licenses join once checkout opens.
+        // Glyvox is free: the signed download and the source build are
+        // both offered at no cost (check-search.py requires price 0, USD).
         offers: [
+          {
+            "@type": "Offer",
+            name: "Download",
+            price: "0",
+            priceCurrency: "USD",
+            url: siteLinks.download,
+            availability: "https://schema.org/InStock",
+          },
           {
             "@type": "Offer",
             name: "Source build",
@@ -125,16 +133,6 @@ export function pageStructuredData({
             url: siteLinks.build,
             availability: "https://schema.org/InStock",
           },
-          ...(siteLinks.checkout
-            ? licenses.map((plan) => ({
-                "@type": "Offer",
-                name: plan.title,
-                price: plan.price.replace(/[^0-9.]/g, ""),
-                priceCurrency: "USD",
-                url: siteLinks.checkout,
-                availability: "https://schema.org/InStock",
-              }))
-            : []),
         ],
         featureList: [
           "Dictation with text insertion at the cursor",

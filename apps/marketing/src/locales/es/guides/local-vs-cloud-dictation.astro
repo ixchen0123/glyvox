@@ -67,8 +67,8 @@ const guide = guidesFor(locale).find(
     </p>
     <p>
       Aquí, local significa que el modelo se ejecuta en este Mac. La tabla trata
-      del procesamiento de los modelos, no de descargas, actualizaciones de
-      software ni solicitudes de licencia.
+      del procesamiento de los modelos, no de descargas ni actualizaciones de
+      software.
     </p>
   </GuideSection>
 
@@ -115,8 +115,8 @@ const guide = guidesFor(locale).find(
         <dt>Evitar descargas de modelos locales</dt>
         <dd>
           Elige voz y refinamiento en la nube. Necesitas conexión y las
-          credenciales que pidan los proveedores; sus cargos por uso son aparte
-          de la licencia de Glyvox.
+          credenciales que pidan los proveedores, y cada uno te cobra su propio
+          uso.
         </dd>
       </div>
     </dl>
@@ -144,11 +144,8 @@ const guide = guidesFor(locale).find(
       enviada a un proveedor.
     </p>
     <div class="guide-actions">
-      <Button
-        href={`${localizedPath("/pricing/", locale)}#provider-costs`}
-        icon="right"
-      >
-        Comparar lo que cuesta
+      <Button href={`${localizedPath("/", locale)}#get-glyvox`} icon="right">
+        Obtener Glyvox
       </Button>
       <Button href={siteLinks.source} variant="quiet" icon="external">
         Ver el código

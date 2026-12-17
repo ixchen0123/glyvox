@@ -2,34 +2,26 @@
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
-import { siteLinks } from "../../data/site";
+import { license, siteLinks } from "../../data/site";
 import { localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "en";
 ---
 
-<GuideSection id="install" title="Installing and updating">
+<GuideSection id="install" title="Installing Glyvox">
   <div class="question-list">
+    <Disclosure summary="How do I install it?">
+      <p>
+        <a href={siteLinks.download}>Download Glyvox.dmg</a>, open it and drag
+        Glyvox into Applications. It runs on Macs with Apple silicon and macOS
+        15 or later.
+      </p>
+    </Disclosure>
     <Disclosure summary="macOS won’t open Glyvox">
       <p>
-        Official builds are signed but not notarized yet, so macOS asks once
-        before the first launch. Open System Settings ▸ Privacy & Security,
-        scroll to Security, choose Open Anyway next to Glyvox, then confirm.
-      </p>
-    </Disclosure>
-    <Disclosure summary="Glyvox doesn’t update">
-      <p>
-        Official builds check once a day and install updates when you quit. To
-        check now, open Settings ▸ Updates and choose Check for Updates….
-      </p>
-      <p>
-        A build from source updates from source: pull the latest code and build
-        again.
-      </p>
-    </Disclosure>
-    <Disclosure summary="Which version do I have?">
-      <p>
-        Settings ▸ Updates shows the version and build number next to Glyvox.
+        The download is signed but not notarized yet, so macOS asks once before
+        the first launch. Open System Settings ▸ Privacy & Security, scroll to
+        Security, choose Open Anyway next to Glyvox, then confirm.
       </p>
     </Disclosure>
   </div>
@@ -116,38 +108,32 @@ const locale: Locale = "en";
   </div>
 </GuideSection>
 
-<GuideSection id="license" title="License and purchase">
+<GuideSection id="updates" title="Updates and source code">
   <div class="question-list">
-    <Disclosure summary="Where is my license key?">
+    <Disclosure summary="Glyvox doesn’t update">
       <p>
-        In your customer portal. On Home, choose Trial & License… ▸ Find My
-        License and sign in with the email you used at checkout.
+        The downloaded app checks once a day and installs updates when you quit.
+        To check now, open Settings ▸ Updates and choose Check for Updates….
       </p>
     </Disclosure>
-    <Disclosure summary="Moving to another Mac">
+    <Disclosure summary="Which version do I have?">
       <p>
-        On the old Mac, choose Trial & License… ▸ Deactivate This Mac…, then
-        enter your key on the new one and choose Activate This Mac.
-      </p>
-      <p>
-        If the old Mac is gone, choose Manage Devices and remove it in the
-        customer portal.
+        Settings ▸ Updates shows the version and build number next to Glyvox.
       </p>
     </Disclosure>
-    <Disclosure summary="How does the trial work?">
+    <Disclosure summary="Can I build it myself?">
       <p>
-        The trial has every feature for 14 days and starts only when you choose
-        Start 14-Day Trial. Builds from source need no license.
+        Yes. Glyvox is open source under{" "}
+        <a href={license?.url ?? siteLinks.source}>GPL-3.0</a>, so you can read
+        it, change it and build it with Xcode. A copy you build has every
+        feature but doesn’t update itself. Pull the latest code and build again
+        to update it.
       </p>
     </Disclosure>
   </div>
   <div class="guide-actions">
-    <Button
-      href={localizedPath("/pricing/", locale)}
-      variant="quiet"
-      icon="right"
-    >
-      Compare Pricing
+    <Button href={siteLinks.build} variant="quiet" icon="external">
+      Build Instructions
     </Button>
   </div>
 </GuideSection>
@@ -165,8 +151,8 @@ const locale: Locale = "en";
   </ul>
   <p>
     You can also open an issue on GitHub, where anyone can read and comment.
-    Issues are public: leave out API keys, license keys and anything you
-    dictated that you wouldn’t share.
+    Issues are public: leave out API keys and anything you dictated that you
+    wouldn’t share.
   </p>
   <div class="support-actions">
     <Button
@@ -185,9 +171,6 @@ const locale: Locale = "en";
       icon="right"
     >
       Setup Guides
-    </Button>
-    <Button href={siteLinks.build} variant="quiet" icon="external">
-      Build Instructions
     </Button>
   </div>
 </GuideSection>

@@ -16,16 +16,16 @@ export const zhTw: PageCopy = {
   hub: {
     title: "Mac 聽寫設定與模型指南｜Glyvox",
     description:
-      "Glyvox 實用指南：離線聽寫、中英混著講、Claude Code 與終端機、本機或雲端模型、會議逐字稿、App 比較，以及免費版與官方版怎麼選。",
+      "Glyvox 實用指南：離線聽寫、中英混著講、Claude Code 與終端機、本機或雲端模型、會議逐字稿、App 比較，以及下載或自行編譯怎麼選。",
     heading: "聽寫指南",
     help: ["設定好了卻出問題？", "檢查權限、快速鍵與常見問題。"],
-    pricing: "比較價格",
+    get: "取得 Glyvox",
     changes: "查看更新紀錄",
   },
   support: {
     title: "Glyvox 支援：權限、快速鍵與模型",
     description:
-      "解決 Glyvox 安裝、權限、聽寫、模型與授權的常見問題，或回報錯誤。",
+      "解決 Glyvox 安裝、權限、聽寫、模型與更新的常見問題，或回報錯誤。",
     heading: "支援",
   },
   privacy: {
@@ -70,7 +70,7 @@ export const zhTw: PageCopy = {
     imagesInvalid:
       "有一張圖片無法使用。請使用 PNG、JPEG、WebP 或 GIF，最多 3 張。",
     note: [
-      "請不要附上 API 金鑰、授權碼，或任何你不想給別人看的聽寫內容，文字和截圖都一樣。",
+      "請不要附上 API 金鑰，或任何你不想給別人看的聽寫內容，文字和截圖都一樣。",
       "意見回饋如何保存",
       "。",
     ],
@@ -132,10 +132,10 @@ export const zhTw: PageCopy = {
       summary: "每種模型組合下，音訊與文字分別送到哪裡。",
     },
     "free-source-or-official-app": {
-      title: "免費原始碼版還是官方版？",
+      title: "下載 Glyvox 還是自行編譯？",
       description:
-        "比較 Glyvox 功能完整的免費原始碼版與一次買斷的官方版授權：安裝方式、更新、Mac 數量限制與目前供應情形。",
-      summary: "比較安裝、更新與授權條款，以及現在能取得哪一種。",
+        "Glyvox 免費且開放原始碼。比較已簽署、會自動更新的下載版，以及用 Xcode 自行編譯、可以修改程式碼或參與開發的版本。",
+      summary: "兩種都免費。比較安裝、第一次打開、更新與能修改的範圍。",
     },
     "private-meeting-transcription": {
       title: "在自己的 Mac 上把會議轉成逐字稿",

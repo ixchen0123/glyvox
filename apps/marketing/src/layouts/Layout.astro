@@ -172,13 +172,16 @@ const bingVerification = import.meta.env.BING_SITE_VERIFICATION?.trim();
       // run before the first render, where "pagereveal" fires.
       addEventListener("pagereveal", (event) => {
         if (!event.viewTransition) return;
-        // Pricing in any language (/pricing or /<language>/pricing).
-        const linked = ["/pricing", "/support", "/changelog"];
+        // The same page in any language (/guides or /<language>/guides).
+        const linked = ["/guides", "/support", "/changelog"];
         const page = (url) => {
           try {
             return new URL(url).pathname
               .replace(/\/$/, "")
-              .replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/pricing$)/, "");
+              .replace(
+                /^\/[a-z]{2}(?:-[a-z]{2})?(?=\/(?:guides|support|changelog)$)/,
+                "",
+              );
           } catch {
             return "";
           }
@@ -197,7 +200,7 @@ const bingVerification = import.meta.env.BING_SITE_VERIFICATION?.trim();
     <!--
     THESIS: Speech becomes tidy text at the cursor with one held shortcut.
     OWN-WORLD: The app window's own material: neutral gray chrome around a rounded island, raised cards and keys, pressed wells.
-    STORY: See it run, choose where each stage runs, learn what leaves the Mac, then get the source.
+    STORY: See it run, choose where each stage runs, learn what leaves the Mac, then download it free or build it from source.
     FIRST VIEWPORT: A plain promise, the actions, and Home's waveform card from the app.
     FORM: Achromatic neumorphism lit from the top left, in light and dark; one graphite key for the primary action.
     FINISH: No invented release, price, license or measurement. Visible focus, reduced motion, useful without JavaScript.

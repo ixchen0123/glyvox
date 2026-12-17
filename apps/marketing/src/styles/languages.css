@@ -107,10 +107,6 @@
   [dir="rtl"] .wave-caret {
     margin-inline-start: 6px;
   }
-  [dir="rtl"] .price > .price-unit {
-    margin-left: 0;
-    margin-inline-start: 0.15em;
-  }
   [dir="rtl"] :is(.art-field, .art-output, .art-card-front, .details-body) {
     text-align: start;
   }

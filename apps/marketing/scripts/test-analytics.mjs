@@ -56,8 +56,8 @@ test("outbound policy drops personal data, arbitrary events and unsafe attributi
       token: "phc_test",
       distinct_id: "random-browser-id",
       $session_id: "session",
-      $pathname: "/pricing/",
-      $current_url: "https://glyvox.com/pricing/?email=secret#token",
+      $pathname: "/support/",
+      $current_url: "https://glyvox.com/support/?email=secret#token",
       $referrer: "https://example.com/private?secret=abc",
       $set: { email: "private" },
       $session_entry_referrer: "https://example.com/sensitive?token=abc",
@@ -77,12 +77,11 @@ test("outbound policy drops personal data, arbitrary events and unsafe attributi
     },
   };
   const safe = policy.sanitizeEvent(event, true);
-  assert.equal(safe.properties.$current_url, "https://glyvox.com/pricing/");
+  assert.equal(safe.properties.$current_url, "https://glyvox.com/support/");
   assert.equal(safe.properties.$referrer, "https://example.com");
   assert.equal(safe.properties.$session_entry_referrer, "https://example.com");
   assert.equal(safe.properties.$session_entry_pathname, "/404/");
   assert.equal(safe.properties.utm_source, "newsletter");
-  assert.equal(safe.properties.plan, "three-macs");
   assert.equal(safe.properties.$web_vitals_LCP_value, 123);
   assert.equal(safe.properties.$process_person_profile, false);
   assert.equal(safe.properties.$geoip_disable, true);
@@ -95,6 +94,7 @@ test("outbound policy drops personal data, arbitrary events and unsafe attributi
     "text",
     "utm_campaign",
     "utm_term",
+    "plan",
     "profile",
     "$web_vitals_LCP_event",
   ])
@@ -130,7 +130,7 @@ function fixture({
   origin = "https://glyvox.com",
   sdkFails = false,
   siteLinks = {},
-  pathname = "/pricing/",
+  pathname = "/",
 } = {}) {
   const listeners = {};
   const stored = new Map();
@@ -214,7 +214,6 @@ function fixture({
       },
     },
     Element,
-    HTMLInputElement: class {},
     URL,
   };
   runInNewContext(compiled, context);
@@ -260,7 +259,7 @@ test("grant captures one pageview, repeated grant is inert, revoke stops events"
   assert.equal(f.config.disable_session_recording, true);
   assert.equal(f.config.person_profiles, "never");
   f.choose("denied");
-  f.context.exports.captureWebsiteEvent("pricing_clicked", {
+  f.context.exports.captureWebsiteEvent("download_clicked", {
     placement: "hero",
   });
   assert.equal(f.calls.filter((call) => call[0] === "capture").length, 1);
@@ -361,7 +360,7 @@ test("guide links report only an allowlisted slug in every language", () => {
     "/guides/",
     "/guides/unknown-guide/",
     "/zh-tw/guides/",
-    "/pricing/",
+    "/support/",
     "/guides/mixed-chinese-english-dictation/extra/",
   ])
     assert.equal(policy.guideOf(path), undefined, path);
@@ -392,7 +391,8 @@ test("intent clicks are captured the same way in every language", async () => {
     source: "https://github.com/example/glyvox",
     build: "https://github.com/example/glyvox#build",
     issues: "https://github.com/example/glyvox/issues",
-    checkout: "",
+    download:
+      "https://github.com/example/glyvox/releases/latest/download/Glyvox.dmg",
   };
   for (const pathname of ["/", "/zh-tw/", "/es/", "/ja/"]) {
     const f = fixture({ choice: "granted", siteLinks, pathname });
@@ -412,9 +412,10 @@ test("intent clicks are captured the same way in every language", async () => {
     };
     click(siteLinks.build, ["footer"]);
     click(siteLinks.source, [".hero-actions"]);
-    click("/zh-tw/pricing/", ["#get-glyvox"]);
-    click("/pricing/#provider-costs");
-    click("/ja/pricing/", ["header"]);
+    click(siteLinks.download, ["#get-glyvox"]);
+    click(siteLinks.download, [".hero-actions"]);
+    click(`${siteLinks.source}/releases/tag/v0.26.0`);
+    click("/ja/#get-glyvox", ["header"]);
     click("/zh-tw/guides/dictate-to-claude-code-and-terminals/");
     click("/guides/");
     click(pathname);
@@ -429,9 +430,9 @@ test("intent clicks are captured the same way in every language", async () => {
     assert.deepEqual(captured, [
       ["build_instructions_clicked", "footer", undefined, pathname],
       ["source_clicked", "hero", undefined, pathname],
-      ["pricing_clicked", "offer", undefined, pathname],
-      ["pricing_clicked", "content", undefined, pathname],
-      ["pricing_clicked", "header", undefined, pathname],
+      ["download_clicked", "offer", undefined, pathname],
+      ["download_clicked", "hero", undefined, pathname],
+      ["release_clicked", "content", undefined, pathname],
       [
         "guide_clicked",
         "content",
@@ -442,18 +443,23 @@ test("intent clicks are captured the same way in every language", async () => {
   }
 });
 
-test("every pricing page leads the checkout funnel", () => {
+test("the dashboard measures download intent with allowlisted events only", () => {
   const funnel = insights.find(
-    (insight) =>
-      insight.name === "Pricing pages to checkout intent, all languages",
+    (insight) => insight.name === "Visit to download intent",
   );
-  assert.ok(policy.pricingPaths.includes("/pricing/"));
-  assert.ok(policy.pricingPaths.includes("/zh-tw/pricing/"));
-  assert.ok(policy.pricingPaths.includes("/ja/pricing/"));
   assert.deepEqual(
-    funnel.query.source.series[0].properties[0].value,
-    policy.pricingPaths,
+    funnel.query.source.series.map((step) => step.event),
+    ["$pageview", "download_clicked"],
   );
+  for (const insight of insights)
+    for (const step of insight.query.source.series)
+      assert.ok(policy.events.includes(step.event), step.event);
+  for (const removed of [
+    "pricing_clicked",
+    "checkout_clicked",
+    "license_plan_selected",
+  ])
+    assert.equal(policy.events.includes(removed), false, removed);
   assert.ok(insights.some((insight) => insight.name === "Guide interest"));
 });
 
@@ -477,5 +483,8 @@ test("every known translated path has its page", () => {
     }
   }
   assert.equal(policy.safePath("/es/guides/unknown-guide/"), "/404/");
-  assert.equal(policy.safePath("/fr/pricing/"), "/404/");
+  assert.equal(policy.safePath("/fr/support/"), "/404/");
+  // Pricing was removed when Glyvox became free; its old paths redirect.
+  for (const path of ["/pricing/", "/zh-tw/pricing/", "/ja/pricing/"])
+    assert.equal(policy.safePath(path), "/404/", path);
 });

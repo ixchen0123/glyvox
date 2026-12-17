@@ -56,7 +56,7 @@ const guide = guidesFor(locale).find(
     <p>部分语音服务商还会收到你选择的语言和词汇，用来辅助转录。</p>
     <p>
       这里的“本机”指模型在这台 Mac
-      上运行。表格只涉及模型处理，不包括下载、软件更新或许可证请求。
+      上运行。表格只涉及模型处理，不包括下载或软件更新。
     </p>
   </GuideSection>
 
@@ -94,8 +94,7 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>不想下载本机模型</dt>
         <dd>
-          选择云端语音识别和云端润色。你需要联网，并提供服务商要求的凭据；服务商的用量费用与
-          Glyvox 的许可证分开计算。
+          选择云端语音识别和云端润色。你需要联网，并提供服务商要求的凭据，用量费用由各服务商自己收取。
         </dd>
       </div>
     </dl>
@@ -116,11 +115,8 @@ const guide = guidesFor(locale).find(
       云端服务商各自适用其数据政策和计费方式。历史记录里的本机副本无法撤回已经发送给服务商的请求。
     </p>
     <div class="guide-actions">
-      <Button
-        href={`${localizedPath("/pricing/", locale)}#provider-costs`}
-        icon="right"
-      >
-        比较各种设置的费用
+      <Button href={`${localizedPath("/", locale)}#get-glyvox`} icon="right">
+        获取 Glyvox
       </Button>
       <Button href={siteLinks.source} variant="quiet" icon="external">
         查看源代码

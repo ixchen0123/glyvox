@@ -2,30 +2,26 @@
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
-import { siteLinks } from "../../data/site";
+import { license, siteLinks } from "../../data/site";
 import { localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "zh-tw";
 ---
 
-<GuideSection id="install" title="安裝與更新">
+<GuideSection id="install" title="安裝 Glyvox">
   <div class="question-list">
+    <Disclosure summary="怎麼安裝？">
+      <p>
+        <a href={siteLinks.download}>下載 Glyvox.dmg</a>，打開後把 Glyvox
+        拖到「應用程式」檔案夾。需要搭載 Apple 晶片、macOS 15 以上的 Mac。
+      </p>
+    </Disclosure>
     <Disclosure summary="macOS 不讓我打開 Glyvox">
       <p>
-        官方版已簽署，但還沒經過 Apple 公證，所以第一次打開前 macOS
+        下載的 App 已簽署，但還沒經過 Apple 公證，所以第一次打開前 macOS
         會先確認一次。請到「系統設定」▸「隱私權與安全性」，捲到「安全性」，在
         Glyvox 旁按「強制打開」，再確認一次。
       </p>
-    </Disclosure>
-    <Disclosure summary="Glyvox 沒有更新">
-      <p>
-        官方版每天檢查一次更新，並在你結束 App
-        時安裝。想立刻檢查，請到「設定」▸「更新」按「檢查更新項目⋯」。
-      </p>
-      <p>自行編譯的版本從原始碼更新：拉取最新程式碼後重新編譯。</p>
-    </Disclosure>
-    <Disclosure summary="我用的是哪個版本？">
-      <p>「設定」▸「更新」會在 Glyvox 旁顯示版本與建置編號。</p>
     </Disclosure>
   </div>
 </GuideSection>
@@ -107,36 +103,28 @@ const locale: Locale = "zh-tw";
   </div>
 </GuideSection>
 
-<GuideSection id="license" title="授權與購買">
+<GuideSection id="updates" title="更新與原始碼">
   <div class="question-list">
-    <Disclosure summary="我的授權碼在哪裡？">
+    <Disclosure summary="Glyvox 沒有更新">
       <p>
-        在你的客戶入口網站。請在「首頁」選擇「試用與授權⋯」▸「尋找我的授權」，用結帳時的電子郵件登入。
+        下載的 App 每天檢查一次更新，並在你結束 App
+        時安裝。想立刻檢查，請到「設定」▸「更新」按「檢查更新項目⋯」。
       </p>
     </Disclosure>
-    <Disclosure summary="換到另一台 Mac">
-      <p>
-        在舊的 Mac 上選擇「試用與授權⋯」▸「停用這台 Mac⋯」，再到新的 Mac
-        輸入授權碼，選擇「啟用這台 Mac」。
-      </p>
-      <p>
-        如果舊的 Mac 已經不在手邊，請選擇「管理裝置」，在客戶入口網站移除它。
-      </p>
+    <Disclosure summary="我用的是哪個版本？">
+      <p>「設定」▸「更新」會在 Glyvox 旁顯示版本與建置編號。</p>
     </Disclosure>
-    <Disclosure summary="試用怎麼計算？">
+    <Disclosure summary="可以自己編譯嗎？">
       <p>
-        試用期 14 天，所有功能都能用，只有在你選擇「開始 14
-        天試用」時才開始計算。自行編譯的版本不需要授權。
+        可以。Glyvox 以 <a href={license?.url ?? siteLinks.source}>GPL-3.0</a>{" "}
+        開放原始碼，你可以閱讀、修改，並用 Xcode
+        自行編譯。自行編譯的版本功能完整，但不會自動更新。要更新，請拉取最新程式碼後重新編譯。
       </p>
     </Disclosure>
   </div>
   <div class="guide-actions">
-    <Button
-      href={localizedPath("/pricing/", locale)}
-      variant="quiet"
-      icon="right"
-    >
-      比較價格
+    <Button href={siteLinks.build} variant="quiet" icon="external">
+      編譯說明
     </Button>
   </div>
 </GuideSection>
@@ -151,7 +139,7 @@ const locale: Locale = "zh-tw";
   </ul>
   <p>
     也可以在 GitHub 開一個 issue，任何人都能閱讀與留言。Issue
-    是公開的，請不要附上 API 金鑰、授權碼，或任何你不想公開的聽寫內容。
+    是公開的，請不要附上 API 金鑰，或任何你不想公開的聽寫內容。
   </p>
   <div class="support-actions">
     <Button
@@ -170,9 +158,6 @@ const locale: Locale = "zh-tw";
       icon="right"
     >
       設定指南
-    </Button>
-    <Button href={siteLinks.build} variant="quiet" icon="external">
-      編譯說明
     </Button>
   </div>
 </GuideSection>

@@ -1,28 +1,22 @@
 ---
-import LicenseCard from "./LicenseCard.astro";
-import NotifyRow from "./NotifyRow.astro";
 import Button from "./ui/Button.astro";
 import Surface from "./ui/Surface.astro";
 import { siteLinks } from "../data/site";
-import type { Locale } from "../i18n";
+import { href, type Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 
 interface Props {
   locale?: Locale;
 }
 const { locale = "en" } = Astro.props;
-const onSale = Boolean(siteLinks.checkout);
-const text = messages[locale];
-const copy = text.get;
+const { get: copy, gap } = messages[locale];
 
 /**
- * The close: the two ways to get Glyvox, side by side. Build it yourself
- * for free, or a one-time license for the ready-to-run app (LicenseCard,
- * shared with the pricing page; prices come from src/data/site.ts). Both
- * cards have the same four rows (title, price, note, action), which share
- * the grid's tracks so they line up across the cards. Until checkout opens
- * the source build is the one primary key, since it is the path available
- * today, and NotifyRow says how to hear when the app goes on sale.
+ * The close: the two free ways to get Glyvox, side by side. The signed
+ * download comes first, raised with the hero's spread, and holds the
+ * section's one primary key; building from source sits beside it. Both
+ * cards have the same three rows (title, note, action), which share the
+ * grid's tracks so they line up across the cards.
  */
 ---
 
@@ -36,25 +30,41 @@ const copy = text.get;
   </div>
 
   <div class="offers">
-    <Surface as="article" class="offer" data-offer="">
-      <div class="offer-head">
-        <h3>{copy.build}</h3>
+    <Surface as="article" class="offer offer-featured" data-offer="">
+      <h3>{copy.download.title}</h3>
+      <div class="offer-note">
+        <p>{copy.download.note}</p>
+        <p>
+          {[
+            `${copy.download.first}${gap}`,
+            <a href={href("/support/#install", locale)}>
+              {copy.download.help}
+            </a>,
+          ]}
+        </p>
       </div>
-      <p class="price">{copy.free}</p>
-      <p class="offer-note">{copy.note}</p>
       <div class="offer-foot">
         <Button
-          href={siteLinks.build}
-          variant={onSale ? "secondary" : "primary"}
+          href={siteLinks.download}
+          variant="primary"
           size="lg"
-          icon="external"
+          icon="down"
         >
-          {copy.action}
+          {copy.download.action}
         </Button>
       </div>
     </Surface>
 
-    <LicenseCard name="offer-macs" locale={locale} />
+    <Surface as="article" class="offer" data-offer="">
+      <h3>{copy.source.title}</h3>
+      <div class="offer-note">
+        <p>{copy.source.note}</p>
+      </div>
+      <div class="offer-foot">
+        <Button href={siteLinks.build} size="lg" icon="external">
+          {copy.source.action}
+        </Button>
+      </div>
+    </Surface>
   </div>
-  <NotifyRow locale={locale} />
 </section>

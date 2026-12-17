@@ -36,7 +36,7 @@ export type GuideGlyphKind =
   | "terminal"
   | "offline"
   | "dataflow"
-  | "price"
+  | "get"
   | "speakers"
   | "compare";
 
@@ -45,7 +45,7 @@ export const guideGlyphs: Record<GuideSlug, GuideGlyphKind> = {
   "dictate-to-claude-code-and-terminals": "terminal",
   "offline-dictation-on-mac": "offline",
   "local-vs-cloud-dictation": "dataflow",
-  "free-source-or-official-app": "price",
+  "free-source-or-official-app": "get",
   "private-meeting-transcription": "speakers",
   "compare-mac-dictation-apps": "compare",
 };

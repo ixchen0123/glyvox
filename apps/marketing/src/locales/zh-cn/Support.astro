@@ -2,30 +2,26 @@
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
-import { siteLinks } from "../../data/site";
+import { license, siteLinks } from "../../data/site";
 import { localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "zh-cn";
 ---
 
-<GuideSection id="install" title="安装与更新">
+<GuideSection id="install" title="安装 Glyvox">
   <div class="question-list">
+    <Disclosure summary="怎么安装？">
+      <p>
+        <a href={siteLinks.download}>下载 Glyvox.dmg</a>，打开后把 Glyvox
+        拖到「应用程序」文件夹。需要搭载 Apple 芯片、macOS 15 或更高版本的 Mac。
+      </p>
+    </Disclosure>
     <Disclosure summary="macOS 不让我打开 Glyvox">
       <p>
-        官方版已签名，但还没有经过 Apple 公证，所以第一次打开前 macOS
+        下载的 App 已签名，但还没有经过 Apple 公证，所以第一次打开前 macOS
         会先确认一次。请在「系统设置」▸「隐私与安全性」中滚动到「安全性」，在
         Glyvox 旁点按「仍要打开」，然后再确认一次。
       </p>
-    </Disclosure>
-    <Disclosure summary="Glyvox 没有更新">
-      <p>
-        官方版每天检查一次更新，并在你退出 App
-        时安装。想立即检查，请在「设置」▸「更新」中点按「检查更新…」。
-      </p>
-      <p>自行编译的版本从源代码更新：拉取最新代码后重新编译。</p>
-    </Disclosure>
-    <Disclosure summary="我用的是哪个版本？">
-      <p>「设置」▸「更新」会在 Glyvox 旁显示版本号和构建号。</p>
     </Disclosure>
   </div>
 </GuideSection>
@@ -108,34 +104,28 @@ const locale: Locale = "zh-cn";
   </div>
 </GuideSection>
 
-<GuideSection id="license" title="许可证与购买">
+<GuideSection id="updates" title="更新与源代码">
   <div class="question-list">
-    <Disclosure summary="我的许可证密钥在哪里？">
+    <Disclosure summary="Glyvox 没有更新">
       <p>
-        在你的客户门户里。请在「主页」选择「试用与许可证…」▸「找回我的许可证」，用结账时的电子邮件登录。
+        下载的 App 每天检查一次更新，并在你退出 App
+        时安装。想立即检查，请在「设置」▸「更新」中点按「检查更新…」。
       </p>
     </Disclosure>
-    <Disclosure summary="换到另一台 Mac">
-      <p>
-        在旧 Mac 上选择「试用与许可证…」▸「停用这台 Mac…」，再到新 Mac
-        输入许可证密钥，选择「激活这台 Mac」。
-      </p>
-      <p>如果旧 Mac 已经不在手边，请选择「管理设备」，在客户门户中移除它。</p>
+    <Disclosure summary="我用的是哪个版本？">
+      <p>「设置」▸「更新」会在 Glyvox 旁显示版本号和构建号。</p>
     </Disclosure>
-    <Disclosure summary="试用怎么计算？">
+    <Disclosure summary="可以自己编译吗？">
       <p>
-        试用期 14 天，可以使用全部功能，只有在你选择「开始 14
-        天试用」时才开始计算。自行编译的版本不需要许可证。
+        可以。Glyvox 以 <a href={license?.url ?? siteLinks.source}>GPL-3.0</a>{" "}
+        开源，你可以阅读、修改，并用 Xcode
+        自己编译。自己编译的版本功能完整，但不会自动更新。要更新，请拉取最新代码后重新编译。
       </p>
     </Disclosure>
   </div>
   <div class="guide-actions">
-    <Button
-      href={localizedPath("/pricing/", locale)}
-      variant="quiet"
-      icon="right"
-    >
-      比较价格
+    <Button href={siteLinks.build} variant="quiet" icon="external">
+      编译说明
     </Button>
   </div>
 </GuideSection>
@@ -150,7 +140,7 @@ const locale: Locale = "zh-cn";
   </ul>
   <p>
     也可以在 GitHub 提交 issue，任何人都可以阅读和评论。Issue
-    是公开的，请不要附上 API 密钥、许可证密钥，或任何你不想公开的听写内容。
+    是公开的，请不要附上 API 密钥，或任何你不想公开的听写内容。
   </p>
   <div class="support-actions">
     <Button
@@ -169,9 +159,6 @@ const locale: Locale = "zh-cn";
       icon="right"
     >
       设置指南
-    </Button>
-    <Button href={siteLinks.build} variant="quiet" icon="external">
-      编译说明
     </Button>
   </div>
 </GuideSection>

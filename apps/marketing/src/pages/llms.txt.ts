@@ -17,13 +17,11 @@ export const GET: APIRoute = ({ site }) => {
     .filter((locale) => locale !== "en")
     .map((locale) => {
       const home = messages[locale].home;
-      const pricing = messages[locale].pricing;
       const copy = pages[locale];
       return [
         `## ${languageName[locale]}`,
         "",
         `- [Glyvox](${url(localizedPath("/", locale))}): ${home.description}`,
-        `- [${pricing.heading}](${url(localizedPath("/pricing/", locale))}): ${pricing.description}`,
         `- [${copy.support.heading}](${url(localizedPath("/support/", locale))}): ${copy.support.description}`,
         `- [${copy.changelog.heading}](${url(localizedPath("/changelog/", locale))}): ${copy.changelog.description}`,
         `- [${copy.privacy.heading}](${url(localizedPath("/privacy/", locale))}): ${copy.privacy.description}`,
@@ -43,12 +41,11 @@ export const GET: APIRoute = ({ site }) => {
 
 ${facts}
 
-The linked pages contain current product facts and availability. A longer plain-text version, with the homepage and pricing questions answered, is at ${url("/llms-full.txt")}.
+The linked pages contain current product facts and availability. A longer plain-text version, with the homepage questions answered, is at ${url("/llms-full.txt")}.
 
 ## Product
 
 - [Glyvox](${url("/")}): Features and an illustrative dictation sample.
-- [Pricing and availability](${url("/pricing/")}): Source build, official licenses, and provider costs.
 - [Support](${url("/support/")}): Permissions, setup, and troubleshooting.
 - [Feedback](${url("/feedback/")}): Report a problem or suggest an idea privately, or on GitHub.
 - [Changelog](${url("/changelog/")}): Product changes with original release links.
@@ -61,6 +58,7 @@ ${translated}
 
 ## Source
 
+- [Download](${siteLinks.download}): The signed DMG of the latest release.
 - [Source repository](${siteLinks.source}): Implementation and license.
 - [Build instructions](${siteLinks.build}): Build Glyvox from source.
 `,

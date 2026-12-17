@@ -5,7 +5,6 @@ import {
   consentKey,
   consentLifetime,
   guideOf,
-  pricingPaths,
   readConsent,
   sanitizeEvent,
   safePath,
@@ -179,17 +178,12 @@ document.addEventListener("click", (event) => {
   const link = event.target.closest<HTMLAnchorElement>("a[href]");
   if (!link) return;
   let name: WebsiteEvent | undefined;
-  if (link.href === siteLinks.build) name = "build_instructions_clicked";
+  // The DMG is also under /releases/, so it is matched before release links.
+  if (link.href === siteLinks.download) name = "download_clicked";
+  else if (link.href === siteLinks.build) name = "build_instructions_clicked";
   else if (link.href === siteLinks.source) name = "source_clicked";
-  else if (siteLinks.checkout && link.href === siteLinks.checkout)
-    name = "checkout_clicked";
   else if (link.href === siteLinks.issues || link.href === siteLinks.newIssue)
     name = "support_clicked";
-  else if (
-    link.origin === location.origin &&
-    pricingPaths.includes(link.pathname)
-  )
-    name = "pricing_clicked";
   else if (link.href.startsWith(`${siteLinks.source}/releases/`))
     name = "release_clicked";
   // A guide opened from another page, in either language.
@@ -201,21 +195,8 @@ document.addEventListener("click", (event) => {
   if (name)
     captureWebsiteEvent(name, {
       placement: placement(link),
-      plan: link.dataset.analyticsPlan || "",
       guide: guide || "",
     });
-});
-
-document.addEventListener("change", (event) => {
-  if (
-    event.target instanceof HTMLInputElement &&
-    event.target.matches("[data-analytics-plan]")
-  ) {
-    captureWebsiteEvent("license_plan_selected", {
-      plan: event.target.value,
-      placement: placement(event.target),
-    });
-  }
 });
 
 // Keep consent changes in another tab effective without a navigation.

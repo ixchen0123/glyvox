@@ -2,34 +2,27 @@
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
-import { siteLinks } from "../../data/site";
+import { license, siteLinks } from "../../data/site";
 import { localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "ja";
 ---
 
-<GuideSection id="install" title="インストールとアップデート">
+<GuideSection id="install" title="Glyvox のインストール">
   <div class="question-list">
+    <Disclosure summary="インストールの方法">
+      <p>
+        <a href={siteLinks.download}>Glyvox.dmg をダウンロード</a>
+        して開き、Glyvox を「アプリケーション」にドラッグしてください。Apple
+        シリコンを搭載した macOS 15 以降の Mac で動作します。
+      </p>
+    </Disclosure>
     <Disclosure summary="macOS で Glyvox が開けない">
       <p>
-        公式版は署名済みですが、まだ公証を受けていないため、初回の起動前に macOS
+        ダウンロードしたアプリは署名済みですが、まだ公証を受けていないため、初回の起動前に
+        macOS
         が一度確認します。「システム設定」▸「プライバシーとセキュリティ」で「セキュリティ」までスクロールし、Glyvox
         の横の「このまま開く」を選んでから確認してください。
-      </p>
-    </Disclosure>
-    <Disclosure summary="Glyvox がアップデートされない">
-      <p>
-        公式版は 1 日に 1
-        回アップデートを確認し、アプリを終了したときにインストールします。すぐに確認するには、「設定」▸「アップデート」で「アップデートを確認…」を選んでください。
-      </p>
-      <p>
-        ソースからビルドした場合は、最新のコードを取得してビルドし直してください。
-      </p>
-    </Disclosure>
-    <Disclosure summary="使っているバージョンを知りたい">
-      <p>
-        「設定」▸「アップデート」の Glyvox
-        の横に、バージョンとビルド番号が表示されます。
       </p>
     </Disclosure>
   </div>
@@ -114,38 +107,31 @@ const locale: Locale = "ja";
   </div>
 </GuideSection>
 
-<GuideSection id="license" title="ライセンスと購入">
+<GuideSection id="updates" title="アップデートとソースコード">
   <div class="question-list">
-    <Disclosure summary="ライセンスキーはどこにある？">
+    <Disclosure summary="Glyvox がアップデートされない">
       <p>
-        カスタマーポータルにあります。「ホーム」で「試用とライセンス…」▸「ライセンスキーを確認」を選び、購入時のメールアドレスでサインインしてください。
+        ダウンロードしたアプリは 1 日に 1
+        回アップデートを確認し、アプリを終了したときにインストールします。すぐに確認するには、「設定」▸「アップデート」で「アップデートを確認…」を選んでください。
       </p>
     </Disclosure>
-    <Disclosure summary="別の Mac に移したい">
+    <Disclosure summary="使っているバージョンを知りたい">
       <p>
-        元の Mac で「試用とライセンス…」▸「この Mac
-        のアクティベーションを解除…」を選び、新しい Mac でキーを入力して「この
-        Mac をアクティベート」を選んでください。
-      </p>
-      <p>
-        元の Mac
-        が手元にない場合は、「デバイスを管理」からカスタマーポータルで削除してください。
+        「設定」▸「アップデート」の Glyvox
+        の横に、バージョンとビルド番号が表示されます。
       </p>
     </Disclosure>
-    <Disclosure summary="試用期間について">
+    <Disclosure summary="自分でビルドしたい">
       <p>
-        試用期間は 14 日間で、すべての機能が使えます。「14
-        日間の試用を開始」を選んだときに始まります。ソースからビルドした場合、ライセンスは不要です。
+        Glyvox は <a href={license?.url ?? siteLinks.source}>GPL-3.0</a>{" "}
+        のオープンソースです。コードを読み、変更し、Xcode
+        でビルドできます。自分でビルドしたアプリはすべての機能を使えますが、自動ではアップデートされません。アップデートするには、最新のコードを取得してビルドし直してください。
       </p>
     </Disclosure>
   </div>
   <div class="guide-actions">
-    <Button
-      href={localizedPath("/pricing/", locale)}
-      variant="quiet"
-      icon="right"
-    >
-      価格を比べる
+    <Button href={siteLinks.build} variant="quiet" icon="external">
+      ビルド手順
     </Button>
   </div>
 </GuideSection>
@@ -164,7 +150,7 @@ const locale: Locale = "ja";
     GitHub で Issue
     を作成することもできます。誰でも読んでコメントできます。Issue
     は公開されるため、API
-    キー、ライセンスキー、公開したくない音声入力の内容は含めないでください。
+    キーや、公開したくない音声入力の内容は含めないでください。
   </p>
   <div class="support-actions">
     <Button
@@ -183,9 +169,6 @@ const locale: Locale = "ja";
       icon="right"
     >
       セットアップガイド
-    </Button>
-    <Button href={siteLinks.build} variant="quiet" icon="external">
-      ビルド手順
     </Button>
   </div>
 </GuideSection>

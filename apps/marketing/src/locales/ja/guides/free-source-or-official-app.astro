@@ -3,86 +3,71 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { localizedPath, type Locale } from "../../../i18n";
-import { messages } from "../../../i18n/messages";
-import { licenses, siteLinks } from "../../../data/site";
+import { href, type Locale } from "../../../i18n";
+import { license, siteLinks } from "../../../data/site";
 
 const locale: Locale = "ja";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "free-source-or-official-app",
 )!;
-const onSale = Boolean(siteLinks.checkout);
-const plans = messages[locale].license.plans;
-const pricing = localizedPath("/pricing/", locale);
-const priceText = `${licenses
-  .map((plan) => `${plans[plan.id].macs}で ${plan.price}`)
-  .join("、")}。買い切りで、米ドル・税抜きの価格です。`;
 ---
 
 <GuideLayout guide={guide}>
-  <GuideSection id="availability" title="いま入手できるものは？">
-    {onSale ? (
-      <p>
-        Glyvox はソースからビルドするか、<a href={pricing}>価格ページ</a>
-        で公式アプリのライセンスを選べます。リリースビルドは Apple Development
-        で署名されており、まだ公証を受けていません。
-      </p>
-    ) : (
-      <p>
-        <a href={siteLinks.build}>ソースからのビルド</a>
-        はいますぐ利用できます。公式アプリはまだ販売していません。これまでに公開した個人利用向けのリリースビルドは
-        Apple Development
-        で署名されており、公証を受けていないため、サポート対象の一般向けインストーラではありません。
-      </p>
-    )}
+  <GuideSection id="options" title="どんな入手方法がありますか？">
     <p>
-      どちらも macOS 15 以降を搭載した Apple シリコンの Mac が必要です。Apple
+      どちらも無料で、同じソースからビルドした、すべての機能をそなえた同じアプリです。有料版、アカウント、ライセンスキーはありません。
+    </p>
+    <p>
+      どちらも macOS 15 以降の Apple シリコン搭載 Mac が必要です。Apple
       SpeechAnalyzer と Apple Intelligence には macOS 26 以降が必要です。
     </p>
   </GuideSection>
 
-  <GuideSection id="compare" title="2 つの選択肢の違いは？">
+  <GuideSection id="compare" title="何が違いますか？">
     <div
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="ソースからのビルドと公式アプリの比較"
+      aria-label="ダウンロード版とソースからのビルドを比較"
     >
       <table class="guide-table">
-        <caption>ソースからのビルドと公式アプリのライセンス</caption>
+        <caption>ダウンロード版とソースからのビルド</caption>
         <thead>
           <tr>
-            <th scope="col">項目</th>
-            <th scope="col">無料のソースビルド</th>
-            <th scope="col">公式アプリ</th>
+            <th scope="col">選択肢</th>
+            <th scope="col">ダウンロード</th>
+            <th scope="col">ソースからビルド</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">価格</th>
-            <td>$0</td>
-            <td>{priceText}</td>
+            <th scope="row">インストール</th>
+            <td>
+              DMG を開き、Glyvox を「アプリケーション」にドラッグします。
+            </td>
+            <td>リポジトリの手順に沿って Xcode でビルドします。</td>
           </tr>
           <tr>
-            <th scope="row">機能</th>
-            <td>すべての機能。制限のあるプランはありません。</td>
-            <td>同じ機能を、すぐに使える形で。</td>
-          </tr>
-          <tr>
-            <th scope="row">セットアップ</th>
-            <td>リポジトリの手順に従って Xcode でビルドします。</td>
-            <td>Xcode もビルドも不要です。</td>
+            <th scope="row">初回の起動</th>
+            <td>
+              署名済みですがまだ公証を受けていないため、開く前に macOS
+              が一度確認を求めます。
+            </td>
+            <td>自分の Mac でビルドするので、macOS は確認を求めません。</td>
           </tr>
           <tr>
             <th scope="row">アップデート</th>
-            <td>ソースの変更を取得して、ビルドし直します。</td>
-            <td>購入したバージョンのアップデートが含まれます。</td>
+            <td>
+              1 日 1
+              回確認し、終了時にインストールします。すぐ確認するには「設定」▸「アップデート」を開きます。
+            </td>
+            <td>最新のソースを取得して、もう一度ビルドします。</td>
           </tr>
           <tr>
-            <th scope="row">試用</th>
-            <td>試用の制限はありません。</td>
+            <th scope="row">変更</th>
+            <td>リリースされたコードを実行します。</td>
             <td>
-              すべての機能を使える 14 日間の試用を、好きなときに開始できます。
+              自由に変更でき、修正をいち早く試し、変更を送ることもできます。
             </td>
           </tr>
         </tbody>
@@ -90,38 +75,56 @@ const priceText = `${licenses
     </div>
   </GuideSection>
 
-  <GuideSection id="license" title="公式アプリはサブスクリプションですか？">
+  <GuideSection id="choose" title="どちらを選べばいいですか？">
+    <dl class="guide-decisions">
+      <div>
+        <dt>アプリをダウンロード</dt>
+        <dd>
+          今日から音声入力を始め、アップデートも手間なく受け取りたいならこちらです。Xcode
+          もビルドも要りません。
+        </dd>
+      </div>
+      <div>
+        <dt>ソースからビルド</dt>
+        <dd>
+          コードを読んだり変更したり、リリース前の修正を試したり、開発に貢献したりするならこちらです。自分でビルドしたものは自動ではアップデートされません。
+        </dd>
+      </div>
+    </dl>
+  </GuideSection>
+
+  <GuideSection id="license" title="ライセンスで何ができますか？">
     <p>
-      いいえ。個人向けライセンスは買い切りで、期限はありません。プランの違いは、同時にアクティベートできる
-      Mac の台数だけです。Mac のアクティベーションを解除すれば、ライセンスを別の
-      Mac に移せます。
-    </p>
-    <p>
-      ソースのライセンスは
-      <a href={`${siteLinks.source}/blob/main/LICENSE`}>GPL-3.0-only</a>
-      です。リポジトリのライセンスはソースに適用され、公式アプリの個人向けライセンスは購入条件に定められています。
+      Glyvox のライセンスは{" "}
+      <a href={license?.url ?? siteLinks.source}>GPL-3.0-only</a>{" "}
+      です。使う、調べる、変更する、共有するのは自由です。変更した版を共有するときは、同じライセンスでそのソースも共有します。
     </p>
   </GuideSection>
 
-  <GuideSection id="model-costs" title="モデルの料金もかかりますか？">
+  <GuideSection id="model-costs" title="モデルの料金はかかりますか？">
     <p>
-      ローカルの音声認識と整形に API
-      の料金はかかりません。クラウドのプロバイダは、どちらのエディションを使っていても直接請求します。
+      Glyvox に払うものはありません。ローカルの音声認識と整形には API
+      の料金がかかりません。クラウドのプロバイダは自分の API
+      キーに直接請求し、Claude Code と Codex
+      はすでに契約しているプランを使います。
     </p>
     <p>
-      <a href={`${pricing}#provider-costs`}>日付つきの費用比較と利用量の前提</a>
-      を見るか、
-      <a href={localizedPath("/guides/offline-dictation-on-mac/", locale)}>
-        ローカルの構成
+      すべてを Mac の中で済ませるなら
+      <a href={href("/guides/offline-dictation-on-mac/", locale)}>
+        ローカルの設定
       </a>
-      を選んでください。
+      を、クラウドを使うなら
+      <a href={href("/guides/local-vs-cloud-dictation/", locale)}>
+        それぞれが何を送るか
+      </a>
+      をご覧ください。
     </p>
     <div class="guide-actions">
-      <Button href={siteLinks.build} icon="external">
-        ソースからビルド
+      <Button href={siteLinks.download} variant="primary" icon="down">
+        Mac 版をダウンロード
       </Button>
-      <Button href={pricing} variant="quiet" icon="right">
-        価格を見る
+      <Button href={siteLinks.build} variant="quiet" icon="external">
+        ビルド手順
       </Button>
     </div>
   </GuideSection>

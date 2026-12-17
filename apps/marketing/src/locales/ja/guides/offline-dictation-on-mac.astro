@@ -89,10 +89,12 @@ const cells = (row: EjaAsrResult) => [
       Intelligence は必要ありません。
     </p>
     <p>
-      まずは<a href={siteLinks.build}>ソースからのビルド手順</a>
-      をご覧ください。公式アプリの現在の提供状況は
-      <a href={localizedPath("/pricing/", locale)}>価格ページ</a>
-      に記載しています。
+      アプリは
+      <a href={localizedPath("/", locale) + "#get-glyvox"}>
+        無料でダウンロード
+      </a>
+      できます。自分でビルドする場合は
+      <a href={siteLinks.build}>ソースからのビルド手順</a>をご覧ください。
     </p>
   </GuideSection>
 
@@ -314,7 +316,7 @@ const cells = (row: EjaAsrResult) => [
 
   <GuideSection id="offline-scope" title="オフラインで済むのはどこまでですか？">
     <p>
-      ローカルの音声認識とローカルの整形なら、音声入力の処理にクラウドのモデルは要りません。最初のダウンロード、アプリのアップデート、公式アプリのライセンスは、それとは別の通信です。別のコンピュータにあるカスタムエンドポイントは、この
+      ローカルの音声認識とローカルの整形なら、音声入力の処理にクラウドのモデルは要りません。最初のダウンロードとアプリのアップデートは、それとは別の通信です。別のコンピュータにあるカスタムエンドポイントは、この
       Mac での処理ではありません。
     </p>
     <p>

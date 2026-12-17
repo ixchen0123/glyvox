@@ -56,7 +56,7 @@ const guide = guidesFor(locale).find(
     <p>部分語音供應商也會收到你選的語言與詞彙，用來輔助轉錄。</p>
     <p>
       這裡的「本機」是指模型在這台 Mac
-      上執行。表格只涵蓋模型處理，不包括下載、軟體更新或授權請求。
+      上執行。表格只涵蓋模型處理，不包括下載或軟體更新。
     </p>
   </GuideSection>
 
@@ -95,8 +95,7 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>不想下載本機模型</dt>
         <dd>
-          選擇雲端語音辨識與雲端潤稿。你需要網路連線與供應商要求的憑證；它們的用量費用與
-          Glyvox 授權分開計算。
+          選擇雲端語音辨識與雲端潤稿。你需要網路連線與供應商要求的憑證，用量費用由各供應商自己收取。
         </dd>
       </div>
     </dl>
@@ -116,8 +115,8 @@ const guide = guidesFor(locale).find(
       雲端供應商適用它們自己的資料政策與計費方式。「記錄」中的本機副本，無法撤回已經送到供應商的請求。
     </p>
     <div class="guide-actions">
-      <Button href={href("/pricing/#provider-costs", locale)} icon="right">
-        比較各種組合的費用
+      <Button href={href("/#get-glyvox", locale)} icon="right">
+        取得 Glyvox
       </Button>
       <Button href={siteLinks.source} variant="quiet" icon="external">
         查看原始碼

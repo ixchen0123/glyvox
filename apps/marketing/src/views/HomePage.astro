@@ -20,7 +20,7 @@ import Keys from "../components/ui/Keys.astro";
 import Section from "../components/ui/Section.astro";
 import { appLabels } from "../data/app";
 import { siteLinks } from "../data/site";
-import { href, type Locale } from "../i18n";
+import type { Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 
 // Language names for the mixed-language tile, each in itself.
@@ -51,11 +51,8 @@ const { locale } = Astro.props;
 const app = appLabels[locale];
 
 const copy = messages[locale].home;
-// Until checkout opens, the hero's key leads to Get Glyvox on this page,
-// which offers the free source build and how to hear about the app.
-const onSale = Boolean(siteLinks.checkout);
 const questions = [
-  onSale ? copy.faq.price : copy.faq.priceNotOnSale,
+  copy.faq.free,
   copy.faq.macs,
   copy.faq.offline,
   copy.faq.data,
@@ -113,10 +110,10 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
           <p class="hero-lede">{copy.lede}</p>
           <div class="hero-actions">
             <Button
-              href={onSale ? href("/pricing/", locale) : "#get-glyvox"}
+              href={siteLinks.download}
               variant="primary"
               size="lg"
-              icon={onSale ? "right" : "down"}
+              icon="down"
             >
               {copy.get}
             </Button>

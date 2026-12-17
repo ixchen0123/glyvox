@@ -20,7 +20,7 @@ import Button from "../../components/ui/Button.astro";
 
 <GuideSection id="app-telemetry" title="Optional usage data in the Mac app">
   <p>
-    Official Glyvox downloads can send anonymous usage counts and crash
+    The Glyvox app you download can send anonymous usage counts and crash
     reports, but only after you choose Share Anonymous Usage Data. The app asks
     once, on its Ready setup step or on Home, and sends nothing before you
     answer. Builds you compile from source never send usage data or crash
@@ -32,8 +32,8 @@ import Button from "../../components/ui/Button.astro";
       <strong>
         App launched<span class="visually-hidden">:</span>
       </strong>{" "}
-      app version and build, macOS major version, processor type, interface
-      language and license state (trial, licensed, expired or none).
+      app version and build, macOS major version, processor type and interface
+      language.
     </li>
     <li>
       <strong>
@@ -70,12 +70,6 @@ import Button from "../../components/ui/Button.astro";
     </li>
     <li>
       <strong>
-        License event<span class="visually-hidden">:</span>
-      </strong>{" "}
-      trial started or license activated.
-    </li>
-    <li>
-      <strong>
         Usage data choice<span class="visually-hidden">:</span>
       </strong>{" "}
       sent when you turn sharing on, and once when you turn it off.
@@ -93,9 +87,9 @@ import Button from "../../components/ui/Button.astro";
     library version and a random identifier that is not linked to you. The app
     never sends your words, transcripts, audio, vocabulary, prompts, clipboard,
     the apps you dictate into, window titles, web addresses, file names or
-    paths, provider endpoints, API keys, license keys, custom model names, your
-    Mac's name or your email address. The app accepts only these fixed events
-    and values and discards anything else before sending.
+    paths, provider endpoints, API keys, custom model names, your Mac's name or
+    your email address. The app accepts only these fixed events and values and
+    discards anything else before sending.
   </p>
   <p>
     Turn sharing off at any time in Settings &gt; Behavior &gt; Share anonymous
@@ -115,9 +109,10 @@ import Button from "../../components/ui/Button.astro";
 <GuideSection id="website-analytics" title="Optional website analytics">
   <p>
     When website analytics are enabled, we ask before loading PostHog. If you
-    allow it, PostHog receives page visits, selected button actions, browser and
-    device type, performance measurements, referral domains and campaign labels.
-    A random browser identifier connects those events across visits.
+    allow it, PostHog receives page visits, clicks on the download, source,
+    release, guide and support links, use of the interactive samples, browser
+    and device type, performance measurements, referral domains and campaign
+    labels. A random browser identifier connects those events across visits.
   </p>
   <p>
     We do not enable session recordings, capture typed text or create identified
@@ -141,8 +136,8 @@ import Button from "../../components/ui/Button.astro";
   </p>
   <p>
     Cloudflare hosts the website and handles network requests and access
-    controls separately. Following GitHub or payment links takes you to those
-    services, under their own privacy practices.
+    controls separately. Following GitHub links takes you to that service, under
+    its own privacy practices.
   </p>
   <p>
     Read <a href="https://posthog.com/privacy">PostHog's privacy notice</a> for

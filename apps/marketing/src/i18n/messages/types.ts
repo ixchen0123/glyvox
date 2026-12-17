@@ -1,16 +1,16 @@
 /**
- * The copy of the pages translated into every language (homepage, pricing)
- * and of the shared chrome (header, footer, consent notice), one file per
- * language. Product facts, prices and provider names come from src/data;
- * only wording lives here. App interface labels are in src/data/app.ts.
+ * The copy of the homepage and of the shared chrome (header, footer, consent
+ * notice), one file per language. Product facts and provider names come from
+ * src/data; only wording lives here. App interface labels are in
+ * src/data/app.ts.
  */
 
 import type { GuideSlug } from "../../data/guides";
 
 /** Pages a sentence can link to, in the sentence's language. */
 export type LinkTarget =
-  | "pricing"
   | "guides"
+  | "downloadGuide"
   | "meetingGuide"
   | "mixedGuide"
   | "agentGuide"
@@ -29,7 +29,7 @@ export interface Messages {
   gap: string;
   layout: { skip: string; rss: string };
   header: {
-    pricing: string;
+    guides: string;
     support: string;
     changelog: string;
     home: string;
@@ -44,7 +44,6 @@ export interface Messages {
   footer: {
     nav: string;
     build: string;
-    pricing: string;
     guides: string;
     support: string;
     feedback: string;
@@ -69,7 +68,7 @@ export interface Messages {
     headlineGap: string;
     /** The sentence under the headline that says what Glyvox is. */
     lede: string;
-    /** The hero's one key. */
+    /** The hero's one key: the free download. */
     get: string;
     /** The hero's quiet link to the source code. */
     source: string;
@@ -79,10 +78,7 @@ export interface Messages {
     featuresTitle: string;
     /** The homepage questions, before Get Glyvox (also FAQPage data). */
     faqTitle: string;
-    faq: Record<
-      "price" | "priceNotOnSale" | "macs" | "offline" | "data" | "apple",
-      [string, Rich]
-    >;
+    faq: Record<"free" | "macs" | "offline" | "data" | "apple", [string, Rich]>;
     spoken: string;
     outputs: string[];
     typed: string;
@@ -190,27 +186,18 @@ export interface Messages {
     /** The vocabulary sample around the corrected name. */
     fix: [string, string];
   };
+  /** The close (GetGlyvox.astro): the download, then the source build. */
   get: {
     title: string;
-    build: string;
-    free: string;
-    note: string;
-    action: string;
-    /** How to hear when the official app goes on sale (NotifyRow). */
-    notify: { lead: string; releases: string; feed: string };
-  };
-  license: {
-    title: string;
-    count: string;
-    once: string;
-    use: (macs: string) => string;
-    rest: string;
-    restNotOnSale: string;
-    see: string;
-    plans: Record<
-      "one-mac" | "three-macs",
-      { name: string; title: string; macs: string }
-    >;
+    download: {
+      title: string;
+      note: string;
+      /** Before the link to Support's installing answers. */
+      first: string;
+      help: string;
+      action: string;
+    };
+    source: { title: string; note: string; action: string };
   };
   /**
    * The guide picker's tile labels (components/GuideLinks.astro): a few
@@ -218,49 +205,4 @@ export interface Messages {
    * the guide exists in this language.
    */
   guideLinks: { labels: Record<GuideSlug, string> };
-  pricing: {
-    title: string;
-    description: string;
-    heading: string;
-    intro: string;
-    source: string;
-    build: string;
-    buildAction: string;
-    sourceList: string;
-    sourceIncludes: string[];
-    app: string;
-    once: string;
-    buy: (macs: string) => string;
-    notOnSale: string;
-    appList: string;
-    licenseIncludes: string[];
-    currency: string;
-    costTitle: string;
-    costIntro: (dictationsPerMonth: string) => string;
-    columns: [string, string, string, string];
-    groups: [string, string];
-    rows: Record<
-      "local" | "local-cerebras" | "groq-cerebras" | "wispr" | "typeless",
-      { name: string; detail: string }
-    >;
-    note: (values: {
-      checked: string;
-      perDay: number;
-      seconds: number;
-      inputTokens: string;
-      outputTokens: number;
-    }) => string;
-    /** The month the prices were checked, e.g. "October 2026". */
-    checked: (date: { year: number; month: number }) => string;
-    questions: string;
-    faq: {
-      subscription: [string, Rich];
-      licenses: [string, Rich];
-      trial: [string, Rich];
-      trialNotOnSale: [string, Rich];
-      editions: [string, Rich];
-      providers: [string, Rich];
-      compare: [string, Rich];
-    };
-  };
 }

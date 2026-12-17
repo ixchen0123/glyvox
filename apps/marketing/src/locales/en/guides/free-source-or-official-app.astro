@@ -3,122 +3,125 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import type { Locale } from "../../../i18n";
-import { licenses, siteLinks } from "../../../data/site";
+import { href, type Locale } from "../../../i18n";
+import { license, siteLinks } from "../../../data/site";
 
 const locale: Locale = "en";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "free-source-or-official-app",
 )!;
-const onSale = Boolean(siteLinks.checkout);
 ---
 
 <GuideLayout guide={guide}>
-  <GuideSection id="availability" title="What can I get now?">
-    {onSale ? (
-      <p>
-        You can build Glyvox from source or choose an official-app license on
-        the <a href="/pricing/">pricing page</a>. Release builds are signed with
-        Apple Development and are not notarized yet.
-      </p>
-    ) : (
-      <p>
-        The <a href={siteLinks.build}>source build</a> is available now. The
-        official app is not on sale yet. Existing personal-use release builds
-        are signed with Apple Development and are not notarized; they are not a
-        supported public installer.
-      </p>
-    )}
+  <GuideSection id="options" title="What are the two ways to get it?">
     <p>
-      Both paths require an Apple silicon Mac with macOS 15 or later. Apple
-      SpeechAnalyzer and Apple Intelligence require macOS 26 or later.
+      Both are free and give you the same app with every feature, built from the
+      same source. There is no paid edition, account or license key.
+    </p>
+    <p>
+      Both need an Apple silicon Mac with macOS 15 or later. Apple
+      SpeechAnalyzer and Apple Intelligence need macOS 26 or later.
     </p>
   </GuideSection>
 
-  <GuideSection id="compare" title="How do the two options differ?">
+  <GuideSection id="compare" title="How do they differ?">
     <div
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="Compare the source build and official app"
+      aria-label="Compare the download and a build from source"
     >
       <table class="guide-table">
-        <caption>Source build and official-app license</caption>
+        <caption>The download and a build from source</caption>
         <thead>
           <tr>
             <th scope="col">Choice</th>
-            <th scope="col">Free source build</th>
-            <th scope="col">Official app</th>
+            <th scope="col">Download</th>
+            <th scope="col">Build from source</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Price</th>
-            <td>$0</td>
-            <td>
-              {licenses
-                .map((plan) => `${plan.price} for ${plan.macs}`)
-                .join("; ")}
-              . One-time, in US dollars before tax.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Features</th>
-            <td>Every feature, with no locked tier.</td>
-            <td>The same features, ready to run.</td>
-          </tr>
-          <tr>
             <th scope="row">Setup</th>
+            <td>Open the DMG and drag Glyvox to Applications.</td>
             <td>Build with Xcode using the repository instructions.</td>
-            <td>No Xcode or build step.</td>
+          </tr>
+          <tr>
+            <th scope="row">First launch</th>
+            <td>
+              Signed but not notarized yet, so macOS asks once before it opens.
+            </td>
+            <td>Built on your Mac, so macOS doesn’t ask.</td>
           </tr>
           <tr>
             <th scope="row">Updates</th>
-            <td>Pull source changes and rebuild.</td>
-            <td>Updates to the version you buy are included.</td>
+            <td>
+              Checks once a day and installs updates when you quit. Check now in
+              Settings ▸ Updates.
+            </td>
+            <td>Pull the latest source and build again.</td>
           </tr>
           <tr>
-            <th scope="row">Trial</th>
-            <td>No trial limit.</td>
-            <td>A 14-day full-feature trial, started when you choose.</td>
+            <th scope="row">Changes</th>
+            <td>Runs the released code.</td>
+            <td>Change anything, test fixes early and send changes back.</td>
           </tr>
         </tbody>
       </table>
     </div>
   </GuideSection>
 
-  <GuideSection id="license" title="Is the official app a subscription?">
+  <GuideSection id="choose" title="Which one should I choose?">
+    <dl class="guide-decisions">
+      <div>
+        <dt>Download the app</dt>
+        <dd>
+          Choose this to start dictating today and get updates without doing
+          anything. There is no Xcode or build step.
+        </dd>
+      </div>
+      <div>
+        <dt>Build from source</dt>
+        <dd>
+          Choose this to read or change the code, try a fix before it ships or
+          contribute. A copy you build doesn’t update itself.
+        </dd>
+      </div>
+    </dl>
+  </GuideSection>
+
+  <GuideSection id="license" title="What does the license allow?">
     <p>
-      No. The personal license is a one-time purchase and does not expire. The
-      plans differ only in how many Macs can be active at once. You can
-      deactivate a Mac to move the license to another one.
-    </p>
-    <p>
-      The source is licensed under{" "}
-      <a href={`${siteLinks.source}/blob/main/LICENSE`}>GPL-3.0-only</a>. The
-      repository's license covers the source; the official app's purchase terms
-      describe its personal license.
+      Glyvox is licensed under{" "}
+      <a href={license?.url ?? siteLinks.source}>GPL-3.0-only</a>. You may use,
+      study, change and share it. If you share a changed version, you share its
+      source under the same license.
     </p>
   </GuideSection>
 
-  <GuideSection id="model-costs" title="Do I also pay for models?">
+  <GuideSection id="model-costs" title="Do I pay for models?">
     <p>
-      Local speech and refinement have no API charges. Cloud providers bill you
-      directly, whichever edition you use.
+      Not to Glyvox. Local speech and refinement have no API charges. A cloud
+      provider bills your own API key directly, and Claude Code and Codex use
+      the plan you already have.
     </p>
     <p>
-      See the{" "}
-      <a href="/pricing/#provider-costs">
-        dated cost comparison and workload assumptions
+      To keep everything on your Mac, choose a{" "}
+      <a href={href("/guides/offline-dictation-on-mac/", locale)}>
+        local setup
       </a>
-      , or choose a <a href="/guides/offline-dictation-on-mac/">local setup</a>.
+      , or see{" "}
+      <a href={href("/guides/local-vs-cloud-dictation/", locale)}>
+        what each cloud choice sends
+      </a>
+      .
     </p>
     <div class="guide-actions">
-      <Button href={siteLinks.build} icon="external">
-        Build from Source
+      <Button href={siteLinks.download} variant="primary" icon="down">
+        Download for Mac
       </Button>
-      <Button href="/pricing/" variant="quiet" icon="right">
-        View Pricing
+      <Button href={siteLinks.build} variant="quiet" icon="external">
+        Build from Source
       </Button>
     </div>
   </GuideSection>

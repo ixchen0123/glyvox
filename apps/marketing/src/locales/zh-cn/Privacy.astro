@@ -17,7 +17,7 @@ import Button from "../../components/ui/Button.astro";
 
 <GuideSection id="app-telemetry" title="Mac App 的可选使用数据">
   <p>
-    官方下载的 Glyvox
+    你下载的 Glyvox
     可以发送匿名使用计数和崩溃报告，但只在你选择「分享匿名使用数据」之后。App
     只在设置流程的「就绪」步骤或「主页」上询问一次，在你回答之前什么都不发送。你从源代码自行编译的版本从不发送使用数据或崩溃报告。
   </p>
@@ -27,8 +27,7 @@ import Button from "../../components/ui/Button.astro";
       <strong>
         App 启动<span class="visually-hidden">：</span>
       </strong>{" "}
-      App 版本和构建号、macOS
-      主版本号、处理器类型、界面语言和许可证状态（试用、已授权、已过期或无）。
+      App 版本和构建号、macOS 主版本号、处理器类型和界面语言。
     </li>
     <li>
       <strong>
@@ -61,12 +60,6 @@ import Button from "../../components/ui/Button.astro";
     </li>
     <li>
       <strong>
-        许可证事件<span class="visually-hidden">：</span>
-      </strong>{" "}
-      开始试用或激活许可证。
-    </li>
-    <li>
-      <strong>
         使用数据选择<span class="visually-hidden">：</span>
       </strong>{" "}
       在你开启分享时发送，关闭时再发送一次。
@@ -83,8 +76,8 @@ import Button from "../../components/ui/Button.astro";
     每个事件还带有 App 的标签、macOS 和 App 版本、PostHog
     库版本，以及一个与你无关联的随机标识符。App
     从不发送你说的话、转录文本、音频、词汇、提示词、剪贴板、你听写时所在的
-    App、窗口标题、网址、文件名或路径、服务商端点、API
-    密钥、许可证密钥、自定义模型名称、Mac 的名称或你的电子邮件地址。App
+    App、窗口标题、网址、文件名或路径、服务商端点、API 密钥、自定义模型名称、Mac
+    的名称或你的电子邮件地址。App
     只接受这些固定的事件和取值，其他内容在发送前一律丢弃。
   </p>
   <p>
@@ -102,7 +95,7 @@ import Button from "../../components/ui/Button.astro";
 <GuideSection id="website-analytics" title="可选的网站分析">
   <p>
     网站分析启用时，我们会在加载 PostHog 之前征求你的同意。如果你允许，PostHog
-    会收到页面访问、部分按钮操作、浏览器和设备类型、性能数据、来源域名和推广活动标签。一个随机的浏览器标识符会把这些事件在多次访问之间关联起来。
+    会收到页面访问、下载、源代码、版本发布、指南和支持链接的点击、互动示例的使用、浏览器和设备类型、性能数据、来源域名和推广活动标签。一个随机的浏览器标识符会把这些事件在多次访问之间关联起来。
   </p>
   <p>
     我们不开启会话录制，不捕获你输入的文字，也不创建可识别身份的个人档案。发送事件前，我们会移除网址的查询参数和片段、来源路径、广告点击标识符和无法识别的事件属性。推广活动标签不得包含个人信息。我们把
@@ -122,7 +115,7 @@ import Button from "../../components/ui/Button.astro";
   </p>
   <p>
     Cloudflare 托管本网站，并另行处理网络请求和访问控制。点击 GitHub
-    或付款链接会进入这些服务，适用它们各自的隐私做法。
+    链接会进入该服务，适用它自己的隐私做法。
   </p>
   <p>
     PostHog 的服务做法，请阅读{" "}

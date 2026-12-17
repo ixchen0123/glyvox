@@ -2,7 +2,6 @@
 import Check from "./Check.astro";
 import { appLabels } from "../data/app";
 import type { GuideGlyphKind } from "../data/guides";
-import { licenses } from "../data/site";
 import type { Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 
@@ -10,7 +9,7 @@ import { messages } from "../i18n/messages";
  * A guide's small graphic in the guide picker (GuideLinks.astro), built from
  * the app's own parts: the 繁｜简 script picker over mixed text, a terminal
  * prompt and caret, the waveform inside This Mac, a settings choice of This
- * Mac or Cloud, the $0 and license price keys, Transcribe's speaker chips, and a
+ * Mac or Cloud, the DMG and source keys, Transcribe's speaker chips, and a
  * comparison table's grooves. Decorative: the tile's link names the guide.
  * Each has one small hover move in guides.css (a selection slides, a key
  * sinks, a chip rises, bars grow); its resting frame is complete without it.
@@ -69,10 +68,10 @@ const levels = [0.36, 0.66, 1, 0.72, 0.48];
       <span class="gg-row">{places.cloud}</span>
     </span>
   )}
-  {kind === "price" && (
-    <span class="gg-prices">
-      <span class="gg-key">$0</span>
-      <span class="gg-key">{licenses[0].price}</span>
+  {kind === "get" && (
+    <span class="gg-keys">
+      <span class="gg-key">DMG</span>
+      <span class="gg-key">&lt;/&gt;</span>
     </span>
   )}
   {kind === "speakers" && (

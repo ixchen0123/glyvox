@@ -17,7 +17,7 @@ import Button from "../../components/ui/Button.astro";
 
 <GuideSection id="app-telemetry" title="Mac App 的選用使用資料">
   <p>
-    從官方下載的 Glyvox
+    你下載的 Glyvox
     可以傳送匿名使用次數與當機報告，但只在你選擇「分享匿名使用資料」之後。App
     只在設定的「就緒」步驟或「首頁」詢問一次，你回答之前不會傳送任何資料。自行從原始碼編譯的版本從不傳送使用資料或當機報告。
   </p>
@@ -27,8 +27,7 @@ import Button from "../../components/ui/Button.astro";
       <strong>
         App 已啟動<span class="visually-hidden">：</span>
       </strong>{" "}
-      App 版本與建置編號、macOS
-      主要版本、處理器類型、介面語言與授權狀態（試用中、已授權、已過期或無）。
+      App 版本與建置編號、macOS 主要版本、處理器類型與介面語言。
     </li>
     <li>
       <strong>
@@ -61,12 +60,6 @@ import Button from "../../components/ui/Button.astro";
     </li>
     <li>
       <strong>
-        授權事件<span class="visually-hidden">：</span>
-      </strong>{" "}
-      開始試用或啟用授權。
-    </li>
-    <li>
-      <strong>
         使用資料選擇<span class="visually-hidden">：</span>
       </strong>{" "}
       開啟分享時傳送，關閉時再傳送一次。
@@ -83,8 +76,8 @@ import Button from "../../components/ui/Button.astro";
     每個事件也帶有 App 的標籤、macOS 與 App 版本、PostHog
     程式庫版本，以及一個與你無關聯的隨機識別碼。App
     從不傳送你說的話、逐字稿、音訊、詞彙、提示詞、剪貼簿、你聽寫的目標
-    App、視窗標題、網址、檔名或路徑、供應商端點、API
-    金鑰、授權金鑰、自訂模型名稱、Mac 的名稱或你的電子郵件地址。App
+    App、視窗標題、網址、檔名或路徑、供應商端點、API 金鑰、自訂模型名稱、Mac
+    的名稱或你的電子郵件地址。App
     只接受這些固定的事件與值，其他內容在傳送前就會丟棄。
   </p>
   <p>
@@ -101,7 +94,7 @@ import Button from "../../components/ui/Button.astro";
 <GuideSection id="website-analytics" title="選用的網站分析">
   <p>
     網站分析啟用時，我們會先詢問，再載入 PostHog。若你允許，PostHog
-    會收到頁面造訪、特定按鈕操作、瀏覽器與裝置類型、效能測量、來源網域與活動標籤。一個隨機的瀏覽器識別碼會把多次造訪的事件串在一起。
+    會收到頁面造訪、下載、原始碼、版本發布、指南與支援連結的點擊、互動範例的使用、瀏覽器與裝置類型、效能測量、來源網域與活動標籤。一個隨機的瀏覽器識別碼會把多次造訪的事件串在一起。
   </p>
   <p>
     我們不開啟工作階段錄製，不擷取輸入的文字，也不建立可辨識身分的個人檔案。傳送事件前，我們會移除網址的查詢字串與片段、來源路徑、廣告點擊識別碼，以及無法辨認的事件屬性。活動標籤不得包含個人資料。我們將
@@ -121,7 +114,7 @@ import Button from "../../components/ui/Button.astro";
   </p>
   <p>
     網站由 Cloudflare 代管，網路請求與存取控制由它另外處理。點選 GitHub
-    或付款連結會前往這些服務，適用它們各自的隱私做法。
+    連結會前往該服務，適用它自己的隱私做法。
   </p>
   <p>
     PostHog 的服務做法請看{" "}

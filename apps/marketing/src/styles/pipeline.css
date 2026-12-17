@@ -170,8 +170,7 @@
     line-height: 1.5;
     color: var(--muted);
   }
-  /* The choice swaps the line and table (`:has()`, as the license card
-     does); every choice sits in one grid cell, so a card keeps the height of
+  /* The choice swaps the line and table (`:has()`); every choice sits in one grid cell, so a card keeps the height of
      its longest table and nothing moves when it changes. */
   .pipe-swap {
     display: grid;

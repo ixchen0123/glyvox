@@ -3,7 +3,6 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
-import { licenses, siteLinks } from "../../../data/site";
 import { href, type Locale } from "../../../i18n";
 
 /**
@@ -17,9 +16,6 @@ const locale: Locale = "es";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
-const [oneMac, threeMacs] = licenses;
-const onSale = Boolean(siteLinks.checkout);
-const usd = (price: string) => `${price.replace("$", "")} US$`;
 
 type Row = {
   name: string;
@@ -36,12 +32,9 @@ type Row = {
 const rows: Row[] = [
   {
     name: "Glyvox",
-    price: onSale
-      ? `Gratis si la compilas desde el código; app oficial por ${usd(oneMac.price)} para un Mac o ${usd(threeMacs.price)} para tres, pago único`
-      : `Gratis si la compilas desde el código; app oficial por ${usd(oneMac.price)} para un Mac o ${usd(threeMacs.price)} para tres, pago único, aún no a la venta`,
-    available: onSale
-      ? "En parte: la app oficial está a la venta, pero aún no está notarizada; la versión desde el código necesita Xcode"
-      : "No: la app oficial no está a la venta ni notarizada; la versión desde el código necesita Xcode",
+    price: "Gratis y de código abierto, sin edición de pago",
+    available:
+      "Sí: descarga gratuita firmada, aún no notarizada; o compílala desde el código con Xcode",
     source: "Código abierto (GPL-3.0)",
     speech: "En tu Mac, o proveedores en la nube con tu propia clave",
     cleanup:
@@ -257,8 +250,6 @@ const sources = [
       <div>
         <dt>VoiceInk</dt>
         <dd>
-          Cuesta menos para un Mac (25 US$ frente a 29 US$), ofrece una licencia
-          para dos Macs, publica un reembolso en 14 días y ya está a la venta.
           Puede poner archivos en cola para transcribirlos por lotes, mientras
           que Glyvox procesa un archivo cada vez, y tiene app de iOS.
         </dd>
@@ -335,9 +326,8 @@ const sources = [
   <GuideSection id="gaps" title="Lo que le falta hoy a Glyvox">
     <ul>
       <li>
-        {onSale
-          ? "Todavía no hay un instalador público notarizado."
-          : "La app oficial no está a la venta y todavía no hay un instalador público notarizado."}
+        La descarga aún no está notarizada, así que macOS pide confirmación una
+        vez antes de abrirla por primera vez.
       </li>
       <li>Solo funciona en Mac, sin app para el teléfono.</li>
       <li>
@@ -352,8 +342,8 @@ const sources = [
       <li>La grabación en «Transcribir» no tiene cancelación de eco.</li>
     </ul>
     <div class="guide-actions">
-      <Button href={href("/pricing/", locale)} icon="right">
-        Ver precios
+      <Button href={href("/#get-glyvox", locale)} icon="right">
+        Obtener Glyvox
       </Button>
     </div>
   </GuideSection>

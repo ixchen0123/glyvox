@@ -16,19 +16,19 @@ export const en: PageCopy = {
   hub: {
     title: "Mac dictation setup and model guides | Glyvox",
     description:
-      "Glyvox guides: offline dictation, mixed Chinese and English, coding agents, local or cloud models, private transcription, app comparisons and editions.",
+      "Glyvox guides: offline dictation, mixed Chinese and English, coding agents, local or cloud models, private transcription, app comparisons and how to get it.",
     heading: "Dictation guides",
     help: [
       "Already set up and something is wrong?",
       "Check permissions, shortcuts and common problems.",
     ],
-    pricing: "Compare Pricing",
+    get: "Get Glyvox",
     changes: "See What Changed",
   },
   support: {
     title: "Glyvox support: permissions, shortcuts and models",
     description:
-      "Fix common Glyvox problems with installing, permissions, dictation, models and licenses, or report a bug.",
+      "Fix common Glyvox problems with installing, permissions, dictation, models and updates, or report a bug.",
     heading: "Support",
   },
   privacy: {
@@ -75,7 +75,7 @@ export const en: PageCopy = {
     imagesInvalid:
       "One of the images couldn’t be used. Use PNG, JPEG, WebP or GIF, up to 3 images.",
     note: [
-      "Leave out API keys, license keys and anything you dictated that you wouldn’t share, in text and in screenshots. ",
+      "Leave out API keys and anything you dictated that you wouldn’t share, in text and in screenshots. ",
       "How feedback is stored",
       ".",
     ],
@@ -142,11 +142,11 @@ export const en: PageCopy = {
         "See where your audio and text go with each combination of models.",
     },
     "free-source-or-official-app": {
-      title: "Choose the free source build or official app",
+      title: "Download Glyvox or build it from source",
       description:
-        "Compare Glyvox's complete free source build with its one-time official app license, including setup, updates, Mac limits and current availability.",
+        "Glyvox is free and open source. Compare the signed download, which updates itself, with building it in Xcode to change the code or contribute.",
       summary:
-        "Compare setup, updates and license terms, including what is available now.",
+        "Both are free. Compare setup, first launch, updates and what you can change.",
     },
     "private-meeting-transcription": {
       title: "Transcribe meetings privately on your Mac",

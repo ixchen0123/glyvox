@@ -1,7 +1,8 @@
 # Permanent aliases for canonical HTML routes; keep assets and missing URLs intact.
 /index.html / 301
-/pricing /pricing/ 301
-/pricing/index.html /pricing/ 301
+/pricing/ /#get-glyvox 301
+/pricing /#get-glyvox 301
+/pricing/index.html /#get-glyvox 301
 /support /support/ 301
 /support/index.html /support/ 301
 /feedback /feedback/ 301
@@ -28,8 +29,9 @@
 /guides/compare-mac-dictation-apps/index.html /guides/compare-mac-dictation-apps/ 301
 /zh-tw /zh-tw/ 301
 /zh-tw/index.html /zh-tw/ 301
-/zh-tw/pricing /zh-tw/pricing/ 301
-/zh-tw/pricing/index.html /zh-tw/pricing/ 301
+/zh-tw/pricing/ /zh-tw/#get-glyvox 301
+/zh-tw/pricing /zh-tw/#get-glyvox 301
+/zh-tw/pricing/index.html /zh-tw/#get-glyvox 301
 /zh-tw/support /zh-tw/support/ 301
 /zh-tw/support/index.html /zh-tw/support/ 301
 /zh-tw/feedback /zh-tw/feedback/ 301
@@ -56,8 +58,9 @@
 /zh-tw/guides/compare-mac-dictation-apps/index.html /zh-tw/guides/compare-mac-dictation-apps/ 301
 /zh-cn /zh-cn/ 301
 /zh-cn/index.html /zh-cn/ 301
-/zh-cn/pricing /zh-cn/pricing/ 301
-/zh-cn/pricing/index.html /zh-cn/pricing/ 301
+/zh-cn/pricing/ /zh-cn/#get-glyvox 301
+/zh-cn/pricing /zh-cn/#get-glyvox 301
+/zh-cn/pricing/index.html /zh-cn/#get-glyvox 301
 /zh-cn/support /zh-cn/support/ 301
 /zh-cn/support/index.html /zh-cn/support/ 301
 /zh-cn/feedback /zh-cn/feedback/ 301
@@ -84,8 +87,9 @@
 /zh-cn/guides/compare-mac-dictation-apps/index.html /zh-cn/guides/compare-mac-dictation-apps/ 301
 /es /es/ 301
 /es/index.html /es/ 301
-/es/pricing /es/pricing/ 301
-/es/pricing/index.html /es/pricing/ 301
+/es/pricing/ /es/#get-glyvox 301
+/es/pricing /es/#get-glyvox 301
+/es/pricing/index.html /es/#get-glyvox 301
 /es/support /es/support/ 301
 /es/support/index.html /es/support/ 301
 /es/feedback /es/feedback/ 301
@@ -112,8 +116,9 @@
 /es/guides/compare-mac-dictation-apps/index.html /es/guides/compare-mac-dictation-apps/ 301
 /ja /ja/ 301
 /ja/index.html /ja/ 301
-/ja/pricing /ja/pricing/ 301
-/ja/pricing/index.html /ja/pricing/ 301
+/ja/pricing/ /ja/#get-glyvox 301
+/ja/pricing /ja/#get-glyvox 301
+/ja/pricing/index.html /ja/#get-glyvox 301
 /ja/support /ja/support/ 301
 /ja/support/index.html /ja/support/ 301
 /ja/feedback /ja/feedback/ 301

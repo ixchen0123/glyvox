@@ -6,7 +6,7 @@ export const ja: Messages = {
   gap: "",
   layout: { skip: "本文へ移動", rss: "Glyvox のリリース" },
   header: {
-    pricing: "価格",
+    guides: "ガイド",
     support: "サポート",
     changelog: "更新履歴",
     home: "Glyvox ホーム",
@@ -20,7 +20,6 @@ export const ja: Messages = {
   footer: {
     nav: "フッター",
     build: "ビルド手順",
-    pricing: "価格",
     guides: "ガイド",
     support: "サポート",
     feedback: "フィードバック",
@@ -44,26 +43,21 @@ export const ja: Messages = {
     headline: ["声で、\u200bどこでも入力。"],
     headlineGap: "",
     lede: "ショートカットを押したまま話すだけで、Mac 上または自分のプロバイダで整えた文章がカーソル位置に入ります。",
-    get: "Glyvox を入手",
+    get: "Mac 版をダウンロード",
     source: "ソースを見る",
     requirements: "macOS 15 以降・Apple シリコン",
     guidesTitle: "設定ガイド",
     featuresTitle: "Glyvox がしてくれること",
     faqTitle: "よくある質問",
     faq: {
-      price: [
+      free: [
         "Glyvox は無料ですか？",
         [
-          "はい。ソースからビルドする版は無料で、すべての機能があり、ビルドには Xcode が必要です。すぐ使えるアプリは買い切りのライセンスで、Mac 1 台は 29 米ドル、最大 3 台は 49 米ドルです。詳しくは",
-          { link: "pricing", text: "価格" },
-          "をご覧ください。",
-        ],
-      ],
-      priceNotOnSale: [
-        "Glyvox は無料ですか？",
-        [
-          "はい。ソースからビルドする版は無料で、すべての機能があり、ビルドには Xcode が必要です。すぐ使えるアプリは買い切りのライセンス（Mac 1 台は 29 米ドル、最大 3 台は 49 米ドル）になる予定で、まだ販売していません。詳しくは",
-          { link: "pricing", text: "価格" },
+          "はい。Glyvox は GPL-3.0 の無料オープンソースソフトウェアで、有料版もアカウントもありません。ローカルモデルはいくら使っても無料です。クラウドのプロバイダを選んだ場合は、送った内容に応じて自分の API キーに請求されます。詳しくは",
+          {
+            link: "downloadGuide",
+            text: "ダウンロード版とソースからのビルドの違い",
+          },
           "をご覧ください。",
         ],
       ],
@@ -268,31 +262,18 @@ export const ja: Messages = {
   },
   get: {
     title: "Glyvox を入手",
-    build: "自分でビルド",
-    free: "無料",
-    note: "すべての機能。Apple シリコンの Mac と Xcode が必要です。",
-    action: "ビルド手順",
-    notify: {
-      lead: "すぐ使えるアプリの販売開始を知るには：",
-      releases: "GitHub でリリースをウォッチ",
-      feed: "更新履歴の RSS フィード",
+    download: {
+      title: "アプリをダウンロード",
+      note: "無料で署名済み。macOS 15 以降の Apple シリコン搭載 Mac で使えます。「設定」▸「アップデート」から自動でアップデートされます。",
+      first:
+        "まだ公証を受けていないため、初めて開く前に macOS が一度確認を求めます。",
+      help: "開き方",
+      action: "Mac 版をダウンロード",
     },
-  },
-  license: {
-    title: "すぐ使えるアプリ",
-    count: "Mac の台数",
-    once: "買い切り",
-    use: (macs) => `${macs}で個人利用。`,
-    rest: "すべての機能、まず 14 日間の試用から。",
-    restNotOnSale: "すべての機能。販売開始後は 14 日間の試用つき。",
-    see: "価格を見る",
-    plans: {
-      "one-mac": { name: "1 台", title: "Mac 1 台", macs: "Mac 1 台" },
-      "three-macs": {
-        name: "3 台",
-        title: "Mac 3 台",
-        macs: "Mac 最大 3 台",
-      },
+    source: {
+      title: "自分でビルド",
+      note: "同じアプリを GPL-3.0 のソースからビルドできます。読む、変更する、貢献するのも自由です。Xcode が必要で、自分でビルドしたものは自動ではアップデートされません。",
+      action: "ビルド手順",
     },
   },
   guideLinks: {
@@ -301,114 +282,9 @@ export const ja: Messages = {
       "mixed-chinese-english-dictation": "中国語と英語の混在",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code、Codex",
       "local-vs-cloud-dictation": "ローカルかクラウドか",
-      "free-source-or-official-app": "無料版か公式版か",
+      "free-source-or-official-app": "ダウンロードかビルドか",
       "private-meeting-transcription": "会議を Mac で文字起こし",
       "compare-mac-dictation-apps": "Glyvox を比較",
-    },
-  },
-  pricing: {
-    title: "Glyvox の価格：無料のソースビルドか買い切り",
-    description:
-      "Glyvox はソースから無料でビルドできます。すぐ使えるアプリは買い切りのライセンスで、Mac 1 台は 29 米ドル、最大 3 台は 49 米ドルです。",
-    heading: "価格",
-    intro: "無料でビルドするか、すぐ使えるアプリを一度だけ購入。",
-    source: "オープンソース",
-    build: "自分でビルド",
-    buildAction: "ビルド手順",
-    sourceList: "ソース版に含まれるもの",
-    sourceIncludes: [
-      "音声入力と文字起こし",
-      "すべての機能、制限なし",
-      "ビルドに Xcode が必要",
-    ],
-    app: "すぐ使えるアプリ",
-    once: "買い切り",
-    buy: (macs) => `${macs}用を購入`,
-    notOnSale: "まだ販売していません",
-    appList: "すべてのライセンスに含まれるもの",
-    licenseIncludes: [
-      "音声入力と文字起こし",
-      "すべての機能、Xcode 不要",
-      "14 日間の全機能試用",
-      "購入したバージョンのアップデート",
-      "Mac 間の移行は自分で",
-    ],
-    currency: "米ドル、税別。",
-    costTitle: "1 年間の音声入力にかかる費用",
-    costIntro: (count) => `同じ月 ${count} 回の音声入力を、5 つの方法で。`,
-    columns: ["構成", "月額", "1 年目", "3 年間"],
-    groups: ["Glyvox", "サブスクリプション"],
-    rows: {
-      local: { name: "すべてローカル", detail: "何も Mac の外に出ません" },
-      "local-cerebras": {
-        name: "ローカル音声認識 + Cerebras",
-        detail: "文字起こしは Cerebras へ",
-      },
-      "groq-cerebras": {
-        name: "Groq + Cerebras",
-        detail: "音声は Groq へ、文字起こしは Cerebras へ",
-      },
-      wispr: { name: "Wispr Flow Pro", detail: "年払い" },
-      typeless: { name: "Typeless Pro", detail: "年払い" },
-    },
-    note: ({ checked, perDay, seconds, inputTokens, outputTokens }) =>
-      `営業日あたり ${perDay} 回、1 回 ${seconds} 秒、Mac 1 台のライセンスで計算。音声認識：Parakeet または Groq Whisper Large v3 Turbo。整形：Apple Intelligence、LM Studio、または Cerebras の Qwen 3.8 27B（入力 ${inputTokens} トークン、出力 ${outputTokens}）。${checked}時点の定価。`,
-    checked: ({ year, month }) => `${year}年${month}月`,
-    questions: "よくある質問",
-    faq: {
-      subscription: [
-        "サブスクリプションですか？",
-        [
-          "いいえ。ライセンスは買い切りで、期限はありません。購入したバージョンのアップデートが含まれます。",
-        ],
-      ],
-      licenses: [
-        "ライセンスの違いは？",
-        [
-          "同時に使える Mac の台数だけです。ライセンスを移すときは、古い Mac で無効にしてください。",
-        ],
-      ],
-      trial: [
-        "試してから買えますか？",
-        [
-          "はい。すべての機能を使える 14 日間の試用があり、インストール時ではなく、あなたが始めたときから数えます。",
-        ],
-      ],
-      trialNotOnSale: [
-        "試してから買えますか？",
-        [
-          "公式アプリの販売が始まれば、すべての機能を使える 14 日間の試用がつき、インストール時ではなく、あなたが始めたときから数えます。まだ販売していないので試用版はダウンロードできませんが、無料のソース版なら、いますぐすべての機能を使えます。",
-        ],
-      ],
-      editions: [
-        "どちらの版にも何が含まれますか？",
-        [
-          "同じアプリです。どのアプリへの音声入力も、「文字起こし」（アプリの音声とマイクの録音、または音声や動画の読み込み。話者ラベルと要約は任意で、TXT、JSON、SRT、VTT に書き出し）も、モード、語彙、履歴も含まれます。公式アプリに追加機能はなく、Xcode でのビルドが不要になるだけです。詳しくは",
-          { link: "meetingGuide", text: "会議ガイド" },
-          "をご覧ください。",
-        ],
-      ],
-      providers: [
-        "クラウドのプロバイダの料金は？",
-        [
-          "キーチェーンに保存したあなた自身の API キーで、利用量に応じてプロバイダから直接請求されます。ローカルモデルは無料です。",
-          { link: "offlineGuide", text: "日本語に合うモデル" },
-          "をご覧ください。Claude Code と Codex は今のサブスクリプションを使います。",
-          { link: "agentGuide", text: "コーディングエージェントへの音声入力" },
-          "もどうぞ。",
-        ],
-      ],
-      compare: [
-        "ほかのアプリと比べると？",
-        [
-          "確認日つきの",
-          {
-            link: "comparison",
-            text: "VoiceInk、Handy、Typeless、Apple の音声入力との比較",
-          },
-          "をご覧ください。ほかのアプリが優れている点も書いています。",
-        ],
-      ],
     },
   },
 };

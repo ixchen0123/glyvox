@@ -259,8 +259,8 @@
     color: var(--ink);
     font-weight: 600;
   }
-  /* Source build or official app: two price keys. */
-  .gg-prices {
+  /* Download or build: the DMG key and the source key. */
+  .gg-keys {
     display: flex;
     gap: 10px;
   }
@@ -272,7 +272,6 @@
     padding: 0 10px;
     box-shadow: var(--edge), var(--raise-control);
     font: 600 var(--step-1) / 1 var(--font-rounded);
-    font-variant-numeric: tabular-nums;
     transition:
       box-shadow 200ms var(--ease-out),
       background 200ms ease;
@@ -766,7 +765,7 @@
     align-items: center;
     gap: 10px var(--space-5);
   }
-  /* The hub's foot: the way to Support at the start, Pricing and the
+  /* The hub's foot: the way to Support at the start, Get Glyvox and the
      changelog at the end, in one recessed strip under the tiles. */
   .guide-hub-foot {
     display: flex;

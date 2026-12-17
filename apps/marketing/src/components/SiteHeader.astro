@@ -17,7 +17,7 @@ const locale = localeOf(Astro.url.pathname);
 const path = Astro.url.pathname.replace(/\/$/, "");
 const copy = messages[locale].header;
 const links = [
-  { target: "/pricing/", label: copy.pricing },
+  { target: "/guides/", label: copy.guides },
   { target: "/support/", label: copy.support },
   { target: "/changelog/", label: copy.changelog },
 ].map(({ target, label }) => ({ href: href(target, locale), label }));
@@ -117,7 +117,7 @@ const githubPath =
         </svg>
       </Button>
       <Button
-        href={href("/pricing/", locale)}
+        href={href("/#get-glyvox", locale)}
         variant="primary"
         class="nav-cta"
       >

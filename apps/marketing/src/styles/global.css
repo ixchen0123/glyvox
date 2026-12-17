@@ -2260,18 +2260,18 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
 
   /* The close (GetGlyvox.astro): two equal cards. Each card's title,
-     price, note and action rows are subgrid rows of one shared grid, so they
-     line up across the cards whatever either holds. The license is raised
-     with the hero's spread and holds the page's primary key. */
+     note and action rows are subgrid rows of one shared grid, so they line
+     up across the cards whatever either holds. The download is raised with
+     the hero's spread and holds the section's primary key. */
   .offers {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto 1fr auto;
     gap: 0 var(--space-7);
   }
   .offer {
     display: grid;
-    grid-row: span 4;
+    grid-row: span 3;
     grid-template-rows: subgrid;
     row-gap: 0;
     padding: var(--space-8);
@@ -2279,36 +2279,9 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   .offer-featured {
     box-shadow: var(--edge), var(--raise-hero);
   }
-  /* Each title row is as tall as the license's Mac choice. */
-  .offer-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-3) var(--space-4);
-    min-height: 38px;
-  }
   .offer h3 {
     font-size: var(--step-1);
     letter-spacing: 0;
-  }
-  /* A price, wherever it shows (Get Glyvox, LicenseCard, Pricing), with
-     its unit ("one-time") in body type beside it. */
-  .price {
-    font-size: var(--step-4);
-    font-weight: 600;
-    line-height: 1.05;
-    letter-spacing: -0.025em;
-  }
-  .offer .price {
-    margin-top: 18px;
-  }
-  .price > .price-unit {
-    margin-left: 0.15em;
-    font-size: var(--step-0);
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--muted);
   }
   .offer-note {
     margin-top: var(--space-3);
@@ -2316,61 +2289,14 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     line-height: 1.55;
     color: var(--muted);
   }
+  .offer-note > p + p {
+    margin-top: var(--space-3);
+  }
   /* The action sits below a groove, at the card's foot. */
   .offer-foot {
     margin-top: var(--space-7);
     padding-top: var(--space-6);
     box-shadow: var(--groove);
-  }
-
-  /* NotifyRow: until the official app is on sale, how to hear when it is,
-     as one line of text and two quiet links under the offers. */
-  .notify {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-1) var(--space-5);
-    margin-top: var(--space-8);
-    font-size: var(--step--1);
-    color: var(--muted);
-    text-align: center;
-  }
-  .notify-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-1) var(--space-5);
-  }
-
-  /* The license card (LicenseCard.astro): a title with the Mac choice beside
-     it, then the chosen license's price and use. Only the chosen license's
-     lines show; switching slides the new one up into place. */
-  .license-swap {
-    display: inline-grid;
-  }
-  .offer-note .license-swap {
-    display: grid;
-  }
-  .license-swap > [data-plan] {
-    grid-area: 1 / 1;
-    transition:
-      opacity 260ms ease,
-      translate 480ms var(--ease-out);
-  }
-  .license:has(input[value="one-mac"]:checked)
-    .license-swap
-    > :not([data-plan="one-mac"]),
-  .license:has(input[value="three-macs"]:checked)
-    .license-swap
-    > :not([data-plan="three-macs"]) {
-    opacity: 0;
-    visibility: hidden;
-    translate: 0 0.35em;
-    transition:
-      opacity 140ms ease,
-      translate 140ms ease,
-      visibility 0s linear 140ms;
   }
 
   /* Text for screen readers and text extraction only. */

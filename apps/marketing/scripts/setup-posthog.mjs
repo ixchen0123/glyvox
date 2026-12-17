@@ -1,6 +1,5 @@
 // Dry run by default. Credentials belong in the shell environment, never PUBLIC_*.
 import { pathToFileURL } from "node:url";
-import { pricingPaths } from "../src/lib/analytics-policy.ts";
 
 const property = (key, value) => ({
   key,
@@ -46,7 +45,7 @@ const funnel = (steps) => ({
 export const dashboard = {
   name: "Glyvox website",
   description:
-    "Managed by Glyvox website analytics v1. Consented website traffic only. Source, build and checkout clicks measure intent, not installs or revenue.",
+    "Managed by Glyvox website analytics v1. Consented website traffic only. Download, source and build clicks measure intent, not installs.",
 };
 export const insights = [
   {
@@ -58,15 +57,15 @@ export const insights = [
     query: trend(["$pageview"], "$pathname"),
   },
   {
-    name: "Pricing and source interest",
+    name: "Download and source interest",
     query: trend(
-      ["pricing_clicked", "source_clicked", "build_instructions_clicked"],
+      ["download_clicked", "source_clicked", "build_instructions_clicked"],
       "placement",
     ),
   },
   {
-    name: "Visit to pricing intent",
-    query: funnel(["$pageview", "pricing_clicked"]),
+    name: "Visit to download intent",
+    query: funnel(["$pageview", "download_clicked"]),
   },
   {
     name: "Visit to build instructions",
@@ -77,37 +76,8 @@ export const insights = [
     query: trend(["demo_started", "demo_profile_selected"]),
   },
   {
-    name: "License plan interest",
-    query: trend(["license_plan_selected"], "plan"),
-  },
-  {
     name: "Guide interest",
     query: trend(["guide_clicked"], "guide"),
-  },
-  {
-    // Every pricing page. Renamed when the pricing page was translated into
-    // every language, so a rerun creates it beside the earlier English and
-    // Traditional Chinese insight.
-    name: "Pricing pages to checkout intent, all languages",
-    query: {
-      kind: "InsightVizNode",
-      source: {
-        kind: "FunnelsQuery",
-        ...common,
-        series: [
-          {
-            ...series("$pageview"),
-            properties: [property("$pathname", pricingPaths)],
-          },
-          series("checkout_clicked"),
-        ],
-        funnelsFilter: {
-          funnelVizType: "steps",
-          funnelWindowInterval: 1,
-          funnelWindowIntervalUnit: "day",
-        },
-      },
-    },
   },
 ].map((insight) => ({
   ...insight,

@@ -2,37 +2,27 @@
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
-import { siteLinks } from "../../data/site";
+import { license, siteLinks } from "../../data/site";
 import { localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "es";
 ---
 
-<GuideSection id="install" title="Instalar y actualizar">
+<GuideSection id="install" title="Instalar Glyvox">
   <div class="question-list">
+    <Disclosure summary="¿Cómo la instalo?">
+      <p>
+        <a href={siteLinks.download}>Descarga Glyvox.dmg</a>, ábrelo y
+        arrastra Glyvox a Aplicaciones. Funciona en Mac con Apple silicon y
+        macOS 15 o posterior.
+      </p>
+    </Disclosure>
     <Disclosure summary="macOS no deja abrir Glyvox">
       <p>
-        Las versiones oficiales están firmadas, pero aún no notarizadas, así que
-        macOS pregunta una vez antes del primer arranque. Abre Ajustes del
-        Sistema ▸ Privacidad y seguridad, baja hasta Seguridad, elige «Abrir
-        igualmente» junto a Glyvox y confirma.
-      </p>
-    </Disclosure>
-    <Disclosure summary="Glyvox no se actualiza">
-      <p>
-        Las versiones oficiales buscan actualizaciones una vez al día y las
-        instalan al salir. Para buscar ahora, abre Ajustes ▸ Actualizaciones y
-        elige «Buscar actualizaciones…».
-      </p>
-      <p>
-        Una compilación desde el código se actualiza desde el código: descarga
-        la última versión y vuelve a compilar.
-      </p>
-    </Disclosure>
-    <Disclosure summary="¿Qué versión tengo?">
-      <p>
-        Ajustes ▸ Actualizaciones muestra la versión y el número de compilación
-        junto a Glyvox.
+        La descarga está firmada, pero aún no notarizada, así que macOS pregunta
+        una vez antes del primer arranque. Abre Ajustes del Sistema ▸ Privacidad
+        y seguridad, baja hasta Seguridad, elige «Abrir igualmente» junto a
+        Glyvox y confirma.
       </p>
     </Disclosure>
   </div>
@@ -124,39 +114,34 @@ const locale: Locale = "es";
   </div>
 </GuideSection>
 
-<GuideSection id="license" title="Licencia y compra">
+<GuideSection id="updates" title="Actualizaciones y código fuente">
   <div class="question-list">
-    <Disclosure summary="¿Dónde está mi clave de licencia?">
+    <Disclosure summary="Glyvox no se actualiza">
       <p>
-        En tu portal de cliente. En Inicio, elige «Prueba y licencia…» ▸ «Buscar
-        mi licencia» e inicia sesión con el correo que usaste al comprar.
+        La app descargada busca actualizaciones una vez al día y las instala al
+        salir. Para buscar ahora, abre Ajustes ▸ Actualizaciones y elige «Buscar
+        actualizaciones…».
       </p>
     </Disclosure>
-    <Disclosure summary="Pasar a otro Mac">
+    <Disclosure summary="¿Qué versión tengo?">
       <p>
-        En el Mac anterior, elige «Prueba y licencia…» ▸ «Desactivar este Mac…».
-        Luego introduce tu clave en el nuevo y elige «Activar este Mac».
-      </p>
-      <p>
-        Si ya no tienes el Mac anterior, elige «Gestionar dispositivos» y
-        elimínalo en el portal de cliente.
+        Ajustes ▸ Actualizaciones muestra la versión y el número de compilación
+        junto a Glyvox.
       </p>
     </Disclosure>
-    <Disclosure summary="¿Cómo funciona la prueba?">
+    <Disclosure summary="¿Puedo compilarla yo?">
       <p>
-        La prueba incluye todas las funciones durante 14 días y empieza solo
-        cuando eliges «Iniciar prueba de 14 días». Las compilaciones desde el
-        código no necesitan licencia.
+        Sí. Glyvox es de código abierto con licencia{" "}
+        <a href={license?.url ?? siteLinks.source}>GPL-3.0</a>, así que puedes
+        leerla, cambiarla y compilarla con Xcode. Una copia que compilas tú
+        tiene todas las funciones, pero no se actualiza sola. Para actualizarla,
+        descarga el código más reciente y vuelve a compilar.
       </p>
     </Disclosure>
   </div>
   <div class="guide-actions">
-    <Button
-      href={localizedPath("/pricing/", locale)}
-      variant="quiet"
-      icon="right"
-    >
-      Comparar precios
+    <Button href={siteLinks.build} variant="quiet" icon="external">
+      Instrucciones de compilación
     </Button>
   </div>
 </GuideSection>
@@ -174,8 +159,8 @@ const locale: Locale = "es";
   </ul>
   <p>
     También puedes abrir una incidencia en GitHub, donde cualquiera puede leerla
-    y comentar. Las incidencias son públicas: no incluyas claves de API, claves
-    de licencia ni nada que hayas dictado y no quieras compartir.
+    y comentar. Las incidencias son públicas: no incluyas claves de API ni nada
+    que hayas dictado y no quieras compartir.
   </p>
   <div class="support-actions">
     <Button
@@ -194,9 +179,6 @@ const locale: Locale = "es";
       icon="right"
     >
       Guías de configuración
-    </Button>
-    <Button href={siteLinks.build} variant="quiet" icon="external">
-      Instrucciones de compilación
     </Button>
   </div>
 </GuideSection>

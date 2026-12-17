@@ -1,4 +1,3 @@
-import { monthYear } from "./format";
 import type { Messages } from "./types";
 
 // Spanish (neutral). App labels follow the app's es catalog (src/data/app.ts).
@@ -6,7 +5,7 @@ export const es: Messages = {
   gap: " ",
   layout: { skip: "Ir al contenido", rss: "Versiones de Glyvox" },
   header: {
-    pricing: "Precios",
+    guides: "Guías",
     support: "Ayuda",
     changelog: "Novedades",
     home: "Inicio de Glyvox",
@@ -20,7 +19,6 @@ export const es: Messages = {
   footer: {
     nav: "Pie de página",
     build: "Instrucciones de compilación",
-    pricing: "Precios",
     guides: "Guías",
     support: "Ayuda",
     feedback: "Comentarios",
@@ -43,26 +41,21 @@ export const es: Messages = {
     headline: ["Habla en cualquier app."],
     headlineGap: " ",
     lede: "Mantén un atajo, habla y el texto limpio aparece en tu cursor, procesado en tu Mac o con tu propio proveedor.",
-    get: "Obtener Glyvox",
+    get: "Descargar para Mac",
     source: "Ver el código",
     requirements: "macOS 15+ con Apple silicon",
     guidesTitle: "Guías de configuración",
     featuresTitle: "Lo que Glyvox hace por ti",
     faqTitle: "Preguntas",
     faq: {
-      price: [
+      free: [
         "¿Glyvox es gratis?",
         [
-          "Sí. Compilada desde el código es gratis, tiene todas las funciones y necesita Xcode. La app lista para usar es una licencia de pago único: 29 US$ para un Mac o 49 US$ para hasta tres. Consulta los ",
-          { link: "pricing", text: "precios" },
-          ".",
-        ],
-      ],
-      priceNotOnSale: [
-        "¿Glyvox es gratis?",
-        [
-          "Sí. Compilada desde el código es gratis, tiene todas las funciones y necesita Xcode. La app lista para usar será una licencia de pago único, 29 US$ para un Mac o 49 US$ para hasta tres; aún no está a la venta. Consulta los ",
-          { link: "pricing", text: "precios" },
+          "Sí. Glyvox es gratis y de código abierto con licencia GPL-3.0, sin edición de pago ni cuenta. Los modelos locales no cuestan nada. Si eliges un proveedor en la nube, cobra a tu propia clave de API lo que le envíes. Consulta ",
+          {
+            link: "downloadGuide",
+            text: "en qué se diferencian la descarga y la versión compilada",
+          },
           ".",
         ],
       ],
@@ -280,32 +273,18 @@ export const es: Messages = {
   },
   get: {
     title: "Obtener Glyvox",
-    build: "Compílala tú",
-    free: "Gratis",
-    note: "Todas las funciones. Necesita Xcode en un Mac con Apple silicon.",
-    action: "Instrucciones de compilación",
-    notify: {
-      lead: "Entérate cuando la app lista para usar salga a la venta:",
-      releases: "Seguir las versiones en GitHub",
-      feed: "Feed RSS de cambios",
+    download: {
+      title: "Descarga la app",
+      note: "Gratis y firmada, para Mac con Apple silicon y macOS 15 o posterior. Se actualiza sola desde Ajustes ▸ Actualizaciones.",
+      first:
+        "Aún no está notarizada, así que macOS pide confirmación una vez antes de abrirla por primera vez.",
+      help: "Cómo abrirla",
+      action: "Descargar para Mac",
     },
-  },
-  license: {
-    title: "App lista para usar",
-    count: "Número de Macs",
-    once: "pago único",
-    use: (macs) => `Uso personal en ${macs}.`,
-    rest: " Todas las funciones, con una prueba de 14 días primero.",
-    restNotOnSale:
-      " Todas las funciones, con una prueba de 14 días cuando salga a la venta.",
-    see: "Ver precios",
-    plans: {
-      "one-mac": { name: "1 Mac", title: "1 Mac", macs: "1 Mac" },
-      "three-macs": {
-        name: "3 Macs",
-        title: "3 Macs",
-        macs: "hasta 3 Macs",
-      },
+    source: {
+      title: "Compílala tú",
+      note: "La misma app desde su código GPL-3.0, para leerla, cambiarla o contribuir. Necesita Xcode, y la copia que compilas no se actualiza sola.",
+      action: "Instrucciones de compilación",
     },
   },
   guideLinks: {
@@ -314,115 +293,9 @@ export const es: Messages = {
       "mixed-chinese-english-dictation": "Chino e inglés mezclados",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code, Codex",
       "local-vs-cloud-dictation": "Local o en la nube",
-      "free-source-or-official-app": "Gratis o app oficial",
+      "free-source-or-official-app": "Descargar o compilar",
       "private-meeting-transcription": "Reuniones en privado",
       "compare-mac-dictation-apps": "Compara Glyvox",
-    },
-  },
-  pricing: {
-    title: "Precios de Glyvox: gratis desde el código o licencia única",
-    description:
-      "Glyvox se compila gratis desde el código. La app lista para usar es una licencia de pago único: 29 US$ para un Mac o 49 US$ para hasta tres.",
-    heading: "Precios",
-    intro: "Compílala gratis o compra la app lista para usar una sola vez.",
-    source: "Código abierto",
-    build: "Compílala tú",
-    buildAction: "Instrucciones de compilación",
-    sourceList: "La versión compilada desde el código incluye",
-    sourceIncludes: [
-      "Dictado y transcripción",
-      "Todas las funciones, sin bloqueos",
-      "Necesita Xcode para compilar",
-    ],
-    app: "App lista para usar",
-    once: "pago único",
-    buy: (macs) => `Comprar para ${macs}`,
-    notOnSale: "Aún no está a la venta",
-    appList: "Toda licencia incluye",
-    licenseIncludes: [
-      "Dictado y transcripción",
-      "Todas las funciones, sin Xcode",
-      "Prueba de 14 días con todo",
-      "Actualizaciones de la versión que compras",
-      "Muévela entre Macs tú mismo",
-    ],
-    currency: "Dólares estadounidenses, impuestos aparte.",
-    costTitle: "Lo que cuesta un año de dictado",
-    costIntro: (count) =>
-      `Los mismos ${count} dictados al mes, de cinco formas.`,
-    columns: ["Configuración", "Al mes", "Primer año", "Tres años"],
-    groups: ["Glyvox", "Suscripciones"],
-    rows: {
-      local: { name: "Todo local", detail: "Nada sale de tu Mac" },
-      "local-cerebras": {
-        name: "Voz local + Cerebras",
-        detail: "Las transcripciones van a Cerebras",
-      },
-      "groq-cerebras": {
-        name: "Groq + Cerebras",
-        detail: "Audio a Groq, transcripciones a Cerebras",
-      },
-      wispr: { name: "Wispr Flow Pro", detail: "Facturación anual" },
-      typeless: { name: "Typeless Pro", detail: "Facturación anual" },
-    },
-    note: ({ checked, perDay, seconds, inputTokens, outputTokens }) =>
-      `${perDay} dictados por día laborable, de ${seconds} segundos cada uno, con la licencia de un Mac. Voz: Parakeet o Groq Whisper Large v3 Turbo. Refinamiento: Apple Intelligence, LM Studio o Qwen 3.8 27B en Cerebras (${inputTokens} tokens de entrada, ${outputTokens} de salida). Precios de lista, ${checked}.`,
-    checked: monthYear("es"),
-    questions: "Preguntas",
-    faq: {
-      subscription: [
-        "¿Es una suscripción?",
-        [
-          "No. Una licencia es un pago único y no caduca. Incluye las actualizaciones de la versión que compras.",
-        ],
-      ],
-      licenses: [
-        "¿En qué se diferencian las licencias?",
-        [
-          "Solo en cuántos Macs pueden usarla a la vez. Para mover una licencia, desactiva el Mac anterior.",
-        ],
-      ],
-      trial: [
-        "¿Puedo probarla antes?",
-        [
-          "Sí. La app tiene una prueba de 14 días con todas las funciones, que empieza cuando tú decides, no al instalarla.",
-        ],
-      ],
-      trialNotOnSale: [
-        "¿Puedo probarla antes?",
-        [
-          "Cuando la app oficial salga a la venta, incluirá una prueba de 14 días con todas las funciones, que empieza cuando tú decides, no al instalarla. Aún no está a la venta, así que no hay prueba para descargar; la versión gratuita compilada desde el código ya tiene todas las funciones.",
-        ],
-      ],
-      editions: [
-        "¿Qué incluyen las dos ediciones?",
-        [
-          "La misma app: dictado en cualquier app, «Transcribir» (graba el audio de las apps y tu micrófono o importa audio y vídeo, con etiquetas de hablante opcionales, resúmenes y exportación a TXT, JSON, SRT o VTT), perfiles, vocabulario e historial. La app oficial no añade funciones; te ahorra compilar con Xcode. Consulta la ",
-          { link: "meetingGuide", text: "guía de reuniones" },
-          ".",
-        ],
-      ],
-      providers: [
-        "¿Cuánto cuestan los proveedores en la nube?",
-        [
-          "Te cobran directamente, por uso, con tu propia clave de API guardada en el Llavero. Los modelos locales son gratis; consulta ",
-          { link: "offlineGuide", text: "cuál encaja con tu idioma" },
-          ". Claude Code y Codex usan tu suscripción actual; consulta ",
-          { link: "agentGuide", text: "cómo dictar a agentes de programación" },
-          ".",
-        ],
-      ],
-      compare: [
-        "¿Cómo se compara con otras apps?",
-        [
-          "Consulta la ",
-          {
-            link: "comparison",
-            text: "comparación fechada con VoiceInk, Handy, Typeless y el Dictado de Apple",
-          },
-          ", que incluye en qué son mejores.",
-        ],
-      ],
     },
   },
 };

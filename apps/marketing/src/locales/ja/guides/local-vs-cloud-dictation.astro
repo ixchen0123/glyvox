@@ -62,7 +62,7 @@ const guide = guidesFor(locale).find(
     </p>
     <p>
       ここでいうローカルとは、モデルがこの Mac
-      上で動くことです。この表はモデルによる処理についてのもので、ダウンロード、ソフトウェアのアップデート、ライセンスのリクエストは含みません。
+      上で動くことです。この表はモデルによる処理についてのもので、ダウンロードやソフトウェアのアップデートは含みません。
     </p>
   </GuideSection>
 
@@ -101,8 +101,7 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>ローカルモデルをダウンロードしない</dt>
         <dd>
-          クラウドの音声認識とクラウドの整形を選びます。インターネット接続と各プロバイダが求める認証情報が必要で、その利用料金は
-          Glyvox のライセンスとは別です。
+          クラウドの音声認識とクラウドの整形を選びます。インターネット接続と各プロバイダが求める認証情報が必要で、利用料金は各プロバイダから直接請求されます。
         </dd>
       </div>
     </dl>
@@ -122,11 +121,8 @@ const guide = guidesFor(locale).find(
       クラウドのプロバイダには、それぞれのデータポリシーと料金が適用されます。「履歴」にローカルのコピーがあっても、すでにプロバイダに送ったリクエストは取り消せません。
     </p>
     <div class="guide-actions">
-      <Button
-        href={localizedPath("/pricing/", locale) + "#provider-costs"}
-        icon="right"
-      >
-        構成ごとの費用を比べる
+      <Button href={localizedPath("/", locale) + "#get-glyvox"} icon="right">
+        Glyvox を入手
       </Button>
       <Button href={siteLinks.source} variant="quiet" icon="external">
         ソースを確認する

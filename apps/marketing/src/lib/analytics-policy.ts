@@ -40,7 +40,6 @@ export function analyticsAllowed(
 // at /<code>/ + the English path (src/i18n/locales.json).
 const englishPaths = [
   "/",
-  "/pricing/",
   "/support/",
   "/changelog/",
   "/privacy/",
@@ -63,10 +62,6 @@ export const knownPaths = [
   ),
 ];
 const paths = new Set(knownPaths);
-/** The pricing page in every language, for intent clicks and the funnel. */
-export const pricingPaths = knownPaths.filter((path) =>
-  /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/pricing\/$/.test(path),
-);
 export function safePath(path: string) {
   return paths.has(path) ? path : "/404/";
 }
@@ -97,11 +92,9 @@ export const events = [
   "$pageview",
   "$pageleave",
   "$web_vitals",
-  "pricing_clicked",
+  "download_clicked",
   "source_clicked",
   "build_instructions_clicked",
-  "checkout_clicked",
-  "license_plan_selected",
   "demo_started",
   "demo_profile_selected",
   "guide_clicked",
@@ -147,7 +140,6 @@ const sdkProperties = new Set([
 ]);
 const categoricalProperties: Record<string, readonly string[]> = {
   placement: ["header", "hero", "sample", "footer", "content", "offer"],
-  plan: ["one-mac", "three-macs"],
   demo: ["waveform", "sample"],
   profile: ["clean", "concise", "summary"],
   guide: guideSlugs,

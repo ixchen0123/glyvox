@@ -8,8 +8,8 @@ import { messages } from "../i18n/messages";
 
 /**
  * The guide hub, in each language: every guide with its one-line summary,
- * then one recessed strip with the way to Support, Pricing and the
- * changelog.
+ * then one recessed strip with the way to Support, the homepage's Get
+ * Glyvox section and the changelog.
  */
 interface Props {
   locale: Locale;
@@ -36,8 +36,12 @@ const { hub: copy, chrome } = pages[locale];
       ]}
     </p>
     <div class="guide-actions">
-      <Button href={href("/pricing/", locale)} variant="quiet" icon="right">
-        {copy.pricing}
+      <Button
+        href={href("/#get-glyvox", locale)}
+        variant="quiet"
+        icon="right"
+      >
+        {copy.get}
       </Button>
       <Button href={href("/changelog/", locale)} variant="quiet" icon="right">
         {copy.changes}
