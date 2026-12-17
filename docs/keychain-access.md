@@ -62,8 +62,8 @@ Passive access uses two controls:
 one certificate-signed app, reads them with a rebuilt app sharing its identity,
 and queries them from another identity. The successor must read them silently;
 the other identity must get authorization-required errors without dialogs. The
-writer also adds and updates one key without interaction, as license receipts
-do, and the build must report no deprecation warning in `Keychain.swift`.
+writer also adds and updates one key without interaction, and the build must
+report no deprecation warning in `Keychain.swift`.
 Only the fixture entries are removed. This check runs in the local release gate.
 It does not prove permission continuity on a different Mac.
 

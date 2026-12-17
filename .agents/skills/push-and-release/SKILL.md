@@ -77,7 +77,7 @@ git push origin main
 完成推送與公開發佈後回報結果，並據實記錄下列檢查：
 
 - 遠端 main、release tag、`release.json` 與本次完整 SHA 一致；workflow 成功，release 為非 draft 且是預期的 latest。
-- 下載公開 release 的 DMG、`appcast.xml`、`release.json`，用 `scripts/release.py` 的 `download_and_verify()` 核對 SHA-256、feed 資訊及 DMG 內 App 簽章。詳見驗證細節的呼叫方式。
+- 下載公開 release 的 DMG、`appcast.xml`、`release.json`，用 `scripts/release.py` 的 `download_and_verify()` 核對 SHA-256、feed 資訊及 DMG 內 App 簽章。0.26.0 起還有內容相同的 `Glyvox.dmg`（固定下載連結 `releases/latest/download/Glyvox.dmg`），它的 SHA-256 必須等於版本化 DMG；appcast 仍指向版本化 DMG。詳見驗證細節的呼叫方式。
 - 從 App 實際設定的 `SUFeedURL` 取得線上 feed，確認它描述這次版本，且內容雜湊與已驗證的 feed 相同。
 - 已提交版本的 E2E 分別記錄通過、失敗與未驗證，選配略過及未涵蓋的硬體／外部服務驗收在發佈後告知使用者。
 - 主資料夾仍在 `main`、`HEAD` 等於本次完整 SHA，且 `python3 scripts/check-checkout.py` 沒有警告；本次使用的 worktree 已依 `CLAUDE.md` 的 Checkouts and branches 移交 `dist/` 證據並移除。不符合時回報原因。

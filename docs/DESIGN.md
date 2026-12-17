@@ -79,9 +79,9 @@ their complete layouts were not redesigned. The marketing site has a separate
 [design system](../apps/marketing/DESIGN.md). Release verification remains a
 separate gate; these workspace captures do not establish a published release.
 
-Onboarding and licensing were refreshed from the working tree on 2026-09-29.
-Their readable design record is maintained in the Glyvox Obsidian vault:
-[Onboarding and Licensing](obsidian://open?vault=Glyvox&file=Product%2FDesign%20System%2FOnboarding%20and%20Licensing).
+Onboarding was refreshed from the working tree on 2026-09-29. Its readable
+design record is maintained in the Glyvox Obsidian vault:
+[onboarding design record](obsidian://open?vault=Glyvox&file=Product%2FDesign%20System%2FOnboarding%20and%20Licensing).
 
 **Key Characteristics:**
 
@@ -158,9 +158,9 @@ light, 0.12 dark), shaded inside the top-left edge and lit at the bottom right.
 Increased contrast adds explicit edges to the capsule and grooves. Keep the original leading alignment
 and header spacing, with 54 points above and 20 points below the row.
 It has no hover, click or meter behavior.
-Expose it as one image named `Glyvox` to assistive technology. The License
-sheet reuses the same view at 32 points through its `height`
-parameter; shadow depth scales with it, and the sidebar size is unchanged.
+Expose it as one image named `Glyvox` to assistive technology. Its `height`
+parameter scales the mark and its shadow depth for other surfaces; the sidebar
+size is unchanged.
 
 The outlined `SidebarWordmark.imageset/wordmark.svg` remains the website and
 installer wordmark. Regenerate that asset with
@@ -180,11 +180,12 @@ inset, which also forms the island's leading gutter, so the selected row sits
 centered between the window edge and the island. Window controls, the sidebar and
 its toggle stay on the chrome; the recording HUD is a separate panel. The collapsed sidebar remains an icon
 rail, sized from the unchanged brand width plus its 20-point inset on each side,
-about 91 points total. Destination, microphone and license icons are
+about 91 points total. Destination and microphone icons are
 centered horizontally and keep the same vertical positions, row heights and
 group spacing as the expanded sidebar. Text and the microphone chevrons disappear;
-tooltips, accessible names and selection remain. The footer keeps the license
-button in all builds. Height resizes from a 600-point minimum.
+tooltips, accessible names and selection remain. The footer keeps its
+30-point row with its text hidden, so the microphone stays in place. Height
+resizes from a 600-point minimum.
 Close and Minimize have 16-point top and leading insets within a 46-point
 titlebar, with the sidebar toggle aligned to their centers. The green zoom/full-screen button is
 hidden and full-screen/tiling is disabled. Navigation rows use
@@ -249,7 +250,8 @@ that the controls do not already explain. Do not repeat the provider name or
 announce that the model list is visible.
 
 The selected microphone lives in a padded capsule at the bottom of the sidebar,
-above a footer with a left-aligned license button and right-aligned word count.
+above a footer line aligned with its socket: the words dictated, or the setup
+step Home is waiting on (Finish Setup, Recordings Waiting), which opens Home.
 The capsule opens an anchored device list with a checkmark for the selection and
 a ten-cell live level meter at the right of every row. Silence leaves all cells
 empty; increasing input fills one through ten cells. Each device has its own
@@ -265,10 +267,7 @@ device names truncate in the middle (most fit within about 175 points). Keep the
 title and close button, but omit decorative descriptions, repeated section headings
 and a separate meter card. Permission actions and device errors appear only
 when needed, directly beneath the list and aligned with the device names.
-Previews stop when the overlay closes or dictation starts. The license
-button uses `key.horizontal` and opens the native License sheet described under
-Onboarding and licensing. It shows the self-built edition or actual official
-trial/license state; it does not display sample account data. The window chrome is a solid opaque color; nothing behind the window shows through.
+Previews stop when the overlay closes or dictation starts. The window chrome is a solid opaque color; nothing behind the window shows through.
 
 Profiles uses one scrolling column. Its profile menu, status and rename
 control share a row above the first card.
@@ -336,7 +335,7 @@ the system accent; editing fields show an accent ring. Buttons, menu buttons,
 pickers, segmented tracks, search fields and text inputs share one shape,
 `SoftControl.shape`: 8-point continuous corners, never a capsule or circle.
 Segmented thumbs sit concentric 2 points inside their track; only switch and
-slider tracks stay round. Every primary action, in onboarding, License, Transcribe
+slider tracks stay round. Every primary action, in onboarding, Transcribe
 and Settings, uses `.primaryButtonStyle()`: the prominent variant of
 `SoftButtonStyle`, preserving the raised face and pressed well with blue fill and
 white type, and keeping that color when the window is not key. Native link
@@ -653,8 +652,7 @@ An active or interrupted cleanup opens `DataCleanupProgress`, a sheet that
 cannot be dismissed interactively. It shows the current step while running,
 then selectable errors and completed steps if interrupted. Its prominent Retry
 continues the same scope; Quit Glyvox becomes available when work stops. Reset
-completion explains that reopening starts setup and keeps license and trial
-records. Preserve its Quit Glyvox action, manual Accessibility-removal guidance
+completion explains that reopening starts setup. Preserve its Quit Glyvox action, manual Accessibility-removal guidance
 and Open Accessibility Settings button.
 
 Keep recordings remains in Audio history. Shortening retention or choosing Off
@@ -717,7 +715,7 @@ cards; Increase Contrast deepens the shade line.
 Every provider key is an `APIKeyField` row
 followed by a Connection row with Test and Cancel.
 
-### Onboarding and licensing
+### Onboarding
 
 Onboarding reuses the 784-point window and content island beside a fixed
 180-point step rail. The rail shows the sidebar brand and six steps (Welcome,
@@ -740,27 +738,6 @@ a real-app prompt and tips. Reduce Motion shows each demonstration's final state
 Set Up Later preserves progress; successful practice requires real pipeline
 delivery. Returning users' refinement and output settings are restored after
 practice.
-
-The License sheet is plain text on the sheet, with no cards, status dots, badges,
-helper lines or footnotes. Its top row holds the sidebar brand mark at 32 points
-(a Sandbox build adds a `PillTag`) and Done. Below it are one 17-point headline
-(Licensed, 13 days left in your trial, Your trial has ended) and one 13-point
-sentence in secondary color, then only the buttons that apply. Each state has at
-most one prominent action (Start Trial, Buy Glyvox, Allow Access, Manage Devices
-during recovery, or Update Key for a revoked activation); every other control uses
-`SoftButtonStyle`. A licensed Mac names itself in the sentence (`Glyvox ·
-XXXXXXXX`, the label Polar shows) and offers Check License, Manage Devices and
-Update Key…, with Deactivate This Mac… as quiet secondary text. Without an
-activation, a plain key field with Activate This Mac sits beneath the purchase
-buttons, with a Find My License link. An unfinished activation becomes the headline
-and sentence, with its portal actions before trial, purchase and key entry; key
-entry is disabled until it is resolved. A failure appears as one line of
-supporting text unless the state's own sentence already says the same. The sheet
-is 440 points wide and as tall as its content (about 140 points for a self-built
-edition to about 320 for an unfinished activation), scrolling only past 520
-points. Native controls and semantic colors remain unchanged. The vault topic
-linked above records states, inspected renders and the separate live-purchase and
-release gates.
 
 ### Text fields and sheets
 

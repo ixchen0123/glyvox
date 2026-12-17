@@ -9,7 +9,7 @@ complete contract, including every interface measurement, is
 
 | Path | Contents |
 |---|---|
-| `Packages/GlyvoxCore` | Engine-agnostic logic: speech and refinement providers, the dictation pipeline, insertion, history, settings, media and licensing. All unit tests live in its `Tests/`. |
+| `Packages/GlyvoxCore` | Engine-agnostic logic: speech and refinement providers, the dictation pipeline, insertion, history, settings, media and telemetry. All unit tests live in its `Tests/`. |
 | `Sources/App` | The SwiftUI shell: `App/` (entry point, `AppContainer`, `ModelLifecycle`), `Hotkeys/`, `HUD/` (recording window), `Views/` (one file per page; shared components in `Theme.swift` and `SoftControls.swift`) and `Debug/` (renders and fixtures, compiled only into Debug builds). |
 | `apps/marketing` | The Astro website; read its `PRODUCT.md` and `DESIGN.md` first. |
 | `eval/` | Prompt and speech-model evaluations with their datasets and results. |

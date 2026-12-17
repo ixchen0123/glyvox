@@ -10,13 +10,13 @@ Shortening dictation retention also asks before removing older audio.
 | Remove History | Text, context, statistics, pending text saves and remembered meeting speaker names | Independent recording assets, settings and models |
 | Remove Audio Files | Managed audio and in-memory recovery samples | Saved and pending text, settings and models |
 | Remove History and Audio Files | Both preceding scopes | Settings, profiles, vocabulary, keys, models and permissions |
-| Reset App | Both scopes, app files/models/caches, preferences, profiles, vocabulary, provider keys and current app permission decisions | License/trial records, installed app, external originals and exported copies |
+| Reset App | Both scopes, app files/models/caches, preferences, profiles, vocabulary, every Keychain item under the app's services and current app permission decisions | Installed app, external originals and exported copies |
 
 Reset targets the shared Transcribar app-data directory. It clears preferences for
 Glyvox, Debug and legacy Transcribar and marks legacy import complete, so old
-preferences cannot return. Provider credential removal enumerates attributes only
-and deletes current/legacy provider accounts without reading secret values. Accounts
-with the reserved `license.` prefix remain. Keychain interaction is disabled; refusal
+preferences cannot return. Credential removal enumerates attributes only and
+deletes every account under the current and legacy services without reading secret
+values. Keychain interaction is disabled; refusal
 is a partial failure with Retry, never a success claim. External model services and
 user-owned source media are not filesystem deletion targets.
 

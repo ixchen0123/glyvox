@@ -235,9 +235,9 @@ which must match the real HUD.
 ### VoiceOver audit
 
 `--render-window a11y-audit <dir>` (Debug, with `--e2e-local`) opens every page,
-both sidebar overlays, the collapsed sidebar, all six onboarding steps and the
-License sheet at Default and Larger, walks the real accessibility tree, writes one
-dump per surface and fails on:
+the microphone overlay, the collapsed sidebar, all six onboarding steps and the
+transcript editor at Default and Larger, walks the real accessibility tree, writes
+one dump per surface and fails on:
 
 - an interactive element (button, switch, slider, picker, menu, text field, link,
   disclosure) without a name; a placeholder does not count;
@@ -262,7 +262,7 @@ Findings fixed in this audit:
 | The search field's tooltip attached to its decorative surfaces | The tooltip belongs to the text field |
 
 Already correct and kept: the sidebar destinations (selected trait, tooltips),
-microphone and account buttons; `SoftSwitch` (a native toggle representation with
+the microphone button; `SoftSwitch` (a native toggle representation with
 its value); `SoftSlider` (adjustable, arrow keys); `SettingsNumberStepper` buttons and typed
 field; Home waveform bars (buttons named by app and time, value with words, speed
 and expansion); model rows (one "Use …" button per row with Selected value,
@@ -299,7 +299,7 @@ speaks or navigates them. A person must run this with VoiceOver on (Command-F5)
 before claiming the app is VoiceOver-ready:
 
 1. Navigate the sidebar with VO-arrows: brand, seven destinations (current one
-   announced as selected), microphone (with device), License, footer. Open the
+   announced as selected), microphone (with device), footer. Open the
    microphone overlay; each device reads its name and input level; Escape returns
    focus to the microphone button.
 2. On each page, use the rotor's Headings list: the page title and every section
@@ -315,7 +315,7 @@ before claiming the app is VoiceOver-ready:
    before Copy, Details and Delete; play a kept recording and seek with the slider.
 7. Onboarding (Set Up Glyvox…): every step's controls, the key caps' pressed
    state while holding the shortcut, and the practice field.
-8. License sheet and a destructive confirmation: focus lands inside the sheet and
+8. A sheet and a destructive confirmation: focus lands inside the sheet and
    returns to its trigger.
 9. Repeat 1–4 at Text size Larger, with Increase Contrast, Reduce Motion and
    Reduce Transparency each turned on in System Settings.

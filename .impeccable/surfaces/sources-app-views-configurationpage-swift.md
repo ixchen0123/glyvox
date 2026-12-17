@@ -106,8 +106,8 @@ Active or interrupted cleanup uses a sheet that cannot be dismissed
 interactively. Running work shows the current step. An interruption shows the
 error and completed steps, with a prominent Retry for the same scope and Quit
 Glyvox once work stops. Reset completion keeps the sheet open with Quit
-Glyvox, instructions to reopen for setup, and a reminder that license and
-trial records remain. Open Accessibility Settings accompanies manual removal
+Glyvox and instructions to reopen for setup. Open Accessibility Settings
+accompanies manual removal
 guidance for obsolete macOS entries.
 
 During maintenance the menu bar exposes only Data Cleanup, Open Glyvox and

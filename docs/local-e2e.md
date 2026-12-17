@@ -18,7 +18,6 @@ python3 scripts/verify-download-progress.py --output /tmp/glyvox-download-progre
 python3 scripts/verify-native-ui-controls.py --output /tmp/glyvox-ui-controls
 python3 -B scripts/test-release.py -v
 python3 -B scripts/test-swiftpm-lock.py -v
-python3 -B scripts/test-licensing.py -v
 python3 -B scripts/test-prompt-gate.py -v
 ```
 
@@ -48,8 +47,7 @@ caretless recordings copy only; Try It delivers through its practice channel.
 Missing, skipped and failed cases stop validation. The JSON evidence is
 saved as `insertion-regressions.json`; release preparation runs the same gate for
 both test scopes before building the release artifact.
-Onboarding, license state and public Polar endpoint fixtures are included; they
-use disposable storage and intercepted responses, without API keys or purchases.
+Onboarding fixtures are included; they use disposable storage, without API keys.
 Package downloads use Xcode's `netrc` authorization provider to avoid Keychain
 prompts for the project's public dependencies.
 The shared selector rejects known credential/provider-key suites, including

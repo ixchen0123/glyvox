@@ -160,8 +160,13 @@ For an app release, the hook performs these steps:
 4. Create the DMG, mount it read-only, and verify the bundled app’s signing
    identity again. Sign the archive and `appcast.xml` with Sparkle, and attach a
    SHA-256 manifest identifying the source commit and Apple signing identity.
-   Upload all three to a draft, download them, and inspect the downloaded DMG
-   before allowing the push to continue.
+   From 0.26.0 the release also carries `Glyvox.dmg`, a byte-identical copy of
+   the versioned DMG, so
+   https://github.com/ixchen0123/glyvox/releases/latest/download/Glyvox.dmg
+   always downloads the current app. The manifest lists its SHA-256, which must
+   equal the versioned DMG's; the appcast still points at the versioned DMG.
+   Upload them to a draft, download them, check every checksum and inspect the
+   downloaded DMG before allowing the push to continue.
 5. After Git accepts the push, `.github/workflows/release.yml` verifies the draft
    against the pushed SHA, binds its tag to that SHA, and publishes it as latest.
    The signing key stays in this Mac's Keychain; GitHub performs no macOS build.
@@ -200,7 +205,7 @@ This scope uses the committed local test allowlist and a minimal test environmen
 it omits cloud/credential tests and the cross-identity login-Keychain fixture.
 `release.json` and release notes record those exclusions. The default remains the
 full suite. An unknown scope fails, and a credential-free draft cannot be reused
-as evidence of full verification. Licensing configuration, pinned identity,
+as evidence of full verification. The official distribution flag, pinned identity,
 Hardened Runtime, both actual updater installations, packaging and downloaded
 asset validation run in either scope. Updater fixtures use `--ephemeral-key` so
 they do not read the production Sparkle key; the final release archive and feed
@@ -351,6 +356,8 @@ anything to Apple. Existing personal builds remain labeled as such.
 
 ## Official distribution configuration
 
-Source builds stay fully unlocked and update from source. Official release builds
-require the public Polar configuration in `scripts/licensing-config.json`; missing
-values stop preparation before signing. See [licensing.md](licensing.md).
+Glyvox is free. Source builds are community editions (`GlyvoxDistribution` =
+`community`): every feature works, Sparkle is off and they update from source.
+`scripts/release.py prepare` builds the release with `GLYVOX_DISTRIBUTION=official`
+and refuses an app whose `GlyvoxDistribution` is not `official`; that flag turns
+on Sparkle and the opt-in telemetry described in [telemetry.md](telemetry.md).

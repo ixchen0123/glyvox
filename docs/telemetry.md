@@ -1,8 +1,8 @@
 # App telemetry
 
 Official Glyvox downloads can send anonymous product events and crash reports
-to PostHog, only after the user agrees. Source, community, isolated, Polar Sandbox
-and Debug builds never send anything and never construct the PostHog client.
+to PostHog, only after the user agrees. Source, community, isolated and Debug
+builds never send anything and never construct the PostHog client.
 The public description is the website privacy page, section `#app-telemetry`.
 
 ## Build gating
@@ -24,8 +24,8 @@ the client even with an official plist and consent.
 empty. Only `scripts/release.py prepare` passes them, from
 `scripts/telemetry-config.json` validated by `scripts/telemetry.py`, to the
 Release build, then verifies the embedded values in the built app.
-`scripts/build-sandbox.py` verifies that the Sandbox build embeds none.
-`scripts/test-release.py` covers validation, embedding and absence.
+`scripts/test-release.py` covers validation, embedding and the empty defaults
+every other build keeps.
 
 ## Project and switching
 
@@ -72,13 +72,12 @@ these keys and values and drops the event otherwise. Every event also has
 
 | Event | Properties |
 |---|---|
-| `app_launched` | `app_version` (digits and dots), `app_build` (digits), `macos_major`, `arch` (`arm64`/`x86_64`), `interface_language` (`en`, `zh-Hant`, `zh-Hans`, `other`), `license_state` (`trial`, `licensed`, `expired`, `none`) |
+| `app_launched` | `app_version` (digits and dots), `app_build` (digits), `macos_major`, `arch` (`arm64`/`x86_64`), `interface_language` (`en`, `zh-Hant`, `zh-Hans`, `other`) |
 | `onboarding_finished` | `outcome` (`completed`, `skipped`); first time only |
 | `dictation_completed` | `speech_engine` (`ASRProviderKind` raw value), `speech_location` (`local`/`cloud`), `refinement_provider` (`LLMProviderKind` raw value, `none` when the profile skips refinement), `profile` (`clean`, `concise`, `summary`, `verbatim`, `custom`), `recording_duration` (`0-5s` … `10m+`), `stop_to_delivery` (`0-250ms` … `10s+`, `unknown`), `delivery_status` (`delivered`, `sentUnverified`, `notDelivered`), `refinement_outcome` (`none`, `applied`, `fallback`) |
-| `dictation_failed` | `category` (`permission`, `microphone_unavailable`, `model_missing`, `credential_missing`, `setup_invalid`, `license_required`, `recording_failed`, `speech_error`, `delivery_failed`, `other`) |
+| `dictation_failed` | `category` (`permission`, `microphone_unavailable`, `model_missing`, `credential_missing`, `setup_invalid`, `recording_failed`, `speech_error`, `delivery_failed`, `other`) |
 | `model_download_finished` | `model` (bundled `ModelCatalogue` ID or `other`), `outcome` (`ok`, `failed`, `cancelled`) |
 | `meeting_transcribed` | `duration` (`0-5m` … `2h+`), `speech_engine`, `speech_location` |
-| `license_event` | `action` (`trial_started`, `activated`) |
 | `telemetry_consent_changed` | `consent` (`granted`, `denied`) |
 | `$exception` (crash report) | `$exception_list`, `$exception_level`, `$exception_source`, `$debug_images`; `/Users/<name>` in strings becomes `/Users/<user>`, strings are capped at 1024 characters, `$exception_steps` is removed |
 
@@ -113,8 +112,8 @@ given); that request reveals the network address like any event.
 
 Transcripts, refined or final text, audio, vocabulary, prompts or profile
 instructions, clipboard contents, app names, bundle IDs of target apps, window
-titles, URLs, file names or paths, provider endpoints or hosts, API keys, license
-keys or device labels, custom or unknown model IDs, the Mac's name, user names,
+titles, URLs, file names or paths, provider endpoints or hosts, API keys,
+custom or unknown model IDs, the Mac's name, user names,
 email addresses and IP-derived location. Unit tests feed hostile strings for each
 of these into every key and assert rejection.
 
