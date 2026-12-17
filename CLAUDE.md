@@ -1158,7 +1158,7 @@ and Local releases below.
   keeps the same caretless focus for 250 ms. Accept one valid `AXSelectedTextRanges`
   entry when the singular attribute is unsupported; unknown selections never match
   a captured caret.
-  Wait briefly for the original field and selection to settle before delivery,
+  A destination captured without a field and caret (the user had not clicked one yet) is captured again just before delivery (`TextInserter.refreshedTarget`, at most 0.4 s, never for self-drawing editors, retries or practice); a field and caret found then receive the paste. Wait briefly for the original field and selection to settle before delivery,
   including when the same app is already frontmost. Before recording begins,
   follow an in-flight app switch within one 1.5-second capture deadline and require
   the field and caret to remain stable across run-loop turns. Prefer the system

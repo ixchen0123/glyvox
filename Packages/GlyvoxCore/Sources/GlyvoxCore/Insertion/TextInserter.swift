@@ -262,9 +262,24 @@ public final class TextInserter {
 
     // MARK: - Focus
 
-    public func captureTarget() async -> InsertionTarget? {
+    /// The destination captured when recording began may be caretless because
+    /// the user had not yet clicked a field. Just before delivery, look again:
+    /// a field and caret that now exist win. Editors that draw their own text
+    /// never expose one, so they keep their target without the extra wait.
+    public func refreshedTarget(_ target: InsertionTarget?) async -> InsertionTarget? {
+        if let target {
+            guard target.isCaretless, !Self.drawsOwnText(bundleID: target.bundleID) else { return target }
+        }
+        guard environment.isTrusted(), !Task.isCancelled else { return target }
+        guard let fresh = await captureTarget(timeout: .milliseconds(400)),
+              !fresh.isCaretless, fresh.bundleID != Bundle.main.bundleIdentifier else { return target }
+        Self.log.notice("insert: destination refreshed at delivery (was \(target == nil ? "none" : "caretless", privacy: .public))")
+        return fresh
+    }
+
+    public func captureTarget(timeout: Duration = .milliseconds(1500)) async -> InsertionTarget? {
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .milliseconds(1500))
+        let deadline = clock.now.advanced(by: timeout)
         // Recording has not begun yet. Follow an in-flight app switch instead
         // of retaining the old app or discarding the destination altogether.
         while !Task.isCancelled, clock.now < deadline {

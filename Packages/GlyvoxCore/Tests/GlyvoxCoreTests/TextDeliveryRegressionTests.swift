@@ -369,6 +369,25 @@ final class TextDeliveryRegressionTests: XCTestCase {
     /// no focused element, a container without selection attributes, or a
     /// text role without a readable range. Each must still receive one paste,
     /// reported as sent but unverifiable rather than as a failed delivery.
+    /// The user may click a field only after recording began. Delivery looks
+    /// again, so a field that appeared meanwhile receives the paste.
+    func testFieldClickedAfterRecordingStartReceivesPaste() async throws {
+        let editor = Editor()
+        defer { editor.close() }
+        editor.focusAvailable = false
+        let inserter = editor.inserter()
+        let captured = await inserter.captureTarget(timeout: .milliseconds(400))
+        XCTAssertTrue(captured?.isCaretless ?? true)
+        editor.focusAvailable = true
+        let refreshed = await inserter.refreshedTarget(captured)
+        let target = try XCTUnwrap(refreshed)
+        XCTAssertFalse(target.isCaretless)
+        let result = await inserter.insert(Editor.dictation, target: target)
+        XCTAssertTrue(result.didInsert)
+        XCTAssertEqual(editor.pasted, [Editor.dictation])
+        XCTAssertEqual(editor.posts, 1)
+    }
+
     func testCaretlessEditorPastesIntoItsFocusedWindow() async throws {
         for shape in ["no focused element", "container", "text without range"] {
             let editor = Editor()

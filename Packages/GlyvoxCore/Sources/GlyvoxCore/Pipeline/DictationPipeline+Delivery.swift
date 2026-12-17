@@ -72,6 +72,10 @@ extension DictationPipeline {
             report.noticeRequiresAttention = result.noticeRequiresAttention
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
         } else if insertionEnabled {
+            var target = target
+            if output.target == .cursor, delivery == .normal, insertText == nil, isCurrent(token), !Task.isCancelled {
+                target = await inserter.refreshedTarget(target)
+            }
             switch output.target {
             case .cursor:
                 let result: InsertionResult
