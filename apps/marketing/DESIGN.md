@@ -397,9 +397,9 @@ bars are decorative; their heights are a fixed pattern shaped like the app's
 `0.26 + 0.74 × √share` mapping, not data.
 
 The card sits `84px` below the hero requirements line, reduced to `60px` at
-widths of `700px` or less. Below it the card reserves room for the pill and
-the said line (`--said-gap` `16px`, `12px` on phones), so nothing moves when
-they appear.
+widths of `700px` or less. Below it the card reserves room for the pill
+(`16px` gap plus the `40px` pill), so nothing moves when it appears. No text
+line sits under the card.
 
 `Waveform` is the well: `70px` tall (`56px` on phones), raised gray bars up to
 `32px`, and a `40px` graphite caret. Bars grow from 12% on load. Like the app,
@@ -422,15 +422,9 @@ one level and nothing animates.
 
 The card also plays one pretend dictation by itself, 1.4 s after it is first on
 screen in a visible tab (3.2 s long; never with reduced motion), so the hero
-shows the product working. The said line (`.hero-said`, decorative) sits
-directly under the card at rest, holding the clean sentence (`home.outputs[0]`)
-in ink with an accent caret. While the pill shows it steps down beneath the
-pill and fills with the spoken words (`home.spoken`) word by word in muted ink
-(`Intl.Segmenter` breaks CJK), dims and softens while Refining, then the clean
-sentence rises back into place and stays. A visitor's own holds replay it at
-one word per 0.22 s; only those count as `demo_started`. Without JavaScript,
-and with reduced motion, the clean sentence is simply there; with JavaScript
-it waits hidden until the script sets it up, so it never flashes first.
+shows the product working. It shows no spoken or clean sentence under the
+card; the dictation sample below tells that story. Only a visitor's own holds
+count as `demo_started`.
 
 **Hero ribbon (`src/scripts/hero3d.ts`, `hero3d-scene.ts`).** Where WebGL2 is
 available, three.js draws the card again over the HTML as one folded ribbon of

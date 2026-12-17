@@ -7,12 +7,8 @@ import { appLabels } from "../data/app";
 
 interface Props {
   locale?: Locale;
-  /** What the visitor hears said, fillers and all. */
-  spoken: string;
-  /** The text that lands at the cursor once refined. */
-  clean: string;
 }
-const { locale = "en", spoken, clean } = Astro.props;
+const { locale = "en" } = Astro.props;
 const app = appLabels[locale];
 
 /**
@@ -26,11 +22,8 @@ const app = appLabels[locale];
  * pill floats under the card (src/scripts/dictate.ts).
  *
  * The card shows what dictation does without being asked: once it arrives on
- * screen it plays one pretend dictation by itself. Under it the spoken words
- * appear, fillers and all, then give way to the clean sentence that lands at
- * the cursor, which stays. Without JavaScript, and with reduced motion, the
- * clean sentence is simply there. The line is decorative (the sample below
- * tells the same story to assistive technology).
+ * screen it plays one pretend dictation by itself. No text appears under it:
+ * the sample below tells what was said and what landed.
  *
  * Where the browser can, the card is drawn again in three dimensions over
  * this HTML (src/scripts/hero3d.ts): one folded metal ribbon whose width
@@ -54,9 +47,6 @@ const levels = Array.from({ length: count }, (_, index) => {
     {app.hold} <Keys keys={["⌃", "⌥"]} label="Control Option" /> {app.holdAfter}
   </p>
   <Hud class="hero-hud" locale={locale} />
-  <p class="hero-said" aria-hidden="true" data-said data-spoken={spoken}>
-    <span class="hero-said-text">{clean}</span>
-  </p>
 </div>
 
 <script>

@@ -282,9 +282,7 @@ and Local releases below.
   a link to Support's install answer, and the source build. The waveform card
   is only the well with equal insets; the first time it is on screen it plays one
   pretend dictation by itself (`dictate.ts`, never with Reduce Motion), its pill
-  floating under it over a line that shows the spoken words (`home.spoken`) and
-  then rests on the clean sentence (`home.outputs[0]`), which no-JS and Reduce
-  Motion show from the start. The dictation
+  floating under it with no text line beneath the card. The dictation
   sample after the hero (`DictationPreview`, `preview.ts`), titled "Hold, speak,
   let go", is the full telling of how dictation works: its three steps stand over
   separate objects in three shared columns (the well, the pill on its groove, the

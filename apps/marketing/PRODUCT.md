@@ -188,8 +188,7 @@ app (decorative bars, no metrics, the app's first-run caption for assistive
 technology), drawn in 3D as one folded metal ribbon, pointed at both ends,
 where WebGL allows (the HTML card otherwise). It shows the product working
 without being asked: the first time it is on screen it plays one pretend
-dictation, and the line under it shows the spoken words, fillers and all, then
-rests on the clean sentence that landed at the cursor. Holding ⌃⌥ or pressing
+dictation, with no text line under it. Holding ⌃⌥ or pressing
 the waveform plays another, without recording anything.
 Nothing else shows until the visitor scrolls.
 The shortcut is shown in the hero caption and the bento. The close (Get
