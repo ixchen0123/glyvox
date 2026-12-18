@@ -54,21 +54,24 @@ account (`9f4d2a24a5cb90bf0cc79c62e579081f`). Wrangler manages the custom domain
 for the `glyvox-marketing` Worker. Both `workers.dev` and version preview URLs
 are disabled so they cannot bypass the domain's Access policy.
 
-Initial deployment was verified on 2026-09-18:
+Access protection, verified on 2026-12-19 before and after the first deployment
+to this domain:
 
-- Worker version: `fb1de34f-5d92-46a1-a53a-b27334625603`.
 - Access application: `Glyvox — Private Preview`
-  (`26665d5c-491d-477f-9a77-f20bad9b12c0`).
-- Policy: `Glyvox — Google only`
-  (`6a54dda8-9a0f-4545-abe9-f03c60e97cc3`), requiring both the existing owner's
-  exact email and the `Google 登入` Google provider.
+  (`26665d5c-491d-477f-9a77-f20bad9b12c0`), covering `glyvox.com` and
+  `dev.glyvox.com`.
+- Policy `6a54dda8-9a0f-4545-abe9-f03c60e97cc3`, shared with the owner's other sites,
+  requires both the existing owner's exact email and the `Google 登入`
+  Google provider.
 - Application sessions last six hours. Other identity providers and Cloudflare
   One Client authentication are disabled for this application.
+- Anonymous requests to pages, assets, `robots.txt`, the sitemap and
+  `/api/feedback` on both hostnames redirect to Access.
 
-The header and changelog update was deployed on 2026-09-19 (Asia/Taipei):
-Worker version `e4dba1ee-8768-4021-8a35-905014cc6717`, serving 100% of traffic.
-The authorized browser verified both routes, and anonymous requests to the pages,
-icon, and sitemap still redirect to Access. Alternate Worker URLs remain disabled.
+Each environment needs its own `FEEDBACK_IMAGE_SECRET`
+(`wrangler secret put FEEDBACK_IMAGE_SECRET`, with `--env dev` for the
+development site). The website stays private until the repository has moved and
+published its first Glyvox release.
 
 Cloudflare Access must protect the entire `glyvox.com` hostname **before the
 first deployment**. Configure Google as the login provider and allow only the
