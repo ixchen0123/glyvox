@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-27-1": {
+    title: "Una app más ligera",
+    changes: [
+      {
+        title: "Solo los componentes de voz que Glyvox usa",
+        description:
+          "La app ya no incluye los componentes de síntesis de voz ni los datos de pronunciación que venían con una de sus bibliotecas de voz y que nunca se usaron. El dictado y tus modelos instalados siguen igual.",
+      },
+      {
+        title: "Agradecimientos corregidos",
+        description:
+          "La lista de software de terceros en Ajustes > Actualizaciones ahora coincide con los componentes que incluye la app.",
+      },
+    ],
+  },
   "0-27-0": {
     title: "Sin datos de uso",
     changes: [

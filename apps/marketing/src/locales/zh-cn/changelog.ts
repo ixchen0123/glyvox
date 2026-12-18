@@ -3,6 +3,20 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-27-1": {
+    title: "更小的 App",
+    changes: [
+      {
+        title: "只保留 Glyvox 用到的语音组件",
+        description:
+          "App 不再包含某个语音库附带、但从未使用过的语音合成组件与发音数据。听写和已安装的模型保持不变。",
+      },
+      {
+        title: "更正致谢列表",
+        description: "设置 > 更新 中的第三方列表现在与 App 内的组件一致。",
+      },
+    ],
+  },
   "0-27-0": {
     title: "不收集使用数据",
     changes: [

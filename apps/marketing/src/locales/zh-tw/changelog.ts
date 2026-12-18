@@ -5,6 +5,20 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-27-1": {
+    title: "更小的 App",
+    changes: [
+      {
+        title: "只保留 Glyvox 用到的語音元件",
+        description:
+          "App 不再包含某個語音函式庫附帶、但從未使用過的語音合成元件與發音資料。聽寫和已安裝的模型維持不變。",
+      },
+      {
+        title: "更正授權聲明",
+        description: "設定 > 更新 裡的第三方列表現在與 App 內的元件一致。",
+      },
+    ],
+  },
   "0-27-0": {
     title: "不收集使用資料",
     changes: [

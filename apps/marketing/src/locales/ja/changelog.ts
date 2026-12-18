@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-27-1": {
+    title: "より小さなアプリ",
+    changes: [
+      {
+        title: "Glyvox が使う音声部品だけに",
+        description:
+          "音声ライブラリの一つに付属し、一度も使われていなかった音声合成の部品と発音データを、アプリから取り除きました。音声入力とインストール済みのモデルはこれまでどおりです。",
+      },
+      {
+        title: "謝辞の内容を修正",
+        description:
+          "設定 > アップデート のサードパーティ一覧が、アプリに含まれる部品と一致するようになりました。",
+      },
+    ],
+  },
   "0-27-0": {
     title: "使用データを収集しません",
     changes: [

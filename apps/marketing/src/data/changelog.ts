@@ -8,11 +8,33 @@ export interface ChangelogEntry {
 }
 
 // Newest first, one entry per product version. Rebuilds share an entry.
-// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-18.
+// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-19.
 // Descriptions: published notes and commits between the corresponding tags.
 // These are free Apple Development builds, not yet notarized.
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
+  {
+    id: "0-27-1",
+    version: "0.27.1",
+    date: "2026-12-19",
+    title: "A smaller app",
+    changes: [
+      {
+        title: "Only the speech parts Glyvox uses",
+        description:
+          "The app no longer includes text to speech components and pronunciation data that came with one of its speech libraries and were never used. Dictation and your installed models stay the same.",
+      },
+      {
+        title: "Corrected acknowledgements",
+        description:
+          "The third-party list in Settings > Updates now matches the components inside the app.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.27.1-build.636",
+    },
+  },
   {
     id: "0-27-0",
     version: "0.27.0",
