@@ -94,7 +94,7 @@ See [media transcription](media-transcription.md).
 The library includes untranscribed audio, all transcript versions and transcripts
 whose audio has been removed. Show in Finder opens the actual managed WAV;
 Save Audio exports a byte-preserving copy. Managed data uses the legacy
-`~/Library/Application Support/Transcribar/` root, with WAVs in `Recordings/` and
+`~/Library/Application Support/Glyvox/` root, with WAVs in `Recordings/` and
 interrupted sessions in `MeetingStaging/`.
 
 Recorded assets ignore dictation retention and remain until explicit audio

@@ -9,6 +9,8 @@ export interface ChangelogEntry {
 
 // Newest first, one entry per product version. Rebuilds share an entry.
 // Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-19.
+// Releases up to 0.27.1 are no longer on GitHub: those entries link to the
+// tagged source. Later ones link to their GitHub release ("Release notes").
 // Descriptions: published notes and commits between the corresponding tags.
 // These are free Apple Development builds, not yet notarized.
 // Keep summaries out of this schema: release title, then described change items.
@@ -31,8 +33,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.27.1-build.636",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.27.1-build.636",
     },
   },
   {
@@ -53,8 +55,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.27.0-build.633",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.27.0-build.633",
     },
   },
   {
@@ -70,8 +72,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.26.1-build.628",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.26.1-build.628",
     },
   },
   {
@@ -97,8 +99,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.26.0-build.623",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.26.0-build.623",
     },
   },
   {
@@ -119,8 +121,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.25.0-build.612",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.25.0-build.612",
     },
   },
   {
@@ -141,8 +143,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.24.0-build.609",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.24.0-build.609",
     },
   },
   {
@@ -163,8 +165,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.23.0-build.606",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.23.0-build.606",
     },
   },
   {
@@ -185,8 +187,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.22.0-build.604",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.22.0-build.604",
     },
   },
   {
@@ -202,8 +204,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.9-build.602",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.9-build.602",
     },
   },
   {
@@ -219,8 +221,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.8-build.600",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.8-build.600",
     },
   },
   {
@@ -236,8 +238,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.7-build.598",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.7-build.598",
     },
   },
   {
@@ -258,8 +260,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.6-build.595",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.6-build.595",
     },
   },
   {
@@ -275,8 +277,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.5-build.593",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.5-build.593",
     },
   },
   {
@@ -292,8 +294,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.4-build.581",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.4-build.581",
     },
   },
   {
@@ -309,8 +311,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.3-build.578",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.3-build.578",
     },
   },
   {
@@ -326,8 +328,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.2-build.575",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.2-build.575",
     },
   },
   {
@@ -343,8 +345,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.1-build.573",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.1-build.573",
     },
   },
   {
@@ -365,8 +367,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.21.0-build.565",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.21.0-build.565",
     },
   },
   {
@@ -392,8 +394,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.20.0-build.553",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.20.0-build.553",
     },
   },
   {
@@ -409,8 +411,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.19.1-build.528",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.19.1-build.528",
     },
   },
   {
@@ -436,8 +438,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.19.0-build.526",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.19.0-build.526",
     },
   },
   {
@@ -458,8 +460,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.18.3-build.517",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.18.3-build.517",
     },
   },
   {
@@ -480,8 +482,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.18.2-build.513",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.18.2-build.513",
     },
   },
   {
@@ -507,8 +509,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.18.1-build.509",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.18.1-build.509",
     },
   },
   {
@@ -529,8 +531,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.18.0-build.500",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.18.0-build.500",
     },
   },
   {
@@ -556,8 +558,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.17.0-build.493",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.17.0-build.493",
     },
   },
   {
@@ -573,8 +575,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.16.2-build.489",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.16.2-build.489",
     },
   },
   {
@@ -590,8 +592,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.16.1-build.485",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.16.1-build.485",
     },
   },
   {
@@ -622,8 +624,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.16.0-build.477",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.16.0-build.477",
     },
   },
   {
@@ -654,8 +656,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.15.0-build.473",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.15.0-build.473",
     },
   },
   {
@@ -676,8 +678,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.14.1-build.468",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.14.1-build.468",
     },
   },
   {
@@ -708,8 +710,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.14.0-build.455",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.14.0-build.455",
     },
   },
   {
@@ -730,8 +732,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.13.0-build.411",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.13.0-build.411",
     },
   },
   {
@@ -747,8 +749,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.12.1-build.405",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.12.1-build.405",
     },
   },
   {
@@ -809,8 +811,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.12.0-build.403",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.12.0-build.403",
     },
   },
   {
@@ -866,8 +868,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.11.0-build.313",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.11.0-build.313",
     },
   },
   {
@@ -888,8 +890,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.10.2-build.218",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.10.2-build.218",
     },
   },
   {
@@ -910,8 +912,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.10.1-build.216",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.10.1-build.216",
     },
   },
   {
@@ -942,8 +944,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.10.0-build.213",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.10.0-build.213",
     },
   },
   {
@@ -969,8 +971,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.9.1-build.203",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.9.1-build.203",
     },
   },
   {
@@ -1001,8 +1003,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.9.0-build.202",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.9.0-build.202",
     },
   },
   {
@@ -1023,8 +1025,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.8.1-build.197",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.8.1-build.197",
     },
   },
   {
@@ -1050,8 +1052,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.8.0-build.194",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.8.0-build.194",
     },
   },
   {
@@ -1072,8 +1074,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.7.0-build.175",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.7.0-build.175",
     },
   },
   {
@@ -1099,8 +1101,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.6.2-build.169",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.6.2-build.169",
     },
   },
   {
@@ -1121,8 +1123,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.6.1-build.157",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.6.1-build.157",
     },
   },
   {
@@ -1153,8 +1155,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.6.0-build.139",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.6.0-build.139",
     },
   },
   {
@@ -1185,8 +1187,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.5.1-build.130",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.5.1-build.130",
     },
   },
   {
@@ -1217,8 +1219,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.5.0-build.119",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.5.0-build.119",
     },
   },
   {
@@ -1239,8 +1241,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.4.6-build.100",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.4.6-build.100",
     },
   },
   {
@@ -1256,8 +1258,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.4.5-build.95",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.4.5-build.95",
     },
   },
   {
@@ -1278,8 +1280,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.4.4-build.93",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.4.4-build.93",
     },
   },
   {
@@ -1295,8 +1297,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.4.3-build.91",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.4.3-build.91",
     },
   },
   {
@@ -1317,8 +1319,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.4.2-build.90",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.4.2-build.90",
     },
   },
   {
@@ -1344,8 +1346,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.4.1-build.86",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.4.1-build.86",
     },
   },
   {
@@ -1376,8 +1378,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.4.0-build.79",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.4.0-build.79",
     },
   },
   {
@@ -1413,8 +1415,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.3.0-build.65",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.3.0-build.65",
     },
   },
   {
@@ -1450,8 +1452,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.2.0-build.46",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.2.0-build.46",
     },
   },
   {
@@ -1477,8 +1479,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.9-build.44",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.9-build.44",
     },
   },
   {
@@ -1494,8 +1496,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.8-build.12",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.8-build.12",
     },
   },
   {
@@ -1516,8 +1518,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.7-build.10",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.7-build.10",
     },
   },
   {
@@ -1533,8 +1535,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.6-build.8",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.6-build.8",
     },
   },
   {
@@ -1550,8 +1552,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.5-build.7",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.5-build.7",
     },
   },
   {
@@ -1567,8 +1569,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.4-build.6",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.4-build.6",
     },
   },
   {
@@ -1584,8 +1586,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.3-build.5",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.3-build.5",
     },
   },
   {
@@ -1601,8 +1603,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.2-build.4",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.2-build.4",
     },
   },
   {
@@ -1618,8 +1620,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.1.1-build.3",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.1.1-build.3",
     },
   },
   {
@@ -1640,7 +1642,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Initial source",
-      url: "https://github.com/ixchen0123/glyvox/commit/16a392ed2dd2d4d7ec4a86eb23d5be74ae0bb31c",
+      url: "https://github.com/ixchen0123/glyvox/commit/06352017489c5657e8dcaf290f434ea6daeb5c69",
     },
   },
 ];

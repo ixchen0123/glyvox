@@ -2,7 +2,7 @@
  "date": "2026-10-27",
  "work_item": "AD-114",
  "run": "after AD-116..AD-118 fixes",
- "source_commit": "d924e1b",
+ "source_commit": "ab89378",
  "machine": "Apple M4 Pro, 48 GB, macOS 27.0.1",
  "harness": "same as 2026-10-27.json; zh with Simplified script",
  "note": "Whisper decodes are not deterministic between runs (temperature fallback); ja whisper:turbo moved 0.472 -> 0.542 with no Whisper change.",

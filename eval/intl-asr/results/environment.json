@@ -1,6 +1,6 @@
 {
  "date": "2026-10-25",
- "source_commit": "5161b58 (claude/intl-all-phases; measurement build had no AD-098 source changes)",
+ "source_commit": "598bc7a (claude/intl-all-phases; measurement build had no AD-098 source changes)",
  "build": "Debug, xcodebuild (Xcode 27.0, 27A266a), LocalE2E --e2e-action transcribe --e2e-prepare",
  "hardware": {
   "model": "Mac16,8",

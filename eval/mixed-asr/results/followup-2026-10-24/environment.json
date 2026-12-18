@@ -1,6 +1,6 @@
 {
  "date": "2026-10-24",
- "source": "claude/sensevoice-fixes worktree on base 0196926, uncommitted measurement build; the source diff is kept as evidence (eval-source.diff). Later changes on the branch before commit (Korean terminal mark, hotword fallback, retired catalogue flag, tests, catalogs) do not change these outputs' scored tokens.",
+ "source": "claude/sensevoice-fixes worktree on base 967e2ed, uncommitted measurement build; the source diff is kept as evidence (eval-source.diff). Later changes on the branch before commit (Korean terminal mark, hotword fallback, retired catalogue flag, tests, catalogs) do not change these outputs' scored tokens.",
  "build": "Debug, xcodebuild (Xcode 27.0), LocalE2E --e2e-action transcribe --e2e-prepare",
  "hardware": {
   "model": "Mac16,8",

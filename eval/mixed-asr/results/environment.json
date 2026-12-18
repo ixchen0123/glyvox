@@ -1,6 +1,6 @@
 {
  "date": "2026-10-21",
- "source_commit": "2242fb45b2f31f8707e1ed781bb36d3103f21e57",
+ "source_commit": "9620c26fff982eda30503aa05b6f00fee1e406d4",
  "build": "Debug, xcodebuild (Xcode 27.0, 27A266a), LocalE2E transcribe --e2e-prepare",
  "hardware": {"model": "Mac16,8", "chip": "Apple M4 Pro (10 performance + 4 efficiency cores, 20-core GPU)", "memory_gb": 48, "macos": "27.0.1 (26A434)"},
  "conditions": "Machine shared with other agent sessions running Xcode builds; 1-minute load average recorded per run in the raw run files (typically 6-11). Latency figures are therefore conservative and noisy.",

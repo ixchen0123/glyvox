@@ -2,7 +2,7 @@
 
 Scope: native app startup, Home/Models/Configuration, provider switching, model
 queries, runtime credential reads, legacy migration, recording permission,
-Debug/release identity, update gates and verification tools. Examined `a0fa0e7`
+Debug/release identity, update gates and verification tools. Examined `f7efbbb`
 and the existing uncommitted workspace. Marketing and unrelated model/audio
 changes are outside this audit. This report does not imply a published release.
 

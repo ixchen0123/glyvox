@@ -5,7 +5,7 @@ to a user whose system language is Spanish, French, Portuguese, Russian, Arabic,
 Hindi or Indonesian? Through 0.13.0 all seven got Whisper Large v3 Turbo, the
 unmeasured default, with no alternative.
 
-Measured 2026-10-25 from source commit `5161b58` (`claude/intl-all-phases`) on an
+Measured 2026-10-25 from source commit `598bc7a` (`claude/intl-all-phases`) on an
 Apple M4 Pro (48 GB, macOS 27.0.1). `results/environment.json` lists the
 hardware, artifacts and digests; `results/summary.json` and
 `results/utterances.csv` hold every score and output.

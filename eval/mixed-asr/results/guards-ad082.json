@@ -1,8 +1,8 @@
 {
  "study": "AD-082 local ASR output guards",
  "measured": "2026-10-23/24, Apple M4 Pro 48 GB, macOS 27.0.1",
- "base_commit": "9e93a8f67cc999d4b112df6e958a1ef806f98107",
- "method": "run_guards.py through LocalE2E --e2e-action transcribe --e2e-prepare (production pipeline, refinement off, insertion disabled, empty dictionary, Traditional script); system languages en-TW, zh-Hant-TW. 'before' full-corpus rows: fresh re-runs for SenseVoice/FireRed (98/98 re-run outputs identical to AD-074, rest copied from results/utterances.csv) and AD-074 first attempts for Qwen/Whisper; tw08, Whisper problem IDs and en-control were re-run fresh on base commit 9e93a8f. 'after' Whisper Auto: full run at the 0.2 probe threshold plus a re-run at the shipped 0.1 threshold of the only utterance whose logged probability fell in [0.1, 0.2) (ascend-val-00057). Concurrent Xcode/eval jobs ran on the same Mac, so latency is relative.",
+ "base_commit": "a5bf0dfd9df3c15b221acdcd90e6d78ceef48026",
+ "method": "run_guards.py through LocalE2E --e2e-action transcribe --e2e-prepare (production pipeline, refinement off, insertion disabled, empty dictionary, Traditional script); system languages en-TW, zh-Hant-TW. 'before' full-corpus rows: fresh re-runs for SenseVoice/FireRed (98/98 re-run outputs identical to AD-074, rest copied from results/utterances.csv) and AD-074 first attempts for Qwen/Whisper; tw08, Whisper problem IDs and en-control were re-run fresh on base commit a5bf0df. 'after' Whisper Auto: full run at the 0.2 probe threshold plus a re-run at the shipped 0.1 threshold of the only utterance whose logged probability fell in [0.1, 0.2) (ascend-val-00057). Concurrent Xcode/eval jobs ran on the same Mac, so latency is relative.",
  "full_corpus": {
   "before-full": {
    "qwen3:0.6b zh | ascend": {

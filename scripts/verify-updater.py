@@ -4,6 +4,7 @@
 import argparse
 import functools
 import http.server
+import os
 import pathlib
 import plistlib
 import shutil
@@ -53,7 +54,7 @@ def main():
         framework = sparkle / "Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
     if not framework.is_dir():
         parser.error("Sparkle distribution has no macOS framework")
-    account = "com.ixchen.glyvox.sparkle"
+    account = os.environ.get("GLYVOX_SPARKLE_ACCOUNT", "com.ixchen.glyvox.sparkle")
     public_key = None
     if not args.ephemeral_key:
         public_key = run(sparkle / "bin/generate_keys", "--account", account, "-p",

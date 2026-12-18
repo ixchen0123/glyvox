@@ -6,7 +6,7 @@ they mix Mandarin and English terms in one sentence? Onboarding currently marks
 SenseVoice "Best fit" for zh/en/ja/ko system languages, while Models describes
 Qwen3-ASR 1.7B as best for mixed Chinese and English.
 
-Measured 2026-10-21 at source commit `2242fb4` on an Apple M4 Pro (48 GB, macOS
+Measured 2026-10-21 at source commit `9620c26` on an Apple M4 Pro (48 GB, macOS
 27.0.1). `results/environment.json` records the hardware, model artifacts and
 digests.
 
@@ -211,7 +211,7 @@ scoring, keep failed run files before rerunning.
 
 AD-082 adds deterministic guards to local speech output. This section records
 their before/after measurement, taken 2026-10-23/24 on the same Mac from base
-commit `9e93a8f`. The corpus came from `prepare_corpus.py`, and all 180 audio files
+commit `a5bf0df`. The corpus came from `prepare_corpus.py`, and all 180 audio files
 match the manifest digests byte for byte. `run_guards.py` drives the same
 production route as above, `score_guards.py` scores it, `guard_log.py` attaches the
 app's text-free `asr-guard` log lines, and `punctuation_eval.py` compares
@@ -304,7 +304,7 @@ Cantonese fine-tune. Glyvox now also installs the original SenseVoiceSmall
 (int8 2024-07-17, pinned by URL, bytes and SHA-256) as "SenseVoice"
 (`sherpa:senseVoiceMultilingual`); the fine-tune keeps `sherpa:senseVoice` as
 "SenseVoice Cantonese". Both, plus Qwen3-ASR 1.7B, were rerun through the same
-production route from a working tree on `0196926` (`run_matrix.py --followup`):
+production route from a working tree on `967e2ed` (`run_matrix.py --followup`):
 ASCEND and the Meijia set, Auto and zh, at one build. The corpus was regenerated
 with `prepare_corpus.py`; `manifest.json` did not change. The original artifact
 was installed with the app's `--e2e-action download`. `score.py --followup` writes
@@ -370,7 +370,7 @@ because it is written in Latin as often as Cyrillic), with the default threshold
 0.1 per language.
 
 Measured 2026-10-25 on the M4 Pro from `claude/intl-core` (after) against its base
-`5161b58` (before), with APFS clones of the installed Whisper Large v3 Turbo and
+`598bc7a` (before), with APFS clones of the installed Whisper Large v3 Turbo and
 Qwen3-ASR 1.7B. `run_guards.py --system-languages` sets the preferred languages
 through `-AppleLanguages`; `guard_log.py --app` keeps only that build's log lines,
 because other worktrees ran the app at the same time. New corpora (macOS `say`,

@@ -1,7 +1,7 @@
 {
  "date": "2026-10-27",
  "work_item": "AD-114",
- "source_commit": "f16bcc9 + LocalE2E media action (this branch)",
+ "source_commit": "43700bf + LocalE2E media action (this branch)",
  "machine": "Apple M4 Pro, 48 GB, macOS 27.0.1",
  "harness": "run_eval.py: one Debug-app process per clip, isolated data, Auto speech language, system language per SET, zh with Simplified script; refinement = Apple Intelligence, Clean profile; media = Transcribe import with speaker identification",
  "note": "Model output and references are not stored here (TalkBank licence); see the dataset folder and dist/qa-eval/2026-10-27.",

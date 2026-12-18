@@ -11,7 +11,7 @@ import { siteLinks } from "./site";
  */
 export const ejaAsrStudy = {
   date: "2026-10-24",
-  sourceCommit: "7f79be0",
+  sourceCommit: "04b048a",
   hardware: "Apple M4 Pro, 48 GB, macOS 27.0.1",
   methodURL: `${siteLinks.source}/tree/main/eval/eja-asr`,
   // Google FLEURS test split (CC BY 4.0): read Wikipedia sentences, not
@@ -20,10 +20,10 @@ export const ejaAsrStudy = {
   // README "2026-10-24 follow-up": the original multilingual SenseVoice
   // (sherpa:senseVoiceMultilingual), installed through the app's pinned
   // download and run through the same route on the same clips, from a working
-  // tree based on 0196926.
+  // tree based on 967e2ed.
   followup: {
     date: "2026-10-24",
-    sourceCommit: "0196926",
+    sourceCommit: "967e2ed",
   },
 };
 

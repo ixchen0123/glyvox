@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n";
+import type { PageCopy } from "../locales/types";
 import {
   changelog,
   type ChangelogEntry,
@@ -37,4 +38,21 @@ export function changelogFor(locale: Locale): ChangelogEntry[] {
       );
     return { ...entry, title: words.title, changes: words.changes };
   });
+}
+
+/**
+ * A source link's words in the page's language. The English data names its
+ * links "Release notes", "Source code" or "Initial source".
+ */
+export function changelogSourceLabel(
+  copy: PageCopy["changelog"],
+  label: string,
+): string {
+  const labels: Record<string, string> = {
+    "Release notes": copy.releaseNotes,
+    "Source code": copy.sourceCode,
+    "Initial source": copy.initialSource,
+  };
+  if (!labels[label]) throw new Error(`Unknown changelog link: ${label}`);
+  return labels[label];
 }

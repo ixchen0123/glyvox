@@ -104,6 +104,7 @@ export const es: PageCopy = {
     latest: "Versión más reciente",
     source: "Código",
     releaseNotes: "Notas de la versión",
+    sourceCode: "Código fuente",
     initialSource: "Código inicial",
     sourceFor: (label, version) =>
       /^\d/.test(version) ? `${label} ${version}` : `${label} de ${version}`,

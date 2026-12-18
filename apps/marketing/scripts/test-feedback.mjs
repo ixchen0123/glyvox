@@ -455,7 +455,7 @@ test("images are stored stripped and the response links to them", async () => {
   assert.equal(p.feedback_images, 2);
   assert.match(
     links[0],
-    /^https:\/\/glyvox\.app\/api\/feedback\/image\/11111111-2222-4333-8444-555555555555\/1\.png\?exp=\d+&sig=[0-9a-f]{64}$/,
+    /^https:\/\/glyvox\.com\/api\/feedback\/image\/11111111-2222-4333-8444-555555555555\/1\.png\?exp=\d+&sig=[0-9a-f]{64}$/,
   );
 
   // The link serves the stored image, as an image that cannot run script.

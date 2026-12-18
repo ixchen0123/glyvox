@@ -223,8 +223,8 @@ extension ModelCatalogue {
     /// Experimental until it gains the same evidence.
     static let verificationEvidence: [String: String] = {
         let coverage = "Vault Records/Verification/2026-10-12 Local Speech Model Coverage"
-        let mixed = "eval/mixed-asr (2026-10-21, source 2242fb4)"
-        let fleurs = "eval/eja-asr (2026-10-24, source 7f79be0)"
+        let mixed = "eval/mixed-asr (2026-10-21, source 9620c26)"
+        let fleurs = "eval/eja-asr (2026-10-24, source 04b048a)"
         var evidence = Dictionary(uniqueKeysWithValues: [
             "coreml:parakeet-v2", "coreml:parakeet-v3", "coreml:parakeet-v3-int4", "coreml:parakeet-ultra",
             "coreml:parakeet-redux", "coreml:phonon-2", "coreml:parakeet-110m", "coreml:parakeet-ja",
@@ -247,9 +247,9 @@ extension ModelCatalogue {
         }
         // Installed through the app's pinned download, loaded and measured on
         // FLEURS en/ja/ko/yue/cmn and ASCEND (AD-083 follow-up).
-        evidence["sherpa:senseVoiceMultilingual"] = "eval/eja-asr and eval/mixed-asr follow-up (2026-10-24, base 0196926)"
+        evidence["sherpa:senseVoiceMultilingual"] = "eval/eja-asr and eval/mixed-asr follow-up (2026-10-24, base 967e2ed)"
         // Downloaded through the app, loaded and measured on FLEURS Russian (AD-098).
-        evidence["gguf:gigaam-v3-e2e-rnnt"] = "eval/intl-asr (2026-10-25, source 5161b58)"
+        evidence["gguf:gigaam-v3-e2e-rnnt"] = "eval/intl-asr (2026-10-25, source 598bc7a)"
         return evidence
     }()
 

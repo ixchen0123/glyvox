@@ -96,6 +96,7 @@ export const zhCn: PageCopy = {
     latest: "最新版本",
     source: "源代码",
     releaseNotes: "发布说明",
+    sourceCode: "源代码",
     initialSource: "初始源代码",
     sourceFor: (label, version) => `${version} 的${label}`,
     firstBuild: "第一个源代码版本",

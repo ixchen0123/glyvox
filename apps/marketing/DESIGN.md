@@ -342,7 +342,7 @@ never pins: it is about one viewport tall on desktop and stacks below `1000px`.
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `1000px`  | Gutter `32px`, section `120px`; bento becomes two columns (wide tiles span both); homepage offers stack (max `560px`); the provider board stacks its three columns; the hero waveform drops its 12 oldest bars. |
 | `700px`   | Gutter `20px`, section `96px`, island inset `6px`; sample, bento, footer and changelog stack; the hero waveform shows 15 bars; the HUD shows ten bars.                                                          |
-| `560px`   | The header shows the mark, Get Glyvox and the menu key; the links, GitHub and the language key move into the blur the menu pulls down.                                                                        |
+| `560px`   | The header shows the mark, Get Glyvox and the menu key; the links, GitHub and the language key move into the blur the menu pulls down.                                                                          |
 | `420px`   | Hero and offer keys go full width; the hero waveform shows 12 bars.                                                                                                                                             |
 
 ## Elevation & Depth

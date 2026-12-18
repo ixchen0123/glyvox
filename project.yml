@@ -1,6 +1,6 @@
 name: glyvox
 options:
-  bundleIdPrefix: com.lightiichen
+  bundleIdPrefix: com.ixchen
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true

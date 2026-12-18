@@ -1,4 +1,4 @@
-import { changelogFor } from "../data/changelogs";
+import { changelogFor, changelogSourceLabel } from "../data/changelogs";
 import { languageTag, localizedPath, type Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 import { pages } from "../locales";
@@ -25,10 +25,7 @@ export function changelogFeed(locale: Locale, site: URL): Response {
   const page = new URL(localizedPath("/changelog/", locale), site).href;
   const items = changelogFor(locale).map((entry) => {
     const link = `${page}#${entry.id}`;
-    const label =
-      entry.source.label === "Initial source"
-        ? copy.initialSource
-        : copy.releaseNotes;
+    const label = changelogSourceLabel(copy, entry.source.label);
     const description = [
       ...entry.changes.map(
         (change) => `${change.title}: ${change.description}`,

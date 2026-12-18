@@ -10,7 +10,7 @@ The model recognizes **25 European languages**, including English, with automati
 - Archive: [official v3 INT8 conversion](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2), **487,170,055 bytes**; about **640 MiB** of installed model files.
 - SHA256: `5793d0fd397c5778d2cf2126994d58e9d56b1be7c04d13c7a15bb1b4eafb16bf`. `ModelDownloader` verifies this published release-asset digest before extraction.
 - Required files: `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, `tokens.txt`, all nonempty regular files.
-- Location: `~/Library/Application Support/Transcribar/Models/sherpa-onnx/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/`. An incomplete-download marker blocks loading until installation finishes.
+- Location: `~/Library/Application Support/Glyvox/Models/sherpa-onnx/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/`. An incomplete-download marker blocks loading until installation finishes.
 
 The provider ID is `parakeet`; its engine/history ID is `sherpa-onnx:parakeet`. Models, menu selection, saved settings, factory caching and the CLI share this identity. No app preferences or model directories are changed by the test fixture initializer.
 

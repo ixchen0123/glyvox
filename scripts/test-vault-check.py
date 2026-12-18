@@ -11,7 +11,7 @@ type: product
 kind: feature
 status: source-reviewed
 verified_on: 2026-10-01
-source_commit: 4af8f51fc2bc955ee3db03196923a5c39d79040e
+source_commit: d6bd0162280599c217a99271ba9d51f1636dd94e
 ---
 
 # Feature
@@ -20,7 +20,7 @@ Current behavior. Related work: [[AD-001 Broken paste]].
 
 ## 來源
 
-查核：2026-10-01 對照 `4af8f51`。
+查核：2026-10-01 對照 `d6bd016`。
 """
 ISSUE = """---
 id: AD-001
@@ -40,7 +40,7 @@ released_in: "[[Records/Releases/2026-10-01 Release 0.4.5 Build 95]]"
 
 | 日期 | Commit | 版本 | 做了什麼 | 結果 |
 |---|---|---|---|---|
-| 2026-10-01 | `23d7a3c` | 0.4.5 | Fix | Works |
+| 2026-10-01 | `68acc68` | 0.4.5 | Fix | Works |
 """
 RELEASE = """---
 type: release
@@ -49,7 +49,7 @@ date: 2026-10-01
 verification: partial
 version: 0.4.5
 build: "95"
-source_commit: 1d80bbac9ce60d516bb2f9fb588bbec5c7616088
+source_commit: ab800d74ee01a519759afb695432c6c12c08a7c3
 items: [AD-001]
 ---
 

@@ -57,7 +57,7 @@ destination apps. Local fixtures do not certify those results.
 
 Application repairs overlap substantial pre-existing uncommitted provider, CLI and
 UI changes. The repair patch is preserved separately; do not stage that earlier work
-wholesale merely to produce a commit. Release safeguards and prompt evidence are committed as `6e0aaff`; the temporary-input filter is `74d3148`. Nothing is pushed or published by this repair pass.
+wholesale merely to produce a commit. Release safeguards and prompt evidence are committed as `acced6e`; the temporary-input filter is `ad9727b`. Nothing is pushed or published by this repair pass.
 
 References: [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution),
 [Claude stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons),

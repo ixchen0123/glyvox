@@ -102,6 +102,7 @@ export const en: PageCopy = {
     latest: "Latest release",
     source: "Source",
     releaseNotes: "Release notes",
+    sourceCode: "Source code",
     initialSource: "Initial source",
     sourceFor: (label, version) => `${label} for ${version}`,
     firstBuild: "the first source build",

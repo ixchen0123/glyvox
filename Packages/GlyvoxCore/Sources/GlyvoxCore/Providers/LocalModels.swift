@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the app keeps the speech models it downloads:
-/// `~/Library/Application Support/Transcribar/Models/`. Local engines load only from here.
+/// `~/Library/Application Support/Glyvox/Models/`. Local engines load only from here.
 public enum LocalModels {
     /// True when the engine `config` selects can run now: its files are on disk,
     /// or it needs none (remote APIs, Apple Speech on macOS 26).

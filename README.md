@@ -264,8 +264,7 @@ pnpm test:local     # moon run glyvox:test-local: the credential-free suite
    shortcut in Settings > Keyboard shortcuts.
 4. Optionally choose a refinement provider in **Models** > Refinement.
 
-App data lives in `~/Library/Application Support/Transcribar/`. The folder keeps
-the app's earlier name so existing models and history stay in place.
+App data lives in `~/Library/Application Support/Glyvox/`.
 
 ## Documentation
 

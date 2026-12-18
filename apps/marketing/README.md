@@ -104,13 +104,13 @@ same download and source links. The same Cloudflare Access application as `glyvo
 
 For **Cloudflare Workers Builds** connected to this monorepo:
 
-| Setting           | Value                                                                                                    |
-| ----------------- | -------------------------------------------------------------------------------------------------------- |
-| Root directory    | Repository root                                                                                          |
-| Build command     | `pnpm install --frozen-lockfile && pnpm build:marketing`                                                 |
+| Setting           | Value                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| Root directory    | Repository root                                                                                        |
+| Build command     | `pnpm install --frozen-lockfile && pnpm build:marketing`                                               |
 | Deploy command    | `pnpm --filter @glyvox/marketing exec wrangler deploy`                                                 |
 | Build variables   | `NODE_VERSION=24.21.0`, `PNPM_VERSION=10.34.5`; production `SITE_URL` defaults to `https://glyvox.com` |
-| Build watch paths | `apps/marketing/**`, root package/workspace/lock files, `.moon/**`, `.prototools`                        |
+| Build watch paths | `apps/marketing/**`, root package/workspace/lock files, `.moon/**`, `.prototools`                      |
 
 `pnpm --filter @glyvox/marketing deploy:check` rebuilds and runs a local
 deployment dry run without publishing. `wrangler.jsonc` includes clean HTML

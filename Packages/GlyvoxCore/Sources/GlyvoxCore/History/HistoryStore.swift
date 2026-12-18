@@ -153,7 +153,7 @@ public struct DictationRecord: Codable, Sendable, Identifiable, Hashable, Fetcha
     }
 }
 
-/// SQLite history at ~/Library/Application Support/Transcribar/history.sqlite.
+/// SQLite history at ~/Library/Application Support/Glyvox/history.sqlite.
 public final class HistoryStore: Sendable {
     let dbQueue: DatabaseQueue
     private let audioDirectory: URL?

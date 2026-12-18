@@ -12,7 +12,7 @@ import { siteLinks } from "./site";
  */
 export const mixedAsrStudy = {
   date: "2026-10-21",
-  sourceCommit: "2242fb4",
+  sourceCommit: "9620c26",
   hardware: "Apple M4 Pro, 48 GB, macOS 27.0.1",
   methodURL: `${siteLinks.source}/tree/main/eval/mixed-asr`,
   // Real code-switching: ASCEND (CAiRE, CC BY-SA 4.0), 100 utterances from
@@ -24,11 +24,11 @@ export const mixedAsrStudy = {
   // followup-2026-10-24/): the original multilingual SenseVoice, which the app
   // now installs as "SenseVoice", against the Cantonese fine-tune that 0.11.0
   // and earlier installed under that name ("SenseVoice Cantonese"), through
-  // the same route, from a working tree based on 0196926, with AD-082's output
+  // the same route, from a working tree based on 967e2ed, with AD-082's output
   // guards active.
   followup: {
     date: "2026-10-24",
-    sourceCommit: "0196926",
+    sourceCommit: "967e2ed",
   },
 };
 

@@ -25,6 +25,7 @@ The standalone packaging script only prepares files.
 Both the feed and update archive require Sparkle Ed25519 signatures. The private
 key is in the macOS Keychain under Sparkle's account
 `com.ixchen.glyvox.sparkle`. Only the public key is in the repository.
+A release Mac whose item has another account name sets `GLYVOX_SPARKLE_ACCOUNT`.
 Use Sparkle's `generate_keys --account com.ixchen.glyvox.sparkle -p` to
 check the public key. Keep a secure backup using Sparkle's documented key-export
 procedure. Never commit or log the private key, and never generate a replacement
@@ -112,8 +113,7 @@ moon run glyvox:prepare
 moon run glyvox:release-setup
 ```
 
-The second command migrates the existing Sparkle Keychain account in place and
-installs `.git/hooks/pre-push`. It refuses to overwrite an unrelated hook. It does
+The second command installs `.git/hooks/pre-push`. It refuses to overwrite an unrelated hook. It does
 not change global Git configuration. Requirements: macOS, Xcode, Python 3.12+,
 `uv`, `gh auth login`, the pinned Apple signing certificate and its private key, and
 the existing Sparkle signing key. Public certificate fingerprints are committed;
@@ -259,8 +259,8 @@ The bundle identifier is `com.ixchen.glyvox`. On first launch, existing
 `com.lightiichen.transcribar` preferences are imported once without overwriting
 values already stored under the new identifier. API credentials are copied into
 the new Keychain service when first used. Explicitly deleting a credential removes
-both copies. The existing Application Support directory remains in place, so
-models, profiles, dictionaries and history stay available.
+both copies. Models, profiles, dictionaries and history live in
+`~/Library/Application Support/Glyvox/`.
 
 macOS treats the new identifier as a different app for Microphone and
 Accessibility permission. Grant those permissions again when requested. Older

@@ -46,7 +46,7 @@ render() {
       "$out/$prefix-$appearance.webp"
   done
 }
-render en configuration
+render en configuration -AppleLanguages '(en)' -AppleLocale en_US
 render zh-tw configuration-zh-tw -AppleLanguages '(zh-Hant)' -AppleLocale zh_TW
 render zh-cn configuration-zh-cn -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
 render es configuration-es -AppleLanguages '(es)' -AppleLocale es_ES

@@ -90,6 +90,8 @@ export interface PageCopy {
     /** The first entry has no version. */
     source: string;
     releaseNotes: string;
+    /** For versions whose installer is no longer published. */
+    sourceCode: string;
     initialSource: string;
     /** The source link's accessible name, e.g. "Release notes for 0.14.0". */
     sourceFor: (label: string, version: string) => string;

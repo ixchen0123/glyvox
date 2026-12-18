@@ -2,7 +2,7 @@ import Foundation
 import GlyvoxCore
 
 // Headless harness for evaluation and debugging. Same engines as the app;
-// local engines load from ~/Library/Application Support/Transcribar/Models.
+// local engines load from ~/Library/Application Support/Glyvox/Models.
 //
 //   glyvox-cli download [--whisper VARIANT | --gguf ID]
 //   glyvox-cli transcribe <audio> [--gguf ID | --coreml ID | --orukeet | --whisper VARIANT | --qwen3 [ID] | --cohere [ID] | --sensevoice | --firered | --parakeet | --apple [LOCALE] | --elevenlabs [MODEL]]

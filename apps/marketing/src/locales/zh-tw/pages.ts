@@ -96,6 +96,7 @@ export const zhTw: PageCopy = {
     latest: "最新版本",
     source: "原始碼",
     releaseNotes: "版本說明",
+    sourceCode: "原始碼",
     initialSource: "原始碼",
     sourceFor: (label, version) =>
       `${version}${/[0-9A-Za-z]$/.test(version) ? " " : ""}的${label}`,

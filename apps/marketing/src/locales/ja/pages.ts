@@ -101,6 +101,7 @@ export const ja: PageCopy = {
     latest: "最新のリリース",
     source: "ソース",
     releaseNotes: "リリースノート",
+    sourceCode: "ソースコード",
     initialSource: "最初のソース",
     sourceFor: (label, version) =>
       /^\d/.test(version) ? `${version} の${label}` : `${label}（${version}）`,

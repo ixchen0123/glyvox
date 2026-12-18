@@ -359,6 +359,7 @@ and Local releases below.
   less, and with reduced motion, the light/dark divider rests at half.
   Keep the changelog current with published app releases: one entry per product
   version, dated from GitHub publication in Asia/Taipei, with a release/source link.
+  Releases up to 0.27.1 are no longer on GitHub; their entries link to the tagged source.
   Group rebuilds under their version and verify changes against the tagged sources.
   The page and each feature release use a title followed by described change items,
   without a title summary; a release's title sits above its card, and patch releases
@@ -1290,7 +1291,7 @@ and Local releases below.
   step and no deprecation warning in `Keychain.swift`. See `docs/keychain-access.md`.
 - The bundle ID and Keychain service are `com.ixchen.glyvox`. Import legacy
   `com.lightiichen.transcribar` preferences and credentials without overwriting current
-  values. Keep `Application Support/Transcribar` for existing models and history.
+  values. Models and history live in `Application Support/Glyvox`.
 - `Packages/GlyvoxCore` (library, CLI and tests), the app target and
   `GlyvoxAppTests` build in Swift 6 language mode, so data races are compile
   errors; keep App sources at zero warnings in Debug and Release. AppKit, Carbon and

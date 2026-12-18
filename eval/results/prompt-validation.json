@@ -10,10 +10,10 @@
    "baseline_sha256": "f3fbb5ea569df5bf4d0883f7fc4da825b09ab097e2b16a76d53a208390579664"
   },
   "holdout_cases.json": {
-   "candidate": "p20-20261216-gemma-holdout.json",
-   "candidate_sha256": "47f1b11145e87659427492b924c6c3cc1106e8100b4061dd258dfe8d83a85601",
-   "baseline": "p19-20261214-gemma-holdout.json",
-   "baseline_sha256": "d9b09e83d3d595d3ac22cae6eebfedf0c9b986398bdf90c5578c6bc2549a3763"
+   "candidate": "p20-20261219-gemma-holdout.json",
+   "candidate_sha256": "abb0c0904c6dc39b6694272517cfd5e2adc418f8194325171ba5cfa2c3b49f5b",
+   "baseline": "p19-20261219-gemma-holdout.json",
+   "baseline_sha256": "e2e3e7f79f488911ee791b9cc7fe77614887998b4a2ce9843736b479cc4c4667"
   },
   "context_correction_cases.json": {
    "candidate": "p20-20261216-gemma-context.json",

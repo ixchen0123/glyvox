@@ -1,6 +1,6 @@
 {
  "measured": "2026-10-23",
- "base_commit": "9e93a8f",
+ "base_commit": "a5bf0df",
  "machine": "Mac16,8 Apple M4 Pro, 48 GB, macOS 27.0.1",
  "route": "Debug app LocalE2E --e2e-action transcribe --e2e-prepare, one process per utterance, isolated data and GLYVOX_E2E_MODEL_ROOT (APFS clones of installed models)",
  "corpus": "eval/vocab-bias/corpus.json: 18 en (Samantha) + 11 zh (Meijia) macOS say utterances, 22-term dictionary of preferred spellings, 2 noise-only silence clips; audio SHA-256 in /tmp/glyvox-wave/vocab/audio/hashes.json",

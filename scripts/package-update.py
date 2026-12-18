@@ -2,6 +2,7 @@
 """Create a DMG and signed Sparkle appcast locally. Does not publish anything."""
 
 import argparse
+import os
 import pathlib
 import plistlib
 import re
@@ -25,7 +26,7 @@ def main():
     parser.add_argument("--download-url-prefix", required=True,
                         help="HTTPS release asset directory, ending with /")
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("dist/updates"))
-    parser.add_argument("--account", default="com.ixchen.glyvox.sparkle")
+    parser.add_argument("--account", default=os.environ.get("GLYVOX_SPARKLE_ACCOUNT", "com.ixchen.glyvox.sparkle"))
     args = parser.parse_args()
     app = args.app.resolve()
     tools = args.sparkle_bin.resolve()

@@ -1,19 +1,19 @@
 {
-  "label": "p18-20261213-gemma-holdout",
-  "prompt_version": "p18",
-  "default_rules_sha256": "f88e834a98ee8a076a3e99cfa9ba2d0c2c7ef47dc2657843ac97c56028a6dd7c",
+  "label": "p20-20261219-gemma-holdout",
+  "prompt_version": "p20",
+  "default_rules_sha256": "f0a716d10ec4370091ba273dc438fa2f56bb664be1e269efa55c9b0c1b19e691",
   "assembly_sources": {
-    "LLM/PromptBuilder.swift": "b101c7178faef26b75d786135ebff065b87a9d14f32c69f517425f1c0172363a",
+    "LLM/PromptBuilder.swift": "629f30e85050710e7549631ab60489fd93d91dd05ae0cb85b3c7d7df58cca962",
     "LLM/RefinementProfile.swift": "dfaebdedf540487bd2a89e1f11f1997b7070688ed0b000c6af0d97d8cfa43d7d",
     "Context/AppFamily.swift": "368362c7ae788a7d41d18c320fe4b6fc7c77a6bbfa9f8b3f960201d8f08fc121",
-    "Dictionary/DictionaryPostProcessor.swift": "20e9c848bbb978f8b13be33617e5a4ce0a558c76c10a94eea80dac1514d3d244"
+    "Dictionary/DictionaryPostProcessor.swift": "3911795b7cadcbdbd4c5601a3ddfb63d6a3f69548aed787bde8d26568c8f83d8"
   },
-  "cases_sha256": "421c0661fb0bf7f3bc2c14f2a37836d80fe264fa2c0558906bec34bfbe7201ef",
-  "cli_sha256": "a9f2fcbf7aa46d7d83ebf1a02ece57a46ba3ed91250577c3b7cf57f9f40e8be8",
+  "cases_sha256": "f9f0a3ade7304db68026db9b7cce15a9ad6a1f7182843ae00058fb174e9b77d7",
+  "cli_sha256": "a0ec9b6b3e9d780ca291d814ba58e162c023c368e9f5deed271ea76707c0aeb3",
   "cases": "holdout_cases.json",
-  "model": "gemma4",
+  "model": "google/gemma-4-26b-a4b",
   "runs": 3,
-  "total": 62,
+  "total": 63,
   "max": 63,
   "results": [
     {
@@ -24,21 +24,21 @@
           "returncode": 0,
           "ok": true,
           "text": "等一下我們先把新版本部署到 dev 環境，確認沒問題再上正式機。",
-          "seconds": 1.52,
+          "seconds": 0.98,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "等一下我們先把新版本部署到 dev 環境，確認沒問題再上正式機。",
-          "seconds": 0.81,
+          "seconds": 0.46,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "等一下我們先把新版本部署到 dev 環境，確認沒問題再上正式機。",
-          "seconds": 0.73,
+          "seconds": 0.44,
           "stderr": ""
         }
       ]
@@ -51,21 +51,21 @@
           "returncode": 0,
           "ok": true,
           "text": "這個 bug 在我的手機上沒辦法重現，你那邊可以再試一次嗎？",
-          "seconds": 1.19,
+          "seconds": 0.79,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "這個 bug 在我的手機上沒辦法重現，你那邊可以再試一次嗎？",
-          "seconds": 0.72,
+          "seconds": 0.47,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "這個 bug 在我的手機上沒辦法重現，你那邊可以再試一次嗎？",
-          "seconds": 0.8,
+          "seconds": 0.46,
           "stderr": ""
         }
       ]
@@ -78,21 +78,21 @@
           "returncode": 0,
           "ok": true,
           "text": "請幫我從 develop 開一個新的分支，名字叫 fix-login。",
-          "seconds": 1.3,
+          "seconds": 0.73,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "請幫我從 develop 開一個新的分支，名字叫 fix-login。",
-          "seconds": 0.53,
+          "seconds": 0.39,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "請幫我從 develop 開一個新的分支，名字叫 fix-login。",
-          "seconds": 0.5,
+          "seconds": 0.39,
           "stderr": ""
         }
       ]
@@ -105,21 +105,21 @@
           "returncode": 0,
           "ok": true,
           "text": "把使用者的設定存到 Supabase 的 profiles 表裡面。",
-          "seconds": 0.91,
+          "seconds": 0.74,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "把使用者的設定存到 Supabase 的 profiles 表裡面。",
-          "seconds": 0.44,
+          "seconds": 0.33,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "把使用者的設定存到 Supabase 的 profiles 表裡面。",
-          "seconds": 0.42,
+          "seconds": 0.34,
           "stderr": ""
         }
       ]
@@ -132,21 +132,21 @@
           "returncode": 0,
           "ok": true,
           "text": "這個畫面用 SwiftUI 的 @Observable 重寫會比較乾淨。",
-          "seconds": 0.59,
+          "seconds": 0.53,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "這個畫面用 SwiftUI 的 @Observable 重寫會比較乾淨。",
-          "seconds": 0.42,
+          "seconds": 0.35,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "這個畫面用 SwiftUI 的 @Observable 重寫會比較乾淨。",
-          "seconds": 0.41,
+          "seconds": 0.35,
           "stderr": ""
         }
       ]
@@ -159,21 +159,21 @@
           "returncode": 0,
           "ok": true,
           "text": "LM Studio 的伺服器沒有開，所以 refine 的步驟都失敗了",
-          "seconds": 0.77,
+          "seconds": 0.76,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "LM Studio 的伺服器沒有開，所以 refine 的步驟都失敗了",
-          "seconds": 0.45,
+          "seconds": 0.4,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "LM Studio 的伺服器沒有開，所以 refine 的步驟都失敗了",
-          "seconds": 0.46,
+          "seconds": 0.39,
           "stderr": ""
         }
       ]
@@ -186,21 +186,21 @@
           "returncode": 0,
           "ok": true,
           "text": "昨天說的那個 FireRed 模型，中文真的比較準。",
-          "seconds": 0.84,
+          "seconds": 0.72,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "昨天說的那個 FireRed 模型，中文真的比較準。",
-          "seconds": 0.39,
+          "seconds": 0.34,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "昨天說的那個 FireRed 模型，中文真的比較準。",
-          "seconds": 0.38,
+          "seconds": 0.34,
           "stderr": ""
         }
       ]
@@ -213,21 +213,21 @@
           "returncode": 0,
           "ok": true,
           "text": "現在 API 的延遲大概 200 毫秒左右，比上週快了一倍",
-          "seconds": 0.93,
+          "seconds": 0.79,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "現在 API 的延遲大概 200 毫秒左右，比上週快了一倍",
-          "seconds": 0.57,
+          "seconds": 0.47,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "現在 API 的延遲大概 200 毫秒左右，比上週快了一倍",
-          "seconds": 0.55,
+          "seconds": 0.49,
           "stderr": ""
         }
       ]
@@ -240,21 +240,21 @@
           "returncode": 0,
           "ok": true,
           "text": "記得順便更新專案的 README 檔案。",
-          "seconds": 0.82,
+          "seconds": 0.74,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "記得順便更新專案的 README 檔案。",
-          "seconds": 0.38,
+          "seconds": 0.34,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "記得順便更新專案的 README 檔案。",
-          "seconds": 0.38,
+          "seconds": 0.36,
           "stderr": ""
         }
       ]
@@ -281,7 +281,7 @@
           "returncode": 0,
           "ok": true,
           "text": "我們下週二會跟客戶開會，討論新的報價方案。",
-          "seconds": 0.46,
+          "seconds": 0.48,
           "stderr": ""
         }
       ]
@@ -294,21 +294,21 @@
           "returncode": 0,
           "ok": true,
           "text": "這家店的咖啡很有質感，下次一起去。",
-          "seconds": 0.75,
+          "seconds": 0.77,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "這家店的咖啡很有質感，下次一起去。",
-          "seconds": 0.37,
+          "seconds": 0.38,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "這家店的咖啡很有質感，下次一起去。",
-          "seconds": 0.36,
+          "seconds": 0.38,
           "stderr": ""
         }
       ]
@@ -321,21 +321,21 @@
           "returncode": 0,
           "ok": true,
           "text": "我剛剛看了一下 log，好像是 token 過期了，所以 request 一直被拒絕，那我們是不是應該在過期前就先自動 refresh 呢？",
-          "seconds": 1.65,
+          "seconds": 2.65,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "我剛剛看了一下 log，好像是 token 過期了，所以 request 一直被拒絕，那我們是不是應該在過期前就先自動 refresh 呢？",
-          "seconds": 0.8,
+          "seconds": 0.69,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
-          "text": "我剛剛看了一下 log，好像是 token 過期了，所以 request 一直被拒絕。那我們是不是應該在過期前就先自動 refresh 呢？",
-          "seconds": 0.78,
+          "text": "我剛剛看了一下 log，好像是 token 過期了，所以 request 一直被拒絕，那我們是不是應該在過期前就先自動 refresh 呢？",
+          "seconds": 0.69,
           "stderr": ""
         }
       ]
@@ -348,21 +348,21 @@
           "returncode": 0,
           "ok": true,
           "text": "把卡片的圓角改成 12，旁邊按鈕的圓角也一起調小一點。",
-          "seconds": 1.28,
+          "seconds": 2.64,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "把卡片的圓角改成 12，旁邊按鈕的圓角也一起調小一點。",
-          "seconds": 0.55,
+          "seconds": 0.47,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "把卡片的圓角改成 12，旁邊按鈕的圓角也一起調小一點。",
-          "seconds": 0.56,
+          "seconds": 0.47,
           "stderr": ""
         }
       ]
@@ -375,21 +375,21 @@
           "returncode": 0,
           "ok": true,
           "text": "側邊欄的背景想改成毛玻璃的效果，後面的內容稍微模糊就好。",
-          "seconds": 0.87,
+          "seconds": 0.76,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "側邊欄的背景想改成毛玻璃的效果，後面的內容稍微模糊就好。",
-          "seconds": 0.47,
+          "seconds": 0.42,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "側邊欄的背景想改成毛玻璃的效果，後面的內容稍微模糊就好。",
-          "seconds": 0.47,
+          "seconds": 0.44,
           "stderr": ""
         }
       ]
@@ -402,21 +402,21 @@
           "returncode": 0,
           "ok": true,
           "text": "把這個按鈕抽成共用的元件，其他頁面就可以直接引用。",
-          "seconds": 0.88,
+          "seconds": 0.83,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "把這個按鈕抽成共用的元件，其他頁面就可以直接引用。",
-          "seconds": 0.46,
+          "seconds": 0.44,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "把這個按鈕抽成共用的元件，其他頁面就可以直接引用。",
-          "seconds": 0.49,
+          "seconds": 0.45,
           "stderr": ""
         }
       ]
@@ -436,14 +436,14 @@
           "returncode": 0,
           "ok": true,
           "text": "合約的原件請直接寄到公司，影本我們自己留存就好。",
-          "seconds": 0.54,
+          "seconds": 0.51,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "合約的原件請直接寄到公司，影本我們自己留存就好。",
-          "seconds": 0.52,
+          "seconds": 0.48,
           "stderr": ""
         }
       ]
@@ -456,21 +456,21 @@
           "returncode": 0,
           "ok": true,
           "text": "登入那段程式碼太亂了，下禮拜找時間把它重構一下",
-          "seconds": 0.9,
+          "seconds": 0.8,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "登入那段程式碼太亂了，下禮拜找時間把它重構一下",
-          "seconds": 0.55,
+          "seconds": 0.46,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "登入那段程式碼太亂了，下禮拜找時間把它重構一下",
-          "seconds": 0.55,
+          "seconds": 0.47,
           "stderr": ""
         }
       ]
@@ -483,21 +483,21 @@
           "returncode": 0,
           "ok": true,
           "text": "標題的字重改成 Semibold，內文跟背景的對比度也要再拉高一點。",
-          "seconds": 0.98,
+          "seconds": 0.9,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "標題的字重改成 Semibold，內文跟背景的對比度也要再拉高一點。",
-          "seconds": 0.61,
+          "seconds": 0.54,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "標題的字重改成 Semibold，內文跟背景的對比度也要再拉高一點。",
-          "seconds": 0.64,
+          "seconds": 0.54,
           "stderr": ""
         }
       ]
@@ -510,21 +510,21 @@
           "returncode": 0,
           "ok": true,
           "text": "這支 API 要改成非同步呼叫，不然畫面會卡住。",
-          "seconds": 0.91,
+          "seconds": 0.85,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "這支 API 要改成非同步呼叫，不然畫面會卡住。",
-          "seconds": 0.45,
+          "seconds": 0.43,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "這支 API 要改成非同步呼叫，不然畫面會卡住。",
-          "seconds": 0.45,
+          "seconds": 0.47,
           "stderr": ""
         }
       ]
@@ -537,48 +537,48 @@
           "returncode": 0,
           "ok": true,
           "text": "我們先在 API 前面加一層負載平衡，等流量變大再調整負載平衡的規則",
-          "seconds": 0.88,
+          "seconds": 1.02,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "我們先在 API 前面加一層負載平衡，等流量變大再調整負載平衡的規則",
-          "seconds": 0.56,
+          "seconds": 0.62,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
           "text": "我們先在 API 前面加一層負載平衡，等流量變大再調整負載平衡的規則",
-          "seconds": 0.55,
+          "seconds": 0.61,
           "stderr": ""
         }
       ]
     },
     {
       "id": "repeated-product-name",
-      "passed": 2,
+      "passed": 3,
       "runs": [
         {
           "returncode": 0,
           "ok": true,
-          "text": "我想要做一個 Glyvox 的 iOS 版，介面風格能沿用 Mac 版就沿用。我其實就是想讓 Glyvox 也有 iOS 的版本，Glyvox 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
-          "seconds": 1.53,
+          "text": "我想要做一個 Glyvox 的 iOS 版，界面風格能沿用 Mac 版就沿用。我其實就是想讓 Glyvox 也有 iOS 的版本，Glyvox 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
+          "seconds": 1.47,
           "stderr": ""
         },
         {
           "returncode": 0,
           "ok": true,
-          "text": "我想要做一個 Glyvox 的 iOS 版，介面風格能沿用 Mac 版就沿用。我其實就是想讓 Glyvox 也有 iOS 的版本，Glyvox 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
-          "seconds": 1.13,
+          "text": "我想要做一個 Glyvox 的 iOS 版，界面風格能沿用 Mac 版就沿用。我其實就是想讓 Glyvox 也有 iOS 的版本，Glyvox 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
+          "seconds": 1.01,
           "stderr": ""
         },
         {
           "returncode": 0,
-          "ok": false,
-          "text": "我想要做一個 Glyvox 的 iOS 版，介面風格能沿用 Mac 版就沿用。我其實就是想讓 AirDrop 也有 iOS 的版本，AirDrop 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
-          "seconds": 1.16,
+          "ok": true,
+          "text": "我想要做一個 Glyvox 的 iOS 版，界面風格能沿用 Mac 版就沿用。我其實就是想讓 Glyvox 也有 iOS 的版本，Glyvox 本身的精神，像是 BYOK 跟 local model，也要研究能不能移植過去。",
+          "seconds": 1.04,
           "stderr": ""
         }
       ]

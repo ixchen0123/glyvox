@@ -12,7 +12,7 @@ import contextlib, datetime, json, math, os, pathlib, shutil, sqlite3, tempfile,
 
 HERE = pathlib.Path(__file__).resolve().parent
 PRIVATE_DIR = HERE / "private"
-DEFAULT_DATA_DIR = pathlib.Path.home() / "Library" / "Application Support" / "Transcribar"
+DEFAULT_DATA_DIR = pathlib.Path.home() / "Library" / "Application Support" / "Glyvox"
 
 # Read-back confirmation of pasted text began on this date; earlier rows used an
 # older delivery meaning and never count toward gate 5.

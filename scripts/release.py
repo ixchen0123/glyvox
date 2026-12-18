@@ -22,7 +22,9 @@ from release_signing import (POLICY, build_settings as signing_settings, inspect
 from swiftpm_lock import restore as restore_resolution, verify as verify_resolution
 
 REPO = "ixchen0123/glyvox"
-ACCOUNT = "com.ixchen.glyvox.sparkle"
+# Keychain account of the Sparkle key. A release Mac whose item has another
+# account name sets GLYVOX_SPARKLE_ACCOUNT; the public key is always checked.
+ACCOUNT = os.environ.get("GLYVOX_SPARKLE_ACCOUNT", "com.ixchen.glyvox.sparkle")
 ROOT = Path(__file__).resolve().parents[1]
 ZERO = "0" * 40
 XCODEGEN_VERSION = "2.46.0"
@@ -125,7 +127,7 @@ def validate_continuity(previous):
     # The one known ad-hoc -> certificate migration. No future unsigned baseline
     # is accepted, even if someone accidentally omits signing metadata again.
     if (previous.get("tag") == "v0.1.4-build.6"
-            and previous.get("commit") == "7dbd3aaac6a669715c64c150238f71d397e0ad26"
+            and previous.get("commit") == "5f4462bfa63d5e2042be022f4a881b2f326fc5bc"
             and "signing" not in previous):
         return
     signing = previous.get("signing")
@@ -135,8 +137,20 @@ def validate_continuity(previous):
                            "Refusing to publish an incompatible update.")
 
 
+def latest_release_tag():
+    """The latest published release's tag, or None before the first one.
+
+    Only an empty release list means none: a failed request still raises."""
+    if not any(not r["draft"] and not r["prerelease"] for r in releases()):
+        return None
+    return gh("api", f"repos/{REPO}/releases/latest", "--jq", ".tag_name", capture=True)
+
+
 def check_previous_release():
-    tag = gh("api", f"repos/{REPO}/releases/latest", "--jq", ".tag_name", capture=True)
+    tag = latest_release_tag()
+    if tag is None:
+        print("No published release yet: this is the first, so there is no identity to continue.", flush=True)
+        return
     with tempfile.TemporaryDirectory(prefix="glyvox-previous-release-") as temporary:
         gh("release", "download", tag, "--repo", REPO, "--dir", temporary,
            "--pattern", "release.json")
@@ -162,8 +176,11 @@ def is_app_path(path):
 
 
 def latest_release_commit():
-    """The commit the latest published release was built from (its release.json)."""
-    tag = gh("api", f"repos/{REPO}/releases/latest", "--jq", ".tag_name", capture=True)
+    """The commit the latest published release was built from (its release.json),
+    or None before the first release."""
+    tag = latest_release_tag()
+    if tag is None:
+        return None
     with tempfile.TemporaryDirectory(prefix="glyvox-latest-release-") as temporary:
         gh("release", "download", tag, "--repo", REPO, "--dir", temporary, "--pattern", "release.json")
         commit = json.loads((Path(temporary) / "release.json").read_text()).get("commit", "")
@@ -211,7 +228,10 @@ def needs_app_release(commit):
     Markdown guidance. GLYVOX_RELEASE_FORCE=1 always releases."""
     if os.environ.get("GLYVOX_RELEASE_FORCE") == "1":
         return True
-    tag, released = latest_release_commit()
+    latest = latest_release_commit()
+    if latest is None:
+        return True
+    tag, released = latest
     changes = app_changes(commit, released)
     if changes:
         return True
@@ -594,7 +614,6 @@ def publish(commit):
 
 
 def install_hook():
-    run("swift", ROOT / "scripts/migrate-sparkle-key.swift")
     hook = Path(run("git", "rev-parse", "--git-path", "hooks/pre-push", capture=True))
     if not hook.is_absolute():
         hook = ROOT / hook

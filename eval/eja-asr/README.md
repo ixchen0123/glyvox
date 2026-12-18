@@ -4,7 +4,7 @@ Question: which local speech model should first-run setup and Models recommend
 to a user whose system language is English, Japanese or Korean? Through 0.11.0
 all three got SenseVoice. AD-074 (`eval/mixed-asr/`) covered Chinese only.
 
-Measured 2026-10-24 from source commit `7f79be0` on an Apple M4 Pro (48 GB,
+Measured 2026-10-24 from source commit `04b048a` on an Apple M4 Pro (48 GB,
 macOS 27.0.1). `results/environment.json` lists the hardware, artifacts and
 digests.
 
@@ -61,7 +61,7 @@ of the same word count as errors.
 **Metrics.**
 - **Model output**: the engine's text after Glyvox's output guards, before
   `ChineseScriptConverter` and the dictionary. **Delivered**: the pipeline's final
-  text as saved to History, which at `7f79be0` includes the script conversion.
+  text as saved to History, which at `04b048a` includes the script conversion.
 - **95% CI**: 2000 bootstrap resamples of utterances (seed 83). Paired deltas
   resample the same utterances for both systems.
 - **Clean subset**: utterances whose reference has no digit and no bracket.
@@ -242,7 +242,7 @@ python3 -I eval/eja-asr/score.py --work "$W"
 
 ## 2026-10-24 follow-up: SenseVoice artifacts, Cantonese and Mandarin, window fixes
 
-Measured the same day on the same Mac from a working tree on `0196926`
+Measured the same day on the same Mac from a working tree on `967e2ed`
 (branch `claude/sensevoice-fixes`). The tables above are unchanged. Results are in
 `results/followup-2026-10-24/` (`summary.json`, `utterances.csv`,
 `environment.json`); `score.py --followup --ad083 <AD-083 work>` adds the AD-083

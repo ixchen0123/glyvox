@@ -120,6 +120,15 @@ class ReleaseTests(unittest.TestCase):
         with patch.object(release, 'latest_release_commit', return_value=('v1.0.0-build.1', 'a' * 40)), \
                 patch.object(release, 'app_changes', return_value=['Sources/App/App.swift']):
             self.assertTrue(release.needs_app_release(sha))
+        # The first release has nothing to compare with or continue.
+        for listed in ([], [{'tag_name': 'v1.0.0-build.1', 'draft': True, 'prerelease': False}]):
+            with patch.object(release, 'releases', return_value=listed), \
+                    patch.object(release, 'gh', side_effect=AssertionError('no release to read')):
+                self.assertTrue(release.needs_app_release(sha))
+                release.check_previous_release()
+        with patch.object(release, 'releases', side_effect=RuntimeError('offline')):
+            with self.assertRaisesRegex(RuntimeError, 'offline'):
+                release.check_previous_release()
         # Publication: no draft and nothing for the app is a skip, not a failure.
         main_ref = lambda *args, capture=False: sha
         with patch.object(release, 'gh', side_effect=main_ref), \
@@ -424,7 +433,7 @@ class ReleaseTests(unittest.TestCase):
                 release.validate_continuity(manifest)
 
     def test_only_known_legacy_release_can_migrate_without_signing_metadata(self):
-        legacy = {'tag': 'v0.1.4-build.6', 'commit': '7dbd3aaac6a669715c64c150238f71d397e0ad26'}
+        legacy = {'tag': 'v0.1.4-build.6', 'commit': '5f4462bfa63d5e2042be022f4a881b2f326fc5bc'}
         release.validate_continuity(legacy)
         for replacement in ({'tag': 'v0.1.5-build.7'}, {'commit': 'a' * 40}):
             with self.assertRaises(RuntimeError):

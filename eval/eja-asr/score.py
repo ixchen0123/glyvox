@@ -19,7 +19,7 @@ FLEURS references often add unspoken glosses in brackets, such as
 `final` is the pipeline's output as saved to history (what the user gets).
 `raw` is the speech engine's text after Glyvox's output guards, before
 ChineseScriptConverter and the dictionary. With the default Traditional script,
-at 7f79be0 the converter rewrote Japanese kanji (国 -> 國); `raw` shows the
+at 04b048a the converter rewrote Japanese kanji (国 -> 國); `raw` shows the
 model itself. AD-083 skips the conversion for text with kana.
 
 Error rate = sum of edit distances / sum of reference tokens over the set.

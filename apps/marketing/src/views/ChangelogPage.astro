@@ -5,7 +5,7 @@ import SiteFooter from "../components/SiteFooter.astro";
 import Arrow from "../components/Arrow.astro";
 import Section from "../components/ui/Section.astro";
 import Surface from "../components/ui/Surface.astro";
-import { changelogFor } from "../data/changelogs";
+import { changelogFor, changelogSourceLabel } from "../data/changelogs";
 import { href, languageTag, localizedPath, type Locale } from "../i18n";
 import { pages } from "../locales";
 import "../styles/changelog.css";
@@ -45,9 +45,7 @@ const shortDate = (date: string) =>
     day: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
-// The English data names its links "Release notes" or "Initial source".
-const sourceLabel = (label: string) =>
-  label === "Initial source" ? copy.initialSource : copy.releaseNotes;
+const sourceLabel = (label: string) => changelogSourceLabel(copy, label);
 
 // Navigate by release family; patch releases remain readable in the timeline.
 const series = (version?: string) =>

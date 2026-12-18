@@ -390,8 +390,8 @@ public final class AppSettings {
 
     public nonisolated static var supportDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        // Keep the existing directory for downloaded models, history, dictionary and profiles.
-        return base.appendingPathComponent("Transcribar", isDirectory: true)
+        // Downloaded models, history, dictionary and profiles.
+        return base.appendingPathComponent("Glyvox", isDirectory: true)
     }
 
     private func persist<T: Encodable>(_ key: String, _ value: T) {

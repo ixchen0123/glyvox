@@ -12,7 +12,7 @@ Shortening dictation retention also asks before removing older audio.
 | Remove History and Audio Files | Both preceding scopes | Settings, profiles, vocabulary, keys, models and permissions |
 | Reset App | Both scopes, app files/models/caches, preferences, profiles, vocabulary, every Keychain item under the app's services and current app permission decisions | Installed app, external originals and exported copies |
 
-Reset targets the shared Transcribar app-data directory. It clears preferences for
+Reset targets the shared Glyvox app-data directory. It clears preferences for
 Glyvox, Debug and legacy Transcribar and marks legacy import complete, so old
 preferences cannot return. Credential removal enumerates attributes only and
 deletes every account under the current and legacy services without reading secret
