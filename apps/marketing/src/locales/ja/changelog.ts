@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-27-0": {
+    title: "使用データを収集しません",
+    changes: [
+      {
+        title: "使い方の情報は Mac の外に出ません",
+        description:
+          "Glyvox は使用データとクラッシュレポートを収集しなくなりました。共有するかどうかを尋ねる項目はホーム、初期設定、設定から削除され、以前のバージョンがそのために保存したデータは App の起動時に削除されます。",
+      },
+      {
+        title: "解析のない Web サイト",
+        description:
+          "glyvox.com は解析や追跡のコードを読み込まず、同意も求めません。プライバシーページで、手元に残るデータを説明しています。",
+      },
+    ],
+  },
   "0-26-1": {
     title: "穏やかな影",
     changes: [

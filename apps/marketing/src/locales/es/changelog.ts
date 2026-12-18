@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-27-0": {
+    title: "Sin datos de uso",
+    changes: [
+      {
+        title: "Tu uso no sale de tu Mac",
+        description:
+          "Glyvox ya no recopila datos de uso ni informes de fallos. La pregunta para compartirlos desaparece de Inicio, la configuración inicial y Ajustes, y lo que una versión anterior guardó para ello se elimina al abrir la app.",
+      },
+      {
+        title: "Un sitio web sin analíticas",
+        description:
+          "glyvox.com no carga analíticas ni rastreo y no te pide consentimiento. La página de privacidad explica qué se queda contigo.",
+      },
+    ],
+  },
   "0-26-1": {
     title: "Sombras más suaves",
     changes: [

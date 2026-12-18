@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-27-0": {
+    title: "不收集使用資料",
+    changes: [
+      {
+        title: "你的使用情形不會離開 Mac",
+        description:
+          "Glyvox 不再收集使用資料或當機報告。首頁、設定精靈與設定裡詢問是否分享的選項都已移除，舊版為此保存的資料會在 App 啟動時刪除。",
+      },
+      {
+        title: "沒有分析的網站",
+        description:
+          "glyvox.com 不載入任何分析或追蹤程式，也不再請你同意。隱私頁說明哪些資料留在你這裡。",
+      },
+    ],
+  },
   "0-26-1": {
     title: "更柔和的陰影",
     changes: [

@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-27-0": {
+    title: "不收集使用数据",
+    changes: [
+      {
+        title: "你的使用情况不会离开 Mac",
+        description:
+          "Glyvox 不再收集使用数据或崩溃报告。主页、设置向导和设置中询问是否分享的选项都已移除，旧版为此保存的数据会在 App 启动时删除。",
+      },
+      {
+        title: "没有分析的网站",
+        description:
+          "glyvox.com 不加载任何分析或跟踪代码，也不再请你同意。隐私页说明哪些数据留在你这里。",
+      },
+    ],
+  },
   "0-26-1": {
     title: "更柔和的阴影",
     changes: [

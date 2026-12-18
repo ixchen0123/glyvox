@@ -14,6 +14,28 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-27-0",
+    version: "0.27.0",
+    date: "2026-12-18",
+    title: "No usage data",
+    changes: [
+      {
+        title: "Nothing about your use leaves your Mac",
+        description:
+          "Glyvox no longer collects usage data or crash reports. The question about sharing them is gone from Home, setup and Settings, and anything an earlier version kept for it is deleted when the app starts.",
+      },
+      {
+        title: "A website without analytics",
+        description:
+          "glyvox.com loads no analytics or tracking and asks for no consent. The privacy page explains what stays private.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.27.0-build.633",
+    },
+  },
+  {
     id: "0-26-1",
     version: "0.26.1",
     date: "2026-12-18",
