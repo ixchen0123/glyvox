@@ -3,7 +3,7 @@
     "The feedback form's destination: two headless (api) PostHog surveys in the website's US project 645700.",
     "The token is the project's public phc_ token; it already ships in the website bundle. Never put a phx_ personal key here.",
     "Only the deployed production Worker (FEEDBACK_SURVEY=production, a public client IP) sends to production; dev.glyvox.com and wrangler dev send to dev.",
-    "Question IDs come from PostHog (survey-get) and must match the survey; see apps/marketing/ANALYTICS.md."
+    "Question IDs come from PostHog (survey-get) and must match the survey; see apps/marketing/FEEDBACK.md."
   ],
   "host": "https://us.i.posthog.com",
   "token": "phc_nY5uMYCxL8RLHyLYuZgRtz6BPgBmh7Cf2mNL5FRRZMkR",

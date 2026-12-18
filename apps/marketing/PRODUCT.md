@@ -257,8 +257,8 @@ at the root; each translation lives under `/<code>/` with the English slug:
 `zh-tw` (Traditional Chinese, Taiwan), `zh-cn` (Simplified Chinese), `es`,
 and `ja`.
 `src/i18n/locales.json` lists each language's code, BCP 47 tag, Open Graph
-locale, own name, direction and translated paths; the search check, sitemap,
-analytics allowlist and i18n helpers all read it. Every language translates
+locale, own name, direction and translated paths; the search check, sitemap
+and i18n helpers all read it. Every language translates
 every page: the homepage, the guide hub, Support, Feedback, Privacy, the changelog (with its
 own feed) and every guide. Homepage copy lives in
 `src/i18n/messages`; the other pages in `src/locales/<code>/`.
@@ -279,14 +279,11 @@ Use a shared pnpm workspace and lockfile. Avoid changing the native app's build 
 Deploy to the project's Cloudflare account and bind `glyvox.com` only after
 Cloudflare Access is configured. Keep Worker development and preview URLs disabled.
 
-## Website analytics
+## No analytics
 
-PostHog measures consented website visits, acquisition, performance and explicit
-download/source/build/release/guide/support/demo intent. Keep native dictation data outside
-this integration. Collection is disabled until configured and allowed, honors
-GPC/DNT, and never enables replay, autocapture, text capture or person profiles.
-The privacy page explains the data and provides revocation. A download click
-does not prove a finished download or an install. See `ANALYTICS.md` for event and deployment contracts.
-The Mac app's own opt-in usage data and crash reports are separate (release builds
-only, same PostHog project, tagged `app=glyvox-mac`); the privacy page's
-`#app-telemetry` section must match `docs/telemetry.md` in the repository.
+The website runs no analytics (removed 2026-12-18): no analytics SDK, consent
+notice, tracking script, event or click measurement. The Mac app collects no
+usage data or crash reports either. The privacy page's `#no-analytics` section
+says both; never add visitor or usage tracking back without a new decision.
+The feedback form (`FEEDBACK.md`) is a message the visitor chooses to send, not
+analytics; the privacy page's `#feedback` section describes it.

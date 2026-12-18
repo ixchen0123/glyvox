@@ -993,8 +993,7 @@ island, then its body at most `70ch` wide; sections sit `72px` apart (`56px`
 on phones). The content picks its material: steps are raised number keycaps
 on a recessed track; `guide-decisions` is a grid of raised cards (four make
 2 + 2); tables and troubleshooting sit in a raised panel; plain lists use
-recessed dots; Privacy's event list is a grid of small cards and its
-analytics choice a settings card.
+recessed dots.
 
 With at least three sections, `GuideToc` ("On this page", `208px` wide,
 sticky `124px` from the top, hidden at `1000px` or less) lists them, a raised
@@ -1142,14 +1141,6 @@ already running when the preference changes.
 - Don't put more than one line of text in a bento tile, or a graphic that isn't built from the app's parts.
 - Don't animate anything that has no resting state in CSS, or ignore reduced motion.
 - Don't publish app renders that contain personal profiles, device names, history or usage counts.
-
-## Analytics consent
-
-The optional analytics notice reuses the neutral panel and Button components.
-Allow and Decline have equal visual weight. Keep it readable and scrollable on
-small screens, with a link to the privacy page. It stays hidden without
-JavaScript or when collection is disabled. Privacy uses the shared subpage
-layout and lets visitors turn analytics off.
 
 ## App icon artwork
 

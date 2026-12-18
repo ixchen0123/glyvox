@@ -29,8 +29,7 @@ or making claims about search features.
   `/pricing/index.html` in every language lead to that language's homepage
   `#get-glyvox` (Glyvox became free on 2026-12-17).
 - Translated pages follow `src/i18n/locales.json` (read by
-  `src/i18n/index.ts`, `astro.config.mjs`, the analytics policy and
-  `check-search.py`): each language at `/<code>/` + the English slug, with
+  `src/i18n/index.ts`, `astro.config.mjs` and `check-search.py`): each language at `/<code>/` + the English slug, with
   its BCP 47 tag as `lang` (`zh-Hant-TW`, `zh-Hans-CN`, `es`, `ja`), its `dir`, its
   `og:locale` (`zh_TW`, `zh_CN`, `es_ES`, `ja_JP`) with the set's other languages as
   `og:locale:alternate`, and WebPage `inLanguage` matching the page. Each
@@ -40,8 +39,7 @@ or making claims about search features.
   English page), including itself; the sitemap's `xhtml:link` alternates
   (`@astrojs/sitemap` i18n) must match them. The WebSite entity lists every
   language. Add a translation to `locales.json` together with its page and
-  its `_redirects` aliases; the analytics allowlist and the language-specific
-  `llms.txt` sections follow from the same data. `check-search.py` enforces
+  its `_redirects` aliases; the language-specific `llms.txt` sections follow from the same data. `check-search.py` enforces
   language, direction, reciprocity, that every page under a language prefix
   is listed and every listed page was built, and sitemap parity.
 - Keep product facts consistent across visible text, structured data, guides,

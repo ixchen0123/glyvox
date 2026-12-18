@@ -1,6 +1,5 @@
 ---
 import GuideSection from "../../components/GuideSection.astro";
-import Button from "../../components/ui/Button.astro";
 ---
 
 <GuideSection id="dictation" title="Dictation on your Mac">
@@ -11,156 +10,29 @@ import Button from "../../components/ui/Button.astro";
     macOS Keychain.
   </p>
   <p>
-    Website analytics below cover this website only; they never collect data
-    from the Glyvox Mac app. The app's own optional usage data is described in
-    the next section. The website's interactive samples use authored text and
-    never record your microphone.
+    The website's interactive samples use authored text and never record your
+    microphone.
   </p>
 </GuideSection>
 
-<GuideSection id="app-telemetry" title="Optional usage data in the Mac app">
+<GuideSection id="no-analytics" title="No usage data or analytics">
   <p>
-    The Glyvox app you download can send anonymous usage counts and crash
-    reports, but only after you choose Share Anonymous Usage Data. The app asks
-    once, on its Ready setup step or on Home, and sends nothing before you
-    answer. Builds you compile from source never send usage data or crash
-    reports.
-  </p>
-  <p>With your consent, the app sends only these events:</p>
-  <ul class="guide-facts">
-    <li>
-      <strong>
-        App launched<span class="visually-hidden">:</span>
-      </strong>{" "}
-      app version and build, macOS major version, processor type and interface
-      language.
-    </li>
-    <li>
-      <strong>
-        Setup finished<span class="visually-hidden">:</span>
-      </strong>{" "}
-      completed or skipped.
-    </li>
-    <li>
-      <strong>
-        Dictation completed<span class="visually-hidden">:</span>
-      </strong>{" "}
-      speech engine family and whether it runs on your Mac or online, refinement
-      provider type, built-in profile or "custom", recording length and
-      stop-to-delivery time in ranges, delivery status and whether refinement
-      was applied or fell back to your transcript.
-    </li>
-    <li>
-      <strong>
-        Dictation failed<span class="visually-hidden">:</span>
-      </strong>{" "}
-      a category such as permission, missing model, missing key, speech error or
-      delivery failure. Cancelled dictations are not reported.
-    </li>
-    <li>
-      <strong>
-        Model download finished<span class="visually-hidden">:</span>
-      </strong>{" "}
-      the model's identifier from Glyvox's built-in catalogue and whether the
-      download succeeded, failed or was cancelled.
-    </li>
-    <li>
-      <strong>Recording or file transcribed</strong> (on the Transcribe page):
-      length in ranges and speech engine family.
-    </li>
-    <li>
-      <strong>
-        Usage data choice<span class="visually-hidden">:</span>
-      </strong>{" "}
-      sent when you turn sharing on, and once when you turn it off.
-    </li>
-    <li>
-      <strong>
-        Crash reports<span class="visually-hidden">:</span>
-      </strong>{" "}
-      the error type, stack frames and the loaded system and app libraries
-      needed to locate the fault, with user names removed from file paths.
-    </li>
-  </ul>
-  <p>
-    Every event also carries the app's tag, macOS and app versions, the PostHog
-    library version and a random identifier that is not linked to you. The app
-    never sends your words, transcripts, audio, vocabulary, prompts, clipboard,
-    the apps you dictate into, window titles, web addresses, file names or
-    paths, provider endpoints, API keys, custom model names, your Mac's name or
-    your email address. The app accepts only these fixed events and values and
-    discards anything else before sending.
+    The Glyvox Mac app collects no usage data, analytics or crash reports. It
+    sends nothing about how you use it to Glyvox's developer, and there is
+    nothing to turn off. The app connects only where you set it up to: the cloud
+    speech and refinement providers you choose, the model downloads you start
+    and, in the app you download, the update check.
   </p>
   <p>
-    Turn sharing off at any time in Settings &gt; Behavior &gt; Share anonymous
-    usage data and crash reports. Turning it off stops collection and crash
-    capture; unsent events and pending crash reports are removed from your Mac
-    the next time Glyvox opens. It does not delete events already received.
-  </p>
-  <p>
-    PostHog processes this data for us in the United States, in the same project
-    as the website analytics. The app asks PostHog not to infer your location
-    from your IP address, and we configure the project to discard IP addresses;
-    the service still receives the network connection. No person profiles are
-    created.
-  </p>
-</GuideSection>
-
-<GuideSection id="website-analytics" title="Optional website analytics">
-  <p>
-    When website analytics are enabled, we ask before loading PostHog. If you
-    allow it, PostHog receives page visits, clicks on the download, source,
-    release, guide and support links, use of the interactive samples, browser
-    and device type, performance measurements, referral domains and campaign
-    labels. A random browser identifier connects those events across visits.
-  </p>
-  <p>
-    We do not enable session recordings, capture typed text or create identified
-    person profiles. We remove URL queries and fragments, referral paths,
-    advertising click identifiers and unrecognized event properties before
-    sending events. Campaign labels must not contain personal information. We
-    configure PostHog to discard IP addresses and disable location enrichment;
-    the service still receives the network connection.
-  </p>
-  <p>
-    PostHog uses browser storage after you allow analytics. We also store your
-    allow or decline choice on this browser for 180 days. Declining sends no
-    website analytics to PostHog. Turning analytics off stops future collection
-    and clears the SDK's stored analytics state; it does not delete events
-    already received.
-  </p>
-  <p>
-    We honor Global Privacy Control and Do Not Track signals by keeping
-    analytics off. Analytics choices apply to this website and browser only.
-    JavaScript must be enabled to change the choice or collect analytics.
+    This website loads no analytics or tracking scripts and asks for no consent.
+    It does not record page visits, clicks or your use of the interactive
+    samples.
   </p>
   <p>
     Cloudflare hosts the website and handles network requests and access
     controls separately. Following GitHub links takes you to that service, under
     its own privacy practices.
   </p>
-  <p>
-    Read <a href="https://posthog.com/privacy">PostHog's privacy notice</a> for
-    its service practices.
-  </p>
-</GuideSection>
-
-<GuideSection id="analytics" title="Your analytics choice">
-  <p
-    class="analytics-status"
-    data-analytics-status
-    data-disabled="Website analytics are not enabled on this site."
-    data-blocked="Analytics are off because your browser requests no tracking."
-    data-allowed="Website analytics are allowed. You can turn them off below."
-    data-off="Website analytics are off."
-    aria-live="polite"
-  >
-    Website analytics are off unless you allow them with JavaScript enabled.
-  </p>
-  <div class="analytics-actions analytics-settings">
-    <Button data-analytics-choice="denied">Turn Analytics Off</Button>
-    <Button data-analytics-choice="granted">Allow Analytics</Button>
-  </div>
 </GuideSection>
 
 <GuideSection id="feedback" title="The feedback form">
@@ -169,8 +41,7 @@ import Button from "../../components/ui/Button.astro";
     developer: your message, whether it is a problem or an idea, the page’s
     language and, if you filled them in, your Glyvox version, Mac and email
     address. The website’s server passes it to PostHog, which stores it for us
-    in the United States as a survey response, in the same project as the
-    website analytics.
+    in the United States as a survey response.
   </p>
   <p>
     Images you attach are stored separately, in a private Cloudflare R2 bucket,
@@ -179,10 +50,10 @@ import Button from "../../components/ui/Button.astro";
     survey response, and they are deleted automatically after 90 days.
   </p>
   <p>
-    The form works whatever your analytics choice is and never loads PostHog in
-    your browser. It sets no cookies, does not pass on your IP address and is
-    not linked to your visits or to analytics. Cloudflare uses your IP address
-    briefly to limit how many messages one network can send.
+    The form never loads PostHog in your browser. It sets no cookies, does not
+    pass on your IP address and is not linked to anything else you do on this
+    website. Cloudflare uses your IP address briefly to limit how many messages
+    one network can send.
   </p>
   <p>
     We use your email address only to reply to that message. To have a message

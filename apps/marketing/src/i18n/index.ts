@@ -1,8 +1,8 @@
 // The site's languages. English pages live at the root; each translation
 // lives under /<code>/ with the English slug, so the sitemap's i18n links and
 // each page's hreflang alternates pair them by path. `locales.json` is the
-// single list: astro.config.mjs (sitemap alternates), the analytics path
-// allowlist and scripts/check-search.py read the same file.
+// single list: astro.config.mjs (sitemap alternates) and
+// scripts/check-search.py read the same file.
 import definitions from "./locales.json" with { type: "json" };
 
 export const locales = ["en", "zh-tw", "zh-cn", "es", "ja"] as const;

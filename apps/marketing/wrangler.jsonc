@@ -36,7 +36,7 @@
   },
   "env": {
     // The development site: `pnpm deploy:dev` builds dist-dev with
-    // PUBLIC_SITE_ENV=dev (noindex, analytics off) and deploys it as the
+    // PUBLIC_SITE_ENV=dev (noindex) and deploys it as the
     // glyvox-marketing-dev Worker. Cloudflare Access protects the hostname.
     "dev": {
       "workers_dev": false,

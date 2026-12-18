@@ -28,13 +28,6 @@ export const zhCn: Messages = {
     privacy: "隐私",
     license: "许可协议",
   },
-  analytics: {
-    title: "可选的网站分析",
-    body: "帮助我们了解访问情况，以及大家对哪些功能感兴趣。不收集录音或输入的文字。",
-    privacy: "隐私说明",
-    decline: "拒绝",
-    allow: "允许分析",
-  },
   home: {
     title: "Glyvox | 中英混合听写与录音转录的 Mac App",
     description:

@@ -11,10 +11,8 @@
 // bar. With reduced motion the live bar holds one level and nothing animates.
 //
 // The card also tells the story unasked: the first time it is on screen it
-// plays one pretend dictation by itself. Only the visitor's own holds count
-// as a demo in analytics. With reduced motion it never plays by itself.
-
-import { captureWebsiteEvent } from "./analytics";
+// plays one pretend dictation by itself. With reduced motion it never plays
+// by itself.
 
 type State = "idle" | "recording" | "refining";
 
@@ -94,12 +92,6 @@ function setup(card: HTMLElement) {
     if (state !== "idle") return;
     played = true;
     clearTimeout(autoTimer);
-    if (!byItself) {
-      captureWebsiteEvent("demo_started", {
-        demo: "waveform",
-        placement: "hero",
-      });
-    }
     state = "recording";
     started = performance.now();
     lastMeter = 0;

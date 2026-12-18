@@ -1,6 +1,6 @@
 /**
- * The copy of the homepage and of the shared chrome (header, footer, consent
- * notice), one file per language. Product facts and provider names come from
+ * The copy of the homepage and of the shared chrome (header and footer), one
+ * file per language. Product facts and provider names come from
  * src/data; only wording lives here. App interface labels are in
  * src/data/app.ts.
  */
@@ -51,13 +51,6 @@ export interface Messages {
     rss: string;
     privacy: string;
     license: string;
-  };
-  analytics: {
-    title: string;
-    body: string;
-    privacy: string;
-    decline: string;
-    allow: string;
   };
   home: {
     title?: string;

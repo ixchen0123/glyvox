@@ -1,6 +1,5 @@
 ---
 import GuideSection from "../../components/GuideSection.astro";
-import Button from "../../components/ui/Button.astro";
 ---
 
 <GuideSection id="dictation" title="Dictado en tu Mac">
@@ -11,173 +10,30 @@ import Button from "../../components/ui/Button.astro";
     Tus claves de proveedor se guardan en el Llavero de macOS.
   </p>
   <p>
-    La analítica web que se describe más abajo cubre solo este sitio web; nunca
-    recoge datos de la app Glyvox para Mac. Los datos de uso opcionales de la
-    propia app se describen en la siguiente sección. Los ejemplos interactivos
-    del sitio usan texto escrito de antemano y nunca graban tu micrófono.
+    Los ejemplos interactivos del sitio usan texto escrito de antemano y nunca
+    graban tu micrófono.
   </p>
 </GuideSection>
 
-<GuideSection
-  id="app-telemetry"
-  title="Datos de uso opcionales en la app para Mac"
->
+<GuideSection id="no-analytics" title="Sin datos de uso ni analítica">
   <p>
-    La app de Glyvox que descargas puede enviar recuentos de uso anónimos e
-    informes de fallos, pero solo después de que elijas «Compartir datos de uso
-    anónimos». La app lo pregunta una vez, en el paso «Listo» de la
-    configuración o en «Inicio», y no envía nada antes de que respondas. Las
-    versiones que compilas desde el código nunca envían datos de uso ni informes
-    de fallos.
-  </p>
-  <p>Con tu consentimiento, la app envía solo estos eventos:</p>
-  <ul class="guide-facts">
-    <li>
-      <strong>
-        App abierta<span class="visually-hidden">:</span>
-      </strong>{" "}
-      versión y compilación de la app, versión principal de macOS, tipo de
-      procesador e idioma de la interfaz.
-    </li>
-    <li>
-      <strong>
-        Configuración terminada<span class="visually-hidden">:</span>
-      </strong>{" "}
-      completada u omitida.
-    </li>
-    <li>
-      <strong>
-        Dictado completado<span class="visually-hidden">:</span>
-      </strong>{" "}
-      familia del motor de voz y si se ejecuta en tu Mac o en línea, tipo de
-      proveedor de refinamiento, perfil integrado o «custom» (personalizado),
-      duración de la grabación y tiempo desde que paras hasta la entrega en
-      rangos, estado de la entrega y si se aplicó el refinamiento o se volvió a
-      tu transcripción.
-    </li>
-    <li>
-      <strong>
-        Dictado fallido<span class="visually-hidden">:</span>
-      </strong>{" "}
-      una categoría como permiso, modelo que falta, clave que falta, error de
-      voz o fallo de entrega. Los dictados cancelados no se informan.
-    </li>
-    <li>
-      <strong>
-        Descarga de modelo terminada<span class="visually-hidden">:</span>
-      </strong>{" "}
-      el identificador del modelo en el catálogo integrado de Glyvox y si la
-      descarga se completó, falló o se canceló.
-    </li>
-    <li>
-      <strong>Grabación o archivo transcrito</strong> (en «Transcribir»):
-      duración en rangos y familia del motor de voz.
-    </li>
-    <li>
-      <strong>
-        Elección sobre los datos de uso<span class="visually-hidden">:</span>
-      </strong>{" "}
-      se envía cuando activas la opción de compartir, y una vez cuando la
-      desactivas.
-    </li>
-    <li>
-      <strong>
-        Informes de fallos<span class="visually-hidden">:</span>
-      </strong>{" "}
-      el tipo de error, los marcos de pila y las bibliotecas del sistema y de la
-      app cargadas que hacen falta para localizar el fallo, sin nombres de
-      usuario en las rutas de archivo.
-    </li>
-  </ul>
-  <p>
-    Cada evento incluye también la etiqueta de la app, las versiones de macOS y
-    de la app, la versión de la biblioteca de PostHog y un identificador
-    aleatorio que no está vinculado a ti. La app nunca envía tus palabras,
-    transcripciones, audio, vocabulario, prompts, portapapeles, las apps en las
-    que dictas, títulos de ventana, direcciones web, nombres ni rutas de
-    archivo, endpoints de proveedores, claves de API, nombres de modelos
-    personalizados, el nombre de tu Mac ni tu correo electrónico. La app solo
-    acepta estos eventos y valores fijos y descarta todo lo demás antes de
-    enviar.
+    La app Glyvox para Mac no recoge datos de uso, analítica ni informes de
+    fallos. No envía al desarrollador de Glyvox nada sobre cómo la usas, y no
+    hay nada que desactivar. La app solo se conecta donde tú la configuras: los
+    proveedores de voz y de refinamiento en la nube que elijas, las descargas de
+    modelos que inicies y, en la app que descargas, la búsqueda de
+    actualizaciones.
   </p>
   <p>
-    Desactiva la opción cuando quieras en Ajustes &gt; Comportamiento &gt;
-    Compartir datos de uso anónimos e informes de fallos. Al desactivarla se
-    detienen la recogida de datos y la captura de fallos; los eventos sin enviar
-    y los informes de fallos pendientes se eliminan de tu Mac la próxima vez que
-    se abra Glyvox. No elimina los eventos ya recibidos.
-  </p>
-  <p>
-    PostHog procesa estos datos por nosotros en Estados Unidos, en el mismo
-    proyecto que la analítica web. La app pide a PostHog que no deduzca tu
-    ubicación a partir de tu dirección IP, y configuramos el proyecto para
-    descartar las direcciones IP; aun así, el servicio recibe la conexión de
-    red. No se crean perfiles de persona.
-  </p>
-</GuideSection>
-
-<GuideSection id="website-analytics" title="Analítica web opcional">
-  <p>
-    Cuando la analítica web está habilitada, te preguntamos antes de cargar
-    PostHog. Si la permites, PostHog recibe las visitas a páginas, los clics en
-    los enlaces de descarga, código, versiones, guías y soporte, el uso de los
-    ejemplos interactivos, el tipo de navegador y de dispositivo, mediciones de
-    rendimiento, dominios de referencia y etiquetas de campaña. Un identificador
-    aleatorio del navegador relaciona esos eventos entre visitas.
-  </p>
-  <p>
-    No activamos grabaciones de sesión, no capturamos texto escrito ni creamos
-    perfiles de persona identificados. Antes de enviar los eventos, eliminamos
-    los parámetros y fragmentos de las URL, las rutas de referencia, los
-    identificadores de clics publicitarios y las propiedades de evento no
-    reconocidas. Las etiquetas de campaña no deben contener información
-    personal. Configuramos PostHog para descartar las direcciones IP y
-    desactivar el enriquecimiento de ubicación; aun así, el servicio recibe la
-    conexión de red.
-  </p>
-  <p>
-    PostHog usa el almacenamiento del navegador después de que permitas la
-    analítica. También guardamos en este navegador tu elección de permitir o
-    rechazar durante 180 días. Si la rechazas, no se envía analítica web a
-    PostHog. Desactivar la analítica detiene la recogida futura y borra el
-    estado de analítica guardado por el SDK; no elimina los eventos ya
-    recibidos.
-  </p>
-  <p>
-    Respetamos las señales Global Privacy Control y Do Not Track manteniendo la
-    analítica desactivada. Las elecciones de analítica se aplican solo a este
-    sitio web y a este navegador. Para cambiar la elección o recoger analítica,
-    JavaScript debe estar activado.
+    Este sitio web no carga scripts de analítica ni de seguimiento y no te pide
+    consentimiento. No registra las visitas a páginas, los clics ni cómo usas
+    los ejemplos interactivos.
   </p>
   <p>
     Cloudflare aloja el sitio web y gestiona por separado las solicitudes de red
     y los controles de acceso. Los enlaces a GitHub te llevan a ese servicio,
     que tiene sus propias prácticas de privacidad.
   </p>
-  <p>
-    Lee el{" "}
-    <a href="https://posthog.com/privacy">aviso de privacidad de PostHog</a>{" "}
-    para conocer las prácticas de su servicio.
-  </p>
-</GuideSection>
-
-<GuideSection id="analytics" title="Tu elección sobre la analítica">
-  <p
-    class="analytics-status"
-    data-analytics-status
-    data-disabled="La analítica web no está habilitada en este sitio."
-    data-blocked="La analítica está desactivada porque tu navegador pide que no se te rastree."
-    data-allowed="La analítica web está permitida. Puedes desactivarla abajo."
-    data-off="La analítica web está desactivada."
-    aria-live="polite"
-  >
-    La analítica web está desactivada salvo que la permitas con JavaScript
-    activado.
-  </p>
-  <div class="analytics-actions analytics-settings">
-    <Button data-analytics-choice="denied">Desactivar analítica</Button>
-    <Button data-analytics-choice="granted">Permitir analítica</Button>
-  </div>
 </GuideSection>
 
 <GuideSection id="feedback" title="El formulario de comentarios">
@@ -186,8 +42,7 @@ import Button from "../../components/ui/Button.astro";
     desarrollador de Glyvox: tu mensaje, si es un problema o una idea, el
     idioma de la página y, si los rellenaste, tu versión de Glyvox, tu Mac y
     tu correo electrónico. El servidor del sitio lo pasa a PostHog, que lo
-    guarda para nosotros en Estados Unidos como respuesta de encuesta, en el
-    mismo proyecto que la analítica del sitio.
+    guarda para nosotros en Estados Unidos como respuesta de encuesta.
   </p>
   <p>
     Las imágenes que adjuntas se guardan aparte, en un almacenamiento privado de
@@ -197,10 +52,10 @@ import Button from "../../components/ui/Button.astro";
     automáticamente a los 90 días.
   </p>
   <p>
-    El formulario funciona sea cual sea tu elección de analítica y nunca carga
-    PostHog en tu navegador. No crea cookies, no transmite tu dirección IP y no
-    se vincula a tus visitas ni a la analítica. Cloudflare usa tu dirección IP
-    brevemente para limitar cuántos mensajes puede enviar una red.
+    El formulario nunca carga PostHog en tu navegador. No crea cookies, no
+    transmite tu dirección IP y no se vincula a nada más de lo que hagas en este
+    sitio. Cloudflare usa tu dirección IP brevemente para limitar cuántos
+    mensajes puede enviar una red.
   </p>
   <p>
     Solo usamos tu correo electrónico para responder a ese mensaje. Para que

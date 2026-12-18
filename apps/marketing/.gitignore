@@ -7,7 +7,6 @@ dist-dev/
 *.tsbuildinfo
 *.log
 .env*
-!.env.example
 .dev.vars*
 .impeccable/review/
 .impeccable/build/

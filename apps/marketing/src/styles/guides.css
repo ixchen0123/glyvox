@@ -745,20 +745,6 @@
     text-underline-offset: 3px;
   }
 
-  /* Privacy's analytics choice is a settings card: the state, then its two
-     keys. */
-  .guide-body:has(> .analytics-settings) {
-    justify-items: start;
-    padding: var(--space-6);
-    border-radius: var(--radius-card);
-    background: var(--fill-card);
-    box-shadow: var(--edge), var(--raise-card);
-  }
-  .guide-body > .analytics-settings,
-  .guide-body > .analytics-status {
-    margin-top: 0;
-  }
-
   .guide-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1211,9 +1197,6 @@
     }
     .guide-body > .question-list {
       padding-inline: 18px;
-    }
-    .guide-body:has(> .analytics-settings) {
-      padding: 22px;
     }
     .guide-steps > li {
       padding-inline-start: 50px;

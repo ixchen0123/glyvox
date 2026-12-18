@@ -1,8 +1,7 @@
 const repository = "https://github.com/ixchen0123/glyvox";
 
 // `PUBLIC_SITE_ENV=dev` builds the development site (dev.glyvox.com, `pnpm
-// deploy:dev`): every page is noindex and analytics stay off. Production
-// builds leave it unset.
+// deploy:dev`): every page is noindex. Production builds leave it unset.
 export const siteEnvironment: "production" | "dev" =
   import.meta.env.PUBLIC_SITE_ENV === "dev" ? "dev" : "production";
 

@@ -27,13 +27,6 @@ export const es: Messages = {
     privacy: "Privacidad",
     license: "Licencia",
   },
-  analytics: {
-    title: "Analítica web opcional",
-    body: "Ayúdanos a entender las visitas y qué funciones interesan. Sin grabaciones ni texto escrito.",
-    privacy: "Detalles de privacidad",
-    decline: "Rechazar",
-    allow: "Permitir analítica",
-  },
   home: {
     title: "Glyvox | Dictado y transcripción en tu Mac",
     description:

@@ -1,7 +1,7 @@
 /**
  * Every guide's slug, shared by every language's page, in the order the
  * guide picker lists them. Kept apart from guides.ts, which imports the
- * site's copy, so Node scripts (test-analytics.mjs) can read it alone.
+ * site's copy, so Node scripts can read it alone.
  */
 export const guideSlugs = [
   "offline-dictation-on-mac",

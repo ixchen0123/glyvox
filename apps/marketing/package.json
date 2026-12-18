@@ -9,14 +9,14 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "build": "astro build && python3 scripts/check-search.py",
-    "check": "astro check && prettier --check . && node scripts/check-neutral.mjs && node --test scripts/test-analytics.mjs scripts/test-feedback.mjs",
+    "check": "astro check && prettier --check . && node scripts/check-neutral.mjs && node --test scripts/test-feedback.mjs",
     "format": "prettier --write .",
     "search:check": "python3 scripts/check-search.py",
     "search:submit": "python3 scripts/check-search.py && node scripts/indexnow.mjs",
     "preview": "wrangler dev --ip 127.0.0.1 --var FEEDBACK_SURVEY:dev --var FEEDBACK_IMAGE_SECRET:local-preview-only",
     "deploy": "pnpm run build && wrangler deploy",
     "deploy:check": "pnpm run build && wrangler deploy --dry-run",
-    "build:dev": "PUBLIC_SITE_ENV=dev SITE_URL=https://dev.glyvox.com PUBLIC_POSTHOG_ENABLED=false astro build --outDir dist-dev",
+    "build:dev": "PUBLIC_SITE_ENV=dev SITE_URL=https://dev.glyvox.com astro build --outDir dist-dev",
     "deploy:dev": "pnpm run build:dev && wrangler deploy --env dev",
     "deploy:dev:check": "pnpm run build:dev && wrangler deploy --env dev --dry-run",
     "astro": "astro"
@@ -26,7 +26,6 @@
     "@fontsource-variable/inter": "5.3.0",
     "astro": "7.3.3",
     "gsap": "3.15.0",
-    "posthog-js": "1.435.8",
     "three": "0.186.1"
   },
   "devDependencies": {

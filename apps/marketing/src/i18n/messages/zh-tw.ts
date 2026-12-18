@@ -30,13 +30,6 @@ export const zhTw: Messages = {
     privacy: "隱私",
     license: "授權條款",
   },
-  analytics: {
-    title: "網站分析（選用）",
-    body: "幫助我們了解網站造訪情形與大家關注的功能，不會收集錄音或輸入的文字。",
-    privacy: "隱私說明",
-    decline: "拒絕",
-    allow: "允許分析",
-  },
   home: {
     title: "Glyvox｜Mac 中英混合聽寫與錄音逐字稿",
     description:

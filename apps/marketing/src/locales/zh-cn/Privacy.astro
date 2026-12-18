@@ -1,6 +1,5 @@
 ---
 import GuideSection from "../../components/GuideSection.astro";
-import Button from "../../components/ui/Button.astro";
 ---
 
 <GuideSection id="dictation" title="在你的 Mac 上听写">
@@ -9,136 +8,24 @@ import Button from "../../components/ui/Button.astro";
     上处理听写。云端语音服务商会收到你的音频，云端润色服务商会收到你的转录文本以及你开启的上下文。服务商密钥保存在
     macOS 钥匙串中。
   </p>
-  <p>
-    下面的网站分析只针对本网站，从不收集 Glyvox Mac App 的数据。App
-    自己的可选使用数据在下一节说明。网站上的互动示例使用预先写好的文字，从不录制你的麦克风。
-  </p>
+  <p>网站上的互动示例使用预先写好的文字，从不录制你的麦克风。</p>
 </GuideSection>
 
-<GuideSection id="app-telemetry" title="Mac App 的可选使用数据">
+<GuideSection id="no-analytics" title="不收集使用数据，也没有统计分析">
   <p>
-    你下载的 Glyvox
-    可以发送匿名使用计数和崩溃报告，但只在你选择「分享匿名使用数据」之后。App
-    只在设置流程的「就绪」步骤或「主页」上询问一次，在你回答之前什么都不发送。你从源代码自行编译的版本从不发送使用数据或崩溃报告。
-  </p>
-  <p>征得你的同意后，App 只发送以下事件：</p>
-  <ul class="guide-facts">
-    <li>
-      <strong>
-        App 启动<span class="visually-hidden">：</span>
-      </strong>{" "}
-      App 版本和构建号、macOS 主版本号、处理器类型和界面语言。
-    </li>
-    <li>
-      <strong>
-        设置完成<span class="visually-hidden">：</span>
-      </strong>{" "}
-      已完成或已跳过。
-    </li>
-    <li>
-      <strong>
-        听写完成<span class="visually-hidden">：</span>
-      </strong>{" "}
-      语音引擎类别及其在你的 Mac
-      上还是在线运行、润色服务商类型、内置模式或“自定义”、按区间统计的录音时长和从停止到送达的时间、送达状态，以及是否应用了润色或退回到原始转录文本。
-    </li>
-    <li>
-      <strong>
-        听写失败<span class="visually-hidden">：</span>
-      </strong>
-      失败类别，例如权限、缺少模型、缺少密钥、语音识别错误或送达失败。取消的听写不会上报。
-    </li>
-    <li>
-      <strong>
-        模型下载结束<span class="visually-hidden">：</span>
-      </strong>{" "}
-      模型在 Glyvox 内置目录中的标识符，以及下载成功、失败还是被取消。
-    </li>
-    <li>
-      <strong>录音或文件已转录</strong>
-      （在「转录」页面）：按区间统计的时长和语音引擎类别。
-    </li>
-    <li>
-      <strong>
-        使用数据选择<span class="visually-hidden">：</span>
-      </strong>{" "}
-      在你开启分享时发送，关闭时再发送一次。
-    </li>
-    <li>
-      <strong>
-        崩溃报告<span class="visually-hidden">：</span>
-      </strong>
-      错误类型、堆栈帧，以及定位故障所需的已加载系统库和 App
-      库，文件路径中的用户名会被移除。
-    </li>
-  </ul>
-  <p>
-    每个事件还带有 App 的标签、macOS 和 App 版本、PostHog
-    库版本，以及一个与你无关联的随机标识符。App
-    从不发送你说的话、转录文本、音频、词汇、提示词、剪贴板、你听写时所在的
-    App、窗口标题、网址、文件名或路径、服务商端点、API 密钥、自定义模型名称、Mac
-    的名称或你的电子邮件地址。App
-    只接受这些固定的事件和取值，其他内容在发送前一律丢弃。
+    Glyvox Mac App
+    不收集任何使用数据、统计分析或崩溃报告，不会把你的使用情况发给 Glyvox
+    的开发者，也没有需要关闭的选项。App
+    只连接你自己设置的地方：你选择的云端语音和润色服务商、你开始的模型下载，以及下载版
+    App 的更新检查。
   </p>
   <p>
-    你可以随时在「设置」&gt;「行为」&gt;「分享匿名使用数据和崩溃报告」中关闭分享。关闭后会停止收集和崩溃捕获；下次打开
-    Glyvox 时，尚未发送的事件和待发送的崩溃报告会从你的 Mac
-    上删除。已经收到的事件不会因此删除。
-  </p>
-  <p>
-    PostHog 在美国为我们处理这些数据，与网站分析使用同一个项目。App 会要求
-    PostHog 不根据你的 IP 地址推断位置，我们也把项目设置为丢弃 IP
-    地址；但该服务仍会收到网络连接。不会创建任何个人档案。
-  </p>
-</GuideSection>
-
-<GuideSection id="website-analytics" title="可选的网站分析">
-  <p>
-    网站分析启用时，我们会在加载 PostHog 之前征求你的同意。如果你允许，PostHog
-    会收到页面访问、下载、源代码、版本发布、指南和支持链接的点击、互动示例的使用、浏览器和设备类型、性能数据、来源域名和推广活动标签。一个随机的浏览器标识符会把这些事件在多次访问之间关联起来。
-  </p>
-  <p>
-    我们不开启会话录制，不捕获你输入的文字，也不创建可识别身份的个人档案。发送事件前，我们会移除网址的查询参数和片段、来源路径、广告点击标识符和无法识别的事件属性。推广活动标签不得包含个人信息。我们把
-    PostHog 设置为丢弃 IP 地址并关闭位置补充；但该服务仍会收到网络连接。
-  </p>
-  <p>
-    你允许分析后，PostHog
-    会使用浏览器存储。我们还会在这个浏览器上保存你的允许或拒绝选择，保存 180
-    天。拒绝后不会向 PostHog
-    发送任何网站分析数据。关闭分析会停止之后的收集，并清除 SDK
-    存储的分析状态；已经收到的事件不会因此删除。
-  </p>
-  <p>
-    我们遵从“全球隐私控制”（Global Privacy Control）和“请勿跟踪”（Do Not
-    Track）信号，收到时保持分析关闭。分析选择只适用于本网站和当前浏览器。更改选择或收集分析都需要开启
-    JavaScript。
+    本网站不加载任何统计分析或跟踪脚本，也不征求你的同意。它不记录页面访问、点击，也不记录你怎样使用互动示例。
   </p>
   <p>
     Cloudflare 托管本网站，并另行处理网络请求和访问控制。点击 GitHub
     链接会进入该服务，适用它自己的隐私做法。
   </p>
-  <p>
-    PostHog 的服务做法，请阅读{" "}
-    <a href="https://posthog.com/privacy">PostHog 的隐私声明</a>。
-  </p>
-</GuideSection>
-
-<GuideSection id="analytics" title="你的分析选择">
-  <p
-    class="analytics-status"
-    data-analytics-status
-    data-disabled="本网站未启用网站分析。"
-    data-blocked="你的浏览器要求不跟踪，因此分析已关闭。"
-    data-allowed="已允许网站分析。你可以在下方关闭。"
-    data-off="网站分析已关闭。"
-    aria-live="polite"
-  >
-    除非你在开启 JavaScript 的情况下允许，网站分析保持关闭。
-  </p>
-  <div class="analytics-actions analytics-settings">
-    <Button data-analytics-choice="denied">关闭分析</Button>
-    <Button data-analytics-choice="granted">允许分析</Button>
-  </div>
 </GuideSection>
 
 <GuideSection id="feedback" title="意见反馈表单">
@@ -146,7 +33,7 @@ import Button from "../../components/ui/Button.astro";
     发送意见反馈表单时，你填写的内容会交给 Glyvox
     的开发者：你的消息、它是问题还是想法、页面的语言，以及你填写的 Glyvox
     版本、Mac 和电子邮件。网站的服务器会把它转给 PostHog，由 PostHog
-    以问卷回复的形式替我们存放在美国，与网站分析位于同一个项目。
+    以问卷回复的形式替我们存放在美国。
   </p>
   <p>
     你附加的图片另外存放在 Cloudflare R2
@@ -154,9 +41,8 @@ import Button from "../../components/ui/Button.astro";
     天后自动删除。
   </p>
   <p>
-    无论你是否允许网站分析，表单都能使用，而且不会在你的浏览器中加载
-    PostHog。它不设置 Cookie、不转交你的 IP
-    地址，也不会和你的访问记录或分析数据关联。Cloudflare 会短暂使用你的 IP
+    表单不会在你的浏览器中加载 PostHog。它不设置 Cookie、不转交你的 IP
+    地址，也不会和你在本网站的其他操作关联。Cloudflare 会短暂使用你的 IP
     地址，限制同一个网络能发送的消息数量。
   </p>
   <p>

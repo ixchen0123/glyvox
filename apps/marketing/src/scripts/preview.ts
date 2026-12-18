@@ -20,7 +20,6 @@
 // the result is busy while it types. Reduced motion never pins, plays or
 // scrubs: every control shows the finished frame at once. Without
 // JavaScript the Clean result rests in place.
-import { captureWebsiteEvent } from "./analytics";
 
 type Profile = "clean" | "concise" | "summary";
 type State = "idle" | "listening" | "decoding" | "refining" | "typing" | "done";
@@ -495,11 +494,6 @@ function setup(root: HTMLElement) {
     holding = true;
     holdBegan = performance.now();
     beforeHold = current;
-    captureWebsiteEvent("demo_started", {
-      demo: "sample",
-      profile: selected,
-      placement: "sample",
-    });
     if (reducedMotion.matches) return;
     start(0, true);
   };
@@ -582,11 +576,6 @@ function setup(root: HTMLElement) {
   // ---- Controls.
   play.addEventListener("click", () => {
     if (playback) return stop();
-    captureWebsiteEvent("demo_started", {
-      demo: "sample",
-      profile: selected,
-      placement: "sample",
-    });
     hasRun = true;
     if (reducedMotion.matches) return stop();
     start(0);
@@ -595,10 +584,6 @@ function setup(root: HTMLElement) {
     button.addEventListener("click", () => {
       selected = button.dataset.profile as Profile;
       tokens = tokensOf(examples[selected]);
-      captureWebsiteEvent("demo_profile_selected", {
-        profile: selected,
-        placement: "sample",
-      });
       profiles.forEach((profile) =>
         profile.setAttribute("aria-pressed", String(profile === button)),
       );

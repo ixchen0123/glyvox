@@ -28,13 +28,6 @@ export const ja: Messages = {
     privacy: "プライバシー",
     license: "ライセンス",
   },
-  analytics: {
-    title: "任意のウェブサイト分析",
-    body: "訪問状況や関心を持たれている機能を把握するためにご協力ください。録音や入力した文字は収集しません。",
-    privacy: "プライバシーの詳細",
-    decline: "拒否",
-    allow: "分析を許可",
-  },
   home: {
     title: "Glyvox | Mac の音声入力と文字起こし",
     description:

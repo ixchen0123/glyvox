@@ -26,13 +26,6 @@ export const en: Messages = {
     privacy: "Privacy",
     license: "License",
   },
-  analytics: {
-    title: "Optional website analytics",
-    body: "Help us understand visits and which features interest people. No recordings or typed text.",
-    privacy: "Privacy details",
-    decline: "Decline",
-    allow: "Allow Analytics",
-  },
   home: {
     headline: ["Speak into any app."],
     headlineGap: " ",

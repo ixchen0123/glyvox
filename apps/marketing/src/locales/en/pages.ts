@@ -34,7 +34,7 @@ export const en: PageCopy = {
   privacy: {
     title: "Glyvox privacy: what stays on your Mac",
     description:
-      "How Glyvox handles dictation data, optional app usage data and website analytics, and how to change either choice.",
+      "How Glyvox handles dictation data and feedback, and why neither the app nor this website collects usage data or analytics.",
     heading: "Privacy",
   },
   feedback: {

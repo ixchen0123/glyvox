@@ -94,7 +94,7 @@ not update generated pages.
 `https://dev.glyvox.com` is the development copy of the website, served by the
 `glyvox-marketing-dev` Worker (`wrangler.jsonc` environment `dev`). Its build
 sets `PUBLIC_SITE_ENV=dev`: every page is `noindex`, `robots.txt` disallows all
-crawlers and PostHog stays off. Otherwise it is the production site, with the
+crawlers. Otherwise it is the production site, with the
 same download and source links. The same Cloudflare Access application as `glyvox.com` must cover the
 `dev.glyvox.com` hostname before deploying.
 
@@ -183,10 +183,10 @@ and immutable caching for Astro's hashed assets.
   self-hosted through `@fontsource-variable/inter` as the fallback elsewhere, under
   its included SIL Open Font License, copied to `public/fonts/inter-OFL.txt`; it is
   only downloaded where the system face is missing. No third-party font requests
-  are included. Optional PostHog website analytics
-  require consent and an explicit production build configuration; see
-  [ANALYTICS.md](ANALYTICS.md). Cloudflare can inject its own browser metrics
-  according to the zone's settings.
+  are included. The site runs no analytics: no analytics SDK, consent notice or
+  tracking script. Keep Cloudflare's own browser metrics (Web Analytics, RUM)
+  off for the zone, so the privacy page stays true. The feedback form's
+  contract is in [FEEDBACK.md](FEEDBACK.md).
 - The download key points at `siteLinks.download`, the DMG GitHub serves from
   the latest release. Never link a build that is not published there.
 - Do not publish app window renders made from a personal profile: `--render-window`
