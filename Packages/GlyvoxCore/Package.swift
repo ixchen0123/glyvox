@@ -1,4 +1,4 @@
-// swift-tools-version:6.0
+// swift-tools-version:6.2
 import PackageDescription
 
 let package = Package(
@@ -17,7 +17,9 @@ let package = Package(
         .package(url: "https://github.com/soniqo/speech-swift", revision: "d655076badd143f99c9ce19642fbea8b643ccc0b"),
         .package(path: "../SherpaOnnxKit"),
         .package(path: "../TranscribeCppKit"),
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.17.7"),
+        // Speech recognition only: without these traits FluidAudio leaves out its
+        // text to speech, whose pronunciation data comes from eSpeak NG (AD-175).
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7", traits: []),
     ],
     targets: [
         .target(

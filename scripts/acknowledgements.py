@@ -65,6 +65,7 @@ SPDX_KINDS = {
     "BSD-3-Clause": "bsd-3-clause",
 }
 NOTICE = "notice"
+MACH_O = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf")
 
 
 class AcknowledgementError(RuntimeError):
@@ -320,7 +321,7 @@ class Builder:
             artifact, entry = artifacts[key], policy.get(key)
             if entry is None:
                 raise AcknowledgementError(f"New binary target {key}; review its license and add it to {POLICY}")
-            if "coveredBy" in entry:
+            if "coveredBy" in entry or "notLinked" in entry:
                 continue
             if artifact["source"].get("url") != entry.get("url"):
                 raise AcknowledgementError(f"Binary target {key} now downloads {artifact['source'].get('url')}; "
@@ -342,6 +343,13 @@ class Builder:
             if entry["version"] != item["version"]:
                 raise AcknowledgementError(f"Native input {item['id']} is now {item['version']}; "
                                            f"refetch its license texts and update {POLICY}")
+            for part in [entry, *entry.get("components", [])]:
+                for relative in part["files"]:
+                    url = self.policy.get("texts", {}).get(relative, {}).get("url", "")
+                    if part["version"] not in url:
+                        raise AcknowledgementError(
+                            f"{relative} was not fetched from {part['name']} {part['version']} ({url}); review "
+                            "which components this version links, then refetch the text from its source")
             blocks = self.files(entry["name"], self.root, entry["files"])
             blocks += self.component_blocks(entry["name"], self.root, entry.get("components", []))
             self.section("Native libraries", entry["name"], entry["version"], entry["license"],
@@ -429,6 +437,38 @@ def outputs(root, source_packages):
     return result
 
 
+def check_app(root, app):
+    """Refuse an app that contains package parts the policy records as left out.
+
+    The notices omit those parts, so shipping one would also ship it unnoticed."""
+    app = Path(app)
+    if not (app / "Contents").is_dir():
+        raise AcknowledgementError(f"{app} is not an app bundle")
+    files = [p for p in app.rglob("*") if p.is_file() and not p.is_symlink()]
+    binaries = []
+    for path in files:
+        with path.open("rb") as source:
+            if source.read(4) in MACH_O:
+                binaries.append(path)
+    if not binaries:
+        raise AcknowledgementError(f"{app} contains no executables to check")
+    for identity, entry in load_json(root, POLICY)["swiftpm"].items():
+        left_out = entry.get("notBuilt", {})
+        for name in left_out.get("files", []):
+            for path in files:
+                if name.lower() in path.name.lower():
+                    raise AcknowledgementError(f"{identity} is recorded without {name}, but the app ships "
+                                               f"{path.relative_to(app)}; check the package's traits")
+        symbols = [name.encode() for name in left_out.get("symbols", [])]
+        for path in binaries if symbols else []:
+            data = path.read_bytes()
+            for symbol in symbols:
+                if symbol in data:
+                    raise AcknowledgementError(f"{identity} is recorded without {symbol.decode()}, but "
+                                               f"{path.relative_to(app)} contains it; check the package's traits")
+    return True
+
+
 def check_inputs(root=ROOT):
     path = root / OUTPUT
     if not path.is_file():
@@ -442,13 +482,20 @@ def check_inputs(root=ROOT):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["generate", "check", "check-inputs"])
+    parser.add_argument("command", choices=["generate", "check", "check-inputs", "check-app"])
     parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
     parser.add_argument("--source-packages", type=Path,
                         help="Xcode SourcePackages directory (default: this checkout's DerivedData)")
+    parser.add_argument("--app", type=Path, help="built app for check-app")
     args = parser.parse_args(argv)
+    if args.command == "check-app" and args.app is None:
+        parser.error("check-app needs --app")
     root = args.root.resolve()
     try:
+        if args.command == "check-app":
+            check_app(root, args.app)
+            print(f"{args.app.name} contains none of the package parts recorded as left out")
+            return 0
         if args.command == "check-inputs":
             check_inputs(root)
             print(f"Acknowledgements fingerprint matches its inputs: {OUTPUT}")

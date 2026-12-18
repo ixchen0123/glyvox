@@ -186,7 +186,12 @@ and Local releases below.
   `Package.resolved`, a package manifest, native inputs or a `ModelBrand` image set,
   build once, regenerate, and run `python3 -B scripts/test-acknowledgements.py`.
   Unreviewed dependencies, license files or texts fail; CI and release preparation
-  reject stale notices. Settings > Updates > Acknowledgements opens the bundled file.
+  reject stale notices. A native library's components are the ones its pinned version
+  actually links, with the versions in that tag's build files; every native license
+  text must come from the recorded version's URL. Package parts left out by SwiftPM
+  traits are listed under `notBuilt`, and `acknowledgements.py check-app --app <app>`
+  (CI and release preparation) refuses an app that contains them. Settings > Updates >
+  Acknowledgements opens the bundled file.
   `python3 scripts/generate-project.py --install-xcodegen` is the explicit,
   checksum-verified XcodeGen download for fresh clones; normal generation never
   downloads.
@@ -1840,7 +1845,8 @@ scripts and docs cite.
   speech through a chat prompt or enable its smart mode as implicit refinement.
   Core ML speech choices use `CoreMLSpeechModelCatalog` / `FluidAudioTranscriber`
   and FluidAudio's explicit `AsrModels.loadLocal` only; SDK auto-download/recovery is
-  forbidden. Redux uses the upstream CPU/GPU encoder path to avoid its lengthy
+  forbidden. FluidAudio is built with `traits: []` (AD-175): never enable its TTS trait,
+  which bundles pronunciation data made with GPL-3.0-or-later eSpeak NG. Redux uses the upstream CPU/GPU encoder path to avoid its lengthy
   first ANE compile. Every component is pinned and verified. Decode windows are at most
   15 seconds, with exact variant/precision, European/English/Japanese language rules
   and session-owned model retention through unload/cancel. Orukeet reuses the verified

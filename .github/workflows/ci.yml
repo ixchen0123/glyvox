@@ -131,7 +131,12 @@ jobs:
       - name: Check third-party notices
         # Regenerates the bundled acknowledgements from the resolved SwiftPM
         # checkouts and fails on unreviewed dependencies or stale output.
-        run: python3 scripts/acknowledgements.py check
+        # check-app refuses package parts that the notices leave out.
+        run: |
+          python3 scripts/acknowledgements.py check
+          app="$(xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug \
+            -showBuildSettings 2>/dev/null | awk -F' = ' '/ CODESIGNING_FOLDER_PATH = /{print $2; exit}')"
+          python3 scripts/acknowledgements.py check-app --app "$app"
 
       - name: Run the credential-free Core suite
         # Same allowlist as pnpm test:local; API-key, cloud-provider and Keychain

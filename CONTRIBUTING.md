@@ -127,7 +127,9 @@ python3 scripts/acknowledgements.py generate
 The generator fails on a new dependency, license file or unrecognized license
 until you review it in `ThirdParty/acknowledgements.json`. Texts for components
 without a Swift package checkout live in `ThirdParty/licenses/` with their pinned
-source URL and SHA-256. CI and release preparation fail when the notices are stale.
+source URL and SHA-256. When a native library moves to a new version, check which
+components that version links and refetch every text from its tag. CI and release
+preparation fail when the notices are stale.
 Never hand-edit the generated files.
 
 ## Privacy

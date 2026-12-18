@@ -61,10 +61,18 @@ language may be left on Auto), GigaAM v4 (Russian, English), GigaAM Multilingual
 v2, Granite Speech 5.0 470M TurboCTC (English) and Nemotron Labs Unified 0.6B.
 sherpa-onnx moved to v2.0.4 (same ONNX Runtime 1.28.2) for Haas-ja v1.0
 (Japanese, int8, pinned k2-fsa archive); older sherpa-onnx exits the process on
-this model. FluidAudio stays on 0.17.7: 0.18.7 bundles LuxTTS G2P data derived
-from GPL-3.0 espeak-ng, so Phonon-2.5 waits until that data can be left out.
+this model. FluidAudio stayed on 0.17.7 then; see the next section.
 First-run recommendations are unchanged: none of the new models has been
 measured with the accuracy corpora yet.
+
+## 2026-12-19 FluidAudio for recognition only (AD-175)
+
+FluidAudio moved to 0.18.7 with `traits: []` in `Packages/GlyvoxCore/Package.swift`,
+so its text to speech, speaker diarization and NemoTextProcessing engine are not
+built. 0.17.7 could not leave them out: it put two LuxTTS pronunciation files, made
+with GPL-3.0-or-later eSpeak NG, in the app although Glyvox never used them.
+`acknowledgements.py check-app --app <Glyvox.app>` refuses an app that contains
+them again; CI and release preparation run it. The model list is unchanged.
 
 ## Pinned Qwen3-ASR and Whisper downloads
 

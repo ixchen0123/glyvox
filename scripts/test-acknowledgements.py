@@ -71,7 +71,7 @@ class Fixture:
                                   "source": "https://native.test",
                                   "files": {"ThirdParty/licenses/native/LICENSE": "Zlib"}}},
             "texts": {"ThirdParty/licenses/native/LICENSE": {
-                "url": "https://native.test/LICENSE",
+                "url": "https://native.test/v2.0/LICENSE",
                 "sha256": hashlib.sha256(ZLIB.encode()).hexdigest()}},
         }
         self.save()
@@ -177,6 +177,13 @@ class GeneratorTests(unittest.TestCase):
             {"schema": 1, "libraries": [{"id": "native", "version": "2.1"}]}))
         self.assertFails("Native input native is now 2.1")
 
+    def test_native_texts_must_come_from_the_recorded_version(self):
+        self.fixture.write("Packages/SherpaOnnxKit/native-inputs.json", json.dumps(
+            {"schema": 1, "libraries": [{"id": "native", "version": "2.1"}]}))
+        self.fixture.policy["native"]["native"]["version"] = "2.1"
+        self.fixture.save()
+        self.assertFails("was not fetched from Native 2.1")
+
     def test_committed_text_is_bound_to_its_recorded_digest(self):
         self.fixture.write("ThirdParty/licenses/native/LICENSE", APACHE_SHORT + "edited\n")
         self.assertFails("differs from its recorded upstream text")
@@ -191,6 +198,36 @@ class GeneratorTests(unittest.TestCase):
              "source": {"type": "remote", "url": "https://example.test/blob.zip"}}]}}))
         self.assertFails("New binary target example/Blob")
 
+    def test_unlinked_binary_target_needs_no_notice(self):
+        (self.fixture.packages / "workspace-state.json").write_text(json.dumps({"object": {"artifacts": [
+            {"packageRef": {"identity": "example"}, "targetName": "Blob",
+             "source": {"type": "remote", "url": "https://example.test/blob.zip"}}]}}))
+        self.fixture.policy["binaryTargets"]["example/Blob"] = {"notLinked": "trait off"}
+        self.fixture.save()
+        self.assertNotIn("Blob", self.fixture.build()[ack.OUTPUT.as_posix()])
+
+    def test_app_must_not_contain_parts_recorded_as_left_out(self):
+        self.fixture.policy["swiftpm"]["example"]["notBuilt"] = {"files": ["voices"], "symbols": ["SpeechSynth"]}
+        self.fixture.save()
+        root, app = self.fixture.root, Path(self.temporary.name) / "Example.app"
+        with self.assertRaisesRegex(ack.AcknowledgementError, "not an app bundle"):
+            ack.check_app(root, app)
+        binary, resources = app / "Contents/MacOS/Example", app / "Contents/Resources"
+        binary.parent.mkdir(parents=True)
+        resources.mkdir()
+        with self.assertRaisesRegex(ack.AcknowledgementError, "no executables"):
+            ack.check_app(root, app)
+        binary.write_bytes(ack.MACH_O[0] + b"recognizer")
+        (resources / "notes.txt").write_text("SpeechSynth is only mentioned here")
+        self.assertTrue(ack.check_app(root, app))
+        (resources / "Voices_en.bin").write_bytes(b"data")
+        with self.assertRaisesRegex(ack.AcknowledgementError, "ships Contents/Resources/Voices_en.bin"):
+            ack.check_app(root, app)
+        (resources / "Voices_en.bin").unlink()
+        binary.write_bytes(ack.MACH_O[0] + b"$s11SpeechSynthC")
+        with self.assertRaisesRegex(ack.AcknowledgementError, "Contents/MacOS/Example contains it"):
+            ack.check_app(root, app)
+
     def test_fingerprint_detects_changed_resolution_without_checkouts(self):
         root = self.fixture.root
         for relative, text in self.fixture.build().items():
@@ -204,6 +241,12 @@ class GeneratorTests(unittest.TestCase):
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_fluidaudio_is_built_for_recognition_only(self):
+        manifest = (ack.ROOT / "Packages/GlyvoxCore/Package.swift").read_text()
+        self.assertRegex(manifest, r'FluidAudio\.git", exact: "[0-9.]+", traits: \[\]\)')
+        policy = json.loads((ack.ROOT / ack.POLICY).read_text())["swiftpm"]["fluidaudio"]
+        self.assertIn("luxtts", policy["notBuilt"]["files"])
+
     def test_committed_notices_match_the_committed_inputs(self):
         self.assertTrue(ack.check_inputs(ack.ROOT))
 

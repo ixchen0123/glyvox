@@ -492,6 +492,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     # The bundled notices must match the exact SwiftPM checkouts this release linked.
     logged([sys.executable, source / "scripts/acknowledgements.py", "check",
             "--source-packages", derived / "SourcePackages"], source, output / "build.log")
+    logged([sys.executable, source / "scripts/acknowledgements.py", "check-app", "--app", app],
+           source, output / "build.log")
     tools = derived / "SourcePackages/artifacts/sparkle/Sparkle/bin"
     signing = inspect_app(app)
     logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent, "--ephemeral-key"],
