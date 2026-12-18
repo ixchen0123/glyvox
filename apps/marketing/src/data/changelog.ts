@@ -8,11 +8,28 @@ export interface ChangelogEntry {
 }
 
 // Newest first, one entry per product version. Rebuilds share an entry.
-// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-17.
+// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-18.
 // Descriptions: published notes and commits between the corresponding tags.
 // These are free Apple Development builds, not yet notarized.
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
+  {
+    id: "0-26-1",
+    version: "0.26.1",
+    date: "2026-12-18",
+    title: "Calmer shadows",
+    changes: [
+      {
+        title: "Shorter, even shadows",
+        description:
+          "Cards, the Home overview and buttons cast shorter shadows, and every raised surface is now lit evenly from the top left, so pages look calmer.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.26.1-build.628",
+    },
+  },
   {
     id: "0-26-0",
     version: "0.26.0",

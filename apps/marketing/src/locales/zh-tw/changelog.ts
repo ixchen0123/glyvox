@@ -5,6 +5,16 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-26-1": {
+    title: "更柔和的陰影",
+    changes: [
+      {
+        title: "陰影更短、更均勻",
+        description:
+          "卡片、首頁總覽與按鈕的陰影變短，所有凸起的表面都改成從左上方均勻受光，頁面看起來更平靜。",
+      },
+    ],
+  },
   "0-26-0": {
     title: "人人都能免費使用",
     changes: [

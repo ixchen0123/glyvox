@@ -3,6 +3,16 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-26-1": {
+    title: "更柔和的阴影",
+    changes: [
+      {
+        title: "阴影更短、更均匀",
+        description:
+          "卡片、首页概览和按钮的阴影变短，所有凸起的表面都改为从左上方均匀受光，页面看起来更平静。",
+      },
+    ],
+  },
   "0-26-0": {
     title: "人人都能免费使用",
     changes: [

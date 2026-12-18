@@ -3,6 +3,16 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-26-1": {
+    title: "Sombras más suaves",
+    changes: [
+      {
+        title: "Sombras más cortas y uniformes",
+        description:
+          "Las tarjetas, el resumen de Inicio y los botones proyectan sombras más cortas, y toda superficie elevada recibe ahora la luz por igual desde arriba a la izquierda, así que las páginas se ven más tranquilas.",
+      },
+    ],
+  },
   "0-26-0": {
     title: "Gratis para todos",
     changes: [

@@ -4,6 +4,16 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-26-1": {
+    title: "穏やかな影",
+    changes: [
+      {
+        title: "短く均一な影",
+        description:
+          "カード、ホームの概要、ボタンの影が短くなり、浮き上がった面はすべて左上から均一に光が当たるようになったため、画面が落ち着いて見えます。",
+      },
+    ],
+  },
   "0-26-0": {
     title: "だれでも無料で",
     changes: [
