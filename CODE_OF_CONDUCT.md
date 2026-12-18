@@ -12,8 +12,7 @@ publishing others' private information are not acceptable.
 ## Reporting
 
 If you experience or witness unacceptable behavior, report it privately to the
-project maintainers, the owners of the [ixchen0123](https://github.com/ixchen0123)
-GitHub organization, or use GitHub's
+project maintainer, [ixchen0123](https://github.com/ixchen0123), or use GitHub's
 [report content](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam)
 feature. Reports are handled confidentially.
 
