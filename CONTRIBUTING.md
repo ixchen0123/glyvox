@@ -130,14 +130,11 @@ without a Swift package checkout live in `ThirdParty/licenses/` with their pinne
 source URL and SHA-256. CI and release preparation fail when the notices are stale.
 Never hand-edit the generated files.
 
-## Privacy and telemetry
+## Privacy
 
-Source builds, Debug builds and tests never send telemetry: the PostHog client
-exists only in official Release builds after the user agrees. Tests use the fake
-client in `TelemetryTests`; never point a build or test at a real PostHog project.
-A new event changes the closed `TelemetryEvent` enum, the `TelemetrySanitizer`
-allowlist, its tests, [docs/telemetry.md](docs/telemetry.md) and the website
-privacy page together, and must never carry free text, content or identifiers.
+Glyvox collects no usage data. Pull requests that add analytics, tracking or
+crash-reporting SDKs, usage events or a consent prompt to the app or the website
+are not accepted. Local statistics stay on the Mac.
 
 ## Commits and pull requests
 

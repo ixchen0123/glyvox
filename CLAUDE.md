@@ -231,7 +231,7 @@ and Local releases below.
   the app's interface languages: English at the root, translations under
   `/<code>/` with the English slug (zh-tw, zh-cn, es, ja). `src/i18n/locales.json` (code, BCP 47 tag, Open Graph locale, own name,
   direction, translated paths) drives hreflang, sitemap alternates, the language
-  menu, the analytics path allowlist and `check-search.py`; add a translated page
+  menu and `check-search.py`; add a translated page
   there together with its page file, `_redirects` aliases and `llms.txt`. Every page
   exists in every language: homepage copy lives in `src/i18n/messages`,
   every other page in `src/locales/<code>/` (page copy in `pages.ts`, Support,
@@ -260,8 +260,8 @@ and Local releases below.
   (`worker/feedback-config.json`; production only from the deployed production
   Worker, everything else to the dev survey). Images go to the private R2 bucket
   `FEEDBACK_IMAGES` with their metadata removed, are deleted after 90 days and
-  reach the survey only as signed links (`worker/feedback-images.ts`). It never loads the analytics SDK or
-  needs analytics consent, never forwards the IP and never creates a GitHub issue:
+  reach the survey only as signed links (`worker/feedback-images.ts`). It never loads any analytics or
+  tracking code, never forwards the IP and never creates a GitHub issue:
   the maintainer turns actionable messages into issues. Support's reporting
   section leads to it first and GitHub second; works without JavaScript. The header keys sit one 10 px step apart through the
   `.header-actions` gap, never margins. Bento tiles play on arrival, repeat twice
@@ -380,13 +380,10 @@ and Local releases below.
   separate explicit command after publication, never a build side effect.
   `https://dev.glyvox.com` is the development site (`pnpm --filter
   @glyvox/marketing deploy:dev`, Worker environment `dev`, behind the same
-  Access application): `PUBLIC_SITE_ENV=dev` makes every page noindex and keeps
-  analytics off. The guides keep saying release builds are not notarized.
-  Website analytics follow `apps/marketing/ANALYTICS.md`: consent before SDK
-  loading, explicit production configuration, anonymous event allowlists (including slug-only `guide_clicked`), no
-  native dictation data or replay, and privacy-page revocation. Keep event names,
-  dashboard definitions and consent/data-filter regressions aligned. Website
-  clicks measure intent (`download_clicked`), not installs.
+  Access application): `PUBLIC_SITE_ENV=dev` makes every page noindex. The guides keep saying release builds are not notarized.
+  The website has no analytics (AD-174): no analytics or tracking SDK, consent
+  banner, event capture or page-view counting, and its privacy page says so;
+  the Feedback form's rules live in `apps/marketing/FEEDBACK.md`. Never add them back.
 
 - The app icon is code: edit `scripts/render-app-icon.swift` and run it from the
   repo root. It generates waveform-only Pure Wave, Carved Wave and Night Wave
@@ -1527,34 +1524,19 @@ key events, and completes Try It through the real pipeline with fake capture and
 speech (`AppContainer.DictationBoundary`). It never proves a real microphone or
 shortcut.
 
-## App telemetry
+## No usage analytics
 
-Opt-in anonymous product events and crash reports go to PostHog only from an
-official, non-Debug build whose Info.plist carries a valid `GlyvoxTelemetryToken`
-(`phc_…`) and `GlyvoxTelemetryHost` (US or EU ingestion origin), and only after
-the user chose Share Anonymous Usage Data. Source, community, isolated and
-Debug builds never construct the client (`TelemetryService` returns none under
-`#if DEBUG`); prove this with the fake client, never by sending. `project.yml`
-keeps both settings empty; only `release.py` passes them from
-`scripts/telemetry-config.json` and verifies the built app. Switching PostHog projects changes only that file; the app
-shares the website's US project and tags every event `app=glyvox-mac`.
-`AppSettings.telemetryConsent` (`telemetry.consent`, outside the `settings.` keys)
-is undecided until answered. Ask with equal-weight Don’t Share and Share Anonymous
-Usage Data on onboarding's Ready step and Home, listing what is and is never sent
-with the privacy link; send nothing before an answer. Settings > Behavior holds the
-switch. Granting opts in and reports the grant; denying reports the denial, then
-flushes, opts out and closes. Launches without consent purge the SDK's local queue,
-anonymous ID and pending crash report. Events are the closed `TelemetryEvent` enum
-with enumerated or bucketed properties; `TelemetrySanitizer` validates them when
-recorded and again in `beforeSend`, which also drops other SDK events and strips
-device name, model, locale, time zone and similar SDK properties. Never send
-transcripts, audio, vocabulary, prompts, app names, bundle IDs, window titles, URLs,
-paths, endpoints, keys, custom model IDs or the Mac's name. Person profiles,
-identify, lifecycle/screen events, flags, swizzling and GeoIP stay off. Recording
-an event is fire-and-forget; pipeline behavior and timing must not change. Adding
-an event updates the enum, sanitizer schema, tests, `docs/telemetry.md` and the
-website privacy page together. IP discarding is a PostHog project setting; record
-its verified state in the vault. See `docs/telemetry.md`.
+Glyvox collects no usage data (AD-174, the 2026-12-18 decision): no build
+sends product events, analytics or crash reports, and neither the app nor the
+website asks for analytics consent. The PostHog SDK, the consent card, the
+Settings switch and the release-time telemetry configuration were removed after
+0.26.1. At launch the app removes what 0.13.0 through 0.26.x may have left: the
+`telemetry.consent` answer (`AppSettings`) and the SDK's `phc_…` queue folder
+and pending crash report (`RetiredTelemetryData`, never in isolated
+containers). Never add an analytics, tracking or crash-reporting SDK, a
+telemetry setting or a usage-data request to the app or the website; local
+statistics (Home, `SpeedMetricsStore`) stay on the Mac. `NoTelemetryTests` in
+`scripts/test-release.py` checks the build configuration.
 
 ## Free distribution
 
@@ -1563,9 +1545,8 @@ decision): every build has every feature, with no trial, license key, account,
 purchase or access gate. Never add a paid gate, purchase flow or license check
 to the app or the website. `GlyvoxDistribution` only tells official builds
 (`official`, which `release.py` sets and verifies in the built app) from
-self-built community editions (the `project.yml` default): official builds offer
-opt-in telemetry and Sparkle updates; community editions update from source and
-never construct the telemetry client. Each release from 0.26.0 also publishes a
+self-built community editions (the `project.yml` default): official builds get
+Sparkle updates; community editions update from source. Each release from 0.26.0 also publishes a
 byte-identical `Glyvox.dmg`, so the website's download link,
 `releases/latest/download/Glyvox.dmg`, always serves the newest build.
 
@@ -1599,7 +1580,7 @@ English/Japanese/Korean recommendations are 0.12.0.
 Spanish and Japanese interfaces, language-neutral internationalization (defaults,
 prompts, guards, layouts that fit translations, right-to-left readiness) and the
 measured per-language speech recommendations are 0.14.0.
-Official-build opt-in usage data and crash reports are 0.13.0.
+Official-build opt-in usage data and crash reports are 0.13.0 (removed in 0.27.0).
 Send after pasting, flagged words, profile destinations and the profile and
 Edit shortcuts are 0.15.0.
 Live text styles, lines and size, the Live text model badge and the single
@@ -1616,6 +1597,8 @@ Thinking effort beside the model, per model, for every refinement provider is 0.
 Fast mode for refinement providers, where the selected model offers one, is 0.24.0.
 Seven new local speech models (transcribe.cpp 0.6.0, sherpa-onnx 2.0.4) are 0.25.0.
 Free official builds, with the trial, license keys and Polar removed, are 0.26.0.
+Removing all usage analytics (the opt-in usage data, crash reports and the website's
+analytics) is 0.27.0.
 
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with
@@ -2213,8 +2196,8 @@ checkpoint completed windows before continuing. Transcribe owns media import, sa
 recordings, every transcript version and draft recovery; History owns dictations.
 The page was Meetings before 0.18.0 (AD-113): user-facing copy says Transcribe,
 Record Audio and recording, never meeting (Meeting Minutes is only a summary
-template); internal types, the `meetings` route, identifiers, fixtures, telemetry
-events and storage keep their meeting names.
+template); internal types, the `meetings` route, identifiers, fixtures and storage keep
+their meeting names.
 Keep Transcribe after History and before the Models/Settings group, with Models first.
 The user-facing page name is Settings; the internal configuration route stays stable.
 Local media supports every `MediaConfiguration.LocalModel` with shared language

@@ -360,4 +360,4 @@ Glyvox is free. Source builds are community editions (`GlyvoxDistribution` =
 `community`): every feature works, Sparkle is off and they update from source.
 `scripts/release.py prepare` builds the release with `GLYVOX_DISTRIBUTION=official`
 and refuses an app whose `GlyvoxDistribution` is not `official`; that flag turns
-on Sparkle and the opt-in telemetry described in [telemetry.md](telemetry.md).
+on Sparkle.

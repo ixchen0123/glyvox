@@ -9,7 +9,7 @@ Maintainer environment, Checkouts and branches, Localization (languages, catalog
 rules, terminology), Recording and recovery invariants (recording limits),
 Speech language compatibility, Local speech output guards, Refinement fidelity,
 Secrets, and the Swift 6 rules in Rules. These do not: Local releases, Sparkle,
-telemetry, hotkeys, cursor insertion and delivery, the HUD, the menu bar,
+No usage analytics, hotkeys, cursor insertion and delivery, the HUD, the menu bar,
 onboarding steps, and the Mac window and sidebar rules.
 
 Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.

@@ -163,11 +163,9 @@ with no trial, license key or account.
 - **Built from source.** Change it and build it yourself. Self-built copies
   update from source; they do not install official builds.
 
-Builds from source never send usage data or crash reports. Official builds ask
-once whether to share anonymous usage counts and crash reports, send nothing
-unless you agree and never include your words, audio or app content; change the
-choice in Settings > Behavior. See [docs/telemetry.md](docs/telemetry.md) and the
-[privacy page](https://glyvox.com/privacy/#app-telemetry).
+No build collects usage data, analytics or crash reports, and the website
+loads no analytics either. See the
+[privacy page](https://glyvox.com/privacy/#no-analytics).
 
 Official builds are signed with the maintainer's Apple Development certificate
 and are **not notarized**. On first launch macOS may ask you to approve the app in
