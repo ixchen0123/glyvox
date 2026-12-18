@@ -28,11 +28,6 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.10.0
-  # Opt-in product telemetry and crash reports, configured only in official
-  # non-Debug builds after consent. See docs/telemetry.md.
-  PostHog:
-    url: https://github.com/PostHog/posthog-ios
-    exactVersion: 3.92.4
 targets:
   glyvox:
     type: application
@@ -46,7 +41,6 @@ targets:
       - package: GlyvoxCore
         embed: true
       - package: Sparkle
-      - package: PostHog
     preBuildScripts:
       # Debug builds warn when this folder is off main or behind origin/main.
       # Local refs only; it never fails or slows the build.
@@ -64,8 +58,6 @@ targets:
         CFBundleShortVersionString: "0.26.1"
         CFBundleVersion: "1"
         GlyvoxDistribution: "$(GLYVOX_DISTRIBUTION)"
-        GlyvoxTelemetryToken: "$(GLYVOX_TELEMETRY_TOKEN)"
-        GlyvoxTelemetryHost: "$(GLYVOX_TELEMETRY_HOST)"
         LSUIElement: true
         LSMinimumSystemVersion: "15.0"
         NSMicrophoneUsageDescription: "Glyvox uses the microphone for dictation and meeting recordings."
@@ -91,14 +83,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         GLYVOX_DISPLAY_NAME: Glyvox
-        # Source builds are community editions: no Sparkle updates and no
-        # telemetry. Only the release script passes `official`.
+        # Source builds are community editions: no Sparkle updates. Only the
+        # release script passes `official`.
         GLYVOX_DISTRIBUTION: community
-        # Official releases pass the public PostHog project token and host from
-        # scripts/telemetry-config.json. Every other build leaves them empty and
-        # never offers telemetry. See docs/telemetry.md.
-        GLYVOX_TELEMETRY_TOKEN: ""
-        GLYVOX_TELEMETRY_HOST: ""
       configs:
         Release:
           # Never ship Xcode's debug entitlements. The release script pins and
@@ -127,7 +114,6 @@ targets:
       - package: GlyvoxCore
         embed: true
       - package: Sparkle
-      - package: PostHog
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.apptests

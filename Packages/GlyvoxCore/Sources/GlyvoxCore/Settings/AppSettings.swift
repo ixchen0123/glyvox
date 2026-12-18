@@ -262,15 +262,9 @@ public final class AppSettings {
     public func setSpeechModel(_ id: String, pinned: Bool) {
         if pinned { pinnedSpeechModels.insert(id) } else { pinnedSpeechModels.remove(id) }
     }
-    /// The anonymous usage data answer. Kept outside the `settings.` keys so an
-    /// answer never counts as an existing setup; absent means undecided.
-    public var telemetryConsent: TelemetryConsent {
-        didSet {
-            if telemetryConsent == .undecided { defaults.removeObject(forKey: Self.telemetryConsentKey) }
-            else { defaults.set(telemetryConsent.rawValue, forKey: Self.telemetryConsentKey) }
-        }
-    }
-    static let telemetryConsentKey = "telemetry.consent"
+    /// The usage data answer saved by 0.13.0 through 0.26.x, removed at launch:
+    /// Glyvox no longer collects usage data.
+    static let retiredTelemetryConsentKey = "telemetry.consent"
 
     private let defaults: UserDefaults
 
@@ -325,7 +319,7 @@ public final class AppSettings {
         meetingSummaryTemplate = Self.load("meetingSummaryTemplate", from: defaults) ?? .default
         showsAllLocalModels = defaults.bool(forKey: Self.showsAllLocalModelsKey)
         pinnedSpeechModels = Set(defaults.stringArray(forKey: Self.pinnedSpeechModelsKey) ?? [])
-        telemetryConsent = defaults.string(forKey: Self.telemetryConsentKey).flatMap(TelemetryConsent.init(rawValue:)) ?? .undecided
+        defaults.removeObject(forKey: Self.retiredTelemetryConsentKey)
         if savedHUDStyle == "mini" {
             persist("hudStyle", hudStyle)
         }

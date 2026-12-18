@@ -4,10 +4,6 @@
 <dict>
 	<key>GlyvoxDistribution</key>
 	<string>$(GLYVOX_DISTRIBUTION)</string>
-	<key>GlyvoxTelemetryHost</key>
-	<string>$(GLYVOX_TELEMETRY_HOST)</string>
-	<key>GlyvoxTelemetryToken</key>
-	<string>$(GLYVOX_TELEMETRY_TOKEN)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

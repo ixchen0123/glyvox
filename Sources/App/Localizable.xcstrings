@@ -2624,34 +2624,6 @@
         }
       }
     },
-    "API keys, server addresses or custom model names" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claves de API, direcciones de servidor o nombres de modelos personalizados"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API キー、サーバのアドレス、カスタムモデル名"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API 密钥、服务器地址或自定义模型名称"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API 金鑰、伺服器位址或自訂模型名稱"
-          }
-        }
-      }
-    },
     "Accessibility" : {
       "localizations" : {
         "es" : {
@@ -4198,34 +4170,6 @@
         }
       }
     },
-    "Anonymous usage data" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datos de uso anónimos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匿名の使用状況データ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匿名使用数据"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匿名使用資料"
-          }
-        }
-      }
-    },
     "Another app copy may be changing local data, or the data folder is unavailable. Quit other copies, check folder access, then reopen Glyvox." : {
       "localizations" : {
         "es" : {
@@ -4478,34 +4422,6 @@
         }
       }
     },
-    "App names, window titles, web addresses or files" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nombres de apps, títulos de ventanas, direcciones web o archivos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリ名、ウインドウのタイトル、Web アドレス、ファイル"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 名称、窗口标题、网址或文件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 名稱、視窗標題、網址或檔案"
-          }
-        }
-      }
-    },
     "App reset" : {
       "localizations" : {
         "es" : {
@@ -4558,34 +4474,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 規則"
-          }
-        }
-      }
-    },
-    "App version, macOS version and language" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Versión de la app, versión de macOS e idioma"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリのバージョン、macOS のバージョン、言語"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 版本、macOS 版本和语言"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 版本、macOS 版本與語言"
           }
         }
       }
@@ -8959,62 +8847,6 @@
         }
       }
     },
-    "Counts and timings only, never your words or audio" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo recuentos y tiempos, nunca tus palabras ni tu audio"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回数と時間のみで、話した内容や音声は一切含みません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅含次数和时间，绝不包含你的文字或音频"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只有次數與時間，絕不包含你的文字或音訊"
-          }
-        }
-      }
-    },
-    "Crash reports" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informes de fallos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラッシュレポート"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩溃报告"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "當機報告"
-          }
-        }
-      }
-    },
     "Create Action Items" : {
       "localizations" : {
         "es" : {
@@ -11115,34 +10947,6 @@
         }
       }
     },
-    "Don’t Share" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No compartir"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共有しない"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不分享"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不要分享"
-          }
-        }
-      }
-    },
     "Download" : {
       "localizations" : {
         "es" : {
@@ -11503,34 +11307,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "複製模式"
-          }
-        }
-      }
-    },
-    "Durations and timings, in ranges" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duraciones y tiempos, por intervalos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "長さと所要時間（範囲で）"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时长和耗时，以区间表示"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "長度與耗時，以區間表示"
           }
         }
       }
@@ -13610,34 +13386,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "哈囉！我第一次試用 Glyvox，它正在寫下我說的話。"
-          }
-        }
-      }
-    },
-    "Help improve Glyvox" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayuda a mejorar Glyvox"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox の改善に協力"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帮助改进 Glyvox"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "協助改善 Glyvox"
           }
         }
       }
@@ -18819,34 +18567,6 @@
         }
       }
     },
-    "Never shared" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nunca se comparte"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共有されることはありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "绝不分享"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "絕不分享"
-          }
-        }
-      }
-    },
     "New Profile" : {
       "localizations" : {
         "es" : {
@@ -21617,34 +21337,6 @@
         }
       }
     },
-    "Opens the Glyvox privacy page" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre la página de privacidad de Glyvox"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox のプライバシーページを開きます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 Glyvox 隐私页面"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟 Glyvox 隱私權頁面"
-          }
-        }
-      }
-    },
     "Optional: summarize, translate, or set another task." : {
       "localizations" : {
         "es" : {
@@ -23643,34 +23335,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "定價與效能"
-          }
-        }
-      }
-    },
-    "Privacy Details" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detalles de privacidad"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プライバシーの詳細"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐私详情"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隱私權詳情"
           }
         }
       }
@@ -30044,118 +29708,6 @@
         }
       }
     },
-    "Share Anonymous Usage Data" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartir datos de uso anónimos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匿名の使用状況データを共有"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享匿名使用数据"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享匿名使用資料"
-          }
-        }
-      }
-    },
-    "Share anonymous usage counts and crash reports with the developer. Nothing is sent until you choose." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparte recuentos de uso anónimos e informes de fallos con el desarrollador. No se envía nada hasta que elijas."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匿名の使用回数とクラッシュレポートを開発者と共有します。選択するまでは何も送信されません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "与开发者分享匿名的使用次数和崩溃报告。在你做出选择之前，不会发送任何数据。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "與開發者分享匿名的使用次數與當機報告。在你做出選擇之前，不會傳送任何資料。"
-          }
-        }
-      }
-    },
-    "Share anonymous usage data and crash reports" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartir datos de uso anónimos e informes de fallos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匿名の使用状況データとクラッシュレポートを共有"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享匿名使用数据和崩溃报告"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享匿名使用資料與當機報告"
-          }
-        }
-      }
-    },
-    "Shared" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se comparte"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共有されます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会分享"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "會分享"
-          }
-        }
-      }
-    },
     "Shared across AI profiles; profile instructions are added automatically." : {
       "localizations" : {
         "es" : {
@@ -35902,34 +35454,6 @@
         }
       }
     },
-    "Which features and engine types you use" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qué funciones y tipos de motor usas"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用している機能とエンジンの種類"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你使用的功能和引擎类型"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你使用的功能與引擎類型"
-          }
-        }
-      }
-    },
     "With Selected speech model as the Live preview source, streams audio to the provider while you speak, then sends the recording again, so it’s billed twice" : {
       "localizations" : {
         "es" : {
@@ -36122,34 +35646,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "昨天"
-          }
-        }
-      }
-    },
-    "You can change this anytime in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes cambiarlo cuando quieras en Ajustes."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「設定」でいつでも変更できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你随时可以在“设置”中更改。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你隨時可以在「設定」中更改。"
           }
         }
       }
@@ -36486,34 +35982,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的文字由 %@ 整理"
-          }
-        }
-      }
-    },
-    "Your words, transcripts, audio or vocabulary" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus palabras, transcripciones, audio o vocabulario"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "話した内容、文字起こし、音声、語彙"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的文字、转录文本、音频或词汇"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的文字、逐字稿、音訊或詞彙"
           }
         }
       }

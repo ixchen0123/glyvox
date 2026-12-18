@@ -151,10 +151,6 @@ enum DebugRender {
             container = AppContainer.shared
             usesSharedSettings = true
         }
-        // The granted render state changes only isolated render settings.
-        if RenderMode.value("TELEMETRY") == "official-granted", !usesSharedSettings {
-            container.settings.telemetryConsent = .granted
-        }
         // Pinned Models rows (AD-124): <id>,<preset id>/<model id>. Only isolated
         // render settings or a --e2e-local container, never the user's preferences.
         if let pins = env["GLYVOX_RENDER_PINNED_MODELS"], !usesSharedSettings || LocalE2E.isActive {

@@ -196,7 +196,6 @@ extension DictationPipeline {
             }
         } catch {
             guard isCurrent(token) else { return }
-            reportFailure(Self.failureCategory(for: error))
             fail(error.localizedDescription)
             onRecordingBlocked?()
             return
@@ -216,7 +215,6 @@ extension DictationPipeline {
         let granted = await requestMicrophoneAccess()
         guard isCurrent(token) else { return }
         guard granted else {
-            reportFailure(.permission)
             fail(String(localized: "Microphone access denied. Enable it in System Settings > Privacy & Security > Microphone.", bundle: .module))
             onRecordingBlocked?()
             return
@@ -237,7 +235,6 @@ extension DictationPipeline {
             try recorder.start(microphone: microphone)
         } catch {
             stopPreview()
-            reportFailure(.recordingFailed)
             fail(String(localized: "Could not start recording: \(error.localizedDescription)", bundle: .module))
             onRecordingBlocked?()
             return
@@ -401,7 +398,6 @@ extension DictationPipeline {
             if samples.isEmpty, heldSeconds >= Self.noAudioNoticeSeconds {
                 // The input ran without delivering anything (AD-160): say so rather
                 // than treat it like a tap too short to record.
-                reportFailure(.recordingFailed)
                 fail(AudioRecorderError.noAudio(snapshot.microphone.displayName).localizedDescription)
                 return
             }
@@ -473,7 +469,6 @@ extension DictationPipeline {
                     // The input failed while the destination was being captured.
                     // Less than the capture deadline was recorded; nothing is kept.
                     self.cancel()
-                    self.reportFailure(.recordingFailed)
                     self.fail(String(localized: "Could not start recording: \(reason.localizedDescription)", bundle: .module))
                     self.onRecordingBlocked?()
                     return
@@ -488,7 +483,6 @@ extension DictationPipeline {
                 self.cancel()
                 let message = reason.localizedDescription + (samples.isEmpty ? "" : " " + String(localized: "Captured audio is kept for retry.", bundle: .module))
                 if !samples.isEmpty { self.retain(samples, context: context, target: target, output: output, profileApp: profileApp, request: request, issue: message) }
-                self.reportFailure(.recordingFailed)
                 self.fail(message, openRecovery: !samples.isEmpty)
             }
         }

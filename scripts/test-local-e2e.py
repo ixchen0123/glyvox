@@ -35,7 +35,6 @@ PinnedHubModelTests LocalSpeechRecommendationTests SenseVoiceArtifactTests Sense
 TextInsertionTests TextDeliveryRegressionTests AppContextTests PromptBuilderTests
 SilentRecordingTests PressToCaptureTests RefinementFidelityTests LocalizationCatalogTests
 EngineFactoryLeaseTests MemoryPressureTests OnboardingProgressTests
-TelemetryTests TelemetryPipelineTests
 """.split()
 CASES = """
 AppIdentityTests/testDefaultsMigrationPreservesNewValuesAndRunsOnlyOnce

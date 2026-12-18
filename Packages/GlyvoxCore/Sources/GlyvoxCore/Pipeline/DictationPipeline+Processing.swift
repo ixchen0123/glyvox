@@ -207,10 +207,6 @@ extension DictationPipeline {
         finishDelivery(report, transcript: transcript, refinement: refinement, final: final, samples: samples,
                        seconds: seconds, context: context, target: target, snapshot: snapshot, token: token,
                        processingStarted: processingStarted, timings: timings)
-        // Counted after delivery and the state change; onboarding practice is not counted.
-        if delivery == .normal || delivery == .retry {
-            reportCompletion(report, refinement: refinement, snapshot: snapshot, seconds: seconds, timings: timings)
-        }
     }
 
     /// One delivery's flags and send request (AD-104).
@@ -295,7 +291,6 @@ extension DictationPipeline {
             let retried = retryingRecovery?.token == token ? retryingRecovery?.id : nil
             retryingRecovery = nil
             retain(samples, context: context, target: target, reviewOnly: reviewOnly, output: snapshot.output, profileApp: snapshot.profileApp, request: snapshot.request, issue: message, replacing: retried)
-            if !reviewOnly { reportFailure(.speechError) }
             fail(message, openRecovery: !reviewOnly)
             return nil
         }

@@ -19,7 +19,6 @@ import xml.etree.ElementTree as ET
 
 from release_signing import (POLICY, build_settings as signing_settings, inspect_app, inspect_dmg,
                              preflight, validate_metadata)
-from telemetry import build_settings as telemetry_settings, verify_app as verify_app_telemetry
 from swiftpm_lock import restore as restore_resolution, verify as verify_resolution
 
 REPO = "ixchen0123/glyvox"
@@ -32,7 +31,7 @@ XCODEGEN_SHA256 = "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196
 # Digest of the extracted xcodegen/ tree (binary and SettingPresets), see xcodegen_tree_digest.
 XCODEGEN_TREE_SHA256 = "5bfb20739477e4fea4498ebf319da56f4250acdf366798f2bbcd0ece2979e8f9"
 TEST_SCOPES = ("full", "credential-free")
-# Release builds are the official distribution: Sparkle updates and opt-in telemetry.
+# Release builds are the official distribution: Sparkle updates.
 OFFICIAL_DISTRIBUTION = "GLYVOX_DISTRIBUTION=official"
 # A byte-identical copy of the versioned DMG under a fixed name, so
 # releases/latest/download/Glyvox.dmg always fetches the current app.
@@ -440,7 +439,6 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         print(f"Verified existing release assets for {tag}; push may continue.", flush=True)
         return
     source = export_snapshot(commit)
-    official_telemetry = telemetry_settings(source / "scripts/telemetry-config.json")
     identity = preflight()
     project = re.sub(r'CFBundleVersion: "[0-9]+"', f'CFBundleVersion: "{build}"', project)
     (source / "project.yml").write_text(project + "\n")
@@ -482,7 +480,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     print(f'Live insertion fixture: {debug_app}; reports: {output / "insertion-e2e"}', flush=True)
     matrix = insertion_matrix(source, output, debug_app, commit) if run_insertion_matrix else None
     live_insertion = live_insertion_evidence(source, output, debug_app, commit, unverified_live_insertion)
-    logged(common + [OFFICIAL_DISTRIBUTION] + official_telemetry + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
+    logged(common + [OFFICIAL_DISTRIBUTION] + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
     run(sys.executable, source / "scripts/native_inputs.py", "verify", "--vendor",
         source / "Packages/SherpaOnnxKit/Vendor", cwd=source)
     shutil.copy2(verify_resolution(source), output / "Package.resolved")
@@ -490,7 +488,6 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     settings = next(item["buildSettings"] for item in json.loads(raw) if item["target"] == "glyvox")
     app = Path(settings["TARGET_BUILD_DIR"]) / settings["FULL_PRODUCT_NAME"]
     verify_app_distribution(app)
-    verify_app_telemetry(app, official_telemetry)
     derived = Path(settings["BUILD_DIR"]).parents[1]
     # The bundled notices must match the exact SwiftPM checkouts this release linked.
     logged([sys.executable, source / "scripts/acknowledgements.py", "check",

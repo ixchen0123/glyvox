@@ -65,8 +65,6 @@ final class AppContainer {
     let pipeline: DictationPipeline
     let media: MediaJobRunner?
     let meeting: MeetingController?
-    /// Opt-in anonymous usage data and crash reports (official builds only).
-    let telemetry: Telemetry
     let permissions: SystemPermissions
     let hotkeys: HotkeyService
     let microphones = MicrophoneStore()
@@ -108,13 +106,6 @@ final class AppContainer {
         let settings = suppliedSettings ?? AppSettings()
         self.settings = settings
         interfaceLanguage = InterfaceLanguageStore(storage: isolatedData ? .memory() : .appDomain)
-        let telemetry = TelemetryService.make(settings: settings, isolated: isolatedData)
-        #if DEBUG
-        // `GLYVOX_RENDER_TELEMETRY=official-undecided|official-granted|community`
-        // shows the consent UI in renders. Debug builds still never send.
-        telemetry.previewShowsChoice = RenderMode.value("TELEMETRY")?.hasPrefix("official-") == true
-        #endif
-        self.telemetry = telemetry
         engineStatus = EngineStatus()
         #if DEBUG
         if LocalE2E.isActive {
@@ -169,12 +160,8 @@ final class AppContainer {
             requestMicrophoneAccess: requestMicrophoneAccess
         )
         pipeline.practiceTarget = practiceEditor
-        pipeline.telemetry = telemetry
         // AD-104 counters stay beside History in the data folder.
         pipeline.metrics = isolatedData && dataDirectory == nil ? nil : SpeedMetricsStore(directory: lease == nil ? nil : dir)
-        settings.onboarding.telemetry = telemetry
-        downloads.telemetry = telemetry
-        downloads.telemetryModelID = { TelemetryService.catalogueID(for: $0) }
         let mediaFactory = factory
         let mediaIsolated = isolatedData
         let mediaCredentialReader: @Sendable (String) async throws -> String? = { reference in
@@ -204,7 +191,6 @@ final class AppContainer {
             models?.setDictationBusy(pipeline?.isBusy == true || cleanup?.isRunning == true)
         }
         media?.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
-        media?.telemetry = telemetry
         // A copy without the data lease names that cause, not a cleanup in progress.
         if cleanup.blocksWork || dataLease == nil { try? pipeline.beginDataMaintenance(reason: dataAccessIssue) }
         // Wired here rather than in `start()` so fixtures exercise the same
@@ -220,9 +206,8 @@ final class AppContainer {
     func start() {
         guard !started, !shutdownStarted else { return }
         started = true
-        telemetry.start()
-        // Sent only after an earlier yes; otherwise this records nothing.
-        telemetry.record(TelemetryService.launchEvent())
+        // Usage data left by 0.13.0 through 0.26.x: queue, anonymous ID, crash report.
+        if !isolatedData { RetiredTelemetryData.remove() }
         Self.log.notice("start: accessibilityTrusted=\(AppContextReader.isAccessibilityTrusted, privacy: .public)")
 
         let panel = IndicatorPanelController(pipeline: pipeline,
