@@ -50,10 +50,10 @@ components:
   settings-card:
     rounded: "{rounded.card}"
     padding: "{spacing.cardPadding}"
-    elevation: "raised, half the hero's shadow spread"
+    elevation: "raised, the microphone button's reach: radius 4, offset 2"
   soft-control:
     height: "28pt"
-    elevation: "raised, a quarter of the hero's shadow spread"
+    elevation: "raised, radius 3, offset 1.5"
   soft-control-prominent:
     backgroundColor: "{colors.prominent-fill}"
     textColor: "white"
@@ -286,9 +286,9 @@ insets, bringing the waveform closer to all four edges without enlarging the
 bars. Light-mode bar faces are a flat darker silver (0.665) against the pale well.
 The hero surface is one flat gray (0.90 light, 0.18 dark) with no ramp or sheen,
 and its edge highlight is faint (30% of the rim colour). The card is raised from the island: with
-light from the top left, `SurfaceShadows` casts a 12-point highlight 6–7 points
-up-left (the palette's light color) and a 12-point shade 7–9 points down-right
-(its shade at 70% opacity in dark mode, 85% in light mode). With no history it shows the icon's
+light from the top left at 45 degrees, `SurfaceShadows` casts a 10-point highlight
+5 points up-left on both axes (the palette's light color) and a 10-point shade 5
+points down-right (its shade at 70% opacity in dark mode, 85% in light mode). With no history it shows the icon's
 five decorative strokes and the shortcut. Bars magnify under the pointer and the caption
 names the hovered dictation. Entrance waits for initial history so animated
 placeholder bars are never replaced mid-flight. Real bars enter once with a
@@ -326,10 +326,12 @@ alignment; the row and trailing controls retain their shared edges.
 ## Elevation & Depth
 
 Home's top-left lighting extends across the window. Every page card is raised
-with the hero's highlight and shade at full strength and half its spread; buttons,
-text fields and editors, menu pickers, segmented controls, switches, sliders and
-stepper buttons are raised at a quarter of the spread (`SoftRaisedSurface` in
-`SoftControls.swift`). Pressed buttons sink into an inset well; segmented controls,
+with the hero's highlight and shade at full strength and the sidebar microphone
+button's reach (radius 4, offset 2); buttons, text fields and editors, menu pickers,
+segmented controls, switches, sliders and stepper buttons are raised at radius 3,
+offset 1.5 (`SoftElevation` and `SoftRaisedSurface` in `SoftControls.swift`). The
+light falls at 45 degrees, so every raised surface offsets its highlight and its
+shade by the same distance on both axes in opposite directions. Pressed buttons sink into an inset well; segmented controls,
 switches and sliders sit in inset tracks; a switch's on state fills its track with
 the system accent; editing fields show an accent ring. Buttons, menu buttons,
 pickers, segmented tracks, search fields and text inputs share one shape,

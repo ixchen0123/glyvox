@@ -753,7 +753,8 @@ and Local releases below.
   deletion and every completed save retry; reject stale asynchronous count results.
   Home's waveform well is 60 points tall with 24-point minimum horizontal inner insets.
   The hero card itself is raised: `SurfaceShadows` casts a soft highlight up-left
-  and a shade down-right from the top-left light. Never leave it unlit. Its
+  and a shade down-right from the top-left light (radius 10, offset 5 on both axes).
+  Never leave it unlit. Its
   surface is one flat tone (0.90 light, 0.18 dark) with no ramp or sheen; the
   cast shadows carry the depth, with a clearly darker light-mode shade.
   Keep light-mode bars visibly darker than the well, with raised highlights and
@@ -815,8 +816,11 @@ and Local releases below.
   workspace.
 - Neumorphism covers the whole window. Page cards and controls use
   `SoftRaisedSurface` from `SoftControls.swift`: the Home hero's light and shade at
-  full strength (white highlight up-left, shade down-right), with a smaller spread,
-  half for `Card` sections and a quarter for controls. Render each face and its edges
+  full strength (white highlight up-left, shade down-right), with a shorter reach:
+  `Card` sections take the sidebar microphone button's (radius 4, offset 2) and
+  controls radius 3, offset 1.5 (`SoftElevation`). The light falls at 45 degrees on
+  every raised surface, so the highlight and the shade are offset by the same
+  distance on both axes in opposite directions. Render each face and its edges
   in one `drawingGroup`, cast shadows outside it. Faces are one flat tone, like the
   microphone button: never a gradient across the face, including the tinted
   prominent fill. This holds for every fill in the app and on the website, large

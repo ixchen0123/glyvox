@@ -168,7 +168,7 @@ waveform, the graphite recording pill.
 
 It is neumorphism of a specific kind: hardware-like and crisp. Light comes from
 the top left in both appearances. Raised surfaces carry a full-strength white
-highlight up-left and a clearly darker shade down-right, with a **small spread**;
+highlight up-left and a clearly darker shade down-right, with a **small spread** and equal offsets (the light falls at 45 degrees);
 recessed surfaces reverse them inside the edge. Contrast stays at full strength
 at every elevation; only the spread shrinks. It is never the hazy,
 low-contrast, wide-shadow variant.
@@ -350,9 +350,12 @@ never pins: it is about one viewport tall on desktop and stacks below `1000px`.
 Exact values live in `:root`. They translate `SurfaceShadows` (SwiftUI radius
 r ≈ CSS blur 2r).
 
-- `--raise-hero`: `7px 9px 24px` shade, `-6px -7px 24px` light. The hero card and the featured offer (the download).
-- `--raise-card`: half the spread. Panels, bento tiles, the source offer, the provider board.
-- `--raise-control`: a quarter. Keys, fields, the inserted-text card, art cards.
+The light falls at 45 degrees: every raised token offsets its shade and its
+highlight by the same distance in opposite directions.
+
+- `--raise-hero`: `5px 5px 20px` shade, `-5px -5px 20px` light. The hero card and the featured offer (the download).
+- `--raise-card`: `2px 2px 8px`, the sidebar microphone button's reach. Panels, bento tiles, the source offer, the provider board.
+- `--raise-control`: `1.5px 1.5px 6px`. Keys, fields, the inserted-text card, art cards.
 - `--raise-small`: keycaps, disclosure buttons, segmented thumbs, changelog studs.
 - `--edge`: the 1px top-left rim plus a 0.5px hairline, on every raised face.
 - `--sink-hero`: Home's waveform well. `--sink-track`: segmented tracks. `--sink-soft`: art wells and the waiting result. `--sink-chip`: chips, sockets, the current nav link, disabled keys. The provider rows' selection well uses the sidebar's own 2.5px inset.

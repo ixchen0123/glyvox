@@ -2,17 +2,28 @@ import AppKit
 import SwiftUI
 
 /// How far a raised surface casts its light and shade. Page cards and controls use the
-/// Home hero's light and shade at full strength; only the spread shrinks.
+/// Home hero's light and shade at full strength; only the reach shrinks. The light falls
+/// at 45 degrees from the top left, so the highlight and the shade are offset by the same
+/// distance in opposite directions.
 enum SoftElevation {
-    /// Section cards: half the hero's spread.
+    /// Section cards: the sidebar microphone button's reach.
     case card
-    /// Buttons, fields, pickers, segmented controls, switches and sliders: a quarter.
+    /// Buttons, fields, pickers, segmented controls, switches and sliders.
     case control
 
-    var scale: CGFloat {
+    /// The blur radius of the highlight and the shade.
+    var radius: CGFloat {
         switch self {
-        case .card: 0.5
-        case .control: 0.25
+        case .card: 4
+        case .control: 3
+        }
+    }
+
+    /// How far the shade falls down-right and the highlight up-left, on both axes.
+    var offset: CGFloat {
+        switch self {
+        case .card: 2
+        case .control: 1.5
         }
     }
 }
@@ -31,7 +42,8 @@ struct SoftRaisedSurface<S: InsettableShape>: View {
 
     var body: some View {
         let dark = scheme == .dark
-        let spread = elevation.scale
+        let radius = elevation.radius
+        let offset = elevation.offset
         // The hero's cast shadows: palette shade at 70% (dark) or 85% (light), white light.
         let shade = Color.black.opacity(dark ? 0.525 : 0.27)
         let light = Color.white.opacity(dark ? 0.09 : 1)
@@ -49,8 +61,8 @@ struct SoftRaisedSurface<S: InsettableShape>: View {
         Group {
             if pressed {
                 shape.fill((tint ?? Color(white: dark ? 0.15 : 0.87))
-                    .shadow(.inner(color: shade, radius: 12 * spread, x: 7 * spread, y: 9 * spread))
-                    .shadow(.inner(color: light, radius: 12 * spread, x: -6 * spread, y: -7 * spread)))
+                    .shadow(.inner(color: shade, radius: radius, x: offset, y: offset))
+                    .shadow(.inner(color: light, radius: radius, x: -offset, y: -offset)))
             } else {
                 shape.fill(tint ?? Color(white: face))
             }
@@ -69,8 +81,8 @@ struct SoftRaisedSurface<S: InsettableShape>: View {
         .background {
             if !pressed {
                 SurfaceShadows(shape: shape, shadows: [
-                    .init(color: shade, radius: 12 * spread, x: 7 * spread, y: 9 * spread),
-                    .init(color: light, radius: 12 * spread, x: -6 * spread, y: -7 * spread),
+                    .init(color: shade, radius: radius, x: offset, y: offset),
+                    .init(color: light, radius: radius, x: -offset, y: -offset),
                 ])
             }
         }

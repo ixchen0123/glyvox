@@ -203,7 +203,7 @@ struct WindowChromeView: NSViewRepresentable {
     }
 }
 
-/// A section card raised from the island like the Home hero, at half its spread.
+/// A section card raised from the island like the Home hero, with the microphone button's shorter reach.
 struct Card<Content: View>: View {
     var padding: CGFloat = Theme.cardPadding
     var spacing: CGFloat = 0

@@ -406,11 +406,12 @@ struct HomeHero: View {
         soft.surface
     }
 
-    /// The raised card catches the top-left light and casts its shade down-right.
+    /// The raised card catches the top-left light and casts its shade down-right, the light at
+    /// 45 degrees so the highlight and the shade fall the same distance in opposite directions.
     private var castShadows: some View {
         SurfaceShadows(shape: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous), shadows: [
-            .init(color: soft.shade.opacity(scheme == .dark ? 0.7 : 0.85), radius: 12, x: 7, y: 9),
-            .init(color: soft.light, radius: 12, x: -6, y: -7),
+            .init(color: soft.shade.opacity(scheme == .dark ? 0.7 : 0.85), radius: 10, x: 5, y: 5),
+            .init(color: soft.light, radius: 10, x: -5, y: -5),
         ])
     }
 

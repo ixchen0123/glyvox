@@ -110,8 +110,8 @@ struct MicrophoneButtonStyle: ButtonStyle {
                         shape.fill(Color(white: dark ? 0.22 : 0.95))
                             .background {
                                 SurfaceShadows(shape: shape, shadows: [
-                                    .init(color: .black.opacity(dark ? 0.55 : 0.22), radius: 4, x: 2, y: 3),
-                                    .init(color: .white.opacity(dark ? 0.09 : 1), radius: 4, x: -2, y: -2.5),
+                                    .init(color: .black.opacity(dark ? 0.55 : 0.22), radius: 4, x: 2, y: 2),
+                                    .init(color: .white.opacity(dark ? 0.09 : 1), radius: 4, x: -2, y: -2),
                                 ])
                             }
                             .overlay {

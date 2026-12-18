@@ -185,11 +185,14 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     --groove-shade: rgb(0 0 0 / 0.13);
     --groove-light: rgb(255 255 255 / 0.85);
 
-    /* Raised (SoftElevation): only the spread shrinks, never the contrast. */
+    /* Raised (SoftElevation): only the reach shrinks, never the contrast. The light falls
+       at 45 degrees, so highlight and shade sit the same distance apart in opposite
+       directions; the blur is twice the app's radius (hero 10, card 4, control 3). */
     --edge: inset 1px 1px 0 var(--rim), inset 0 0 0 0.5px var(--hairline);
-    --raise-hero: 7px 9px 24px var(--shade), -6px -7px 24px var(--light);
-    --raise-card: 4px 5px 14px var(--shade), -3.5px -4px 14px var(--light);
-    --raise-control: 2.5px 3px 8px var(--shade), -2px -2.5px 8px var(--light);
+    --raise-hero: 5px 5px 20px var(--shade), -5px -5px 20px var(--light);
+    --raise-card: 2px 2px 8px var(--shade), -2px -2px 8px var(--light);
+    --raise-control:
+      1.5px 1.5px 6px var(--shade), -1.5px -1.5px 6px var(--light);
     --raise-small: 1.5px 2px 4px var(--shade), -1px -1.5px 4px var(--light);
     /* Recessed: shade inside the top-left edge, light inside the bottom right. */
     --sink-hero:
