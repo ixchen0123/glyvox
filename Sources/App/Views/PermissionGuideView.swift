@@ -34,7 +34,7 @@ struct PermissionGuideView: View {
         .padding(Theme.cardPadding)
         .frame(width: PermissionGuide.panelWidth, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .background { shape.fill(Theme.islandBackground) }
+        .background { PageSurface(fallback: Theme.islandBackground).clipShape(shape) }
         .overlay { shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 1) }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { guide.contentHeight = $0 }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -82,7 +82,7 @@ struct PermissionGuideView: View {
         ZStack(alignment: .trailing) {
             SoftInsetTrack(shape: Capsule())
             Capsule().fill(Color.accentColor.opacity(0.85)).padding(1.5)
-            SoftRaisedSurface(shape: Circle()).frame(width: 18, height: 18).padding(2)
+            SoftThumb().frame(width: 18, height: 18).padding(2)
         }
         .frame(width: 38, height: 22)
         .clipShape(Capsule())

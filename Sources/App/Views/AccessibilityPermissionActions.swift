@@ -88,7 +88,7 @@ struct AccessibilityPermissionHelp: View {
         }
         .padding(24)
         .frame(width: 620, height: 680)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background { PageSurface(fallback: Color(nsColor: .windowBackgroundColor)) }
         .onAppear { container.permissions.refresh() }
     }
 }

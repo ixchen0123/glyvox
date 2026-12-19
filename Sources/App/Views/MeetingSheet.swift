@@ -44,7 +44,8 @@ struct MeetingSheet: View {
                     .disabled(container.pipeline.isBusy || container.meeting == nil || selection.unavailable)
                     .accessibilityIdentifier("meeting.start")
             }
-        }.padding(Theme.pagePadding).frame(width: 480).background(Theme.islandBackground)
+        }.padding(Theme.pagePadding).frame(width: 480)
+        .background { PageSurface(fallback: Theme.islandBackground) }
             .onAppear { if let meeting = container.meeting { selection.provider = meeting.sourceProvider } }
     }
 }

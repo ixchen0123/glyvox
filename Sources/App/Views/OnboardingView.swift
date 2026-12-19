@@ -17,7 +17,7 @@ struct SetupWindowView: View {
                                         set: { container.meeting?.isPresented = $0 })) {
                 MeetingSheet().environment(container)
             }
-            .textSize(from: container.settings)
+            .windowAppearance(from: container.settings)
     }
 }
 

@@ -10,6 +10,7 @@ import SwiftUI
 enum DebugRender {
     /// Renders the main window for one page in dark and light appearance.
     static func renderWindow(pageName: String, toDirectory dir: URL, height: CGFloat = 660) {
+        guard !pageName.contains("/") else { return }
         if pageName == "models-performance" {
             ModelsPerformanceVerification.run(to: dir)
             return
@@ -134,6 +135,11 @@ enum DebugRender {
             }
         } else if env["GLYVOX_RENDER_SAMPLE_DATA"] == "1" {
             container = PreviewData.container
+            if pageName == "vocabulary", LocalE2E.isActive, container.dictionary.entries.isEmpty {
+                container.dictionary.add(DictionaryEntry(term: "Glyvox", aliases: ["gly vox", "glee vox"]))
+                container.dictionary.add(DictionaryEntry(term: "SwiftUI", aliases: ["swift you eye"]))
+                container.dictionary.add(DictionaryEntry(term: "TestFlight"))
+            }
             // Isolated preview settings; shows provider-dependent actions such as Summarize.
             if let name = env["GLYVOX_RENDER_LLM"], let kind = LLMProviderKind(rawValue: name) { container.settings.llm.select(kind) }
         } else if env["GLYVOX_RENDER_LLM"] != nil || env["GLYVOX_RENDER_ASR"] != nil {
@@ -310,6 +316,12 @@ enum DebugRender {
                         ModelInfoSheet(info: ModelInfo(entry: entry)).ignoresSafeArea()
                             .environment(\.controlActiveState, .key)
                             .background(Color(nsColor: .windowBackgroundColor))
+                    } else if pageName == "base-prompt" {
+                        BaseSystemPromptEditor().ignoresSafeArea()
+                    } else if pageName == "prompt-preview" {
+                        ProfilePromptPreview(profile: container.profiles.activeProfile).ignoresSafeArea()
+                    } else if pageName == "history-review" {
+                        HistoryTranscriptionReview().ignoresSafeArea()
                     } else if pageName == "language-notes" {
                         // AD-164: the language notes editor.
                         LanguageNotesEditor().ignoresSafeArea()
@@ -348,7 +360,7 @@ enum DebugRender {
                                            ? Float(env["GLYVOX_RENDER_MIC_LEVEL"] ?? "") ?? 0.42 : nil)
                     }
                 }.environment(container).environment(\.openRouterPreviewEndpoints, previewEndpoints)
-                    .textSize(from: container.settings)
+                    .windowAppearance(from: container.settings)
                     // Accessibility display settings as SwiftUI sees them, without changing the system's.
                     .transformEnvironment(\._colorSchemeContrast) { if highContrast { $0 = .increased } }
                     .transformEnvironment(\._accessibilityReduceTransparency) {
@@ -360,17 +372,19 @@ enum DebugRender {
                 let host = NSHostingView(rootView: root)
                 let width = Double(env["GLYVOX_RENDER_WIDTH"] ?? "") ?? Double(Theme.windowWidth)
                 var frame = NSRect(x: 0, y: 0, width: width, height: Double(env["GLYVOX_RENDER_HEIGHT"] ?? "") ?? height)
-                if ["cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "language-notes"].contains(pageName)
-                    || pageName.hasPrefix("permission-guide-") {
+                let sheet = ["cleanup", "model-languages", "media-import", "media-editor",
+                             "meeting-setup", "meeting-recording", "language-notes", "base-prompt",
+                             "prompt-preview", "history-review", "permissions"].contains(pageName)
+                    || pageName.hasPrefix("permission-guide-")
+                if sheet {
                     // The sheet sizes to its content; render exactly that size.
                     frame.size = host.fittingSize
                     print("SHEET_SIZE \(pageName) \(suffix) \(Int(frame.width)) x \(Int(frame.height))")
                 }
                 host.frame = frame
                 // The main window's buttons, so their inset is checked in each layout direction.
-                let mainWindow = !pageName.hasPrefix("permission-guide-") && !pageName.hasPrefix("meeting-") && !pageName.hasPrefix("media-")
-                    && !["cleanup", "model-languages", "permissions", "automation", "speech-preview", "refinement", "language-notes"].contains(pageName)
-                let window = NSWindow(contentRect: frame, styleMask: (pageName.hasPrefix("media-") || pageName.hasPrefix("meeting-") || pageName.hasPrefix("permission-guide-")) ? [.borderless]
+                let mainWindow = !sheet && !["automation", "speech-preview", "refinement"].contains(pageName)
+                let window = NSWindow(contentRect: frame, styleMask: sheet ? [.borderless]
                                       : mainWindow ? [.titled, .closable, .miniaturizable, .fullSizeContentView] : [.titled, .fullSizeContentView],
                                       backing: .buffered, defer: false)
                 window.titlebarAppearsTransparent = true
@@ -411,7 +425,7 @@ enum DebugRender {
                 guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
                 host.cacheDisplay(in: host.bounds, to: rep)
                 if let png = rep.representation(using: NSBitmapImageRep.FileType.png, properties: [:]) {
-                    let name = pageName.hasPrefix("onboarding-") || pageName.hasPrefix("permission-guide-") || ["permissions", "refinement", "speech-preview", "automation", "cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "profiles-by-app", "home-by-app", "language-notes"].contains(pageName) ? pageName : page.rawValue
+                    let name = pageName == "all" ? page.rawValue : pageName
                     try? png.write(to: dir.appendingPathComponent("\(name)-\(suffix).png"))
                 }
             }
@@ -546,6 +560,7 @@ enum DebugRender {
     }
 
     static func renderHUD(to url: URL) {
+        let flat = ProcessInfo.processInfo.environment["GLYVOX_RENDER_INTERFACE_STYLE"] == InterfaceStyle.flat.rawValue
         var samples: [Float] = []
         for i in 0..<DictationPipeline.levelHistoryLength {
             let wave = abs(sin(Double(i) * 0.9))
@@ -555,6 +570,7 @@ enum DebugRender {
         }
         let states: [(String, HUDSnapshot)] = [
             ("recording", HUDSnapshot(state: .recording, levels: samples, elapsed: 7.4)),
+            ("loading", HUDSnapshot(state: .preparingModel, levels: samples, elapsed: 0)),
             ("transcribing", HUDSnapshot(state: .transcribing, levels: samples, elapsed: 7.4)),
             ("refining", HUDSnapshot(state: .refining, levels: samples, elapsed: 7.4)),
             ("inserting", HUDSnapshot(state: .inserting, levels: samples, elapsed: 7.4)),
@@ -577,7 +593,8 @@ enum DebugRender {
         var classicWidths: [String: CGFloat] = [:]
         for style in HUDStyle.visibleStyles {
             for (name, snap) in states {
-                let measured = NSHostingView(rootView: IndicatorView(snapshot: snap, style: style)).fittingSize
+                let measured = NSHostingView(rootView: IndicatorView(snapshot: snap, style: style)
+                    .environment(\.usesFlatSurfaces, flat)).fittingSize
                 if snap.state.hudMessage == nil {
                     precondition(abs(measured.height - 34) < 0.5,
                                  "HUD waveform must retain equal six-point outer insets")
@@ -588,7 +605,7 @@ enum DebugRender {
                     .padding(12)
                     .background(Color(white: 0.93))
                     .environment(\.layoutDirection, appLayoutDirection)
-                let renderer = ImageRenderer(content: content)
+                let renderer = ImageRenderer(content: content.environment(\.usesFlatSurfaces, flat))
                 renderer.scale = 2
                 if let img = renderer.nsImage { images.append(img) }
             }
@@ -599,7 +616,7 @@ enum DebugRender {
                     .padding(12)
                     .background(Color(white: 0.93))
                     .environment(\.layoutDirection, appLayoutDirection)
-                let renderer = ImageRenderer(content: content)
+                let renderer = ImageRenderer(content: content.environment(\.usesFlatSurfaces, flat))
                 renderer.scale = 2
                 if let img = renderer.nsImage { images.append(img) }
             }
@@ -621,7 +638,7 @@ enum DebugRender {
             func size(_ elapsed: Double, timer: HUDTimerOptions = HUDTimerOptions()) -> CGSize {
                 NSHostingView(rootView: IndicatorView(snapshot:
                     HUDSnapshot(state: .recording, levels: samples, elapsed: elapsed),
-                    style: style, timer: timer)).fittingSize
+                    style: style, timer: timer).environment(\.usesFlatSurfaces, flat)).fittingSize
             }
             precondition(size(7.4) == size(600), "Disabled timers must not reserve layout space")
             precondition(size(7.4) == CGSize(width: 94, height: 34),
@@ -641,7 +658,7 @@ enum DebugRender {
             .environment(\.liveTextStill, true)
             .padding(12).background(Color(white: 0.93))
             .environment(\.layoutDirection, appLayoutDirection)
-        let previewRenderer = ImageRenderer(content: preview)
+        let previewRenderer = ImageRenderer(content: preview.environment(\.usesFlatSurfaces, flat))
         previewRenderer.scale = 2
         if let rendered = previewRenderer.nsImage { images.append(rendered) }
         // AD-084: model-driven live text (CJK, committed plus provisional tail)
@@ -653,7 +670,7 @@ enum DebugRender {
                 .environment(\.liveTextStill, true)
                 .padding(12).background(Color(white: 0.93))
                 .environment(\.layoutDirection, appLayoutDirection)
-            let renderer = ImageRenderer(content: view)
+            let renderer = ImageRenderer(content: view.environment(\.usesFlatSurfaces, flat))
             renderer.scale = 2
             if let rendered = renderer.nsImage { images.append(rendered) }
         }
@@ -674,7 +691,7 @@ enum DebugRender {
                 .background(LinearGradient(colors: [Color(white: 0.95), Color(white: 0.95), Color(white: 0.25)],
                                            startPoint: .leading, endPoint: .trailing))
                 .environment(\.layoutDirection, appLayoutDirection)
-            let renderer = ImageRenderer(content: view)
+            let renderer = ImageRenderer(content: view.environment(\.usesFlatSurfaces, flat))
             renderer.scale = 2
             if let rendered = renderer.nsImage { images.append(rendered) }
         }
@@ -702,7 +719,7 @@ enum DebugRender {
             .padding(10)
             .background(Color(white: 0.42))
             .environment(\.colorScheme, .dark)
-            let renderer = ImageRenderer(content: frames)
+            let renderer = ImageRenderer(content: frames.environment(\.usesFlatSurfaces, flat))
             renderer.scale = 2
             if let rendered = renderer.nsImage { images.append(rendered) }
         }
@@ -714,7 +731,7 @@ enum DebugRender {
                 style: .classic, showPreview: false, previewNotice: notice)
                 .padding(12).background(Color(white: 0.93))
                 .environment(\.layoutDirection, appLayoutDirection)
-            let noticeRenderer = ImageRenderer(content: noticeView)
+            let noticeRenderer = ImageRenderer(content: noticeView.environment(\.usesFlatSurfaces, flat))
             noticeRenderer.scale = 2
             if let rendered = noticeRenderer.nsImage { images.append(rendered) }
         }

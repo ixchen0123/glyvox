@@ -10,6 +10,8 @@ final class IndicatorPanelController {
     private let panel: NSPanel
     private let pipeline: DictationPipeline
     private let styleProvider: () -> HUDStyle
+    private let flatSurfacesProvider: () -> Bool
+    private var currentFlatSurfaces = false
     private let discoProvider: () -> Bool
     private let discoIntensityProvider: () -> Double
     private let timerProvider: () -> HUDTimerOptions
@@ -32,6 +34,7 @@ final class IndicatorPanelController {
     private let previewNotice = HUDPreviewNotice()
 
     init(pipeline: DictationPipeline, style: @escaping () -> HUDStyle,
+         flatSurfaces: @escaping () -> Bool = { false },
          disco: @escaping () -> Bool = { false },
          discoIntensity: @escaping () -> Double = { AppSettings.defaultDiscoIntensity },
          timer: @escaping () -> HUDTimerOptions = { HUDTimerOptions() },
@@ -41,6 +44,7 @@ final class IndicatorPanelController {
          screenFrame: (() -> NSRect?)? = nil) {
         self.pipeline = pipeline
         self.styleProvider = style
+        self.flatSurfacesProvider = flatSurfaces
         self.discoProvider = disco
         self.discoIntensityProvider = discoIntensity
         self.timerProvider = timer
@@ -60,7 +64,6 @@ final class IndicatorPanelController {
         panel.level = .floating
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
@@ -69,6 +72,8 @@ final class IndicatorPanelController {
 
     private func applyStyle(_ style: HUDStyle, preview: Bool) -> CGSize {
         currentStyle = style
+        currentFlatSurfaces = flatSurfacesProvider()
+        panel.hasShadow = !currentFlatSurfaces
         currentDisco = discoProvider()
         currentDiscoIntensity = discoIntensityProvider()
         currentTimer = timerProvider()
@@ -84,7 +89,7 @@ final class IndicatorPanelController {
         let host = NSHostingView(rootView: RecordingHUDView(pipeline: messageSnapshot == nil ? pipeline : nil,
             snapshot: messageSnapshot, style: style, timer: currentTimer, discoEnabled: currentDisco,
             discoIntensity: currentDiscoIntensity, showPreview: preview,
-            liveText: currentLiveText,
+            flatSurfaces: currentFlatSurfaces, liveText: currentLiveText,
             messageMaxWidth: min(560, bounds.width - 36), messageMaxHeight: min(420, bounds.height - 60),
             messagePasteboard: messagePasteboard,
             spatialAnimation: spatialAnimation,
@@ -108,7 +113,8 @@ final class IndicatorPanelController {
         switch state {
         case .idle:
             if messageTimeoutTask != nil, dismissalID == nil {
-                if styleProvider() != currentStyle || discoProvider() != currentDisco
+                if flatSurfacesProvider() != currentFlatSurfaces
+                    || styleProvider() != currentStyle || discoProvider() != currentDisco
                     || discoIntensityProvider() != currentDiscoIntensity || timerProvider() != currentTimer
                     || liveTextProvider() != currentLiveText { show() }
                 return
@@ -177,7 +183,7 @@ final class IndicatorPanelController {
         let bounds = screenFrame()?.size ?? CGSize(width: 800, height: 600)
         let host = NSHostingView(rootView: RecordingHUDView(snapshot: snapshot, style: currentStyle,
             timer: currentTimer, discoEnabled: currentDisco, discoIntensity: currentDiscoIntensity, showPreview: currentPreview,
-            liveText: currentLiveText,
+            flatSurfaces: currentFlatSurfaces, liveText: currentLiveText,
             sampleText: currentPreview ? pipeline.previewIssue ?? pipeline.previewText : nil,
             messageMaxWidth: min(560, bounds.width - 36), messageMaxHeight: min(420, bounds.height - 60),
             messagePasteboard: messagePasteboard))
@@ -216,7 +222,8 @@ final class IndicatorPanelController {
         panel.ignoresMouseEvents = !message
         if message && !wasVisible {
             let compact = NSHostingView(rootView: IndicatorView(snapshot:
-                HUDSnapshot(state: .recording, levels: [], elapsed: 0), style: style, timer: currentTimer)).fittingSize
+                HUDSnapshot(state: .recording, levels: [], elapsed: 0), style: style, timer: currentTimer)
+                .environment(\.usesFlatSurfaces, currentFlatSurfaces)).fittingSize
             resize(to: compact)
         }
         panel.orderFrontRegardless()
@@ -257,6 +264,9 @@ struct RecordingHUDView: View {
     var discoEnabled = false
     var discoIntensity = AppSettings.defaultDiscoIntensity
     var showPreview: Bool
+    // A detached panel cannot inherit its window's environment. Preserve the
+    // selected material on the exit snapshot. Inline previews inherit normally.
+    var flatSurfaces: Bool?
     var liveText = LiveTextOptions()
     var sampleText: String?
     var messageMaxWidth: CGFloat = 560
@@ -285,6 +295,9 @@ struct RecordingHUDView: View {
                           messagePasteboard: messagePasteboard, spatialAnimation: spatialAnimation)
         }
         .fixedSize()
+        .transformEnvironment(\.usesFlatSurfaces) { value in
+            if let flatSurfaces { value = flatSurfaces }
+        }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { onSizeChange?($0) }
         // Follows the pipeline between HUD rebuilds; presenting is idempotent.
         .onChange(of: pipeline.flatMap(HUDPreviewNotice.message(for:)), initial: true) { _, message in
@@ -302,6 +315,7 @@ struct LivePreviewCard: View {
     @State private var overflows = false
     @State private var tracker = LiveTextRevealTracker()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     @Environment(\.liveTextStill) private var still
 
     static func width(for style: LiveTextOptions.Style) -> CGFloat {
@@ -402,6 +416,8 @@ struct LivePreviewCard: View {
 
     private var textColor: Color { light ? Color.black : Color.white }
     private var shadowColor: Color {
+        // Bare text has no plate and must stay legible on white desktops.
+        if flatSurfaces && options.style != .bare { return .clear }
         switch options.style {
         case .frost: return .white.opacity(0.5)
         case .bare: return .black.opacity(0.85)
@@ -542,6 +558,7 @@ private struct TextAlignmentForStyle: ViewModifier {
 
 /// The surface behind live text for each style.
 struct LiveTextBackground: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     var style: LiveTextOptions.Style
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -558,15 +575,19 @@ struct LiveTextBackground: View {
         case .frost:
             let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
             ZStack {
-                if reduceTransparency {
+                if flatSurfaces {
+                    FlatHUDPlate(shape: shape, light: true)
+                } else if reduceTransparency {
                     shape.fill(Color(white: 0.94))
                 } else {
                     shape.fill(.regularMaterial)
                     shape.fill(Color.white.opacity(0.45))
                 }
-                shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .black.opacity(0.12)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
-                    .physicalLight()
+                if !flatSurfaces {
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .black.opacity(0.12)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
+                        .physicalLight()
+                }
             }
             .environment(\.colorScheme, .light)
         case .subtitle:
@@ -602,14 +623,45 @@ struct LivePreviewNotice: View {
     }
 }
 
+/// A uniform edge keeps a floating panel visible over light and dark apps.
+/// Glass and Frost retain their tint without a material blur or a lit rim.
+private struct FlatHUDPlate<S: InsettableShape>: View {
+    let shape: S
+    var light = false
+    var opaque = false
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let increased = contrast == .increased
+        let solid = opaque || reduceTransparency || increased
+        shape.fill(Color(white: light ? 0.97 : 0.145).opacity(solid ? 1 : 0.92))
+            .overlay {
+                shape.strokeBorder((light ? Color.black : .white).opacity(increased ? 0.55 : 0.22),
+                                   lineWidth: increased ? 1 : 0.75)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Translucent smoked glass: the desktop shows through, blurred, under a dark
 /// tint that keeps white text legible over light documents. Reduce
 /// Transparency makes it opaque.
 struct HUDGlass<S: InsettableShape>: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     var shape: S
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
+        if flatSurfaces {
+            FlatHUDPlate(shape: shape)
+        } else {
+            glass
+        }
+    }
+
+    private var glass: some View {
         ZStack {
             if reduceTransparency {
                 shape.fill(Color(white: 0.12))
@@ -711,6 +763,7 @@ struct HUDSnapshot {
 
 /// Preset artwork, optional timer and processing status share one content-sized pill.
 struct IndicatorView: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     static let contentInset: CGFloat = 6
     static let textOuterInset: CGFloat = 12
     static let visualizerSize = CGSize(width: 82, height: 22)
@@ -787,16 +840,22 @@ struct IndicatorView: View {
         }
         .padding(Self.contentInset)
         .fixedSize()
-        .background(
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .fill(Color(white: 0.135))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.04)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
-                .physicalLight()
-        )
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
+            if flatSurfaces {
+                FlatHUDPlate(shape: shape, opaque: true)
+            } else {
+                shape.fill(Color(white: 0.135))
+            }
+        }
+        .overlay {
+            if !flatSurfaces {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.04)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
+                    .physicalLight()
+            }
+        }
         .environment(\.colorScheme, .dark)
     }
 
@@ -901,7 +960,17 @@ struct HUDMessageView: View {
 
 /// A small, dark recess; live waveform bars keep their existing contrast.
 private struct HUDWaveformWell: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
+
     var body: some View {
+        if flatSurfaces {
+            Capsule().fill(Color(white: 0.075)).allowsHitTesting(false).accessibilityHidden(true)
+        } else {
+            recess
+        }
+    }
+
+    private var recess: some View {
         Capsule()
             .fill(Color(white: 0.08)
                 .shadow(.inner(color: .black.opacity(0.65), radius: 2, x: 1, y: 1.5))

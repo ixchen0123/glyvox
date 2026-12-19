@@ -153,7 +153,8 @@ struct MediaImportSheet: View {
                 .disabled(container.media == nil || (container.isolatedData && (!speech.kind.isLocal || !local || refining)) || container.pipeline.isBusy || installing || checking || needsModels || validationIssue != nil)
             }
         }
-        .padding(Theme.pagePadding).frame(width: 520).background(Theme.islandBackground)
+        .padding(Theme.pagePadding).frame(width: 520)
+        .background { PageSurface(fallback: Theme.islandBackground) }
         .interactiveDismissDisabled(installing)
         .task(id: speech.engineID) { await checkModels() }
         .onChange(of: textOnly) { _, _ in issue = nil }

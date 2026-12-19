@@ -223,7 +223,7 @@ final class PermissionGuidePanel: PermissionGuidePresenting {
     init(settings: AppSettings) { self.settings = settings }
 
     func begin(_ guide: PermissionGuide) {
-        let host = NSHostingView(rootView: PermissionGuideView(guide: guide).textSize(from: settings))
+        let host = NSHostingView(rootView: PermissionGuideView(guide: guide).windowAppearance(from: settings))
         host.sizingOptions = []
         let panel = GuidePanel(contentRect: NSRect(x: 0, y: 0, width: PermissionGuide.panelWidth, height: guide.contentHeight),
                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -231,7 +231,7 @@ final class PermissionGuidePanel: PermissionGuidePresenting {
         panel.level = .floating
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = settings.effectiveInterfaceStyle != .flat
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
@@ -255,6 +255,8 @@ final class PermissionGuidePanel: PermissionGuidePresenting {
     func update(_ guide: PermissionGuide) {
         guard let panel else { return }
         guard let frame = guide.frame else { return panel.orderOut(nil) }
+        let shadow = settings.effectiveInterfaceStyle != .flat
+        if panel.hasShadow != shadow { panel.hasShadow = shadow }
         if panel.frame != frame { panel.setFrame(frame, display: true) }
         if !panel.isVisible {
             panel.alphaValue = 0

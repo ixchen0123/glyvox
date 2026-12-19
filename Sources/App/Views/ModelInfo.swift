@@ -180,6 +180,7 @@ struct ModelInfoSheet: View {
         .padding(Theme.pagePadding)
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
+        .background { PageSurface() }
     }
 
     private var details: some View {

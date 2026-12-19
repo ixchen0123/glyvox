@@ -72,13 +72,14 @@ final class SilentWindow: NSWindow {
         NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
         let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+        for (name, appearance, flat) in [("light", NSAppearance.Name.aqua, false), ("dark", .darkAqua, false),
+                                         ("flat-light", .aqua, true), ("flat-dark", .darkAqua, true)] {
             let values = SliderValues()
             let window = SilentWindow(contentRect: NSRect(x: 240, y: 200, width: 448, height: 320),
                                       styleMask: [.titled], backing: .buffered, defer: false)
             window.title = "Silent native slider verification"
             window.appearance = NSAppearance(named: appearance)
-            window.contentView = NSHostingView(rootView: Sliders(values: values))
+            window.contentView = NSHostingView(rootView: Sliders(values: values).environment(\.usesFlatSurfaces, flat))
             window.makeKeyAndOrderFront(nil)
             pump()
             let temperature = find("temperature", in: window)
@@ -232,10 +233,6 @@ def main() -> None:
             formatters.append(match.group(0))
         formatter = "\n".join(formatters)
         fixture.write_text(FIXTURE + "\nenum HistoryRecordingControls {\n" + formatter + "\n}\n" + progress)
-        # Compile the production motion definition, without sidebar-only dependencies.
-        motion = directory / "SelectionMotion.swift"
-        navigation = (REPO / "Sources/App/Views/NavigationStyle.swift").read_text()
-        motion.write_text(navigation.split("enum NavigationStyle {", 1)[0])
         type_scale = directory / "Typography.swift"
         type_scale.write_text(typography(REPO))
         binary = directory / "verify-controls"
@@ -244,7 +241,9 @@ def main() -> None:
             str(REPO / "Sources/App/Views/SoftControls.swift"),
             str(REPO / "Sources/App/Views/SurfaceShadows.swift"),
             str(REPO / "Sources/App/Views/WritingDirection.swift"),
-            str(motion), str(type_scale), str(fixture), "-o", str(binary),
+            str(REPO / "Sources/App/Views/NavigationStyle.swift"),
+            str(REPO / "Sources/App/Views/NeumorphicSurface.swift"),
+            str(type_scale), str(fixture), "-o", str(binary),
         ], check=True)
         subprocess.run([str(binary), str(args.output.resolve())], check=True)
 

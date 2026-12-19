@@ -130,7 +130,8 @@ struct MediaDocumentEditor: View {
                 .padding([.bottom, .horizontal], Theme.pagePadding)
                 .padding(.top, Theme.controlSpacing)
         }
-        .frame(width: 680, height: 580).background(Theme.islandBackground)
+        .frame(width: 680, height: 580)
+        .background { PageSurface(fallback: Theme.islandBackground) }
         .interactiveDismissDisabled(dirty)
         .onChange(of: document.title) { _, _ in dirty = true }
         .onChange(of: container.pipeline.isBusy) { _, busy in if busy { playback.stop() } }

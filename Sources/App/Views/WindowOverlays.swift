@@ -173,6 +173,7 @@ struct MicrophoneSelectionOverlay: View {
 }
 
 struct MicrophoneLevelMeter: View {
+    @Environment(\.usesFlatSurfaces) private var flat
     let level: Float
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -193,7 +194,9 @@ struct MicrophoneLevelMeter: View {
                         // Increase Contrast keeps the empty cells distinct from the well.
                         : contrast == .increased ? 0.25 : 0.08))
                     .overlay {
-                        Capsule().strokeBorder(.white.opacity(step <= Self.steps(for: level) ? 0.18 : 0), lineWidth: 0.5)
+                        if !flat {
+                            Capsule().strokeBorder(.white.opacity(step <= Self.steps(for: level) ? 0.18 : 0), lineWidth: 0.5)
+                        }
                     }
                     .physicalLight()
                     .frame(width: 5, height: 12)

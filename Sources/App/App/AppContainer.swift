@@ -229,6 +229,7 @@ final class AppContainer {
 
         let panel = IndicatorPanelController(pipeline: pipeline,
             style: { [weak self] in self?.settings.hudStyle ?? .classic },
+            flatSurfaces: { [weak self] in self?.settings.effectiveInterfaceStyle == .flat },
             disco: { [weak self] in self?.settings.hudDiscoEnabled ?? false },
             discoIntensity: { [weak self] in self?.settings.hudDiscoIntensity ?? AppSettings.defaultDiscoIntensity },
             timer: { [weak self] in self?.settings.hudTimer ?? HUDTimerOptions() },
@@ -362,6 +363,7 @@ final class AppContainer {
     private func observeLivePreview() {
         observeChanges({ [weak self] in
             _ = self?.settings.livePreviewEnabled
+            _ = self?.settings.interfaceStyle
             _ = self?.settings.hudStyle
             _ = self?.settings.hudDiscoEnabled
             _ = self?.settings.hudDiscoIntensity

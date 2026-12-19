@@ -21,6 +21,9 @@ enum SettingsSearchVerification {
         ], systemDefaultID: 100)
         container.navigation.page = .configuration
         if discoOnly {
+            // Start with explicit preferences so returning to the initial
+            // choice restores the exact same persistent domain.
+            container.settings.interfaceStyle = .neumorphism
             container.settings.hudStyle = .classic
             container.settings.hudDiscoEnabled = false
         }
@@ -37,6 +40,7 @@ enum SettingsSearchVerification {
                 .transaction { $0.disablesAnimations = reduced }
                 .contentIsland()
                 .background(Theme.chromeBackground)
+                .windowAppearance(from: container.settings)
             let host = NSHostingView(rootView: root)
             let frame = NSRect(x: 200, y: 100, width: Theme.windowWidth - Theme.sidebarWidth, height: height)
             let window = NSWindow(contentRect: frame, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
@@ -82,6 +86,22 @@ enum SettingsSearchVerification {
                         value($0, "accessibilityIdentifier") as? String == "settings.hudStyle.show-all"
                     }) else { preconditionFailure("The style picker must expose Show All") }
                     return button
+                }
+                if RenderMode.value("INTERFACE_STYLE") == nil {
+                    let theme = container.settings.appearance
+                    query("interface style", title: "Interface style", file: "interface-style")
+                    for style in [InterfaceStyle.flat, .neumorphism] {
+                        let id = "settings.interfaceStyle.\(style.rawValue)"
+                        guard let button = descendants(window).first(where: {
+                            value($0, "accessibilityIdentifier") as? String == id
+                        }) else { preconditionFailure("Missing style picker: \(id)") }
+                        press(button)
+                        precondition(container.settings.interfaceStyle == style &&
+                                     AppSettings(defaults: defaults).interfaceStyle == style &&
+                                     container.settings.appearance == theme)
+                        capture(window, to: directory.appendingPathComponent("\(name)-\(style.rawValue).png"))
+                    }
+                    print("PASS: both interface choices persist independently of theme")
                 }
                 // The lazy grid lists its tiles only while they are on screen.
                 query("recording window", title: "Recording window", file: "styles-collapsed")

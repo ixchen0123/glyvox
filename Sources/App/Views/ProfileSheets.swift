@@ -27,6 +27,7 @@ struct BaseSystemPromptEditor: View {
         }
         .padding(Theme.pagePadding)
         .frame(width: 620)
+        .background { PageSurface() }
         .onAppear { draft = container.profiles.baseRules }
     }
 }
@@ -76,6 +77,7 @@ struct LanguageNotesEditor: View {
         }
         .padding(Theme.pagePadding)
         .frame(width: 620)
+        .background { PageSurface() }
         .onAppear {
             drafts = Dictionary(uniqueKeysWithValues: PromptBuilder.languageNoteIDs.map { ($0, container.profiles.languageNote($0)) })
             selection = inUse.first ?? "en"
@@ -143,6 +145,7 @@ struct ProfilePromptPreview: View {
         }
         .padding(Theme.pagePadding)
         .frame(width: 620, height: 500)
+        .background { PageSurface() }
     }
 
     private var prompt: String {

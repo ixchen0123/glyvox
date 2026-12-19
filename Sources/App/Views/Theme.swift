@@ -78,7 +78,6 @@ struct SidebarBackground: View {
 /// top, trailing and bottom edges. The sidebar's own inset is its leading gutter.
 /// It sits below the lighter chrome, so a hairline edge separates it without a shadow.
 private struct ContentIsland: ViewModifier {
-    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -86,7 +85,7 @@ private struct ContentIsland: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: Theme.islandRadius, style: .continuous)
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(flatSurfaces ? FlatPalette(scheme).page : Theme.islandBackground)
+            .background { PageSurface(fallback: Theme.islandBackground) }
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(Color.primary.opacity(contrast == .increased ? 0.35 : scheme == .dark ? 0.08 : 0.06),
@@ -845,15 +844,13 @@ extension View {
 /// Blur starts in the content inset below the header and grows toward its top.
 /// Header labels and controls sit above the filtered layer.
 private struct PageHeaderBackdrop: View {
-    @Environment(\.usesFlatSurfaces) private var flatSurfaces
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let headerHeight = Theme.pageHeaderTopInset + Theme.pageHeaderRowHeight + Theme.pageHeaderBottomInset
         Group {
             if reduceTransparency {
-                (flatSurfaces ? FlatPalette(scheme).page : Theme.islandBackground)
+                PageSurface(fallback: Theme.islandBackground)
                     .frame(height: headerHeight)
             } else {
                 ProgressiveHeaderBlur(maximumRadius: Theme.pageHeaderBlurRadius)

@@ -27,7 +27,8 @@ enum SpatialHUDVerification {
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.backgroundColor = .clear
-        window.contentView = NSHostingView(rootView: Comparison(input: input))
+        let flat = RenderMode.value("INTERFACE_STYLE") == InterfaceStyle.flat.rawValue
+        window.contentView = NSHostingView(rootView: Comparison(input: input).environment(\.usesFlatSurfaces, flat))
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }
         typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
@@ -113,7 +114,7 @@ enum SpatialHUDVerification {
         }
         print("PASS: every production Settings specimen animates and pauses for Reduce Motion")
 
-        let timerRenderer = ImageRenderer(content: TimerComparison())
+        let timerRenderer = ImageRenderer(content: TimerComparison().environment(\.usesFlatSurfaces, flat))
         timerRenderer.scale = 2
         let timerImage = timerRenderer.nsImage!
         let timerBitmap = NSBitmapImageRep(data: timerImage.tiffRepresentation!)!
@@ -125,7 +126,7 @@ enum SpatialHUDVerification {
             let time = Double(frame) / 24
             let level = Float(0.04 + 0.62 * pow(0.5 + 0.5 * sin(time * 3), 2))
             let content = Presentation(time: time, level: level)
-            let renderer = ImageRenderer(content: content)
+            let renderer = ImageRenderer(content: content.environment(\.usesFlatSurfaces, flat))
             renderer.scale = 2
             guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
                   let bitmap = NSBitmapImageRep(data: tiff),
@@ -144,7 +145,7 @@ enum SpatialHUDVerification {
                 disco.advance(to: sampleTime, target: SpatialHUDMotion.energy(
                     levels: HUDPreview.samples(at: sampleTime), recording: true))
             }
-            let renderer = ImageRenderer(content: DiscoPresentation(time: time, disco: disco.frame))
+            let renderer = ImageRenderer(content: DiscoPresentation(time: time, disco: disco.frame).environment(\.usesFlatSurfaces, flat))
             renderer.scale = 2
             let bitmap = NSBitmapImageRep(data: renderer.nsImage!.tiffRepresentation!)!
             try! bitmap.representation(using: .png, properties: [:])!

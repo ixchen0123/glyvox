@@ -169,6 +169,7 @@ enum HUDStyle: String, CaseIterable {
 
     @MainActor static func verify() async throws {
         var style: HUDStyle = .classic
+        var flat = false
         var disco = false
         var timer = HUDTimerOptions()
         var reduceMotion = false
@@ -178,7 +179,7 @@ enum HUDStyle: String, CaseIterable {
         let showHUD = CommandLine.arguments.contains("--show-hud")
         let desktop = NSScreen.screens.reduce(NSRect.zero) { $0.union($1.frame) }
         let fixtureScreen = NSRect(x: desktop.maxX + 1000, y: desktop.minY, width: 800, height: 600)
-        let controller = IndicatorPanelController(pipeline: pipeline, style: { style },
+        let controller = IndicatorPanelController(pipeline: pipeline, style: { style }, flatSurfaces: { flat },
             disco: { disco },
             timer: { timer },
             messagePasteboard: pasteboard, reduceMotion: { reduceMotion },
@@ -234,6 +235,20 @@ enum HUDStyle: String, CaseIterable {
         }
         update(.recording)
         precondition(visible(), "Classic HUD must be visible")
+        func verifyMaterial(_ panel: NSWindow) {
+            let host = panel.contentView as! NSHostingView<RecordingHUDView>
+            precondition(host.rootView.flatSurfaces == flat && panel.hasShadow == !flat,
+                         "Expected flat=\(flat), got hosted=\(String(describing: host.rootView.flatSurfaces)) shadow=\(panel.hasShadow), state=\(pipeline.state)")
+        }
+        let initial = NSApp.windows.first { $0 is NSPanel && $0.isVisible }!
+        let initialFrame = initial.frame
+        for next in [false, true, false, true] {
+            flat = next
+            controller.update(for: .recording, isStateChange: false)
+            verifyMaterial(initial)
+            precondition(initial.frame == initialFrame && initial.ignoresMouseEvents && !initial.canBecomeKey)
+        }
+        print("PASS: live interface changes preserve recording geometry and focus")
         style = .none
         update(.recording)
         precondition(!visible(), "None must hide the active recording HUD immediately")
@@ -291,6 +306,7 @@ enum HUDStyle: String, CaseIterable {
             let color = live.rootView.spatialAnimation.disco.frame
             controller.deliveryCompleted()
             let frozen = panel.contentView as! NSHostingView<RecordingHUDView>
+            verifyMaterial(panel)
             precondition(frozen.rootView.snapshot?.visualizerTime == phase &&
                          frozen.rootView.snapshot?.visualizerEnergy == energy,
                          "Delivery must freeze the exact visualizer phase and energy")
@@ -373,9 +389,12 @@ enum HUDStyle: String, CaseIterable {
             update(.idle)
             precondition(panel.isVisible && panel.alphaValue == 1,
                          "Pipeline idle must not shorten the five-second message lifetime")
-            try await Task.sleep(for: .milliseconds(1700))
-            // A settings observation must not restart the original deadline.
-            update(.idle)
+            // Changing the interface during a pending notice must not reset its deadline.
+            flat.toggle()
+            controller.update(for: .idle, isStateChange: false)
+            verifyMaterial(panel)
+            // Include rendering and click handling in the elapsed time.
+            try await Task.sleep(until: shown.advanced(by: .milliseconds(4700)), clock: .continuous)
             precondition(panel.isVisible && panel.alphaValue == 1,
                          "Messages must stay fully visible before five seconds")
             while shown.duration(to: .now) < .milliseconds(5150) {

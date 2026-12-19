@@ -178,6 +178,7 @@ struct DataCleanupProgress: View {
         }
         .padding(Theme.pagePadding)
         .frame(width: 510)
+        .background { PageSurface() }
         .onChange(of: container.cleanupRecoveryKeyReferences) { _, _ in showsProviderRepair = false }
         .background(DataCleanupSheetWindow(isRunning: container.cleanup.isRunning))
     }

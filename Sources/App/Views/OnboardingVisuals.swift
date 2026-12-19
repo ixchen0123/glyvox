@@ -142,13 +142,14 @@ struct OnboardingWelcomeDemo: View {
 }
 
 private struct OnboardingBar: View {
+    @Environment(\.usesFlatSurfaces) private var flat
     let height: CGFloat
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let dark = scheme == .dark
         Capsule()
-            .fill(Color(white: dark ? 0.54 : 0.53))
+            .fill(flat ? FlatPalette(scheme).ink : Color(white: dark ? 0.54 : 0.53))
             .frame(width: 4, height: height)
             .background {
                 SurfaceShadows(shape: Capsule(), shadows: [

@@ -81,8 +81,7 @@ struct MainWindowView: View {
             DataCleanupProgress().environment(container).interactiveDismissDisabled()
         }
         // Outermost, so sheets presented from here inherit the text size too.
-        .textSize(from: container.settings)
-        .environment(\.usesFlatSurfaces, container.settings.effectiveInterfaceStyle == .flat)
+        .windowAppearance(from: container.settings)
     }
 
     private var mainContent: some View {

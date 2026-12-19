@@ -92,5 +92,6 @@ struct HistoryTranscriptionReview: View {
         }
         .padding(Theme.pagePadding)
         .frame(width: 520, height: 400)
+        .background { PageSurface() }
     }
 }

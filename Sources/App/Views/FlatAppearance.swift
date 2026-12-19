@@ -1,9 +1,40 @@
 import GlyvoxCore
 import SwiftUI
 
+/// Observe settings inside the SwiftUI hierarchy, including independent
+/// NSHostingViews that AppKit creates just once. Sheets inherit both values.
+private struct WindowAppearance: ViewModifier {
+    let settings: AppSettings
+
+    func body(content: Content) -> some View {
+        content.textSize(from: settings)
+            .environment(\.usesFlatSurfaces, settings.effectiveInterfaceStyle == .flat)
+    }
+}
+
+extension View {
+    func windowAppearance(from settings: AppSettings) -> some View {
+        modifier(WindowAppearance(settings: settings))
+    }
+}
+
 extension AppSettings {
     var effectiveInterfaceStyle: InterfaceStyle {
         RenderMode.value("INTERFACE_STYLE").flatMap(InterfaceStyle.init(rawValue:)) ?? interfaceStyle
+    }
+}
+
+/// Sheets with their own backdrop must follow the page as well as its controls.
+/// A transparent fallback leaves system-provided sheet materials intact.
+struct PageSurface: View {
+    var fallback: Color = .clear
+    @Environment(\.usesFlatSurfaces) private var flat
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        (flat ? FlatPalette(scheme).page : fallback)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

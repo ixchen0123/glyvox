@@ -69,8 +69,10 @@ components:
 
 **Creative North Star: "Codex-inspired native workspace"**
 
-Glyvox uses compact navigation, monochrome SF Symbols, quiet selection and
-raised neumorphic cards and controls lit from the top left. The user chose the Codex reference for the sidebar and Profiles
+Glyvox uses compact navigation, monochrome SF Symbols and quiet selection.
+Settings > Appearance > Interface style changes materials independently of the
+color scheme. The default Neumorphism style uses raised cards and controls lit
+from the top left. Flat uses solid fills and fine edges. The user chose the Codex reference for the sidebar and Profiles
 editor. The editor gives instructions room and places secondary actions in menus.
 
 This record describes the built sidebar, Profiles page and its sheets as inspected
@@ -325,7 +327,20 @@ alignment; the row and trailing controls retain their shared edges.
 
 ## Elevation & Depth
 
-Home's top-left lighting extends across the window. Every page card is raised
+The lighting and relief specifications below describe Neumorphism. Both styles
+share layout, spacing, type, focus indicators, hit targets and keyboard behavior.
+Apply `.windowAppearance(from:)` at each window root so that the sidebar, pages,
+sheets, setup and permission guides share the saved style. In Flat, use neutral
+surface colors, a solid selection, hairline dividers and solid Home waveform
+bars. Keep native system controls and the two style samples in their own material.
+
+The floating recording panel follows the style even while visible. Flat uses
+a dark plate, a fine outline and a solid meter well without a panel shadow.
+Glass and Frost retain their transparency choices with flat fills. Preserve the
+independent artwork and motion of all five visualizers, timer, Disco, notices,
+caption contrast on bare text and accessibility overrides.
+
+In Neumorphism, Home's top-left lighting extends across the window. Every page card is raised
 with the hero's highlight and shade at full strength and the sidebar microphone
 button's reach (radius 4, offset 2); buttons, text fields and editors, menu pickers,
 segmented controls, switches, sliders and stepper buttons are raised at radius 3,
@@ -696,7 +711,7 @@ under Refine transcript. The shared Base system prompt section comes last. It
 shows Default prompt or Custom prompt, and Edit warns about effects on all
 AI-refined profiles before opening the draft editor.
 
-Use `PageSection`, `SettingsCard` and the existing neumorphic controls throughout.
+Use `PageSection`, `SettingsCard` and the shared style-aware controls throughout.
 Cards own their equal 16-point insets and 18-point continuous corners; do not add
 another container around the whole editor. Keep New Profile and one action menu
 together at the right of the page title. The menu contains rename, duplicate,
