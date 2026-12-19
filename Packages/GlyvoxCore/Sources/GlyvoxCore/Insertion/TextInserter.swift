@@ -19,7 +19,12 @@ public struct InsertionTarget {
     let element: AXUIElement?
     let selection: CFRange?
     var window: AXUIElement? = nil
-    fileprivate var reviewSelectionHash: Int? = nil
+
+    fileprivate enum ReviewEvidence: Equatable {
+        case selection(hash: Int)
+        case caret(count: Int, nearbyHash: Int?)
+    }
+    fileprivate var reviewEvidence: ReviewEvidence? = nil
 
     /// No field and caret could be captured, so read-back cannot confirm a paste.
     var isCaretless: Bool { element == nil || selection == nil }
@@ -234,8 +239,10 @@ public final class TextInserter {
     /// Review can outlive the destination. Never activate an app, recapture
     /// a field, or use the clipboard as a recovery destination after review.
     func insertReviewed(_ text: String, target: InsertionTarget?, onDelivered: (() -> Void)? = nil) async -> InsertionResult {
-        guard let target, !text.isEmpty, matchesReview(target),
-              let confirmation = pasteConfirmation(text, target: target) else { return Self.keptDraft }
+        // No baseline read is needed here. Validate after the receiver wait
+        // and again immediately before posting, inside insertViaPaste.
+        guard let target, !text.isEmpty,
+              let confirmation = reviewedConfirmation(text, target: target) else { return Self.keptDraft }
         return await insertViaPaste(text, pasteboard: environment.pasteboard, postPaste: environment.postPaste,
                                     confirmation: confirmation, reviewedTarget: target, onDelivered: onDelivered)
     }
@@ -252,6 +259,7 @@ public final class TextInserter {
     }
 
     private func matchesReview(_ target: InsertionTarget) -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .milliseconds(300))
         // An app's cached field alone cannot establish current keyboard focus.
         guard !Task.isCancelled, environment.isTrusted(), let field = target.element,
               let bundle = target.bundleID, bundle != Bundle.main.bundleIdentifier,
@@ -263,14 +271,12 @@ public final class TextInserter {
         guard let focused = environment.systemFocus(), CFEqual(field, focused),
               environment.processID(focused) == target.processID,
               let range = target.selection, Self.selectionMatches(range, selection(focused)),
-              allowsReviewRead(focused) else { return false }
-        if range.length > 0 {
-            guard let original = target.reviewSelectionHash,
-                  selectionHash(focused, range: range) == original,
-                  let current = environment.systemFocus(), CFEqual(current, focused),
-                  Self.selectionMatches(range, selection(current)) else { return false }
-        }
-        return environment.frontmostApplication()?.processID == target.processID
+              let original = target.reviewEvidence,
+              reviewEvidence(focused, range: range, deadline: deadline) == original,
+              ContinuousClock.now < deadline,
+              let current = environment.systemFocus(), CFEqual(current, focused),
+              Self.selectionMatches(range, selection(current)) else { return false }
+        return ContinuousClock.now < deadline && environment.frontmostApplication()?.processID == target.processID
     }
 
     private func allowsReviewRead(_ field: AXUIElement) -> Bool {
@@ -281,14 +287,64 @@ public final class TextInserter {
         return subrole != kAXSecureTextFieldSubrole
     }
 
-    /// Compare the exact selected UTF-16 units without retaining the text. Never
-    /// fall back to reading the whole document for a missing or oversized range.
-    private func selectionHash(_ field: AXUIElement, range: CFRange) -> Int? {
-        guard (1...5000).contains(range.length),
-              let text = environment.readText(field, range), text.utf16.count == range.length else { return nil }
+    private func characterCount(_ field: AXUIElement) -> Int? {
+        let (status, ref) = environment.readAttribute(field, kAXNumberOfCharactersAttribute as CFString)
+        guard status == .success, let ref, CFGetTypeID(ref) == CFNumberGetTypeID(),
+              let count = ref as? Int, count >= 0 else { return nil }
+        return count
+    }
+
+    /// AX offsets are UTF-16. Sample both sides in one bounded request so a
+    /// beginning or end caret still has evidence. Empty fields need only a count.
+    private func reviewEvidence(_ field: AXUIElement, range: CFRange,
+                                deadline: ContinuousClock.Instant) -> InsertionTarget.ReviewEvidence? {
+        guard ContinuousClock.now < deadline, allowsReviewRead(field), ContinuousClock.now < deadline else { return nil }
+        if range.length > 0 {
+            guard range.length <= 5000, let hash = rangeHash(field, range: range) else { return nil }
+            return .selection(hash: hash)
+        }
+        guard let count = characterCount(field), range.location <= count, ContinuousClock.now < deadline else { return nil }
+        if count == 0 { return .caret(count: 0, nearbyHash: nil) }
+        let left = min(8, range.location)
+        let right = min(8, count - range.location)
+        let sample = CFRange(location: range.location - left, length: left + right)
+        guard let hash = rangeHash(field, range: sample, caret: left), ContinuousClock.now < deadline else { return nil }
+        return .caret(count: count, nearbyHash: hash)
+    }
+
+    /// Never expand the range to complete a boundary emoji or retain the text.
+    private func rangeHash(_ field: AXUIElement, range: CFRange, caret: Int? = nil) -> Int? {
+        guard let text = environment.readText(field, range), text.utf16.count == range.length else { return nil }
+        if let caret {
+            let units = Array(text.utf16)
+            // AX may bridge a cut surrogate as a replacement character. An
+            // ambiguous edge must not make two different emoji look identical.
+            guard let first = units.first, let last = units.last,
+                  first != 0xFFFD, last != 0xFFFD,
+                  !UTF16.isTrailSurrogate(first), !UTF16.isLeadSurrogate(last) else { return nil }
+            if caret > 0, caret < units.count,
+               UTF16.isLeadSurrogate(units[caret - 1]), UTF16.isTrailSurrogate(units[caret]) { return nil }
+        }
         var hasher = Hasher()
         for unit in text.utf16 { hasher.combine(unit) }
         return hasher.finalize()
+    }
+
+    /// Read back only the inserted range. A reviewed paste must never request AXValue.
+    private func reviewedConfirmation(_ text: String, target: InsertionTarget) -> (() -> Bool)? {
+        guard let field = target.element, let range = target.selection, let evidence = target.reviewEvidence else { return nil }
+        let length = text.utf16.count
+        guard length <= Int.max - range.location else { return nil }
+        if case let .caret(count, _) = evidence, count > Int.max - length { return nil }
+        let inserted = CFRange(location: range.location, length: length)
+        let caret = CFRange(location: range.location + length, length: 0)
+        return {
+            guard self.environment.isTrusted(), self.environment.processID(field) == target.processID,
+                  Self.selectionMatches(caret, self.selection(field)), self.allowsReviewRead(field) else { return false }
+            if case let .caret(count, _) = evidence, self.characterCount(field) != count + length { return false }
+            guard let actual = self.environment.readText(field, inserted) else { return false }
+            return Self.equivalentDeliveredText(actual, text)
+        }
     }
 
     // MARK: - Send
@@ -362,10 +418,10 @@ public final class TextInserter {
                     })
                 if var target {
                     // Only sample once after focus has settled, never in the polling loop.
-                    if forReview, let field = target.element, let range = target.selection, range.length > 0,
+                    if forReview, let field = target.element, let range = target.selection,
                        environment.isTrusted(), let focused = environment.systemFocus(), CFEqual(focused, field),
-                       allowsReviewRead(field), Self.selectionMatches(range, selection(field)) {
-                        target.reviewSelectionHash = selectionHash(field, range: range)
+                       Self.selectionMatches(range, selection(field)) {
+                        target.reviewEvidence = reviewEvidence(field, range: range, deadline: deadline)
                     }
                     logCapture(target, webAccessibility: webAccessibility)
                     return target
