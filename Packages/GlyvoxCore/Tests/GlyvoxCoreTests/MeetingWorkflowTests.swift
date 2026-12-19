@@ -39,6 +39,35 @@ final class MeetingWorkflowTests: XCTestCase {
         XCTAssertNil(config.localSpeakerCount)
     }
 
+    func testFinalChunkJoinNeedsTimingAndAConsistentLocalVoice() throws {
+        let handoff: [SpeakerInterval] = [.init(start: 0, end: 9, speaker: "A"),
+            .init(start: 10, end: 25.99, speaker: "B"), .init(start: 24.99, end: 34, speaker: "C")]
+        let join = try XCTUnwrap(LocalSpeakerDiarizer.SpeakerBoundary.candidate(in: handoff, duration: 35))
+        XCTAssertEqual(join.second, 25)
+        let consistent: [SpeakerInterval] = [.init(start: 10, end: 34, speaker: "X")]
+        XCTAssertTrue(join.corroborated(handoff, by: consistent))
+        XCTAssertFalse(join.corroborated(handoff, by: []))
+        XCTAssertFalse(join.corroborated(handoff, by: [
+            .init(start: 10, end: 25.5, speaker: "X"), .init(start: 25.5, end: 34, speaker: "Y")]))
+        XCTAssertFalse(join.corroborated(handoff + [.init(start: 1, end: 4, speaker: "B")],
+                                         by: consistent + [.init(start: 1, end: 4, speaker: "Z")]))
+        XCTAssertFalse(join.corroborated(handoff, by: consistent + [.init(start: 28, end: 30, speaker: "Z")]))
+        XCTAssertEqual(join.merging(handoff), [handoff[0], .init(start: 10, end: 34, speaker: "B")])
+        XCTAssertNil(LocalSpeakerDiarizer.SpeakerBoundary.candidate(in: handoff, duration: 90))
+        var separate = handoff
+        separate[2].start = 26
+        XCTAssertNil(LocalSpeakerDiarizer.SpeakerBoundary.candidate(in: separate, duration: 35))
+        separate = handoff + [.init(start: 5, end: 6, speaker: "C")]
+        XCTAssertNil(LocalSpeakerDiarizer.SpeakerBoundary.candidate(in: separate, duration: 35))
+        var evidence = LocalSpeakerDiarizer.WindowEvidence()
+        for _ in 0..<3 {
+            evidence.observeBoundary(before: [40, 0, 0], after: [35, 0, 0], active: [100, 0, 0])
+        }
+        XCTAssertTrue(evidence.isContinuous)
+        evidence.observeBoundary(before: [40, 0, 0], after: [0, 35, 0], active: [50, 43, 0])
+        XCTAssertFalse(evidence.isContinuous)
+    }
+
     func testCollapsedClusterRequiresIndependentEvidenceAndSustainedVoices() {
         func warrants(_ seconds: Set<Int>, solo: Int = 30) -> Bool {
             var evidence = LocalSpeakerDiarizer.WindowEvidence()

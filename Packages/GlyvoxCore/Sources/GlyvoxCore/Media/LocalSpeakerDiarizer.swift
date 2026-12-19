@@ -60,15 +60,35 @@ public enum LocalSpeakerDiarizer {
                 progressCallback: { progress($0.fractionCompleted * 0.9) })
             try Task.checkCancellation()
             var intervals = validIntervals(result, duration: duration)
-            // Only reconsider a collapsed cluster when multiple independent windows
-            // disagree with it. A brief interjection or overlap alone is insufficient.
-            if count == nil, (30...300).contains(duration),
-               Set(intervals.map(\.speaker)).subtracting([SpeakerInterval.unassigned]).count == 1,
+            if count == nil, (30...300).contains(duration), !samples.isEmpty,
                let manager = kit.diarizer as? SpeakerKitDiarizer,
                let loader = manager.loader as? PyannoteModelLoader,
                let segmenter = loader.models?.segmenter {
                 do {
-                    if try await shouldRecheck(samples, segmenter: segmenter) {
+                    if let join = SpeakerBoundary.candidate(in: intervals, duration: duration),
+                       samples.count / 16_000 >= join.second + 2 {
+                        // Center the join inside a single input. A local match
+                        // cannot establish that distant turns are the same person.
+                        let frame = join.second * 16_000
+                        var clip = Array(samples[(frame - 12 * 16_000)..<min(samples.count, frame + 12 * 16_000)])
+                        clip.append(contentsOf: repeatElement(0, count: 24 * 16_000 - clip.count))
+                        let check = try await inspect(clip, segmenter: segmenter, boundary: 12)
+                        if check?.isContinuous == true {
+                            try Task.checkCancellation()
+                            // Shift by half a chunk stride to move the suspect
+                            // speech away from the overlap. Compare anonymous
+                            // assignments by time, never by numeric ID.
+                            let shifted = try await kit.diarize(audioArray: [Float](repeating: 0, count: 160_000) + samples,
+                                options: PyannoteDiarizationOptions(useExclusiveReconciliation: false),
+                                progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
+                            let verification = validIntervals(shifted, duration: duration + 10).compactMap { span -> SpeakerInterval? in
+                                guard span.end > 10 else { return nil }
+                                return SpeakerInterval(start: max(0, span.start - 10), end: span.end - 10, speaker: span.speaker)
+                            }
+                            if join.corroborated(intervals, by: verification) { intervals = join.merging(intervals) }
+                        }
+                    } else if Set(intervals.map(\.speaker)).subtracting([SpeakerInterval.unassigned]).count == 1,
+                              try await inspect(samples, segmenter: segmenter)?.warrantsRecheck == true {
                         try Task.checkCancellation()
                         let retry = try await kit.diarize(audioArray: samples,
                             options: PyannoteDiarizationOptions(numberOfSpeakers: 2, useExclusiveReconciliation: false),
@@ -107,9 +127,85 @@ public enum LocalSpeakerDiarizer {
         return totals.count == 2 && totals.values.allSatisfy { $0 >= 2 }
     }
 
+    /// With 30 s inputs and 9 s of redundant context, the last chunk
+    /// sometimes assigns a new ID to exactly the same speech. Look only for
+    /// a one-second handoff on the prediction grid, never arbitrary overlap.
+    struct SpeakerBoundary: Equatable {
+        let earlier: String
+        let later: String
+        let second: Int
+
+        static func candidate(in intervals: [SpeakerInterval], duration: Double) -> Self? {
+            guard duration.isFinite, duration > 30, duration <= MediaConfiguration.maximumDuration else { return nil }
+            let lastChunk = Int(ceil((duration - 30) / 21)) * 21
+            var first: [String: Double] = [:], last = first
+            for span in intervals where span.speaker != SpeakerInterval.unassigned {
+                first[span.speaker] = min(first[span.speaker] ?? .infinity, span.start)
+                last[span.speaker] = max(last[span.speaker] ?? 0, span.end)
+            }
+            guard let (later, start) = first.max(by: { $0.value < $1.value }),
+                  start >= Double(lastChunk), start < Double(lastChunk + 9),
+                  abs(start.rounded() - start) < 0.04, duration - start >= 2 else { return nil }
+            let prior = last.keys.filter { $0 != later && abs((last[$0] ?? 0) - start - 1) < 0.04 }
+            guard prior.count == 1, let earlier = prior.first,
+                  let begin = first[earlier], start - begin >= 2,
+                  last.allSatisfy({ $0.key == earlier || $0.key == later || $0.value < start - 2 }) else { return nil }
+            return Self(earlier: earlier, later: later, second: Int(start.rounded()))
+        }
+
+        /// Require the shifted pass to agree across both IDs, including
+        /// earlier appearances far from the join. Veto another substantial
+        /// voice, gaps in evidence, and any change of speaker within the tail.
+        func corroborated(_ original: [SpeakerInterval], by shifted: [SpeakerInterval]) -> Bool {
+            var matching: String?
+            var support: [String: Double] = [:]
+            for span in original where span.speaker == earlier || span.speaker == later {
+                let duration = span.end - span.start
+                guard duration >= 0.3 else { continue }
+                var weights: [String: Double] = [:]
+                for candidate in shifted where candidate.speaker != SpeakerInterval.unassigned {
+                    let overlap = min(span.end, candidate.end) - max(span.start, candidate.start)
+                    if overlap > 0 { weights[candidate.speaker, default: 0] += overlap }
+                }
+                guard let best = weights.max(by: { $0.value < $1.value }),
+                      best.value >= 0.7 * duration,
+                      weights.allSatisfy({ $0.key == best.key || $0.value < 0.25 }),
+                      matching == nil || matching == best.key else { return false }
+                matching = best.key
+                support[span.speaker, default: 0] += best.value
+            }
+            return support[earlier, default: 0] >= 1 && support[later, default: 0] >= 1
+        }
+
+        func merging(_ intervals: [SpeakerInterval]) -> [SpeakerInterval] {
+            var joined: [SpeakerInterval] = []
+            var rest: [SpeakerInterval] = []
+            for var span in intervals.sorted(by: { $0.start < $1.start }) {
+                guard span.speaker == earlier || span.speaker == later else { rest.append(span); continue }
+                span.speaker = earlier
+                if let previous = joined.last, span.start <= previous.end {
+                    joined[joined.count - 1].end = max(previous.end, span.end)
+                } else { joined.append(span) }
+            }
+            return (rest + joined).sorted { $0.start < $1.start }
+        }
+    }
+
     struct WindowEvidence {
         private(set) var voiced = 0
         private(set) var multiple = [Int]()
+        private(set) var continuousWindows = 0
+        private(set) var conflictingWindows = 0
+        var isContinuous: Bool { continuousWindows >= 3 && conflictingWindows == 0 }
+
+        mutating func observeBoundary(before: [Int], after: [Int], active: [Int]) {
+            // Evidence must span the join within the same window. IDs do
+            // not carry over between predictions. Veto an audible second voice.
+            if active.filter({ $0 >= 18 }).count > 1 { conflictingWindows += 1 }
+            if before.indices.contains(where: { before[$0] >= 30 && after[$0] >= 30 }) {
+                continuousWindows += 1
+            }
+        }
 
         mutating func add(second: Int, framesPerWindow: Int, active: [Int], solo: [Int]) {
             guard framesPerWindow > 0, active.count == solo.count else { return }
@@ -130,7 +226,8 @@ public enum LocalSpeakerDiarizer {
 
     /// Reuse the already loaded local model. Each output is discarded after
     /// counting active frames. Speaker IDs in different windows are unrelated.
-    private static func shouldRecheck(_ samples: [Float], segmenter: SpeakerSegmenterModel) async throws -> Bool {
+    private static func inspect(_ samples: [Float], segmenter: SpeakerSegmenterModel,
+                                boundary: Int? = nil) async throws -> WindowEvidence? {
         let (outputs, continuation) = AsyncStream<SpeakerSegmenterOutput>.makeStream()
         async let prediction: Void = segmenter.predict(audioArray: samples, outputContinuation: continuation)
         var evidence = WindowEvidence()
@@ -143,22 +240,30 @@ public enum LocalSpeakerDiarizer {
                 continue
             }
             for window in 0..<21 where Float(window + 10) <= output.waveformLength {
-                var active = [0, 0, 0], solo = active
+                if let boundary, !(window + 2...window + 7).contains(boundary) { continue }
+                var active = [0, 0, 0], solo = active, before = active, after = active
                 for frame in 0..<589 {
                     var speaking = 0, current = 0
                     for voice in 0..<3 where ids[(window * 589 + frame) * 3 + voice].floatValue > 0.5 {
+                        if let boundary {
+                            let offset = Double(window - boundary) + Double(frame) * 10 / 589
+                            guard (-2..<3).contains(offset) else { continue }
+                            if offset < 0 { before[voice] += 1 }
+                            if offset >= 1 { after[voice] += 1 }
+                        }
                         active[voice] += 1
                         speaking += 1
                         current = voice
                     }
                     if speaking == 1 { solo[current] += 1 }
                 }
+                if boundary != nil { evidence.observeBoundary(before: before, after: after, active: active) }
                 evidence.add(second: output.chunkIndex * output.chunkStride + window, framesPerWindow: 589,
                              active: active, solo: solo)
             }
         }
         try await prediction
         try Task.checkCancellation()
-        return valid && evidence.warrantsRecheck
+        return valid ? evidence : nil
     }
 }
