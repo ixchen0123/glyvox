@@ -62,7 +62,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         let editor = Editor()
         defer { editor.close() }
         let inserter = editor.inserter()
-        let target = await inserter.captureTarget()
+        let target = await inserter.captureTarget(forReview: true)
         editor.onSystemFocusRead = { [unowned editor] in
             if editor.clipboard.string(forType: .string) == Editor.dictation { editor.value = "dog" }
         }
@@ -85,7 +85,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             }
             editor.unreadableTextRange = scenario == "unreadable"
             let inserter = editor.inserter()
-            let target = await inserter.captureTarget()
+            let target = await inserter.captureTarget(forReview: true)
             editor.unreadableTextRange = scenario == "lostRead"
             let result = await inserter.insertReviewed(Editor.dictation, target: target)
             XCTAssertEqual(result.delivery, .notDelivered, scenario)
@@ -99,7 +99,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         let editor = Editor()
         defer { editor.close() }
         let inserter = editor.inserter()
-        let target = await inserter.captureTarget(forReview: false)
+        let target = await inserter.captureTarget()
         let result = await inserter.insert(Editor.dictation, target: target)
         XCTAssertEqual(result.delivery, .delivered)
         XCTAssertEqual(editor.value, Editor.dictation)
@@ -113,7 +113,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         editor.range = CFRange(location: 3, length: 0)
         editor.unreadableTextRange = true
         let inserter = editor.inserter()
-        let target = await inserter.captureTarget()
+        let target = await inserter.captureTarget(forReview: true)
         let result = await inserter.insertReviewed(Editor.dictation, target: target)
         XCTAssertEqual(result.delivery, .delivered)
         XCTAssertEqual(editor.value, "cat" + Editor.dictation)
@@ -125,7 +125,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         let editor = Editor()
         defer { editor.close() }
         let inserter = editor.inserter()
-        let target = await inserter.captureTarget()
+        let target = await inserter.captureTarget(forReview: true)
         let change = editor.clipboard.changeCount
         @MainActor func expectDraft(_ destination: InsertionTarget?) async {
             let result = await inserter.insertReviewed(Editor.dictation, target: destination)
@@ -151,7 +151,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         editor.range = CFRange(location: 0, length: 0)
         await expectDraft(target)
         editor.range = nil
-        await expectDraft(await inserter.captureTarget())
+        await expectDraft(await inserter.captureTarget(forReview: true))
     }
 
     func testReviewedPasteRechecksFocusAndOwnershipAfterStaging() async throws {
@@ -159,7 +159,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             let editor = Editor()
             defer { editor.close() }
             let inserter = editor.inserter()
-            let target = await inserter.captureTarget()
+            let target = await inserter.captureTarget(forReview: true)
             editor.onSystemFocusRead = { [unowned editor] in
                 guard editor.clipboard.string(forType: .string) == Editor.dictation else { return }
                 if replaceClipboard {
@@ -188,7 +188,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
                 }
             }
             let inserter = editor.inserter()
-            let target = await inserter.captureTarget()
+            let target = await inserter.captureTarget(forReview: true)
             let result = await inserter.insertReviewed(Editor.dictation, target: target)
             XCTAssertEqual(result.delivery, .notDelivered)
             XCTAssertEqual(editor.posts, 1)
@@ -205,7 +205,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             let inserter = editor.inserter()
             inserter.restoreDelay = 0.2
             inserter.unverifiedRestoreDelay = 0.2
-            let target = await inserter.captureTarget()
+            let target = await inserter.captureTarget(forReview: true)
             let result = await inserter.insertReviewed(Editor.dictation, target: target)
             XCTAssertEqual(result.delivery, dropped ? .notDelivered : .delivered)
             XCTAssertEqual(editor.posts, 1)

@@ -338,8 +338,8 @@ public final class TextInserter {
         return fresh
     }
 
-    /// Pass false when the destination cannot be used for a reviewed paste.
-    public func captureTarget(timeout: Duration = .milliseconds(1500), forReview: Bool = true) async -> InsertionTarget? {
+    /// Read selection evidence only for sessions that opted into review.
+    public func captureTarget(timeout: Duration = .milliseconds(1500), forReview: Bool = false) async -> InsertionTarget? {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
         // Recording has not begun yet. Follow an in-flight app switch instead
