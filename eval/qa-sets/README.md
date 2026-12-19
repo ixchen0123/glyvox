@@ -348,6 +348,38 @@ along with each case's coverage and `metrics`. The 10 ms timing metrics
 use the scheduled blocks, including any silence within a source recording.
 Use these diagnostics only for comparisons within this synthetic test.
 
+### Single-voice holdout with changing backgrounds (AD-119)
+
+`voice_controls.py` adds 36 separate cases. Each of en, es, zh and ja has
+six one-voice controls (38–54 s) and three A→B→A changes with a 3, 5 or 7 s
+reply. Each single-speaker source supplies two controls. They vary the
+starting point within a repeated recording, add one-second pauses, reduce
+level to a third, add seeded noise or apply a low-pass filter to one block.
+All synthesis is in memory. Freeze the method before using this holdout.
+
+The English, Spanish and Mandarin changes use distinct pinned speaker IDs.
+Japanese FLEURS clips are used individually for controls only. For changes,
+three distinct speakers come from exclusive intervals in the pinned Sakura
+annotations. Both audio and reference hashes are checked. Keep all Sakura
+material internal under its original licence. This split reuses sources and
+tests synthetic conditions only.
+
+```python
+import runpy
+
+controls = runpy.run_path("eval/qa-sets/voice_controls.py")
+plans = controls["cases"]()
+wav_bytes = controls["synthesize"](sets_directory, "zh-noise")
+summary = controls["evaluate"](reports_by_case_id)
+```
+
+Use the same raw automatic segmentation reports and strict majority rule as
+for brief voices. Report `control_correct` out of 24 and `short_correct` out
+of 12. A control can fail because of extra IDs (`overSplit`), insufficient
+coverage (`uncovered`), a tie above half (`tied`), or unknown labels. Flags
+can coexist. Missing or ineligible reports fail separately. Run
+`python3 -IB eval/qa-sets/test_voice_controls.py` for synthetic checks.
+
 ## Licences
 
 | Corpus | Licence |
