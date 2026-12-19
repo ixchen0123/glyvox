@@ -19,6 +19,21 @@ public struct DictationReview: Sendable {
     /// No partial checklist when the full set of changes cannot be shown.
     public let exceedsItemLimit: Bool
 
+    /// WhisperKit can decode a caption from padding after the recording.
+    /// Allow one 20 ms timestamp step of rounding at the boundary. A normal
+    /// segment that merely runs past the end is not enough to flag speech.
+    static func unsupportedEnding(in transcript: Transcript, sampleCount: Int) -> Int? {
+        guard sampleCount > 0, transcript.engine.hasPrefix("whisperkit:"),
+              transcript.cues.count > 1, let cue = transcript.cues.last,
+              cue.start.isFinite, cue.end.isFinite, cue.end > cue.start else { return nil }
+        let duration = Double(sampleCount) / 16_000
+        guard cue.start >= duration - 0.02, cue.end > duration + 0.25,
+              KnownHallucination.matches(cue.text),
+              KnownHallucination.normalized(transcript.text).hasSuffix(KnownHallucination.normalized(cue.text))
+        else { return nil }
+        return transcript.cues.count - 1
+    }
+
     private struct Token {
         let value: String
         let range: NSRange
@@ -136,10 +151,11 @@ public struct DictationReview: Sendable {
                   cue.end > cue.start, cue.end <= Double(sampleCount) / 16_000 else { return nil }
             return (match, cue)
         }
+        let unsupportedEnding = Self.unsupportedEnding(in: transcript, sampleCount: sampleCount)
         var result: [Item] = []
         var truncated = false
         func add(_ kind: DictationFlag.Kind, _ before: String, _ after: String, _ source: NSRange?, _ range: NSRange?, _ context: String,
-                 estimatedLocation: Int? = nil) {
+                 estimatedLocation: Int? = nil, replayEnd: Bool = false) {
             guard result.count < HighRiskFlags.maximumStored else {
                 truncated = true
                 return
@@ -156,6 +172,11 @@ public struct DictationReview: Sendable {
                 let duration = cue.end - cue.start
                 approximate = cue.isApproximate || duration > 3 || NSMaxRange(source) > NSMaxRange(span)
                 center = (cue.start + duration * (approximate ? min(1, max(0, fraction)) : 0.5)) * 16_000
+            }
+            // A cue outside the recording can only point back to its audible tail.
+            if replayEnd {
+                approximate = true
+                center = Double(sampleCount)
             }
             let size = min(sampleCount, approximate ? 96_000 : 64_000)
             let start = min(sampleCount - size, max(0, Int(min(Double(sampleCount), center)) - size / 2))
@@ -203,7 +224,8 @@ public struct DictationReview: Sendable {
             if let editable, result.contains(where: { $0.range.map { NSIntersectionRange($0, editable).length > 0 } ?? false }) { continue }
             let before = (source ?? old.first).map { raw.substring(with: $0) } ?? ""
             let after = (editable ?? new.first).map { output.substring(with: $0) } ?? ""
-            add(flag.kind, before, after, source, editable, flag.snippet, estimatedLocation: new.unique?.location)
+            add(flag.kind, before, after, source, editable, flag.snippet, estimatedLocation: new.unique?.location,
+                replayEnd: cue != nil && cue == unsupportedEnding)
         }
         exceedsItemLimit = truncated
         items = truncated ? [] : result.sorted { ($0.range?.location ?? Int.max) < ($1.range?.location ?? Int.max) }

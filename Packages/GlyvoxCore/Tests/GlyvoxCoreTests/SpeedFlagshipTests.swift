@@ -583,6 +583,44 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
+    func testPaddedWhisperEndingOffersReviewOfActualAudioWithoutDeletingSpeech() throws {
+        let f = try SpeedFixture(speech: "終了します。 Thank you.")
+        defer { f.cleanUp() }
+        let count = 169_231 * 16
+        var transcript = Transcript(text: "終了します。 Thank you.", engine: "whisperkit:turbo", latencyMs: 1)
+        transcript.cues = [.init(text: "終了します。", start: 166, end: 169.23),
+                           .init(text: " Thank you.", start: 169.23, end: 199.21)]
+        func plan() -> DictationPipeline.SpeedPlan {
+            f.pipeline.speedPlan(transcript: transcript, final: transcript.text,
+                snapshot: f.pipeline.recordingSnapshot(), delivery: .normal, token: UUID(), sampleCount: count)
+        }
+        XCTAssertTrue(try XCTUnwrap(plan().flags).isEmpty)
+        f.settings.reviewBeforePasting = true
+        let checked = plan()
+        let flags = try XCTUnwrap(checked.flags)
+        XCTAssertEqual(flags.map(\.text), ["Thank you."])
+        let review = DictationReview(transcript: transcript, final: transcript.text, flags: flags,
+                                      sampleCount: count, cueIndices: checked.cueIndices)
+        XCTAssertEqual(review.proposed, transcript.text)
+        XCTAssertEqual(review.items.first?.samples, (count - 96_000)..<count)
+        XCTAssertEqual(review.items.first?.isApproximate, true)
+        transcript.cues[1].uncertain = true
+        XCTAssertEqual(plan().flags?.count, 1)
+        transcript.cues[1].uncertain = false
+        transcript.cues[1].start = 168.1
+        XCTAssertEqual(plan().flags, [], "Spoken English may end a Japanese sentence")
+        transcript.cues[1].start = 169.23
+        transcript.cues[1].end = 169.24
+        XCTAssertEqual(plan().flags, [], "Timestamp rounding alone is not evidence")
+        transcript.cues[1].end = 199.21
+        transcript.engine = "deepgram"
+        XCTAssertEqual(plan().flags, [])
+        transcript.engine = "whisperkit:turbo"
+        transcript.text = "終了します。 Thank you for helping."
+        transcript.cues[1].text = " Thank you for helping."
+        XCTAssertEqual(plan().flags, [])
+    }
+
     func testLowConfidenceCanTriggerReviewEvenWhenRefinementChangedNothing() throws {
         let f = try SpeedFixture(speech: "meet Friday")
         defer { f.cleanUp() }

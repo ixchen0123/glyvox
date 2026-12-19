@@ -194,7 +194,8 @@ extension DictationPipeline {
         }
 
         // AD-104: flag high-risk words and decide whether Return follows delivery.
-        var speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery, token: token)
+        var speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery,
+                              token: token, sampleCount: samples.count)
         if insertionEnabled, snapshot.output.target == .cursor, speed.options.reviewBeforePasting,
            let flags = speed.flags, !flags.isEmpty {
             // Do not expose even a clipboard write while the proposal is pending.
@@ -250,7 +251,7 @@ extension DictationPipeline {
     }
 
     func speedPlan(transcript: Transcript, final: String, snapshot: RecordingSnapshot,
-                   delivery: DeliveryPolicy, token: UUID) -> SpeedPlan {
+                   delivery: DeliveryPolicy, token: UUID, sampleCount: Int = 0) -> SpeedPlan {
         defer { if sessionSendLock?.token == token { sessionSendLock = nil } }
         guard snapshot.request.intent == .dictate, delivery == .normal || delivery == .retry else { return .none }
         var plan = SpeedPlan(options: snapshot.speed)
@@ -261,7 +262,8 @@ extension DictationPipeline {
         plan.flags = assessment.flags
         plan.reviewOverflow = assessment.overflow
         if snapshot.speed.reviewBeforePasting {
-            for (index, cue) in transcript.cues.enumerated() where cue.uncertain {
+            let ending = DictationReview.unsupportedEnding(in: transcript, sampleCount: sampleCount)
+            for (index, cue) in transcript.cues.enumerated() where cue.uncertain || index == ending {
                 let text = cue.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty, transcript.text.localizedCaseInsensitiveContains(text) else { continue }
                 if (plan.flags?.count ?? 0) >= HighRiskFlags.maximumStored {
