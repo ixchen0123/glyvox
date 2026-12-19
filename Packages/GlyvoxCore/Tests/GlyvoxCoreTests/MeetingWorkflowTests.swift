@@ -68,6 +68,31 @@ final class MeetingWorkflowTests: XCTestCase {
         XCTAssertFalse(evidence.isContinuous)
     }
 
+    func testReturningSpeakerNeedsAnEchoAndAnIndependentMiddleSpeaker() throws {
+        typealias Boundary = LocalSpeakerDiarizer.SpeakerBoundary
+        let first: [SpeakerInterval] = [.init(start: 0, end: 11, speaker: "A"),
+            .init(start: 12, end: 24.9, speaker: "B"),
+            .init(start: 25.75, end: 25.99, speaker: "A"),
+            .init(start: 25.73, end: 35, speaker: "C")]
+        let shifted: [SpeakerInterval] = [.init(start: 0.1, end: 11, speaker: "X"),
+            .init(start: 12, end: 25, speaker: "Y"), .init(start: 25.7, end: 35, speaker: "X")]
+        let join = try XCTUnwrap(Boundary.returning(in: first, duration: 36))
+        XCTAssertEqual(join.intervening, "B")
+        XCTAssertTrue(join.corroborated(first, by: shifted))
+        XCTAssertEqual(join.merging(first), [first[0], first[1], .init(start: 25.73, end: 35, speaker: "A")])
+        XCTAssertFalse(join.corroborated(first, by: [.init(start: 0, end: 35, speaker: "X")]))
+        XCTAssertFalse(join.corroborated(first, by: first))
+        XCTAssertFalse(join.corroborated(first, by: [shifted[0], shifted[2]]))
+        XCTAssertNil(Boundary.returning(in: [first[0], first[1], first[3]], duration: 36))
+        XCTAssertNil(Boundary.returning(in: first, duration: 59))
+        var overlapping = first
+        overlapping[2].end = 28
+        XCTAssertNil(Boundary.returning(in: overlapping, duration: 36))
+        overlapping = first
+        overlapping.append(.init(start: 28, end: 29, speaker: "B"))
+        XCTAssertNil(Boundary.returning(in: overlapping, duration: 36))
+    }
+
     func testCollapsedClusterRequiresIndependentEvidenceAndSustainedVoices() {
         func warrants(_ seconds: Set<Int>, solo: Int = 30) -> Bool {
             var evidence = LocalSpeakerDiarizer.WindowEvidence()

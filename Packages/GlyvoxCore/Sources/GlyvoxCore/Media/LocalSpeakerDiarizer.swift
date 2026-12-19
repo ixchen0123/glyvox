@@ -65,7 +65,8 @@ public enum LocalSpeakerDiarizer {
                let loader = manager.loader as? PyannoteModelLoader,
                let segmenter = loader.models?.segmenter {
                 do {
-                    if let join = SpeakerBoundary.candidate(in: intervals, duration: duration),
+                    var candidate = SpeakerBoundary.returning(in: intervals, duration: duration)
+                    if candidate == nil, let join = SpeakerBoundary.candidate(in: intervals, duration: duration),
                        samples.count / 16_000 >= join.second + 2 {
                         // Center the join inside a single input. A local match
                         // cannot establish that distant turns are the same person.
@@ -73,20 +74,21 @@ public enum LocalSpeakerDiarizer {
                         var clip = Array(samples[(frame - 12 * 16_000)..<min(samples.count, frame + 12 * 16_000)])
                         clip.append(contentsOf: repeatElement(0, count: 24 * 16_000 - clip.count))
                         let check = try await inspect(clip, segmenter: segmenter, boundary: 12)
-                        if check?.isContinuous == true {
-                            try Task.checkCancellation()
-                            // Shift by half a chunk stride to move the suspect
-                            // speech away from the overlap. Compare anonymous
-                            // assignments by time, never by numeric ID.
-                            let shifted = try await kit.diarize(audioArray: [Float](repeating: 0, count: 160_000) + samples,
-                                options: PyannoteDiarizationOptions(useExclusiveReconciliation: false),
-                                progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
-                            let verification = validIntervals(shifted, duration: duration + 10).compactMap { span -> SpeakerInterval? in
-                                guard span.end > 10 else { return nil }
-                                return SpeakerInterval(start: max(0, span.start - 10), end: span.end - 10, speaker: span.speaker)
-                            }
-                            if join.corroborated(intervals, by: verification) { intervals = join.merging(intervals) }
+                        if check?.isContinuous == true { candidate = join }
+                    }
+                    if let join = candidate {
+                        try Task.checkCancellation()
+                        // Shift by half a chunk stride to move the suspect
+                        // speech away from the overlap. Compare anonymous
+                        // assignments by time, never by numeric ID.
+                        let shifted = try await kit.diarize(audioArray: [Float](repeating: 0, count: 160_000) + samples,
+                            options: PyannoteDiarizationOptions(useExclusiveReconciliation: false),
+                            progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
+                        let verification = validIntervals(shifted, duration: duration + 10).compactMap { span -> SpeakerInterval? in
+                            guard span.end > 10 else { return nil }
+                            return SpeakerInterval(start: max(0, span.start - 10), end: span.end - 10, speaker: span.speaker)
                         }
+                        if join.corroborated(intervals, by: verification) { intervals = join.merging(intervals) }
                     } else if Set(intervals.map(\.speaker)).subtracting([SpeakerInterval.unassigned]).count == 1,
                               try await inspect(samples, segmenter: segmenter)?.warrantsRecheck == true {
                         try Task.checkCancellation()
@@ -134,6 +136,35 @@ public enum LocalSpeakerDiarizer {
         let earlier: String
         let later: String
         let second: Int
+        var intervening: String?
+
+        /// A speaker can return after another person spoke. The two overlapping
+        /// chunks may agree on the onset but disagree on the label, leaving an
+        /// echo of the earlier ID that ends exactly on the prediction grid.
+        /// In this case a *change* before the onset is expected.
+        static func returning(in intervals: [SpeakerInterval], duration: Double) -> Self? {
+            guard duration.isFinite, duration > 30, duration <= 300 else { return nil }
+            let chunk = ceil((duration - 30) / 21) * 21
+            let known = intervals.filter { $0.speaker != SpeakerInterval.unassigned }
+            let grouped = Dictionary(grouping: known, by: \.speaker)
+            guard grouped.count >= 3,
+                  let tail = grouped.values.compactMap({ $0.min { $0.start < $1.start } }).max(by: { $0.start < $1.start }),
+                  tail.start >= chunk, tail.start < chunk + 9, duration - tail.start >= 3 else { return nil }
+            let echoes = known.filter {
+                $0.speaker != tail.speaker && abs($0.start - tail.start) <= 0.25 &&
+                $0.end - tail.start >= 0.18 && $0.end - tail.start <= 1.05 &&
+                abs($0.end.rounded() - $0.end) < 0.04
+            }
+            guard echoes.count == 1, let echo = echoes.first,
+                  let prior = grouped[echo.speaker]?.filter({ $0 != echo }),
+                  let previous = prior.map(\.end).max(), previous <= tail.start - 3,
+                  let middle = known.filter({ $0.speaker != tail.speaker && $0.speaker != echo.speaker })
+                    .max(by: { $0.end < $1.end }),
+                  middle.end <= tail.start + 0.2, middle.end > tail.start - 3,
+                  let speech = grouped[middle.speaker],
+                  speech.reduce(0.0, { $0 + max(0, $1.end - max(previous, $1.start)) }) >= 2 else { return nil }
+            return .init(earlier: echo.speaker, later: tail.speaker, second: Int(tail.start), intervening: middle.speaker)
+        }
 
         static func candidate(in intervals: [SpeakerInterval], duration: Double) -> Self? {
             guard duration.isFinite, duration > 30, duration <= MediaConfiguration.maximumDuration else { return nil }
@@ -157,9 +188,9 @@ public enum LocalSpeakerDiarizer {
         /// earlier appearances far from the join. Veto another substantial
         /// voice, gaps in evidence, and any change of speaker within the tail.
         func corroborated(_ original: [SpeakerInterval], by shifted: [SpeakerInterval]) -> Bool {
-            var matching: String?
+            var labels: [String: String] = [:]
             var support: [String: Double] = [:]
-            for span in original where span.speaker == earlier || span.speaker == later {
+            for span in original where span.speaker == earlier || span.speaker == later || span.speaker == intervening {
                 let duration = span.end - span.start
                 guard duration >= 0.3 else { continue }
                 var weights: [String: Double] = [:]
@@ -170,9 +201,16 @@ public enum LocalSpeakerDiarizer {
                 guard let best = weights.max(by: { $0.value < $1.value }),
                       best.value >= 0.7 * duration,
                       weights.allSatisfy({ $0.key == best.key || $0.value < 0.25 }),
-                      matching == nil || matching == best.key else { return false }
-                matching = best.key
+                      labels[span.speaker, default: best.key] == best.key else { return false }
+                labels[span.speaker] = best.key
                 support[span.speaker, default: 0] += best.value
+            }
+            guard let identity = labels[earlier], identity == labels[later] else { return false }
+            if let intervening {
+                // Collapsing all three turns is not evidence of a return.
+                guard let other = labels[intervening], other != identity else { return false }
+                return support[earlier, default: 0] >= 3 && support[later, default: 0] >= 3 &&
+                    support[intervening, default: 0] >= 2
             }
             return support[earlier, default: 0] >= 1 && support[later, default: 0] >= 1
         }
