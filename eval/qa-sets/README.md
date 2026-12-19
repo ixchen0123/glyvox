@@ -156,6 +156,16 @@ The full scorer includes the same speaker results. Use a fresh work directory
 for each new app run. The runner skips existing files, including older reports
 that lack interval data.
 
+To check whether an improved average conceals a lost speaker, pass
+`--compare-speakers <previous-speakers.json>` and a different `--out` path.
+Use the same verified reference files and speaker-count mode for both runs.
+The optional `turn_recall_comparison` pairs media rows by model and clip,
+then compares each reference speaker’s share of correctly attributed time.
+It lists every drop in percentage points, largest first. Inspect `unpaired`
+too. Missing, failed or unscored clips, changed durations and different
+reference IDs cannot establish a pass. Duplicate model/clip rows are rejected.
+A change in the best anonymous mapping can shift recall between speakers.
+
 Compare three views of the same clip:
 
 | Output | Source | Question |

@@ -87,6 +87,28 @@ class SpeakerTextTests(unittest.TestCase):
 
 
 class SpeakerTests(unittest.TestCase):
+    def test_recall_drop_is_visible_even_when_the_mean_improves(self):
+        old = dict(suite="media", model="m", clip="call", status="passed", duration=90,
+                   turn_metrics={"speaker_recall": {"B": .996, "A": 0.0}})
+        new = dict(old, turn_metrics={"speaker_recall": {"A": .7411, "B": .4344}})
+        diff = score.compare_turn_recall([old], [new])
+        self.assertEqual(diff["compared"], 1)
+        self.assertEqual(diff["drops"], [dict(model="m", clip="call", speaker="B",
+                                              before=.996, after=.4344, lost_points=56.16)])
+
+    def test_recall_comparison_does_not_hide_unmatched_failed_or_changed_references(self):
+        r = dict(suite="media", model="m", clip="call", status="passed", duration=90,
+                 turn_metrics={"speaker_recall": {"B": 1.0}})
+        for candidate in [dict(r, status="failed"), dict(r, duration=91), dict(r, turn_metrics={}),
+                          dict(r, turn_metrics={"speaker_recall": {"A": .5}})]:
+            diff = score.compare_turn_recall([r], [candidate])
+            self.assertEqual((diff["compared"], len(diff["unpaired"])), (0, 1))
+        other = dict(r, model="another")
+        self.assertEqual(len(score.compare_turn_recall([r], [other])["unpaired"]), 2)
+        with self.assertRaises(ValueError):
+            score.compare_turn_recall([r, r], [r])
+
+
     def test_overlap_only_guest_is_invisible_to_legacy_der(self):
         ref = [span("A", 0, 10), span("B", 3, 7)]
         hyp = [span("x", 0, 10)]
@@ -198,6 +220,16 @@ class SpeakerTests(unittest.TestCase):
                 self.assertEqual(group["turn_metrics"]["overlap_clips"], 0)
                 self.assertIsNone(group["turn_metrics"]["overlap_miss_rate"])
                 if flags:
+                    compared = root / "compared.json"
+                    compare = args + flags + ["--compare-speakers", str(out)]
+                    with patch.object(sys, "argv", compare), contextlib.redirect_stderr(io.StringIO()):
+                        with self.assertRaises(SystemExit):
+                            score.main()
+                    compare[compare.index("--out") + 1] = str(compared)
+                    with patch.object(sys, "argv", compare), contextlib.redirect_stdout(io.StringIO()):
+                        score.main()
+                    self.assertEqual(json.loads(compared.read_text())["turn_recall_comparison"],
+                                     {"compared": 1, "unpaired": [], "drops": []})
                     self.assertNotIn("speaker_text", group)
                     self.assertNotIn("hyp", data["clips"][0])
                     self.assertNotIn("error_rate", group)

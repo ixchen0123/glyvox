@@ -243,13 +243,55 @@ def summarize_media(item, rows):
         item["editable_count_exact"] = sum(r["editable_speakers"] == r["speakers"] for r in editable)
 
 
+def compare_turn_recall(baseline, current):
+    """Compare reference IDs, never the arbitrary speaker labels assigned by the app."""
+    def index(rows):
+        by_clip = {}
+        for row in rows:
+            if row["suite"] != "media":
+                continue
+            key = row["model"], row["clip"]
+            if key in by_clip:
+                raise ValueError(f"Duplicate media result: {key}")
+            by_clip[key] = row
+        return by_clip
+
+    old, new = index(baseline), index(current)
+    missing, drops = [], []
+    compared = 0
+    for model, clip in sorted(old.keys() | new.keys()):
+        before, after = old.get((model, clip)), new.get((model, clip))
+        key = dict(model=model, clip=clip)
+        if not before or not after:
+            missing.append(dict(key, reason="missing baseline" if not before else "missing current"))
+            continue
+        a = (before.get("turn_metrics") or {}).get("speaker_recall")
+        b = (after.get("turn_metrics") or {}).get("speaker_recall")
+        if before.get("status") != "passed" or after.get("status") != "passed" or not a or not b:
+            missing.append(dict(key, reason="failed or unscored"))
+            continue
+        if a.keys() != b.keys() or before["duration"] != after["duration"]:
+            missing.append(dict(key, reason="different reference"))
+            continue
+        compared += 1
+        for speaker in sorted(a):
+            if b[speaker] < a[speaker]:
+                drops.append(dict(key, speaker=speaker, before=a[speaker], after=b[speaker],
+                                  lost_points=round(100 * (a[speaker] - b[speaker]), 2)))
+    return dict(compared=compared, unpaired=missing,
+                drops=sorted(drops, key=lambda r: -r["lost_points"]))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sets", required=True, type=pathlib.Path)
     ap.add_argument("--work", required=True, type=pathlib.Path)
     ap.add_argument("--out", type=pathlib.Path)
     ap.add_argument("--speakers-only", action="store_true", help="Skip text scoring and non-media runs (stdlib only).")
+    ap.add_argument("--compare-speakers", type=pathlib.Path, help="Prior score JSON from the same reference set")
     a = ap.parse_args()
+    if a.compare_speakers and a.out and a.compare_speakers.resolve() == a.out.resolve():
+        ap.error("Choose a different output to preserve the baseline")
     refs = {p.stem: json.loads(p.read_text()) for p in a.sets.glob("*/*.json")}
     rows = []
     pattern = "media/*/*.json" if a.speakers_only else "*/*/*.json"
@@ -330,8 +372,17 @@ def main():
             extra += f" {st['metric']} {st['error_rate']:.3f} (n={st['clips']}/{s['clips']})"
         print(f"{s['suite']:9} {s['language']} {s['model']:30} {s['kind']:6} n={s['clips']} fail={s['failed']} "
               f"{text_score}RTF {s['rtf']}{extra}")
+    result = {"summary": summary, "clips": rows}
+    if a.compare_speakers:
+        prior = json.loads(a.compare_speakers.read_text())["clips"]
+        changes = compare_turn_recall(prior, rows)
+        result["turn_recall_comparison"] = changes
+        print(f"Turn recall: {changes['compared']} paired, {len(changes['unpaired'])} unpaired, "
+              f"{len(changes['drops'])} speaker declines")
+        for row in changes["drops"]:
+            print(f"{row['model']} {row['clip']} {row['speaker']} -{row['lost_points']:.2f} pp")
     if a.out:
-        a.out.write_text(json.dumps({"summary": summary, "clips": rows}, ensure_ascii=False, indent=1) + "\n")
+        a.out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n")
 
 
 if __name__ == "__main__":
