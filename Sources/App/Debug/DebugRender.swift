@@ -328,7 +328,8 @@ enum DebugRender {
                                     .init(original: "7,000", proposed: "3,000", context: "尾款 3,000 元。",
                                           range: NSRange(location: 14, length: 5), isApproximate: false)],
                             playing: nil, onPlay: { _ in }, onPaste: { _ in }, onDraft: { _ in })
-                            .frame(width: 520, height: fallback ? 520 : 420)
+                            .frame(width: Double(env["GLYVOX_RENDER_REVIEW_WIDTH"] ?? "") ?? 520,
+                                   height: Double(env["GLYVOX_RENDER_REVIEW_HEIGHT"] ?? "") ?? (fallback ? 520 : 420))
                     } else if pageName == "history-review" {
                         HistoryTranscriptionReview().ignoresSafeArea()
                     } else if pageName == "language-notes" {
