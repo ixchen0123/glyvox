@@ -267,7 +267,7 @@ private struct MeetingLibraryCard: View {
                 .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                 .naturalAlignment(for: document.text)
         } else if document.transcriptionComplete {
-            Text("No speech detected.").supportingText()
+            Text(document.noSpeechMessage(audioAvailable: playableAsset != nil)).supportingText()
         }
         if let issue = document.issue, !processing { Text(issue).supportingText().lineLimit(2).textSelection(.enabled) }
     }

@@ -2,10 +2,23 @@ import GlyvoxCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+extension TranscriptDocument {
+    // Use the host view's existing audio check. A user may have cleared the
+    // edited text of a passage even when recognition succeeded.
+    func noSpeechMessage(audioAvailable: Bool, fallback: LocalizedStringResource = "No speech detected.") -> String {
+        guard configuration.dictation != nil, stage == .completed, transcriptionComplete,
+              turns.isEmpty, words.isEmpty, recordingID?.isEmpty == false, audioAvailable else {
+            return String(localized: fallback)
+        }
+        return String(localized: "No speech detected. If the recording is quiet, try “\(MediaProcessingCopy.timed)” with a local model.")
+    }
+}
+
 struct MediaDocumentCard<RecordingControls: View>: View {
     @Environment(AppContainer.self) private var container
     let document: TranscriptDocument
     let preview: String
+    let audioAvailable: Bool
     let recordingControls: RecordingControls
     let open: () -> Void
     var body: some View {
@@ -16,7 +29,9 @@ struct MediaDocumentCard<RecordingControls: View>: View {
                 MediaDocumentStatus(document: document)
             }
             if !preview.isEmpty { Text(String(preview.prefix(500))).appFont(.body).lineLimit(4) }
-            else if document.transcriptionComplete { Text("No speech detected.").supportingText() }
+            else if document.transcriptionComplete {
+                Text(document.noSpeechMessage(audioAvailable: audioAvailable)).supportingText()
+            }
             MediaDocumentActions(document: document, open: open)
             recordingControls
         }
@@ -432,7 +447,13 @@ struct MediaDocumentEditor: View {
             }
         } content: {
             if document.turns.isEmpty {
-                Card { EmptyNote(document.transcriptionComplete ? "No speech was detected." : "Transcription has not finished yet.") }
+                Card {
+                    if document.transcriptionComplete {
+                        EmptyNote(document.noSpeechMessage(audioAvailable: audioURL != nil, fallback: "No speech was detected."))
+                    } else {
+                        EmptyNote("Transcription has not finished yet.")
+                    }
+                }
             } else {
                 Card(spacing: Theme.controlSpacing) {
                     let indices = Array(document.turns.indices.dropFirst(page * Self.pageSize).prefix(Self.pageSize))

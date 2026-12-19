@@ -18931,6 +18931,34 @@
         }
       }
     },
+    "No speech detected. If the recording is quiet, try “%@” with a local model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se detectó voz. Si el volumen de la grabación es bajo, prueba «%@» con un modelo local."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声が検出されませんでした。録音の音量が小さい場合は、ローカルモデルで「%@」をお試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到语音。如果录音音量过低，可选择“%@”和本地模型重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未偵測到語音。如果錄音太小聲，可選「%@」和本機模型重試。"
+          }
+        }
+      }
+    },
     "No speech was detected." : {
       "localizations" : {
         "es" : {
