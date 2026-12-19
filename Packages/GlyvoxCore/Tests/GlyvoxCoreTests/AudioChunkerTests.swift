@@ -152,6 +152,73 @@ final class AudioChunkerTests: XCTestCase {
         }
     }
 
+    func testQwenCuesUseActualCutsWithoutClosingAWhitespaceGapOrDecodingAgain() throws {
+        var samples = [Float](repeating: 0.2, count: 60 * 16_000 + 1)
+        for start in [22 * 16_000, 46 * 16_000] {
+            for i in start..<(start + 8_000) { samples[i] = 0 }
+        }
+        var sizes: [Int] = []
+        let result = try Qwen3ASRTranscriber.decodeChunks(samples) { chunk in
+            sizes.append(chunk.count)
+            switch sizes.count {
+            case 1: return " 今天先開會 "
+            case 2: return " \t\n"
+            case 3: return " 再談 3 "
+            default:
+                XCTFail("Unexpected extra decode")
+                return ""
+            }
+        }
+        XCTAssertEqual(result.text, "今天先開會再談 3")
+        XCTAssertEqual(sizes.count, 3)
+        XCTAssertEqual(sizes.reduce(0, +), samples.count)
+        guard sizes.count == 3 else { return }
+        let firstCut = Double(sizes[0]) / 16_000
+        let secondCut = Double(sizes[0] + sizes[1]) / 16_000
+        XCTAssertTrue((22...22.5).contains(firstCut))
+        XCTAssertTrue((46...46.5).contains(secondCut))
+        XCTAssertEqual(result.cues, [
+            .init(text: "今天先開會", start: 0, end: firstCut, isApproximate: true),
+            .init(text: "再談 3", start: secondCut, end: Double(samples.count) / 16_000, isApproximate: true),
+        ])
+    }
+
+    func testQwenShortWindowsStayApproximateAndSilenceIsNotTimingEvidence() throws {
+        let short = try Qwen3ASRTranscriber.decodeChunks([Float](repeating: 0.1, count: 8_000)) { _ in " hi " }
+        XCTAssertEqual(short.text, "hi")
+        XCTAssertEqual(short.cues, [.init(text: "hi", start: 0, end: 0.5, isApproximate: true)])
+        XCTAssertFalse(Transcript.Cue(text: "hi", start: 0, end: 0.5).isApproximate)
+        let silent = try Qwen3ASRTranscriber.decodeChunks([Float](repeating: 0, count: 8_000)) { _ in " echo " }
+        XCTAssertEqual(silent.text, "echo", "Timing must not rewrite the decoder's output")
+        XCTAssertTrue(silent.cues.isEmpty)
+    }
+
+    func testQwenLaterFailureOrCancellationCannotPublishPartialCues() async {
+        enum Failure: Error { case laterChunk }
+        let samples = [Float](repeating: 0.1, count: 60 * 16_000)
+        var decodes = 0
+        XCTAssertThrowsError(try Qwen3ASRTranscriber.decodeChunks(samples) { _ in
+            decodes += 1
+            if decodes == 2 { throw Failure.laterChunk }
+            return "prefix"
+        }) { error in XCTAssertTrue(error is Failure) }
+        XCTAssertEqual(decodes, 2)
+
+        let calls = Locked(0)
+        let task = Task {
+            try Qwen3ASRTranscriber.decodeChunks(samples) { _ in
+                if calls.withLock({ $0 += 1; return $0 }) == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                return "cancelled"
+            }
+        }
+        do {
+            _ = try await task.value
+            XCTFail("A cancelled window must discard the entire result")
+        } catch is CancellationError {
+            XCTAssertEqual(calls.value, 2)
+        } catch { XCTFail("Unexpected error: \(error)") }
+    }
+
     // MARK: AD-083 follow-up: window joins (tiny tails are covered by the split test)
 
     func testWindowsJoinWithoutSpacesBetweenChineseOrJapaneseCharactersInBothDecoders() async throws {

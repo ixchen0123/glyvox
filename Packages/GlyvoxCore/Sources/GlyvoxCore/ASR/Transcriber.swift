@@ -68,6 +68,8 @@ public struct Transcript: Sendable, Equatable {
         var start: Double
         var end: Double
         var uncertain = false
+        /// Decoder windows remain approximate regardless of their duration.
+        var isApproximate = false
     }
     var cues: [Cue] = []
 

@@ -44,7 +44,7 @@ public actor Qwen3ASRTranscriber: Transcriber {
         let fallback = plainHints.contextText
         let model = try await loadedModel()
         let started = Date()
-        let text = try AudioChunker.transcribe(samples, maxSeconds: 25) { chunk in
+        let result = try Self.decodeChunks(samples) { chunk in
             // AD-082: a decoder loop stops at a duration-scaled cap, not 1,024 tokens.
             var chunkOptions = options
             chunkOptions.maxTokens = LocalASRDecodeBudget.qwenMaxTokens(sampleCount: chunk.count)
@@ -53,7 +53,23 @@ public actor Qwen3ASRTranscriber: Transcriber {
             }
         }
         let ms = Int(Date().timeIntervalSince(started) * 1000)
-        return Transcript(text: text, language: language, engine: id, latencyMs: ms)
+        var transcript = Transcript(text: result.text, language: language, engine: id, latencyMs: ms)
+        transcript.cues = result.cues
+        return transcript
+    }
+
+    /// Qwen returns text without word timestamps. Keep only the final decoded
+    /// parts and publish their approximate windows together on success.
+    static func decodeChunks(_ samples: [Float], decode: ([Float]) throws -> String) throws
+        -> (text: String, cues: [Transcript.Cue]) {
+        var cues: [Transcript.Cue] = []
+        let text = try AudioChunker.transcribeChunks(samples, maxSeconds: 25, decode: decode) { chunk, part, end in
+            // Preserve decoder output, but never anchor a replay to digital silence.
+            guard chunk.samples.contains(where: { $0 != 0 }) else { return }
+            cues.append(.init(text: part, start: chunk.startSeconds, end: end, isApproximate: true))
+        }
+        try Task.checkCancellation()
+        return (text, cues)
     }
 
     /// The pinned Swift runtime inserts this value into `language {name}`.
