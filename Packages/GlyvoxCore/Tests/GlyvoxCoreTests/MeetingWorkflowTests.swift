@@ -204,6 +204,49 @@ final class MeetingWorkflowTests: XCTestCase {
         XCTAssertFalse(votes.corresponds(original, to: bad))
     }
 
+    func testSpeakerCheckRequiresAgreementAcrossShortDurations() throws {
+        typealias Window = ShortSpeakerVerification.Window
+        func windows(width: Int, changed: Set<Int>) -> [Window] {
+            (0...45 - width).map { second in
+                let unit: [Float] = changed.contains(second) ? [0, 1] : [1, 0]
+                return Window(second: second, width: width, vector: unit)
+            }
+        }
+        let short = windows(width: 2, changed: [19, 20, 21])
+        let long = windows(width: 3, changed: [19, 20])
+        let change = try XCTUnwrap(ShortSpeakerVerification.detect(in: short + long, duration: 45))
+        XCTAssertEqual(change.start, 19)
+        XCTAssertEqual(change.end, 23)
+        for unreliable in [short, long, short + long.prefix(3),
+                           short + windows(width: 3, changed: []),
+                           short + windows(width: 3, changed: [8, 9, 19, 20]),
+                           long + windows(width: 2, changed: [19, 21]),
+                           long + windows(width: 2, changed: Set(15...29))] {
+            XCTAssertNil(ShortSpeakerVerification.detect(in: Array(unreliable), duration: 45))
+        }
+        let end = windows(width: 2, changed: [42, 43]) + windows(width: 3, changed: [41, 42])
+        let final = try XCTUnwrap(ShortSpeakerVerification.detect(in: end, duration: 45))
+        XCTAssertEqual(final.start, 41)
+        XCTAssertNil(final.end)
+        let start = windows(width: 2, changed: [0, 1]) + windows(width: 3, changed: [0])
+        let first = try XCTUnwrap(ShortSpeakerVerification.detect(in: start, duration: 45))
+        XCTAssertEqual(first.start, 0)
+        XCTAssertEqual(first.end, 3)
+    }
+
+    func testLevelStepsWithoutOverlapDoNotForceTwoVoices() {
+        var observations = LocalSpeakerDiarizer.WindowEvidence()
+        for t in Array(7...12) + Array(20...25) {
+            observations.add(second: t, framesPerWindow: 589, active: [300, 200, 0], solo: [300, 200, 0])
+        }
+        XCTAssertTrue(observations.warrantsRecheck)
+        XCTAssertFalse(observations.supportsForcedPair)
+        for t in [13, 14] {
+            observations.add(second: t, framesPerWindow: 589, active: [330, 230, 0], solo: [300, 200, 0])
+        }
+        XCTAssertTrue(observations.supportsForcedPair)
+    }
+
     func testSpeakerIntervalsExcludePaddingAndPreserveOverlap() {
         let clipped = LocalSpeakerDiarizer.validIntervals([
             .init(start: -.infinity, end: 1, speaker: "X"),

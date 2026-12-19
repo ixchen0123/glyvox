@@ -99,13 +99,15 @@ public enum LocalSpeakerDiarizer {
                                 intervals = change.assign(in: intervals)
                             }
                         } else if groups == 1, evidence.warrantsRecheck {
-                            try Task.checkCancellation()
-                            let retry = try await kit.diarize(audioArray: samples,
-                                options: PyannoteDiarizationOptions(numberOfSpeakers: 2, useExclusiveReconciliation: false),
-                                progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
-                            let alternative = validIntervals(retry, duration: duration)
-                            if hasTwoSustainedSpeakers(alternative), evidence.supportsPair(alternative) {
-                                intervals = alternative
+                            if evidence.supportsForcedPair {
+                                try Task.checkCancellation()
+                                let retry = try await kit.diarize(audioArray: samples,
+                                    options: PyannoteDiarizationOptions(numberOfSpeakers: 2, useExclusiveReconciliation: false),
+                                    progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
+                                let alternative = validIntervals(retry, duration: duration)
+                                if hasTwoSustainedSpeakers(alternative), evidence.supportsPair(alternative) {
+                                    intervals = alternative
+                                }
                             }
                         } else if evidence.canCheckLevels(groups: groups) {
                             // Sparse local evidence is not a reason to force a count.
@@ -124,8 +126,15 @@ public enum LocalSpeakerDiarizer {
                 }
             }
             try Task.checkCancellation()
-            progress(1)
             await kit.unloadModels()
+            #if arch(arm64)
+            if count == nil, result.speakerCount == 1, (30...90).contains(duration),
+               let change = try? await ShortSpeakerVerification.verify(samples, speech: intervals) {
+                intervals = change.assign(in: intervals)
+            }
+            #endif
+            try Task.checkCancellation()
+            progress(1)
             return intervals
         } catch {
             await kit.unloadModels()
@@ -252,6 +261,14 @@ public enum LocalSpeakerDiarizer {
         private(set) var voiced = 0
         private(set) var multiple = [Int]()
         private(set) var triples = [Int]()
+        private(set) var overlapVotes = 0
+
+        // A microphone gain step and its reversal produce two sets of local
+        // changes. Do not force a second cluster on that evidence alone.
+        var supportsForcedPair: Bool {
+            guard let first = multiple.min(), let last = multiple.max() else { return false }
+            return overlapVotes >= 2 || last - first >= 20
+        }
         private(set) var changes: [BriefChange] = []
 
         mutating func observeChange(second: Int, frames: [Int]) {
@@ -294,6 +311,7 @@ public enum LocalSpeakerDiarizer {
             }
             guard !substantial.isEmpty else { return }
             voiced += 1
+            if substantial.filter({ active[$0] - solo[$0] >= 18 }).count >= 2 { overlapVotes += 1 }
             if substantial.count == 3 { triples.append(second) }
             if substantial.count >= 2 { multiple.append(second) }
         }
