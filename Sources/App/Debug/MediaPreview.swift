@@ -15,6 +15,18 @@ import Foundation
         value.summary = "- Alex: keep the original text when speaker detection fails.\n- Jamie: make retries resume from the last saved stage."
         value.summaryTemplate = .actionItems
         value.transcriptionComplete = true; value.diarizationComplete = true; value.stage = .completed
+        if RenderMode.value("MEDIA_MISSING") == "1" {
+            // Transcription succeeded, but the source was removed before diarization.
+            value.stage = .failed
+            value.diarizationComplete = false
+            value.summary = nil
+            value.summaryTemplate = nil
+            value.speakerNames = [:]
+            for index in value.words.indices {
+                value.words[index].speaker = nil
+                value.words[index].overlapping = false
+            }
+        }
         value.rebuildTurns()
         return value
     }
