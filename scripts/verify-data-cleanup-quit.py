@@ -18,6 +18,20 @@ FIXTURE = r'''
 import AppKit
 import SwiftUI
 
+// The test must never relaunch another process or display an alert.
+enum AppRelaunch {
+    static func cancel() {}
+    static func launchHelperIfRequested() {}
+}
+@MainActor final class UnexpectedQuitAlert {
+    var messageText = ""
+    var informativeText = ""
+    func addButton(withTitle title: String) {}
+    func runModal() -> NSApplication.ModalResponse {
+        print("FAIL: unexpected quit alert")
+        exit(1)
+    }
+}
 @MainActor final class CleanupFixture {
     var isRunning = false
     var finishedScope: String?
@@ -27,10 +41,19 @@ import SwiftUI
     var historyStorageError: String?
     var isBusy = false
     var isMaintainingData = false
-    // The delivery tail quit waits for (bounded); the fixture has none pending.
+    var onKeepReviewDraft: (@MainActor () -> Void)?
+    var hasUnsavedDictations = false
+    var isSavingHistory = false
+    var saveAttempts = 0
     var hasPendingDelivery = false
     var isFinishingDelivery = false
-    func finishPendingDelivery(flushClipboard: Bool) async {}
+    func keepPendingReview() -> Task<Void, Never>? { nil }
+    func finishDeliveryForQuit() async {
+        saveAttempts += 1
+        await Task.yield()
+        hasUnsavedDictations = false
+        historyStorageError = nil
+    }
     func cancel() {}
 }
 // Core's bounded wait for the delivery tail; no tail is pending in these scenarios.
@@ -89,6 +112,9 @@ enum OperationDeadline {
             app.pipeline.historyStorageError = "Database was never opened"
             app.pipeline.isMaintainingData = true
             app.pipeline.isBusy = true
+        } else if CommandLine.arguments.contains("draft") {
+            app.pipeline.hasUnsavedDictations = true
+            app.pipeline.historyStorageError = "Pending draft"
         } else if CommandLine.arguments.contains("reset") {
             app.cleanup.finishedScope = "reset"
             app.pipeline.historyStorageError = "Database intentionally closed"
@@ -100,7 +126,12 @@ enum OperationDeadline {
         sheet.isReleasedWhenClosed = false
         host = NSHostingView(rootView: AnyView(DataCleanupSheetWindow(isRunning: false)))
         sheet.contentView = host
-        parent.orderFront(nil)
+        for window in [parent!, sheet!] {
+            window.alphaValue = 0
+            window.animationBehavior = .none
+            window.ignoresMouseEvents = true
+        }
+        parent.orderBack(nil)
         parent.beginSheet(sheet)
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(100))
@@ -135,7 +166,9 @@ enum OperationDeadline {
 
     func applicationWillTerminate(_ notification: Notification) {
         let app = AppContainer.shared
-        guard app.shutdownCalls == 1, app.models.shutdownCalls == 1,
+        let expectedAttempts = CommandLine.arguments.contains("draft") ? 1 : 0
+        guard app.pipeline.saveAttempts == expectedAttempts, !app.pipeline.hasUnsavedDictations,
+              app.shutdownCalls == 1, app.models.shutdownCalls == 1,
               app.meeting?.shutdownCalls == 1 else {
             print("FAIL: Quit must finish model and meeting shutdown exactly once")
             exit(1)
@@ -162,6 +195,9 @@ def main():
     args = parser.parse_args()
     delegate = (REPO / "Sources/App/App/GlyvoxApp.swift").read_text().split("@main\nstruct GlyvoxApp", 1)[0]
     delegate = delegate.replace("import GlyvoxCore\n", "").replace(".reset", '"reset"')
+    delegate = delegate.replace("NSAlert()", "UnexpectedQuitAlert()")
+    if "NSAlert" in delegate:
+        raise SystemExit("Unstubbed alert in quit delegate")
     policy = (REPO / "Sources/App/Views/DataCleanupSheetWindow.swift").read_text()
     if args.legacy:
         policy = policy.replace("window?.preventsApplicationTerminationWhenModal = isRunning", "// Former default modal policy")
@@ -171,7 +207,7 @@ def main():
         binary = root / "QuitCheck"
         source.write_text(policy + "\n" + delegate + "\n" + FIXTURE)
         subprocess.run(["xcrun", "swiftc", "-parse-as-library", str(source), "-o", str(binary)], check=True)
-        for scenario in ("unavailable", "interrupted", "reset"):
+        for scenario in ("unavailable", "interrupted", "reset", "draft"):
             result = subprocess.run([str(binary), scenario], text=True, capture_output=True, timeout=10)
             print(result.stdout.strip())
             if args.legacy:
@@ -181,7 +217,7 @@ def main():
                 print(result.stderr)
                 raise SystemExit(result.returncode or 1)
         if args.legacy:
-            print("PASS: all three former modal-policy cases fail before requesting Quit or making sound")
+            print("PASS: all four former modal-policy cases fail before requesting Quit or making sound")
 
 
 if __name__ == "__main__":
