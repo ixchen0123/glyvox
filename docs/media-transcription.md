@@ -97,8 +97,16 @@ that a brief or overlapping voice is recognized. It does not configure Text only
 or a cloud provider. Existing documents without a count retain Auto.
 
 For 30–300 seconds of audio, Auto can recheck a single cluster if separate
-windows show sustained evidence of multiple voices. Both resulting speakers
-must have at least two seconds of activity. A one-second duplicate at the last
+windows show sustained evidence of multiple voices. A forced pair must
+have two seconds of activity each and both must be supported in separate
+windows. A brief A–B–A or edge change can split existing speech only when
+multiple local predictions agree before and after level adjustment. Sparse
+evidence can instead trigger one level-adjusted Auto retry for a single
+cluster or a dominant pair with evidence of a third speaker. Each original
+speaker needs a distinct match and the extra voice needs independent solo
+speech. These checks never alter the recording or the ASR input.
+
+A one-second duplicate at the last
 chunk boundary requires local continuity and a second pass with a shifted
 boundary before joining the labels. For a returning speaker, a duplicate
 onset near the boundary also requires the intervening speaker to remain
@@ -126,6 +134,9 @@ currently using that speaker ID, including other pages. Original IDs,
 words, times and edited text are preserved. Undo affects only the latest
 batch, excludes subsequent manual assignments and expires on successful
 save. It does not update a previously generated summary.
+When different speaker IDs in the chosen version share a name, copy, TXT,
+SRT, VTT and summary input distinguish them by ID. JSON retains the IDs
+and unmodified name map.
 An empty speech plan cannot count as completed speaker detection. Resume
 also re-runs detection for an old empty or entirely unassigned checkpoint.
 If word recognition finished before speaker detection failed, retry keeps
