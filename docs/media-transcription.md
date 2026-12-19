@@ -91,6 +91,19 @@ Each local window, including a language-lock retry, has a 180-second deadline
 including queueing and the existing 120-second model load limit. A timeout leaves
 the last complete checkpoint available for Resume and discards late results.
 
+Local speaker identification defaults to Auto. An optional count (1–12)
+belongs to this timed version alone and guides clustering. It cannot guarantee
+that a brief or overlapping voice is recognized. It does not configure Text only
+or a cloud provider. Existing documents without a count retain Auto.
+
+For 30–300 seconds of audio, Auto can recheck a single cluster if separate
+windows show sustained evidence of multiple voices. Both resulting speakers
+must have at least two seconds of activity. A one-second duplicate at the last
+chunk boundary requires local continuity and a second pass with a shifted
+boundary before joining the labels. The checks reuse the downloaded models,
+do not store voice features, and leave the first result intact on an optional
+check failure. Intervals are clipped to the document, excluding model padding.
+
 Whisper reads at most 31 seconds to select a quiet boundary and decodes at most
 25 seconds, retaining native word timestamps. Optional SpeakerKit runs afterwards,
 unloading speech models and clustering the whole session. Other engines identify
@@ -107,7 +120,9 @@ Only exact digital silence is skipped by the ASR adapter; quiet nonzero speech i
 The editor offers detected speakers even if they were heard only during
 overlap. This lets the user correct attribution without duplicating words.
 An empty speech plan cannot count as completed speaker detection. Resume
-also re-runs detection for an old empty checkpoint.
+also re-runs detection for an old empty or entirely unassigned checkpoint.
+If word recognition finished before speaker detection failed, retry keeps
+the words. A sequential change within a word is not simultaneous speech.
 
 Under Auto each segment identifies its own language, except segments shorter
 than four seconds: once longer segments show the recording's language
