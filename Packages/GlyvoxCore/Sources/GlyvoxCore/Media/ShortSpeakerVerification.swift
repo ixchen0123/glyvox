@@ -121,7 +121,7 @@ enum ShortSpeakerVerification {
                     return Window(second: region.second, width: region.width, vector: vector.map { $0 / norm })
                 }
             }
-            guard let batch else { return nil }
+            guard let batch, batch.count == regions.count else { return nil }
             windows.append(contentsOf: batch)
         }
         try Task.checkCancellation()

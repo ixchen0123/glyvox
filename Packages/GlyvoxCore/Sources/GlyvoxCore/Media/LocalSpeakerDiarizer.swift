@@ -91,6 +91,7 @@ public enum LocalSpeakerDiarizer {
                         if join.corroborated(intervals, by: verification) { intervals = join.merging(intervals) }
                     } else if let groups = eligibleClusters(intervals),
                               let evidence = try await inspect(samples, segmenter: segmenter) {
+                        let joins = groups >= 2 ? evidence.handoffs(in: intervals) : []
                         if groups == 1, let change = evidence.briefChange(duration: duration) {
                             // A level change can sound like a new voice. Look for
                             // the same local vote after reducing level variation.
@@ -109,6 +110,21 @@ public enum LocalSpeakerDiarizer {
                                     intervals = alternative
                                 }
                             }
+                        } else if !joins.isEmpty {
+                            // A higher speaker count alone is not evidence. Both sides
+                            // must be sustained and distinct in the alternative pass.
+                            try Task.checkCancellation()
+                            let retry = try await kit.diarize(audioArray: samples,
+                                options: PyannoteDiarizationOptions(numberOfSpeakers: groups + 1, useExclusiveReconciliation: false),
+                                progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
+                            let alternative = validIntervals(retry, duration: duration)
+                            if joins.contains(where: { join in
+                                join.corroborated(intervals, by: alternative) { left, right in
+                                    guard let a = Int(left), let b = Int(right),
+                                          let distance = retry.centroidCosineDistance(between: a - 1, and: b - 1) else { return false }
+                                    return distance.isFinite && distance >= 0.35
+                                }
+                            }) { intervals = alternative }
                         } else if evidence.canCheckLevels(groups: groups) {
                             // Sparse local evidence is not a reason to force a count.
                             // Retry Auto once, requiring corroboration of the extra voice.

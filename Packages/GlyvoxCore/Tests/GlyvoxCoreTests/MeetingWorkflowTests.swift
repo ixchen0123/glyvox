@@ -188,7 +188,7 @@ final class MeetingWorkflowTests: XCTestCase {
             votes.add(second: second, framesPerWindow: 589, active: [300, 100, 0], solo: [300, 100, 0])
         }
         XCTAssertEqual(LocalSpeakerDiarizer.eligibleClusters(original), 2)
-        XCTAssertNil(LocalSpeakerDiarizer.eligibleClusters(revised))
+        XCTAssertEqual(LocalSpeakerDiarizer.eligibleClusters(revised), 3)
         XCTAssertFalse(votes.corresponds(original, to: revised))
         votes.add(second: 39, framesPerWindow: 589, active: [300, 100, 54], solo: [300, 100, 54])
         XCTAssertTrue(votes.corresponds(original, to: revised))
@@ -245,6 +245,39 @@ final class MeetingWorkflowTests: XCTestCase {
             observations.add(second: t, framesPerWindow: 589, active: [330, 230, 0], solo: [300, 200, 0])
         }
         XCTAssertTrue(observations.supportsForcedPair)
+    }
+
+    func testLongHandoffRequiresLocalAgreementAndRetainsOtherSpeakers() throws {
+        let original = [SpeakerInterval(start: 0, end: 12, speaker: "A"),
+                        SpeakerInterval(start: 12, end: 24, speaker: "B"),
+                        SpeakerInterval(start: 24, end: 54, speaker: "C")]
+        XCTAssertEqual(LocalSpeakerDiarizer.eligibleClusters(original), 3)
+        var evidence = LocalSpeakerDiarizer.WindowEvidence()
+        func vote(at second: Int) {
+            let labels = (0..<589).map { frame in Double(second) + Double(frame) * 10 / 589 < 36 ? 2 : 0 }
+            evidence.observeChange(second: second, frames: labels)
+        }
+        vote(at: 31)
+        XCTAssertTrue(evidence.handoffs(in: original).isEmpty)
+        vote(at: 32)
+        let join = try XCTUnwrap(evidence.handoffs(in: original).first)
+        XCTAssertEqual(join.time, 36, accuracy: 0.02)
+        XCTAssertEqual(join.label, "C")
+        var retry = [SpeakerInterval(start: 0, end: 12, speaker: "2"),
+                     SpeakerInterval(start: 12, end: 24, speaker: "4"),
+                     SpeakerInterval(start: 24, end: 36, speaker: "1"),
+                     SpeakerInterval(start: 36, end: 54, speaker: "3")]
+        XCTAssertTrue(join.corroborated(original, by: retry) { $0 == "1" && $1 == "3" })
+        XCTAssertFalse(join.corroborated(original, by: retry) { _, _ in false })
+        XCTAssertTrue(evidence.handoffs(in: retry).isEmpty)
+        retry[0].end = 10
+        XCTAssertFalse(join.corroborated(original, by: retry) { _, _ in true })
+        retry[0].end = 12
+        retry[2].end = 38
+        retry[3].start = 38
+        XCTAssertFalse(join.corroborated(original, by: retry) { _, _ in true })
+        retry[3].speaker = "1"
+        XCTAssertFalse(join.corroborated(original, by: retry) { _, _ in true })
     }
 
     func testSpeakerIntervalsExcludePaddingAndPreserveOverlap() {

@@ -85,15 +85,16 @@ extension LocalSpeakerDiarizer {
 }
 
 extension LocalSpeakerDiarizer {
-    /// Revisit single clusters and pairs dominated by one voice. No assumptions
+    /// Revisit a single cluster or a session dominated by one voice. No assumptions
     /// about the identities assigned by a different pass.
     static func eligibleClusters(_ intervals: [SpeakerInterval]) -> Int? {
         guard !intervals.contains(where: { $0.speaker == SpeakerInterval.unassigned }) else { return nil }
         let groups = Dictionary(grouping: intervals, by: \.speaker)
         if groups.count == 1 { return 1 }
-        guard groups.count == 2 else { return nil }
+        guard (2..<MediaConfiguration.speakerCountRange.upperBound).contains(groups.count) else { return nil }
         let lengths = groups.values.map { spans in spans.reduce(0.0) { $0 + $1.end - $1.start } }
-        return (lengths.max() ?? 0) >= 0.8 * lengths.reduce(0, +) ? 2 : nil
+        let dominantShare = groups.count == 2 ? 0.8 : 0.5
+        return (lengths.max() ?? 0) >= dominantShare * lengths.reduce(0, +) ? groups.count : nil
     }
 }
 
@@ -155,5 +156,73 @@ extension LocalSpeakerDiarizer.WindowEvidence {
             extra.contains { min($0.end, Double(second + 10)) - max($0.start, Double(second)) >= 0.5 }
         }
         return support.count >= 2
+    }
+}
+
+/// Local speaker labels may change while session clustering treats a long
+/// stretch as one voice. A split must preserve every other speaker, match
+/// the local transition and explain both sides in the new clustering.
+extension LocalSpeakerDiarizer.WindowEvidence {
+    struct Handoff {
+        let label: String
+        let time: Double
+
+        static func sides(in speech: [SpeakerInterval], at time: Double) -> (String, String)? {
+            func dominant(_ start: Double) -> String? {
+                var totals: [String: Double] = [:]
+                for span in speech {
+                    let overlap = min(start + 12, span.end) - max(start, span.start)
+                    if overlap > 0 { totals[span.speaker, default: 0] += overlap }
+                }
+                guard let first = totals.max(by: { $0.value < $1.value }), first.value >= 8,
+                      totals.values.reduce(0, +) - first.value <= 1 else { return nil }
+                return first.key
+            }
+            guard let before = dominant(time - 12), let after = dominant(time) else { return nil }
+            return (before, after)
+        }
+
+        func corroborated(_ original: [SpeakerInterval], by retry: [SpeakerInterval],
+                          distinct: (String, String) -> Bool) -> Bool {
+            let labels = Set(retry.map(\.speaker))
+            guard labels.count == Set(original.map(\.speaker)).count + 1,
+                  !labels.contains(SpeakerInterval.unassigned),
+                  let (left, right) = Self.sides(in: retry, at: time), left != right, distinct(left, right),
+                  retry.contains(where: { $0.speaker == left && abs($0.end - time) <= 0.75 }),
+                  retry.contains(where: { $0.speaker == right && abs($0.start - time) <= 0.75 }) else { return false }
+            var matches: Set<String> = [left, right]
+            for (id, spans) in Dictionary(grouping: original, by: \.speaker) {
+                var overlap: [String: Double] = [:]
+                for source in spans {
+                    for span in retry {
+                        let seconds = min(source.end, span.end) - max(source.start, span.start)
+                        if seconds > 0 { overlap[span.speaker, default: 0] += seconds }
+                    }
+                }
+                let duration = spans.reduce(0.0) { $0 + $1.end - $1.start }
+                if id == label {
+                    guard overlap[left, default: 0] + overlap[right, default: 0] >= 0.9 * duration else { return false }
+                } else {
+                    guard let best = overlap.max(by: { $0.value < $1.value }),
+                          best.value >= 0.9 * duration, matches.insert(best.key).inserted else { return false }
+                }
+            }
+            return matches == labels
+        }
+    }
+
+    func handoffs(in intervals: [SpeakerInterval]) -> [Handoff] {
+        let single = changes.filter { $0.end == nil }
+        var result: [Handoff] = []
+        for vote in single {
+            let times = single.filter { vote.agrees(with: $0) }.map(\.start).sorted()
+            guard times.count >= 2 else { continue }
+            let time = times[times.count / 2]
+            guard !result.contains(where: { abs($0.time - time) < 1 }),
+                  let (left, right) = Handoff.sides(in: intervals, at: time),
+                  left == right else { continue }
+            result.append(Handoff(label: left, time: time))
+        }
+        return result
     }
 }

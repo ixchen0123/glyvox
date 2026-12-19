@@ -112,6 +112,12 @@ supported by both two- and three-second windows relative to the rest of the
 clip. It uses only existing speech intervals. Features remain in memory
 and the last input is aligned to the recording end to exclude padding.
 
+When a session is dominated by one speaker, a persistent change inside
+that label can prompt a check with one additional cluster. Auto requires
+local predictions to agree, a long turn on each side, distinct speaker
+centroids in the retry and a matching timeline for every other speaker.
+An unsupported count increase leaves the original labels intact.
+
 A one-second duplicate at the last chunk boundary requires local continuity and a second pass with a shifted
 boundary before joining the labels. For a returning speaker, a duplicate
 onset near the boundary also requires the intervening speaker to remain
