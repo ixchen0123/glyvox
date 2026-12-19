@@ -380,6 +380,24 @@ coverage (`uncovered`), a tie above half (`tied`), or unknown labels. Flags
 can coexist. Missing or ineligible reports fail separately. Run
 `python3 -IB eval/qa-sets/test_voice_controls.py` for synthetic checks.
 
+### Six-minute speaker consistency (AD-119)
+
+Use `controls["extended_cases"]()` separately. For each of en, zh, es and ja,
+`synthesize` repeats three verified solo sources from their start to fill
+360 seconds. The `en-360-return` layout is A35 B27 C35 B54 A44 C33 A55 B77.
+The `en-360-short` layout is A85 B6 A101 C4 A164. The other languages use
+the same timings. This probes long-range consistency and brief interruptions
+beyond the five-minute recheck limit. It is synthetic, includes pauses
+within the sources and does not estimate natural meeting accuracy.
+
+Run the isolated diarize action with Auto and separately with
+`--e2e-speaker-count 3`. Call `controls["evaluate_extended"](reports, hint=0)`
+or use `hint=3` for the latter. Report `count_correct` and `correct` out of
+eight for each run. The latter also requires a strict majority per block
+and consistent anonymous identities across all returns. Missing, failed
+and wrong-mode runs earn no credit. Keep source audio and reports local.
+
+
 ## Licences
 
 | Corpus | Licence |

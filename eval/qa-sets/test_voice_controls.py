@@ -24,6 +24,23 @@ def report(*intervals):
 
 
 class VoiceControlsTests(unittest.TestCase):
+    def test_extended_keeps_hint_count_and_identity_separate(self):
+        reports = {}
+        for name, blocks in V.extended_cases().items():
+            self.assertEqual(blocks[-1].end, 360)
+            self.assertEqual({b.voice for b in blocks}, set("123"))
+            reports[name] = report(*(span(b.voice, b.start, b.end) for b in blocks))
+        self.assertEqual(V.evaluate_extended(reports)["correct"], 8)
+        self.assertEqual(V.evaluate_extended(reports, hint=3)["count_correct"], 0)
+        self.assertEqual(V.evaluate(reports)["correct"], 0)
+        swapped = reports["zh-360-short"]
+        swapped["speakerIntervals"][-1]["speaker"] = "2"
+        swapped["speakerCountHint"] = 3
+        result = V.evaluate_extended({"zh-360-short": swapped}, hint=3)
+        self.assertEqual((result["cases"], result["count_correct"], result["correct"]), (8, 1, 0))
+        with self.assertRaises(ValueError):
+            V.evaluate_extended({}, hint=2)
+
     def test_balance_and_perfect_reports(self):
         plans = V.cases()
         reports = {}
