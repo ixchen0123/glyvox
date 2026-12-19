@@ -27,6 +27,16 @@ public enum LocalSpeakerDiarizer {
         guard result == KERN_SUCCESS, host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS else { return 0 }
         return UInt64(statistics.free_count + statistics.inactive_count) * UInt64(pageSize)
     }
+    // Padded model windows must not create a speaker after the recording ends.
+    static func validIntervals(_ intervals: [SpeakerInterval], duration: Double) -> [SpeakerInterval] {
+        intervals.compactMap { span in
+            guard span.start.isFinite, span.end.isFinite, !span.speaker.isEmpty else { return nil }
+            let start = max(0, span.start), end = min(duration, span.end)
+            guard end > start else { return nil }
+            return SpeakerInterval(start: start, end: end, speaker: span.speaker)
+        }
+    }
+
     public static func identify(url: URL, duration: Double, expectedCount: Int? = nil,
                                 progress: @escaping @Sendable (Double) -> Void) async throws -> [SpeakerInterval] {
         guard isInstalled else { throw MediaError.missingSpeakerModel }
@@ -53,7 +63,7 @@ public enum LocalSpeakerDiarizer {
                     speaker: segment.speaker.speakerId.map { String($0 + 1) } ?? SpeakerInterval.unassigned)
             }
             await kit.unloadModels()
-            return intervals
+            return validIntervals(intervals, duration: duration)
         } catch {
             await kit.unloadModels()
             throw error

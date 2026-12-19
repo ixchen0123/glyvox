@@ -353,7 +353,11 @@ public final class MediaJobRunner {
             }
         }
         try Task.checkCancellation()
-        return result
+        let intervals = LocalSpeakerDiarizer.validIntervals(result, duration: asset.duration)
+        guard intervals.contains(where: { $0.speaker != SpeakerInterval.unassigned }) else {
+            throw MediaError.noSpeakerActivity
+        }
+        return intervals
     }
     private func saveRemoteIDs(_ file: String?, _ job: String?) async throws {
         try await persist { $0.remoteFileID = file; $0.remoteJobID = job }

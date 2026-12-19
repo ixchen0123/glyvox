@@ -20,10 +20,43 @@ final class MeetingWorkflowTests: XCTestCase {
         if runner.isBusy { runner.cancel(); throw MediaError.busy }
     }
 
+    func testSpeakerCountIsOptionalAndOnlyAppliesToLocalDiarization() throws {
+        var config = MediaConfiguration()
+        XCTAssertNil(config.localSpeakerCount)
+        for value in [-1, 0, 13, Int.max] {
+            config.expectedSpeakerCount = value
+            XCTAssertNil(config.localSpeakerCount)
+        }
+        for value in [1, 3, 12] {
+            config.expectedSpeakerCount = value
+            let restored = try JSONDecoder().decode(MediaConfiguration.self, from: JSONEncoder().encode(config))
+            XCTAssertEqual(restored.localSpeakerCount, value)
+        }
+        config.identifySpeakers = false
+        XCTAssertNil(config.localSpeakerCount)
+        config.identifySpeakers = true
+        config.engine = .soniox
+        XCTAssertNil(config.localSpeakerCount)
+    }
+
+    func testSpeakerIntervalsExcludePaddingAndPreserveOverlap() {
+        let clipped = LocalSpeakerDiarizer.validIntervals([
+            .init(start: -.infinity, end: 1, speaker: "X"),
+            .init(start: -0.2, end: 0.8, speaker: "A"),
+            .init(start: 0.3, end: 1.3, speaker: "B"),
+            .init(start: 1, end: 2, speaker: "C"),
+            .init(start: 0.9, end: 0.1, speaker: "D"),
+            .init(start: 0, end: .nan, speaker: "E")
+        ], duration: 1)
+        XCTAssertEqual(clipped, [.init(start: 0, end: 0.8, speaker: "A"),
+                                 .init(start: 0.3, end: 1, speaker: "B")])
+    }
+
     func testMediaConfigurationRetainsLegacyLocalAndWhisperVariantSelections() throws {
         do { // LegacyPayloadAndEveryLocalModelRetainTheirConfiguration
             let old = Data(#"{"engine":"local","whisperModel":"large-v3-v20240930_turbo","language":"zh","identifySpeakers":true}"#.utf8)
             let legacy = try JSONDecoder().decode(MediaConfiguration.self, from: old)
+            XCTAssertNil(legacy.localSpeakerCount)
             XCTAssertEqual(legacy.selectedLocalModel, .whisperTurbo)
             XCTAssertEqual(legacy.asr.kind, .whisperKit)
             XCTAssertNoThrow(try legacy.validate())

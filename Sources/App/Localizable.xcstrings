@@ -8539,6 +8539,34 @@
         }
       }
     },
+    "Count only people who spoke. Speaker labels may still be wrong." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta solo a quienes hablaron. Las etiquetas de hablante pueden ser incorrectas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実際に話した人数を指定してください。話者の割り当てが誤っている場合があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只计算实际发言的人数。说话人标注仍可能有误。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只計入實際發言的人數。部分發言仍可能標錯講者。"
+          }
+        }
+      }
+    },
     "Counting…" : {
       "localizations" : {
         "es" : {
@@ -19291,6 +19319,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未在 Glyvox 中完整測試，可能無法載入或轉錄品質不佳。"
+          }
+        }
+      }
+    },
+    "Number of speakers" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número de hablantes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者数"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话人数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "講者人數"
           }
         }
       }

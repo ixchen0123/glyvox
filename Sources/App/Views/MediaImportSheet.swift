@@ -22,7 +22,7 @@ struct MediaImportSheet: View {
     let request: MediaImportRequest
     @State private var textOnly = RenderMode.value("MEDIA_TIMED") != "1"
     @State private var refine = false
-    @State private var configuration = MediaConfiguration(identifySpeakers: false)
+    @State private var configuration = MediaConfiguration(identifySpeakers: RenderMode.value("MEDIA_SPEAKERS") == "1")
     @State private var installing = false
     @State private var installTask: Task<Void, Never>?
     @State private var progress: Double?
@@ -101,6 +101,20 @@ struct MediaImportSheet: View {
                     SettingRow(title: "Identify speakers") {
                         Toggle("Identify Speakers", isOn: $configuration.identifySpeakers).labelsHidden().toggleStyle(.softSwitch)
                     }
+                    if local && wantsSpeakers {
+                        RowDivider()
+                        SettingRow(title: "Number of speakers") {
+                            SoftPicker("Number of speakers", selection: Binding(
+                                get: { configuration.localSpeakerCount ?? 0 },
+                                set: { configuration.expectedSpeakerCount = $0 == 0 ? nil : $0 }
+                            ), width: 220) {
+                                Text("Detect Automatically").tag(0)
+                                ForEach(MediaConfiguration.speakerCountRange, id: \.self) { count in
+                                    Text(verbatim: String(count)).tag(count)
+                                }
+                            }.accessibilityIdentifier("media.speakerCount")
+                        }
+                    }
                 }
             }.disabled(installing)
             VStack(alignment: .leading, spacing: 5) {
@@ -109,6 +123,9 @@ struct MediaImportSheet: View {
                     Text(MediaProcessingCopy.nanoTime)
                 } else if local && speech.kind == .whisperKit && speech.whisperModel == MediaConfiguration.supportedWhisperModel {
                     Text(MediaProcessingCopy.whisperTime)
+                }
+                if local && wantsSpeakers {
+                    Text("Count only people who spoke. Speaker labels may still be wrong.")
                 }
                 if textOnly { Text(MediaProcessingCopy.longFile) }
                 if refining {
