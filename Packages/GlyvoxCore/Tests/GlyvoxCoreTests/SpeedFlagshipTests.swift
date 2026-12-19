@@ -25,6 +25,15 @@ final class HighRiskFlagsTests: XCTestCase {
         }
     }
 
+    func testReorderedNamesNeverOfferOrdinalReplacement() {
+        let speech = Transcript(text: "林小姐 300 元，陳先生 500 元", engine: "test", latencyMs: 0)
+        let final = "陳先生 500 元，林小姐 300 元"
+        let review = DictationReview(transcript: speech, final: final,
+            flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 16_000)
+        XCTAssertFalse(review.items.isEmpty)
+        XCTAssertTrue(review.items.allSatisfy { $0.range == nil })
+    }
+
     func testReviewKeepsSwapsEditableButNeverGuessesAnAmbiguousRange() throws {
         let speech = Transcript(text: "訂金 3,000，尾款 7,000", engine: "test", latencyMs: 1)
         let final = "訂金 7,000，尾款 3,000"
@@ -343,6 +352,34 @@ final class SpeedMetricsStoreTests: XCTestCase {
 /// Each phase builds its own `SpeedFixture`, so phases share no pipeline, history or settings.
 @MainActor
 final class SpeedPipelineTests: XCTestCase {
+    func testUncertainRepeatedWordUsesItsOwnAudioOrMarksAmbiguity() throws {
+        let f = try SpeedFixture(speech: "🎙 Friday then Friday")
+        defer { f.cleanUp() }
+        f.settings.reviewBeforePasting = true
+        var transcript = Transcript(text: "🎙 Friday then Friday", engine: "test", latencyMs: 1)
+        transcript.cues = [.init(text: "Friday", start: 1, end: 1.4),
+                           .init(text: "Friday", start: 12, end: 12.6, uncertain: true)]
+        func item() throws -> DictationReview.Item {
+            let plan = f.pipeline.speedPlan(transcript: transcript, final: transcript.text,
+                snapshot: f.pipeline.recordingSnapshot(), delivery: .normal, token: UUID())
+            let review = DictationReview(transcript: transcript, final: transcript.text, flags: plan.flags ?? [],
+                                         sampleCount: 240_000, cueIndices: plan.cueIndices)
+            return try XCTUnwrap(review.items.first)
+        }
+        let second = try item()
+        XCTAssertFalse(second.isApproximate)
+        XCTAssertTrue(second.samples.contains(12 * 16_000))
+        XCTAssertFalse(second.samples.contains(16_000))
+        XCTAssertEqual((transcript.text as NSString).replacingCharacters(in: try XCTUnwrap(second.range), with: "Monday"),
+                       "🎙 Friday then Monday")
+        transcript.cues[1].end = 45
+        XCTAssertTrue(try item().isApproximate)
+        transcript.cues[1].end = 12.6
+        transcript.cues.removeFirst()
+        XCTAssertTrue(try item().isApproximate)
+        XCTAssertNil(try item().range)
+    }
+
     func testLowConfidenceCanTriggerReviewEvenWhenRefinementChangedNothing() throws {
         let f = try SpeedFixture(speech: "meet Friday")
         defer { f.cleanUp() }

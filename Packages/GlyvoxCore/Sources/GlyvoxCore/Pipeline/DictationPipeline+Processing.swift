@@ -198,7 +198,8 @@ extension DictationPipeline {
         if insertionEnabled, snapshot.output.target == .cursor, speed.options.reviewBeforePasting,
            let flags = speed.flags, !flags.isEmpty {
             // Do not expose even a clipboard write while the proposal is pending.
-            let review = DictationReview(transcript: transcript, final: final, flags: flags, sampleCount: samples.count)
+            let review = DictationReview(transcript: transcript, final: final, flags: flags, sampleCount: samples.count,
+                                         cueIndices: speed.cueIndices)
             let choice = await reviewBeforePaste?(review, samples) ?? .draft(final)
             guard isCurrent(token) else { return }
             let paste: Bool
@@ -241,6 +242,8 @@ extension DictationPipeline {
         var request: SendRequest?
         var options = SpeedOptions()
         var reviewed = false
+        // In-memory only. Identical words can have different acoustic evidence.
+        var cueIndices: [Int: Int] = [:]
         var holdsWindow: Bool { !reviewed && (request != nil || (options.showsFlagsAfterDictation && !(flags ?? []).isEmpty)) }
         static let none = SpeedPlan()
     }
@@ -255,10 +258,11 @@ extension DictationPipeline {
                                          adjustments: transcript.adjustments,
                                          identifiersHoldSend: snapshot.speed.identifiersHoldSend)
         if snapshot.speed.reviewBeforePasting {
-            for cue in transcript.cues where cue.uncertain {
+            for (index, cue) in transcript.cues.enumerated() where cue.uncertain {
                 let text = cue.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty, transcript.text.localizedCaseInsensitiveContains(text) else { continue }
                 if (plan.flags?.count ?? 0) >= HighRiskFlags.maximumStored { break }
+                if let flagIndex = plan.flags?.count { plan.cueIndices[flagIndex] = index }
                 plan.flags?.append(.init(kind: .recognition, text: text,
                                          snippet: HighRiskFlags.snippet(for: text, in: transcript.text)))
             }

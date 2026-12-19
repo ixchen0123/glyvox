@@ -26,23 +26,53 @@ public struct DictationReview: Sendable {
             .map { Token(value: text.substring(with: $0.range), range: $0.range) }
     }
 
-    /// Cues must match in order. A decoder can remove repetitions or change
-    /// spelling, so an unmapped cue must never become an exact seek position.
-    init(transcript: Transcript, final: String, flags: [DictationFlag], sampleCount: Int) {
+    /// Numeric substitutions are safe only while the surrounding words stay in place.
+    /// Keep currency, signs, and unit symbols. Ignore spacing and sentence punctuation.
+    private static func context(of text: NSString, around tokens: [Token]) -> [String] {
+        var offset = 0
+        let ignored = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ".,!?。。，、！？"))
+        return (tokens.map(\.range) + [NSRange(location: text.length, length: 0)]).map { range in
+            let gap = text.substring(with: NSRange(location: offset, length: range.location - offset))
+            offset = NSMaxRange(range)
+            return gap.components(separatedBy: ignored).joined().lowercased()
+        }
+    }
+
+    /// Match from both ends. If the recognizer dropped a repeated word, a greedy
+    /// one-way search alone could replay the wrong occurrence as exact evidence.
+    private static func align(_ cues: [Transcript.Cue], with raw: NSString) -> [Int: NSRange] {
+        var ranges: [Int: NSRange] = [:]
+        let options: NSString.CompareOptions = [.caseInsensitive, .widthInsensitive]
+        var left = 0
+        for (index, cue) in cues.enumerated() {
+            let needle = cue.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !needle.isEmpty, left < raw.length else { continue }
+            let match = raw.range(of: needle, options: options, range: NSRange(location: left, length: raw.length - left))
+            guard match.location != NSNotFound else { continue }
+            ranges[index] = match
+            left = NSMaxRange(match)
+        }
+        var right = raw.length
+        for index in cues.indices.reversed() {
+            let needle = cues[index].text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !needle.isEmpty else { continue }
+            let match = raw.range(of: needle, options: options.union(.backwards), range: NSRange(location: 0, length: right))
+            if ranges[index] != match { ranges[index] = nil }
+            if match.location != NSNotFound { right = match.location }
+        }
+        return ranges
+    }
+
+    init(transcript: Transcript, final: String, flags: [DictationFlag], sampleCount: Int,
+         cueIndices: [Int: Int] = [:]) {
         original = transcript.text
         proposed = final
         let raw = transcript.text as NSString, output = final as NSString
-        var timed: [(NSRange, Transcript.Cue)] = []
-        var offset = 0
-        for cue in transcript.cues {
-            let needle = cue.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !needle.isEmpty, offset < raw.length, cue.start.isFinite, cue.end.isFinite,
-                  cue.start >= 0, cue.end > cue.start, cue.start < Double(sampleCount) / 16_000 else { continue }
-            let match = raw.range(of: needle, options: [.caseInsensitive, .widthInsensitive],
-                                  range: NSRange(location: offset, length: raw.length - offset))
-            guard match.location != NSNotFound else { continue }
-            timed.append((match, cue))
-            offset = NSMaxRange(match)
+        let ranges = Self.align(transcript.cues, with: raw)
+        let timed: [(NSRange, Transcript.Cue)] = transcript.cues.enumerated().compactMap { index, cue in
+            guard let match = ranges[index], cue.start.isFinite, cue.end.isFinite, cue.start >= 0,
+                  cue.end > cue.start, cue.end <= Double(sampleCount) / 16_000 else { return nil }
+            return (match, cue)
         }
         var result: [Item] = []
         func add(_ before: String, _ after: String, _ source: NSRange?, _ range: NSRange?, _ context: String) {
@@ -69,7 +99,7 @@ public struct DictationReview: Sendable {
         var amountsHandled = false
         if flags.contains(where: { $0.kind == .number }) {
             let old = Self.amounts(raw), new = Self.amounts(output)
-            if old.count == new.count {
+            if old.count == new.count, Self.context(of: raw, around: old) == Self.context(of: output, around: new) {
                 for (a, b) in zip(old, new) where a.value.compare(b.value, options: .widthInsensitive) != .orderedSame {
                     let start = max(0, b.range.location - 12)
                     let end = min(output.length, NSMaxRange(b.range) + 12)
@@ -80,19 +110,27 @@ public struct DictationReview: Sendable {
                 amountsHandled = !result.isEmpty
             }
         }
-        for flag in flags where !(amountsHandled && flag.kind == .number) {
+        let unchanged = transcript.text.utf8.elementsEqual(final.utf8)
+        for (flagIndex, flag) in flags.enumerated() where !(amountsHandled && flag.kind == .number) {
             let old = raw.range(of: flag.text, options: [.caseInsensitive, .widthInsensitive])
             let new = output.range(of: flag.text, options: [.caseInsensitive, .widthInsensitive])
-            let source = old.location == NSNotFound ? nil : old
+            let cue = cueIndices[flagIndex]
+            let uniqueSource = old.location != NSNotFound &&
+                raw.range(of: flag.text, options: [.caseInsensitive, .widthInsensitive, .backwards]) == old
+            let source = cue.flatMap { ranges[$0] } ?? (uniqueSource ? old : nil)
             let present = new.location != NSNotFound
             let unique = present && output.range(of: flag.text, options: [.caseInsensitive, .widthInsensitive, .backwards]) == new
             // Only offer a one-click replacement when its correspondence is
             // known. A removed word or a moved "not" needs context, not a guess.
-            let editable = unique && flag.kind != .negation && flag.kind != .number
-            if editable, result.contains(where: { $0.range.map { NSIntersectionRange($0, new).length > 0 } ?? false }) { continue }
-            let before = source.map { raw.substring(with: $0) } ?? ""
-            let after = present ? output.substring(with: new) : ""
-            add(before, after, source, editable && source != nil ? new : nil, flag.snippet)
+            var editable: NSRange?
+            if flag.kind != .negation, flag.kind != .number, let source {
+                if unchanged, cue != nil { editable = source }
+                else if unique && uniqueSource { editable = new }
+            }
+            if let editable, result.contains(where: { $0.range.map { NSIntersectionRange($0, editable).length > 0 } ?? false }) { continue }
+            let before = source.map { raw.substring(with: $0) } ?? (old.location == NSNotFound ? "" : flag.text)
+            let after = present ? output.substring(with: editable ?? new) : ""
+            add(before, after, source, editable, flag.snippet)
         }
         items = result.sorted { ($0.range?.location ?? Int.max) < ($1.range?.location ?? Int.max) }
     }
