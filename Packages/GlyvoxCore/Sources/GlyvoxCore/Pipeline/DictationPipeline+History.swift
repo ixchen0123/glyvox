@@ -102,6 +102,16 @@ extension DictationPipeline {
         maintenanceReason = nil
     }
 
+    /// Failed writes can remain in memory after the delivery task has ended.
+    public var hasUnsavedDictations: Bool { !unsavedHistory.isEmpty }
+
+    /// The caller bounds this wait. Retry once if the first write failed.
+    /// Concurrent saves share the same queue and remove only committed entries.
+    public func finishDeliveryForQuit() async {
+        await finishPendingDelivery(flushClipboard: true)
+        if !Task.isCancelled, hasUnsavedDictations { await retryHistorySave() }
+    }
+
     /// Delivered dictations still saving history or restoring the clipboard.
     public var hasPendingDelivery: Bool { isFinishingDelivery || isSavingHistory || inserter.hasPendingClipboardRestoration }
 

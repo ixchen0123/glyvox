@@ -744,6 +744,35 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertTrue(saved.inserted)
     }
 
+    func testFailedDraftSaveDoesNotClaimSuccessAndQuitRetriesExactlyOnce() async throws {
+        let f = try SpeedFixture(speech: "Use user_service")
+        defer { f.cleanUp() }
+        f.settings.reviewBeforePasting = true
+        f.settings.audioRetention = .week
+        f.pipeline.reviewBeforePaste = { _, _ in .draft("My edited draft") }
+        let blocker = f.directory.appendingPathComponent("Recordings")
+        try Data("unwritable audio directory".utf8).write(to: blocker)
+        var notices: [String] = []
+        f.pipeline.onStateChange = { if case .notice(let text, _) = $0 { notices.append(text) } }
+        try await f.dictate()
+        XCTAssertTrue(f.pipeline.hasUnsavedDictations)
+        XCTAssertNotNil(f.pipeline.historyStorageError)
+        XCTAssertEqual(notices, ["History could not be saved. Your unsaved dictations remain in memory."])
+        XCTAssertEqual(f.pipeline.lastOutcome?.final, "My edited draft")
+        await f.pipeline.finishDeliveryForQuit()
+        XCTAssertTrue(f.pipeline.hasUnsavedDictations)
+        XCTAssertEqual(try f.history.count(), 0)
+
+        try FileManager.default.removeItem(at: blocker)
+        await f.pipeline.finishDeliveryForQuit()
+        await f.pipeline.finishDeliveryForQuit()
+        XCTAssertFalse(f.pipeline.hasUnsavedDictations)
+        XCTAssertNil(f.pipeline.historyStorageError)
+        XCTAssertEqual(try f.history.recent().map(\.finalText), ["My edited draft"])
+        XCTAssertEqual(f.probe.insertedTexts, [])
+        XCTAssertEqual(f.probe.returns, 0)
+    }
+
     func testDraftAndUnavailableReviewerNeverWriteToClipboardOrTarget() async throws {
         for available in [false, true] {
             let f = try SpeedFixture(speech: "Use user_service")
@@ -753,11 +782,18 @@ final class SpeedPipelineTests: XCTestCase {
             f.setActiveProfile(output: nil, sendsAutomatically: true)
             let before = f.clipboard.changeCount
             if available { f.pipeline.reviewBeforePaste = { _, _ in .draft("My edits") } }
+            var receipts: [Bool] = []
+            f.pipeline.onStateChange = { [weak pipeline = f.pipeline] state in
+                if case .notice(let message, _) = state, message.contains("Draft kept in History") {
+                    receipts.append(pipeline?.hasUnsavedDictations == false)
+                }
+            }
             try await f.dictate()
             XCTAssertEqual(f.clipboard.changeCount, before)
             XCTAssertEqual(f.probe.insertedTexts, [])
             XCTAssertEqual(f.probe.returns, 0)
             let saved = try XCTUnwrap(f.history.recent().first)
+            XCTAssertEqual(receipts, [true])
             XCTAssertEqual(saved.finalText, available ? "My edits" : "Use user_service")
             XCTAssertEqual(saved.outputSucceeded, false)
             XCTAssertFalse(saved.inserted)

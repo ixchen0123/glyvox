@@ -212,7 +212,7 @@ extension DictationPipeline {
             if empty { final = review.proposed }
             if !paste || empty || (target == nil && insertText == nil) {
                 let notice = String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module)
-                let draft = DeliveryReport(notice: notice, noticeRequiresAttention: false,
+                let draft = DeliveryReport(notice: notice, noticeRequiresAttention: false, reviewDraft: true,
                                            sendRequest: speed.request, submitted: speed.request == nil ? nil : false,
                                            flags: flags)
                 finishDelivery(draft, transcript: transcript, refinement: refinement, final: final, samples: samples,

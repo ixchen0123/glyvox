@@ -11,6 +11,8 @@ extension DictationPipeline {
     struct DeliveryReport {
         var notice: String?
         var noticeRequiresAttention = true
+        /// Show the draft receipt only after the ordered history write succeeds.
+        var reviewDraft = false
         var deliveryError: String?
         /// The destination confirmed the text.
         var inserted = false
@@ -55,7 +57,7 @@ extension DictationPipeline {
                 timings.deliveryMs = Self.elapsed(since: deliveryStarted)
                 return DeliveryReport(
                     notice: String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module),
-                    noticeRequiresAttention: false, sendRequest: speed.request,
+                    noticeRequiresAttention: false, reviewDraft: true, sendRequest: speed.request,
                     submitted: speed.request == nil ? nil : false, flags: speed.flags)
             }
             guard isCurrent(token), !Task.isCancelled else {
@@ -104,6 +106,7 @@ extension DictationPipeline {
                                                    onDelivered: reportDelivery)
                 }
                 report.sentUnverified = result.delivery == .sentUnverified
+                report.reviewDraft = speed.reviewed && !result.wasSent
                 // `inserted` records only confirmed text. A paste sent to a
                 // validated caretless editor succeeded without confirmation.
                 report.inserted = result.didInsert
@@ -281,6 +284,11 @@ extension DictationPipeline {
         // A cancelled session no longer owns the state, the HUD or the last
         // issue, which a newer session may already use.
         let ownsState = !report.cancelledBeforeWriting
+        if let budget = keptBudgetStop, budget.token == token {
+            // The recording ended early: say so before any delivery notice.
+            notice = [keptBudgetStopNotice(seconds: budget.seconds), notice].compactMap { $0 }.joined(separator: " ")
+            noticeRequiresAttention = true
+        }
         let historyStarted = ProcessInfo.processInfo.systemUptime
         let previousTail = deliveryTail
         let tailID = UUID()
@@ -289,10 +297,20 @@ extension DictationPipeline {
         let refined = refinement.refined
         let llmMs = refinement.llmMs
         let skipReason = refinement.skipReason
-        deliveryTail = Task { @MainActor [timings] in
+        deliveryTail = Task { @MainActor [timings, notice, noticeRequiresAttention] in
             var timings = timings
             await previousTail?.value
             if savesHistory { await self.retryHistorySave() }
+            if report.reviewDraft, ownsState, self.generation == token, self.state == .idle {
+                // The next recording can start while this tail runs. Never
+                // overwrite its HUD or announce a memory-only draft as saved.
+                if savesHistory && !self.hasUnsavedDictations && self.historyStorageError == nil {
+                    self.publishDeliveryNotice(notice, requiresAttention: noticeRequiresAttention)
+                } else {
+                    let warning = String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module)
+                    self.publishDeliveryNotice(warning, requiresAttention: true)
+                }
+            }
             timings.historyMs = Self.elapsed(since: historyStarted)
             timings.processingMs = Self.elapsed(since: processingStarted)
             let outcome = DictationOutcome(
@@ -309,14 +327,13 @@ extension DictationPipeline {
             }
         }
         guard ownsState else { return }
-        if let budget = keptBudgetStop, budget.token == token {
-            // The recording ended early: say so before any delivery notice.
-            notice = [keptBudgetStopNotice(seconds: budget.seconds), notice].compactMap { $0 }.joined(separator: " ")
-            noticeRequiresAttention = true
-        }
+        publishDeliveryNotice(report.reviewDraft ? nil : notice, requiresAttention: noticeRequiresAttention)
+    }
+
+    private func publishDeliveryNotice(_ notice: String?, requiresAttention: Bool) {
         if let notice {
             lastIssue = notice
-            set(.notice(notice, requiresAttention: noticeRequiresAttention))
+            set(.notice(notice, requiresAttention: requiresAttention))
             resetLater(after: 3)
         } else {
             lastIssue = nil
