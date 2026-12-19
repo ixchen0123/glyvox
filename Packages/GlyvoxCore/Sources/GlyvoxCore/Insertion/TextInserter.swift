@@ -19,6 +19,7 @@ public struct InsertionTarget {
     let element: AXUIElement?
     let selection: CFRange?
     var window: AXUIElement? = nil
+    fileprivate var reviewSelectionHash: Int? = nil
 
     /// No field and caret could be captured, so read-back cannot confirm a paste.
     var isCaretless: Bool { element == nil || selection == nil }
@@ -261,8 +262,33 @@ public final class TextInserter {
         }
         guard let focused = environment.systemFocus(), CFEqual(field, focused),
               environment.processID(focused) == target.processID,
-              Self.selectionMatches(target.selection, selection(focused)) else { return false }
+              let range = target.selection, Self.selectionMatches(range, selection(focused)),
+              allowsReviewRead(focused) else { return false }
+        if range.length > 0 {
+            guard let original = target.reviewSelectionHash,
+                  selectionHash(focused, range: range) == original,
+                  let current = environment.systemFocus(), CFEqual(current, focused),
+                  Self.selectionMatches(range, selection(current)) else { return false }
+        }
         return environment.frontmostApplication()?.processID == target.processID
+    }
+
+    private func allowsReviewRead(_ field: AXUIElement) -> Bool {
+        let (status, value) = environment.readAttribute(field, kAXSubroleAttribute as CFString)
+        // Ordinary text areas often have no subrole. A failed AX request is different.
+        if status == .attributeUnsupported || status == .noValue { return true }
+        guard status == .success, let subrole = value as? String else { return false }
+        return subrole != kAXSecureTextFieldSubrole
+    }
+
+    /// Compare the exact selected UTF-16 units without retaining the text. Never
+    /// fall back to reading the whole document for a missing or oversized range.
+    private func selectionHash(_ field: AXUIElement, range: CFRange) -> Int? {
+        guard (1...5000).contains(range.length),
+              let text = environment.readText(field, range), text.utf16.count == range.length else { return nil }
+        var hasher = Hasher()
+        for unit in text.utf16 { hasher.combine(unit) }
+        return hasher.finalize()
     }
 
     // MARK: - Send
@@ -306,13 +332,14 @@ public final class TextInserter {
             guard target.isCaretless, !Self.drawsOwnText(bundleID: target.bundleID) else { return target }
         }
         guard environment.isTrusted(), !Task.isCancelled else { return target }
-        guard let fresh = await captureTarget(timeout: .milliseconds(400)),
+        guard let fresh = await captureTarget(timeout: .milliseconds(400), forReview: false),
               !fresh.isCaretless, fresh.bundleID != Bundle.main.bundleIdentifier else { return target }
         Self.log.notice("insert: destination refreshed at delivery (was \(target == nil ? "none" : "caretless", privacy: .public))")
         return fresh
     }
 
-    public func captureTarget(timeout: Duration = .milliseconds(1500)) async -> InsertionTarget? {
+    /// Pass false when the destination cannot be used for a reviewed paste.
+    public func captureTarget(timeout: Duration = .milliseconds(1500), forReview: Bool = true) async -> InsertionTarget? {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
         // Recording has not begun yet. Follow an in-flight app switch instead
@@ -333,7 +360,13 @@ public final class TextInserter {
                         webAccessibility = self.environment.enableWebAccessibility(app.processID)
                         return webAccessibility!
                     })
-                if let target {
+                if var target {
+                    // Only sample once after focus has settled, never in the polling loop.
+                    if forReview, let field = target.element, let range = target.selection, range.length > 0,
+                       environment.isTrusted(), let focused = environment.systemFocus(), CFEqual(focused, field),
+                       allowsReviewRead(field), Self.selectionMatches(range, selection(field)) {
+                        target.reviewSelectionHash = selectionHash(field, range: range)
+                    }
                     logCapture(target, webAccessibility: webAccessibility)
                     return target
                 }

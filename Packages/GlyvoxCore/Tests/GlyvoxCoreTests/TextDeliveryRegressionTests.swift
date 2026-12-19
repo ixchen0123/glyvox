@@ -36,6 +36,91 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
+    func testReviewedPasteKeepsDraftWhenSameRangeNowSelectsDifferentText() async throws {
+        let fixture = try DeliveryPipelineFixture(texts: ["Use user_service"])
+        defer { fixture.close() }
+        let editor = fixture.editor
+        let change = editor.clipboard.changeCount
+        fixture.pipeline.settings.reviewBeforePasting = true
+        fixture.pipeline.reviewBeforePaste = { _, _ in
+            XCTAssertEqual(editor.value, "cat")
+            editor.value = "dog" // Same field and selection (0, 3).
+            return .paste("Use customer_service")
+        }
+        try await fixture.dictate(toggle: false)
+        for _ in 0..<600 where fixture.outcomes.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        await fixture.pipeline.finishPendingDelivery()
+        XCTAssertEqual(editor.value, "dog")
+        XCTAssertEqual(editor.posts, 0)
+        XCTAssertEqual(editor.clipboard.changeCount, change)
+        let saved = try XCTUnwrap(fixture.history.recent().first)
+        XCTAssertEqual(saved.finalText, "Use customer_service")
+        XCTAssertEqual(saved.deliveryStatus, .notDelivered)
+    }
+
+    func testReviewedPasteRechecksSelectedTextAfterStaging() async throws {
+        let editor = Editor()
+        defer { editor.close() }
+        let inserter = editor.inserter()
+        let target = await inserter.captureTarget()
+        editor.onSystemFocusRead = { [unowned editor] in
+            if editor.clipboard.string(forType: .string) == Editor.dictation { editor.value = "dog" }
+        }
+        let result = await inserter.insertReviewed(Editor.dictation, target: target)
+        XCTAssertEqual(result.delivery, .notDelivered)
+        XCTAssertEqual(editor.value, "dog")
+        XCTAssertEqual(editor.posts, 0)
+        XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.previousClipboard)
+    }
+
+    func testReviewedPasteSkipsProtectedOrUnverifiableSelections() async throws {
+        for scenario in ["secure", "secureCaret", "oversized", "unreadable", "lostRead"] {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.secure = scenario.hasPrefix("secure")
+            if scenario == "secureCaret" { editor.range = CFRange(location: 0, length: 0) }
+            if scenario == "oversized" {
+                editor.value = String(repeating: "a", count: 5001)
+                editor.range = CFRange(location: 0, length: 5001)
+            }
+            editor.unreadableTextRange = scenario == "unreadable"
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            editor.unreadableTextRange = scenario == "lostRead"
+            let result = await inserter.insertReviewed(Editor.dictation, target: target)
+            XCTAssertEqual(result.delivery, .notDelivered, scenario)
+            XCTAssertEqual(editor.posts, 0, scenario)
+            XCTAssertEqual(editor.valueReads, 0, scenario)
+            if editor.secure || scenario == "oversized" { XCTAssertEqual(editor.rangeReads, 0, scenario) }
+        }
+    }
+
+    func testOrdinaryPasteCanSkipReadingSelectedText() async throws {
+        let editor = Editor()
+        defer { editor.close() }
+        let inserter = editor.inserter()
+        let target = await inserter.captureTarget(forReview: false)
+        let result = await inserter.insert(Editor.dictation, target: target)
+        XCTAssertEqual(result.delivery, .delivered)
+        XCTAssertEqual(editor.value, Editor.dictation)
+        XCTAssertEqual(editor.rangeReads, 0)
+        await inserter.finishClipboardRestoration(immediately: true)
+    }
+
+    func testReviewedCaretDoesNotRequireReadableSelection() async throws {
+        let editor = Editor()
+        defer { editor.close() }
+        editor.range = CFRange(location: 3, length: 0)
+        editor.unreadableTextRange = true
+        let inserter = editor.inserter()
+        let target = await inserter.captureTarget()
+        let result = await inserter.insertReviewed(Editor.dictation, target: target)
+        XCTAssertEqual(result.delivery, .delivered)
+        XCTAssertEqual(editor.value, "cat" + Editor.dictation)
+        XCTAssertEqual(editor.rangeReads, 0)
+        await inserter.finishClipboardRestoration(immediately: true)
+    }
+
     func testReviewedPasteRejectsStaleDestinationsWithoutCopyingOrActivating() async throws {
         let editor = Editor()
         defer { editor.close() }
@@ -1472,6 +1557,9 @@ private final class Editor {
     var focusReads = 0
     var activations = 0
     var activationDelay: Duration?
+    var secure = false
+    var valueReads = 0
+    var rangeReads = 0
     var unreadableValue = false
     var unreadableTextRange = false
     var value = "cat"
@@ -1522,6 +1610,9 @@ private final class Editor {
             guard !CFEqual(element, self.window) else { return (.attributeUnsupported, nil) }
             switch attribute as String {
             case kAXRoleAttribute as String: return (.success, kAXTextAreaRole as CFString)
+            case kAXSubroleAttribute as String:
+                if self.secure { return (.success, kAXSecureTextFieldSubrole as CFString) }
+                return (.attributeUnsupported, nil)
             case kAXSelectedTextRangeAttribute as String:
                 guard !self.alternateRangeOnly, var range = self.range else { return (.attributeUnsupported, nil) }
                 return (.success, AXValueCreate(.cfRange, &range))
@@ -1530,6 +1621,7 @@ private final class Editor {
                       let value = AXValueCreate(.cfRange, &range) else { return (.attributeUnsupported, nil) }
                 return (.success, [value] as CFArray)
             case kAXValueAttribute as String:
+                self.valueReads += 1
                 if self.unreadableValue { return (.attributeUnsupported, nil) }
                 return (.success, self.value as CFString)
             default: return (.attributeUnsupported, nil)
@@ -1550,6 +1642,7 @@ private final class Editor {
             } else { self.receivePaste() }
             return true
         }, pasteboard: clipboard, readText: { _, range in
+            self.rangeReads += 1
             let source = self.value as NSString
             guard !self.unreadableTextRange, range.location <= source.length,
                   range.length <= source.length - range.location else { return nil }
