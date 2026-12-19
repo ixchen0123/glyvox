@@ -1904,9 +1904,12 @@ signs every nested program deepest first with a secure timestamp, then
 `package-update.py` notarizes and staples the app and, before the Sparkle feed and
 SHA-256 are made, the DMG. `scripts/verify-public-distribution.py` must pass on the
 final app and DMG. Debug builds and fixtures keep the Apple Development certificate
-of `scripts/development-signing.json`; it never signs a release. The notary login
-stays in `~/.config/glyvox/notary.json` on the release Mac; never commit, print or
-log it. Do not change the pinned identity again without the explicit migration review.
+of `scripts/development-signing.json`, which belongs to another team; it never signs
+a release. From 0.28.2 the release team is `6U3BKTAQKF`. Its identity lives in a
+dedicated keychain that `release_signing.release_keychain` adds to the search list
+only while a release script runs (`~/.config/glyvox/signing.json`), and the notary
+login stays in `~/.config/glyvox/notary.json` on the release Mac; never commit, print
+or log either. Do not change the pinned identity again without the explicit migration review.
 
 ## Dictation automation
 

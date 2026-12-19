@@ -15,7 +15,7 @@ import threading
 import time
 import uuid
 
-from release_signing import DEVELOPMENT, designated_requirement, inspect_app, preflight
+from release_signing import DEVELOPMENT, designated_requirement, inspect_app, preflight, release_keychain
 
 
 def run(*args, **kwargs):
@@ -30,7 +30,7 @@ def main():
     parser.add_argument("--legacy-source", action="store_true",
                         help="Also cover migration from the former ad-hoc app identity")
     parser.add_argument("--development-source", action="store_true",
-                        help="Cover the 0.28.0 migration from the Apple Development certificate to Developer ID")
+                        help="Cover an update from the Apple Development certificate and its team to the release Developer ID")
     parser.add_argument("--ephemeral-key", action="store_true",
                         help="Use a disposable fixture signing seed, without reading Sparkle's Keychain item")
     parser.add_argument("--scenario", choices=("tampered", "install"), help=argparse.SUPPRESS)
@@ -196,4 +196,5 @@ sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 
 
 if __name__ == "__main__":
-    main()
+    with release_keychain():
+        main()

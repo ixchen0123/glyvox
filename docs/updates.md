@@ -40,16 +40,18 @@ release defect, not something a permission refresh could fix.
 From 0.28.1, releases are signed with the Developer ID Application certificate
 pinned in `scripts/release-signing.json` and notarized by Apple (see
 [Signing and notarization](#signing-and-notarization)). Releases 0.1.5 through
-0.28.0 used an Apple Development certificate and were not notarized. The Developer
-ID certificate expires on January 15, 2028; packaging stops when fewer than 30
+0.28.0 used an Apple Development certificate and were not notarized; 0.28.1, since
+withdrawn, used the Developer ID of another team. The Developer ID certificate
+expires on January 18, 2028; packaging stops when fewer than 30
 days remain. A renewed Developer ID certificate of the same team satisfies the
 same designated requirement, so only `certificateSHA1` changes; verify that before
 changing the policy. Never replace it automatically or fall back to ad-hoc.
 Debug builds use a separate `com.ixchen.glyvox.debug` identity and the
 name **Glyvox Debug**. Builds from source sign ad-hoc unless the git-ignored
 `Config/Local.xcconfig` names a team (see `Config/Local.xcconfig.example`);
-`scripts/generate-project.py` creates it for the pinned team on a Mac that holds
-the pinned certificate. Release builds ignore it and pass the pinned identity,
+`scripts/generate-project.py` creates it for the team in
+`scripts/development-signing.json` on a Mac that holds that certificate; it is a
+different team from the release one. Release builds ignore it and pass the pinned identity,
 team and Hardened Runtime explicitly. `Config/Signing.xcconfig` enables Hardened
 Runtime for every team-signed build and leaves it off for team-less ad-hoc builds:
 library validation would otherwise refuse their own frameworks, which carry no
@@ -358,7 +360,12 @@ signed artifact. A matching certificate alone is insufficient.
 - **Evidence.** `release.json` records Apple's two submission IDs under
   `notarization`; from 0.28.1 a manifest without them is refused. The release Mac
   also runs the public distribution gate on the downloaded DMG.
-- **Login.** An App Store Connect API key of the team. `~/.config/glyvox/notary.json`
+- **Keychain.** `~/.config/glyvox/signing.json` (or `GLYVOX_SIGNING_CONFIG`) may name
+  a dedicated keychain for the Developer ID: `keychain` and `passwordFile`, both
+  paths. `release_signing.release_keychain` unlocks it and adds it to the search list
+  only while a release script runs, so signing never prompts and the login keychain
+  stays as it was. Without the file the identity must be in a listed keychain.
+- **Login.** An App Store Connect API key of the release team. `~/.config/glyvox/notary.json`
   (or `GLYVOX_NOTARY_CONFIG`) holds `KEY_ID` and `ISSUER_ID`; the key file is
   `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`. Never commit, print or log
   them. Preparation checks the login before the long build.
@@ -379,6 +386,17 @@ same team:
   Apple Development app.
 - The new requirement names the team, not one certificate, so later renewals keep
   permissions and Keychain access.
+
+Migration review (0.28.2, 2026-12-19), from one Developer ID team to another:
+
+- The bundle ID stays; the team, certificate and designated requirement change.
+  `validate_continuity` accepts this only after the exact 0.28.1 release
+  (`TEAM_MIGRATION`), which is withdrawn once 0.28.2 is published.
+- The effects are those above: anyone who used 0.28.1 allows Microphone and
+  Accessibility again and uses Allow Access or re-enters saved API keys. Glyvox still
+  had no users.
+- Debug builds keep their own certificate and team, so `verify-updater.py
+  --development-source` also covers an update that crosses teams.
 
 Public distribution has a separate read-only gate, which packaging also runs:
 

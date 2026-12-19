@@ -79,17 +79,18 @@ caused the enabled-but-untrusted state after Sparkle updates; UI refreshes and a
 separate Debug bundle ID could not fix it.
 
 Starting with 0.28.1, the local release workflow signs with the pinned Developer
-ID certificate (0.1.5 through 0.28.0 used Apple Development) and verifies its default designated requirement, team,
+ID certificate (0.1.5 through 0.28.0 used Apple Development; the withdrawn 0.28.1
+used another team) and verifies its default designated requirement, team,
 bundle ID, certificate and validity before packaging and again inside the DMG.
 An absent certificate or incompatible signature blocks the release. Existing
 ad-hoc permissions cannot be transferred by the app: use the recovery steps above
-when moving from 0.28.0 or earlier, and approve Microphone again if requested.
+when moving from 0.28.1 or earlier, and approve Microphone again if requested.
 Subsequent compatible certificate-signed updates retain the same signing identity.
 
 The Developer ID requirement names the team rather than one certificate. The
-certificate expires January 15, 2028 and the release gate stops 30 days before
+certificate expires January 18, 2028 and the release gate stops 30 days before
 expiry. Renewal must explicitly verify compatibility with the previous designated
-requirement, or document the permission migration. The change made in 0.28.1 is
+requirement, or document the permission migration. The changes made in 0.28.1 and 0.28.2 are
 reviewed in [Signing and notarization](updates.md#signing-and-notarization).
 
 Sparkle's Ed25519 signature authenticates updates but does not establish macOS

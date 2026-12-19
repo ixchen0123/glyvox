@@ -15,7 +15,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 
 from notarization import inspect_code, notarize
-from release_signing import POLICY, inspect_app, inspect_dmg, preflight
+from release_signing import POLICY, inspect_app, inspect_dmg, preflight, release_keychain
 
 
 def run(*args, capture=False):
@@ -97,4 +97,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    with release_keychain():
+        main()

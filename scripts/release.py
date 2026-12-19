@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 
 from notarization import check_login, inspect_code, sign_app
 from release_signing import (DEVELOPMENT, POLICY, build_settings as signing_settings, inspect_app,
-                             inspect_dmg, preflight, validate_metadata)
+                             inspect_dmg, preflight, release_keychain, validate_metadata)
 from swiftpm_lock import restore as restore_resolution, verify as verify_resolution
 
 REPO = "ixchen0123/glyvox"
@@ -43,7 +43,8 @@ STABLE_DMG = "Glyvox.dmg"
 STABLE_DMG_SINCE = (0, 26, 0)
 # Releases signed with Developer ID and notarized by Apple (AD-004).
 NOTARIZED_SINCE = (0, 28, 1)
-# The last release before that: the one reviewed change of signer (docs/updates.md).
+# The reviewed changes of signer, each from one exact release (docs/updates.md):
+# Apple Development to Developer ID, then Developer ID to the current team.
 DEVELOPER_ID_MIGRATION = {
     "tag": "v0.28.0-build.643",
     "commit": "7f44ff2bacef7e6296df889be471c03c1d7b9db6",
@@ -52,6 +53,16 @@ DEVELOPER_ID_MIGRATION = {
         "teamID": "WTUFL68AK9",
         "certificateSHA1": "DE7400E0AF5764542237B43160374111F700367E",
         "designatedRequirement": 'identifier "com.ixchen.glyvox" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: Liang Zhen Chen (U2HTFLS8K5)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */',
+    },
+}
+TEAM_MIGRATION = {
+    "tag": "v0.28.1-build.647",
+    "commit": "d856fc253e1ed946674e359828ae1695e74c548a",
+    "signing": {
+        "bundleID": "com.ixchen.glyvox",
+        "teamID": "WTUFL68AK9",
+        "certificateSHA1": "2FE8A7ED09C274C2214F15DB1E9816798539EB34",
+        "designatedRequirement": 'identifier "com.ixchen.glyvox" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = WTUFL68AK9',
     },
 }
 
@@ -164,10 +175,11 @@ def validate_continuity(previous):
             and previous.get("commit") == "5f4462bfa63d5e2042be022f4a881b2f326fc5bc"
             and "signing" not in previous):
         return
-    # The one reviewed Apple Development -> Developer ID change, before any user had
-    # this app: the exact published release, never another with the old certificate.
-    if all(previous.get(key) == value for key, value in DEVELOPER_ID_MIGRATION.items()):
-        return
+    # The reviewed signer changes, before any user had this app: those exact published
+    # releases, never another with an old certificate.
+    for reviewed in (DEVELOPER_ID_MIGRATION, TEAM_MIGRATION):
+        if all(previous.get(key) == value for key, value in reviewed.items()):
+            return
     signing = previous.get("signing")
     identity_fields = ("bundleID", "teamID", "designatedRequirement")
     if not isinstance(signing, dict) or any(signing.get(key) != POLICY[key] for key in identity_fields):
@@ -529,7 +541,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
               "-packageAuthorizationProvider", "netrc", "-onlyUsePackageVersionsFromResolvedFile"]
     # Debug tests and the live insertion fixture keep the development identity and its
     # macOS permissions; only the Release app carries the distribution identity.
-    debug_build = [*common, *signing_settings(development)]
+    debug_build = [*common, *signing_settings(development, DEVELOPMENT)]
     release_build = [*common, *signing_settings(identity), OFFICIAL_DISTRIBUTION]
     core_results = Path(tempfile.mkdtemp(prefix="core-tests-", dir=output)) / "tests.xcresult"
     # Releases also run the full-length tests (two-hour capture and media files)
@@ -738,7 +750,8 @@ def main():
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        prepare(commit, args.test_scope, args.unverified_live_insertion, args.insertion_matrix)
+        with release_keychain():
+            prepare(commit, args.test_scope, args.unverified_live_insertion, args.insertion_matrix)
 
 
 if __name__ == "__main__":

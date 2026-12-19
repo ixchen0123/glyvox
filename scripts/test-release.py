@@ -457,21 +457,58 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 release.validate_continuity(legacy | replacement)
 
-    def test_only_the_reviewed_release_can_migrate_to_developer_id(self):
-        previous = json.loads(json.dumps(release.DEVELOPER_ID_MIGRATION)) | {'version': '0.28.0'}
-        release.validate_continuity(previous)
-        for changed in ({'tag': 'v0.28.0-build.644'}, {'commit': 'a' * 40}, {'signing': None},
-                        {'signing': previous['signing'] | {'teamID': 'OTHERTEAM'}}):
-            with self.subTest(changed=changed), self.assertRaises(RuntimeError):
-                release.validate_continuity(previous | changed)
+    def test_only_the_reviewed_releases_can_change_signer(self):
+        for reviewed, version in ((release.DEVELOPER_ID_MIGRATION, '0.28.0'), (release.TEAM_MIGRATION, '0.28.1')):
+            previous = json.loads(json.dumps(reviewed)) | {'version': version}
+            release.validate_continuity(previous)
+            for changed in ({'tag': f'v{version}-build.999'}, {'commit': 'a' * 40}, {'signing': None},
+                            {'signing': previous['signing'] | {'teamID': 'OTHERTEAM'}}):
+                with self.subTest(version=version, changed=changed), self.assertRaises(RuntimeError):
+                    release.validate_continuity(previous | changed)
+
+    def test_release_keychain_is_listed_only_during_the_run_and_never_exposes_its_password(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            keychain, password, config = root / 'release.keychain-db', root / 'pass', root / 'signing.json'
+            keychain.write_bytes(b'')
+            password.write_text('SECRET\n')
+            config.write_text(json.dumps({'keychain': str(keychain), 'passwordFile': str(password)}))
+            environ, listed, refuse = {'GLYVOX_SIGNING_CONFIG': str(config)}, ['/login.keychain-db'], False
+
+            def fake(*args):
+                if args[1] == 'unlock-keychain' and refuse:
+                    raise subprocess.CalledProcessError(1, args)
+                if args[1] == 'list-keychains' and '-s' in args:
+                    listed[:] = args[args.index('-s') + 1:]
+                return subprocess.CompletedProcess(args, 0, stdout=''.join(f'    "{p}"\n' for p in listed).encode())
+            with patch.object(release_signing, 'command', side_effect=fake):
+                with self.assertRaisesRegex(ValueError, 'build failed'), release_signing.release_keychain(environ):
+                    self.assertEqual(listed, ['/login.keychain-db', str(keychain)])
+                    with release_signing.release_keychain(environ):
+                        pass
+                    self.assertIn(str(keychain), listed)
+                    raise ValueError('build failed')
+                self.assertEqual(listed, ['/login.keychain-db'])
+                refuse = True
+                with self.assertRaises(RuntimeError) as error, release_signing.release_keychain(environ):
+                    self.fail('A locked keychain must stop the release')
+                self.assertNotIn('SECRET', str(error.exception))
+                self.assertTrue(error.exception.__suppress_context__)
+            with patch.object(release_signing, 'command') as command, \
+                 release_signing.release_keychain({'GLYVOX_SIGNING_CONFIG': str(root / 'missing.json')}):
+                command.assert_not_called()
 
     def test_releases_are_signed_with_developer_id_and_debug_builds_are_not(self):
         policy, development = release_signing.POLICY, release_signing.DEVELOPMENT
         self.assertIn('field.1.2.840.113635.100.6.1.13', policy['designatedRequirement'])
-        self.assertEqual(policy['teamID'], development['teamID'])
+        self.assertIn(f'certificate leaf[subject.OU] = "{policy["teamID"]}"', policy['designatedRequirement'])
+        # Each build names its own certificate's team; they are different accounts.
+        for identity in (policy, development):
+            self.assertIn(f"DEVELOPMENT_TEAM={identity['teamID']}",
+                          release_signing.build_settings(identity['certificateSHA1'], identity))
         self.assertNotEqual(policy['certificateSHA1'], development['certificateSHA1'])
         source = Path(release.__file__).read_text()
-        self.assertIn('debug_build = [*common, *signing_settings(development)]', source)
+        self.assertIn('debug_build = [*common, *signing_settings(development, DEVELOPMENT)]', source)
         self.assertIn('debug_build + ["-configuration", "Debug", "test"', source)
         self.assertNotIn('not notarized', source)
 
