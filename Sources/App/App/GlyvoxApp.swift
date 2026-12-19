@@ -35,10 +35,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A delivered dictation releases the pipeline before its history
             // is saved. Finish that tail (bounded) and restore the clipboard
             // now, then ask again; anything still unsaved reaches the alert.
-            if app.pipeline.hasPendingDelivery && !resumed {
+            let review = resumed ? nil : app.pipeline.keepPendingReview()
+            if (review != nil || app.pipeline.hasPendingDelivery) && !resumed {
                 deliveryWait = Task { @MainActor [weak self] in
                     let pipeline = AppContainer.shared.pipeline
                     _ = try? await OperationDeadline.run(seconds: 5) { @MainActor in
+                        // Resolve the review before checking the history tail it creates.
+                        await review?.value
                         await pipeline.finishPendingDelivery(flushClipboard: true)
                     }
                     self?.deliveryWait = nil

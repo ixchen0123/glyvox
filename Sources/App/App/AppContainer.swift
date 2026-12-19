@@ -238,7 +238,7 @@ final class AppContainer {
         pipeline.reviewBeforePaste = { [weak self] review, samples in
             guard let self else { return .draft(review.proposed) }
             self.indicator?.deliveryCompleted()
-            return await DictationReviewPanel.present(review, samples: samples, settings: self.settings)
+            return await DictationReviewPanel.present(review, samples: samples, settings: self.settings, pipeline: self.pipeline)
         }
         pipeline.onRecordingBlocked = { [weak self] in
             guard let self else { return }

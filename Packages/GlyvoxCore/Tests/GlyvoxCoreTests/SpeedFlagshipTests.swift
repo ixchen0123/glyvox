@@ -356,6 +356,47 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
+    func testCancellingOrQuittingAnInteractiveReviewSavesLatestDraftOnce() async throws {
+        for quit in [false, true] {
+            let f = try SpeedFixture(speech: "Use user_service")
+            defer { f.cleanUp() }
+            f.settings.reviewBeforePasting = true
+            f.setActiveProfile(output: nil, sendsAutomatically: true)
+            XCTAssertNil(f.pipeline.keepPendingReview())
+            f.pipeline.reviewBeforePaste = { [weak pipeline = f.pipeline] _, _ in
+                defer { pipeline?.onKeepReviewDraft = nil }
+                return await withCheckedContinuation { continuation in
+                    var finished = false
+                    pipeline?.onKeepReviewDraft = {
+                        guard !finished else { return }
+                        finished = true
+                        continuation.resume(returning: .draft("My last edit"))
+                    }
+                }
+            }
+            f.pipeline.startRecording()
+            try await waitUntil("recording") { f.pipeline.isRecording }
+            f.pipeline.stopAndProcess()
+            try await waitUntil("review open") { f.pipeline.onKeepReviewDraft != nil }
+            if quit {
+                let task = try XCTUnwrap(f.pipeline.keepPendingReview())
+                await task.value
+            } else {
+                f.pipeline.cancel()
+                f.pipeline.cancel()
+                try await waitUntil("draft kept") { !f.pipeline.isBusy }
+            }
+            await f.pipeline.finishPendingDelivery(flushClipboard: quit)
+            XCTAssertNil(f.pipeline.keepPendingReview())
+            XCTAssertEqual(f.probe.insertedTexts, [])
+            XCTAssertEqual(f.probe.returns, 0)
+            let entries = try f.history.recent()
+            XCTAssertEqual(entries.map(\.finalText), ["My last edit"])
+            XCTAssertEqual(entries.first?.rawTranscript, "Use user_service")
+            XCTAssertEqual(entries.first?.deliveryStatus, .notDelivered)
+        }
+    }
+
     func testCancelledReviewCannotWriteAfterAnAnswerArrives() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }

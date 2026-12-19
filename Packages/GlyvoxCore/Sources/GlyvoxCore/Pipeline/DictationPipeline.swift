@@ -234,6 +234,18 @@ public final class DictationPipeline {
     public var onOutputDelivered: (() -> Void)?
     /// A review cannot write anything until the user makes a choice.
     public var reviewBeforePaste: (@MainActor (DictationReview, [Float]) async -> DictationReview.Decision)?
+    /// Installed only while an interactive reviewer can synchronously end its sheet.
+    /// Keep the handler until its continuation resumes so repeated cancels cannot
+    /// invalidate a decision already on its way back to the pipeline.
+    @ObservationIgnored public var onKeepReviewDraft: (@MainActor () -> Void)?
+
+    @discardableResult
+    public func keepPendingReview() -> Task<Void, Never>? {
+        guard let onKeepReviewDraft, let processingTask else { return nil }
+        onKeepReviewDraft()
+        return processingTask
+    }
+
     /// Called with the LLM instance id that served a refinement.
     public var onLLMUsed: ((String, LLMConfig) -> Void)?
     /// Ensures the captured refinement model is ready. Starts during recording;

@@ -413,6 +413,9 @@ extension DictationPipeline {
     }
 
     public func cancel() {
+        // An interactive review already has a complete transcript. Close it as a
+        // draft through the normal history path, without cancelling that writer.
+        if keepPendingReview() != nil { return }
         // Once a write begins, finish recording its outcome before accepting a new session.
         guard !deliveryCommitted else { return }
         deliveryAwaitingClipboard = false

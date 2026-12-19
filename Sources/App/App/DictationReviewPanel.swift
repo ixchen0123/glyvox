@@ -52,6 +52,7 @@ private struct ReviewContent: View {
     let review: DictationReview
     let samples: [Float]
     let playback: ReviewPlayback
+    let changeDraft: (String) -> Void
     let finish: (DictationReview.Decision) -> Void
 
     var body: some View {
@@ -61,7 +62,7 @@ private struct ReviewContent: View {
             playing: playback.playing, onPlay: { index in
                 guard review.items.indices.contains(index) else { return }
                 playback.toggle(index, samples: samples, range: review.items[index].samples)
-            }, onPaste: { finish(.paste($0)) }, onDraft: { finish(.draft($0)) })
+            }, onPaste: { finish(.paste($0)) }, onDraft: { finish(.draft($0)) }, onChangeDraft: changeDraft)
     }
 }
 
@@ -73,9 +74,12 @@ final class DictationReviewPanel: NSPanel {
     override var canBecomeMain: Bool { false }
     private var reply: CheckedContinuation<DictationReview.Decision, Never>?
     private let playback = ReviewPlayback()
+    private var latestDraft = ""
 
-    static func present(_ review: DictationReview, samples: [Float], settings: AppSettings) async -> DictationReview.Decision {
-        let panel = DictationReviewPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: 420),
+    static func present(_ review: DictationReview, samples: [Float], settings: AppSettings,
+                        pipeline: DictationPipeline) async -> DictationReview.Decision {
+        let height: CGFloat = review.items.contains { $0.range == nil } ? 520 : 420
+        let panel = DictationReviewPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: height),
                                         styleMask: [.titled, .nonactivatingPanel, .fullSizeContentView, .resizable],
                                         backing: .buffered, defer: false)
         panel.title = String(localized: "Review before pasting")
@@ -88,22 +92,30 @@ final class DictationReviewPanel: NSPanel {
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.level = .floating
         panel.contentMinSize = NSSize(width: 500, height: 360)
-        let view = ReviewContent(review: review, samples: samples, playback: panel.playback) { [weak panel] in
+        panel.latestDraft = review.proposed
+        let view = ReviewContent(review: review, samples: samples, playback: panel.playback,
+                                 changeDraft: { [weak panel] in panel?.latestDraft = $0 }) { [weak panel] in
             panel?.finish($0)
         }.windowAppearance(from: settings)
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         panel.contentView = host
         panel.center()
+        pipeline.onKeepReviewDraft = { [weak panel] in panel?.keepDraft() }
+        defer { pipeline.onKeepReviewDraft = nil }
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 panel.reply = continuation
-                if Task.isCancelled { panel.finish(.draft(review.proposed)) }
+                if Task.isCancelled { panel.keepDraft() }
                 else { panel.makeKeyAndOrderFront(nil) }
             }
         } onCancel: {
-            Task { @MainActor in panel.finish(.draft(review.proposed)) }
+            Task { @MainActor in panel.keepDraft() }
         }
+    }
+
+    private func keepDraft() {
+        finish(.draft(latestDraft))
     }
 
     private func finish(_ decision: DictationReview.Decision) {
