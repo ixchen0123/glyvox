@@ -33,6 +33,18 @@ struct ConfigurationPage: View {
                         }
                     }
                     RowDivider()
+                    SettingRow(title: "Interface style") {
+                        HStack(spacing: 10) {
+                            ForEach(InterfaceStyle.allCases, id: \.self) { style in
+                                ChoiceTile(title: style.title, selected: settings.effectiveInterfaceStyle == style,
+                                           action: { settings.interfaceStyle = style }) {
+                                    InterfaceStylePreview(style: style)
+                                }
+                                .accessibilityIdentifier("settings.interfaceStyle.\(style.rawValue)")
+                            }
+                        }
+                    }
+                    RowDivider()
                     SettingRow(title: "Text size", subtitle: "The menu and recording window keep their size") {
                         SoftSegmentedPicker("Text size", selection: $settings.textSize,
                             options: TextSizePreference.allCases.map { ($0, $0.title) }, width: 240)

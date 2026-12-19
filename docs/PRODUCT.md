@@ -72,6 +72,7 @@ and keeps the installation instructions legible within Finder.
 |---|---|
 | Navigation | Sidebar order is Home, Profiles, Vocabulary, History, Transcribe, then Models and Settings. History contains dictations; Transcribe contains recorded audio and imported media. Global data cleanup belongs to Settings, whose confirmation names both dictation and Transcribe data. |
 | Settings search | Settings's heading has a recessed search field. It searches section names, setting names and full descriptions, with case/diacritic-insensitive terms and exact-name priority. Matches stay in place with recessed highlights; the active match scrolls clear of the header without animation, so a later focus or accessibility update cannot pull it out of view. A result count, previous/next, Command-F, Return/arrow navigation, Escape and clear support keyboard use. Conditional controls become discoverable with prerequisite guidance without changing settings. Typing is debounced; scrolling does no search/index work. |
+| Interface style | Settings > Appearance > Interface style selects Neumorphism (default) or Flat independently of Auto, Light and Dark. The Mac window updates immediately and remembers the choice. Home, Settings and Models use the shared flat surfaces, sidebar and controls. App icon and recording window choices stay independent. |
 | App icons | Pure Wave, Carved Wave and Night Wave share Carved Wave's exact bar width, spacing, heights and position. Pure Wave and Carved Wave use dark bars on light tiles; Night Wave uses bright bars on a dark tile. Settings > Appearance offers the three icons independently for light and dark themes. Defaults are Carved Wave in light and Night Wave in dark. The running Dock icon follows the effective app appearance, including Auto system changes, and restores saved choices at launch. The bundled Finder icon is Carved Wave; runtime changes never modify the app bundle. |
 | Text size and assistive technologies | Settings > Appearance > Text size offers Default, Large and Larger (1.0, 1.12 and 1.24 times every shared text style; default unchanged). macOS applies no Dynamic Type to SwiftUI text, so the app scales its own `TextStyle` tokens; the recording HUD and native menu keep their sizes and symbols stay fixed. Above Default, settings menu pickers draw their selected label at the scaled size and widen with it while the native picker stays available to VoiceOver and the keyboard. Pages, sheets and onboarding wrap rather than truncate at Larger in the fixed 784-point window; the sidebar microphone name may truncate with its full name in the tooltip. Every control has a VoiceOver name and state, decorative surfaces stay hidden, custom controls (switches, sliders, segmented choices, meters, waveform bars, model rows, History timeline and cards) expose roles and values, section titles are headings, and the sidebar reads before the page. Increase Contrast adds explicit edges to cards, controls, status dots, pill tags, meters and the Home hero; Reduce Motion removes spatial animation; Reduce Transparency keeps the opaque header. See `docs/accessibility.md`. |
 | Trigger Delay | Settings > Keyboard shortcuts offers a 0–1000 ms hold threshold, default 0, with direct entry and 50 ms steps. Short presses retain their normal action; a qualified hold starts dictation once. Hold release and Toggle stop remain immediate. Ordinary key events are buffered until the decision; modifier events pass through. Delayed shortcuts require Accessibility. Pending holds cancel on typing another key, chord/setup changes, focus changes and monitor interruption. Menu and automation actions remain immediate. |
@@ -160,7 +161,7 @@ Standing requirement from Light, reaffirmed 2026-09-21:
 - Error notices place the message and action in one horizontal row. Short setup
   errors fit on one line; long diagnostics wrap beside the action. Separate every
   expanded Home readiness row with `RowDivider`, even without a trailing button.
-  Separators inside cards are engraved neumorphic grooves, not flat hairlines.
+  Card separators use an engraved groove in Neumorphism and a single hairline in Flat.
 - HUD errors and recovery notices animate from the compact capsule into complete,
   wrapping text centered vertically in the panel. Only errors show Copy Message
   at the far right, centered beside the text. Notices and informational confirmations
@@ -214,7 +215,10 @@ Standing requirement from Light, reaffirmed 2026-09-21:
   in the island's heading row, as when expanded, with its symbol aligned to the page leading inset
   and its center on the heading's centerline. Page content starts below the shared
   sticky page header in both sidebar states.
-- Neumorphism covers every page: cards are raised with the Home hero's light and
+- Flat keeps the same typography, insets, geometry and hit targets. Neutral
+  fills, fine borders and a solid selection distinguish surfaces. The Home
+  waveform uses solid bars. Style previews always show their own material.
+- In the default Neumorphism style, cards are raised with the Home hero's light and
   shade at half its spread, and buttons, fields, editors, pickers, segmented
   controls, switches, sliders and steppers are raised at a quarter, all lit from
   the top left; the single primary action uses the shared soft prominent button. The

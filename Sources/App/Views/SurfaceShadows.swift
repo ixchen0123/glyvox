@@ -1,5 +1,11 @@
 import SwiftUI
 
+// Shared with the iOS target and standalone drawing fixtures. Only the Mac
+// window opts in, keeping these primitives independent of the settings store.
+extension EnvironmentValues {
+    @Entry var usesFlatSurfaces = false
+}
+
 /// Draws independent shadows in SwiftUI's top-left coordinate space.
 /// AppKit's cacheDisplay path can invert View.shadow's vertical offset;
 /// Canvas keeps the same direction in live windows and offscreen renders.
@@ -19,7 +25,13 @@ struct SurfaceShadows<S: Shape>: View {
     /// SwiftUI scales `.inner` shadows by their fill's opacity, which flattens translucent wells.
     var inner = false
 
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
+
     var body: some View {
+        if !flatSurfaces { cast }
+    }
+
+    @ViewBuilder private var cast: some View {
         let margin = shadows.map { $0.radius * 3 + max(abs($0.x), abs($0.y)) }.max() ?? 0
         Canvas { context, size in
             let bounds = CGRect(origin: .zero, size: size).insetBy(dx: margin, dy: margin)

@@ -19,6 +19,7 @@ struct HomeHero: View {
     var content: HomeHistoryContent = .metrics
     private var isReady: Bool { content != .loading }
 
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -67,10 +68,16 @@ struct HomeHero: View {
         }
         .padding(Theme.pagePadding)
         .frame(maxWidth: .infinity)
-        .background(surface)
+        .background {
+            if flatSurfaces {
+                FlatSurface(shape: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous), role: .card)
+            } else {
+                soft.surface
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .overlay(border)
-        .background(castShadows)
+        .overlay { if !flatSurfaces { border } }
+        .background { if !flatSurfaces { castShadows } }
         .onChange(of: periodPhrase) { _, _ in
             select(nil)
             hoveredIndex = nil
@@ -293,12 +300,10 @@ struct HomeHero: View {
         let tint = hovered ? 0.9 : 0
         let height = Self.barMax * bar.height
         let hoverScale = min(Self.caretHeight / height, magnify)
+        let flat = FlatPalette(scheme)
         return Capsule()
-            .fill(soft.raised.mix(with: soft.caret, by: tint))
-            .overlay(
-                Capsule().strokeBorder(LinearGradient(colors: [soft.rim, soft.rim.opacity(0)],
-                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
-            )
+            .fill(flatSurfaces ? (hovered ? Color.primary : flat.ink) : soft.raised.mix(with: soft.caret, by: tint))
+            .overlay { if !flatSurfaces { rim(Capsule()) } }
             .background {
                 SurfaceShadows(shape: Capsule(), shadows: [
                     .init(color: soft.shade, radius: 2.5, x: 1.5, y: 2.5),
@@ -319,9 +324,8 @@ struct HomeHero: View {
     private var caret: some View {
         let shape = RoundedRectangle(cornerRadius: Self.caretWidth / 2, style: .continuous)
         return shape
-            .fill(soft.caret)
-            .overlay(shape.strokeBorder(LinearGradient(colors: [soft.rim, soft.rim.opacity(0)],
-                                                       startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75))
+            .fill(flatSurfaces ? Color.primary : soft.caret)
+            .overlay { if !flatSurfaces { rim(shape) } }
             .background {
                 SurfaceShadows(shape: shape, shadows: [
                     .init(color: soft.shade, radius: 2.5 + 2 * flare, x: 1.5 + flare, y: 2.5 + 1.5 * flare),
@@ -333,7 +337,20 @@ struct HomeHero: View {
     }
 
     /// The pressed-in track: shade inside the top-left edge, light inside the bottom-right.
-    private var well: some View {
+    @ViewBuilder private var well: some View {
+        if flatSurfaces {
+            Capsule().fill(FlatPalette(scheme).track)
+        } else {
+            recessedWell
+        }
+    }
+
+    private func rim<S: InsettableShape>(_ shape: S) -> some View {
+        shape.strokeBorder(LinearGradient(colors: [soft.rim, soft.rim.opacity(0)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
+    }
+
+    private var recessedWell: some View {
         Capsule()
             .fill(soft.well
                 .shadow(.inner(color: soft.shade, radius: 6, x: 4, y: 5))
@@ -400,11 +417,6 @@ struct HomeHero: View {
     }
 
     // MARK: Surface
-
-    /// One flat tone: the cast shadows, not a ramp or a sheen, carry the card's depth.
-    private var surface: some View {
-        soft.surface
-    }
 
     /// The raised card catches the top-left light and casts its shade down-right, the light at
     /// 45 degrees so the highlight and the shade fall the same distance in opposite directions.

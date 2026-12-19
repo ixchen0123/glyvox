@@ -283,10 +283,18 @@ final class AppSettingsTests: XCTestCase {
         do {
             try withDefaults { defaults in
                 let settings = AppSettings(defaults: defaults)
+                XCTAssertEqual(settings.interfaceStyle, .neumorphism)
                 for value in AppearanceMode.allCases {
                     settings.appearance = value
-                    XCTAssertEqual(AppSettings(defaults: defaults).appearance, value)
+                    for style in InterfaceStyle.allCases {
+                        settings.interfaceStyle = style
+                        let reloaded = AppSettings(defaults: defaults)
+                        XCTAssertEqual(reloaded.appearance, value)
+                        XCTAssertEqual(reloaded.interfaceStyle, style)
+                    }
                 }
+                defaults.set(Data("\"unknown\"".utf8), forKey: "settings.interfaceStyle")
+                XCTAssertEqual(AppSettings(defaults: defaults).interfaceStyle, .neumorphism)
                 for value in HUDStyle.allCases {
                     settings.hudStyle = value
                     XCTAssertEqual(AppSettings(defaults: defaults).hudStyle, value)

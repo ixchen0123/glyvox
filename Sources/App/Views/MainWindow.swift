@@ -82,6 +82,7 @@ struct MainWindowView: View {
         }
         // Outermost, so sheets presented from here inherit the text size too.
         .textSize(from: container.settings)
+        .environment(\.usesFlatSurfaces, container.settings.effectiveInterfaceStyle == .flat)
     }
 
     private var mainContent: some View {
@@ -190,6 +191,7 @@ struct MainWindowView: View {
 /// A raised capsule, drawn by light and shade alone, with the icon's waveform and caret
 /// carved into it.
 struct SidebarBrandMark: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     /// The sidebar size unless another surface scales the same mark up.
     var height: CGFloat = Theme.sidebarBrandHeight
     var identifier = "sidebar.wordmark"
@@ -202,7 +204,11 @@ struct SidebarBrandMark: View {
 
     var body: some View {
         ZStack {
-            raisedBody
+            if flatSurfaces {
+                Capsule().fill(Color.primary.opacity(contrast == .increased ? 0.16 : 0.085))
+            } else {
+                raisedBody
+            }
 
             HStack(spacing: 30 * scale) {
                 ForEach(levels.indices, id: \.self) { index in
@@ -239,7 +245,11 @@ struct SidebarBrandMark: View {
 
     /// A stroke pressed into the capsule: a darker floor, shaded inside its top-left edge
     /// and lit at the bottom right. Opaque, so SwiftUI's inner shadows keep full strength.
-    private var groove: some View {
+    @ViewBuilder private var groove: some View {
+        if flatSurfaces { Capsule().fill(Color.primary) } else { engravedGroove }
+    }
+
+    private var engravedGroove: some View {
         let dark = scheme == .dark
         return Capsule()
             .fill(Color(white: dark ? 0.12 : 0.80)
@@ -254,6 +264,7 @@ struct SidebarBrandMark: View {
 /// A sidebar symbol. Selected, it is carved into its raised island: a darker floor with a
 /// highlight along its lower-right edge from the top-left light.
 struct SidebarIcon: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     let symbol: String
     let selected: Bool
     @Environment(\.colorScheme) private var scheme
@@ -264,7 +275,7 @@ struct SidebarIcon: View {
         let glyph = Image(systemName: symbol).font(.system(size: Theme.sidebarIconSize, weight: .regular))
         ZStack {
             glyph.foregroundStyle(.primary)
-                .opacity(selected ? 0 : 1)
+                .opacity(selected && !flatSurfaces ? 0 : 1)
             // Engraved: the lower-right rim catches the light, the upper-left rim falls in shade.
             ZStack {
                 glyph.foregroundStyle(Color.white.opacity(dark ? 0.24 : 1))
@@ -273,7 +284,7 @@ struct SidebarIcon: View {
                     .physicalOffset(x: -0.5, y: -0.6)
                 glyph.foregroundStyle(Color(white: dark ? 0.05 : 0.24))
             }
-            .opacity(selected ? 1 : 0)
+            .opacity(selected && !flatSurfaces ? 1 : 0)
         }
         // The carving appears as the island arrives; leaving, it returns to plain at once.
         .animation(reduceMotion ? nil : selected ? SelectionMotion.islandCurve : SelectionMotion.curve, value: selected)
@@ -282,6 +293,7 @@ struct SidebarIcon: View {
 }
 
 struct SidebarView: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     @Environment(AppContainer.self) private var container
     let openMicrophone: () -> Void
     var overlayFocus: FocusState<WindowOverlay?>.Binding
@@ -313,7 +325,7 @@ struct SidebarView: View {
                     Image(systemName: "mic")
                         .font(.system(size: Theme.sidebarIconSize))
                         .frame(width: NavigationStyle.microphoneSocketSize, height: NavigationStyle.microphoneSocketSize)
-                        .background { MicrophoneIconSocket() }
+                        .background { if !flatSurfaces { MicrophoneIconSocket() } }
                         .accessibilityHidden(true)
                     if !isCollapsed {
                         Text(container.microphones.label(container.settings.microphone))

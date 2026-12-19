@@ -114,6 +114,8 @@ extension View {
 }
 
 private struct SidebarSelectionWell<ID: Hashable>: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
+    @Environment(\.colorScheme) private var scheme
     let anchor: SidebarSelectionAnchor?
     let selection: ID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -124,11 +126,17 @@ private struct SidebarSelectionWell<ID: Hashable>: View {
                 let rect = proxy[row]
                 let side = rect.height - 2 * NavigationStyle.iconIslandInset
                 ZStack(alignment: .topLeading) {
-                    NeumorphicSurface(shape: NavigationStyle.wellShape, inset: true, depth: 2.5)
+                    Group {
+                        if flatSurfaces {
+                            NavigationStyle.wellShape.fill(FlatPalette(scheme).selected)
+                        } else {
+                            NeumorphicSurface(shape: NavigationStyle.wellShape, inset: true, depth: 2.5)
+                        }
+                    }
                         .frame(width: rect.width, height: rect.height)
                         .offset(x: rect.minX, y: rect.minY)
                         .animation(reduceMotion ? nil : SelectionMotion.curve, value: selection)
-                    if let icon = anchor?.icon {
+                    if !flatSurfaces, let icon = anchor?.icon {
                         let center = proxy[icon]
                         // The island follows the well after a pause, and is only ever visible
                         // inside the moving well: its light and shade never leave it.

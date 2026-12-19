@@ -40,7 +40,18 @@ struct SoftRaisedSurface<S: InsettableShape>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
+
     var body: some View {
+        if flatSurfaces {
+            FlatSurface(shape: shape, role: elevation == .card ? .card : .control,
+                        pressed: pressed, tint: tint)
+        } else {
+            sculpted
+        }
+    }
+
+    @ViewBuilder private var sculpted: some View {
         let dark = scheme == .dark
         let radius = elevation.radius
         let offset = elevation.offset
@@ -98,7 +109,17 @@ struct SoftInsetTrack<S: InsettableShape>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
+
     var body: some View {
+        if flatSurfaces {
+            FlatSurface(shape: shape, role: .track)
+        } else {
+            sculpted
+        }
+    }
+
+    @ViewBuilder private var sculpted: some View {
         let dark = scheme == .dark
         shape.fill(Color(white: dark ? 0.14 : 0.85)
             .shadow(.inner(color: .black.opacity(dark ? 0.6 : 0.3), radius: 2.5, x: 1.5, y: 2))
@@ -380,6 +401,23 @@ private struct EqualSegmentsLayout: Layout {
 
 // MARK: Switches
 
+/// A switch or slider thumb needs more contrast against its track than
+/// a plain button against a card, especially in dark mode.
+struct SoftThumb: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
+
+    var body: some View {
+        if flatSurfaces {
+            Circle().fill(Color(white: 0.98))
+                .overlay { Circle().strokeBorder(Color.black.opacity(0.3), lineWidth: 0.75) }
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        } else {
+            SoftRaisedSurface(shape: Circle())
+        }
+    }
+}
+
 /// A recessed track with a raised knob, lit from the top left. On fills the track with the
 /// system accent so the state never depends on the knob position alone.
 struct SoftSwitchStyle: ToggleStyle {
@@ -405,7 +443,7 @@ struct SoftSwitchStyle: ToggleStyle {
                         .fill(Color.accentColor.opacity(0.85))
                         .padding(1.5)
                         .opacity(on ? 1 : 0)
-                    SoftRaisedSurface(shape: Circle())
+                    SoftThumb()
                         .frame(width: 18, height: 18)
                         .padding(2)
                 }
@@ -462,7 +500,7 @@ struct SoftSlider: View {
                 SoftInsetTrack(shape: Capsule())
                     .frame(height: 8)
                     .padding(.horizontal, knob / 2 - 4)
-                SoftRaisedSurface(shape: Circle())
+                SoftThumb()
                     .frame(width: knob, height: knob)
                     .offset(x: travel * (mirrored ? 1 - fraction : fraction))
             }

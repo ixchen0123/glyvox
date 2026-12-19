@@ -32,6 +32,11 @@ public enum HotkeyGesture: Sendable, Equatable, CaseIterable {
     public var startsByHolding: Bool { self != .press }
 }
 
+/// Surface treatment is independent of the resolved light/dark appearance.
+public enum InterfaceStyle: String, Codable, CaseIterable, Sendable {
+    case neumorphism, flat
+}
+
 public enum AppearanceMode: String, Codable, CaseIterable, Sendable, Identifiable {
     case auto, light, dark
     public var id: String { rawValue }
@@ -206,6 +211,7 @@ public final class AppSettings {
         }
     }
     public var appearance: AppearanceMode { didSet { persist("appearance", appearance) } }
+    public var interfaceStyle: InterfaceStyle { didSet { persist("interfaceStyle", interfaceStyle) } }
     public var appIcons: AppIconPreferences { didSet { persist("appIcons", appIcons) } }
     public var textSize: TextSizePreference { didSet { persist("textSize", textSize) } }
     /// Unload local speech models after this many idle minutes. 0 = keep loaded.
@@ -300,6 +306,7 @@ public final class AppSettings {
         vocabularyBiasesOnDeviceSpeech = Self.load("vocabularyBiasesOnDeviceSpeech", from: defaults) ?? true
         let savedRecordingSeconds: Int = Self.load("maxRecordingSeconds", from: defaults) ?? SpeechInputLimits.defaultRecordingSeconds
         maxRecordingSeconds = SpeechInputLimits.clampedRecordingSeconds(savedRecordingSeconds)
+        interfaceStyle = Self.load("interfaceStyle", from: defaults) ?? .neumorphism
         appearance = Self.load("appearance", from: defaults) ?? .auto
         appIcons = Self.load("appIcons", from: defaults) ?? AppIconPreferences()
         textSize = Self.load("textSize", from: defaults) ?? .standard

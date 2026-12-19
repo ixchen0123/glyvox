@@ -1,5 +1,50 @@
 import SwiftUI
 
+/// Neutral surfaces. A control inside a card needs a stronger boundary than
+/// a card on the page. Use opaque bases so nested controls don't compound tint.
+struct FlatPalette {
+    let dark: Bool
+    init(_ scheme: ColorScheme) { dark = scheme == .dark }
+
+    var page: Color { Color(white: dark ? 0.125 : 0.965) }
+    var card: Color { Color(white: dark ? 0.175 : 1) }
+    var control: Color { Color(white: dark ? 0.235 : 0.975) }
+    var track: Color { Color(white: dark ? 0.11 : 0.925) }
+    var selected: Color { Color(white: dark ? 0.32 : 0.86) }
+    var ink: Color { Color(white: dark ? 0.77 : 0.33) }
+}
+
+struct FlatSurface<S: InsettableShape>: View {
+    enum Role { case card, control, track }
+    let shape: S
+    let role: Role
+    var pressed = false
+    var tint: Color?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var face: Color {
+        let palette = FlatPalette(scheme)
+        if let tint { return tint }
+        switch role {
+        case .card: return palette.card
+        case .control: return palette.control
+        case .track: return palette.track
+        }
+    }
+
+    var body: some View {
+        shape.fill(face)
+            .overlay {
+                if pressed { shape.fill(Color.primary.opacity(0.12)) }
+                let opacity = contrast == .increased ? 0.55 : (role == .control ? 0.22 : 0.12)
+                shape.strokeBorder(Color.primary.opacity(opacity), lineWidth: contrast == .increased ? 1 : 0.75)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Home's neutral material, scaled down for controls and instrument tracks.
 /// Light falls from the top left; wells reverse the same light and shade. Faces are
 /// one flat tone: only the light and shade around them give depth.
@@ -22,7 +67,17 @@ struct NeumorphicSurface<S: InsettableShape>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
+
     var body: some View {
+        if flatSurfaces {
+            FlatSurface(shape: shape, role: inset ? .track : .control)
+        } else {
+            sculpted
+        }
+    }
+
+    @ViewBuilder private var sculpted: some View {
         let palette = NeumorphicPalette(dark: scheme == .dark)
         Group {
             if inset {
@@ -92,6 +147,7 @@ struct MicrophoneButtonStyle: ButtonStyle {
     }
 
     private struct MicrophoneBody: View {
+        @Environment(\.usesFlatSurfaces) private var flatSurfaces
         let configuration: ButtonStyleConfiguration
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.colorScheme) private var scheme
@@ -102,7 +158,9 @@ struct MicrophoneButtonStyle: ButtonStyle {
             let dark = scheme == .dark
             configuration.label
                 .background {
-                    if configuration.isPressed {
+                    if flatSurfaces {
+                        FlatSurface(shape: shape, role: .control, pressed: configuration.isPressed)
+                    } else if configuration.isPressed {
                         NeumorphicSurface(shape: shape, inset: true, depth: 2.5)
                     } else {
                         // The sidebar's own tone, one flat face lifted by its light and shade
@@ -137,6 +195,7 @@ struct MicrophoneIconSocket: View {
 /// in the hero bars' tones.
 struct NeumorphicUsageTrack: View {
     let fraction: Double
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -148,7 +207,7 @@ struct NeumorphicUsageTrack: View {
                 if value > 0 {
                     let dark = scheme == .dark
                     Capsule()
-                        .fill(Color(white: dark ? 0.32 : 0.66))
+                        .fill(flatSurfaces ? FlatPalette(scheme).ink : Color(white: dark ? 0.32 : 0.66))
                         .background {
                             SurfaceShadows(shape: Capsule(), shadows: [
                                 .init(color: .black.opacity(dark ? 0.6 : 0.25), radius: 1, x: 0.5, y: 0.8),
