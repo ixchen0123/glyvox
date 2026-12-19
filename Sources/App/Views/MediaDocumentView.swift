@@ -74,6 +74,86 @@ struct MediaDocumentActions: View {
     }
 }
 
+/// Shared by the name fields and every visible passage, including paginated transcripts.
+struct SpeakerRoster {
+    let ids: [String]
+    private let labels: [String: String]
+    private let counts: [String: Int]
+
+    init(_ document: TranscriptDocument) {
+        guard document.configuration.dictation == nil else {
+            ids = []
+            labels = [:]
+            counts = [:]
+            return
+        }
+        var totals: [String: Int] = [:]
+        var all = Set(document.editableSpeakerIDs)
+        for turn in document.turns {
+            if let id = turn.speaker { totals[id, default: 0] += 1 }
+            // Do not recycle a detected ID after moving its last passage.
+            if let id = turn.originalSpeaker, !id.isEmpty, id != SpeakerInterval.unassigned { all.insert(id) }
+        }
+        counts = totals
+        ids = all.sorted()
+        labels = Dictionary(uniqueKeysWithValues: ids.map { id in
+            let label = TranscriptDocument.defaultSpeakerName(id)
+            let name = document.speakerNames[id]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return (id, name.isEmpty || name == label ? label : "\(label) · \(name)")
+        })
+    }
+
+    func label(_ id: String?) -> String {
+        id.flatMap { labels[$0] } ?? TranscriptDocument.unknownSpeakerName
+    }
+
+    func batchCount(for id: String) -> Int? {
+        guard ids.count > 1, labels[id] != nil, let count = counts[id], count > 1 else { return nil }
+        return count
+    }
+
+    var nextID: String? {
+        let used = Set(ids.compactMap(Int.init))
+        let highest = max(0, used.max() ?? 0)
+        if highest < Int.max { return String(highest + 1) }
+        return (1...Int.max).first { !used.contains($0) }.map { String($0) }
+    }
+}
+
+/// A single in-memory undo. Never restore the entire document over later edits.
+struct SpeakerReassignment {
+    let source: String
+    let destination: String
+    private var affected: Set<Int>
+    var count: Int { affected.count }
+
+    static func apply(from source: String, to destination: String, expectedCount: Int,
+                      in document: inout TranscriptDocument) -> Self? {
+        guard document.stage == .completed, document.transcriptionComplete, document.configuration.dictation == nil,
+              source != destination else { return nil }
+        let roster = SpeakerRoster(document)
+        guard roster.batchCount(for: source) == expectedCount, roster.ids.contains(destination) else { return nil }
+        var affected = Set<Int>()
+        for i in document.turns.indices where document.turns[i].speaker == source {
+            affected.insert(document.turns[i].id)
+            document.turns[i].speaker = destination
+        }
+        return Self(source: source, destination: destination, affected: affected)
+    }
+
+    mutating func exclude(_ turnID: Int) {
+        // Even a subsequent manual change back to the batch target takes precedence.
+        affected.remove(turnID)
+    }
+
+    func undo(in document: inout TranscriptDocument) {
+        for i in document.turns.indices where affected.contains(document.turns[i].id)
+            && document.turns[i].speaker == destination {
+            document.turns[i].speaker = source
+        }
+    }
+}
+
 struct MediaDocumentEditor: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
@@ -82,7 +162,9 @@ struct MediaDocumentEditor: View {
     @State private var audioURL: URL?
     @State private var duration: Double?
     @State private var page = 0
-    @State private var dirty = false
+    @State private var otherChanges = false
+    @State private var reassignment: SpeakerReassignment?
+    private var dirty: Bool { otherChanges || reassignment != nil }
     @State private var issue: String?
     @State private var confirmDelete = false
     @State private var showOriginal = false
@@ -93,12 +175,15 @@ struct MediaDocumentEditor: View {
     @FocusState private var titleFocused: Bool
     init(initial: TranscriptDocument) { _document = State(initialValue: initial) }
     private static let pageSize = 100
-    private var speakerIDs: [String] { document.editableSpeakerIDs }
+    private var canAssign: Bool {
+        editable && !processing && !showOriginal && document.transcriptionComplete && document.configuration.dictation == nil
+    }
     private var editable: Bool { !container.pipeline.isBusy && document.stage == .completed }
     private var processing: Bool { container.media?.document?.id == document.id && container.media?.isBusy == true }
     private var pageCount: Int { (document.turns.count + Self.pageSize - 1) / Self.pageSize }
 
     var body: some View {
+        let roster = SpeakerRoster(document)
         VStack(alignment: .leading, spacing: 0) {
             header
                 .padding([.top, .horizontal], Theme.pagePadding)
@@ -120,11 +205,15 @@ struct MediaDocumentEditor: View {
                             Card { Text(summary).appFont(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).naturalAlignment(for: summary) }
                         }
                     }
-                    if document.transcriptionComplete && document.configuration.dictation == nil { speakers }
-                    transcript
+                    if document.transcriptionComplete && document.configuration.dictation == nil { speakers(roster) }
+                    transcript(roster)
                 }
                 .padding(.horizontal, Theme.pagePadding)
                 .padding(.vertical, Theme.cardPadding)
+            }
+            if let reassignment, !showOriginal {
+                undoRow(reassignment)
+                    .padding(.horizontal, Theme.pagePadding)
             }
             footer
                 .padding([.bottom, .horizontal], Theme.pagePadding)
@@ -133,7 +222,7 @@ struct MediaDocumentEditor: View {
         .frame(width: 680, height: 580)
         .background { PageSurface(fallback: Theme.islandBackground) }
         .interactiveDismissDisabled(dirty)
-        .onChange(of: document.title) { _, _ in dirty = true }
+        .onChange(of: document.title) { _, _ in otherChanges = true }
         .onChange(of: container.pipeline.isBusy) { _, busy in if busy { playback.stop() } }
         .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in
             guard !dirty, let saved = try? container.history?.document(id: document.id) else { return }
@@ -141,7 +230,7 @@ struct MediaDocumentEditor: View {
         }
         .onAppear {
             NotificationCenter.default.post(name: .mediaEditorOpened, object: nil)
-            if let saved = try? container.history?.document(id: document.id) { document = saved }
+            if !dirty, let saved = try? container.history?.document(id: document.id) { document = saved }
             if let id = document.recordingID, let asset = try? container.history?.recording(id: id) {
                 audioURL = container.history?.audioURL(for: asset); duration = asset.duration
             }
@@ -223,12 +312,13 @@ struct MediaDocumentEditor: View {
         }
     }
 
-    private var speakers: some View {
-        PageSection("Speakers") {
+    private func speakers(_ roster: SpeakerRoster) -> some View {
+        let speakerIDs = roster.ids
+        return PageSection("Speakers") {
             Button("Add Speaker") {
-                let id = String((speakerIDs.compactMap(Int.init).max() ?? 0) + 1)
-                document.setSpeakerName(TranscriptDocument.defaultSpeakerName(id), for: id); dirty = true
-            }.buttonStyle(SoftButtonStyle()).disabled(!editable)
+                guard canAssign, let id = roster.nextID else { return }
+                document.setSpeakerName(TranscriptDocument.defaultSpeakerName(id), for: id); otherChanges = true
+            }.buttonStyle(SoftButtonStyle()).disabled(!canAssign)
         } content: {
             if !speakerIDs.isEmpty {
                 SettingsCard {
@@ -237,7 +327,7 @@ struct MediaDocumentEditor: View {
                         SettingRow(title: Self.speakerLabel(id)) {
                             HStack(spacing: 8) {
                                 // One name per speaker ID renames every passage assigned to it.
-                                TextField("Name", text: Binding(get: { document.speakerNames[id] ?? "" }, set: { document.setSpeakerName($0, for: id); dirty = true }))
+                                TextField("Name", text: Binding(get: { document.speakerNames[id] ?? "" }, set: { document.setSpeakerName($0, for: id); otherChanges = true }))
                                     .softField().frame(width: Theme.fieldWidth).disabled(!editable)
                                     .accessibilityLabel(Text(Self.speakerNameLabel(id)))
                                 recentNamesMenu(for: id)
@@ -271,7 +361,7 @@ struct MediaDocumentEditor: View {
         let suggestions = document.speakerNameSuggestions(recentSpeakerNames, for: id)
         return SoftMenuButton(title: Self.recentNamesLabel(id)) {
             ForEach(suggestions, id: \.self) { name in
-                Button(name) { document.setSpeakerName(name, for: id); dirty = true }
+                Button(name) { document.setSpeakerName(name, for: id); otherChanges = true }
             }
             if suggestions.isEmpty { Button("No Other Recent Names") {}.disabled(true) }
             if !recentSpeakerNames.isEmpty {
@@ -285,7 +375,7 @@ struct MediaDocumentEditor: View {
         .help(recentSpeakerNames.isEmpty ? String(localized: "Names you save appear here in later transcripts") : String(localized: "Use a recent name"))
     }
 
-    private var transcript: some View {
+    private func transcript(_ roster: SpeakerRoster) -> some View {
         PageSection("Transcript") {
             if pageCount > 1 {
                 HStack(spacing: 8) {
@@ -304,40 +394,30 @@ struct MediaDocumentEditor: View {
                     let indices = Array(document.turns.indices.dropFirst(page * Self.pageSize).prefix(Self.pageSize))
                     ForEach(indices, id: \.self) { index in
                         if index != indices.first { RowDivider() }
-                        turn(index)
+                        turn(index, roster: roster)
                     }
                 }
             }
         }
     }
 
-    private func turn(_ index: Int) -> some View {
+    private func turn(_ index: Int, roster: SpeakerRoster) -> some View {
         let turn = document.turns[index]
         return VStack(alignment: .leading, spacing: 6) {
             if document.configuration.dictation == nil {
                 HStack(spacing: 10) {
                     if showOriginal {
-                        Text(document.speakerName(turn.originalSpeaker)).appFont(.detail, weight: .semibold)
+                        Text(verbatim: roster.label(turn.originalSpeaker))
+                            .appFont(.detail, weight: .semibold).lineLimit(1)
                     } else {
-                        Menu {
-                            Button("Unknown Speaker") { document.turns[index].speaker = nil; dirty = true }
-                            ForEach(speakerIDs, id: \.self) { id in
-                                Button(document.speakerName(id)) { document.turns[index].speaker = id; dirty = true }
-                            }
-                        } label: {
-                            Text("\(document.speakerName(turn.speaker)) \(Image(systemName: "chevron.down"))")
-                                .appFont(.detail, weight: .semibold).contentShape(Rectangle())
-                                .accessibilityLabel(Text(verbatim: document.speakerName(turn.speaker)))
-                        }
-                        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().disabled(!editable)
-                        .help("Assign speaker")
+                        speakerMenu(index, roster: roster)
                     }
                     Button(HistoryRecordingControls.time(turn.start)) { seek(turn.start) }
                         .buttonStyle(.plain).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary)
                         .disabled(audioURL == nil || !editable)
-                        .help("Play from this timestamp")
+                        .fixedSize().help("Play from this timestamp")
                     Spacer(minLength: 0)
-                    if turn.overlapping { Text("Overlapping speech").supportingText() }
+                    if turn.overlapping { Text("Overlapping speech").supportingText().layoutPriority(1) }
                 }
             }
             if showOriginal {
@@ -345,10 +425,72 @@ struct MediaDocumentEditor: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .naturalAlignment(for: turn.originalText)
             } else {
-                TextField("Transcript", text: Binding(get: { document.turns[index].text }, set: { document.turns[index].editedText = $0; dirty = true }), axis: .vertical)
+                TextField("Transcript", text: Binding(get: { document.turns[index].text }, set: { document.turns[index].editedText = $0; otherChanges = true }), axis: .vertical)
                     .appFont(.body).textFieldStyle(.plain).disabled(!editable)
                     .accessibilityLabel(document.configuration.dictation == nil ? Text("Transcript at \(HistoryRecordingControls.time(turn.start))") : Text("Transcript"))
             }
+        }
+    }
+
+    private func speakerMenu(_ index: Int, roster: SpeakerRoster) -> some View {
+        let current = document.turns[index].speaker
+        let label = roster.label(current)
+        return Menu {
+            Button("Unknown Speaker") { assign(index, to: nil) }
+            ForEach(roster.ids, id: \.self) { id in
+                Button(roster.label(id)) { assign(index, to: id) }
+            }
+            if canAssign, let source = current, let count = roster.batchCount(for: source) {
+                Divider()
+                let from = TranscriptDocument.defaultSpeakerName(source)
+                Menu(String(localized: "Assign all \(count) passages from \(from) to")) {
+                    ForEach(roster.ids, id: \.self) { id in
+                        if id != source {
+                            Button(roster.label(id)) {
+                                guard canAssign, document.turns.indices.contains(index),
+                                      document.turns[index].speaker == source,
+                                      let change = SpeakerReassignment.apply(from: source, to: id, expectedCount: count,
+                                                                             in: &document) else { return }
+                                if reassignment != nil { otherChanges = true }
+                                reassignment = change
+                            }
+                        }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: label).lineLimit(1)
+                Image(systemName: "chevron.down")
+            }
+            .appFont(.detail, weight: .semibold)
+            .contentShape(Rectangle())
+            .accessibilityLabel(Text(verbatim: label))
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).disabled(!canAssign)
+        .help("Assign speaker")
+    }
+
+    private func assign(_ index: Int, to id: String?) {
+        guard canAssign, document.turns.indices.contains(index), document.turns[index].speaker != id else { return }
+        reassignment?.exclude(document.turns[index].id)
+        if reassignment?.count == 0 { reassignment = nil }
+        document.turns[index].speaker = id
+        otherChanges = true
+    }
+
+    private func undoRow(_ change: SpeakerReassignment) -> some View {
+        let from = TranscriptDocument.defaultSpeakerName(change.source)
+        let to = TranscriptDocument.defaultSpeakerName(change.destination)
+        return HStack(spacing: Theme.controlSpacing) {
+            Text(String(localized: "Reassigned from \(from) to \(to) (\(change.count))")).supportingText()
+            Spacer(minLength: 0)
+            Button("Undo") {
+                guard canAssign, let current = reassignment else { return }
+                current.undo(in: &document)
+                reassignment = nil
+            }
+            .buttonStyle(SoftButtonStyle()).disabled(!canAssign)
         }
     }
 
@@ -383,7 +525,9 @@ struct MediaDocumentEditor: View {
     private func save() {
         do {
             guard let history = container.history else { throw MediaError.unavailable }
-            document = try history.updateDocument(document); dirty = false
+            document = try history.updateDocument(document)
+            reassignment = nil
+            otherChanges = false
             NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
         } catch { issue = error.localizedDescription; return }
         // Suggestions are secondary: the transcript is already saved.
