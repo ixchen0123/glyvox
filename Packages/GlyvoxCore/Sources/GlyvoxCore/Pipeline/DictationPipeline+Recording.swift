@@ -246,7 +246,8 @@ extension DictationPipeline {
         captureLatency?.engineID = asr.engineID
         // Practice's own editor is inside Glyvox, which is never a paste target.
         let practice = needsInsertion && settings.isOnboardingPractice && practiceTarget?.acceptsDictation == true
-        let insertionTarget = needsInsertion && !practice ? await inserter.captureTarget() : nil
+        let forReview = snapshot.speed.reviewBeforePasting && request.intent == .dictate && snapshot.output.target == .cursor
+        let insertionTarget = needsInsertion && !practice ? await inserter.captureTarget(forReview: forReview) : nil
         // A cancelled or replaced session already stopped this capture.
         guard isCurrent(token) else { return }
         var context = snapshot.useAppContext ? contextReader.read() : (editContext ?? .empty)
