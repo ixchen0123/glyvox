@@ -7,13 +7,66 @@ enum WindowOverlay: Hashable {
     case microphone
 }
 
+/// The picker and setup share a preview lifetime, independent of dictation's recorder.
+struct MicrophonePreviewLifecycle: ViewModifier {
+    let previews: MicrophoneLevelPreviews
+    let selectedOnly: Bool
+    let enabled: Bool
+    var usesFixture = false
+    @Environment(AppContainer.self) private var container
+    @Environment(\.scenePhase) private var scene
+    @Environment(\.appearsActive) private var windowActive
+    @State private var visible = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                visible = true
+                container.microphones.refresh()
+                container.permissions.refresh()
+                synchronize()
+            }
+            .onDisappear {
+                visible = false
+                previews.stop()
+            }
+            .onChange(of: scene) { _, _ in synchronize() }
+            .onChange(of: windowActive) { _, _ in synchronize() }
+            .onChange(of: enabled) { _, _ in synchronize() }
+            .onChange(of: container.pipeline.isBusy) { _, _ in synchronize() }
+            .onChange(of: container.permissions.microphone) { _, _ in synchronize() }
+            .onChange(of: container.settings.microphone) { _, _ in synchronize() }
+            .onChange(of: container.microphones.devices) { _, _ in synchronize() }
+            .onChange(of: container.microphones.systemDefaultID) { _, _ in synchronize() }
+    }
+
+    private func synchronize() {
+        Self.update(previews, in: container, selectedOnly: selectedOnly, visible: visible && enabled,
+                    scene: usesFixture ? .active : scene, windowActive: usesFixture || windowActive)
+    }
+
+    static func update(_ previews: MicrophoneLevelPreviews, in container: AppContainer, selectedOnly: Bool,
+                       visible: Bool, scene: ScenePhase, windowActive: Bool) {
+        guard visible, scene == .active, windowActive, !container.pipeline.isBusy,
+              container.permissions.microphone == .authorized else {
+            previews.stop()
+            return
+        }
+        let selection = container.settings.microphone
+        let devices = container.microphones.devices
+        let defaultID = container.microphones.systemDefaultID
+        let targets = selectedOnly ? (container.microphones.selected(selection).map { [$0] } ?? []) : devices
+        previews.synchronize(devices: targets, selection: selection, systemDefaultID: defaultID)
+    }
+}
+
 struct MicrophoneSelectionOverlay: View {
     /// Wide enough for common device names (up to about 175 pt) beside the ten-cell meter.
     static let width: CGFloat = 336
 
     @Environment(AppContainer.self) private var container
     @State private var previews: MicrophoneLevelPreviews
-    @State private var isVisible = false
+    private let usesFixture: Bool
     let onClose: () -> Void
     var renderLevel: Float? = nil
 
@@ -21,6 +74,8 @@ struct MicrophoneSelectionOverlay: View {
                     previews: MicrophoneLevelPreviews? = nil) {
         self.onClose = onClose
         self.renderLevel = renderLevel
+        // The silent native UI check hosts injected monitors outside a SwiftUI scene.
+        self.usesFixture = previews != nil && RenderMode.isActive
         self._previews = State(initialValue: previews ?? MicrophoneLevelPreviews())
     }
 
@@ -80,10 +135,7 @@ struct MicrophoneSelectionOverlay: View {
                         EmptyNote("Finish the current operation to change microphones.")
                     case .allowAccess:
                         Button("Allow Microphone Access…") {
-                            Task {
-                                await container.permissions.requestMicrophone()
-                                synchronizePreviews()
-                            }
+                            Task { await container.permissions.requestMicrophone() }
                         }
                         .buttonStyle(SoftButtonStyle())
                     case .openSettings:
@@ -100,36 +152,14 @@ struct MicrophoneSelectionOverlay: View {
                 .padding(.bottom, 2)
             }
         }
-        .onAppear {
-            isVisible = true
-            container.microphones.refresh()
-            container.permissions.refresh()
-            synchronizePreviews()
-        }
-        .onDisappear {
-            isVisible = false
-            previews.stop()
-        }
-        .onChange(of: isBusy) { _, _ in synchronizePreviews() }
-        .onChange(of: container.permissions.microphone) { _, _ in synchronizePreviews() }
-        .onChange(of: preference) { _, _ in synchronizePreviews() }
-        .onChange(of: container.microphones.devices) { _, _ in synchronizePreviews() }
-        .onChange(of: container.microphones.systemDefaultID) { _, _ in synchronizePreviews() }
+        .modifier(MicrophonePreviewLifecycle(previews: previews, selectedOnly: false,
+                                             enabled: renderLevel == nil && (!RenderMode.isActive || usesFixture),
+                                             usesFixture: usesFixture))
     }
 
     private func choose(_ newPreference: MicrophonePreference) {
         guard !isBusy else { return }
         container.settings.microphone = container.microphones.selection(newPreference, preservingChannelFrom: preference)
-    }
-
-    private func synchronizePreviews() {
-        guard isVisible, renderLevel == nil, !isBusy,
-              container.permissions.microphone == .authorized else {
-            previews.stop()
-            return
-        }
-        previews.synchronize(devices: container.microphones.devices, selection: preference,
-                             systemDefaultID: container.microphones.systemDefaultID)
     }
 
     private func choice(title: String, device: Microphone?, selected: Bool,

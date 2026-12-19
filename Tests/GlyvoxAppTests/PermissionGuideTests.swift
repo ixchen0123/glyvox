@@ -5,7 +5,16 @@ import XCTest
 /// never open System Settings, read real windows or ask macOS for a permission.
 @MainActor
 final class PermissionGuideTests: XCTestCase {
-    private final class Fixture {
+    @MainActor
+    private final class Fixture: PermissionGuidePresenting {
+        var probes = 0
+        var runningChecks = 0
+        var updates = 0
+        var buttonDown = false
+        func begin(_ guide: PermissionGuide) {}
+        func update(_ guide: PermissionGuide) { updates += 1 }
+        func end() {}
+
         var opened: [URL] = []
         var running = true
         var frontmost = true
@@ -14,10 +23,14 @@ final class PermissionGuideTests: XCTestCase {
         var granted = false
         var finished: [PermissionGuide.Permission] = []
 
-        @MainActor func guide() -> PermissionGuide {
-            PermissionGuide(surroundings: .init(open: { self.opened.append($0) }, settingsIsRunning: { self.running },
-                                                settingsIsFrontmost: { self.frontmost }, settingsFrame: { self.settings },
-                                                visibleFrame: { _ in self.visible }),
+        func guide() -> PermissionGuide {
+            PermissionGuide(surroundings: .init(open: { self.opened.append($0) },
+                                                settingsIsRunning: { self.runningChecks += 1; return self.running },
+                                                settingsIsFrontmost: { self.frontmost },
+                                                settingsFrame: { self.probes += 1; return self.settings },
+                                                visibleFrame: { _ in self.visible },
+                                                primaryButtonDown: { self.buttonDown }),
+                            presenter: self,
                             check: { _ in self.granted }, onGranted: { self.finished.append($0) })
         }
     }
@@ -95,6 +108,60 @@ final class PermissionGuideTests: XCTestCase {
         guide.tick(now: 2.6 + PermissionGuide.confirmationSeconds)
         XCTAssertFalse(guide.isActive)
         XCTAssertNil(guide.frame)
+        XCTAssertEqual(fixture.finished, [.accessibility])
+    }
+
+    func testStationaryGuideBacksOffButTracksMovementAndVisibilityImmediately() throws {
+        let fixture = Fixture()
+        let guide = fixture.guide()
+        guide.start(.microphone, now: 0)
+        for tick in 1...200 { guide.tick(now: Double(tick) / 20) }
+        let initial = try XCTUnwrap(guide.frame)
+        XCTAssertLessThanOrEqual(fixture.probes, 52)
+        XCTAssertLessThanOrEqual(fixture.runningChecks, 52)
+        XCTAssertEqual(fixture.updates, 1)
+
+        fixture.buttonDown = true
+        fixture.settings?.origin.x += 20
+        guide.tick(now: 10.05)
+        XCTAssertEqual(guide.frame?.minX, initial.minX + 20)
+        fixture.buttonDown = false
+        guide.tick(now: 10.10)
+        guide.contentHeight += 24
+        guide.tick(now: 10.15)
+        XCTAssertEqual(guide.frame?.height, initial.height + 24)
+        guide.tick(now: 10.20)
+
+        let probes = fixture.probes
+        fixture.frontmost = false
+        guide.tick(now: 10.25)
+        guide.tick(now: 10.30)
+        XCTAssertNil(guide.frame)
+        XCTAssertEqual(fixture.probes, probes)
+        XCTAssertEqual(fixture.updates, 4, "Hide only once")
+        fixture.frontmost = true
+        guide.tick(now: 10.35)
+        XCTAssertNotNil(guide.frame)
+        XCTAssertEqual(fixture.updates, 5)
+    }
+
+    func testBackoffDoesNotDelayGrantOrMissMovementWithoutAMouse() throws {
+        let fixture = Fixture()
+        let guide = fixture.guide()
+        guide.start(.accessibility, now: 0)
+        guide.tick(now: 0.05)
+        guide.tick(now: 0.10)
+        let initial = try XCTUnwrap(guide.frame)
+        fixture.settings?.origin.x += 20
+        guide.tick(now: 0.31)
+        XCTAssertEqual(guide.frame?.minX, initial.minX + 20)
+        guide.tick(now: 0.40)
+        fixture.granted = true
+        fixture.settings?.origin.x += 30
+        guide.tick(now: 0.50)
+        XCTAssertTrue(guide.isGranted)
+        XCTAssertEqual(guide.frame?.minX, initial.minX + 50)
+        guide.tick(now: 0.50 + PermissionGuide.confirmationSeconds)
         XCTAssertEqual(fixture.finished, [.accessibility])
     }
 

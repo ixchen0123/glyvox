@@ -36,6 +36,7 @@ final class PermissionGuide {
         var settingsFrame: () -> NSRect?
         /// The usable area of the screen showing most of a window.
         var visibleFrame: (NSRect) -> NSRect?
+        var primaryButtonDown: () -> Bool = { false }
     }
 
     private enum Phase: Equatable {
@@ -60,8 +61,13 @@ final class PermissionGuide {
     private(set) var frame: NSRect?
     var isActive: Bool { phase != .idle }
 
-    @ObservationIgnored var isDragging = false
-    @ObservationIgnored var contentHeight: CGFloat = 170
+    @ObservationIgnored var isDragging = false {
+        didSet { nextFrameCheck = 0 }
+    }
+    @ObservationIgnored var contentHeight: CGFloat = 170 {
+        didSet { if contentHeight != oldValue { nextFrameCheck = 0 } }
+    }
+    @ObservationIgnored private var nextFrameCheck: TimeInterval = 0
     @ObservationIgnored private var phase: Phase = .idle
     @ObservationIgnored private var lastCheck: TimeInterval = 0
     @ObservationIgnored private let surroundings: Surroundings
@@ -100,7 +106,7 @@ final class PermissionGuide {
     func tick(now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         guard phase != .idle else { return }
         if case .granted(let at) = phase {
-            guard now - at >= Self.confirmationSeconds else { return place() }
+            guard now - at >= Self.confirmationSeconds else { return place(now: now) }
             let finished = permission
             stop()
             onGranted(finished)
@@ -111,34 +117,49 @@ final class PermissionGuide {
             if check(permission), !isDragging {
                 isGranted = true
                 phase = .granted(at: now)
-                return place()
+                nextFrameCheck = 0
+                return place(now: now)
             }
         }
         switch phase {
         case .waiting(let since):
-            if surroundings.settingsFrame() != nil {
-                phase = .guiding(since: now)
-            } else if now - since > Self.openingTimeout {
-                return stop()
+            guard let settings = surroundings.settingsFrame() else {
+                if now - since > Self.openingTimeout { stop() }
+                return
             }
+            phase = .guiding(since: now)
+            return place(now: now, openingFrame: settings)
         case .guiding(let since):
             // Closing System Settings' window quits it: the user is done or gave up.
-            if !isDragging, !surroundings.settingsIsRunning() || now - since > Self.guidingTimeout { return stop() }
+            if !isDragging, now - since > Self.guidingTimeout ||
+                (now >= nextFrameCheck && !surroundings.settingsIsRunning()) { return stop() }
         case .idle, .granted: break
         }
-        place()
+        place(now: now)
     }
 
-    private func place() {
+    private func hide() {
+        nextFrameCheck = 0
+        guard frame != nil else { return }
+        frame = nil
+        presenter?.update(self)
+    }
+
+    private func place(now: TimeInterval, openingFrame: NSRect? = nil) {
         // A drag keeps the panel in place: hiding its window would end the drag.
         if isDragging { return }
-        guard surroundings.settingsIsFrontmost(), let settings = surroundings.settingsFrame(),
-              let visible = surroundings.visibleFrame(settings) else {
-            frame = nil
-            presenter?.update(self)
+        guard surroundings.settingsIsFrontmost() else { return hide() }
+        // Keep following drags and app switches at the normal cadence. Only the
+        // expensive window list and screen lookup back off after a stable frame.
+        guard now >= nextFrameCheck || surroundings.primaryButtonDown() else { return }
+        guard let settings = openingFrame ?? surroundings.settingsFrame(),
+              let visible = surroundings.visibleFrame(settings) else { return hide() }
+        let placed = Self.placement(size: NSSize(width: Self.panelWidth, height: contentHeight), beside: settings, in: visible)
+        guard frame != placed.frame || side != placed.side else {
+            nextFrameCheck = now + 0.2
             return
         }
-        let placed = Self.placement(size: NSSize(width: Self.panelWidth, height: contentHeight), beside: settings, in: visible)
+        nextFrameCheck = 0
         side = placed.side
         frame = placed.frame
         presenter?.update(self)
@@ -200,7 +221,8 @@ extension PermissionGuide.Surroundings {
                     return overlap.isNull ? 0 : overlap.width * overlap.height
                 }
                 return NSScreen.screens.max { shared($0) < shared($1) }?.visibleFrame
-            })
+            },
+            primaryButtonDown: { NSEvent.pressedMouseButtons & 1 != 0 })
     }
 }
 

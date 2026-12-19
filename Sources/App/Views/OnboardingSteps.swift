@@ -166,7 +166,6 @@ private extension ModelEntry {
 struct OnboardingPermissionsStep: View {
     @Environment(AppContainer.self) private var container
     @State private var previews = MicrophoneLevelPreviews()
-    @State private var visible = false
     @State private var heard = false
     @State private var showingHelp = false
 
@@ -181,7 +180,6 @@ struct OnboardingPermissionsStep: View {
 
     private var micGranted: Bool { Self.microphoneGranted(container) }
     private var axGranted: Bool { Self.accessibilityGranted(container) }
-    private var busy: Bool { container.pipeline.isBusy }
     private var device: Microphone? {
         container.settings.microphone.resolve(in: container.microphones.devices,
                                               systemDefaultID: container.microphones.systemDefaultID)
@@ -196,7 +194,7 @@ struct OnboardingPermissionsStep: View {
             header("Microphone", detail: "So Glyvox can hear you while you dictate.", ready: micGranted) {
                 Button(container.permissions.microphone == .notDetermined ? "Allow Microphone" : "Open System Settings") {
                     if container.permissions.microphone == .notDetermined {
-                        Task { await container.permissions.requestMicrophone(); synchronize() }
+                        Task { await container.permissions.requestMicrophone() }
                     } else {
                         container.openPermissionSettings(.microphone)
                     }
@@ -235,33 +233,10 @@ struct OnboardingPermissionsStep: View {
             }
         }
         .sheet(isPresented: $showingHelp) { AccessibilityPermissionHelp() }
-        .onAppear {
-            visible = true
-            container.microphones.refresh()
-            container.permissions.refresh()
-            synchronize()
-        }
-        .onDisappear {
-            visible = false
-            previews.stop()
-        }
-        .onChange(of: busy) { _, _ in synchronize() }
-        .onChange(of: container.permissions.microphone) { _, _ in synchronize() }
-        .onChange(of: container.settings.microphone) { _, _ in heard = false; synchronize() }
-        .onChange(of: container.microphones.devices) { _, _ in synchronize() }
-        .onChange(of: container.microphones.systemDefaultID) { _, _ in synchronize() }
+        .modifier(MicrophonePreviewLifecycle(previews: previews, selectedOnly: true,
+                                             enabled: !RenderMode.isActive && !showingHelp))
+        .onChange(of: container.settings.microphone) { _, _ in heard = false }
         .onChange(of: level) { _, value in if value > 0.12 { heard = true } }
-    }
-
-    /// Previews only the microphone that dictation will use, and never while busy.
-    private func synchronize() {
-        guard visible, !RenderMode.isActive, !busy, container.permissions.microphone == .authorized,
-              let device else {
-            previews.stop()
-            return
-        }
-        previews.synchronize(devices: [device], selection: container.settings.microphone,
-                             systemDefaultID: container.microphones.systemDefaultID)
     }
 
     private func header<Action: View>(_ title: LocalizedStringResource, detail: LocalizedStringResource, ready: Bool,
