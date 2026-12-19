@@ -42,7 +42,6 @@ final class HotkeyService {
     private var isSuspended: Bool { suspended || rehearsing }
 
     private func suspensionChanged() {
-        eventTap.suspended = isSuspended
         // Carbon consumes registered shortcuts before the recorder's local
         // monitor receives them. Unregister both backends while recording.
         apply(hotkey, triggerDelayMilliseconds: triggerDelayMilliseconds)
@@ -132,9 +131,9 @@ final class HotkeyService {
         }
     }
 
-    func cancelPendingPress() {
-        eventTap.cancelPendingPress()
-        for channel in extras { channel.cancelPendingPress() }
+    func updateDelay(cancelPending: Bool = false) {
+        eventTap.updateDelay(cancelPending: cancelPending)
+        for channel in extras { channel.updateDelay(cancelPending: cancelPending) }
     }
 
     func refreshPermissionState() {
@@ -149,18 +148,22 @@ final class HotkeyService {
     }
 
     private func refreshEventTapStatus() {
+        for channel in extras where channel.usesEventTap && permissions.accessibilityGranted {
+            channel.refresh()
+        }
         guard backend == .eventTap else { return }
-        eventTap.refresh()
+        if permissions.accessibilityGranted { eventTap.refresh() }
         let active = eventTap.isActive
         if active != isActive {
             Self.log.notice("event tap active=\(active) key=\(self.hotkey.displayString)")
+            isActive = active
         }
-        isActive = active
-        statusText = active
+        let status = active
             ? String(localized: "Active (\(hotkey.localizedDisplayString))")
             : permissions.accessibilityGranted
                 ? String(localized: "Permission granted, but the shortcut monitor is unavailable. Quit and reopen Glyvox.")
                 : String(localized: "Waiting for Accessibility permission (needed for \(hotkey.localizedDisplayString))")
+        if statusText != status { statusText = status }
     }
 
     private func press() {
@@ -229,7 +232,8 @@ private final class ExtraChannel {
         eventTap.stop()
     }
 
-    func cancelPendingPress() { eventTap.cancelPendingPress() }
+    func updateDelay(cancelPending: Bool) { eventTap.updateDelay(cancelPending: cancelPending) }
+    func refresh() { eventTap.refresh() }
 
     private func press() { onPress?(action) }
     private func release() { onRelease?(action) }

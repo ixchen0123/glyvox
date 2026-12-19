@@ -406,6 +406,14 @@ enum DebugRender {
                         RunLoop.main.run(until: Date().addingTimeInterval(0.25))
                     }
                 }
+                if env["GLYVOX_RENDER_IDLE_CHECK"] == "1" {
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+                    let start = ProcessInfo.processInfo.systemUptime
+                    let cpu = clock()
+                    RunLoop.main.run(until: Date().addingTimeInterval(1))
+                    let elapsed = ProcessInfo.processInfo.systemUptime - start
+                    print("IDLE_CPU", pageName, suffix, Double(clock() - cpu) / Double(CLOCKS_PER_SEC) / elapsed * 100)
+                }
                 if env["GLYVOX_RENDER_LIVE"] == suffix {
                     window.center()
                     window.makeKeyAndOrderFront(nil)

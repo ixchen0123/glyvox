@@ -284,7 +284,7 @@ final class AppContainer {
             }
             AppContainer.log.notice("pipeline state: \(name, privacy: .public) \(detail, privacy: .private)")
             self.indicator?.update(for: state)
-            self.hotkeys.cancelPendingPress()
+            self.hotkeys.updateDelay(cancelPending: true)
             self.models.setDictationBusy(self.pipeline.isBusy || self.cleanup.isRunning)
             self.updateEscapeHotkey()
         }
@@ -297,6 +297,7 @@ final class AppContainer {
         // and the chosen profile's preload must not replace it meanwhile.
         observeChanges({ [weak self] in _ = self?.pipeline.isBusy }) { [weak self] in
             guard let self else { return }
+            self.hotkeys.updateDelay()
             self.models.setDictationBusy(self.pipeline.isBusy || self.cleanup.isRunning)
         }
     }

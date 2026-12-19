@@ -289,7 +289,7 @@ independently of the native app.
 - Every native UI change is rendered with `--render-window all` and looked at before it is reported.
 - Website UI changes are inspected in the browser at desktop and mobile widths.
 - Every pipeline change is exercised with `GLYVOX_SELFTEST=<wav>` (Debug builds) and confirmed in the log and history.
-- Shortcut backends log their registration. The default Control + Option shortcut and all shortcuts with Trigger Delay use the event tap and require Accessibility; immediate key combinations such as Option + Space use Carbon.
+- The default Control + Option shortcut observes only modifier changes. Modifier shortcuts always use a listen-only tap. Trigger Delay adds observation of cancellation events. Only shortcuts that must withhold a key use a filtering tap. All taps require Accessibility and share a dedicated input thread. They deliver shortcut actions asynchronously so typing and clicks never wait for a window redraw. Immediate key combinations such as Option + Space use Carbon.
 
 ## Non-goals for now
 

@@ -4,24 +4,16 @@ import Foundation
 import GlyvoxCore
 import os
 
-/// Global hotkey via a CGEventTap. Supports modifier-only keys (Right ⌥, fn)
-/// as well as key combinations. Trigger Delay withholds ordinary key events
-/// until a hold qualifies, or replays a short press. Needs Accessibility.
-/// Main-actor only: the tap's run-loop source, observers and timers run on main.
+/// Lifecycle and app actions stay on main. No synchronous trip back to
+/// AppKit is allowed while WindowServer waits for a filtering tap.
 @MainActor
 final class EventTapHotkey {
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "hotkey")
-    var hotkey: Hotkey = .controlOption { didSet { releaseHeldKey(reason: "shortcut changed") } }
+    var hotkey: Hotkey = .controlOption
     var onPress: (@MainActor () -> Void)?
     var onRelease: (@MainActor () -> Void)?
     var triggerDelayMilliseconds = 0
     var shouldDelayPress: @MainActor () -> Bool = { true }
-    /// While true, events pass through untouched (used by the recorder UI).
-    var suspended = false {
-        didSet {
-            if suspended { releaseHeldKey(reason: "monitor suspended") }
-        }
-    }
 
     var isActive: Bool {
         guard let tap, CFMachPortIsValid(tap) else { return false }
@@ -29,32 +21,36 @@ final class EventTapHotkey {
     }
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
+    private var input: HotkeyInput?
+    private var deliveredPress = false
     private var retryTimer: Timer?
-    private var trigger = HotkeyTriggerState()
-    private var triggerTimer: Timer?
-    private var bufferedEvents: [CGEvent] = []
-    private var bufferedTarget: pid_t?
     private var interruptionObservers: [NSObjectProtocol] = []
-    private static let replayMarker: Int64 = 0x4144_5452_4947
-    /// Carries the tap callback's reply out of `MainActor.assumeIsolated`. It is
-    /// created and consumed on the main thread within one callback, never shared.
-    private struct TapReply: @unchecked Sendable { let event: Unmanaged<CGEvent>? }
 
     init() {
         for name in [NSWorkspace.didActivateApplicationNotification,
                      NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             interruptionObservers.append(NSWorkspace.shared.notificationCenter.addObserver(
                 forName: name, object: nil, queue: .main
-            ) { [weak self] _ in MainActor.assumeIsolated { self?.cancelPendingPress() } })
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.focusChanged() } })
         }
     }
 
     isolated deinit {
         for observer in interruptionObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
-        triggerTimer?.invalidate()
+        stop()
     }
 
-    func cancelPendingPress() { apply(trigger.cancelPending()) }
+    private func focusChanged() {
+        guard let input, triggerDelayMilliseconds > 0 else { return }
+        let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        HotkeyRunLoop.shared.perform { input.focusChanged(to: pid) }
+    }
+
+    func updateDelay(cancelPending: Bool = false) {
+        guard let input, triggerDelayMilliseconds > 0 else { return }
+        let delay = shouldDelayPress() ? triggerDelayMilliseconds : 0
+        HotkeyRunLoop.shared.perform { input.updateDelay(delay, cancelPending: cancelPending) }
+    }
 
     func start() {
         guard tap == nil, retryTimer == nil else { return }
@@ -74,36 +70,149 @@ final class EventTapHotkey {
     func stop() {
         retryTimer?.invalidate()
         retryTimer = nil
-        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
-        if let tap {
-            CGEvent.tapEnable(tap: tap, enable: false)
-            CFMachPortInvalidate(tap)
-        }
+        if let source { CFRunLoopSourceInvalidate(source) }
+        if let tap { CFMachPortInvalidate(tap) }
         source = nil
         tap = nil
-        releaseHeldKey(reason: "monitor stopped")
+        // Keep the unretained C callback context alive past any in-flight
+        // callback. Retire it on its own run loop and ignore queued actions.
+        if let input { HotkeyRunLoop.shared.perform { input.reset() } }
+        input = nil
+        if deliveredPress {
+            deliveredPress = false
+            onRelease?()
+        }
     }
 
-    /// Also runs after wake through the service's common-mode health timer.
-    /// A cached "created successfully" flag cannot detect a disabled/dead tap.
-    func refresh(afterInterruption: Bool = false) {
-        guard let tap else { start(); return }
+    /// The permissions health poll retries disabled taps. Never immediately
+    /// re-enable from a timeout callback while the input thread is overloaded.
+    func refresh() {
+        guard let tap, let input else { start(); return }
         guard CFMachPortIsValid(tap) else {
-            Self.log.error("event tap invalid; recreating")
             stop()
             start()
             return
         }
-        let wasDisabled = !CGEvent.tapIsEnabled(tap: tap)
-        if wasDisabled || afterInterruption {
-            Self.log.notice("event tap disabled; re-enabling")
+        if !CGEvent.tapIsEnabled(tap: tap) {
+            Self.log.notice("event tap disabled; retrying at health check")
+            HotkeyRunLoop.shared.perform { input.reconcile() }
             CGEvent.tapEnable(tap: tap, enable: true)
-            reconcileKeyState(afterInterruption: true)
         }
     }
 
-    private func reconcileKeyState(afterInterruption: Bool) {
-        guard afterInterruption, !suspended, trigger.isDown else { return }
+    private func createTap() -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        let input = HotkeyInput(hotkey: hotkey, delay: triggerDelayMilliseconds,
+                                target: NSWorkspace.shared.frontmostApplication?.processIdentifier) {
+            [weak self] sender, transition in
+            guard let self, self.input === sender else { return }
+            switch transition {
+            case .pressed:
+                self.deliveredPress = true
+                self.onPress?()
+            case .released:
+                guard self.deliveredPress else { return }
+                self.deliveredPress = false
+                self.onRelease?()
+            }
+        }
+        guard let tap = input.makeTap(),
+              let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
+            Self.log.error("event tap unavailable despite Accessibility trust")
+            return false
+        }
+        self.input = input
+        self.tap = tap
+        self.source = source
+        updateDelay()
+        CFRunLoopAddSource(HotkeyRunLoop.shared.loop, source, .defaultMode)
+        CGEvent.tapEnable(tap: tap, enable: true)
+        return true
+    }
+}
+
+/// One sleeping run loop shared by dictation, profile and Edit shortcuts.
+/// Published once at startup, then only used via thread-safe CFRunLoop APIs.
+final class HotkeyRunLoop: @unchecked Sendable {
+    static let shared = HotkeyRunLoop()
+    private(set) var loop: CFRunLoop!
+
+    private init() {
+        let ready = DispatchSemaphore(value: 0)
+        let worker = Thread {
+            RunLoop.current.add(Port(), forMode: .default)
+            self.loop = CFRunLoopGetCurrent()
+            ready.signal()
+            CFRunLoopRun()
+        }
+        worker.name = "Glyvox shortcuts"
+        worker.qualityOfService = .userInteractive
+        worker.start()
+        ready.wait()
+    }
+
+    func perform(_ action: @escaping @Sendable () -> Void) {
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue, action)
+        CFRunLoopWakeUp(loop)
+    }
+}
+
+/// All mutable state is confined to HotkeyRunLoop after registration. Only
+/// actual shortcut transitions cross to main, in order, never raw input.
+final class HotkeyInput: @unchecked Sendable {
+    private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "hotkey")
+    private static let replayMarker: Int64 = 0x4144_5452_4947
+    private let hotkey: Hotkey
+    private let deliver: @MainActor @Sendable (HotkeyInput, HotkeyPressState.Transition) -> Void
+    private let replay: @Sendable (CGEvent, CGEventTapProxy?, pid_t?) -> Void
+    private var delay: Int
+    private var target: pid_t?
+    private var trigger = HotkeyTriggerState()
+    private var triggerTimer: Timer?
+    private var bufferedEvents: [CGEvent] = []
+    private var bufferedTarget: pid_t?
+    let options: CGEventTapOptions
+    let mask: CGEventMask
+
+    init(hotkey: Hotkey, delay: Int, target: pid_t?,
+         replay: @escaping @Sendable (CGEvent, CGEventTapProxy?, pid_t?) -> Void = HotkeyInput.post,
+         deliver: @escaping @MainActor @Sendable (HotkeyInput, HotkeyPressState.Transition) -> Void) {
+        self.hotkey = hotkey
+        self.delay = delay
+        self.target = target
+        self.replay = replay
+        self.deliver = deliver
+        options = hotkey.isModifierOnly ? .listenOnly : .defaultTap
+        var events: [CGEventType] = hotkey.isModifierOnly ? [.flagsChanged] : [.keyDown, .keyUp]
+        if delay > 0 {
+            events += [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        }
+        mask = events.reduce(0) { $0 | (1 << $1.rawValue) }
+    }
+
+    func makeTap() -> CFMachPort? {
+        CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
+                          options: options, eventsOfInterest: mask, callback: { proxy, type, event, refcon in
+            guard let refcon else { return Unmanaged.passUnretained(event) }
+            let input = Unmanaged<HotkeyInput>.fromOpaque(refcon).takeUnretainedValue()
+            return autoreleasepool { input.handle(proxy: proxy, type: type, event: event) }
+        }, userInfo: Unmanaged.passUnretained(self).toOpaque())
+    }
+
+    func focusChanged(to pid: pid_t?) {
+        target = pid
+        apply(trigger.cancelPending())
+    }
+
+    func updateDelay(_ delay: Int, cancelPending: Bool) {
+        self.delay = delay
+        if cancelPending { apply(trigger.cancelPending()) }
+    }
+
+    func reset() { apply(trigger.reset()) }
+
+    func reconcile() {
+        guard trigger.isDown else { return }
         apply(trigger.reconcile(
             hotkey: hotkey,
             modifierFlags: CGEventSource.flagsState(.combinedSessionState).rawValue,
@@ -111,92 +220,40 @@ final class EventTapHotkey {
         ))
     }
 
-    private func releaseHeldKey(reason: String) {
-        Self.log.debug("reset shortcut: \(reason, privacy: .public)")
-        apply(trigger.reset())
-    }
-
-    private func deliver(_ transition: HotkeyPressState.Transition?) {
-        switch transition {
-        case .pressed: onPress?()
-        case .released: onRelease?()
-        case nil: break
-        }
-    }
-
-    private func createTap() -> Bool {
-        guard AXIsProcessTrusted() else {
-            Self.log.notice("event tap: not trusted yet")
-            return false
-        }
-        let mask: CGEventMask =
-            (1 << CGEventType.keyDown.rawValue) |
-            (1 << CGEventType.keyUp.rawValue) |
-            (1 << CGEventType.flagsChanged.rawValue) |
-            (1 << CGEventType.leftMouseDown.rawValue) |
-            (1 << CGEventType.rightMouseDown.rawValue) |
-            (1 << CGEventType.otherMouseDown.rawValue)
-
-        // The tap's run-loop source is on the main run loop.
-        let callback: CGEventTapCallBack = { proxy, type, event, refcon in
-            guard let refcon else { return Unmanaged.passUnretained(event) }
-            return MainActor.assumeIsolated {
-                let monitor = Unmanaged<EventTapHotkey>.fromOpaque(refcon).takeUnretainedValue()
-                return TapReply(event: monitor.handle(proxy: proxy, type: type, event: event))
-            }.event
-        }
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
-            callback: callback,
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ) else {
-            Self.log.error("CGEvent.tapCreate returned nil despite Accessibility trust")
-            return false
-        }
-
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-        self.tap = tap
-        self.source = source
-        Self.log.notice("event tap created")
-        return true
-    }
-
-    private func handle(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
-        guard event.getIntegerValueField(.eventSourceUserData) != Self.replayMarker else {
-            return Unmanaged.passUnretained(event)
-        }
+    func handle(proxy: CGEventTapProxy?, type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        let pass = Unmanaged.passUnretained(event)
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             Self.log.notice("event tap interrupted: type=\(type.rawValue, privacy: .public)")
-            refresh(afterInterruption: true)
-            return Unmanaged.passUnretained(event)
+            reconcile()
+            return pass
         }
-        guard !suspended else { return Unmanaged.passUnretained(event) }
-        if type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown {
-            apply(trigger.cancelPending(), proxy: proxy)
-            return Unmanaged.passUnretained(event)
-        }
-
+        guard event.getIntegerValueField(.eventSourceUserData) != Self.replayMarker else { return pass }
         let kind: HotkeyPressState.Event
         switch type {
         case .keyDown: kind = .keyDown
         case .keyUp: kind = .keyUp
         case .flagsChanged: kind = .flagsChanged
-        default: return Unmanaged.passUnretained(event)
+        case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+            if trigger.deadline != nil { apply(trigger.cancelPending(), proxy: proxy) }
+            return pass
+        default: return pass
         }
+        let key = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
+        if trigger.deadline == nil {
+            if hotkey.isModifierOnly {
+                guard type == .flagsChanged else { return pass }
+            } else if key != hotkey.keyCode || type == .flagsChanged { return pass }
+        }
+        let checkSide = hotkey.isModifierOnly && hotkey.modifiers == 0 && key == hotkey.keyCode && type == .flagsChanged
         let result = trigger.handle(
             kind,
             hotkey: hotkey,
-            keyCode: UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode)),
+            keyCode: key,
             flags: event.flags.rawValue,
             isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
-            modifierKeyIsDown: CGEventSource.keyState(.combinedSessionState, key: hotkey.keyCode),
+            modifierKeyIsDown: checkSide && CGEventSource.keyState(.combinedSessionState, key: hotkey.keyCode),
             now: ProcessInfo.processInfo.systemUptime,
-            delayMilliseconds: shouldDelayPress() ? triggerDelayMilliseconds : 0
+            delayMilliseconds: delay
         )
         apply(result, proxy: proxy)
         switch result.disposition {
@@ -207,7 +264,8 @@ final class EventTapHotkey {
                 return Unmanaged.passUnretained(event)
             }
             if bufferedEvents.isEmpty {
-                bufferedTarget = NSWorkspace.shared.frontmostApplication?.processIdentifier
+                let pid = pid_t(exactly: event.getIntegerValueField(.eventTargetUnixProcessID))
+                bufferedTarget = pid.flatMap { $0 > 0 ? $0 : nil } ?? target
             }
             bufferedEvents.append(copy)
             return nil
@@ -221,7 +279,7 @@ final class EventTapHotkey {
             var events = bufferedEvents
             bufferedEvents.removeAll()
             if proxy == nil, let last = events.last,
-               bufferedTarget != NSWorkspace.shared.frontmostApplication?.processIdentifier ||
+               bufferedTarget != target ||
                 !CGEventSource.keyState(.combinedSessionState,
                     key: UInt16(truncatingIfNeeded: last.getIntegerValueField(.keyboardEventKeycode))),
                let release = last.copy() {
@@ -231,19 +289,7 @@ final class EventTapHotkey {
                 release.setIntegerValueField(.keyboardEventAutorepeat, value: 0)
                 events.append(release)
             }
-            for event in events {
-                if let proxy {
-                    // Apple guarantees these precede the event returned by the
-                    // callback, preserving down/up and ordinary typing order.
-                    event.tapPostEvent(proxy)
-                } else if let target = bufferedTarget {
-                    event.setIntegerValueField(.eventSourceUserData, value: Self.replayMarker)
-                    event.postToPid(target)
-                } else {
-                    event.setIntegerValueField(.eventSourceUserData, value: Self.replayMarker)
-                    event.post(tap: .cgSessionEventTap)
-                }
-            }
+            for event in events { replay(event, proxy, bufferedTarget) }
             bufferedTarget = nil
         }
         if result.discardBuffered {
@@ -251,7 +297,20 @@ final class EventTapHotkey {
             bufferedTarget = nil
         }
         syncTimer()
-        deliver(result.transition)
+        if let transition = result.transition {
+            DispatchQueue.main.async { self.deliver(self, transition) }
+        }
+    }
+
+    private static func post(_ event: CGEvent, proxy: CGEventTapProxy?, target: pid_t?) {
+        if let proxy {
+            // Post before the triggering event to preserve ordinary typing order.
+            event.tapPostEvent(proxy)
+        } else {
+            event.setIntegerValueField(.eventSourceUserData, value: replayMarker)
+            if let target { event.postToPid(target) }
+            else { event.post(tap: .cgSessionEventTap) }
+        }
     }
 
     private func syncTimer() {
@@ -262,13 +321,11 @@ final class EventTapHotkey {
         }
         guard triggerTimer == nil else { return }
         let timer = Timer(timeInterval: max(0, deadline - ProcessInfo.processInfo.systemUptime), repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.triggerTimer = nil
-                self.apply(self.trigger.fire(now: ProcessInfo.processInfo.systemUptime))
-            }
+            guard let self else { return }
+            self.triggerTimer = nil
+            self.apply(self.trigger.fire(now: ProcessInfo.processInfo.systemUptime))
         }
-        RunLoop.main.add(timer, forMode: .common)
+        RunLoop.current.add(timer, forMode: .default)
         triggerTimer = timer
     }
 }
