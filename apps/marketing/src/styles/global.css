@@ -887,10 +887,12 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   .brand-mark {
     --u: calc(var(--mark-h) / 364);
+    --mark-pixel: 1px;
     display: inline-flex;
     justify-content: center;
     align-items: center;
     gap: calc(30 * var(--u));
+    gap: round(nearest, 30 * var(--u), var(--mark-pixel));
     width: calc(744 * var(--u));
     height: var(--mark-h);
     border-radius: 999px;
@@ -901,9 +903,20 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       calc(-1.2px * var(--mark-d)) calc(-1.6px * var(--mark-d))
         calc(5.2px * var(--mark-d)) var(--mark-light);
   }
+  @media (resolution: 2dppx) {
+    .brand-mark {
+      --mark-pixel: 0.5px;
+    }
+  }
+  @media (resolution: 3dppx) {
+    .brand-mark {
+      --mark-pixel: calc(1px / 3);
+    }
+  }
   .brand-groove {
     flex: none;
     width: calc(38 * var(--u));
+    width: round(nearest, 38 * var(--u), var(--mark-pixel));
     height: calc(190 * var(--level) * var(--u));
     border-radius: 999px;
     background: var(--mark-floor);
@@ -915,7 +928,8 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   .brand-caret {
     height: calc(208 * var(--u));
-    margin-left: calc(20 * var(--u));
+    margin-inline-start: calc(20 * var(--u));
+    margin-inline-start: round(nearest, 20 * var(--u), var(--mark-pixel));
   }
   @media (prefers-color-scheme: dark) {
     .brand-mark,

@@ -512,7 +512,9 @@ strokes (levels `0.36, 0.66, 1, 0.72, 0.48`) and a separate caret are carved in
 as opaque grooves: white 0.80 (dark 0.12), shaded inside the top-left edge and
 lit inside the bottom right. Geometry uses the original capsule mark's 364-point height:
 bars `38` wide, `190 × level` tall, `30` apart; the caret `208` tall with `20`
-more before it. Shadows scale with height. It is `34px` tall in the header and
+more before it. Round the scaled bar width, gap and additional caret space
+once to the device pixel grid at 1×, 2× and 3×. Center the row inside the
+unchanged capsule. Shadows scale with height. It is `34px` tall in the header and
 `28px` (the sidebar's own size) in the footer, a static mark inside the home
 link, whose accessible name is "Glyvox". Increase Contrast adds edges. The
 outlined `SidebarWordmark` SVG remains the installer's wordmark only.
@@ -666,15 +668,11 @@ it in from further down (rising from `0.84`, its shadow growing), its callouts
 after it. It shows the real app: the Settings page rendered from a Debug build by
 `scripts/render-app-window.sh` (an isolated empty data directory, so no
 history, usage count or personal setting; grayscale, as the app looks with the
-Graphite accent) in `public/app/`: `configuration-*` in English and
-`configuration-zh-tw-*` in the app's Traditional Chinese interface for the
-`/zh-tw/` homepage, both from a Debug build of the current release. The other
-languages show the English render until theirs exist, and the caption says
-the window is the English interface; while a language's interface is not in a
-published release (`interfaceReleased` in `src/i18n/index.ts`) the caption
-also says the released app still shows English.
-Re-render it when the Settings page, sidebar or materials change. The source render is 784 by 1000 points so all six recording-window choices,
-the Disco switch and the timer row fit. Disco is off in these grayscale screenshots.
+Graphite accent) in `public/app/`. English uses `configuration-*` and each
+other language uses its own `configuration-<code>-*` pair.
+Re-render it when the Settings page, sidebar or materials change. The source
+render is 784 by 1000 points. Classic, Cube and Sonic appear in the first row,
+with the remaining choices available through Show All.
 The window is `784px` wide at most, `16px`
 corners (`12px` on phones), raised with the hero's spread, with an inactive
 window's gray close and minimize buttons 16 points in. Both appearances are

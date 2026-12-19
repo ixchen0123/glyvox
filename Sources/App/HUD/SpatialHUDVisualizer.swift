@@ -39,7 +39,6 @@ struct SpatialHUDVisualizer: View {
             Group {
                 if style == .classic || style == .none {
                     WaveformBars(levels: levels, dimmed: !recording, disco: disco)
-                        .padding(.horizontal, 5)
                         .padding(.vertical, 3)
                 } else {
                     Canvas { context, size in

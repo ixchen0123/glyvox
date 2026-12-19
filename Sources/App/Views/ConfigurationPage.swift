@@ -545,6 +545,8 @@ struct HUDPreview: View {
                                                         elapsed: 4.2, visualizerTime: time,
                                                         visualizerDisco: pausesMotion ? .still(energy: energy, intensity: discoIntensity) : disco.frame),
                                   style: style, timer: timer, discoEnabled: discoEnabled)
+                        // Snap the Classic bars to the final, scaled preview pixels.
+                        .transformEnvironment(\.displayScale) { $0 *= Self.specimenScale }
                         .scaleEffect(Self.specimenScale)
                         .onChange(of: context.date, initial: true) { _, date in
                             guard discoEnabled, !pausesMotion else { return }

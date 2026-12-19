@@ -151,7 +151,10 @@ be replaced with a web display font.
 The sidebar brand is a standalone neumorphic capsule without visible lettering.
 `SidebarBrandMark` in `MainWindow.swift` keeps the app icon's five waveform
 levels and separated caret, scaling the original compact mark proportionally
-by 1.4 to about 57 by 28 points in a 30-point row.
+by 1.4 to about 57 by 28 points in a 30-point row. In both styles, round
+the groove width, gap and extra caret spacing to physical pixels before
+centering the row. At 1× use 3 px strokes, 2 px gaps and 2 px extra before
+the caret. At 2× use 6 px strokes, 5 px gaps and 3 px extra.
 The capsule is raised without an outline: its face is the sidebar itself, with
 no fill or edge stroke, lifted by soft, wide shadows that light the top left and
 shade the bottom right. A rim stroke or tight highlight would read as an outline.
@@ -391,7 +394,11 @@ Other list selection remains native.
 Preview frames stay recessed and retain an accent selection outline. Usage
 fills are raised solid gray pills inside their inset tracks (0.66 light, 0.32
 dark), lit from the top left, and remain proportional, with no fill for zero.
-Classic is the default waveform preset. Saved Mini selections migrate to
+Classic is the default waveform preset. Center its 22 bars as a group in the
+unchanged well. Round width and spacing once at the effective display scale,
+including the Settings preview scale. The full-size waveform uses 2 px bars
+with 1 px gaps at 1× and 4 px bars with 3 px gaps at 2×. Keep the height
+response and animation independent of horizontal rounding. Saved Mini selections migrate to
 Classic; older Classic selections and timer preferences remain intact. All five
 visible presets share an 82-by-22-point well and 34-point capsule with equal
 six-point outer insets. Cube has six joined silver faces, no orbital rings and a

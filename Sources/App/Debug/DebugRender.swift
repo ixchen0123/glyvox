@@ -559,6 +559,15 @@ enum DebugRender {
         NSApp.userInterfaceLayoutDirection == .rightToLeft ? .rightToLeft : .leftToRight
     }
 
+    // Set both scales so layout uses the same pixel grid as the exported image.
+    static func hudRenderer(_ content: some View, flat: Bool) -> ImageRenderer<some View> {
+        let scale: CGFloat = 2
+        let renderer = ImageRenderer(content: content.environment(\.usesFlatSurfaces, flat)
+            .environment(\.displayScale, scale))
+        renderer.scale = scale
+        return renderer
+    }
+
     static func renderHUD(to url: URL) {
         let flat = ProcessInfo.processInfo.environment["GLYVOX_RENDER_INTERFACE_STYLE"] == InterfaceStyle.flat.rawValue
         var samples: [Float] = []
@@ -605,8 +614,7 @@ enum DebugRender {
                     .padding(12)
                     .background(Color(white: 0.93))
                     .environment(\.layoutDirection, appLayoutDirection)
-                let renderer = ImageRenderer(content: content.environment(\.usesFlatSurfaces, flat))
-                renderer.scale = 2
+                let renderer = hudRenderer(content, flat: flat)
                 if let img = renderer.nsImage { images.append(img) }
             }
             // Timer position names a physical side, in every layout direction.
@@ -616,8 +624,7 @@ enum DebugRender {
                     .padding(12)
                     .background(Color(white: 0.93))
                     .environment(\.layoutDirection, appLayoutDirection)
-                let renderer = ImageRenderer(content: content.environment(\.usesFlatSurfaces, flat))
-                renderer.scale = 2
+                let renderer = hudRenderer(content, flat: flat)
                 if let img = renderer.nsImage { images.append(img) }
             }
         }
@@ -658,8 +665,7 @@ enum DebugRender {
             .environment(\.liveTextStill, true)
             .padding(12).background(Color(white: 0.93))
             .environment(\.layoutDirection, appLayoutDirection)
-        let previewRenderer = ImageRenderer(content: preview.environment(\.usesFlatSurfaces, flat))
-        previewRenderer.scale = 2
+        let previewRenderer = hudRenderer(preview, flat: flat)
         if let rendered = previewRenderer.nsImage { images.append(rendered) }
         // AD-084: model-driven live text (CJK, committed plus provisional tail)
         // and the empty Listening state share the same glass card.
@@ -670,8 +676,7 @@ enum DebugRender {
                 .environment(\.liveTextStill, true)
                 .padding(12).background(Color(white: 0.93))
                 .environment(\.layoutDirection, appLayoutDirection)
-            let renderer = ImageRenderer(content: view.environment(\.usesFlatSurfaces, flat))
-            renderer.scale = 2
+            let renderer = hudRenderer(view, flat: flat)
             if let rendered = renderer.nsImage { images.append(rendered) }
         }
         // AD-108: every live-text style, then line counts and text sizes.
@@ -691,8 +696,7 @@ enum DebugRender {
                 .background(LinearGradient(colors: [Color(white: 0.95), Color(white: 0.95), Color(white: 0.25)],
                                            startPoint: .leading, endPoint: .trailing))
                 .environment(\.layoutDirection, appLayoutDirection)
-            let renderer = ImageRenderer(content: view.environment(\.usesFlatSurfaces, flat))
-            renderer.scale = 2
+            let renderer = hudRenderer(view, flat: flat)
             if let rendered = renderer.nsImage { images.append(rendered) }
         }
         // AD-110: each text animation frame by frame. "Live text" has settled; the words
@@ -719,8 +723,7 @@ enum DebugRender {
             .padding(10)
             .background(Color(white: 0.42))
             .environment(\.colorScheme, .dark)
-            let renderer = ImageRenderer(content: frames.environment(\.usesFlatSurfaces, flat))
-            renderer.scale = 2
+            let renderer = hudRenderer(frames, flat: flat)
             if let rendered = renderer.nsImage { images.append(rendered) }
         }
         // A model without live text opens no card, only the brief one-line notice.
@@ -731,8 +734,7 @@ enum DebugRender {
                 style: .classic, showPreview: false, previewNotice: notice)
                 .padding(12).background(Color(white: 0.93))
                 .environment(\.layoutDirection, appLayoutDirection)
-            let noticeRenderer = ImageRenderer(content: noticeView.environment(\.usesFlatSurfaces, flat))
-            noticeRenderer.scale = 2
+            let noticeRenderer = hudRenderer(noticeView, flat: flat)
             if let rendered = noticeRenderer.nsImage { images.append(rendered) }
         }
         let width = images.map(\.size.width).max() ?? 0

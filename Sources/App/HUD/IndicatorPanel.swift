@@ -986,6 +986,7 @@ struct WaveformBars: View {
     let dimmed: Bool
     var disco: HUDDiscoFrame?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     private let count = DictationPipeline.levelHistoryLength
     /// Quiet input still fills the pill: bars are drawn relative to the loudest
     /// of the visible samples. The floor keeps silence flat instead of amplifying
@@ -996,8 +997,17 @@ struct WaveformBars: View {
         GeometryReader { geo in
             let padded = Array(repeating: Float(0), count: max(0, count - levels.count)) + levels.suffix(count)
             let peak = max(Self.quietFloor, padded.max() ?? 0)
-            let spacing: CGFloat = 1.5
-            let barWidth = max(1.5, (geo.size.width - spacing * CGFloat(count - 1)) / CGFloat(count))
+            // Snap the repeated dimensions once. Center the entire row so only the
+            // outer margins absorb rounding. Keep at least 3 pt clear at both ends.
+            let preferredInset: CGFloat = 5
+            let minimumInset: CGFloat = 3
+            let preferredGap: CGFloat = 1.5
+            let gaps = CGFloat(count - 1)
+            let idealWidth = (geo.size.width - 2 * preferredInset - preferredGap * gaps) / CGFloat(count)
+            let barWidth = max(1, (idealWidth * displayScale).rounded()) / displayScale
+            let maxGap = (geo.size.width - 2 * minimumInset - barWidth * CGFloat(count)) / gaps
+            let gapPixels = min((preferredGap * displayScale).rounded(), (maxGap * displayScale).rounded(.down))
+            let spacing = max(1, gapPixels) / displayScale
             HStack(alignment: .center, spacing: spacing) {
                 ForEach(Array(padded.enumerated()), id: \.offset) { index, level in
                     Capsule(style: .continuous)

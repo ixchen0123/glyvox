@@ -91,10 +91,6 @@
     left: auto;
     inset-inline-start: var(--space-3);
   }
-  [dir="rtl"] .brand-caret {
-    margin-left: 0;
-    margin-inline-start: calc(20 * var(--u));
-  }
   [dir="rtl"] .menu-link .arrow {
     margin-left: 0;
     margin-inline-start: auto;

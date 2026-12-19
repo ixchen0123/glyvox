@@ -194,7 +194,13 @@ struct SidebarBrandMark: View {
     /// The sidebar size unless another surface scales the same mark up.
     var height: CGFloat = Theme.sidebarBrandHeight
     var identifier = "sidebar.wordmark"
+    @Environment(\.displayScale) private var displayScale
     private var scale: CGFloat { height / 364 }
+    // Quantize the horizontal rhythm before stacking. A fractional pitch
+    // would give adjacent grooves different widths as their edges snap.
+    private func horizontal(_ units: CGFloat) -> CGFloat {
+        (units * scale * displayScale).rounded() / displayScale
+    }
     /// Shadow depth follows size, so a larger mark keeps the sidebar's proportions.
     private var depth: CGFloat { height / Theme.sidebarBrandHeight }
     private let levels: [CGFloat] = [0.36, 0.66, 1, 0.72, 0.48]
@@ -209,13 +215,13 @@ struct SidebarBrandMark: View {
                 raisedBody
             }
 
-            HStack(spacing: 30 * scale) {
+            HStack(spacing: horizontal(30)) {
                 ForEach(levels.indices, id: \.self) { index in
-                    groove.frame(width: 38 * scale, height: 190 * levels[index] * scale)
+                    groove.frame(width: horizontal(38), height: 190 * levels[index] * scale)
                 }
                 groove
-                    .frame(width: 38 * scale, height: 208 * scale)
-                    .padding(.leading, 20 * scale)
+                    .frame(width: horizontal(38), height: 208 * scale)
+                    .padding(.leading, horizontal(20))
             }
         }
         .frame(width: 744 * scale, height: height)

@@ -114,8 +114,7 @@ enum SpatialHUDVerification {
         }
         print("PASS: every production Settings specimen animates and pauses for Reduce Motion")
 
-        let timerRenderer = ImageRenderer(content: TimerComparison().environment(\.usesFlatSurfaces, flat))
-        timerRenderer.scale = 2
+        let timerRenderer = DebugRender.hudRenderer(TimerComparison(), flat: flat)
         let timerImage = timerRenderer.nsImage!
         let timerBitmap = NSBitmapImageRep(data: timerImage.tiffRepresentation!)!
         try! timerBitmap.representation(using: .png, properties: [:])!
@@ -126,8 +125,7 @@ enum SpatialHUDVerification {
             let time = Double(frame) / 24
             let level = Float(0.04 + 0.62 * pow(0.5 + 0.5 * sin(time * 3), 2))
             let content = Presentation(time: time, level: level)
-            let renderer = ImageRenderer(content: content.environment(\.usesFlatSurfaces, flat))
-            renderer.scale = 2
+            let renderer = DebugRender.hudRenderer(content, flat: flat)
             guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
                   let bitmap = NSBitmapImageRep(data: tiff),
                   let png = bitmap.representation(using: .png, properties: [:]) else {
@@ -145,8 +143,7 @@ enum SpatialHUDVerification {
                 disco.advance(to: sampleTime, target: SpatialHUDMotion.energy(
                     levels: HUDPreview.samples(at: sampleTime), recording: true))
             }
-            let renderer = ImageRenderer(content: DiscoPresentation(time: time, disco: disco.frame).environment(\.usesFlatSurfaces, flat))
-            renderer.scale = 2
+            let renderer = DebugRender.hudRenderer(DiscoPresentation(time: time, disco: disco.frame), flat: flat)
             let bitmap = NSBitmapImageRep(data: renderer.nsImage!.tiffRepresentation!)!
             try! bitmap.representation(using: .png, properties: [:])!
                 .write(to: directory.appendingPathComponent(String(format: "disco-frame-%03d.png", frame)))
