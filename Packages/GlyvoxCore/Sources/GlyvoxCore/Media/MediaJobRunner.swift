@@ -5,11 +5,13 @@ import Observation
 public final class MediaJobRunner {
     public private(set) var document: TranscriptDocument?
     public private(set) var isBusy = false
+    public private(set) var startedAt = Date()
+    public private(set) var isRefining = false
     private var activityLabel = String(localized: "Preparing Media", bundle: .module)
     public var activity: String {
         if isBusy, !isSummarizing, let document, document.stage == .transcribing,
            document.configuration.engine == .local,
-           factory.status.state(for: document.configuration.asr.engineID) == .loading {
+           factory.status.state(for: document.configuration.dictation?.engineID ?? document.configuration.asr.engineID) == .loading {
             return "\(document.configuration.selectedModelTitle) · \(EngineLoadState.loading.label)"
         }
         return activityLabel
@@ -56,7 +58,7 @@ public final class MediaJobRunner {
     }
     public func cancel() { task?.cancel() }
     public func clearIssue() { issue = nil }
-    public func importFile(_ url: URL, configuration: MediaConfiguration) {
+    public func importFile(_ url: URL, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil) {
         guard !isBusy else { return }
         begin()
         task = Task {
@@ -64,7 +66,7 @@ public final class MediaJobRunner {
             let scratch = directory.appendingPathComponent("MediaStaging", isDirectory: true)
             let normalized = scratch.appendingPathComponent(UUID().uuidString + ".wav")
             do {
-                try configuration.validate()
+                let configuration = try Self.configured(configuration, dictation: dictation)
                 try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 defer { try? FileManager.default.removeItem(at: normalized) }
                 let decoding = Task.detached { try await MediaAudioDecoder.normalize(url, to: normalized) }
@@ -74,21 +76,21 @@ public final class MediaJobRunner {
                 let asset = try await Task.detached { try history.importRecording(from: normalized) }.value
                 document = try history.createDocument(asset: asset, title: url.deletingPathExtension().lastPathComponent, configuration: configuration)
                 onChange?()
-                try await run()
+                try await run(dictation: dictation)
             } catch { await failed(error) }
         }
     }
-    public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration) {
+    public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil) {
         guard !isBusy else { return }
         begin()
         task = Task {
             defer { end() }
             do {
-                try configuration.validate()
+                let configuration = try Self.configured(configuration, dictation: dictation)
                 document = try history.createDocument(asset: asset,
                     title: MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration)
                 onChange?()
-                try await run()
+                try await run(dictation: dictation)
             } catch { await failed(error) }
         }
     }
@@ -97,19 +99,23 @@ public final class MediaJobRunner {
         saved.configuration.identifySpeakers = false; saved.stage = .completed; saved.issue = nil
         document = try history.updateDocument(saved); onChange?()
     }
-    public func resume(id: String, withoutSpeakers: Bool = false) {
+    public func resume(id: String, withoutSpeakers: Bool = false, dictation: MediaDictationRequest? = nil) {
         guard !isBusy else { return }
         begin()
         task = Task {
             defer { end() }
             do {
                 guard var saved = try history.document(id: id) else { throw MediaError.unavailable }
+                guard saved.configuration.dictation == dictation?.selection else {
+                    issue = MediaProcessingCopy.changed
+                    return
+                }
                 if withoutSpeakers {
                     saved.configuration.identifySpeakers = false
                     saved = try history.updateDocument(saved)
                 }
                 document = saved
-                try await run()
+                try await run(dictation: dictation)
             } catch { await failed(error) }
         }
     }
@@ -144,8 +150,14 @@ public final class MediaJobRunner {
         }
     }
 
-    private func begin() { activityLabel = String(localized: "Preparing Media", bundle: .module); isSummarizing = false; document = nil; isBusy = true; issue = nil; progress = nil; onBusyChanged?(true) }
-    private func end() { isBusy = false; progress = nil; task = nil; onBusyChanged?(false); onChange?() }
+    private func begin() {
+        startedAt = Date()
+        activityLabel = String(localized: "Preparing Media", bundle: .module)
+        isSummarizing = false; isRefining = false
+        document = nil; issue = nil; progress = nil
+        isBusy = true; onBusyChanged?(true)
+    }
+    private func end() { isRefining = false; isBusy = false; progress = nil; task = nil; onBusyChanged?(false); onChange?() }
     private func persist(_ edit: (inout TranscriptDocument) -> Void) async throws {
         guard var current = document else { throw MediaError.unavailable }
         edit(&current)
@@ -164,9 +176,67 @@ public final class MediaJobRunner {
         }
     }
 
-    private func run() async throws {
+    private static func configured(_ configuration: MediaConfiguration,
+                                   dictation: MediaDictationRequest?) throws -> MediaConfiguration {
+        if let dictation {
+            var plain = MediaConfiguration(identifySpeakers: false)
+            plain.dictation = dictation.selection
+            return plain
+        }
+        guard configuration.dictation == nil else { throw MediaError.unavailable }
+        try configuration.validate()
+        return configuration
+    }
+
+    /// One dictation per recording up to the shortcut's maximum duration. Longer
+    /// files checkpoint whole dictations, without presenting them as timed words.
+    private func runDictation(_ request: MediaDictationRequest, url: URL, duration: Double) async throws {
+        activityLabel = TranscriptDocument.Stage.transcribing.title
+        try await persist { $0.stage = .transcribing; $0.issue = nil }
+        let limit = Double(SpeechInputLimits.recordingSecondsRange.upperBound)
+        while let current = document, current.completedSeconds < duration {
+            try Task.checkCancellation()
+            let offset = current.completedSeconds
+            let samples = try await Task.detached {
+                let window = try MediaAudioWindow.read(url, from: offset,
+                    maximumSeconds: limit + AudioChunker.minimumTailSeconds)
+                return AudioChunker.split(window, maxSeconds: limit)[0].samples
+            }.value
+            guard !samples.isEmpty else { throw MediaError.invalidAudio }
+            let end = Double(Int((offset * 16_000).rounded()) + samples.count) / 16_000
+            isRefining = false
+            let result: MediaDictationRequest.Result
+            do {
+                result = try await OperationDeadline.run(seconds: EngineFactory.sessionPinProcessingSeconds) { [weak self] in
+                    try await request.process(samples) { [weak self] in
+                        guard let self, self.isBusy, self.document?.id == current.id else { return }
+                        self.isRefining = true
+                    }
+                }
+            } catch RefinerError.timeout { throw TranscriberError.timedOut }
+            try Task.checkCancellation()
+            try await persist {
+                if !result.raw.isEmpty {
+                    $0.turns.append(TranscriptTurn(id: $0.turns.count, start: offset, end: end,
+                        originalText: result.raw, editedText: result.final == result.raw ? nil : result.final,
+                        overlapping: false))
+                }
+                $0.completedSeconds = end
+                if let notice = result.notice { $0.issue = notice }
+            }
+            progress = min(1, end / duration)
+        }
+        try Task.checkCancellation()
+        try await persist { $0.transcriptionComplete = true; $0.stage = .completed }
+    }
+
+    private func run(dictation: MediaDictationRequest?) async throws {
         guard let initial = document, let id = initial.recordingID,
               let asset = try history.recording(id: id), let url = history.audioURL(for: asset) else { throw MediaError.unavailable }
+        if let dictation {
+            try await runDictation(dictation, url: url, duration: asset.duration)
+            return
+        }
         try initial.configuration.validate()
         let segmentTiming = initial.configuration.usesSegmentTiming
         if segmentTiming && initial.configuration.identifySpeakers && !initial.diarizationComplete {

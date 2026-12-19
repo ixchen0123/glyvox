@@ -63,7 +63,8 @@ public enum MeetingSummaryPrompt {
         // `String.count` walks the string, so the length is tracked alongside it.
         var chunks: [String] = []; var current = ""; var length = 0
         for turn in document.turns {
-            let line = document.speakerName(turn.speaker) + ": " + turn.text + "\n"
+            let prefix = document.configuration.dictation == nil ? document.speakerName(turn.speaker) + ": " : ""
+            let line = prefix + turn.text + "\n"
             let lineLength = line.count
             if length + lineLength > limit, !current.isEmpty { chunks.append(current); current = ""; length = 0 }
             if length + lineLength <= limit {

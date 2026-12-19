@@ -160,7 +160,10 @@ private struct MeetingJobStatus: View {
             HStack(spacing: Theme.controlSpacing) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(media.document?.title ?? "Preparing Recording…").appFont(.body, weight: .semibold).lineLimit(1)
-                    Text(media.activity).supportingText().lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(media.isRefining ? String(localized: "Refining…") : media.activity).lineLimit(1)
+                        Text(media.startedAt, style: .timer).monospacedDigit().fixedSize()
+                    }.supportingText()
                 }
                 Spacer(minLength: 0)
                 Button(media.document == nil || media.isSummarizing ? "Cancel" : "Pause") { media.cancel() }
@@ -243,7 +246,8 @@ private struct MeetingLibraryCard: View {
     private var metadata: String {
         var parts = [entry.createdAt.formatted(date: .abbreviated, time: .shortened)]
         if let asset = entry.asset { parts.append(HistoryRecordingControls.time(asset.duration)) }
-        if let document { parts.append(document.configuration.engine == .local ? String(localized: "On This Mac") : "Soniox") }
+        if let selection = document?.configuration.dictation { parts.append(selection.model) }
+        else if let document { parts.append(document.configuration.engine == .local ? String(localized: "On This Mac") : "Soniox") }
         if entry.documents.count > 1 { parts.append(String(localized: "\(entry.documents.count) transcripts")) }
         return parts.joined(separator: " · ")
     }
@@ -284,7 +288,7 @@ private struct MeetingLibraryCard: View {
     @ViewBuilder private var primaryAction: some View {
         if let document {
             if resumable {
-                Button("Resume") { container.media?.resume(id: document.id) }
+                MediaResumeButton(document: document)
                     .buttonStyle(SoftButtonStyle()).disabled(busy)
             } else {
                 Button("Open Transcript") { open(document) }.buttonStyle(SoftButtonStyle())
@@ -396,5 +400,36 @@ private struct MeetingPlaybackRow: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// The editor and library must both re-confirm external processing after a pause.
+struct MediaResumeButton: View {
+    @Environment(AppContainer.self) private var container
+    let document: TranscriptDocument
+    @State private var confirm = false
+    var body: some View {
+        Button("Resume") {
+            if let saved = document.configuration.dictation, saved.uploadsAudio || saved.refinement != nil {
+                confirm = true
+            } else { resume() }
+        }
+        .confirmationDialog(MediaProcessingCopy.resumeTitle, isPresented: $confirm, titleVisibility: .visible) {
+            Button("Resume") { resume() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if document.configuration.dictation?.uploadsAudio == true {
+                Text(container.speechConfig.displayName + " · " + MediaProcessingCopy.remote)
+            }
+            if document.configuration.dictation?.refinement != nil {
+                Text(container.settings.llm.displayName + " · " + (container.settings.llm.runsOnThisMac ? MediaProcessingCopy.localRefine : MediaProcessingCopy.refineHint))
+            }
+        }
+    }
+
+    private func resume() {
+        guard !container.pipeline.isBusy else { return }
+        let request = document.configuration.dictation.map { container.pipeline.mediaDictation(refine: $0.refinement != nil) }
+        container.media?.resume(id: document.id, dictation: request)
     }
 }

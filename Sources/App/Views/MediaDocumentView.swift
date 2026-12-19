@@ -50,10 +50,12 @@ struct MediaDocumentActions: View {
         if let actionIssue { Text(actionIssue).supportingText().textSelection(.enabled) }
         if let issue = document.issue { Text(issue).supportingText().lineLimit(3) }
         HStack {
-            Text(document.configuration.engine == .local ? "On This Mac" : "Soniox").supportingText()
+            if let selection = document.configuration.dictation {
+                Text(selection.model).supportingText()
+            } else { Text(document.configuration.engine == .local ? "On This Mac" : "Soniox").supportingText() }
             Spacer()
             if document.stage != .completed && !active && document.recordingID != nil {
-                Button("Resume") { container.media?.resume(id: document.id) }
+                MediaResumeButton(document: document)
                     .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
             }
             if document.stage != .completed && !active && document.recordingID != nil && document.configuration.identifySpeakers && document.configuration.engine == .local {
@@ -108,6 +110,8 @@ struct MediaDocumentEditor: View {
                     }
                     if document.stage != .completed || processing {
                         Card(spacing: Theme.controlSpacing) { MediaDocumentActions(document: document, open: {}, showsOpen: false) }
+                    } else if document.configuration.dictation != nil, let notice = document.issue {
+                        Text(notice).supportingText().textSelection(.enabled)
                     }
                     if let summary = document.summary {
                         PageSection("Summary") {
@@ -116,7 +120,7 @@ struct MediaDocumentEditor: View {
                             Card { Text(summary).appFont(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).naturalAlignment(for: summary) }
                         }
                     }
-                    if document.transcriptionComplete { speakers }
+                    if document.transcriptionComplete && document.configuration.dictation == nil { speakers }
                     transcript
                 }
                 .padding(.horizontal, Theme.pagePadding)
@@ -176,6 +180,7 @@ struct MediaDocumentEditor: View {
         var parts = [document.createdAt.formatted(date: .abbreviated, time: .shortened)]
         if let duration { parts.append(HistoryRecordingControls.time(duration)) }
         parts.append(document.configuration.engine == .local ? document.configuration.selectedModelTitle : "Soniox")
+        if document.configuration.dictation != nil { parts.append(MediaProcessingCopy.plain) }
         if document.configuration.usesSegmentTiming { parts.append(String(localized: "Segment timestamps")) }
         return parts.joined(separator: " · ")
     }
@@ -209,7 +214,7 @@ struct MediaDocumentEditor: View {
                 Spacer(minLength: 0)
                 Button("Copy") { copy() }.buttonStyle(SoftButtonStyle())
                 SoftMenuButton(title: "Export") {
-                    ForEach(TranscriptExport.Format.allCases, id: \.self) { format in Button(format.rawValue.uppercased() + "…") { export(format) } }
+                    ForEach(document.configuration.dictation == nil ? TranscriptExport.Format.allCases : [.txt, .json], id: \.self) { format in Button(format.rawValue.uppercased() + "…") { export(format) } }
                 } label: {
                     Text("Export  \(Image(systemName: "chevron.down"))")
                 }
@@ -308,29 +313,31 @@ struct MediaDocumentEditor: View {
     private func turn(_ index: Int) -> some View {
         let turn = document.turns[index]
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                if showOriginal {
-                    Text(document.speakerName(turn.originalSpeaker)).appFont(.detail, weight: .semibold)
-                } else {
-                    Menu {
-                        Button("Unknown Speaker") { document.turns[index].speaker = nil; dirty = true }
-                        ForEach(speakerIDs, id: \.self) { id in
-                            Button(document.speakerName(id)) { document.turns[index].speaker = id; dirty = true }
+            if document.configuration.dictation == nil {
+                HStack(spacing: 10) {
+                    if showOriginal {
+                        Text(document.speakerName(turn.originalSpeaker)).appFont(.detail, weight: .semibold)
+                    } else {
+                        Menu {
+                            Button("Unknown Speaker") { document.turns[index].speaker = nil; dirty = true }
+                            ForEach(speakerIDs, id: \.self) { id in
+                                Button(document.speakerName(id)) { document.turns[index].speaker = id; dirty = true }
+                            }
+                        } label: {
+                            Text("\(document.speakerName(turn.speaker)) \(Image(systemName: "chevron.down"))")
+                                .appFont(.detail, weight: .semibold).contentShape(Rectangle())
+                                .accessibilityLabel(Text(verbatim: document.speakerName(turn.speaker)))
                         }
-                    } label: {
-                        Text("\(document.speakerName(turn.speaker)) \(Image(systemName: "chevron.down"))")
-                            .appFont(.detail, weight: .semibold).contentShape(Rectangle())
-                            .accessibilityLabel(Text(verbatim: document.speakerName(turn.speaker)))
+                        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().disabled(!editable)
+                        .help("Assign speaker")
                     }
-                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().disabled(!editable)
-                    .help("Assign speaker")
+                    Button(HistoryRecordingControls.time(turn.start)) { seek(turn.start) }
+                        .buttonStyle(.plain).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary)
+                        .disabled(audioURL == nil || !editable)
+                        .help("Play from this timestamp")
+                    Spacer(minLength: 0)
+                    if turn.overlapping { Text("Overlapping speech").supportingText() }
                 }
-                Button(HistoryRecordingControls.time(turn.start)) { seek(turn.start) }
-                    .buttonStyle(.plain).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary)
-                    .disabled(audioURL == nil || !editable)
-                    .help("Play from this timestamp")
-                Spacer(minLength: 0)
-                if turn.overlapping { Text("Overlapping speech").supportingText() }
             }
             if showOriginal {
                 Text(turn.originalText).appFont(.body).textSelection(.enabled)
@@ -339,7 +346,7 @@ struct MediaDocumentEditor: View {
             } else {
                 TextField("Transcript", text: Binding(get: { document.turns[index].text }, set: { document.turns[index].editedText = $0; dirty = true }), axis: .vertical)
                     .appFont(.body).textFieldStyle(.plain).disabled(!editable)
-                    .accessibilityLabel(Text("Transcript at \(HistoryRecordingControls.time(turn.start))"))
+                    .accessibilityLabel(document.configuration.dictation == nil ? Text("Transcript at \(HistoryRecordingControls.time(turn.start))") : Text("Transcript"))
             }
         }
     }
@@ -416,7 +423,9 @@ struct MediaDocumentEditor: View {
     }
     private func copy() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(showOriginal ? document.originalText : document.turns.map { "\(document.speakerName($0.speaker)): \($0.text)" }.joined(separator: "\n\n"), forType: .string)
+        let edited = document.configuration.dictation != nil ? document.text :
+            document.turns.map { "\(document.speakerName($0.speaker)): \($0.text)" }.joined(separator: "\n\n")
+        NSPasteboard.general.setString(showOriginal ? document.originalText : edited, forType: .string)
     }
     private func export(_ format: TranscriptExport.Format) {
         let panel = NSSavePanel()

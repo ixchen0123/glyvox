@@ -25,6 +25,10 @@ public enum TranscriptExport {
             return try encoder.encode(Export(title: document.title, createdAt: document.createdAt,
                 originalWords: document.words, turns: document.turns, speakers: document.speakerNames, summary: document.summary))
         }
+        if document.configuration.dictation != nil {
+            guard format == .txt else { throw MediaError.unavailable }
+            return Data(document.text.utf8)
+        }
         if format == .txt {
             let text = document.turns.map { "[\(timestamp($0.start, decimal: "."))] \(document.speakerName($0.speaker)): \($0.text.trimmingCharacters(in: .whitespacesAndNewlines))" }.joined(separator: "\n\n")
             return Data((document.title + "\n\n" + text).utf8)

@@ -44,7 +44,10 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         self.title = title
         self.configuration = configuration
     }
-    public var originalText: String { words.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines) }
+    public var originalText: String {
+        if configuration.dictation != nil { return turns.map(\.originalText).joined(separator: "\n") }
+        return words.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
     public var text: String { turns.isEmpty ? originalText : turns.map(\.text).joined(separator: "\n") }
     public func speakerName(_ id: String?) -> String {
         guard let id else { return Self.unknownSpeakerName }
@@ -145,12 +148,13 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
     public var language: String
     public var identifySpeakers: Bool
     // Optional additions keep existing document payloads decodable without rewriting them.
+    public var dictation: MediaDictationSelection?
     public var localModel: LocalModel?
     public var coreMLModel: String?
     public var ggufModel: String?
     public var appleLocale: String?
     public var selectedLocalModel: LocalModel { localModel ?? .whisperTurbo }
-    public var usesSegmentTiming: Bool { engine == .local && selectedLocalModel.kind != .whisperKit }
+    public var usesSegmentTiming: Bool { dictation == nil && engine == .local && selectedLocalModel.kind != .whisperKit }
     public init(engine: Engine = .local, whisperModel: String? = nil, language: String = "", identifySpeakers: Bool = true,
                 localModel: LocalModel? = nil, appleLocale: String? = nil, ggufModel: String? = nil, coreMLModel: String? = nil) {
         self.engine = engine; self.whisperModel = whisperModel ?? Self.whisperVariant(for: localModel ?? .whisperTurbo)?.rawValue ?? Self.supportedWhisperModel
@@ -186,6 +190,7 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
         return selectedLocalModel == .gguf ? "gguf:\(ggufModel ?? "")" : selectedLocalModel.rawValue
     }
     public var selectedModelTitle: String {
+        if let dictation { return dictation.model }
         if selectedLocalModel == .coreML { return CoreMLSpeechModelCatalog.model(coreMLModel ?? "")?.title ?? String(localized: "Unavailable speech model", bundle: .module) }
         if selectedLocalModel == .gguf { return GGUFModelCatalog.model(ggufModel ?? "")?.title ?? String(localized: "Unavailable speech model", bundle: .module) }
         return selectedLocalModel.title

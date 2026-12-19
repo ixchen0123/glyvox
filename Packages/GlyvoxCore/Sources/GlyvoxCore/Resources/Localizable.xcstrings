@@ -13459,6 +13459,342 @@
           }
         }
       }
+    },
+    "Audio will be sent to the selected speech provider. Network speed affects the wait and charges may apply." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se enviará el audio al proveedor de voz elegido. El tiempo depende de la conexión y se pueden aplicar cargos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声は選択した音声認識サービスに送信されます。処理時間は通信速度によって異なり、料金が発生することがあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频将发送给所选语音服务商。等待时间取决于网速，可能产生费用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會將音訊傳給所選的語音服務供應商。等待時間受網速影響，可能產生費用。"
+          }
+        }
+      }
+    },
+    "Long recordings are processed in sections of up to 10 minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las grabaciones largas se procesan en tramos de hasta 10 minutos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長い録音は最長 10 分ずつ処理されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较长录音会分段处理，每段最长 10 分钟。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長錄音會分段處理，每段最長 10 分鐘。"
+          }
+        }
+      }
+    },
+    "On an M4 Pro, 10 minutes of test audio took about 4 seconds with Nano loaded. Your time may vary." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En un M4 Pro con Nano cargado, 10 minutos de audio de prueba tardaron unos 4 segundos. El tiempo puede variar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M4 Pro で Nano を読み込み済みの場合、約 10 分のテスト音声の処理に約 4 秒かかりました。処理時間は環境によって異なります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 M4 Pro 上，已加载 Nano 时，约 10 分钟的测试音频耗时约 4 秒。实际用时可能有差异。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 M4 Pro 上，Nano 載入後，約 10 分鐘的測試音訊花了約 4 秒。實際時間依裝置與內容而異。"
+          }
+        }
+      }
+    },
+    "Refinement takes extra time and may send text to your provider. Charges may apply." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El retoque tarda más y puede enviar texto al proveedor. Se pueden aplicar cargos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文章の調整には追加の時間がかかり、テキストがプロバイダに送信される場合があります。料金が発生することがあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色需要额外时间，可能会向服务商发送文字并产生费用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿需要額外時間，可能會將文字傳給供應商並產生費用。"
+          }
+        }
+      }
+    },
+    "Restore the original dictation profile, model and language to resume, or start a new transcription." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para continuar, restaura el perfil de dictado, el modelo y el idioma originales o inicia una transcripción nueva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再開するには元の音声入力モード、モデル、言語に戻すか、新しい文字起こしを開始してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请恢复原来的听写模式、模型和语言后继续，或开始新的转录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請切回原本的聽寫模式、模型與語言再繼續，或開始新的轉錄。"
+          }
+        }
+      }
+    },
+    "Resume with your dictation settings?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Continuar con tus ajustes de dictado?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の設定で再開しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用听写设置继续？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用聽寫設定繼續嗎？"
+          }
+        }
+      }
+    },
+    "Text only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo texto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストのみ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只轉文字"
+          }
+        }
+      }
+    },
+    "Timestamps require additional processing. Identifying speakers adds another pass over the entire recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las marcas de tiempo requieren más procesamiento. Identificar a los hablantes añade otra pasada por toda la grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイムスタンプには追加の処理が必要です。話者を識別する場合は録音全体をもう一度解析します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成时间戳需要额外处理。识别说话人还要再分析一遍整段录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "產生時間戳記需要額外處理。辨識講者還要再分析一次整段錄音。"
+          }
+        }
+      }
+    },
+    "Uses your dictation settings without timestamps or speaker labels. A cold model takes longer to load." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa los ajustes de dictado sin marcas de tiempo ni hablantes. La primera carga del modelo tarda más."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の設定を使い、時刻や話者を付けずに文字起こしします。モデルの初回読み込みには時間がかかります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用听写设置，不加时间戳或说话人标签。首次加载模型需要更久。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沿用聽寫設定，不加時間戳記或講者標籤。首次載入模型需要較久。"
+          }
+        }
+      }
+    },
+    "Whisper Turbo may take tens of seconds for two minutes of audio." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper Turbo puede tardar decenas de segundos por dos minutos de audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper Turbo では 2 分の音声に数十秒かかることがあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper Turbo 处理两分钟音频可能需要几十秒。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper Turbo 處理兩分鐘音訊可能需要數十秒。"
+          }
+        }
+      }
+    },
+    "With timestamps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con marcas de tiempo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイムスタンプ付き"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "带时间戳"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加上時間戳記"
+          }
+        }
+      }
+    },
+    "Refining the text on this Mac takes extra time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retocar el texto en este Mac lleva más tiempo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac で文章を調整するには追加の時間がかかります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 Mac 上润色文字需要额外时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這台 Mac 上潤稿需要額外時間。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

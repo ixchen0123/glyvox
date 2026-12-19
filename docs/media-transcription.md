@@ -3,7 +3,7 @@
 Imported audio and video become `TranscriptDocument` records in Transcribe.
 `MediaJobRunner` owns their processing independently of dictation: it never
 inserts text at the cursor or adds to dictation statistics. The import sheet
-captures the engine, language and speaker-identification choice for that job.
+captures the output type and processing choices for that job.
 Its immutable presentation payload contains the chosen file or recording, so the
 first opening cannot race an empty selection. Each recording has a direct
 Transcribe action; further transcriptions create versions without replacing text.
@@ -37,7 +37,33 @@ Audio capture itself performs no transcription or upload.
 See [recording storage](recording-storage.md) and [data cleanup](data-cleanup.md)
 for shared storage and deletion contracts.
 
-## Local processing
+## Text only (default on Mac)
+
+Text only snapshots the active dictation profile, its speech override, language,
+vocabulary and Chinese script. A separate review-only worker calls the shortcut's
+`DictationPipeline.process` with the shared engine factory. It receives samples
+directly, without live capture, streaming reuse, an app target, context, delivery,
+recovery UI or dictation history. It follows dictation's silence policy. Refinement
+starts off and is offered when the active profile and provider support it.
+Original keeps recognition output and Edited starts with the processed result.
+The sheet distinguishes local processing from provider uploads, identifies the
+selected model and explains the time cost of loading, speaker analysis and refinement.
+Model examples are indicative. The active job shows its stage and elapsed time.
+
+The worker receives one recording up to ten minutes. Longer inputs use bounded
+reads and quiet cuts, checkpointing each completed section with its exact frame
+offset. Each section has a five-minute processing deadline. Resume requires
+matching profile ID, speech engine, language, script and refinement selection.
+The profile contents and dictionary are read anew on resume. Uploads and
+refinement require confirmation again. Unfinished sections can be sent again.
+No credentials, prompts or dictionary entries are stored in the selection.
+Older documents with no dictation selection continue on their timed path.
+
+Copy and TXT contain only text. JSON includes the original and edited sections
+with their processing bounds. There are no inferred word times, subtitle formats
+or speaker controls. Meeting summaries omit the speaker prefix for this path.
+
+## With timestamps · local processing
 
 The job captures one of 100 local model choices: Whisper Large v3, standard and compressed Turbo,
 Qwen3-ASR 1.7B (5-bit) or 0.6B (4-bit), Cohere Transcribe 2B (5-bit),
@@ -100,9 +126,9 @@ has Resume and Without Speakers actions, including before any text exists. If AS
 already finished, Keep Transcript completes the existing text without detection.
 All transcript versions retain these actions when opened in the editor.
 
-## Soniox processing
+## With timestamps · Soniox processing
 
-Cloud use requires choosing Soniox and confirming Upload and Transcribe. The sheet
+Timed cloud processing requires choosing Soniox and confirming Upload and Transcribe. The sheet
 states that audio leaves the Mac, the user's API key is used, charges may apply,
 and a local WAV remains. The long-file adapter uploads from a staged multipart
 file, then creates an asynchronous job with the captured language and optional
@@ -116,7 +142,7 @@ job for Resume; it does not assert that provider-side processing stopped.
 
 ## Editing, exports and summary
 
-Original word text and timestamps remain alongside turns with optional edited
+In timed documents, original word text and timestamps remain alongside turns with optional edited
 text and speaker assignments. Completed documents support title edits, speaker
 renaming, reassignment, adding a speaker and Unknown Speaker. Edited/Original
 selects the displayed text and the version used by Copy and Export. Speaker
@@ -147,7 +173,7 @@ Save Changes uses the document revision. Closing a dirty editor asks before
 discarding changes. An unedited open document refreshes when processing completes; editing remains
 unavailable until its job is complete.
 
-TXT, JSON, SRT and VTT exports use a native save panel. JSON includes original
+Exports use a native save panel, with SRT and VTT offered only for timed documents. JSON includes original
 words, turns, speaker names and the optional summary; it excludes internal remote
 IDs. Subtitle files preserve turn times and speaker labels. Original export
 removes per-turn edits and reassignment and omits the summary. Export cannot write

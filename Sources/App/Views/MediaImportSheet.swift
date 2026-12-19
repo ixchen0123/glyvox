@@ -20,7 +20,9 @@ struct MediaImportSheet: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
     let request: MediaImportRequest
-    @State private var configuration = MediaConfiguration()
+    @State private var textOnly = RenderMode.value("MEDIA_TIMED") != "1"
+    @State private var refine = false
+    @State private var configuration = MediaConfiguration(identifySpeakers: false)
     @State private var installing = false
     @State private var installTask: Task<Void, Never>?
     @State private var progress: Double?
@@ -30,12 +32,30 @@ struct MediaImportSheet: View {
     @State private var readinessID = UUID()
     @State private var speakerInstalled = LocalSpeakerDiarizer.isInstalled
     @State private var appleLocales: [String] = []
+    private var speech: ASRConfig { textOnly ? container.speechConfig : configuration.asr }
+    private var local: Bool { textOnly ? speech.runsOnThisMac : configuration.engine == .local }
+    private var dictationLanguage: String {
+        if speech.kind == .apple { return SpeechLanguage.name(speech.effectiveAppleLocale) }
+        guard let code = try? SpeechLanguagePolicy.resolve(speech).language else {
+            return String(localized: "Detect Automatically")
+        }
+        return SpeechLanguagePolicy.languageLabel(code)
+    }
+    private var wantsSpeakers: Bool { !textOnly && configuration.identifySpeakers }
+    private var canRefine: Bool { container.effectiveProfile.usesLLM && container.settings.llm.kind != .none }
+    private var refining: Bool { textOnly && refine && canRefine }
     private var capabilities: SpeechLanguageCapabilities { SpeechLanguagePolicy.capabilities(for: configuration.asr) }
     private var validationIssue: String? {
-        do { try configuration.validate(); return nil } catch { return error.localizedDescription }
+        do {
+            if textOnly {
+                if let reason = container.effectiveProfile.speechModel?.unavailableReason { return reason }
+                _ = try SpeechLanguagePolicy.resolve(speech)
+            } else { try configuration.validate() }
+            return nil
+        } catch { return error.localizedDescription }
     }
     private var needsModels: Bool {
-        configuration.engine == .local && (!speechInstalled || (configuration.identifySpeakers && !speakerInstalled))
+        local && ((speech.kind.isLocal && !speechInstalled) || (wantsSpeakers && !speakerInstalled))
     }
 
     var body: some View {
@@ -43,29 +63,59 @@ struct MediaImportSheet: View {
             Text("Transcribe Recording").appFont(.title)
             Text(request.title).appFont(.body).lineLimit(2)
                 .accessibilityIdentifier("media.source")
+            SoftSegmentedPicker("Process audio", selection: $textOnly, options: [
+                (true, MediaProcessingCopy.plain), (false, MediaProcessingCopy.timed)
+            ])
+            .disabled(installing)
+            .accessibilityIdentifier("media.output")
             SettingsCard {
-                SettingRow(title: "Process audio") {
-                    SoftPicker("Process audio", selection: $configuration.engine, width: 220) {
-                        Text("On This Mac").tag(MediaConfiguration.Engine.local)
-                        if !container.isolatedData { Text("Soniox · Cloud").tag(MediaConfiguration.Engine.soniox) }
+                if textOnly {
+                    SettingRow(title: "Dictation", detail: container.effectiveProfile.displayName + " · " + dictationLanguage) {
+                        Text(speech.displayName).appFont(.body).multilineTextAlignment(.trailing)
                     }
-                }
-                if configuration.engine == .local {
+                    if canRefine {
+                        RowDivider()
+                        SettingRow(title: "Refine transcript", detail: container.settings.llm.displayName) {
+                            Toggle("Refine transcript", isOn: $refine).labelsHidden().toggleStyle(.softSwitch)
+                                .accessibilityIdentifier("media.refine")
+                        }
+                    }
+                } else {
+                    SettingRow(title: "Process audio") {
+                        SoftPicker("Process audio", selection: $configuration.engine, width: 220) {
+                            Text("On This Mac").tag(MediaConfiguration.Engine.local)
+                            if !container.isolatedData { Text("Soniox · Cloud").tag(MediaConfiguration.Engine.soniox) }
+                        }
+                    }
+                    if configuration.engine == .local {
+                        RowDivider()
+                        SettingRow(title: "Model") {
+                            SoftPicker("Transcription model", selection: Binding(get: { configuration.selectedModelID }, set: { configuration.selectModelChoice($0) }), width: 220) {
+                                ForEach(MediaConfiguration.modelChoices(keeping: configuration.selectedModelID)) { model in Text(model.title).tag(model.id) }
+                            }.accessibilityIdentifier("media.model")
+                        }
+                    }
                     RowDivider()
-                    SettingRow(title: "Model") {
-                        SoftPicker("Transcription model", selection: Binding(get: { configuration.selectedModelID }, set: { configuration.selectModelChoice($0) }), width: 220) {
-                            ForEach(MediaConfiguration.modelChoices(keeping: configuration.selectedModelID)) { model in Text(model.title).tag(model.id) }
-                        }.accessibilityIdentifier("media.model")
+                    languageRow
+                    RowDivider()
+                    SettingRow(title: "Identify speakers") {
+                        Toggle("Identify Speakers", isOn: $configuration.identifySpeakers).labelsHidden().toggleStyle(.softSwitch)
                     }
-                }
-                RowDivider()
-                languageRow
-                RowDivider()
-                SettingRow(title: "Identify speakers") {
-                    Toggle("Identify Speakers", isOn: $configuration.identifySpeakers).labelsHidden().toggleStyle(.softSwitch)
                 }
             }.disabled(installing)
-            if configuration.engine == .local {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(textOnly ? MediaProcessingCopy.plainHint : MediaProcessingCopy.extra)
+                if local && speech.engineID == "transcribe-cpp:cohere-transcribe-2.0-nano" {
+                    Text(MediaProcessingCopy.nanoTime)
+                } else if local && speech.kind == .whisperKit && speech.whisperModel == MediaConfiguration.supportedWhisperModel {
+                    Text(MediaProcessingCopy.whisperTime)
+                }
+                if textOnly { Text(MediaProcessingCopy.longFile) }
+                if refining {
+                    Text(container.settings.llm.runsOnThisMac ? MediaProcessingCopy.localRefine : MediaProcessingCopy.refineHint)
+                }
+            }.supportingText().fixedSize(horizontal: false, vertical: true)
+            if local {
                 if checking { ProgressView("Checking models…").controlSize(.small) }
                 else if needsModels {
                     HStack {
@@ -77,7 +127,9 @@ struct MediaImportSheet: View {
                         }.buttonStyle(SoftButtonStyle()).disabled(validationIssue != nil || container.pipeline.isBusy && !installing)
                     }
                 }
-                Text(configuration.usesSegmentTiming ? "Audio stays on this Mac. Timestamps mark speech segments." : "Audio stays on this Mac. Word timestamps are included.").supportingText()
+                if !textOnly { Text(configuration.usesSegmentTiming ? "Audio stays on this Mac. Timestamps mark speech segments." : "Audio stays on this Mac. Word timestamps are included.").supportingText() }
+            } else if textOnly {
+                Text(MediaProcessingCopy.remote).supportingText()
             } else {
                 Text("Uploads audio to Soniox using your saved API key. Provider charges apply.").supportingText()
             }
@@ -86,23 +138,25 @@ struct MediaImportSheet: View {
                 Text("Saved in Transcribe · Up to 2 hours").supportingText()
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(SoftButtonStyle()).disabled(installing)
-                Button(configuration.engine == .soniox ? "Upload and Transcribe" : "Transcribe") {
+                Button(local ? "Transcribe" : "Upload and Transcribe") {
                     guard !container.pipeline.isBusy else { return }
+                    let job = textOnly ? container.pipeline.mediaDictation(refine: refining) : nil
                     switch request.source {
-                    case .recording(let asset): container.media?.transcribeRecording(asset, configuration: configuration)
-                    case .file(let url): container.media?.importFile(url, configuration: configuration)
+                    case .recording(let asset): container.media?.transcribeRecording(asset, configuration: configuration, dictation: job)
+                    case .file(let url): container.media?.importFile(url, configuration: configuration, dictation: job)
                     }
                     container.navigation.page = .meetings
                     dismiss()
                 }
                 .primaryButtonStyle()
                 .accessibilityIdentifier("media.transcribe")
-                .disabled(container.media == nil || container.pipeline.isBusy || installing || checking || needsModels || validationIssue != nil)
+                .disabled(container.media == nil || (container.isolatedData && (!speech.kind.isLocal || !local || refining)) || container.pipeline.isBusy || installing || checking || needsModels || validationIssue != nil)
             }
         }
         .padding(Theme.pagePadding).frame(width: 520).background(Theme.islandBackground)
         .interactiveDismissDisabled(installing)
-        .task(id: configuration.asr.engineID) { await checkModels() }
+        .task(id: speech.engineID) { await checkModels() }
+        .onChange(of: textOnly) { _, _ in issue = nil }
     }
 
     @ViewBuilder private var languageRow: some View {
@@ -129,20 +183,20 @@ struct MediaImportSheet: View {
         let token = UUID(); readinessID = token
         checking = true
         defer { if readinessID == token { checking = false } }
-        let config = configuration.asr
+        let config = speech
         let ready: Bool
         if config.kind == .apple {
             appleLocales = await AppleSpeechTranscriber.supportedLocaleIdentifiers()
             ready = await AppleSpeechTranscriber(locale: config.effectiveAppleLocale).isReady()
         } else { ready = LocalModels.isInstalled(config) }
-        guard !Task.isCancelled, readinessID == token, config.engineID == configuration.asr.engineID else { return }
+        guard !Task.isCancelled, readinessID == token, config.engineID == speech.engineID else { return }
         speechInstalled = ready
         speakerInstalled = LocalSpeakerDiarizer.isInstalled
     }
     private func installModels() {
         guard !container.pipeline.isBusy else { return }
         installing = true; issue = nil; progress = nil; container.pipeline.isProcessingMedia = true
-        let config = configuration.asr
+        let config = speech
         installTask = Task {
             defer { installing = false; container.pipeline.isProcessingMedia = false }
             do {
@@ -151,7 +205,7 @@ struct MediaImportSheet: View {
                     else { try await ModelDownloader.shared.download(config) { value in Task { @MainActor in progress = value.fraction } } }
                 }
                 try Task.checkCancellation()
-                if configuration.identifySpeakers && !LocalSpeakerDiarizer.isInstalled {
+                if wantsSpeakers && !LocalSpeakerDiarizer.isInstalled {
                     progress = nil
                     try await ModelDownloader.shared.downloadSpeakerModel { value in Task { @MainActor in progress = value.fraction } }
                 }
