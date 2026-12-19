@@ -27,6 +27,20 @@ public struct DictationReview: Sendable {
             .map { Token(value: text.substring(with: $0.range), range: $0.range) }
     }
 
+    // ASR cues may be subword pieces. A replay time does not make "fri"
+    // a safe range to replace in "Friday". Leave those changes to the full editor.
+    private static let recognitionWord = try! NSRegularExpression(
+        pattern: #"[\p{Latin}\p{M}\p{Nd}_]+(?:[’'._/:#+-][\p{Latin}\p{M}\p{Nd}_]+)*"#)
+
+    private static func completeCue(_ span: NSRange, in text: NSString) -> Bool {
+        guard span.length > 0, text.rangeOfComposedCharacterSequences(for: span) == span else { return false }
+        let all = NSRange(location: 0, length: text.length)
+        return !recognitionWord.matches(in: text as String, range: all).contains { match in
+            let overlap = NSIntersectionRange(match.range, span)
+            return overlap.length > 0 && overlap != match.range
+        }
+    }
+
     /// A changed amount or negation must cover a whole token. In a rephrased
     /// sentence, "5" inside "15" and "not" inside "notes" are not evidence.
     private static func locate(_ flag: DictationFlag, in text: NSString) -> (first: NSRange?, unique: NSRange?) {
@@ -36,9 +50,9 @@ public struct DictationReview: Sendable {
         case .identifier, .newTerm: pattern = HighRiskFlags.latinWord
         case .number: pattern = HighRiskFlags.digitRun
         case .negation: pattern = HighRiskFlags.negativeToken
-        default:
+        case .recognition:
             let first = text.range(of: flag.text, options: options)
-            guard first.location != NSNotFound else { return (nil, nil) }
+            guard first.location != NSNotFound, completeCue(first, in: text) else { return (nil, nil) }
             let last = text.range(of: flag.text, options: options.union(.backwards))
             return (first, first == last ? first : nil)
         }
@@ -169,8 +183,9 @@ public struct DictationReview: Sendable {
             // known. A removed word or a moved "not" needs context, not a guess.
             var editable: NSRange?
             if flag.kind != .negation, flag.kind != .number, let source {
-                if unchanged, cue != nil { editable = source }
-                else if old.unique != nil { editable = new.unique }
+                if unchanged, cue != nil {
+                    if flag.kind != .recognition || Self.completeCue(source, in: raw) { editable = source }
+                } else if old.unique != nil { editable = new.unique }
             }
             if let editable, result.contains(where: { $0.range.map { NSIntersectionRange($0, editable).length > 0 } ?? false }) { continue }
             let before = (source ?? old.first).map { raw.substring(with: $0) } ?? ""

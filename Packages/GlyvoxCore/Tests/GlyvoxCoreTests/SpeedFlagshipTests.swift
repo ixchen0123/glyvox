@@ -158,6 +158,23 @@ final class HighRiskFlagsTests: XCTestCase {
         XCTAssertEqual(review.items.first?.proposed, "")
     }
 
+    func testUncertainSubwordNeverOffersAPartialReplacement() throws {
+        for (cue, final) in [("fri", "meet friday"), ("day", "meet friday"),
+                             ("user", "meet user_service"), ("café", "meet cafés"),
+                             ("5", "meet 15"), ("can", "meet can’t")] {
+            var speech = Transcript(text: "meet " + cue, engine: "test", latencyMs: 0)
+            speech.cues = [.init(text: cue, start: 1, end: 1.5, uncertain: true)]
+            let flags = [DictationFlag(kind: .recognition, text: cue, snippet: "meet " + cue)]
+            let changed = DictationReview(transcript: speech, final: final, flags: flags,
+                                           sampleCount: 48_000, cueIndices: [0: 0])
+            XCTAssertNil(try XCTUnwrap(changed.items.first).range, final)
+            speech.text = final
+            let unchanged = DictationReview(transcript: speech, final: final, flags: flags,
+                                             sampleCount: 48_000, cueIndices: [0: 0])
+            XCTAssertNil(try XCTUnwrap(unchanged.items.first).range, final)
+        }
+    }
+
     func testReviewComparesFullIdentifiersAndOnlyRestoresWithMatchingContext() throws {
         func item(_ raw: String, _ final: String) throws -> DictationReview.Item {
             let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0),
