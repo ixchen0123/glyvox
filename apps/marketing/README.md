@@ -1,6 +1,6 @@
 # Glyvox marketing
 
-The Glyvox marketing website, initially available as a private preview.
+The Glyvox marketing website, public at https://glyvox.com since 2026-12-19.
 Astro renders static HTML, CSS, and a small
 TypeScript demo; Cloudflare Workers serves the generated assets. It is a second
 Moon project in the existing repository, not a nested Git repository.
@@ -52,40 +52,32 @@ Add `@astrojs/cloudflare` only if a future feature actually needs server renderi
 The deployment target is `https://glyvox.com` in the project's Cloudflare
 account (`9f4d2a24a5cb90bf0cc79c62e579081f`). Wrangler manages the custom domain
 for the `glyvox-marketing` Worker. Both `workers.dev` and version preview URLs
-are disabled so they cannot bypass the domain's Access policy.
+are disabled, so each site has one address.
 
-Access protection, verified on 2026-12-19 before and after the first deployment
-to this domain:
+`glyvox.com` is public. The owner opened it on 2026-12-19, after the first Glyvox
+release. Cloudflare Access still protects `dev.glyvox.com`:
 
 - Access application: `Glyvox — Private Preview`
-  (`26665d5c-491d-477f-9a77-f20bad9b12c0`), covering `glyvox.com` and
-  `dev.glyvox.com`.
+  (`26665d5c-491d-477f-9a77-f20bad9b12c0`), covering `dev.glyvox.com` and
+  the hostnames of the retired domain. Do not add `glyvox.com` back or delete the application.
 - Policy `6a54dda8-9a0f-4545-abe9-f03c60e97cc3`, shared with the owner's other sites,
   requires both the existing owner's exact email and the `Google 登入`
-  Google provider.
+  Google provider. Do not add an Everyone, Bypass, or unrestricted Google-login policy.
 - Application sessions last six hours. Other identity providers and Cloudflare
   One Client authentication are disabled for this application.
-- Anonymous requests to pages, assets, `robots.txt`, the sitemap and
-  `/api/feedback` on both hostnames redirect to Access.
 
-Each environment needs its own `FEEDBACK_IMAGE_SECRET`
-(`wrangler secret put FEEDBACK_IMAGE_SECRET`, with `--env dev` for the
-development site). The website stays private until the repository has moved and
-published its first Glyvox release.
+Access is configured separately in Cloudflare; the Wrangler domain configuration
+does not create or change an Access application. Each environment needs its own
+`FEEDBACK_IMAGE_SECRET` (`wrangler secret put FEEDBACK_IMAGE_SECRET`, with
+`--env dev` for the development site).
 
-Cloudflare Access must protect the entire `glyvox.com` hostname **before the
-first deployment**. Configure Google as the login provider and allow only the
-owner-approved Google identity. Do not add an Everyone, Bypass, or
-unrestricted Google-login policy. Access is configured separately in Cloudflare;
-the Wrangler domain configuration does not create an Access application.
-
-1. Verify the Access application, its Google provider, and its restrictive policy.
-2. Authenticate Wrangler with the project's account.
-3. From the root, run `pnpm check:marketing`, then
+1. Authenticate Wrangler with the project's account.
+2. From the root, run `pnpm check:marketing`, then
    `pnpm --filter @glyvox/marketing deploy:check`.
-4. Run `pnpm --filter @glyvox/marketing deploy`.
-5. Verify unauthenticated requests are intercepted by Access, authorized Google
-   sign-in reaches the website, and the alternate Worker URLs remain disabled.
+3. Run `pnpm --filter @glyvox/marketing deploy`. The result is public at once.
+4. Verify that `https://glyvox.com` answers 200 without signing in, that
+   `https://dev.glyvox.com` still redirects to Access, and that the alternate
+   Worker URLs remain disabled.
 
 Astro uses `https://glyvox.com` for canonical/social URLs, the sitemap, and its
 `robots.txt` reference. `SITE_URL` can override it for a deliberately separate
@@ -98,7 +90,7 @@ not update generated pages.
 `glyvox-marketing-dev` Worker (`wrangler.jsonc` environment `dev`). Its build
 sets `PUBLIC_SITE_ENV=dev`: every page is `noindex`, `robots.txt` disallows all
 crawlers. Otherwise it is the production site, with the
-same download and source links. The same Cloudflare Access application as `glyvox.com` must cover the
+same download and source links. The Cloudflare Access application above must cover the
 `dev.glyvox.com` hostname before deploying.
 
 - `pnpm --filter @glyvox/marketing build:dev` builds `dist-dev/`.

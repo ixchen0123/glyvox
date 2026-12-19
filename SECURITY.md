@@ -48,7 +48,7 @@ Out of scope:
 - Attacks that require an already compromised account or administrator access
   to the Mac
 - Builds you modified, or settings you changed to weaken protections
-- The marketing website's private preview access policy
+- The access policy of the website's development copy, `dev.glyvox.com`
 
 ## Supported versions
 

@@ -8,8 +8,8 @@ download the signed app, or build it from source with Xcode. The site must make
 the download, the source and the license easy to find (vault:
 `Strategy/Business Model`).
 This is a marketing surface, separate from the native app's settings UI.
-The initial deployment at `glyvox.com` must stay private behind Cloudflare
-Access, restricted to the owner's Google identity.
+`glyvox.com` is public (owner decision, 2026-12-19). `dev.glyvox.com` stays
+behind Cloudflare Access, restricted to the owner's Google identity.
 The primary audience values a quiet Mac utility, control over their models and
 their data, and less typing.
 Positioning: Glyvox is a late entrant among dictation apps, so the site does
@@ -276,8 +276,8 @@ leading to this page in that language. The footer has no language list.
 
 An independent Moon project at `apps/marketing`, using Astro and Cloudflare Workers static assets.
 Use a shared pnpm workspace and lockfile. Avoid changing the native app's build layout.
-Deploy to the project's Cloudflare account and bind `glyvox.com` only after
-Cloudflare Access is configured. Keep Worker development and preview URLs disabled.
+Deploy to the project's Cloudflare account. `glyvox.com` is public; `dev.glyvox.com`
+must stay behind Cloudflare Access. Keep Worker development and preview URLs disabled.
 
 ## No analytics
 

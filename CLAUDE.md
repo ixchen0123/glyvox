@@ -385,8 +385,8 @@ and Local releases below.
   with canonical HTML routes. IndexNow defaults to a dry run; submission is a
   separate explicit command after publication, never a build side effect.
   `https://dev.glyvox.com` is the development site (`pnpm --filter
-  @glyvox/marketing deploy:dev`, Worker environment `dev`, behind the same
-  Access application): `PUBLIC_SITE_ENV=dev` makes every page noindex. The guides keep saying release builds are not notarized.
+  @glyvox/marketing deploy:dev`, Worker environment `dev`, behind Cloudflare
+  Access; `glyvox.com` itself is public): `PUBLIC_SITE_ENV=dev` makes every page noindex. The guides keep saying release builds are not notarized.
   The website has no analytics (AD-174): no analytics or tracking SDK, consent
   banner, event capture or page-view counting, and its privacy page says so;
   the Feedback form's rules live in `apps/marketing/FEEDBACK.md`. Never add them back.

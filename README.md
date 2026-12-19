@@ -21,6 +21,8 @@
 </p>
 
 <p>
+  <a href="https://glyvox.com/"><b>glyvox.com</b></a>
+  &nbsp;·&nbsp;
   <a href="https://github.com/ixchen0123/glyvox/releases/latest"><b>Download</b></a>
   &nbsp;·&nbsp;
   <a href="#features">Features</a>
@@ -277,8 +279,8 @@ App data lives in `~/Library/Application Support/Glyvox/`.
   [local speech models](docs/local-speech-models.md),
   [meeting recording](docs/meeting-recording.md),
   [automation](docs/automation.md) and [updates and releases](docs/updates.md)
-- `apps/marketing`: the source of the website at glyvox.com, currently a
-  private preview. The images in this README are native renders of the app with
+- `apps/marketing`: the source of the website at [glyvox.com](https://glyvox.com/).
+  The images in this README are native renders of the app with
   sample data, made by `apps/marketing/scripts/render-readme.sh` from a Debug build
 
 ## License

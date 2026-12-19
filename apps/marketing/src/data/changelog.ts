@@ -1664,7 +1664,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Initial source",
-      url: "https://github.com/ixchen0123/glyvox/commit/06352017489c5657e8dcaf290f434ea6daeb5c69",
+      url: "https://github.com/ixchen0123/glyvox/commit/be8c7e134de1cc5749072f7eaedff5f66b5845a0",
     },
   },
 ];
