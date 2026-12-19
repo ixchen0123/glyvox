@@ -9,11 +9,22 @@ import SwiftUI
 enum SettingsSearchVerification {
     static func run(to directory: URL, discoOnly: Bool = false) {
         setbuf(stdout, nil)
-        precondition(LocalE2E.isActive, "Use --e2e-local <disposable directory>")
+        let offscreen = RenderMode.value("SEARCH_OFFSCREEN") == "1"
+        let failureTag = offscreen ? "SETTINGS_SEARCH_OFFSCREEN_FAIL" : "SETTINGS_SEARCH_FAIL"
+        guard LocalE2E.isActive, !offscreen || !discoOnly else {
+            print("\(failureTag) requires --e2e-local and settings-search for offscreen checks")
+            return
+        }
         LegacyAccessibility.enableEnhancedUserInterface()
-        try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        if !offscreen {
+            do { try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true) }
+            catch { print("SETTINGS_SEARCH_FAIL output directory: \(error)"); return }
+        }
         let suite = "glyvox.settings-search.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            print("\(failureTag) disposable preferences unavailable")
+            return
+        }
         defer { defaults.removePersistentDomain(forName: suite) }
         let container = AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: LocalE2E.directory)
         container.microphones.useRenderDevices([
@@ -43,6 +54,14 @@ enum SettingsSearchVerification {
                 .windowAppearance(from: container.settings)
             let host = NSHostingView(rootView: root)
             let frame = NSRect(x: 200, y: 100, width: Theme.windowWidth - Theme.sidebarWidth, height: height)
+            if offscreen {
+                host.sizingOptions = []
+                if let failure = checkOffscreen(name, search: search, host: host, frame: frame, appearance: appearance) {
+                    print("SETTINGS_SEARCH_OFFSCREEN_FAIL \(name) \(failure)")
+                    return
+                }
+                continue
+            }
             let window = NSWindow(contentRect: frame, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
             window.title = "Settings Search Verification"
             window.appearance = NSAppearance(named: appearance)
@@ -225,9 +244,121 @@ enum SettingsSearchVerification {
             !NSDictionary(dictionary: [$0: originalSettings[$0] ?? NSNull()])
                 .isEqual(to: [$0: finalSettings[$0] ?? NSNull()])
         }
+        if offscreen {
+            guard changedKeys.isEmpty else {
+                print("SETTINGS_SEARCH_OFFSCREEN_FAIL changed-keys=\(changedKeys.sorted())")
+                return
+            }
+            print("SETTINGS_SEARCH_OFFSCREEN_PASS cases=2 queries=6 focus-unchanged settings-unchanged")
+            return
+        }
         precondition(changedKeys.isEmpty,
                      "Searching must not mutate settings: \(changedKeys.sorted())")
         print("SETTINGS_SEARCH_PASS settings-unchanged")
+    }
+
+    private final class SearchPanel: NSPanel {
+        override var canBecomeKey: Bool { false }
+        override var canBecomeMain: Bool { false }
+        override func noResponder(for eventSelector: Selector) {}
+    }
+
+    /// Exercises the real index, debounce and scroll view without keyboard input or screen capture.
+    /// A missing accessibility hierarchy is a failed check, never evidence of a stable scroll.
+    private static func checkOffscreen(_ name: String, search: SettingsSearchState, host: NSView,
+                                       frame: NSRect, appearance: NSAppearance.Name) -> String? {
+        let key = NSApp.keyWindow
+        let main = NSApp.mainWindow
+        let active = NSApp.isActive
+        let panel = SearchPanel(contentRect: frame, styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
+                                backing: .buffered, defer: false)
+        panel.animationBehavior = .none
+        panel.alphaValue = 0
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.hidesOnDeactivate = false
+        panel.isExcludedFromWindowsMenu = true
+        panel.isReleasedWhenClosed = false
+        panel.appearance = NSAppearance(named: appearance)
+        panel.contentView = host
+        defer {
+            panel.orderOut(nil)
+            panel.contentView = nil
+            panel.close()
+        }
+
+        func focusUnchanged() -> Bool {
+            !panel.isKeyWindow && !panel.isMainWindow && NSApp.keyWindow === key &&
+                NSApp.mainWindow === main && NSApp.isActive == active
+        }
+        func layout() {
+            host.layoutSubtreeIfNeeded()
+            settle()
+            host.layoutSubtreeIfNeeded()
+        }
+        func rowFrame(_ row: NSObject) -> NSRect {
+            (value(row, "accessibilityFrame") as? NSValue)?.rectValue ?? .zero
+        }
+        layout()
+        // Some systems only publish SwiftUI rows after the window is ordered.
+        if search.indexBuilds == 0 || !descendants(panel).contains(where: {
+            (value($0, "accessibilityIdentifier") as? String)?.hasPrefix("settings.row.") == true &&
+                !rowFrame($0).isEmpty
+        }) {
+            panel.orderBack(nil)
+            layout()
+        }
+        guard focusUnchanged() else { return "focus changed during setup" }
+        guard search.indexBuilds > 0, let scroll = scrollViews(host).first,
+              abs(host.bounds.height - frame.height) < 1, abs(host.bounds.width - frame.width) < 1 else {
+            return "invalid layout host=\(host.bounds.size) index-builds=\(search.indexBuilds)"
+        }
+        print("SETTINGS_SEARCH_OFFSCREEN_BEGIN \(name) size=\(host.bounds.size) ordered=\(panel.isVisible)")
+        var previous = scroll.contentView.bounds.origin.y
+        for (step, query, title) in [
+            ("review", String(localized: "Review before pasting"), String(localized: "Review before pasting")),
+            ("updates", String(localized: "Installs when you quit"), String(localized: "Download updates automatically")),
+            ("appearance", String(localized: "Appearance"), String(localized: "Language"))
+        ] {
+            search.query = query
+            layout()
+            guard focusUnchanged() else { return "\(step) focus changed while searching" }
+            guard search.appliedQuery == query, let id = search.selectedID, id.title == title else {
+                return "\(step) expected=\(title) actual=\(search.selectedID?.title ?? "none")"
+            }
+            let settled = scroll.contentView.bounds.origin
+            let moved = step == "appearance" ? settled.y < previous : settled.y > previous
+            guard moved else {
+                return "\(step) unexpected scroll \(previous) -> \(settled.y)"
+            }
+            previous = settled.y
+            let identifier = "settings.row.\(id.section).\(id.title)"
+            var initialFrame: NSRect?
+            for phase in ["immediate", "delayed"] {
+                if phase == "delayed" { layout() }
+                let before = scroll.contentView.bounds.origin
+                let tree = descendants(panel)
+                guard let row = tree.first(where: { value($0, "accessibilityIdentifier") as? String == identifier }) else {
+                    return "\(step) \(phase) missing=\(identifier) ax-count=\(tree.count)"
+                }
+                let rect = rowFrame(row)
+                let viewport = scroll.accessibilityFrame()
+                let after = scroll.contentView.bounds.origin
+                let state = "\(step) \(phase) y=\(settled.y)/\(before.y)/\(after.y) row=\(rect) viewport=\(viewport)"
+                guard focusUnchanged() else { return "focus changed: \(state)" }
+                guard search.selectedID == id else { return "selection changed: \(state)" }
+                guard before == settled, after == settled else { return "offset changed: \(state)" }
+                let visible = viewport.intersection(rect)
+                guard !rect.isEmpty, !rect.isInfinite, !viewport.isEmpty, !viewport.isInfinite,
+                      visible.height >= rect.height - 1, visible.width > 0 else { return "invalid or clipped row: \(state)" }
+                if let initialFrame, abs(initialFrame.minY - rect.minY) > 1 {
+                    return "row moved from \(initialFrame.minY): \(state)"
+                }
+                initialFrame = rect
+                print("SETTINGS_SEARCH_OFFSCREEN_CHECK \(name) \(state)")
+            }
+        }
+        return nil
     }
 
     private static func verifyVisible(_ search: SettingsSearchState, in host: NSView, scroll: NSScrollView) {
