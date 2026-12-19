@@ -84,11 +84,14 @@ struct DictationReviewDraft {
     private var choices: [Int: Choice] = [:]
     private var edits: [Int: String] = [:]
     private(set) var text: String
+    private(set) var textToKeep: String
+    var isBlank: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var editedFullText = false
 
     init(proposed: String, items: [DictationReviewItem]) {
         self.items = items
         text = proposed
+        textToKeep = proposed
         spans = ReviewSpans(proposed, items: items)
         if spans != nil {
             for (index, item) in items.enumerated() { ranges[index] = item.range }
@@ -145,7 +148,12 @@ struct DictationReviewDraft {
             edits[index] = value
             compose()
         }
-        if !text.utf8.elementsEqual(previous.utf8) { onChangeDraft?(text) }
+        // Blank text cannot be pasted. The sheet and external cancellation
+        // must agree on which previous revision the Keep action saves.
+        if !isBlank, !text.utf8.elementsEqual(previous.utf8) {
+            textToKeep = text
+            onChangeDraft?(textToKeep)
+        }
     }
 
     private mutating func compose() {
@@ -430,14 +438,18 @@ struct DictationReviewView: View {
     }
 
     private var actions: some View {
-        let text = draft.text
         let pending = seenThrough + 1 < items.count
         return VStack(alignment: .leading, spacing: Theme.controlSpacing) {
             if pending {
                 Text("Review the next change before pasting.").supportingText()
             }
             HStack(spacing: Theme.controlSpacing) {
-                Button("Keep Draft") { onDraft(draft.text) }
+                Button {
+                    onDraft(draft.textToKeep)
+                } label: {
+                    if draft.isBlank { Text("Keep Previous Draft") }
+                    else { Text("Keep Draft") }
+                }
                     .buttonStyle(SoftButtonStyle())
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("dictationReview.draft")
@@ -445,7 +457,7 @@ struct DictationReviewView: View {
                 Button("Confirm and Paste") { onPaste(draft.text) }
                     .primaryButtonStyle()
                     .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(pending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(pending || draft.isBlank)
                     .accessibilityIdentifier("dictationReview.paste")
             }
         }

@@ -104,6 +104,20 @@ final class DictationReviewViewTests: XCTestCase {
         XCTAssertEqual(context.after, String(side.prefix(16)) + "…")
     }
 
+    func testClearingEditorKeepsLastNonemptyEditForBothExitPaths() {
+        var draft = DictationReviewDraft(proposed: "Use 50", items: [item("15", "50", at: 4)])
+        var latest: String?
+        draft.apply(.choose(0, .restore), onChangeDraft: { latest = $0 })
+        draft.apply(.fullText("   "), onChangeDraft: { latest = $0 })
+        XCTAssertTrue(draft.isBlank)
+        XCTAssertEqual(draft.textToKeep, "Use 15")
+        XCTAssertEqual(latest, draft.textToKeep)
+        draft.apply(.fullText("New"), onChangeDraft: { latest = $0 })
+        XCTAssertFalse(draft.isBlank)
+        XCTAssertEqual(latest, "New")
+        XCTAssertEqual(draft.textToKeep, "New")
+    }
+
     func testRemovingAWordShowsTheGapWithoutPastingTheMarker() {
         var draft = DictationReviewDraft(proposed: "甲不去", items: [item("", "不", at: 1)])
         draft.apply(.choose(0, .restore), onChangeDraft: nil)
