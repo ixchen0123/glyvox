@@ -110,6 +110,77 @@ final class HighRiskFlagsTests: XCTestCase {
         XCTAssertEqual(HighRiskFlags.flags(raw: "do not merge", final: "Do not merge."), [])
     }
 
+    func testReviewFallbackRejectsSubstringsAsEvidence() throws {
+        for (raw, final, changed) in [("不要付 15 元", "付 5 元", "5"), ("扣款 -5", "改扣 5", "5"),
+                                      ("from 15.5%", "now 5%", "5%"), ("有 ５００ 筆", "刪除 50 筆", "50")] {
+            var speech = Transcript(text: raw, engine: "test", latencyMs: 0)
+            speech.cues = [.init(text: raw, start: 10, end: 12)]
+            let review = DictationReview(transcript: speech, final: final,
+                flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 240_000)
+            let added = try XCTUnwrap(review.items.first { $0.proposed == changed })
+            XCTAssertEqual(added.original, "")
+            XCTAssertNil(added.range)
+            XCTAssertTrue(added.isApproximate)
+            XCTAssertTrue(review.items.contains { $0.kind == .number && !$0.original.isEmpty && $0.proposed.isEmpty })
+        }
+        let raw = "do not delete my notes", final = "Delete my notes."
+        let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0), final: final,
+            flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 48_000)
+        XCTAssertEqual(review.items.first?.original, "not")
+        XCTAssertEqual(review.items.first?.proposed, "")
+    }
+
+    func testUnchangedNumbersWithReassignedLabelsRequireContextButNeverGuessAnEdit() {
+        for (raw, final) in [
+            ("甲 300 元，乙 500 元", "乙 300 元，甲 500 元"),
+            ("tom 15, may 50", "May 15, Tom 50."),
+            ("buy 20 apples and 30 pears", "buy 20 pears and 30 apples"),
+            ("Ana 20, Luis 30", "Luis 20, Ana 30"),
+            ("東京 １０、大阪 ２０", "大阪 10、東京 20")
+        ] {
+            let flags = HighRiskFlags.holdingSend(HighRiskFlags.flags(raw: raw, final: final))
+            XCTAssertEqual(flags.filter { $0.kind == .number }.count, 2, raw)
+            let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0),
+                                         final: final, flags: flags, sampleCount: 50_000)
+            XCTAssertFalse(review.items.isEmpty)
+            XCTAssertTrue(review.items.allSatisfy { $0.range == nil })
+        }
+        for (raw, final) in [
+            ("tom 15 may 50", "Tom 15, May 50."),
+            ("甲 300，乙 300", "乙 300，甲 300"),
+            ("上午 10 下午 3", "上午 10、下午 3。"),
+            ("15 minutes then 50 minutes", "15 minutes, then 50 minutes."),
+            ("from 5 to 20", "From 5 up to 20.")
+        ] {
+            XCTAssertFalse(HighRiskFlags.flags(raw: raw, final: final).contains { $0.kind == .number }, raw)
+        }
+    }
+
+    func testMultipleNegationsTrackTheChangedActionAndItsContext() throws {
+        for (raw, final, affected) in [
+            ("不要刪除，先儲存，不要發布", "不要刪除，不要儲存，先發布", "儲存"),
+            ("不要删除，先保存，不要发布", "不要删除，不要保存，先发布", "保存"),
+            ("do not open the file, do not merge, publish", "Do not open the file, merge, do not publish.", "publish"),
+            ("no borrar el archivo, no copiar, publicar", "No borrar el archivo, copiar, no publicar.", "publicar"),
+            ("don’t open, do not save, close", "Don't open, save, do not close.", "close")
+        ] {
+            let flags = HighRiskFlags.holdingSend(HighRiskFlags.flags(raw: raw, final: final))
+            let first = try XCTUnwrap(flags.first { $0.kind == .negation }, raw)
+            XCTAssertTrue(first.snippet.contains(affected), first.snippet)
+        }
+        for (raw, final) in [
+            ("do not merge, do not publish", "Do not publish. Do not merge."),
+            ("不要刪除，不要發布", "不要發布，不要刪除。"),
+            ("不要删除，不要发布", "不要删除、不要发布。"),
+            ("do not open now", "Don't open now."),
+            ("no guardar, no abrir", "No abrir, no guardar."),
+            ("今日は行かない", "今日は行かない。"),
+            ("take notes without notifications", "Take notes without notifications.")
+        ] {
+            XCTAssertFalse(HighRiskFlags.flags(raw: raw, final: final).contains { $0.kind == .negation }, raw)
+        }
+    }
+
     /// Identifiers flag and can stop holding the send; snippets carry context and are bounded.
     func testIdentifiersFlagAndCanStopHoldingTheSendWithBoundedSnippets() {
         let flags = HighRiskFlags.flags(raw: "open user_settings.json and fix fetchUser", final: "Open user_settings.json and fix fetchUser.")

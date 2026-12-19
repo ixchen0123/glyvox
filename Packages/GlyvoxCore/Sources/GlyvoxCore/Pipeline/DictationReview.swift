@@ -27,6 +27,31 @@ public struct DictationReview: Sendable {
             .map { Token(value: text.substring(with: $0.range), range: $0.range) }
     }
 
+    /// A changed amount or negation must cover a whole token. In a rephrased
+    /// sentence, "5" inside "15" and "not" inside "notes" are not evidence.
+    private static func locate(_ flag: DictationFlag, in text: NSString) -> (first: NSRange?, unique: NSRange?) {
+        let options: NSString.CompareOptions = [.caseInsensitive, .widthInsensitive]
+        let pattern: NSRegularExpression
+        switch flag.kind {
+        case .number: pattern = HighRiskFlags.digitRun
+        case .negation: pattern = HighRiskFlags.negativeToken
+        default:
+            let first = text.range(of: flag.text, options: options)
+            guard first.location != NSNotFound else { return (nil, nil) }
+            let last = text.range(of: flag.text, options: options.union(.backwards))
+            return (first, first == last ? first : nil)
+        }
+        let all = NSRange(location: 0, length: text.length)
+        var first: NSRange?
+        for match in pattern.matches(in: text as String, range: all) {
+            let token = text.substring(with: match.range).replacingOccurrences(of: "’", with: "'")
+            guard token.compare(flag.text, options: options) == .orderedSame else { continue }
+            if first != nil { return (first, nil) }
+            first = match.range
+        }
+        return (first, first)
+    }
+
     /// Numeric substitutions are safe only while the surrounding words stay in place.
     /// Keep currency, signs, and unit symbols. Ignore spacing and sentence punctuation.
     private static func context(of text: NSString, around tokens: [Token]) -> [String] {
@@ -113,24 +138,19 @@ public struct DictationReview: Sendable {
         }
         let unchanged = transcript.text.utf8.elementsEqual(final.utf8)
         for (flagIndex, flag) in flags.enumerated() where !(amountsHandled && flag.kind == .number) {
-            let old = raw.range(of: flag.text, options: [.caseInsensitive, .widthInsensitive])
-            let new = output.range(of: flag.text, options: [.caseInsensitive, .widthInsensitive])
+            let old = Self.locate(flag, in: raw), new = Self.locate(flag, in: output)
             let cue = cueIndices[flagIndex]
-            let uniqueSource = old.location != NSNotFound &&
-                raw.range(of: flag.text, options: [.caseInsensitive, .widthInsensitive, .backwards]) == old
-            let source = cue.flatMap { ranges[$0] } ?? (uniqueSource ? old : nil)
-            let present = new.location != NSNotFound
-            let unique = present && output.range(of: flag.text, options: [.caseInsensitive, .widthInsensitive, .backwards]) == new
+            let source = cue.flatMap { ranges[$0] } ?? old.unique
             // Only offer a one-click replacement when its correspondence is
             // known. A removed word or a moved "not" needs context, not a guess.
             var editable: NSRange?
             if flag.kind != .negation, flag.kind != .number, let source {
                 if unchanged, cue != nil { editable = source }
-                else if unique && uniqueSource { editable = new }
+                else if old.unique != nil { editable = new.unique }
             }
             if let editable, result.contains(where: { $0.range.map { NSIntersectionRange($0, editable).length > 0 } ?? false }) { continue }
-            let before = source.map { raw.substring(with: $0) } ?? (old.location == NSNotFound ? "" : flag.text)
-            let after = present ? output.substring(with: editable ?? new) : ""
+            let before = (source ?? old.first).map { raw.substring(with: $0) } ?? ""
+            let after = (editable ?? new.first).map { output.substring(with: $0) } ?? ""
             add(flag.kind, before, after, source, editable, flag.snippet)
         }
         items = result.sorted { ($0.range?.location ?? Int.max) < ($1.range?.location ?? Int.max) }

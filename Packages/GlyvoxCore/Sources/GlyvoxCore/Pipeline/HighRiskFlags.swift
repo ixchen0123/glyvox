@@ -53,10 +53,10 @@ public enum HighRiskFlags {
                              identifiersHoldSend: Bool = true) -> [DictationFlag] {
         var result: [DictationFlag] = []
         var seen = Set<String>()
-        func add(_ kind: DictationFlag.Kind, _ token: String, in text: String, holdsSend: Bool = true) {
+        func add(_ kind: DictationFlag.Kind, _ token: String, in text: String, holdsSend: Bool = true, at range: Range<String.Index>? = nil) {
             let key = "\(kind.rawValue)|\(token.lowercased())"
             guard result.count < maximumStored, seen.insert(key).inserted else { return }
-            result.append(DictationFlag(kind: kind, text: token, snippet: snippet(for: token, in: text), holdsSend: holdsSend))
+            result.append(DictationFlag(kind: kind, text: token, snippet: snippet(for: token, in: text, context: kind == .negation ? 16 : 8, at: range), holdsSend: holdsSend))
         }
         let known = Set(vocabulary.flatMap { term in words(in: term).map { $0.lowercased() } } + vocabulary.map { $0.lowercased() })
 
@@ -79,23 +79,38 @@ public enum HighRiskFlags {
                     add(.number, after, in: final)
                 }
             }
+        } else if raw != final, Set(rawNumbers).count >= 2 {
+            // The amounts can stay in order while their owners swap places.
+            // Require the same unique labels on each side and changed bindings.
+            for index in reassignedAmounts(raw: raw, final: final, amounts: rawNumbers) {
+                add(.number, finalNumbers[index], in: final)
+            }
         }
 
-        // Negation: a different count of negating words means the meaning may have flipped.
-        let rawNegations = negations(in: raw)
-        let finalNegations = negations(in: final)
-        if rawNegations.count != finalNegations.count {
-            let extra = finalNegations.count > rawNegations.count
-            let source = extra ? finalNegations : rawNegations
-            let other = extra ? rawNegations : finalNegations
-            let differing = source.filter { word in source.filter { $0 == word }.count > other.filter { $0 == word }.count }
-            for word in differing.isEmpty ? source : differing { add(.negation, word, in: extra ? final : raw) }
-        } else if rawNegations.count == 1, raw != final,
-                  let before = negatedAction(in: raw, marker: rawNegations[0]),
-                  let after = negatedAction(in: final, marker: finalNegations[0]),
-                  before != after, raw.lowercased().contains(after), final.lowercased().contains(before) {
-            // Both actions survived, but the negation moved from one to the other.
-            add(.negation, finalNegations[0], in: final)
+        let before = negations(in: raw)
+        let after = negations(in: final)
+        if before.count != after.count {
+            let extra = after.count > before.count
+            let source = extra ? after : before
+            let other = extra ? before : after
+            let old = Dictionary(grouping: other, by: \.marker)
+            let new = Dictionary(grouping: source, by: \.marker)
+            for negation in source where (new[negation.marker]?.count ?? 0) > (old[negation.marker]?.count ?? 0) {
+                add(.negation, negation.marker, in: extra ? final : raw, at: negation.range)
+            }
+        } else if !before.isEmpty, raw != final {
+            // Comparing in order would flag harmless reordering of entire clauses.
+            // Look for an action that lost its negation and another that gained it.
+            let lost = Set(before.compactMap(\.action)).subtracting(after.compactMap(\.action))
+            let gained = Set(after.compactMap(\.action)).subtracting(before.compactMap(\.action))
+            if !lost.isEmpty, !gained.isEmpty,
+               lost.contains(where: { final.localizedCaseInsensitiveContains($0) }) {
+                for match in after {
+                    guard let action = match.action, gained.contains(action),
+                          raw.localizedCaseInsensitiveContains(action) else { continue }
+                    add(.negation, match.marker, in: final, at: match.range)
+                }
+            }
         }
 
         let rawWords = Set(words(in: raw).map { $0.lowercased() })
@@ -172,37 +187,59 @@ public enum HighRiskFlags {
     ]
     static let cjkNegations = ["沒有", "没有", "不要", "別", "别", "不", "沒", "没", "未", "無", "无", "勿", "ない", "ません", "なかった", "ず", "안", "않", "못"]
 
-    static func negations(in text: String) -> [String] {
-        var found: [String] = []
-        let lowered = text.lowercased().replacingOccurrences(of: "’", with: "'")
-        let tokens = lowered.split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
-        found += tokens.filter { latinNegations.contains($0) }
-        var remaining = text
-        for marker in cjkNegations {
-            var count = 0
-            while let range = remaining.range(of: marker) {
-                count += 1
-                remaining.replaceSubrange(range, with: " ")
-            }
-            found += Array(repeating: marker, count: count)
-        }
-        return found
+    private struct Negation {
+        var marker: String
+        var range: Range<String.Index>
+        var action: String?
     }
 
-    /// Only adjacent actions. Skip clause boundaries and suffix negation.
-    private static func negatedAction(in text: String, marker: String) -> String? {
-        let lower = text.lowercased().replacingOccurrences(of: "’", with: "'")
-        guard let range = lower.range(of: marker) else { return nil }
-        let tail = lower[range.upperBound...]
-        let word = tail.drop(while: { $0 == " " || $0 == "\t" }).prefix(while: { $0.isLetter })
-        if latinNegations.contains(marker) {
-            guard lower[..<range.lowerBound].last?.isLetter != true, tail.first?.isWhitespace == true,
-                  word.count >= 2 else { return nil }
-            return String(word)
+    // Prefer longer markers ("不要" before "不"). Preserve source offsets for
+    // repeated markers, instead of always showing the first "not" in a paragraph.
+    static let negativeToken: NSRegularExpression = {
+        let words = latinNegations.sorted().map { $0.replacingOccurrences(of: "'", with: "['’]") }
+        let latin = #"(?<![\p{L}'’])(?:"# + words.joined(separator: "|") + #")(?![\p{L}'’])"#
+        return try! NSRegularExpression(pattern: ([latin] + cjkNegations).joined(separator: "|"), options: [.caseInsensitive])
+    }()
+
+    private static func negations(in text: String) -> [Negation] {
+        negativeToken.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+            guard let range = Range(match.range, in: text) else { return nil }
+            let marker = text[range].lowercased().replacingOccurrences(of: "’", with: "'")
+            let tail = text[range.upperBound...]
+            let word = tail.drop(while: { $0 == " " || $0 == "\t" }).prefix(while: { $0.isLetter })
+            var action: String?
+            if word.count >= 2 {
+                if latinNegations.contains(marker), tail.first?.isWhitespace == true {
+                    action = word.lowercased()
+                } else if ["不要", "別", "别", "不", "未", "勿"].contains(marker) {
+                    action = word.prefix(4).lowercased()
+                }
+            }
+            return Negation(marker: marker, range: range, action: action)
         }
-        guard ["不要", "別", "别", "不", "未", "勿"].contains(marker), word.count >= 2 else { return nil }
-        // Keep a short object too: "取消訂單" and "取消退款" share the verb.
-        return String(word.prefix(4))
+    }
+
+    private static func reassignedAmounts(raw: String, final: String, amounts: [String]) -> [Int] {
+        func labels(_ text: String) -> (left: [String], right: [String]) {
+            var left: [String] = [], right: [String] = []
+            for match in digitRun.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                guard let range = Range(match.range, in: text) else { continue }
+                let prefix = text[..<range.lowerBound].reversed().drop(while: \.isWhitespace).prefix(while: \.isLetter)
+                let suffix = text[range.upperBound...].drop(while: \.isWhitespace).prefix(while: \.isLetter)
+                left.append(String(prefix.reversed()).lowercased())
+                right.append(suffix.lowercased())
+            }
+            return (left, right)
+        }
+        let before = labels(raw), after = labels(final)
+        for (old, new) in [(before.left, after.left), (before.right, after.right)] {
+            guard old.count == amounts.count, new.count == old.count, old != new,
+                  !old.contains(""), Set(old).count == old.count, Set(old) == Set(new) else { continue }
+            let original = Dictionary(uniqueKeysWithValues: zip(old, amounts))
+            let changed = new.indices.filter { original[new[$0]] != amounts[$0] }
+            if !changed.isEmpty { return changed }
+        }
+        return []
     }
 
     /// camelCase, snake_case, dotted names, paths, URLs and command flags.
@@ -227,8 +264,8 @@ public enum HighRiskFlags {
         return upper.contains(first) && !sentenceStart
     }
 
-    static func snippet(for token: String, in text: String, context: Int = 8) -> String {
-        guard let range = text.range(of: token) else { return token }
+    static func snippet(for token: String, in text: String, context: Int = 8, at occurrence: Range<String.Index>? = nil) -> String {
+        guard let range = occurrence ?? text.range(of: token) else { return token }
         let start = text.index(range.lowerBound, offsetBy: -context, limitedBy: text.startIndex) ?? text.startIndex
         let end = text.index(range.upperBound, offsetBy: context, limitedBy: text.endIndex) ?? text.endIndex
         var result = String(text[start..<end]).replacingOccurrences(of: "\n", with: " ")
