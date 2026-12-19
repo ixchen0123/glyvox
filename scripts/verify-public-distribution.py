@@ -4,16 +4,13 @@ import argparse
 from pathlib import Path
 import sys
 import tempfile
-from release_signing import command, inspect_app
+from notarization import inspect_code
+from release_signing import POLICY, command, inspect_app
 
 
 def verify_app(app):
-    # This also preserves the approved privacy/Keychain identity. Updating the
-    # policy for Developer ID requires a separate, explicit migration review.
     inspect_app(app)
-    signature = command("codesign", "-d", "--verbose=4", app).stderr.decode()
-    if "Authority=Developer ID Application:" not in signature:
-        raise RuntimeError("Public distribution requires a Developer ID Application identity and an approved identity migration")
+    inspect_code(app, POLICY["teamID"])
     command("xcrun", "stapler", "validate", app)
     command("spctl", "--assess", "--type", "execute", "--verbose=4", app)
 

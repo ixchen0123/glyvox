@@ -18,8 +18,9 @@ import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
 
-from release_signing import (POLICY, build_settings as signing_settings, inspect_app, inspect_dmg,
-                             preflight, validate_metadata)
+from notarization import check_login, inspect_code, sign_app
+from release_signing import (DEVELOPMENT, POLICY, build_settings as signing_settings, inspect_app,
+                             inspect_dmg, preflight, validate_metadata)
 from swiftpm_lock import restore as restore_resolution, verify as verify_resolution
 
 REPO = "ixchen0123/glyvox"
@@ -40,6 +41,19 @@ OFFICIAL_DISTRIBUTION = "GLYVOX_DISTRIBUTION=official"
 # releases/latest/download/Glyvox.dmg always fetches the current app.
 STABLE_DMG = "Glyvox.dmg"
 STABLE_DMG_SINCE = (0, 26, 0)
+# Releases signed with Developer ID and notarized by Apple (AD-004).
+NOTARIZED_SINCE = (0, 28, 1)
+# The last release before that: the one reviewed change of signer (docs/updates.md).
+DEVELOPER_ID_MIGRATION = {
+    "tag": "v0.28.0-build.643",
+    "commit": "7f44ff2bacef7e6296df889be471c03c1d7b9db6",
+    "signing": {
+        "bundleID": "com.ixchen.glyvox",
+        "teamID": "WTUFL68AK9",
+        "certificateSHA1": "DE7400E0AF5764542237B43160374111F700367E",
+        "designatedRequirement": 'identifier "com.ixchen.glyvox" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: Liang Zhen Chen (U2HTFLS8K5)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */',
+    },
+}
 
 
 def verification_for(scope):
@@ -94,9 +108,13 @@ def sha256(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-def has_stable_dmg(version):
+def version_at_least(version, minimum):
     parts = tuple(map(int, version.split(".")))
-    return parts + (0,) * (3 - len(parts)) >= STABLE_DMG_SINCE
+    return parts + (0,) * (3 - len(parts)) >= minimum
+
+
+def has_stable_dmg(version):
+    return version_at_least(version, STABLE_DMG_SINCE)
 
 
 def verify_app_distribution(app):
@@ -145,6 +163,10 @@ def validate_continuity(previous):
     if (previous.get("tag") == "v0.1.4-build.6"
             and previous.get("commit") == "5f4462bfa63d5e2042be022f4a881b2f326fc5bc"
             and "signing" not in previous):
+        return
+    # The one reviewed Apple Development -> Developer ID change, before any user had
+    # this app: the exact published release, never another with the old certificate.
+    if all(previous.get(key) == value for key, value in DEVELOPER_ID_MIGRATION.items()):
         return
     signing = previous.get("signing")
     identity_fields = ("bundleID", "teamID", "designatedRequirement")
@@ -278,6 +300,12 @@ def validate_manifest(manifest, commit, tag):
         raise RuntimeError("Invalid asset checksum")
     if STABLE_DMG in expected and manifest["sha256"][STABLE_DMG] != manifest["sha256"][archive]:
         raise RuntimeError(f"{STABLE_DMG} must be byte-identical to {archive}")
+    if version_at_least(version, NOTARIZED_SINCE):
+        notarization = manifest.get("notarization")
+        if (not isinstance(notarization, dict) or set(notarization) != {"app", "dmg"}
+                or any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", value)
+                       for value in notarization.values())):
+            raise RuntimeError("Release requires Apple's notarization of its app and DMG")
     if "verification" in manifest:
         verification = manifest["verification"]
         if not isinstance(verification, dict) or verification != verification_for(verification.get("testScope")):
@@ -328,6 +356,8 @@ def download_and_verify(tag, commit, directory):
     if sys.platform == "darwin":
         if inspect_dmg(directory / archive) != manifest["signing"]:
             raise RuntimeError("DMG signature differs from its release manifest")
+        if version_at_least(manifest["version"], NOTARIZED_SINCE):
+            run(sys.executable, Path(__file__).with_name("verify-public-distribution.py"), directory / archive)
     return manifest
 
 
@@ -476,6 +506,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         return
     source = export_snapshot(commit)
     identity = preflight()
+    development = preflight(DEVELOPMENT)
+    check_login()
     project = re.sub(r'CFBundleVersion: "[0-9]+"', f'CFBundleVersion: "{build}"', project)
     (source / "project.yml").write_text(project + "\n")
     output = ROOT / "dist/releases" / tag
@@ -494,8 +526,11 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     restore_resolution(source)
     common = ["xcodebuild", "-project", "glyvox.xcodeproj", "-scheme", "glyvox",
               "-skipPackagePluginValidation", "-skipMacroValidation",
-              "-packageAuthorizationProvider", "netrc", "-onlyUsePackageVersionsFromResolvedFile",
-              *signing_settings(identity)]
+              "-packageAuthorizationProvider", "netrc", "-onlyUsePackageVersionsFromResolvedFile"]
+    # Debug tests and the live insertion fixture keep the development identity and its
+    # macOS permissions; only the Release app carries the distribution identity.
+    debug_build = [*common, *signing_settings(development)]
+    release_build = [*common, *signing_settings(identity), OFFICIAL_DISTRIBUTION]
     core_results = Path(tempfile.mkdtemp(prefix="core-tests-", dir=output)) / "tests.xcresult"
     # Releases also run the full-length tests (two-hour capture and media files)
     # that everyday runs shorten; see `LongTests` in the test target.
@@ -504,23 +539,23 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     # Parallel test clones on the release Mac: the same 891 cases in about a
     # third of the serial time (57 s against 190 s, three clean runs,
     # 2026-10-26). CI keeps test-local-e2e.py serial on its smaller runners.
-    logged(common + ["-configuration", "Debug", "test", "-parallel-testing-enabled", "YES",
+    logged(debug_build + ["-configuration", "Debug", "test", "-parallel-testing-enabled", "YES",
                      "-resultBundlePath", core_results] +
            core_test_selection(source, test_scope), source, output / "build.log", env=test_env)
     verify_resolution(source)
     logged([sys.executable, source / "scripts/verify-insertion-regressions.py", core_results,
             "--report", core_results.parent / "insertion-regressions.json"], source, output / "insertion.log")
-    raw = run(*common, '-configuration', 'Debug', '-showBuildSettings', '-json', cwd=source, capture=True)
+    raw = run(*debug_build, '-configuration', 'Debug', '-showBuildSettings', '-json', cwd=source, capture=True)
     debug = next(item['buildSettings'] for item in json.loads(raw) if item['target'] == 'glyvox')
     debug_app = Path(debug['TARGET_BUILD_DIR']) / debug['FULL_PRODUCT_NAME']
     print(f'Live insertion fixture: {debug_app}; reports: {output / "insertion-e2e"}', flush=True)
     matrix = insertion_matrix(source, output, debug_app, commit) if run_insertion_matrix else None
     live_insertion = live_insertion_evidence(source, output, debug_app, commit, unverified_live_insertion)
-    logged(common + [OFFICIAL_DISTRIBUTION] + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
+    logged(release_build + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
     run(sys.executable, source / "scripts/native_inputs.py", "verify", "--vendor",
         source / "Packages/SherpaOnnxKit/Vendor", cwd=source)
     shutil.copy2(verify_resolution(source), output / "Package.resolved")
-    raw = run(*common, "-configuration", "Release", "-showBuildSettings", "-json", cwd=source, capture=True)
+    raw = run(*release_build, "-configuration", "Release", "-showBuildSettings", "-json", cwd=source, capture=True)
     settings = next(item["buildSettings"] for item in json.loads(raw) if item["target"] == "glyvox")
     app = Path(settings["TARGET_BUILD_DIR"]) / settings["FULL_PRODUCT_NAME"]
     verify_app_distribution(app)
@@ -531,7 +566,9 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     logged([sys.executable, source / "scripts/acknowledgements.py", "check-app", "--app", app],
            source, output / "build.log")
     tools = derived / "SourcePackages/artifacts/sparkle/Sparkle/bin"
+    sign_app(app, identity)
     signing = inspect_app(app)
+    inspect_code(app, POLICY["teamID"])
     logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent, "--ephemeral-key"],
            source, output / "updater.log")
     logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent,
@@ -543,7 +580,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
                 "--sparkle-bin", tools, "--output", artifacts,
                 "--download-url-prefix", f"https://github.com/{REPO}/releases/download/{tag}/"], source, output / "build.log")
         for asset in artifacts.iterdir():
-            if asset.is_file() and asset.suffix in (".xml", ".dmg"):
+            if asset.is_file() and asset.suffix in (".xml", ".dmg", ".json"):
                 shutil.copy2(asset, output / asset.name)
     archive = output / f"Glyvox-{version}-{build}-arm64.dmg"
     stable = output / STABLE_DMG
@@ -554,7 +591,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         shutil.copyfile(archive, stable)
         assets.append(stable)
     manifest = {"commit": commit, "tag": tag, "version": version, "build": build,
-                "signing": signing, "verification": verification, "liveInsertion": live_insertion,
+                "signing": signing, "notarization": json.loads((output / "notarization.json").read_text()),
+                "verification": verification, "liveInsertion": live_insertion,
                 "sha256": {p.name: sha256(p) for p in assets}}
     if matrix is not None:
         manifest["insertionMatrix"] = matrix
@@ -563,10 +601,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     subject = run("git", "show", "-s", "--format=%s", commit, capture=True)
     notes = output / "notes.md"
     notes.write_text(f"{subject}\n\nDownload the DMG, open it, and drag Glyvox into Applications.\n\n"
-                     "Requires Apple Silicon and macOS 15 or later. This build is not notarized; "
-                     "macOS may require approval in System Settings → Privacy & Security on first launch. "
-                     "Signed with the pinned Apple Development certificate for personal use; "
-                     "this is not a Developer ID/notarized public distribution build.\n\n"
+                     "Requires Apple Silicon and macOS 15 or later. Signed with Developer ID and "
+                     "notarized by Apple.\n\n"
                      "On first launch, approve Microphone and Accessibility when Glyvox asks. "
                      "Updates keep the same signing identity, so macOS keeps both permissions.\n\n"
                      f"Includes a signed Sparkle update feed. Built locally from `{commit}`.\n")

@@ -12,7 +12,7 @@ description: Complete Glyvox's local test, repair, commit, push and release work
 - 這是 Glyvox 專案內的 skill。從 Git root 執行指令，確認 `origin` 指向 `ixchen0123/glyvox`，標準發佈目標為 `origin/main`。其他分支的推送不會產生 release；目標不明時先釐清。
 - 使用者要求執行 `$push-and-release` 或完成 commit、push、release，已授權這些步驟及其必要修正，不逐步重問。保留使用者指定的測試範圍與排除項目。單純詢問流程、建立／修改 skill，或只要求 commit，不構成發佈授權。
 - 使用者說「push and release」就必須呼叫本 skill 並完成推送與公開發佈。除非使用者明確指定停止條件，不增設確認、驗收或環境前提作為 blocker。缺少權限、硬體、服務或其他未驗證項目，記錄原因並繼續；發佈完成後再簡短告知。可修正的失敗持續修正，不把失敗或缺少證據寫成通過。
-- 不加入無關工作區變更，不強制推送、不繞過 hook，也不改動簽章身分或使用者的實際資料。沿用已核准的個人使用簽章流程；Developer ID、公證或憑證遷移另需明確範圍。
+- 不加入無關工作區變更，不強制推送、不繞過 hook，也不改動簽章身分或使用者的實際資料。發佈一律用 `scripts/release-signing.json` 固定的 Developer ID 簽章並經 Apple 公證（`docs/updates.md` 的 Signing and notarization）；再次更換憑證或團隊另需明確範圍。
 - 先讀 [AGENTS.md](../../../AGENTS.md)、[發佈契約](../../../docs/updates.md) 與 [本機 E2E](../../../docs/local-e2e.md)。修正 UI、設定或 prompt 前讀 `docs/PRODUCT.md`。以下步驟不取代這些契約。
 
 ## 1. 確認本次版本
@@ -20,7 +20,7 @@ description: Complete Glyvox's local test, repair, commit, push and release work
 1. 在主資料夾（repository root）執行 `python3 scripts/check-checkout.py`；主資料夾必須在 `main`，不在 worktree 或其他分支發佈。檢查 Git 狀態、分支、remote、尚未推送的提交與 diff。刷新遠端狀態，確認本次要發佈的內容，保留無關檔案與 hunks。
 2. 比對已發布版本，依 `docs/updates.md` 選擇 display version。必要時修改 `project.yml`、執行 XcodeGen，並納入產生的 `Sources/App/Info.plist`。build number 由 Git commit count 決定。
 3. 依 [parallel-work](../parallel-work/SKILL.md) 執行 `python3 scripts/parallel_work.py status --fetch --release`。每個 BLOCKER（領先 main、未 parked 的 branch）先處理：屬於本次發佈或網站內容的先合併並驗證，不屬於的在發佈回報中列出，長期保留的 `wip/` 以 `claim --parked` 標示。部署網站前同樣確認沒有碰 `apps/marketing` 的未合併 branch。
-4. 確認 Xcode、原生 Vendor、`gh`、`uv`、固定簽章身分及 pre-push hook 可用。hook 已安裝就沿用；缺少時依 `docs/updates.md` 執行 release setup，不覆寫其他用途的 hook。
+4. 確認 Xcode、原生 Vendor、`gh`、`uv`、固定的 Developer ID 與 Apple Development 簽章身分、公證登入設定（`~/.config/glyvox/notary.json`）及 pre-push hook 可用。hook 已安裝就沿用；缺少時依 `docs/updates.md` 執行 release setup，不覆寫其他用途的 hook。
 5. 建立本次專用證據目錄，保留指令、log、xcresult、runtime JSON 與圖片。不要引用其他執行或其他 commit 的成功結果來代替本次驗證。
 6. 列出上次發佈以來的 commits 與其 `Refs: AD-###`，確認本次包含的 Obsidian Work 項目。
 
@@ -48,7 +48,7 @@ description: Complete Glyvox's local test, repair, commit, push and release work
    python3 scripts/release.py prepare "$COMMIT"
    ```
 
-   沒有既有成品時，此步驟匯出該 commit、跑 prompt 證據檢查與完整核心測試、建置 Release、驗證 Keychain／簽章／Sparkle、製作 DMG，並上傳驗證過的 draft。它尚未公開 release。
+   沒有既有成品時，此步驟匯出該 commit、跑 prompt 證據檢查與完整核心測試、建置 Release、驗證 Keychain／簽章／Sparkle、送 Apple 公證、製作 DMG，並上傳驗證過的 draft。它尚未公開 release。
 
 4. 從 `dist/release-source` 的 Xcode build settings 找到該提交建出的 Debug App，依驗證細節執行實際本機流程。`prepare` 重用既有 draft 時可能直接返回，必須核對來源與產品；缺少對應 Debug snapshot 時，另從該 SHA 匯出並建置，不沿用殘留產品。若本次尚未對該 SHA 跑完整核心 suite，從核對過的 snapshot 執行完整 Debug `xcodebuild test`，使用發佈腳本的共同引數與固定簽章設定。UI 變更要檢查這份已提交來源的 renders。驗證 Release 的版本、arm64、Hardened Runtime 與 Debug 入口未包含在內。
 5. 若此時發現問題，修正後重新提交、準備並驗證新 SHA。舊 draft 與舊證據不能代表新版本。推送前確認 `HEAD`、`refs/heads/main` 與通過驗證的 SHA 三者相同；不相同時先處理分支目標，不能直接推送未驗證的 main。
@@ -77,7 +77,7 @@ git push origin main
 完成推送與公開發佈後回報結果，並據實記錄下列檢查：
 
 - 遠端 main、release tag、`release.json` 與本次完整 SHA 一致；workflow 成功，release 為非 draft 且是預期的 latest。
-- 下載公開 release 的 DMG、`appcast.xml`、`release.json`，用 `scripts/release.py` 的 `download_and_verify()` 核對 SHA-256、feed 資訊及 DMG 內 App 簽章。0.26.0 起還有內容相同的 `Glyvox.dmg`（固定下載連結 `releases/latest/download/Glyvox.dmg`），它的 SHA-256 必須等於版本化 DMG；appcast 仍指向版本化 DMG。詳見驗證細節的呼叫方式。
+- 下載公開 release 的 DMG、`appcast.xml`、`release.json`，用 `scripts/release.py` 的 `download_and_verify()` 核對 SHA-256、feed 資訊、DMG 內 App 簽章與 Apple 公證。0.26.0 起還有內容相同的 `Glyvox.dmg`（固定下載連結 `releases/latest/download/Glyvox.dmg`），它的 SHA-256 必須等於版本化 DMG；appcast 仍指向版本化 DMG。詳見驗證細節的呼叫方式。
 - 從 App 實際設定的 `SUFeedURL` 取得線上 feed，確認它描述這次版本，且內容雜湊與已驗證的 feed 相同。
 - 已提交版本的 E2E 分別記錄通過、失敗與未驗證，選配略過及未涵蓋的硬體／外部服務驗收在發佈後告知使用者。
 - 主資料夾仍在 `main`、`HEAD` 等於本次完整 SHA，且 `python3 scripts/check-checkout.py` 沒有警告；本次使用的 worktree 已依 `CLAUDE.md` 的 Checkouts and branches 移交 `dist/` 證據並移除。不符合時回報原因。

@@ -11,18 +11,21 @@ import subprocess
 import tempfile
 
 POLICY = json.loads(Path(__file__).with_name("release-signing.json").read_text())
+# Debug builds and their test fixtures keep the Apple Development certificate, so the
+# macOS permissions granted to Glyvox Debug survive. It never signs a release.
+DEVELOPMENT = json.loads(Path(__file__).with_name("development-signing.json").read_text())
 
 
 def command(*args):
     return subprocess.run([str(a) for a in args], check=True, capture_output=True)
 
 
-def preflight():
+def preflight(policy=POLICY):
     identities = command("security", "find-identity", "-v", "-p", "codesigning").stdout.decode()
-    if POLICY["certificateSHA1"] not in identities:
+    if policy["certificateSHA1"] not in identities:
         raise RuntimeError("The pinned release signing identity is unavailable or expired. "
                            "Restore its certificate/private key; never fall back to ad-hoc signing.")
-    return POLICY["certificateSHA1"]
+    return policy["certificateSHA1"]
 
 
 def build_settings(identity):

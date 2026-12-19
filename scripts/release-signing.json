@@ -1,6 +1,6 @@
 {
   "bundleID": "com.ixchen.glyvox",
   "teamID": "WTUFL68AK9",
-  "certificateSHA1": "DE7400E0AF5764542237B43160374111F700367E",
-  "designatedRequirement": "identifier \"com.ixchen.glyvox\" and anchor apple generic and certificate leaf[subject.CN] = \"Apple Development: Liang Zhen Chen (U2HTFLS8K5)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */"
+  "certificateSHA1": "2FE8A7ED09C274C2214F15DB1E9816798539EB34",
+  "designatedRequirement": "identifier \"com.ixchen.glyvox\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = WTUFL68AK9"
 }

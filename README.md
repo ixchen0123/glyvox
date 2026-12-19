@@ -169,9 +169,8 @@ No build collects usage data, analytics or crash reports, and the website
 loads no analytics either. See the
 [privacy page](https://glyvox.com/privacy/#no-analytics).
 
-Official builds are signed with the maintainer's Apple Development certificate
-and are **not notarized**. On first launch macOS may ask you to approve the app in
-System Settings > Privacy & Security.
+Official builds are signed with a Developer ID and **notarized by Apple**, so they
+open without a manual exception in Privacy & Security.
 
 ## Requirements
 

@@ -283,8 +283,9 @@ and Local releases below.
   `Glyvox.dmg`). Glyvox is free (AD-172): the site never shows a price, plan,
   trial or checkout, and `/pricing/` in every language redirects to that
   language's `#get-glyvox`. Get Glyvox offers two cards: the signed download,
-  which holds the section's one primary key and says it is not notarized yet with
-  a link to Support's install answer, and the source build. The waveform card
+  which holds the section's one primary key and says it is notarized by Apple, and
+  the source build. Every place that offers the download says Notarized by Apple in
+  its language (AD-004); on the hero it joins the `home.requirements` line. The waveform card
   is only the well with equal insets; the first time it is on screen it plays one
   pretend dictation by itself (`dictate.ts`, never with Reduce Motion), its pill
   floating under it with no text line beneath the card. The dictation
@@ -386,7 +387,7 @@ and Local releases below.
   separate explicit command after publication, never a build side effect.
   `https://dev.glyvox.com` is the development site (`pnpm --filter
   @glyvox/marketing deploy:dev`, Worker environment `dev`, behind Cloudflare
-  Access; `glyvox.com` itself is public): `PUBLIC_SITE_ENV=dev` makes every page noindex. The guides keep saying release builds are not notarized.
+  Access; `glyvox.com` itself is public): `PUBLIC_SITE_ENV=dev` makes every page noindex. The guides say release builds are notarized by Apple.
   The website has no analytics (AD-174): no analytics or tracking SDK, consent
   banner, event capture or page-view counting, and its privacy page says so;
   the Feedback form's rules live in `apps/marketing/FEEDBACK.md`. Never add them back.
@@ -1897,9 +1898,15 @@ SourcePackages. Keep `eval/results/prompt-validation.json`
 bound to the current prompt assembly and all four evaluation datasets; no per-case
 regressions are accepted, and every context-correction run must pass. Rebuild the CLI before collecting fresh three-run reports.
 Artifact signing checks require Hardened Runtime as well as the pinned identity.
-Public distribution additionally requires `scripts/verify-public-distribution.py`
-on the final app and DMG. Do not relabel Apple Development builds as public-ready
-or change the pinned identity without the explicit migration review.
+Releases from 0.28.1 are signed with the pinned Developer ID and notarized by Apple
+(AD-004, `docs/updates.md` Signing and notarization): `scripts/notarization.py`
+signs every nested program deepest first with a secure timestamp, then
+`package-update.py` notarizes and staples the app and, before the Sparkle feed and
+SHA-256 are made, the DMG. `scripts/verify-public-distribution.py` must pass on the
+final app and DMG. Debug builds and fixtures keep the Apple Development certificate
+of `scripts/development-signing.json`; it never signs a release. The notary login
+stays in `~/.config/glyvox/notary.json` on the release Mac; never commit, print or
+log it. Do not change the pinned identity again without the explicit migration review.
 
 ## Dictation automation
 

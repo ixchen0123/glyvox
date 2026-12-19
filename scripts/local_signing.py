@@ -1,10 +1,10 @@
 """Choose the code-signing team for local builds without touching release signing.
 
 Builds from source sign ad-hoc unless the git-ignored Config/Local.xcconfig names
-a team. On a Mac that holds the pinned release certificate, project generation
+a team. On a Mac that holds the pinned development certificate, project generation
 creates that file for the pinned team so its Debug builds keep a stable identity
 (and their macOS privacy grants) across rebuilds and new worktrees. Release
-builds never read it: scripts/release.py passes the pinned identity explicitly.
+builds never read it: scripts/release.py passes the pinned Developer ID explicitly.
 Set GLYVOX_LOCAL_SIGNING=ad-hoc to skip the automatic file, for example to
 reproduce a contributor build on the maintainer's Mac.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 import subprocess
 
 LOCAL = Path("Config/Local.xcconfig")
-POLICY = Path("scripts/release-signing.json")
+POLICY = Path("scripts/development-signing.json")
 
 
 def pinned_identity_installed(certificate, run=subprocess.run):
@@ -28,7 +28,7 @@ def pinned_identity_installed(certificate, run=subprocess.run):
 
 
 def local_config(team):
-    return ("// Created by scripts/generate-project.py because the pinned release certificate\n"
+    return ("// Created by scripts/generate-project.py because the pinned development certificate\n"
             "// is installed on this Mac. Git-ignored; edit or delete it to sign differently.\n"
             f"DEVELOPMENT_TEAM = {team}\n"
             "CODE_SIGN_IDENTITY = Apple Development\n"

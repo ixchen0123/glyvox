@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Create a DMG and signed Sparkle appcast locally. Does not publish anything."""
+"""Notarize the signed app, then create its notarized DMG and signed Sparkle appcast.
+
+Sends the app and DMG to Apple's notary service; does not publish anything."""
 
 import argparse
+import json
 import os
 import pathlib
 import plistlib
 import re
 import subprocess
+import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from release_signing import inspect_app, inspect_dmg
+from notarization import inspect_code, notarize
+from release_signing import POLICY, inspect_app, inspect_dmg, preflight
 
 
 def run(*args, capture=False):
@@ -56,6 +61,7 @@ def main():
     if public_key != info.get("SUPublicEDKey"):
         parser.error("The Keychain signing key does not match the public key embedded in the app")
     inspect_app(app)
+    inspect_code(app, POLICY["teamID"])
     executable = app / "Contents/MacOS" / info["CFBundleExecutable"]
     if run("lipo", "-archs", executable, capture=True).stdout.strip() != "arm64":
         parser.error("This release workflow currently supports Apple Silicon builds only")
@@ -74,9 +80,15 @@ def main():
     if archive.exists():
         parser.error(f"Refusing to overwrite {archive}")
 
+    submissions = {"app": notarize(app)}
     run("uv", "run", "--locked", pathlib.Path(__file__).with_name("build-dmg.py"),
         "--app", app, "--output", archive)
+    # Stapling rewrites the DMG, so it comes before the feed signs and measures it.
+    run("codesign", "--force", "--sign", preflight(), "--timestamp", archive)
+    submissions["dmg"] = notarize(archive)
     inspect_dmg(archive)
+    run(sys.executable, pathlib.Path(__file__).with_name("verify-public-distribution.py"), archive)
+    (output / "notarization.json").write_text(json.dumps(submissions, indent=2) + "\n")
     run(tools / "generate_appcast", "--account", args.account,
         "--download-url-prefix", args.download_url_prefix,
         "--maximum-deltas", "0", "--versions", build, "-o", feed_path, output)

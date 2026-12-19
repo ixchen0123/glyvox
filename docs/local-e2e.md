@@ -361,7 +361,7 @@ python3 scripts/verify-updater.py --sparkle "$SPARKLE_DISTRIBUTION" --ephemeral-
 
 The ephemeral option generates a disposable Ed25519 seed inside the temporary
 fixture and passes it directly to Sparkle's tools. It never reads the production
-Sparkle signing item. Code signing still uses the pinned development identity.
+Sparkle signing item. Code signing still uses the pinned Developer ID.
 The localhost fixture checks valid and tampered feeds, tampered archives, actual
 download/install on quit, cleanup, designated-requirement continuity and restart.
 Only its temporary app is replaced. This does not certify notarization, a public

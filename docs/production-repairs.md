@@ -50,8 +50,8 @@ is not proof of provider billing, transcription permissions or future availabili
 
 ## Remaining acceptance work
 
-Obtain Developer ID and explicitly review the privacy/Keychain identity migration
-before notarizing the final app and DMG. Test the committed release on the second
+Developer ID signing, its migration review and notarization came with 0.28.1; see
+[Signing and notarization](updates.md#signing-and-notarization). Test the committed release on the second
 Mac and exercise the physical shortcut, microphone recovery, and insertion in real
 destination apps. Local fixtures do not certify those results.
 

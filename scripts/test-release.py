@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 import acknowledgements
 import local_signing
+import notarization
 import release_signing
 
 spec = importlib.util.spec_from_file_location('release', Path(__file__).with_name('release.py'))
@@ -393,7 +394,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_release_builds_the_official_distribution_without_licensing(self):
         source = (Path(__file__).with_name('release.py')).read_text()
-        self.assertIn('common + [OFFICIAL_DISTRIBUTION] + ["-configuration", "Release"', source)
+        self.assertIn('release_build + ["-configuration", "Release"', source)
         self.assertIn('verify_app_distribution(app)', source)
         self.assertEqual(release.OFFICIAL_DISTRIBUTION, 'GLYVOX_DISTRIBUTION=official')
         self.assertNotIn('licensing', source)
@@ -456,6 +457,116 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 release.validate_continuity(legacy | replacement)
 
+    def test_only_the_reviewed_release_can_migrate_to_developer_id(self):
+        previous = json.loads(json.dumps(release.DEVELOPER_ID_MIGRATION)) | {'version': '0.28.0'}
+        release.validate_continuity(previous)
+        for changed in ({'tag': 'v0.28.0-build.644'}, {'commit': 'a' * 40}, {'signing': None},
+                        {'signing': previous['signing'] | {'teamID': 'OTHERTEAM'}}):
+            with self.subTest(changed=changed), self.assertRaises(RuntimeError):
+                release.validate_continuity(previous | changed)
+
+    def test_releases_are_signed_with_developer_id_and_debug_builds_are_not(self):
+        policy, development = release_signing.POLICY, release_signing.DEVELOPMENT
+        self.assertIn('field.1.2.840.113635.100.6.1.13', policy['designatedRequirement'])
+        self.assertEqual(policy['teamID'], development['teamID'])
+        self.assertNotEqual(policy['certificateSHA1'], development['certificateSHA1'])
+        source = Path(release.__file__).read_text()
+        self.assertIn('debug_build = [*common, *signing_settings(development)]', source)
+        self.assertIn('debug_build + ["-configuration", "Debug", "test"', source)
+        self.assertNotIn('not notarized', source)
+
+    def test_manifest_requires_notarization_from_its_first_release(self):
+        insertion = {'status': 'unverified', 'commit': 'a' * 40, 'reason': 'Fixture.',
+                     'releasePolicy': 'report-unverified-after-release'}
+        def manifest(version, **extra):
+            digest = 'b' * 64
+            return self.manifest() | {'version': version, 'tag': f'v{version}-build.3', 'liveInsertion': insertion,
+                'sha256': {f'Glyvox-{version}-3-arm64.dmg': digest, 'Glyvox.dmg': digest,
+                           'appcast.xml': 'c' * 64}} | extra
+        submission = '12345678-1234-1234-1234-123456789abc'
+        for value, valid in ((None, False), ({}, False), ({'app': submission}, False),
+                             ({'app': submission, 'dmg': 'Accepted'}, False),
+                             ({'app': submission, 'dmg': submission}, True)):
+            with self.subTest(notarization=value):
+                candidate = manifest('0.28.1', notarization=value)
+                if valid:
+                    release.validate_manifest(candidate, 'a' * 40, candidate['tag'])
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'notarization'):
+                        release.validate_manifest(candidate, 'a' * 40, candidate['tag'])
+        earlier = manifest('0.28.0')
+        release.validate_manifest(earlier, 'a' * 40, earlier['tag'])
+
+    def test_every_nested_program_is_signed_before_what_contains_it(self):
+        plist = __import__('plistlib').dumps
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory).resolve() / 'Fixture.app'
+            version = app / 'Contents/Frameworks/Sparkle.framework/Versions/B'
+            service = version / 'XPCServices/Installer.xpc'
+            programs = {app / 'Contents/MacOS/fixture': app / 'Contents/Info.plist',
+                        version / 'Sparkle': version / 'Resources/Info.plist',
+                        service / 'Contents/MacOS/Installer': service / 'Contents/Info.plist',
+                        version / 'Autoupdate': None, app / 'Contents/Frameworks/libFixture.dylib': None}
+            for program, info in programs.items():
+                program.parent.mkdir(parents=True, exist_ok=True)
+                program.write_bytes(bytes.fromhex('cffaedfe'))
+                if info:
+                    info.parent.mkdir(parents=True, exist_ok=True)
+                    info.write_bytes(plist({'CFBundleExecutable': program.name}))
+            (app / 'Contents/Resources').mkdir()
+            (app / 'Contents/Resources/data.bin').write_bytes(b'not code')
+            framework = app / 'Contents/Frameworks/Sparkle.framework'
+            (framework / 'Versions/Current').symlink_to('B')
+            for name in ('Sparkle', 'Autoupdate', 'Resources'):
+                (framework / name).symlink_to(f'Versions/Current/{name}')
+            with patch.object(notarization, 'command') as command:
+                notarization.sign_app(app, 'IDENTITY')
+            signed = [call.args[-1] for call in command.call_args_list]
+            self.assertEqual(signed[-1], app)
+            self.assertEqual(set(signed), {app, framework, service, version / 'Autoupdate',
+                                           app / 'Contents/Frameworks/libFixture.dylib'})
+            for inner in (service, version / 'Autoupdate'):
+                self.assertLess(signed.index(inner), signed.index(framework))
+            for call in command.call_args_list:
+                self.assertIn('--timestamp', call.args)
+                self.assertIn('runtime', call.args)
+
+    def test_code_without_developer_id_team_or_timestamp_is_refused(self):
+        good = 'Authority=Developer ID Application: X (TEAM)\nTimestamp=Dec 19, 2026\nTeamIdentifier=TEAM\n'
+        notarization.validate_code_signature(good, 'TEAM')
+        for bad, reason in ((good.replace('Developer ID Application', 'Apple Development'), 'Developer ID'),
+                            (good.replace('=TEAM', '=OTHER'), 'another team'),
+                            (good.replace('Timestamp', 'Signed Time'), 'timestamp')):
+            with self.subTest(reason=reason), self.assertRaisesRegex(RuntimeError, reason):
+                notarization.validate_code_signature(bad, 'TEAM')
+
+    def test_notarization_failures_never_expose_the_account(self):
+        login = ['--key', '/secret/key.p8', '--key-id', 'KEYID', '--issuer', 'ISSUER']
+        failed = subprocess.CompletedProcess([], 1, stdout='', stderr='bad ISSUER KEYID /secret/key.p8')
+        with patch.object(notarization.subprocess, 'run', return_value=failed), \
+             self.assertRaises(RuntimeError) as error:
+            notarization.notarytool('history', login=login)
+        for value in login[1::2]:
+            self.assertNotIn(value, str(error.exception))
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(RuntimeError, 'KEY_ID'):
+            notarization.credentials({'GLYVOX_NOTARY_CONFIG': str(Path(directory) / 'missing.json')})
+
+    def test_rejected_notarization_is_never_stapled(self):
+        answers = iter(['{"id": "one", "status": "Invalid"}', 'why it failed'])
+        with patch.object(notarization, 'credentials', return_value=[]), \
+             patch.object(notarization, 'notarytool', side_effect=lambda *a, **k: next(answers)), \
+             patch.object(notarization, 'command') as command, \
+             self.assertRaisesRegex(RuntimeError, 'why it failed'):
+            notarization.notarize(Path('Fixture.dmg'))
+        command.assert_not_called()
+
+    def test_the_stapled_dmg_is_what_the_feed_signs(self):
+        source = Path(__file__).with_name('package-update.py').read_text()
+        steps = ['notarize(app)', 'build-dmg.py', '"--timestamp", archive', 'notarize(archive)',
+                 'verify-public-distribution.py', 'generate_appcast", "--account']
+        positions = [source.index(step) for step in steps]
+        self.assertEqual(positions, sorted(positions))
+
     def test_hardened_runtime_is_required_even_with_certificate_signature(self):
         for flags in ["", "CodeDirectory flags=0x0(none)", "CodeDirectory flags=0x2(adhoc)"]:
             with self.assertRaisesRegex(RuntimeError, "Hardened Runtime"):
@@ -476,7 +587,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('ENABLE_HARDENED_RUNTIME=YES', settings)
         self.assertNotIn('CODE_SIGN_IDENTITY=-', settings)
         source = Path(release.__file__).read_text()
-        self.assertIn('*signing_settings(identity)]', source)
+        self.assertIn('release_build = [*common, *signing_settings(identity), OFFICIAL_DISTRIBUTION]', source)
         self.assertNotIn('Local.xcconfig', source)
 
     def test_committed_signing_config_defaults_to_ad_hoc_and_ignores_local_team(self):
@@ -506,12 +617,12 @@ class ReleaseTests(unittest.TestCase):
         self.assertTrue((root / 'scripts/verify-adhoc-launch.py').is_file())
 
     def test_local_signing_uses_pinned_team_only_when_its_certificate_is_installed(self):
-        policy = release_signing.POLICY
+        policy = release_signing.DEVELOPMENT
         for listed, expected in ((policy['certificateSHA1'], 'pinned'), ('0' * 40, 'ad-hoc')):
             with self.subTest(expected=expected), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 (root / 'scripts').mkdir()
-                (root / 'scripts/release-signing.json').write_text(json.dumps(policy))
+                (root / 'scripts/development-signing.json').write_text(json.dumps(policy))
                 result = subprocess.CompletedProcess([], 0, stdout=f'  1) {listed} "Apple Development: x"\n')
                 state = local_signing.ensure_local_config(root, run=lambda *a, **k: result,
                                                           log=lambda _: None, environ={})

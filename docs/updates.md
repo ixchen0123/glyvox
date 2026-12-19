@@ -31,20 +31,20 @@ check the public key. Keep a secure backup using Sparkle's documented key-export
 procedure. Never commit or log the private key, and never generate a replacement
 key to resolve a missing-key error for an already distributed app.
 
-Sparkle signing is separate from Apple Developer ID signing. An app without
-notarization still requires the user's Gatekeeper approval on initial download.
+Sparkle signing is separate from Apple Developer ID signing and notarization.
 macOS privacy grants depend on the app’s code-signing designated requirement.
 Sparkle’s signatures do not preserve that identity. Releases through 0.1.4 were
 ad-hoc signed: each binary had a different hash-based requirement. That was a
 release defect, not something a permission refresh could fix.
 
-From 0.1.5, local releases use the existing Apple Development certificate pinned
-in `scripts/release-signing.json`. This is a personal-use signing path, not
-Developer ID distribution or notarization. Developer ID signing and notarization
-remain the supported public distribution path. The current certificate expires
-on March 15, 2027; packaging stops when fewer than 30 days remain. Renew it
-deliberately and verify compatibility with the previous designated requirement
-before changing the policy. Never replace it automatically or fall back to ad-hoc.
+From 0.28.1, releases are signed with the Developer ID Application certificate
+pinned in `scripts/release-signing.json` and notarized by Apple (see
+[Signing and notarization](#signing-and-notarization)). Releases 0.1.5 through
+0.28.0 used an Apple Development certificate and were not notarized. The Developer
+ID certificate expires on January 15, 2028; packaging stops when fewer than 30
+days remain. A renewed Developer ID certificate of the same team satisfies the
+same designated requirement, so only `certificateSHA1` changes; verify that before
+changing the policy. Never replace it automatically or fall back to ad-hoc.
 Debug builds use a separate `com.ixchen.glyvox.debug` identity and the
 name **Glyvox Debug**. Builds from source sign ad-hoc unless the git-ignored
 `Config/Local.xcconfig` names a team (see `Config/Local.xcconfig.example`);
@@ -91,8 +91,8 @@ While Glyvox is below 1.0:
 `project.yml` owns `CFBundleShortVersionString`; run XcodeGen after changing it
 and commit the regenerated `Sources/App/Info.plist`. `CFBundleVersion` remains
 the increasing full Git commit count used by Sparkle. Version 1.0 is a separate
-product-readiness milestone. Version numbers do not imply notarization or change
-the signing and distribution requirements below.
+product-readiness milestone. Version numbers do not change the signing and
+distribution requirements below.
 
 ## Automatic releases from this Mac
 
@@ -115,8 +115,10 @@ moon run glyvox:release-setup
 
 The second command installs `.git/hooks/pre-push`. It refuses to overwrite an unrelated hook. It does
 not change global Git configuration. Requirements: macOS, Xcode, Python 3.12+,
-`uv`, `gh auth login`, the pinned Apple signing certificate and its private key, and
-the existing Sparkle signing key. Public certificate fingerprints are committed;
+`uv`, `gh auth login`, the pinned Developer ID and Apple Development certificates
+with their private keys, the notarization login described under
+[Signing and notarization](#signing-and-notarization), and the existing Sparkle
+signing key. Public certificate fingerprints are committed;
 private keys stay in Keychain. Release preparation uses only the pinned XcodeGen
 2.46.0: a copy on PATH counts only when its whole extracted tree and version match
 the pin (`XCODEGEN_TREE_SHA256`), otherwise the archive downloads into `dist/tools`
@@ -147,7 +149,7 @@ For an app release, the hook performs these steps:
    app and website changes cannot enter the DMG.
 2. Run release-gate, cross-identity Keychain fixture, and core tests (in parallel test clones, with the
    full-length tests on), then build an optimized Apple Silicon app
-   with the pinned certificate. Verify its bundle ID, team, certificate, default
+   with the pinned Developer ID. Sign its nested code again, deepest first. Verify its bundle ID, team, certificate, default
    designated requirement, validity, and absence of debugger entitlements or a
    device provisioning profile. Exercise real Sparkle installs with both a
    certificate-signed source and a legacy ad-hoc source. Xcode keeps
@@ -157,8 +159,9 @@ For an app release, the hook performs these steps:
    build `3` produces tag `v0.1.1-build.3`. Each push gets a distinct build without
    a generated build-number commit. Choose the display version using the version
    policy above before preparing the release.
-4. Create the DMG, mount it read-only, and verify the bundled app’s signing
-   identity again. Sign the archive and `appcast.xml` with Sparkle, and attach a
+4. Notarize and staple the app, create the DMG, mount it read-only, and verify the
+   bundled app’s signing identity again. Sign the DMG, notarize and staple it, and
+   run the public distribution gate. Sign the archive and `appcast.xml` with Sparkle, and attach a
    SHA-256 manifest identifying the source commit and Apple signing identity.
    From 0.26.0 the release also carries `Glyvox.dmg`, a byte-identical copy of
    the versioned DMG, so
@@ -340,7 +343,44 @@ CLI and rerun `eval/run_correction_eval.py` after changing any bound source.
 `release_signing.inspect_app` also requires the Hardened Runtime flag on the actual
 signed artifact. A matching certificate alone is insufficient.
 
-Public distribution has a separate read-only gate:
+### Signing and notarization
+
+`scripts/notarization.py` prepares an app for Apple's notary service.
+
+- **Signing.** Xcode signs the app and embedded frameworks but leaves the helpers
+  inside Sparkle (Autoupdate, Updater.app and two XPC services) ad-hoc signed,
+  which Apple rejects. `sign_app` signs every nested program, then the app, with
+  the pinned Developer ID, Hardened Runtime and a secure timestamp, keeping each
+  one's identifier and entitlements. `inspect_code` verifies all of them.
+- **Order.** The app is notarized and stapled before the DMG is built. The DMG is
+  then signed, notarized and stapled. Stapling changes the DMG's bytes, so it comes
+  before Sparkle signs the feed and before any SHA-256 is recorded.
+- **Evidence.** `release.json` records Apple's two submission IDs under
+  `notarization`; from 0.28.1 a manifest without them is refused. The release Mac
+  also runs the public distribution gate on the downloaded DMG.
+- **Login.** An App Store Connect API key of the team. `~/.config/glyvox/notary.json`
+  (or `GLYVOX_NOTARY_CONFIG`) holds `KEY_ID` and `ISSUER_ID`; the key file is
+  `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`. Never commit, print or log
+  them. Preparation checks the login before the long build.
+- **Debug builds.** They keep the Apple Development certificate in
+  `scripts/development-signing.json`, so permissions granted to Glyvox Debug last.
+
+Migration review (0.28.1, 2026-12-19), from Apple Development to Developer ID in the
+same team:
+
+- The bundle ID and team stay; the certificate and designated requirement change.
+  `validate_continuity` accepts this change only after the exact 0.28.0 release.
+- macOS ties Microphone and Accessibility grants and saved Keychain items to the
+  designated requirement. Someone who used 0.28.0 allows both permissions again and
+  uses Allow Access or re-enters saved API keys. Glyvox had no users yet, so no
+  transition build was made.
+- Sparkle accepts the update because its Ed25519 key is unchanged:
+  `verify-updater.py --development-source` installs a Developer ID update over an
+  Apple Development app.
+- The new requirement names the team, not one certificate, so later renewals keep
+  permissions and Keychain access.
+
+Public distribution has a separate read-only gate, which packaging also runs:
 
 ```sh
 python3 scripts/verify-public-distribution.py /path/to/Glyvox.app
@@ -348,11 +388,10 @@ python3 scripts/verify-public-distribution.py /path/to/Glyvox.dmg
 ```
 
 It requires the approved signing identity, Developer ID Application, valid stapled
-notarization and Gatekeeper acceptance; DMGs also verify the enclosed app. The
-current Apple Development identity is intentionally rejected. Obtain Developer ID
-and complete an explicit permission/Keychain migration review before changing
-`scripts/release-signing.json`; this check does not change the policy or submit
-anything to Apple. Existing personal builds remain labeled as such.
+notarization and Gatekeeper acceptance; DMGs also verify the enclosed app. Any
+other signer is rejected. Complete an explicit permission/Keychain migration review
+before changing `scripts/release-signing.json`; this check does not change the
+policy or submit anything to Apple.
 
 ## Official distribution configuration
 

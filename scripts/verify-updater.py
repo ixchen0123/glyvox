@@ -15,7 +15,7 @@ import threading
 import time
 import uuid
 
-from release_signing import designated_requirement, inspect_app, preflight
+from release_signing import DEVELOPMENT, designated_requirement, inspect_app, preflight
 
 
 def run(*args, **kwargs):
@@ -29,6 +29,8 @@ def main():
                         help="Extracted Sparkle distribution with Sparkle.framework and bin")
     parser.add_argument("--legacy-source", action="store_true",
                         help="Also cover migration from the former ad-hoc app identity")
+    parser.add_argument("--development-source", action="store_true",
+                        help="Cover the 0.28.0 migration from the Apple Development certificate to Developer ID")
     parser.add_argument("--ephemeral-key", action="store_true",
                         help="Use a disposable fixture signing seed, without reading Sparkle's Keychain item")
     parser.add_argument("--scenario", choices=("tampered", "install"), help=argparse.SUPPRESS)
@@ -42,11 +44,16 @@ def main():
                        "--sparkle", args.sparkle, "--scenario", scenario]
             if args.legacy_source:
                 command.append("--legacy-source")
+            if args.development_source:
+                command.append("--development-source")
             if args.ephemeral_key:
                 command.append("--ephemeral-key")
             run(*command, timeout=240)
         return
     identity = preflight()
+    migrates = args.legacy_source or args.development_source
+    source_identity = ("-" if args.legacy_source else preflight(DEVELOPMENT) if args.development_source
+                       else identity)
     root = pathlib.Path(__file__).resolve().parent.parent
     sparkle = args.sparkle.resolve()
     framework = sparkle / "Sparkle.framework"
@@ -83,7 +90,8 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
         run("ditto", framework, embedded_framework)
         # Match Xcode's embed-and-sign step. Hardened library validation requires
         # the loaded framework and fixture executable to share a team identity.
-        run("codesign", "--force", "--options", "runtime", "--sign", identity, embedded_framework)
+        run("codesign", "--force", "--options", "runtime", "--sign",
+            identity if args.legacy_source else source_identity, embedded_framework)
         run("swiftc", "-parse-as-library", "-swift-version", "5", "-F", framework.parent,
             "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
             root / "Sources/App/App/AppUpdater.swift", root / "scripts/verify-updater.swift",
@@ -112,8 +120,8 @@ sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
                 "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True}}
         (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
         source_runtime = [] if args.legacy_source else ["--options", "runtime"]
-        run("codesign", "--force", *source_runtime, "--sign", "-" if args.legacy_source else identity, app)
-        old_requirement = None if args.legacy_source else designated_requirement(app)
+        run("codesign", "--force", *source_runtime, "--sign", source_identity, app)
+        old_requirement = None if migrates else designated_requirement(app)
         if args.legacy_source:
             try:
                 inspect_app(app)
@@ -134,6 +142,8 @@ sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
             run("ditto", app, target)
             target_info = dict(info, CFBundleVersion="2", CFBundleShortVersionString="0.1.1")
             (target / "Contents/Info.plist").write_bytes(plistlib.dumps(target_info))
+            run("codesign", "--force", "--options", "runtime", "--sign", identity,
+                target / "Contents/Frameworks/Sparkle.framework")
             run("codesign", "--force", "--options", "runtime", "--sign", identity, target)
             target_requirement = designated_requirement(target)
             if old_requirement:
@@ -173,7 +183,9 @@ sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
             run("codesign", "--verify", "--strict", "-R", "=" + target_requirement, app)
             if designated_requirement(app) != target_requirement:
                 raise RuntimeError("Sparkle installation changed the app identity")
-            migration = "ad-hoc → certificate migration" if args.legacy_source else "stable certificate identity"
+            migration = ("ad-hoc → certificate migration" if args.legacy_source
+                         else "Apple Development → Developer ID migration" if args.development_source
+                         else "stable certificate identity")
             print(f"PASS: version 1 → 2 installed on quit; {migration}", flush=True)
             print("NOTE: this verifies signing continuity, not a granted TCC permission on another Mac.", flush=True)
             run(macos / "UpdaterTest", "installed", timeout=25)
