@@ -346,8 +346,12 @@ enum LocalE2E {
                 case "diarize":
                     guard let path = argument("--e2e-audio") else { throw E2EError.missingAudio }
                     let duration = Double(try AudioFile.load(path: path).count) / AudioRecorder.sampleRate
+                    var configuration = MediaConfiguration()
+                    configuration.expectedSpeakerCount = argument("--e2e-speaker-count").flatMap(Int.init)
+                    report["evaluationStage"] = "segmentation"
+                    report["speakerCountHint"] = configuration.localSpeakerCount ?? 0
                     let intervals = try await LocalSpeakerDiarizer.identify(url: URL(fileURLWithPath: path), duration: duration,
-                        expectedCount: argument("--e2e-speaker-count").flatMap(Int.init)) { _ in }
+                        expectedCount: configuration.localSpeakerCount) { _ in }
                     report["speakerIntervals"] = intervals.map {
                         ["speaker": $0.speaker, "start": $0.start, "end": $0.end] as [String: Any]
                     }
@@ -379,6 +383,8 @@ enum LocalE2E {
                     report["speakerIntervals"] = (document.speakerIntervals ?? []).map {
                         ["speaker": $0.speaker, "start": $0.start, "end": $0.end] as [String: Any]
                     }
+                    report["evaluationStage"] = "transcript"
+                    report["speakerCountHint"] = document.configuration.localSpeakerCount ?? 0
                     report["editableSpeakerIDs"] = document.editableSpeakerIDs
                     report["speakerCount"] = Set(document.turns.compactMap(\.speaker)).count
                     report["turns"] = document.turns.map { turn in

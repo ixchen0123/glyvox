@@ -39,6 +39,26 @@ final class MeetingWorkflowTests: XCTestCase {
         XCTAssertNil(config.localSpeakerCount)
     }
 
+    func testCollapsedClusterRequiresIndependentEvidenceAndSustainedVoices() {
+        func warrants(_ seconds: Set<Int>, solo: Int = 30) -> Bool {
+            var evidence = LocalSpeakerDiarizer.WindowEvidence()
+            for second in 0..<40 {
+                let count = seconds.contains(second) ? 60 : 0
+                evidence.add(second: second, framesPerWindow: 589, active: [200, count, 0],
+                             solo: [140, min(solo, count), 0])
+            }
+            return evidence.warrantsRecheck
+        }
+        XCTAssertFalse(warrants([]))
+        XCTAssertFalse(warrants(Set(0..<10))) // One burst inside the same overlapping windows.
+        XCTAssertFalse(warrants([0, 10, 20, 30])) // Isolated detections.
+        XCTAssertFalse(warrants(Set(0..<25), solo: 0))
+        XCTAssertTrue(warrants(Set(0..<6).union(20..<26)))
+        let first = SpeakerInterval(start: 0, end: 30, speaker: "1")
+        XCTAssertFalse(LocalSpeakerDiarizer.hasTwoSustainedSpeakers([first, .init(start: 12, end: 13, speaker: "2")]))
+        XCTAssertTrue(LocalSpeakerDiarizer.hasTwoSustainedSpeakers([first, .init(start: 12, end: 16, speaker: "2")]))
+    }
+
     func testSpeakerIntervalsExcludePaddingAndPreserveOverlap() {
         let clipped = LocalSpeakerDiarizer.validIntervals([
             .init(start: -.infinity, end: 1, speaker: "X"),

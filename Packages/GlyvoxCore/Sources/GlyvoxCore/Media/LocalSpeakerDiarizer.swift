@@ -1,6 +1,7 @@
 import Foundation
 import Darwin
 import SpeakerKit
+import CoreML
 
 public enum LocalSpeakerDiarizer {
     public static var folder: URL { LocalModels.root.appendingPathComponent("speakerkit-coreml", isDirectory: true) }
@@ -56,17 +57,108 @@ public enum LocalSpeakerDiarizer {
             let count = expectedCount.flatMap { MediaConfiguration.speakerCountRange.contains($0) ? $0 : nil }
             let result = try await kit.diarize(audioArray: samples,
                 options: PyannoteDiarizationOptions(numberOfSpeakers: count, useExclusiveReconciliation: false),
-                progressCallback: { progress($0.fractionCompleted) })
+                progressCallback: { progress($0.fractionCompleted * 0.9) })
             try Task.checkCancellation()
-            let intervals = result.segments.map { segment in
-                SpeakerInterval(start: Double(segment.startTime), end: Double(segment.endTime),
-                    speaker: segment.speaker.speakerId.map { String($0 + 1) } ?? SpeakerInterval.unassigned)
+            var intervals = validIntervals(result, duration: duration)
+            // Only reconsider a collapsed cluster when multiple independent windows
+            // disagree with it. A brief interjection or overlap alone is insufficient.
+            if count == nil, (30...300).contains(duration),
+               Set(intervals.map(\.speaker)).subtracting([SpeakerInterval.unassigned]).count == 1,
+               let manager = kit.diarizer as? SpeakerKitDiarizer,
+               let loader = manager.loader as? PyannoteModelLoader,
+               let segmenter = loader.models?.segmenter {
+                do {
+                    if try await shouldRecheck(samples, segmenter: segmenter) {
+                        try Task.checkCancellation()
+                        let retry = try await kit.diarize(audioArray: samples,
+                            options: PyannoteDiarizationOptions(numberOfSpeakers: 2, useExclusiveReconciliation: false),
+                            progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
+                        let alternative = validIntervals(retry, duration: duration)
+                        if hasTwoSustainedSpeakers(alternative) { intervals = alternative }
+                    }
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    // A check is optional. Preserve the successful original transcription.
+                }
             }
+            try Task.checkCancellation()
+            progress(1)
             await kit.unloadModels()
-            return validIntervals(intervals, duration: duration)
+            return intervals
         } catch {
             await kit.unloadModels()
             throw error
         }
+    }
+
+    private static func validIntervals(_ result: DiarizationResult, duration: Double) -> [SpeakerInterval] {
+        validIntervals(result.segments.map { segment in
+            SpeakerInterval(start: Double(segment.startTime), end: Double(segment.endTime),
+                speaker: segment.speaker.speakerId.map { String($0 + 1) } ?? SpeakerInterval.unassigned)
+        }, duration: duration)
+    }
+
+    static func hasTwoSustainedSpeakers(_ intervals: [SpeakerInterval]) -> Bool {
+        var totals = [String: Double]()
+        for span in intervals where span.speaker != SpeakerInterval.unassigned {
+            totals[span.speaker, default: 0] += span.end - span.start
+        }
+        return totals.count == 2 && totals.values.allSatisfy { $0 >= 2 }
+    }
+
+    struct WindowEvidence {
+        private(set) var voiced = 0
+        private(set) var multiple = [Int]()
+
+        mutating func add(second: Int, framesPerWindow: Int, active: [Int], solo: [Int]) {
+            guard framesPerWindow > 0, active.count == solo.count else { return }
+            // The bundled segmenter uses 10-second windows, one second apart.
+            let substantial = active.indices.filter {
+                active[$0] * 100 >= framesPerWindow * 7 && solo[$0] * 100 >= framesPerWindow * 3
+            }
+            guard !substantial.isEmpty else { return }
+            voiced += 1
+            if substantial.count >= 2 { multiple.append(second) }
+        }
+
+        var warrantsRecheck: Bool {
+            guard let first = multiple.min(), let last = multiple.max() else { return false }
+            return last - first >= 10 && multiple.count >= 4 && multiple.count * 4 >= voiced
+        }
+    }
+
+    /// Reuse the already loaded local model. Each output is discarded after
+    /// counting active frames. Speaker IDs in different windows are unrelated.
+    private static func shouldRecheck(_ samples: [Float], segmenter: SpeakerSegmenterModel) async throws -> Bool {
+        let (outputs, continuation) = AsyncStream<SpeakerSegmenterOutput>.makeStream()
+        async let prediction: Void = segmenter.predict(audioArray: samples, outputContinuation: continuation)
+        var evidence = WindowEvidence()
+        var valid = true
+        for await output in outputs {
+            try Task.checkCancellation()
+            guard let ids = output.featureValue(for: "speaker_ids")?.multiArrayValue,
+                  ids.shape.map(\.intValue) == [21, 589, 3] else {
+                valid = false
+                continue
+            }
+            for window in 0..<21 where Float(window + 10) <= output.waveformLength {
+                var active = [0, 0, 0], solo = active
+                for frame in 0..<589 {
+                    var speaking = 0, current = 0
+                    for voice in 0..<3 where ids[(window * 589 + frame) * 3 + voice].floatValue > 0.5 {
+                        active[voice] += 1
+                        speaking += 1
+                        current = voice
+                    }
+                    if speaking == 1 { solo[current] += 1 }
+                }
+                evidence.add(second: output.chunkIndex * output.chunkStride + window, framesPerWindow: 589,
+                             active: active, solo: solo)
+            }
+        }
+        try await prediction
+        try Task.checkCancellation()
+        return valid && evidence.warrantsRecheck
     }
 }
