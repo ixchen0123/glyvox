@@ -242,6 +242,58 @@ This score includes recognition errors as well as attribution errors. Compare
 it with whole-transcript WER/CER on the same clips. Their difference cannot
 isolate speaker mistakes because the two scores handle overlap differently.
 
+### Synthetic speaker handoffs
+
+`handoffs.py` reproduces the 24 original speaker switches and provides a
+separate 24-case holdout. Both use the same nine single-speaker recordings
+from LibriSpeech, MLS and AISHELL-1. Japanese FLEURS has no confirmed speaker
+IDs and is excluded. Before decoding, the generator checks each WAV against
+the repository's `digests.json` and requires distinct source IDs for different
+voices. It reads no transcript, launches no app and returns WAV bytes in
+memory. Run the synthetic checks with `python3 -IB eval/qa-sets/test_handoffs.py`.
+
+Each digit selects that language's `single-N` source. For each language and
+final switch at 25 or 46 seconds, the original layouts are 12, 21, 123 and
+121. The holdout uses 13, 31, 231 and 313. In three-block cases the earlier
+switch is at 12 or 23 seconds respectively. The last block lasts 11 seconds.
+At each block restart the source at sample zero, repeat and crop to length,
+with no added silence. For example, `en25-121` contains A from 0–12 s, B from
+12–25 s and A from 25–36 s. The holdout tests order changes with familiar
+voices. Freeze the method before evaluating it and report each split separately.
+
+From Python with `eval/qa-sets` on the import path:
+
+```python
+import handoffs
+
+plans = handoffs.cases("original")
+wav_bytes = handoffs.synthesize(sets_directory, "en25-121")
+result = handoffs.score("en25-121", speaker_intervals)
+summary = handoffs.evaluate(reports_by_case_id, "original")
+```
+
+For saved reports, pass a JSON object keyed by case ID to
+`python3 -IB eval/qa-sets/handoffs.py --reports <reports.json> --split original`
+or use `--split holdout`. Supply raw automatic Debug diarization reports
+(`evaluationStage: segmentation`, `speakerCountHint: 0`, `status: passed`,
+nonempty `speakerIntervals`, successful exit if recorded). Missing and
+ineligible cases stay in the denominator as failures. A prior summary of
+winning labels lacks the intervals required for rescoring.
+
+- For each block, clip the intervals to its sample boundaries and take the
+  union per speaker. The unique longest duration wins. `coverage` gives that
+  duration divided by the block length. Check coverage alongside identity
+  results since even a short detection can win. Ties, absent speech or any
+  explicit unassigned interval in a block leave its ID unresolved.
+- `turnCorrect` checks each block against **all** earlier blocks, allowing
+  anonymous label permutations. `changes` lists adjacent switches. The legacy
+  `changed` checks just the last switch. A→B→C has two switches but fails an
+  A→B→A case. `allCorrect` also requires the exact distinct detected ID count,
+  including IDs that never won a block. `returnCorrect` applies that check to
+  return cases only (six per split), otherwise it is null.
+- These are synthetic identity checks. They cannot measure natural overlap,
+  robustness to unseen voices, or attribution of the final transcript.
+
 ## Licences
 
 | Corpus | Licence |
