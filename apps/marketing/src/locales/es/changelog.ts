@@ -3,6 +3,41 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-30-0": {
+    title: "Revisión antes de pegar",
+    changes: [
+      {
+        title: "Compara el texto y escucha el fragmento",
+        description:
+          "Activa la revisión en Ajustes > Enviar después de pegar. Si Glyvox detecta un cambio dudoso, se detiene antes de pegar para que compares la transcripción con el texto refinado. Si hay una grabación, puedes escuchar el fragmento correspondiente. A veces el punto de inicio es aproximado.",
+      },
+      {
+        title: "Decide qué pegar",
+        description:
+          "Edita el texto o recupera las palabras originales. Puedes pegar el texto revisado sin enviarlo o guardar un borrador en el Historial sin pegarlo.",
+      },
+      {
+        title: "Cifras intercambiadas y negaciones fuera de lugar",
+        description:
+          "Glyvox ahora puede detener el envío automático si el refinamiento intercambia dos importes, omite una cifra repetida o traslada una negación de una acción a otra. Algunos errores pueden pasar inadvertidos, sobre todo si ya estaban en la transcripción y se mantienen al refinar el texto.",
+      },
+      {
+        title: "Recupera el último dictado",
+        description:
+          "Antes de empezar otro dictado, elige Copiar último dictado en la barra de menús para copiar el texto sin pegarlo. El Historial ahora muestra el destino del texto y si Glyvox pulsó Retorno cuando pediste enviarlo.",
+      },
+      {
+        title: "Ajustes e Historial",
+        description:
+          "Abre Ajustes directamente desde la barra de menús aunque no hayas terminado la configuración. En Ajustes > Permisos > Configuración guiada puedes ver cómo añadir Glyvox a Accesibilidad. Al desplazarte por el Historial, se mantiene un espacio entre los filtros y las entradas.",
+      },
+      {
+        title: "Escritura y clics en otras apps",
+        description:
+          "Glyvox ahora procesa los atajos globales por separado de las actualizaciones de sus ventanas. Así es menos probable que una ventana ocupada retrase las pulsaciones de teclas o los clics en otras apps.",
+      },
+    ],
+  },
   "0-29-0": {
     title: "Tu primer dictado, paso a paso",
     changes: [

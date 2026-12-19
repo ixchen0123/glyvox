@@ -3,6 +3,41 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-30-0": {
+    title: "粘贴前先确认",
+    changes: [
+      {
+        title: "对照原文，回听有疑问的片段",
+        description:
+          "在「设置 > 粘贴后发送」中开启粘贴前确认。Glyvox 发现可疑改动时会先暂停粘贴，让你对照转写原文和润色结果。有录音时可以回听相关片段，部分片段的起点是估算的。",
+      },
+      {
+        title: "决定要粘贴的内容",
+        description:
+          "你可以直接修改文字，或恢复原来的说法。确认后可以只粘贴、不自动发送，也可以将草稿保存在「历史记录」中，暂不粘贴。",
+      },
+      {
+        title: "金额对调或否定词错位",
+        description:
+          "如果润色时把两笔金额对调、漏掉重复的数字，或把「不要」移到另一个动作前，Glyvox 现在能在部分情况下暂停自动发送。如果语音识别出错，润色后又保留了同样的错误，仍有可能漏检。",
+      },
+      {
+        title: "找回上一次听写",
+        description:
+          "开始下一次听写前，从菜单栏选择「复制上一次听写」即可将文字复制到剪贴板，不会自动粘贴。「历史记录」现在会显示文字的输出位置，以及要求发送时 Glyvox 是否按下了回车键。",
+      },
+      {
+        title: "设置与历史记录",
+        description:
+          "即使还没完成设置向导，也能从菜单栏直接打开「设置」。前往「设置 > 权限 > 设置向导」可查看如何把 Glyvox 添加到「辅助功能」。滚动「历史记录」时，筛选栏和下方内容会保持间距。",
+      },
+      {
+        title: "在其他应用中打字和点击",
+        description:
+          "Glyvox 现在会分开处理全局快捷键和窗口更新，减少窗口忙碌时对其他应用中打字和鼠标点击的影响。",
+      },
+    ],
+  },
   "0-29-0": {
     title: "引导你完成第一次听写",
     changes: [

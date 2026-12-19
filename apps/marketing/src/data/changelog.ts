@@ -18,6 +18,48 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-30-0",
+    version: "0.30.0",
+    date: "2026-12-20",
+    title: "Review before pasting",
+    changes: [
+      {
+        title: "Check a change in context",
+        description:
+          "Turn on review under Settings > Send after pasting. When Glyvox flags a change, it pauses before pasting so you can compare the transcript with the refined text. If a recording is available, listen to the relevant part. Some playback positions are approximate.",
+      },
+      {
+        title: "Decide what to paste",
+        description:
+          "Edit the text or restore the original wording. You can paste the reviewed text without sending it, or keep a draft in History without pasting.",
+      },
+      {
+        title: "Swapped numbers and misplaced negatives",
+        description:
+          "Glyvox can now pause automatic sending if refinement swaps two amounts, drops a repeated number or moves a negation from one action to another. It can still miss errors, especially when the transcript and the refined text share the same mistake.",
+      },
+      {
+        title: "Recover your last dictation",
+        description:
+          "Choose Copy Last Dictation from the menu bar before you start another dictation. This puts the text on the clipboard without pasting it. History now shows where the text went and whether Glyvox pressed Return when asked to send.",
+      },
+      {
+        title: "Settings and History",
+        description:
+          "Settings opens directly from the menu bar even if setup is unfinished. Go to Settings > Permissions > Guided setup for help adding Glyvox to Accessibility. History filters stay clear of the entries as you scroll.",
+      },
+      {
+        title: "Typing and clicking in other apps",
+        description:
+          "Glyvox now handles global shortcuts separately from window updates, so a busy Glyvox window is less likely to delay typing or mouse clicks in other apps.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.30.0-build.668",
+    },
+  },
+  {
     id: "0-29-0",
     version: "0.29.0",
     date: "2026-12-19",

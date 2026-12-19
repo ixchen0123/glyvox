@@ -5,6 +5,41 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-30-0": {
+    title: "貼上前先確認",
+    changes: [
+      {
+        title: "對照原文，回聽有疑慮的片段",
+        description:
+          "在「設定 > 貼上後送出」開啟貼上前確認。Glyvox 發現有疑慮的改動時，會先暫停貼上，讓你對照逐字稿與潤稿結果。有錄音時可以回聽相關片段，部分片段的起點是估算的。",
+      },
+      {
+        title: "修改、還原或留成草稿",
+        description:
+          "你可以直接修改文字，或還原成原本的說法。確認後可以只貼上、不自動送出，也可以把草稿留在「記錄」，先不貼上。",
+      },
+      {
+        title: "金額對調或否定詞移位",
+        description:
+          "潤稿時若把兩筆金額對調、漏掉重複的數字，或把「不要」移到另一個動作前，Glyvox 現在能偵測到其中一些變化，暫停自動送出。若辨識時就聽錯，潤稿後又保留了同樣的錯誤，Glyvox 仍可能察覺不到。",
+      },
+      {
+        title: "找回上一次聽寫",
+        description:
+          "開始下一次聽寫前，從選單列選「拷貝上一次聽寫」，即可把文字放到剪貼簿，不會自動貼上。「記錄」現在會顯示文字輸出到哪裡，以及要求送出時 Glyvox 有沒有按下 Return 鍵。",
+      },
+      {
+        title: "設定與記錄",
+        description:
+          "即使還沒走完設定導覽，也能從選單列直接開啟「設定」。到「設定 > 權限 > 設定導覽」可查看如何把 Glyvox 加入「輔助使用」。捲動「記錄」時，篩選列和下方內容會保持間距。",
+      },
+      {
+        title: "在其他 App 打字與點按",
+        description:
+          "Glyvox 現在會分開處理全域快捷鍵和視窗更新。即使 Glyvox 忙著更新畫面，在其他 App 打字或點按滑鼠也比較不容易延遲。",
+      },
+    ],
+  },
   "0-29-0": {
     title: "引導你完成第一次聽寫",
     changes: [
