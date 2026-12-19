@@ -1605,6 +1605,7 @@ Seven new local speech models (transcribe.cpp 0.6.0, sherpa-onnx 2.0.4) are 0.25
 Free official builds, with the trial, license keys and Polar removed, are 0.26.0.
 Removing all usage analytics (the opt-in usage data, crash reports and the website's
 analytics) is 0.27.0.
+The Glyvox name, bundle identifier and download address, and Oruk Fourier 2B, are 0.28.0.
 
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with
