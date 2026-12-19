@@ -9,19 +9,35 @@ export interface ChangelogEntry {
 
 // Newest first, one entry per product version. Rebuilds share an entry.
 // Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-19.
-// Releases up to 0.27.1 are no longer on GitHub: those entries link to the
+// Releases up to 0.28.0 are no longer on GitHub: those entries link to the
 // tagged source. Later ones link to their GitHub release ("Release notes").
 // Descriptions: published notes and commits between the corresponding tags.
 // Releases are free. Those up to 0.28.0 were signed with Apple Development and
-// not notarized; from 0.28.1 they use Developer ID and are notarized by Apple.
+// not notarized; from 0.29.0 they use Developer ID and are notarized by Apple.
+// 0.28.1 was withdrawn the day it appeared; its changes are listed under 0.29.0.
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
-    id: "0-28-1",
-    version: "0.28.1",
+    id: "0-29-0",
+    version: "0.29.0",
     date: "2026-12-19",
-    title: "Notarized by Apple",
+    title: "A guided first dictation",
     changes: [
+      {
+        title: "Guided setup",
+        description:
+          "The first time you open Glyvox, setup has its own window. It picks a speech model for your language, shows where to allow the microphone and Accessibility in System Settings, and ends with a real dictation. If something is missing later, setup opens at that step.",
+      },
+      {
+        title: "A flat interface",
+        description:
+          "Settings > Appearance > Interface style has a new Flat choice for every window and the recording window. Neumorphism stays the default.",
+      },
+      {
+        title: "Text-only transcription",
+        description:
+          "Imported recordings can use your dictation model, language and dictionary, with optional refinement, and skip timestamps and speakers. Choose With timestamps when you need them.",
+      },
       {
         title: "Notarized by Apple",
         description:
@@ -32,10 +48,20 @@ export const changelog: ChangelogEntry[] = [
         description:
           "The recording window, live text style and text animation settings open with three choices, including the one you use. Show All lists the rest.",
       },
+      {
+        title: "Faster first transcription with Whisper Turbo",
+        description:
+          "Importing a recording with Whisper Turbo no longer waits minutes on the first use, and Transcribe shows when the model is loading. If a part takes too long, the finished parts are kept and you can resume.",
+      },
+      {
+        title: "Sharper recording window",
+        description:
+          "The cube no longer has a ring around it, and the waveform bars line up with your display's pixels.",
+      },
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.28.1-build.647",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.29.0-build.658",
     },
   },
   {
@@ -56,8 +82,8 @@ export const changelog: ChangelogEntry[] = [
       },
     ],
     source: {
-      label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.28.0-build.643",
+      label: "Source code",
+      url: "https://github.com/ixchen0123/glyvox/tree/v0.28.0-build.643",
     },
   },
   {

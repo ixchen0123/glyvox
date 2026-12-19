@@ -107,7 +107,7 @@ export const en: PageCopy = {
     sourceFor: (label, version) => `${label} for ${version}`,
     firstBuild: "the first source build",
     availability: [
-      "Installers from 0.28.1 on are signed with a Developer ID and notarized by Apple. See ",
+      "Installers from 0.29.0 on are signed with a Developer ID and notarized by Apple. See ",
       "installation guidance",
       ".",
     ],

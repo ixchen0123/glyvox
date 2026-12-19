@@ -4,9 +4,24 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
-  "0-28-1": {
-    title: "Apple の公証済み",
+  "0-29-0": {
+    title: "最初の音声入力までご案内",
     changes: [
+      {
+        title: "ガイド付きの設定",
+        description:
+          "Glyvox を初めて開くと、設定が専用のウインドウで始まります。言語に合う音声モデルを選び、「システム設定」でマイクとアクセシビリティを許可する場所を示し、最後に実際の音声入力を試せます。あとで足りないものが出た場合は、その手順から開きます。",
+      },
+      {
+        title: "フラットなインターフェイス",
+        description:
+          "「設定 > 外観 > インターフェイススタイル」に「フラット」が加わり、すべてのウインドウと録音ウインドウに適用されます。デフォルトはこれまでどおり「ニューモーフィズム」です。",
+      },
+      {
+        title: "テキストのみの文字起こし",
+        description:
+          "読み込んだ録音に、音声入力と同じモデル、言語、辞書を使えるようになりました。整文も選べ、タイムスタンプと話者は省きます。必要なときは「タイムスタンプ付き」を選んでください。",
+      },
       {
         title: "Apple の公証済み",
         description:
@@ -16,6 +31,16 @@ export const changelog: ChangelogText = {
         title: "すっきりしたスタイル選択",
         description:
           "録音ウインドウ、ライブテキストのスタイル、テキストアニメーションの設定は、使用中のものを含む 3 つの選択肢だけを最初に表示します。「すべて表示」で残りも選べます。",
+      },
+      {
+        title: "Whisper Turbo の初回の文字起こしを短縮",
+        description:
+          "Whisper Turbo で録音を読み込むとき、初回に何分も待つことがなくなりました。モデルの読み込み中は「文字起こし」に表示されます。途中で時間がかかりすぎた場合も、完了した部分は残り、続きから再開できます。",
+      },
+      {
+        title: "よりくっきりした録音ウインドウ",
+        description:
+          "キューブを囲むリングがなくなり、波形のバーがディスプレイのピクセルに揃うようになりました。",
       },
     ],
   },

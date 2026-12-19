@@ -57,7 +57,7 @@ price, plan, trial or license key.
   source with Xcode, which does not update itself. The hero's primary key and
   Get Glyvox's download card lead to the DMG; source actions lead to the
   repository and its build instructions.
-- Releases from 0.28.1 are signed with a Developer ID and notarized by Apple.
+- Releases from 0.29.0 are signed with a Developer ID and notarized by Apple.
   Every place that offers the download says Notarized by Apple in its language:
   the hero's requirements line, Get Glyvox, the guide to the download and the
   source build, the app comparison, Support's `#install` and `llms.txt`. Earlier

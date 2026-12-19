@@ -3,9 +3,24 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
-  "0-28-1": {
-    title: "已通过 Apple 公证",
+  "0-29-0": {
+    title: "引导你完成第一次听写",
     changes: [
+      {
+        title: "引导式设置",
+        description:
+          "首次打开 Glyvox 时，设置会在单独的窗口中进行：根据你的语言选好语音模型，带你到「系统设置」允许麦克风和辅助功能，最后实际听写一次。之后如果缺少什么，设置会直接从那一步开始。",
+      },
+      {
+        title: "扁平界面",
+        description:
+          "「设置 > 外观 > 界面风格」新增「扁平」，会应用到所有窗口和录音窗口。默认仍是「新拟物」。",
+      },
+      {
+        title: "仅转文字",
+        description:
+          "导入的录音可以直接使用你的听写模型、语言和词典，也能选择是否润色，省去时间戳和发言人。需要时再选「带时间戳」。",
+      },
       {
         title: "已通过 Apple 公证",
         description:
@@ -15,6 +30,15 @@ export const changelog: ChangelogText = {
         title: "更精简的样式选择",
         description:
           "录音窗口、实时文字样式和文字动画的设置一开始只显示三个选项，一定包含你正在用的那个。点按「显示全部」即可看到其他选项。",
+      },
+      {
+        title: "Whisper Turbo 首次转录更快",
+        description:
+          "用 Whisper Turbo 导入录音时，首次使用不必再等上几分钟，「转录」也会显示模型正在载入。如果某一段处理太久，已完成的部分会保留，可以接着继续。",
+      },
+      {
+        title: "更清晰的录音窗口",
+        description: "立方样式不再有外圈圆环，波形条也会与屏幕像素对齐。",
       },
     ],
   },

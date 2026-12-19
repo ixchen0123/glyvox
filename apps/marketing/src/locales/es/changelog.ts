@@ -3,9 +3,24 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
-  "0-28-1": {
-    title: "Notarizada por Apple",
+  "0-29-0": {
+    title: "Tu primer dictado, paso a paso",
     changes: [
+      {
+        title: "Configuración guiada",
+        description:
+          "La primera vez que abres Glyvox, la configuración tiene su propia ventana. Elige un modelo de voz para tu idioma, te muestra dónde permitir el micrófono y Accesibilidad en Ajustes del Sistema y termina con un dictado real. Si más adelante falta algo, se abre en ese paso.",
+      },
+      {
+        title: "Una interfaz plana",
+        description:
+          "Ajustes > Apariencia > Estilo de interfaz ofrece la nueva opción «Plano» para todas las ventanas y la ventana de grabación. «Neumorfismo» sigue siendo la opción predeterminada.",
+      },
+      {
+        title: "Transcripción de solo texto",
+        description:
+          "Las grabaciones importadas pueden usar el modelo, el idioma y el diccionario de tus dictados, con refinamiento opcional, sin marcas de tiempo ni hablantes. Elige «Con marcas de tiempo» cuando las necesites.",
+      },
       {
         title: "Notarizada por Apple",
         description:
@@ -15,6 +30,16 @@ export const changelog: ChangelogText = {
         title: "Selectores de estilo más breves",
         description:
           "Los ajustes de la ventana de grabación, el estilo del texto en vivo y la animación del texto se abren con tres opciones, incluida la que usas. «Mostrar todo» enseña las demás.",
+      },
+      {
+        title: "Primera transcripción más rápida con Whisper Turbo",
+        description:
+          "Al importar una grabación con Whisper Turbo, el primer uso ya no te hace esperar minutos, y Transcribir indica cuándo se está cargando el modelo. Si una parte tarda demasiado, se conservan las ya terminadas y puedes reanudar.",
+      },
+      {
+        title: "Ventana de grabación más nítida",
+        description:
+          "El cubo ya no tiene un anillo alrededor y las barras de la onda se alinean con los píxeles de la pantalla.",
       },
     ],
   },

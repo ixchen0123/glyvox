@@ -5,9 +5,24 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
-  "0-28-1": {
-    title: "已通過 Apple 公證",
+  "0-29-0": {
+    title: "引導你完成第一次聽寫",
     changes: [
+      {
+        title: "引導式設定",
+        description:
+          "第一次打開 Glyvox 時，設定會在自己的視窗中進行：依你的語言選好語音模型，帶你到「系統設定」允許麥克風與輔助使用，最後實際聽寫一次。之後如果缺了什麼，設定會直接從那一步開始。",
+      },
+      {
+        title: "平面介面",
+        description:
+          "「設定 > 外觀 > 介面風格」新增「平面」，會套用到所有視窗與錄音視窗。預設仍是「新擬物」。",
+      },
+      {
+        title: "只轉文字",
+        description:
+          "匯入的錄音可以直接使用你的聽寫模型、語言與字典，也能選擇是否潤飾，省去時間戳記與講者。需要時再選「加上時間戳記」。",
+      },
       {
         title: "已通過 Apple 公證",
         description:
@@ -17,6 +32,15 @@ export const changelog: ChangelogText = {
         title: "更精簡的樣式選單",
         description:
           "錄音視窗、即時文字樣式與文字動畫的設定一開始只顯示三個選項，一定包含你正在用的那個。按「顯示全部」就能看到其他選項。",
+      },
+      {
+        title: "Whisper Turbo 首次轉錄更快",
+        description:
+          "用 Whisper Turbo 匯入錄音時，第一次使用不必再等好幾分鐘，「轉錄」也會顯示模型正在載入。如果某一段處理太久，已完成的部分會保留，可以接著繼續。",
+      },
+      {
+        title: "更清晰的錄音視窗",
+        description: "立方樣式不再有外圈圓環，波形長條也會對齊螢幕像素。",
       },
     ],
   },
