@@ -260,7 +260,13 @@ enum DebugRender {
                 container.meeting?.previewRecording()
             }
         }
-        if env["GLYVOX_RENDER_MEDIA"] == "1", let history = container.history {
+        let quietDocument: TranscriptDocument?
+        if env["GLYVOX_RENDER_MEDIA_QUIET"] == "1", container.isolatedData, let history = container.history {
+            quietDocument = try? MediaPreview.seedQuiet(history, in: container)
+        } else {
+            quietDocument = nil
+        }
+        if quietDocument == nil, env["GLYVOX_RENDER_MEDIA"] == "1", let history = container.history {
             if pageName == "meetings" { try? MediaPreview.seedMeetings(history) }
             else { try? MediaPreview.seed(history) }
         }
@@ -308,7 +314,7 @@ enum DebugRender {
                     } else if pageName == "media-import" {
                         MediaImportSheet(request: .file(URL(fileURLWithPath: "/tmp/Interview.m4a"))).ignoresSafeArea()
                     } else if pageName == "media-editor" {
-                        MediaDocumentEditor(initial: MediaPreview.document).ignoresSafeArea()
+                        MediaDocumentEditor(initial: quietDocument ?? MediaPreview.document).ignoresSafeArea()
                     } else if pageName == "model-languages" {
                         // AD-145: the model info sheet; `MODEL_LANGUAGES=<catalogue ID>` picks the model.
                         let entry = ModelCatalogue.entries.first { $0.id == (RenderMode.value("MODEL_LANGUAGES") ?? "qwen3:1.7b") }

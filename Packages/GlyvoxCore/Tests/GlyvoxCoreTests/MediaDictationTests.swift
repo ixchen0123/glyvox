@@ -232,6 +232,52 @@ final class MediaDictationTests: XCTestCase {
         XCTAssertEqual(completed.text, "First.\nSecond.")
     }
 
+    /// A very quiet source may fall below the dictation silence threshold.
+    /// Keep the source available for a separate, explicitly requested timed version.
+    func testQuietTextOnlyImportRetainsRecordingForTimedRetry() async throws {
+        let (root, settings, history) = try fixture()
+        let config = MediaConfiguration(identifySpeakers: false, localModel: .qwenLarge)
+        settings.asr = config.asr
+        settings.llm = LLMConfig(kind: .none)
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil })
+        let pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: root),
+            profiles: ProfileStore(directory: root), history: nil, factory: factory)
+        let asset: RecordingAsset
+        let runner: MediaJobRunner
+        let env = ProcessInfo.processInfo.environment
+        if let path = env["GLYVOX_QUIET_FIXTURE"] {
+            // Opt-in: a verified, very quiet public WAV plus the isolated local model.
+            guard env["GLYVOX_E2E_MODEL_ROOT"]?.hasPrefix("/") == true,
+                  LocalModels.isInstalled(config.asr) else { return XCTFail("Missing isolated model") }
+            asset = try history.importRecording(from: URL(fileURLWithPath: path))
+            runner = MediaJobRunner(history: history, directory: root, factory: factory)
+        } else {
+            asset = try history.saveRecording(samples: Array(repeating: 0.0007, count: 32_000), source: .imported)
+            runner = MediaJobRunner(history: history, directory: root, factory: factory,
+                                    windowDecoder: { samples, _, _ in
+                XCTAssertTrue(samples.contains(where: { $0 != 0 }))
+                return [.init(start: 0, end: 2, text: "Quiet words")]
+            })
+        }
+        runner.transcribeRecording(asset, configuration: config, dictation: pipeline.mediaDictation(refine: false))
+        let first = try await wait(runner)
+        XCTAssertEqual(first.stage, .completed)
+        XCTAssertNotNil(first.configuration.dictation)
+        XCTAssertTrue(first.turns.isEmpty)
+        XCTAssertEqual(first.recordingID, asset.id)
+        XCTAssertNotNil(history.audioURL(for: asset))
+        runner.transcribeRecording(asset, configuration: config)
+        let timed = try await wait(runner, seconds: 180)
+        XCTAssertEqual(timed.stage, .completed)
+        XCTAssertNotEqual(timed.id, first.id)
+        XCTAssertNil(timed.configuration.dictation)
+        XCTAssertEqual(timed.recordingID, asset.id)
+        XCTAssertFalse(timed.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        XCTAssertEqual(try history.document(id: first.id), first)
+        XCTAssertEqual(try history.count(), 0)
+        await factory.unloadAll()
+    }
+
     func testOfflineNanoDictationImport() async throws {
         let env = ProcessInfo.processInfo.environment
         guard let file = env["GLYVOX_MEDIA_DICTATION_WAV"], env["GLYVOX_E2E_MODEL_ROOT"]?.hasPrefix("/") == true else {

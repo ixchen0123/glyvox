@@ -30,6 +30,16 @@ import Foundation
         value.rebuildTurns()
         return value
     }
+    static func seedQuiet(_ history: HistoryStore, in container: AppContainer) throws -> TranscriptDocument {
+        var configuration = MediaConfiguration(identifySpeakers: false)
+        configuration.dictation = container.pipeline.mediaDictation(refine: false).selection
+        let asset = try history.saveRecording(samples: Array(repeating: 0.0007, count: 32_000), source: .imported)
+        var saved = try history.createDocument(asset: asset, title: "Quiet meeting", configuration: configuration)
+        saved.stage = .completed
+        saved.transcriptionComplete = true
+        saved.diarizationComplete = true
+        return try history.updateDocument(saved)
+    }
     static func seed(_ history: HistoryStore) throws {
         let asset = try history.saveRecording(samples: Array(repeating: 0, count: 20 * 16_000), source: .imported)
         var saved = try history.createDocument(asset: asset, title: document.title, configuration: document.configuration)
