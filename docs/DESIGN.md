@@ -394,8 +394,9 @@ dark), lit from the top left, and remain proportional, with no fill for zero.
 Classic is the default waveform preset. Saved Mini selections migrate to
 Classic; older Classic selections and timer preferences remain intact. All five
 visible presets share an 82-by-22-point well and 34-point capsule with equal
-six-point outer insets. Cube has silver face plates and orbital traces; Sonic
-has seven braided ribbons. Orbit has interlocking silver gyroscope rings around
+six-point outer insets. Cube has six joined silver faces, no orbital rings and a
+voice-responsive trace on either side. Sonic has seven braided ribbons.
+Orbit has interlocking silver gyroscope rings around
 a small pearl, with depth-ordered crossings. Silk is one folded metallic ribbon
 whose width and directional highlights change as it twists. Their recent
 microphone amplitude controls motion with fast attack and slower release. They

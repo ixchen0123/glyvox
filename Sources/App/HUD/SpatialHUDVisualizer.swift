@@ -152,19 +152,8 @@ private struct SpatialHUDScene {
     }
 
     func cube(in context: inout GraphicsContext) {
-        // Fine orbital rails expand with speech, behind the machined cube.
-        for ring in 0..<3 {
-            let points = (0...64).map { index -> CGPoint in
-                let t = Double(index) / 64 * .pi * 2
-                let radius = 1.55 + Double(ring) * 0.46 + energy * 0.45
-                let p = Point3(x: cos(t) * radius, y: sin(t) * radius * 0.22,
-                               z: sin(t) * radius * 0.5)
-                return project(rotate(p))
-            }
-            context.stroke(path(points), with: .color(ink(at: Double(ring) / 3).opacity((0.09 + energy * 0.12) * intensity)),
-                           lineWidth: highContrast ? 0.8 : 0.5)
-        }
-        let points = vertices
+        // Adjacent faces share projected corners at every input level.
+        let points = vertices.map { project(rotate($0), scale: 0.90) }
         let faces = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3],
                      [1, 2, 6, 5], [0, 1, 5, 4], [3, 7, 6, 2]]
         let normals = [Point3(x: 0, y: 0, z: -1), Point3(x: 0, y: 0, z: 1),
@@ -172,16 +161,8 @@ private struct SpatialHUDScene {
                        Point3(x: 0, y: -1, z: 0), Point3(x: 0, y: 1, z: 0)]
         let sorted = faces.indices.sorted { rotate(normals[$0]).z < rotate(normals[$1]).z }
         for index in sorted {
-            let normal = normals[index]
-            let rotatedNormal = rotate(normal)
-            // Slightly separated face plates open on syllables, then settle.
-            let separation = energy * 0.20
-            let corners = faces[index].map { vertex -> CGPoint in
-                let p = points[vertex]
-                return project(rotate(Point3(x: p.x + normal.x * separation,
-                                             y: p.y + normal.y * separation,
-                                             z: p.z + normal.z * separation)), scale: 0.90)
-            }
+            let rotatedNormal = rotate(normals[index])
+            let corners = faces[index].map { points[$0] }
             let face = path(corners, closed: true)
             let light = max(0, -rotatedNormal.x * 0.35 - rotatedNormal.y * 0.65 + rotatedNormal.z * 0.55)
             let silver = 0.22 + light * 0.57
