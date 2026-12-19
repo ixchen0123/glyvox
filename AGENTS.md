@@ -1993,9 +1993,13 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   `sendsWhenUnconfirmed`; retries, edits and practice never send. The cancel
   window counts from the release and overlaps processing (1 s Shift, 0.5 s
   automatic); Esc during it keeps the paste and sends nothing.
+- Optional Review before pasting (AD-190) checks cursor dictation before any
+  output, adding uncertain speech cues when available. The native panel plays
+  only on request from the current recording. Keeping a draft skips delivery.
+  Confirming never posts Return or switches to a newly focused destination.
 - `HighRiskFlags` (version 0, no engine confidence) flags numbers and negations
   refinement changed, names it introduced, code-like words not in Vocabulary
-  (`identifiersHoldSend`) and speech-guard corrections. Holding flags keep the
+  (`identifiersHoldSend`) and speech-guard corrections. With review off, holding flags keep the
   text pasted and unsent; the HUD lists at most three snippets
   (`FlagHandling.showAndWait`) or only says it was not sent. Ordinary cleanup
   never flags. History stores `flags` (JSON), `sendRequest` and `submitted`

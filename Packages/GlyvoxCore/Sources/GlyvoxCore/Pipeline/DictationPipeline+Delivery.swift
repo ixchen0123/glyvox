@@ -73,7 +73,7 @@ extension DictationPipeline {
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
         } else if insertionEnabled {
             var target = target
-            if output.target == .cursor, delivery == .normal, insertText == nil, isCurrent(token), !Task.isCancelled {
+            if output.target == .cursor, delivery == .normal, !speed.reviewed, insertText == nil, isCurrent(token), !Task.isCancelled {
                 target = await inserter.refreshedTarget(target)
             }
             switch output.target {
@@ -86,7 +86,7 @@ extension DictationPipeline {
                 } else if let insertText { result = await insertText(final, output.insertionMethod, target) }
                 else {
                     result = await inserter.insert(final, method: output.insertionMethod, target: target,
-                                                   allowsUnconfirmedPaste: delivery != .retry,
+                                                   allowsUnconfirmedPaste: delivery != .retry && !speed.reviewed,
                                                    onDelivered: reportDelivery)
                 }
                 report.sentUnverified = result.delivery == .sentUnverified
@@ -104,8 +104,13 @@ extension DictationPipeline {
                 }
                 if delivery == .normal || delivery == .retry {
                     if result.wasSent { reportDelivery() }
-                    await applySend(speed, delivered: result.delivery, target: target, stopRequested: stopRequested,
-                                    token: token, report: &report, timings: &timings)
+                    if speed.reviewed {
+                        // "Paste" can never be interpreted as "Send", even by an auto-send profile.
+                        if speed.request != nil { report.submitted = false }
+                    } else {
+                        await applySend(speed, delivered: result.delivery, target: target, stopRequested: stopRequested,
+                                        token: token, report: &report, timings: &timings)
+                    }
                 }
             case .copy:
                 let result = inserter.copyOnly(final, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false)

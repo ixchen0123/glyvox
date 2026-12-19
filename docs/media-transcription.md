@@ -104,6 +104,11 @@ decoded separately; no detected regions offers Without Speakers recovery instead
 of a false empty success. This does not separate simultaneous voices. Without
 speaker identification, engines use bounded unlabelled windows and require no SpeakerKit.
 Only exact digital silence is skipped by the ASR adapter; quiet nonzero speech is preserved.
+The editor offers detected speakers even if they were heard only during
+overlap. This lets the user correct attribution without duplicating words.
+An empty speech plan cannot count as completed speaker detection. Resume
+also re-runs detection for an old empty checkpoint.
+
 Under Auto each segment identifies its own language, except segments shorter
 than four seconds: once longer segments show the recording's language
 (`MediaLanguageLock`), shorter ones use it and the short ones decoded before it

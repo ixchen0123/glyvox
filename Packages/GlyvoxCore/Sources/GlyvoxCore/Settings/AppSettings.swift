@@ -181,6 +181,7 @@ public final class AppSettings {
     /// AD-104: a Shift-locked send may press Return in editors that draw their
     /// own text and can never confirm the paste.
     public var sendsWhenUnconfirmed: Bool { didSet { persist("sendsWhenUnconfirmed", sendsWhenUnconfirmed) } }
+    public var reviewBeforePasting: Bool { didSet { persist("reviewBeforePasting", reviewBeforePasting) } }
     /// AD-104: list flagged words after every dictation, not only when a send is held.
     public var showsFlagsAfterDictation: Bool { didSet { persist("showsFlagsAfterDictation", showsFlagsAfterDictation) } }
     /// AD-104: at most `ProfileHotkey.maximumCount` extra shortcuts, each for one profile.
@@ -300,6 +301,7 @@ public final class AppSettings {
         flagHandling = Self.load("flagHandling", from: defaults) ?? .showAndWait
         identifiersHoldSend = Self.load("identifiersHoldSend", from: defaults) ?? true
         sendsWhenUnconfirmed = Self.load("sendsWhenUnconfirmed", from: defaults) ?? false
+        reviewBeforePasting = Self.load("reviewBeforePasting", from: defaults) ?? false
         showsFlagsAfterDictation = Self.load("showsFlagsAfterDictation", from: defaults) ?? false
         profileHotkeys = Array((Self.load("profileHotkeys", from: defaults) ?? [ProfileHotkey]()).prefix(ProfileHotkey.maximumCount))
         editHotkey = Self.load("editHotkey", from: defaults) ?? nil

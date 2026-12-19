@@ -235,6 +235,11 @@ final class AppContainer {
             timer: { [weak self] in self?.settings.hudTimer ?? HUDTimerOptions() },
             liveText: { [weak self] in self?.settings.liveText ?? LiveTextOptions() })
         indicator = panel
+        pipeline.reviewBeforePaste = { [weak self] review, samples in
+            guard let self else { return .draft(review.proposed) }
+            self.indicator?.deliveryCompleted()
+            return await DictationReviewPanel.present(review, samples: samples, settings: self.settings)
+        }
         pipeline.onRecordingBlocked = { [weak self] in
             guard let self else { return }
             self.permissions.refresh()

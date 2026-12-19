@@ -3994,6 +3994,34 @@
         }
       }
     },
+    "Draft kept in History. Nothing was pasted or sent." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrador guardado en el historial. No se pegó ni se envió nada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下書きを履歴に保存しました。ペーストも送信もしていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "草稿已保存在记录中。未粘贴或发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "草稿已保留在記錄中。未貼上或送出。"
+          }
+        }
+      }
+    },
     "Dark" : {
       "localizations" : {
         "es" : {

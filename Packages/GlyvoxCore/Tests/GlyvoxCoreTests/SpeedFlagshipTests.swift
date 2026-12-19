@@ -7,6 +7,36 @@ import XCTest
 /// local measurements. Every OS boundary is injected; nothing is pasted, no key
 /// is posted and no real History or preferences are read.
 final class HighRiskFlagsTests: XCTestCase {
+    func testReviewMapsAmountsToOriginalAudioAndExactRepeatedOccurrence() throws {
+        var speech = Transcript(text: "🎙 原本 3 後來 3", engine: "test", latencyMs: 0)
+        speech.cues = [.init(text: "3", start: 1, end: 1.3), .init(text: "3", start: 11, end: 11.4)]
+        let final = "🎙 原本 3 後來 5"
+        let review = DictationReview(transcript: speech, final: final,
+            flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 240_000)
+        XCTAssertEqual(review.items.count, 1)
+        let item = try XCTUnwrap(review.items.first)
+        XCTAssertFalse(item.isApproximate)
+        XCTAssertTrue(item.samples.contains(11 * 16_000))
+        XCTAssertFalse(item.samples.contains(16_000))
+        let range = try XCTUnwrap(item.range)
+        XCTAssertEqual((final as NSString).replacingCharacters(in: range, with: item.original), speech.text)
+        for (a, b) in [("-5", "5"), ("20%", "20"), ("5", "+5")] {
+            XCTAssertFalse(HighRiskFlags.flags(raw: a, final: b).isEmpty)
+        }
+    }
+
+    func testReviewKeepsSwapsEditableButNeverGuessesAnAmbiguousRange() throws {
+        let speech = Transcript(text: "訂金 3,000，尾款 7,000", engine: "test", latencyMs: 1)
+        let final = "訂金 7,000，尾款 3,000"
+        let review = DictationReview(transcript: speech, final: final,
+            flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 16_000)
+        XCTAssertEqual(review.items.map(\.original), ["3,000", "7,000"])
+        XCTAssertTrue(review.items.allSatisfy { $0.isApproximate && $0.samples == 0..<16_000 })
+        let omitted = DictationReview(transcript: speech, final: "訂金 3,000",
+            flags: HighRiskFlags.flags(raw: speech.text, final: "訂金 3,000"), sampleCount: 16_000)
+        XCTAssertNil(try XCTUnwrap(omitted.items.first).range)
+    }
+
     /// Ordinary cleanup stays unflagged; changed numbers, flipped negations, introduced
     /// names and speech-guard corrections are flagged by kind.
     func testOrdinaryCleanupIsQuietAndRiskyChangesAreFlaggedByKind() {
@@ -57,6 +87,7 @@ final class HighRiskFlagsTests: XCTestCase {
             XCTAssertEqual(HighRiskFlags.holdingSend(flags).filter { $0.kind == .number }.map(\.text), expected)
         }
         for (raw, final) in [("只合併，不發布", "不合併，只發布。"),
+                             ("不要取消訂單，取消退款", "取消訂單，不要取消退款"),
                              ("do not merge, publish", "Merge, do not publish.")] {
             let flags = HighRiskFlags.flags(raw: raw, final: final)
             XCTAssertEqual(HighRiskFlags.holdingSend(flags).map(\.kind), [.negation])
@@ -312,6 +343,97 @@ final class SpeedMetricsStoreTests: XCTestCase {
 /// Each phase builds its own `SpeedFixture`, so phases share no pipeline, history or settings.
 @MainActor
 final class SpeedPipelineTests: XCTestCase {
+    func testLowConfidenceCanTriggerReviewEvenWhenRefinementChangedNothing() throws {
+        let f = try SpeedFixture(speech: "meet Friday")
+        defer { f.cleanUp() }
+        var transcript = Transcript(text: "meet Friday", engine: "test", latencyMs: 1)
+        transcript.cues = [.init(text: "Friday", start: 2, end: 2.6, uncertain: true)]
+        for enabled in [false, true] {
+            f.settings.reviewBeforePasting = enabled
+            let plan = f.pipeline.speedPlan(transcript: transcript, final: transcript.text,
+                snapshot: f.pipeline.recordingSnapshot(), delivery: .normal, token: UUID())
+            XCTAssertEqual(plan.flags?.map(\.text), enabled ? ["Friday"] : [])
+        }
+    }
+
+    func testCancelledReviewCannotWriteAfterAnAnswerArrives() async throws {
+        let f = try SpeedFixture(speech: "Use user_service")
+        defer { f.cleanUp() }
+        f.settings.reviewBeforePasting = true
+        var answered = false
+        f.pipeline.reviewBeforePaste = { [weak pipeline = f.pipeline] _, _ in
+            pipeline?.cancel()
+            answered = true
+            return .paste("Stale answer")
+        }
+        f.pipeline.startRecording()
+        try await waitUntil("recording") { f.pipeline.isRecording }
+        f.pipeline.stopAndProcess()
+        try await waitUntil("cancelled after review") { answered && !f.pipeline.isBusy }
+        XCTAssertNil(f.pipeline.lastOutcome)
+        XCTAssertEqual(f.probe.insertedTexts, [])
+        XCTAssertEqual(f.probe.returns, 0)
+        XCTAssertTrue(try f.history.recent().isEmpty)
+    }
+
+    func testReviewPrecedesAnyWriteThenPastesOnlyEditedTextWithoutReturn() async throws {
+        let f = try SpeedFixture(speech: "Use user_service")
+        defer { f.cleanUp() }
+        f.settings.reviewBeforePasting = true
+        XCTAssertTrue(AppSettings(defaults: UserDefaults(suiteName: f.suite)!).reviewBeforePasting)
+        f.setActiveProfile(output: nil, sendsAutomatically: true)
+        f.pipeline.reviewBeforePaste = { [probe = f.probe] review, samples in
+            XCTAssertEqual(probe.insertedTexts, [])
+            XCTAssertEqual(probe.returns, 0)
+            XCTAssertEqual(review.items.first?.proposed, "user_service")
+            XCTAssertEqual(samples.count, 16_000)
+            return .paste("Use customer_service")
+        }
+        try await f.dictate()
+        XCTAssertEqual(f.probe.insertedTexts, ["Use customer_service"])
+        XCTAssertEqual(f.probe.returns, 0)
+        let saved = try XCTUnwrap(f.history.recent().first)
+        XCTAssertEqual(saved.finalText, "Use customer_service")
+        XCTAssertEqual(saved.rawTranscript, "Use user_service")
+        XCTAssertEqual(saved.submitted, false)
+        XCTAssertTrue(saved.inserted)
+    }
+
+    func testDraftAndUnavailableReviewerNeverWriteToClipboardOrTarget() async throws {
+        for available in [false, true] {
+            let f = try SpeedFixture(speech: "Use user_service")
+            defer { f.cleanUp() }
+            f.settings.reviewBeforePasting = true
+            f.settings.audioRetention = .off
+            f.setActiveProfile(output: nil, sendsAutomatically: true)
+            let before = f.clipboard.changeCount
+            if available { f.pipeline.reviewBeforePaste = { _, _ in .draft("My edits") } }
+            try await f.dictate()
+            XCTAssertEqual(f.clipboard.changeCount, before)
+            XCTAssertEqual(f.probe.insertedTexts, [])
+            XCTAssertEqual(f.probe.returns, 0)
+            let saved = try XCTUnwrap(f.history.recent().first)
+            XCTAssertEqual(saved.finalText, available ? "My edits" : "Use user_service")
+            XCTAssertEqual(saved.outputSucceeded, false)
+            XCTAssertFalse(saved.inserted)
+        }
+    }
+
+    func testReviewLeavesOrdinaryAndCopyOnlyDictationAlone() async throws {
+        for copy in [false, true] {
+            let f = try SpeedFixture(speech: copy ? "Use user_service" : "Ordinary text")
+            defer { f.cleanUp() }
+            XCTAssertFalse(f.settings.reviewBeforePasting)
+            f.settings.reviewBeforePasting = true
+            if copy { f.setActiveProfile(output: .copy, sendsAutomatically: true) }
+            f.pipeline.reviewBeforePaste = { _, _ in XCTFail("Unexpected review"); return .draft("") }
+            try await f.dictate()
+            XCTAssertEqual(f.probe.insertedTexts, copy ? [] : ["Ordinary text"])
+            if copy { XCTAssertEqual(f.clipboard.string(forType: .string), "Use user_service") }
+        }
+    }
+
+
     func testCopyRecoveryNeverRepeatsDeliveryOrCopiesDeletedOrStaleText() async throws {
         let fixture = try SpeedFixture(speech: "Keep this draft")
         defer { fixture.cleanUp() }

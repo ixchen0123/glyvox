@@ -44,6 +44,20 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         self.title = title
         self.configuration = configuration
     }
+    /// Keep overlapping speakers available for manual reassignment even when
+    /// their voice never owned the primary transcript of an interval.
+    public var editableSpeakerIDs: [String] {
+        var ids = Set(turns.compactMap(\.speaker)).union(speakerNames.keys)
+        if configuration.identifySpeakers {
+            for interval in speakerIntervals ?? [] where interval.end > max(0, interval.start) {
+                ids.insert(interval.speaker)
+            }
+        }
+        ids.remove(SpeakerInterval.unassigned)
+        ids.remove("")
+        return ids.sorted()
+    }
+
     public var originalText: String {
         if configuration.dictation != nil { return turns.map(\.originalText).joined(separator: "\n") }
         return words.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)

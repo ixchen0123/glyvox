@@ -93,7 +93,7 @@ struct MediaDocumentEditor: View {
     @FocusState private var titleFocused: Bool
     init(initial: TranscriptDocument) { _document = State(initialValue: initial) }
     private static let pageSize = 100
-    private var speakerIDs: [String] { Array(Set(document.turns.compactMap(\.speaker) + Array(document.speakerNames.keys))).sorted() }
+    private var speakerIDs: [String] { document.editableSpeakerIDs }
     private var editable: Bool { !container.pipeline.isBusy && document.stage == .completed }
     private var processing: Bool { container.media?.document?.id == document.id && container.media?.isBusy == true }
     private var pageCount: Int { (document.turns.count + Self.pageSize - 1) / Self.pageSize }

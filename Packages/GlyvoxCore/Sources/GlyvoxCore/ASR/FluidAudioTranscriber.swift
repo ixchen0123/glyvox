@@ -33,13 +33,23 @@ public actor FluidAudioTranscriber: Transcriber {
         _ = try SpeechLanguagePolicy.resolve(config)
         let manager = try await loadedManager()
         let started = Date()
+        var cues: [Transcript.Cue] = []
+        var offset = 0
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 15) { chunk in
+            let start = Double(offset) / 16_000
+            defer { offset += chunk.count }
             guard chunk.contains(where: { $0 != 0 }) else { return "" }
             var state = try TdtDecoderState(decoderLayers: await manager.decoderLayerCount)
-            return try await manager.transcribe(Self.decodable(chunk), decoderState: &state).text
+            let result = try await manager.transcribe(Self.decodable(chunk), decoderState: &state)
+            for word in buildWordTimings(from: result.tokenTimings ?? []) {
+                cues.append(.init(text: word.word, start: start + word.startTime, end: start + word.endTime))
+            }
+            return result.text
         }
-        return Transcript(text: text, language: entry.languages.count == 1 ? entry.languages[0] : nil,
-                          engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        var transcript = Transcript(text: text, language: entry.languages.count == 1 ? entry.languages[0] : nil,
+                                    engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        transcript.cues = cues
+        return transcript
     }
 
     /// FluidAudio refuses windows under 0.3 s (AD-116): a short tail window or

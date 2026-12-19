@@ -61,13 +61,25 @@ public actor WhisperKitTranscriber: Transcriber {
         }
 
         var detectedLanguage: String?
+        var cues: [Transcript.Cue] = []
+        var offset = 0
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { chunk in
+            let start = Double(offset) / 16_000
+            defer { offset += chunk.count }
             let results = try await pipe.transcribe(audioArray: chunk, decodeOptions: options)
             if detectedLanguage == nil { detectedLanguage = results.first?.language }
+            for result in results {
+                for segment in result.segments {
+                    cues.append(.init(text: segment.text, start: start + Double(segment.start),
+                                      end: start + Double(segment.end), uncertain: segment.avgLogprob < -1))
+                }
+            }
             return results.map(\.text).joined(separator: " ")
         }
         let ms = Int(Date().timeIntervalSince(started) * 1000)
-        return Transcript(text: text, language: detectedLanguage, engine: id, latencyMs: ms)
+        var transcript = Transcript(text: text, language: detectedLanguage, engine: id, latencyMs: ms)
+        transcript.cues = cues
+        return transcript
     }
 
     /// File jobs call this on bounded windows and checkpoint only complete windows.

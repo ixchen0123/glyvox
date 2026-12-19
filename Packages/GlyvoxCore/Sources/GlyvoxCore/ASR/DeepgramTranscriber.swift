@@ -64,7 +64,14 @@ public struct DeepgramTranscriber: Transcriber {
         struct Reply: Decodable {
             struct Results: Decodable {
                 struct Channel: Decodable {
-                    struct Alternative: Decodable { let transcript: String }
+                    struct Alternative: Decodable {
+                        struct Word: Decodable {
+                            let word: String?
+                            let start, end, confidence: Double?
+                        }
+                        let transcript: String
+                        let words: [Word]?
+                    }
                     let alternatives: [Alternative]
                     let detected_language: String?
                 }
@@ -77,8 +84,13 @@ public struct DeepgramTranscriber: Transcriber {
         guard let channel = reply.results.channels.first, let text = channel.alternatives.first?.transcript else {
             throw TranscriberError.invalidResponse
         }
-        return Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines),
-                          language: channel.detected_language ?? prepared.language,
-                          engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        var transcript = Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines),
+                                    language: channel.detected_language ?? prepared.language,
+                                    engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        transcript.cues = (channel.alternatives.first?.words ?? []).compactMap { word in
+            guard let text = word.word, let start = word.start, let end = word.end else { return nil }
+            return .init(text: text, start: start, end: end, uncertain: (word.confidence ?? 1) < 0.6)
+        }
+        return transcript
     }
 }

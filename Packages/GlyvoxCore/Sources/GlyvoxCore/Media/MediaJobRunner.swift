@@ -239,9 +239,22 @@ public final class MediaJobRunner {
         }
         try initial.configuration.validate()
         let segmentTiming = initial.configuration.usesSegmentTiming
-        if segmentTiming && initial.configuration.identifySpeakers && !initial.diarizationComplete {
-            let speakers = try await identifySpeakers(url: url, asset: asset, documentID: initial.id)
-            try await persist { $0.speakerIntervals = speakers; $0.diarizationComplete = true }
+        let speechOnly = segmentTiming && initial.configuration.identifySpeakers
+        var speechTurns: [MediaSegmentPlan.Segment] = []
+        if speechOnly {
+            if initial.diarizationComplete {
+                speechTurns = MediaSegmentPlan.speechTurns(duration: asset.duration, speakers: initial.speakerIntervals ?? [])
+            }
+            if speechTurns.isEmpty {
+                // Older versions marked empty activity complete, making Resume fail forever.
+                if initial.diarizationComplete {
+                    try await persist { $0.speakerIntervals = nil; $0.diarizationComplete = false }
+                }
+                let speakers = try await identifySpeakers(url: url, asset: asset, documentID: initial.id)
+                speechTurns = MediaSegmentPlan.speechTurns(duration: asset.duration, speakers: speakers)
+                guard !speechTurns.isEmpty else { throw MediaError.noSpeakerActivity }
+                try await persist { $0.speakerIntervals = speakers; $0.diarizationComplete = true }
+            }
         }
         activityLabel = String(localized: "Transcribing", bundle: .module)
         try await persist { $0.issue = nil; $0.stage = .transcribing }
@@ -255,11 +268,7 @@ public final class MediaJobRunner {
                 try Task.checkCancellation()
                 try await persist { $0.words = words; $0.completedSeconds = asset.duration; $0.transcriptionComplete = true; $0.rebuildTurns() }
             } else {
-                let speechOnly = segmentTiming && initial.configuration.identifySpeakers
-                let segments = speechOnly
-                    ? MediaSegmentPlan.speechTurns(duration: asset.duration, speakers: document?.speakerIntervals ?? [])
-                    : segmentTiming ? MediaSegmentPlan.make(duration: asset.duration, speakers: []) : []
-                if speechOnly && segments.isEmpty { throw MediaError.noSpeakerActivity }
+                let segments = speechOnly ? speechTurns : segmentTiming ? MediaSegmentPlan.make(duration: asset.duration, speakers: []) : []
                 var languageLock = MediaLanguageLock(words: document?.words ?? [])
                 while let current = document, Int((current.completedSeconds * 16_000).rounded()) < Int((asset.duration * 16_000).rounded()) {
                     try Task.checkCancellation()
@@ -318,7 +327,12 @@ public final class MediaJobRunner {
         }
         if !segmentTiming && !initial.diarizationComplete && initial.configuration.identifySpeakers && initial.configuration.engine == .local {
             let speakers = try await identifySpeakers(url: url, asset: asset, documentID: initial.id)
-            try await persist { $0.words = SpeakerReconciliation.align($0.words, speakers: speakers); $0.diarizationComplete = true; $0.rebuildTurns() }
+            try await persist {
+                $0.speakerIntervals = speakers
+                $0.words = SpeakerReconciliation.align($0.words, speakers: speakers)
+                $0.diarizationComplete = true
+                $0.rebuildTurns()
+            }
         }
         try await persist { $0.stage = .completed }
         try await cleanRemote(documentID: initial.id)

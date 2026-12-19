@@ -180,7 +180,7 @@ extension DictationPipeline {
         // 3. Script normalisation, then the dictionary always has the last word.
         let postStarted = ProcessInfo.processInfo.systemUptime
         let normalised = ChineseScriptConverter.convert(refinement.refined, to: snapshot.asr.effectiveChineseScript)
-        let final = DictionaryPostProcessor.apply(normalised, entries: snapshot.dictionary)
+        var final = DictionaryPostProcessor.apply(normalised, entries: snapshot.dictionary)
         timings.postProcessingMs = Self.elapsed(since: postStarted)
 
         if reviewOnly {
@@ -194,7 +194,32 @@ extension DictationPipeline {
         }
 
         // AD-104: flag high-risk words and decide whether Return follows delivery.
-        let speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery, token: token)
+        var speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery, token: token)
+        if insertionEnabled, snapshot.output.target == .cursor, speed.options.reviewBeforePasting,
+           let flags = speed.flags, !flags.isEmpty {
+            // Do not expose even a clipboard write while the proposal is pending.
+            let review = DictationReview(transcript: transcript, final: final, flags: flags, sampleCount: samples.count)
+            let choice = await reviewBeforePaste?(review, samples) ?? .draft(final)
+            guard isCurrent(token) else { return }
+            let paste: Bool
+            switch choice {
+            case .paste(let text): final = text; paste = true
+            case .draft(let text): final = text; paste = false
+            }
+            let empty = final.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if empty { final = review.proposed }
+            if !paste || empty || (target == nil && insertText == nil) {
+                let notice = String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module)
+                let draft = DeliveryReport(notice: notice, noticeRequiresAttention: false,
+                                           sendRequest: speed.request, submitted: speed.request == nil ? nil : false,
+                                           flags: flags)
+                finishDelivery(draft, transcript: transcript, refinement: refinement, final: final, samples: samples,
+                               seconds: seconds, context: context, target: target, snapshot: snapshot, token: token,
+                               processingStarted: processingStarted, timings: timings)
+                return
+            }
+            speed.reviewed = true
+        }
         holdsRecordingWindow = speed.holdsWindow
 
         // 4. Deliver once, then 5. hand persistence to the delivery tail.
@@ -215,7 +240,8 @@ extension DictationPipeline {
         var flags: [DictationFlag]?
         var request: SendRequest?
         var options = SpeedOptions()
-        var holdsWindow: Bool { request != nil || (options.showsFlagsAfterDictation && !(flags ?? []).isEmpty) }
+        var reviewed = false
+        var holdsWindow: Bool { !reviewed && (request != nil || (options.showsFlagsAfterDictation && !(flags ?? []).isEmpty)) }
         static let none = SpeedPlan()
     }
 
@@ -228,6 +254,15 @@ extension DictationPipeline {
                                          vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
                                          adjustments: transcript.adjustments,
                                          identifiersHoldSend: snapshot.speed.identifiersHoldSend)
+        if snapshot.speed.reviewBeforePasting {
+            for cue in transcript.cues where cue.uncertain {
+                let text = cue.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !text.isEmpty, transcript.text.localizedCaseInsensitiveContains(text) else { continue }
+                if (plan.flags?.count ?? 0) >= HighRiskFlags.maximumStored { break }
+                plan.flags?.append(.init(kind: .recognition, text: text,
+                                         snippet: HighRiskFlags.snippet(for: text, in: transcript.text)))
+            }
+        }
         // Only a fresh dictation sends: a retry's destination may show something else now.
         guard delivery == .normal, insertionEnabled, snapshot.output.target == .cursor else { return plan }
         if sessionSendLock?.token == token, sessionSendLock?.locked == true {

@@ -62,6 +62,7 @@ enum NativeUIVerification {
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")
         settings.llm.select(.none)
         settings.useAppContext = false
+        verifyBeforePaste(settings)
         let gate = AccessGate()
         let recorder = PracticeRecorder()
         let container = AppContainer(settings: settings,
@@ -611,6 +612,26 @@ enum NativeUIVerification {
         let deadline = Date().addingTimeInterval(20)
         while !finished && Date() < deadline { pump() }
         precondition(finished, "Cleanup UI fixture timed out")
+    }
+
+    private static func verifyBeforePaste(_ settings: AppSettings) {
+        var pasted: String?
+        var draft: String?
+        var played: Int?
+        let view = DictationReviewView(original: "15 to 50", proposed: "50 to 15",
+            items: [.init(original: "15", proposed: "50", context: "50 to 15", range: NSRange(location: 0, length: 2), isApproximate: false),
+                    .init(original: "50", proposed: "15", context: "50 to 15", range: NSRange(location: 6, length: 2), isApproximate: true)],
+            playing: nil, onPlay: { played = $0 }, onPaste: { pasted = $0 }, onDraft: { draft = $0 })
+        let window = show(view.windowAppearance(from: settings), width: 520, height: 420)
+        defer { close(window) }
+        precondition(!enabled(find(label: String(localized: "Confirm and Paste"), in: window)))
+        precondition(press(label: String(localized: "Play Clip"), in: window) && played == 0)
+        precondition(press(label: String(localized: "Use Original"), in: window))
+        precondition(press(label: String(localized: "Next Change"), in: window))
+        precondition(press(label: String(localized: "Use Original"), in: window))
+        precondition(press(label: String(localized: "Keep Draft"), in: window) && draft == "15 to 50" && pasted == nil)
+        precondition(press(label: String(localized: "Confirm and Paste"), in: window) && pasted == "15 to 50")
+        print("PASS: Before-paste review gates delivery, routes silent clip requests, restores both amounts and preserves drafts")
     }
 
     private static func show<V: View>(_ root: V, appearance: NSAppearance.Name = .aqua,

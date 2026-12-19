@@ -62,6 +62,14 @@ public struct Transcript: Sendable, Equatable {
     public var latencyMs: Int
     /// Deterministic corrections the local output guards applied (AD-082).
     public var adjustments: [TranscriptAdjustment]
+    /// In-memory evidence only. Never stored with the transcript or sent to a refiner.
+    struct Cue: Equatable, Sendable {
+        var text: String
+        var start: Double
+        var end: Double
+        var uncertain = false
+    }
+    var cues: [Cue] = []
 
     public init(text: String, language: String? = nil, engine: String, latencyMs: Int,
                 adjustments: [TranscriptAdjustment] = []) {

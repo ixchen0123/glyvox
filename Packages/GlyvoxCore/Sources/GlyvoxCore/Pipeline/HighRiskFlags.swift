@@ -120,7 +120,7 @@ public enum HighRiskFlags {
     // MARK: - Tokens
 
     private static let latinWord = try! NSRegularExpression(pattern: "[A-Za-z][A-Za-z0-9]*(?:[._/:#+-][A-Za-z0-9]+)*|--?[A-Za-z][A-Za-z0-9-]*")
-    private static let digitRun = try! NSRegularExpression(pattern: "[0-9]+(?:[.,:/][0-9]+)*")
+    static let digitRun = try! NSRegularExpression(pattern: "(?<![0-9])[-−+]?[0-9０-９]+(?:[.,:/][0-9０-９]+)*[%％]?")
 
     static func words(in text: String) -> [String] {
         wordOccurrences(in: text).map(\.word)
@@ -201,7 +201,8 @@ public enum HighRiskFlags {
             return String(word)
         }
         guard ["不要", "別", "别", "不", "未", "勿"].contains(marker), word.count >= 2 else { return nil }
-        return String(word.prefix(2))
+        // Keep a short object too: "取消訂單" and "取消退款" share the verb.
+        return String(word.prefix(4))
     }
 
     /// camelCase, snake_case, dotted names, paths, URLs and command flags.

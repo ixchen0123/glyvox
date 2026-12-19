@@ -42,6 +42,7 @@ struct SpeedOptions: Sendable, Equatable {
     var identifiersHoldSend = true
     var sendsWhenUnconfirmed = false
     var showsFlagsAfterDictation = false
+    var reviewBeforePasting = false
 }
 
 /// What happens after a delivered dictation that asked to send (AD-104).
@@ -82,7 +83,8 @@ extension DictationPipeline {
         SpeedOptions(sendWithShift: settings.sendWithShift, flagHandling: settings.flagHandling,
                      identifiersHoldSend: settings.identifiersHoldSend,
                      sendsWhenUnconfirmed: settings.sendsWhenUnconfirmed,
-                     showsFlagsAfterDictation: settings.showsFlagsAfterDictation)
+                     showsFlagsAfterDictation: settings.showsFlagsAfterDictation,
+                     reviewBeforePasting: settings.reviewBeforePasting)
     }
 
     /// The Edit shortcut always refines: a profile that skips refinement edits

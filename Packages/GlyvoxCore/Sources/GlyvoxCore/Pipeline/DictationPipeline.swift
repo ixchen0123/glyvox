@@ -232,6 +232,8 @@ public final class DictationPipeline {
     /// Delivery feedback precedes clipboard restoration and history persistence.
     /// Paste delivery requires read-back of the expected text in the original field.
     public var onOutputDelivered: (() -> Void)?
+    /// A review cannot write anything until the user makes a choice.
+    public var reviewBeforePaste: (@MainActor (DictationReview, [Float]) async -> DictationReview.Decision)?
     /// Called with the LLM instance id that served a refinement.
     public var onLLMUsed: ((String, LLMConfig) -> Void)?
     /// Ensures the captured refinement model is ready. Starts during recording;

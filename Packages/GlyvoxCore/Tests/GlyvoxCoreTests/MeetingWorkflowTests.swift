@@ -224,6 +224,33 @@ final class MeetingWorkflowTests: XCTestCase {
         }
     }
 
+    func testResumeRetriesEmptySpeakerDetectionAndPreservesOverlappingVoices() async throws {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: 32_000), source: .meeting)
+        let first = MediaJobRunner(history: history, directory: root, factory: factory(SegmentSpeech()),
+                                   credentialReader: { _ in nil }, speakerDecoder: { _, _ in [] })
+        first.transcribeRecording(asset, configuration: .init(language: "en", localModel: .qwenSmall))
+        try await wait(first)
+        var failed = try XCTUnwrap(first.document)
+        XCTAssertEqual(failed.stage, .failed)
+        XCTAssertFalse(failed.diarizationComplete)
+        // Recreate the invalid checkpoint saved by versions before 0.30.
+        failed.speakerIntervals = []
+        failed.diarizationComplete = true
+        try history.updateDocument(failed)
+        let retry = MediaJobRunner(history: history, directory: root, factory: factory(SegmentSpeech()),
+                                   credentialReader: { _ in nil }, speakerDecoder: { _, _ in
+            [.init(start: 0, end: 2, speaker: "A"), .init(start: 0.2, end: 1.2, speaker: "B")]
+        })
+        retry.resume(id: failed.id)
+        try await wait(retry)
+        let saved = try XCTUnwrap(history.document(id: failed.id))
+        XCTAssertEqual(saved.stage, .completed)
+        XCTAssertEqual(saved.editableSpeakerIDs, ["A", "B"])
+        XCTAssertFalse(saved.words.isEmpty)
+        XCTAssertTrue(saved.words.allSatisfy { $0.overlapping && $0.speaker == "A" })
+    }
+
     func testEmptyOrFailedDiarizationOffersRecoveryWithoutSpeakers() async throws {
         do { // EmptySpeakerActivityOffersRecoveryInsteadOfFalseEmptySuccess
             let root = try directory(), history = try HistoryStore(directory: root)

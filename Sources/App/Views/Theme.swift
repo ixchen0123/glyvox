@@ -180,8 +180,10 @@ struct WindowChromeView: NSViewRepresentable {
             let x = Self.windowControlOrigins(containerWidth: close.superview?.bounds.width ?? window.frame.width,
                                               buttonWidth: close.frame.width, spacing: spacing,
                                               rightToLeft: window.windowTitlebarLayoutDirection == .rightToLeft)
-            close.setFrameOrigin(NSPoint(x: x.close, y: y))
-            minimize.setFrameOrigin(NSPoint(x: x.minimize, y: y))
+            let closeOrigin = NSPoint(x: x.close, y: y)
+            let minimizeOrigin = NSPoint(x: x.minimize, y: y)
+            if close.frame.origin != closeOrigin { close.setFrameOrigin(closeOrigin) }
+            if minimize.frame.origin != minimizeOrigin { minimize.setFrameOrigin(minimizeOrigin) }
         }
 
         /// The window buttons' x positions, inset from the leading edge. A right-to-left

@@ -79,6 +79,13 @@ struct SendSettings: View {
         @Bindable var settings = container.settings
         PageSection("Send after pasting") {
             SettingsCard {
+                SettingRow(title: "Review before pasting",
+                           subtitle: "Check uncertain words before pasting. Reviewed text is never sent automatically.") {
+                    Toggle("Review before pasting", isOn: $settings.reviewBeforePasting)
+                        .labelsHidden().toggleStyle(.softSwitch)
+                        .accessibilityIdentifier("settings.reviewBeforePasting")
+                }
+                RowDivider()
                 SettingRow(title: "Shift to send",
                            subtitle: "Press Shift while recording to press Return once the text is confirmed") {
                     Toggle("Shift to send", isOn: $settings.sendWithShift).labelsHidden().toggleStyle(.softSwitch)
