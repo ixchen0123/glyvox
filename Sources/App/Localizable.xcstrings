@@ -10667,6 +10667,34 @@
         }
       }
     },
+    "Discard Unsaved Text and Quit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar texto sin guardar y salir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未保存のテキストを破棄して終了"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "丢弃未保存的文本并退出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捨棄未儲存的文字並結束"
+          }
+        }
+      }
+    },
     "Discard unsaved changes?" : {
       "localizations" : {
         "es" : {
@@ -14267,6 +14295,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果它的開關已經打開"
+          }
+        }
+      }
+    },
+    "If you quit now, unsaved dictations will be lost. Keep Glyvox open to retry saving them in History." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si sales ahora, perderás los dictados sin guardar. Mantén Glyvox abierto y vuelve a intentar guardarlos en Historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今すぐ終了すると、未保存の音声入力のテキストは失われます。Glyvox を開いたままにして、「履歴」で保存を再試行してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果现在退出，未保存的听写内容将丢失。请保持 Glyvox 打开，在“历史记录”中重试保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在結束會遺失尚未儲存的聽寫內容。請選「保持開啟」，在「記錄」中重試儲存。"
           }
         }
       }
@@ -27142,6 +27198,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存錄音並結束"
+          }
+        }
+      }
+    },
+    "Save Recording, Discard Text and Quit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar grabación, descartar texto y salir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を保存し、テキストを破棄して終了"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存录音、丢弃文本并退出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存錄音、捨棄文字並結束"
           }
         }
       }

@@ -2,14 +2,70 @@ import AppKit
 import GlyvoxCore
 import SwiftUI
 
+/// Recheck the work after waiting. A newer delivery may have arrived while
+/// the main actor was free, and a failed write can outlive its delivery task.
+struct QuitReview {
+    enum Wait { case initial, finished, timedOut }
+    enum Work: Hashable { case review, delivery, unsavedDictations, meeting, activePipeline, other }
+    let work: Set<Work>
+    let wait: Wait
+
+    @MainActor static func pending(in app: AppContainer) -> Set<Work> {
+        // A blocked copy or a completed reset has no open store to save.
+        guard app.dataLease != nil, app.cleanup.finishedScope != .reset else { return [] }
+        let pipeline = app.pipeline
+        var pending = Set<Work>()
+        if pipeline.onKeepReviewDraft != nil { pending.insert(.review) }
+        if pipeline.hasPendingDelivery { pending.insert(.delivery) }
+        if pipeline.hasUnsavedDictations { pending.insert(.unsavedDictations) }
+        if app.meeting?.isBusy == true {
+            pending.insert(.meeting)
+        } else if pipeline.isBusy && !pipeline.isMaintainingData {
+            pending.insert(.activePipeline)
+        }
+        if pipeline.hasRecoverableRecording || pipeline.historyStorageError != nil ||
+            app.dictionary.persistenceError != nil || app.profiles.persistenceError != nil || app.downloads.isBusy {
+            pending.insert(.other)
+        }
+        return pending
+    }
+
+    private var pendingText: Bool { !work.isDisjoint(with: [.review, .delivery, .unsavedDictations]) }
+    var shouldWait: Bool { wait == .initial && pendingText }
+    var shouldConfirm: Bool { !shouldWait && !work.isEmpty }
+    var warnsAboutDictations: Bool { shouldConfirm && (pendingText || wait == .timedOut) }
+
+    var message: String {
+        let details = work.contains(.meeting)
+            ? String(localized: "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe.")
+            : String(localized: "Saved media jobs can resume from Transcribe. Unsaved changes and captured audio kept for retry will be lost. Active dictation and downloads will stop. Keep Glyvox open to finish or save your work.")
+        guard warnsAboutDictations else { return details }
+        let warning = String(localized: "If you quit now, unsaved dictations will be lost. Keep Glyvox open to retry saving them in History.")
+        return warning + "\n\n" + details
+    }
+
+    var quitTitle: String {
+        if warnsAboutDictations {
+            return work.contains(.meeting)
+                ? String(localized: "Save Recording, Discard Text and Quit")
+                : String(localized: "Discard Unsaved Text and Quit")
+        }
+        return work.contains(.meeting) ? String(localized: "Save Recording and Quit") : String(localized: "Quit and Discard")
+    }
+
+    /// The previous confirmation cannot authorize discarding new work.
+    func covers(_ current: Set<Work>) -> Bool { current.isSubset(of: work) }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var shutdownStarted = false
     private var shutdownFinished = false
+    private var confirmingQuit = false
     /// The bounded delivery wait that a quit request started, if any.
     private var deliveryWait: Task<Void, Never>?
     /// Set only by that wait's own terminate request and consumed by the next
     /// `applicationShouldTerminate`, so no cancel path can leave it behind.
-    private var resumingAfterDeliveryWait = false
+    private var deliveryWaitResult: QuitReview.Wait = .initial
 
     /// `.terminateLater` spins a nested run loop that cannot run main-actor work
     /// queued behind the caller, so quitting deadlocked. Instead: cancel, free the
@@ -22,8 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         if shutdownFinished { return .terminateNow }
         // Every quit request after a finished wait waits again for newer deliveries.
-        let resumed = resumingAfterDeliveryWait
-        resumingAfterDeliveryWait = false
+        let wait = deliveryWaitResult
+        deliveryWaitResult = .initial
         if !shutdownStarted {
             let app = AppContainer.shared
             if app.cleanup.isRunning {
@@ -31,40 +87,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return .terminateCancel
             }
             // Repeated quit requests join the wait already running.
-            if deliveryWait != nil { return .terminateCancel }
-            // A delivered dictation releases the pipeline before its history
-            // is saved. Finish that tail (bounded) and restore the clipboard
-            // now, then ask again; anything still unsaved reaches the alert.
-            let review = resumed ? nil : app.pipeline.keepPendingReview()
-            if (review != nil || app.pipeline.hasPendingDelivery) && !resumed {
+            if deliveryWait != nil || confirmingQuit { return .terminateCancel }
+            let review = QuitReview(work: QuitReview.pending(in: app), wait: wait)
+            if review.shouldWait {
+                let draft = app.pipeline.keepPendingReview()
                 deliveryWait = Task { @MainActor [weak self] in
                     let pipeline = AppContainer.shared.pipeline
-                    _ = try? await OperationDeadline.run(seconds: 5) { @MainActor in
-                        // Resolve the review before checking the history tail it creates.
-                        await review?.value
-                        await pipeline.finishPendingDelivery(flushClipboard: true)
+                    do {
+                        try await OperationDeadline.run(seconds: 5) { @MainActor in
+                            // Resolve the review before checking the history tail it creates.
+                            await draft?.value
+                            try Task.checkCancellation()
+                            await pipeline.finishDeliveryForQuit()
+                        }
+                        self?.deliveryWaitResult = .finished
+                    } catch {
+                        self?.deliveryWaitResult = .timedOut
                     }
                     self?.deliveryWait = nil
-                    self?.resumingAfterDeliveryWait = true
                     NSApp.terminate(nil)
-                    // Consumed by the call above; never carried to a later quit.
-                    self?.resumingAfterDeliveryWait = false
+                    // A cancelled termination must not skip the next request's retry.
+                    self?.deliveryWaitResult = .initial
                 }
                 return .terminateCancel
             }
-            // A copy that never opened app data has no unsaved work to discard.
-            // Its unavailable HistoryStore must not open another quit alert.
-            if app.dataLease != nil && app.cleanup.finishedScope != .reset && (app.pipeline.hasRecoverableRecording || app.pipeline.historyStorageError != nil || app.pipeline.isFinishingDelivery ||
-               app.dictionary.persistenceError != nil || app.profiles.persistenceError != nil ||
-               (app.pipeline.isBusy && !app.pipeline.isMaintainingData) || app.downloads.isBusy) {
+            if review.shouldConfirm {
                 let alert = NSAlert()
                 alert.messageText = String(localized: "Quit with unfinished work?")
-                alert.informativeText = app.meeting?.isBusy == true
-                    ? String(localized: "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe.")
-                    : String(localized: "Saved media jobs can resume from Transcribe. Unsaved changes and captured audio kept for retry will be lost. Active dictation and downloads will stop. Keep Glyvox open to finish or save your work.")
+                alert.informativeText = review.message
                 alert.addButton(withTitle: String(localized: "Keep Open"))
-                alert.addButton(withTitle: app.meeting?.isBusy == true ? String(localized: "Save Recording and Quit") : String(localized: "Quit and Discard"))
-                guard alert.runModal() == .alertSecondButtonReturn else {
+                alert.addButton(withTitle: review.quitTitle)
+                confirmingQuit = true
+                defer { confirmingQuit = false }
+                guard alert.runModal() == .alertSecondButtonReturn, !app.cleanup.isRunning,
+                      review.covers(QuitReview.pending(in: app)) else {
                     AppRelaunch.cancel()
                     return .terminateCancel
                 }
