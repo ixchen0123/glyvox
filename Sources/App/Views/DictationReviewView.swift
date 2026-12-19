@@ -156,6 +156,7 @@ struct DictationReviewView: View {
 
     @State private var index = 0
     @State private var seenThrough = 0
+    @State private var showsOriginal = false
     @State private var draft: DictationReviewDraft
     @Environment(\.textScale) private var scale
 
@@ -179,16 +180,7 @@ struct DictationReviewView: View {
             if canReplace {
                 comparisonScroll
             } else {
-                // Reserve the entire editor outside the scrolling reference material.
-                // Its bottom edge and the insertion point stay above the action row.
-                GeometryReader { proxy in
-                    VStack(spacing: 0) {
-                        comparisonScroll
-                        fullEditor(height: min(160 * scale, max(80, proxy.size.height * 0.38)))
-                            .padding(.horizontal, Theme.pagePadding)
-                            .padding(.bottom, Theme.cardPadding)
-                    }
-                }
+                fullReview
             }
             actions
         }
@@ -203,25 +195,59 @@ struct DictationReviewView: View {
                 if items.indices.contains(index) {
                     comparison(items[index])
                 }
-                if canReplace {
-                    DisclosureGroup("Text to paste") {
-                        transcript(draft.text).padding(.top, Theme.controlSpacing)
-                    }
-                    .settingsDisclosure()
-                } else {
-                    if !original.isEmpty && !showOriginalInline {
-                        DisclosureGroup("Full original transcript") {
-                            transcript(original).padding(.top, Theme.controlSpacing)
-                        }
-                        .settingsDisclosure()
-                    }
-                    Text("The exact change is unclear. Edit the full text below.").supportingText()
+                DisclosureGroup("Text to paste") {
+                    transcript(draft.text).padding(.top, Theme.controlSpacing)
                 }
+                .settingsDisclosure()
             }
             .padding(.horizontal, Theme.pagePadding)
             .padding(.vertical, Theme.cardPadding)
         }
         .id(index)
+    }
+
+    // Give short references their natural height before the editor expands.
+    // Long references scroll independently of the explanation and insertion point.
+    private var fullReview: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ViewThatFits(in: .vertical) {
+                reference.fixedSize(horizontal: false, vertical: true)
+                ScrollView { reference }
+                    .padding(.bottom, Theme.sectionTitleSpacing)
+            }
+            .id(index)
+            .layoutPriority(1)
+            HStack(alignment: .firstTextBaseline, spacing: Theme.controlSpacing) {
+                Text("Text to paste").appFont(.body, weight: .medium).fixedSize()
+                Text("The exact change is unclear. Edit the full text below.").supportingText()
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Theme.pagePadding)
+            .padding(.bottom, Theme.sectionTitleSpacing)
+            GeometryReader { proxy in
+                fullEditor(height: proxy.size.height)
+            }
+            .frame(minHeight: 60 * scale)
+            .padding(.horizontal, Theme.pagePadding)
+            .padding(.bottom, Theme.cardPadding)
+        }
+    }
+
+    private var reference: some View {
+        VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
+            if items.indices.contains(index) {
+                comparison(items[index])
+            }
+            if !original.isEmpty && !showOriginalInline {
+                // Preserve expansion when the longer reference switches to scrolling.
+                DisclosureGroup("Full original transcript", isExpanded: $showsOriginal) {
+                    transcript(original).padding(.top, Theme.controlSpacing)
+                }
+                .settingsDisclosure()
+            }
+        }
+        .padding(.horizontal, Theme.pagePadding)
+        .padding(.vertical, Theme.sectionTitleSpacing)
     }
 
     private var showOriginalInline: Bool {
@@ -278,7 +304,19 @@ struct DictationReviewView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("dictationReview.context")
-                } else if showOriginalInline || draft.editedFullText {
+                } else if showOriginalInline {
+                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
+                        if item.original.isEmpty {
+                            excerpt("Proposed text", item.proposed)
+                        } else {
+                            excerpt("Dictated text", item.original)
+                        }
+                        GridRow(alignment: .firstTextBaseline) {
+                            Text("Full original transcript").supportingText()
+                            transcript(original)
+                        }
+                    }
+                } else if draft.editedFullText {
                     // A reference word still identifies the current clip after a
                     // free-form edit, but no longer claims a location in the draft.
                     VStack(alignment: .leading, spacing: 4) {
@@ -299,11 +337,7 @@ struct DictationReviewView: View {
                 Spacer(minLength: 0)
                 playback(item)
             }
-            if showOriginalInline {
-                RowDivider()
-                Text("Full original transcript").supportingText()
-                transcript(original)
-            } else if canReplace || (!draft.editedFullText && item.original != item.proposed) {
+            if canReplace || (!showOriginalInline && !draft.editedFullText && item.original != item.proposed) {
                 RowDivider()
                 Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: 8) {
                     excerpt("Dictated text", item.original)
@@ -382,7 +416,7 @@ struct DictationReviewView: View {
         ProfileTextEditor(title: String(localized: "Text to paste"),
                           text: Binding(get: { draft.text },
                                         set: { draft.apply(.fullText($0), onChangeDraft: onChangeDraft) }),
-                          height: height, placeholder: "")
+                          height: height, showsTitle: false, placeholder: "")
     }
 
     private var actions: some View {
