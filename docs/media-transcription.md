@@ -121,6 +121,11 @@ speaker identification, engines use bounded unlabelled windows and require no Sp
 Only exact digital silence is skipped by the ASR adapter; quiet nonzero speech is preserved.
 The editor offers detected speakers even if they were heard only during
 overlap. This lets the user correct attribution without duplicating words.
+In the Edited view, a passage's speaker menu can reassign all passages
+currently using that speaker ID, including other pages. Original IDs,
+words, times and edited text are preserved. Undo affects only the latest
+batch, excludes subsequent manual assignments and expires on successful
+save. It does not update a previously generated summary.
 An empty speech plan cannot count as completed speaker detection. Resume
 also re-runs detection for an old empty or entirely unassigned checkpoint.
 If word recognition finished before speaker detection failed, retry keeps

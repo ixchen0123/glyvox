@@ -29960,30 +29960,30 @@
         }
       }
     },
-    "Speaker labels are estimates. Assign each passage below to correct them. Saved names stay on this Mac as suggestions." : {
+    "Speaker labels are estimates. Click a speaker below to reassign one or all of their passages. Saved names stay on this Mac as suggestions." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las etiquetas de hablante son estimaciones. Asigna cada fragmento de abajo para corregirlas. Los nombres guardados se quedan en este Mac como sugerencias."
+            "value" : "Los hablantes son estimaciones. Pulsa un hablante en la transcripción para reasignar uno o todos sus pasajes. Los nombres guardados se sugieren solo en este Mac."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "話者ラベルは推定です。下の各区間に話者を割り当てて修正してください。保存した名前は候補としてこの Mac にのみ残ります。"
+            "value" : "話者は推定です。下の話者名をクリックすると、その発言だけ、またはその人のすべての発言を別の話者に変更できます。保存した名前はこのMacでのみ候補に表示されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发言人标签仅为估计。请为下方各段落指定发言人以更正。保存的名称只会作为建议保留在这台 Mac 上。"
+            "value" : "说话人仅为估计。点按逐字稿中的说话人，可将单段或全部发言改给其他人。保存的姓名只在这台 Mac 上用作建议。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "講者標籤僅為估計。請為下方各段落指定講者以修正。儲存的名稱只會保留在這台 Mac 上作為建議。"
+            "value" : "講者標示為系統推測。點選逐字稿中的講者，可將單段或全部發言改給其他人。儲存的姓名只會在這台 Mac 上作為建議。"
           }
         }
       }
