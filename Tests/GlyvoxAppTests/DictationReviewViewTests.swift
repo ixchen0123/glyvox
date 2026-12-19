@@ -42,6 +42,30 @@ final class DictationReviewViewTests: XCTestCase {
         XCTAssertEqual(changes, ["A 10", "A 15", "A 20", "A 15"])
     }
 
+    func testSwitchingToAnAmbiguousWordNeverShowsAnAmountFromBeforeTheEdit() {
+        let tail = " fooBar fooBar " + String(repeating: "後續說明。", count: 33)
+        let ambiguous = DictationReviewItem(original: "fooBar", proposed: "fooBar",
+                                           context: "50 fooBar fooBar…", range: nil, isApproximate: true)
+        var draft = DictationReviewDraft(proposed: "50" + tail, items: [item("15", "50", at: 0), ambiguous])
+        XCTAssertGreaterThan(draft.text.utf16.count, 160)
+        XCTAssertEqual(draft.unlocatedContext(at: 1), ambiguous.context)
+
+        draft.apply(.choose(0, .restore), onChangeDraft: nil)
+        XCTAssertEqual(draft.text, "15" + tail)
+        XCTAssertNil(draft.context(at: 1))
+        XCTAssertNil(draft.unlocatedContext(at: 1))
+        XCTAssertEqual(draft.context(at: 0)?.word, "15")
+
+        draft.apply(.choose(0, .edit), onChangeDraft: nil)
+        draft.apply(.replace(0, "3,000"), onChangeDraft: nil)
+        XCTAssertEqual(draft.text, "3,000" + tail)
+        XCTAssertNil(draft.unlocatedContext(at: 1))
+        draft.apply(.choose(0, .keep), onChangeDraft: nil)
+        XCTAssertEqual(draft.unlocatedContext(at: 1), ambiguous.context)
+        draft.apply(.fullText("25" + tail), onChangeDraft: nil)
+        XCTAssertNil(draft.unlocatedContext(at: 1))
+    }
+
     func testFullTextInvalidatesOldRangesWithoutLosingEarlierChanges() {
         var draft = DictationReviewDraft(proposed: "50 then stop", items: [
             item("15", "50", at: 0), item("not", "", at: nil)

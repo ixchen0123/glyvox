@@ -84,7 +84,7 @@ struct DictationReviewDraft {
     private var choices: [Int: Choice] = [:]
     private var edits: [Int: String] = [:]
     private(set) var text: String
-    private(set) var editedFullText = false
+    private var editedFullText = false
 
     init(proposed: String, items: [DictationReviewItem]) {
         self.items = items
@@ -106,6 +106,16 @@ struct DictationReviewDraft {
     }
 
     func canReplace(at index: Int) -> Bool { ranges[index] != nil }
+
+    /// A snippet without a range cannot follow even a nearby single-word edit.
+    /// Only reuse it while every local replacement still matches its proposal.
+    func unlocatedContext(at index: Int) -> String? {
+        guard items.indices.contains(index), !canReplace(at: index), !editedFullText,
+              !items[index].context.isEmpty,
+              choices.keys.allSatisfy({ replacement(at: $0).utf8.elementsEqual(items[$0].proposed.utf8) })
+        else { return nil }
+        return items[index].context
+    }
 
     func context(at index: Int) -> Context? {
         guard let span = ranges[index], let range = Range(span, in: text) else { return nil }
@@ -296,7 +306,8 @@ struct DictationReviewView: View {
     }
 
     private func comparison(_ item: DictationReviewItem) -> some View {
-        SettingsCard {
+        let snippet = draft.unlocatedContext(at: index)
+        return SettingsCard {
             HStack(spacing: Theme.controlSpacing) {
                 if let context = draft.context(at: index) {
                     Text(context.highlighted)
@@ -316,9 +327,13 @@ struct DictationReviewView: View {
                             transcript(original)
                         }
                     }
-                } else if draft.editedFullText {
-                    // A reference word still identifies the current clip after a
-                    // free-form edit, but no longer claims a location in the draft.
+                } else if let snippet {
+                    Text(verbatim: snippet)
+                        .appFont(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                } else {
+                    // Identify the clip without presenting old surrounding text as current.
                     VStack(alignment: .leading, spacing: 4) {
                         if item.original.isEmpty {
                             Text("Proposed text").supportingText()
@@ -328,16 +343,11 @@ struct DictationReviewView: View {
                             transcript(item.original)
                         }
                     }
-                } else if !item.context.isEmpty {
-                    Text(verbatim: item.context)
-                        .appFont(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
                 }
                 Spacer(minLength: 0)
                 playback(item)
             }
-            if canReplace || (!showOriginalInline && !draft.editedFullText && item.original != item.proposed) {
+            if canReplace || (!showOriginalInline && snippet != nil && item.original != item.proposed) {
                 RowDivider()
                 Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: 8) {
                     excerpt("Dictated text", item.original)
