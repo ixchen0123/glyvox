@@ -1,0 +1,89 @@
+import Foundation
+import XCTest
+
+final class DictationReviewViewTests: XCTestCase {
+    private func item(_ original: String, _ proposed: String, at offset: Int?) -> DictationReviewItem {
+        DictationReviewItem(original: original, proposed: proposed, context: "stale",
+                            range: offset.map { NSRange(location: $0, length: proposed.utf16.count) },
+                            isApproximate: false)
+    }
+
+    func testRepeatedAmountsFollowTheExactOccurrenceEvenWhenAnEarlierEditGrows() throws {
+        // Both amounts look identical. The emoji occupies two UTF-16 code units.
+        var draft = DictationReviewDraft(proposed: "📦 50 / 50", items: [
+            item("15", "50", at: 8), item("3,000", "50", at: 3)
+        ])
+        var changes: [String] = []
+        let changed: (String) -> Void = { changes.append($0) }
+        XCTAssertEqual(draft.context(at: 0), DictationReviewDraft.Context(before: "📦 50 / ", word: "50", after: ""))
+        draft.apply(.choose(1, .restore), onChangeDraft: changed)
+        XCTAssertEqual(draft.context(at: 0), DictationReviewDraft.Context(before: "📦 3,000 / ", word: "50", after: ""))
+        draft.apply(.choose(0, .edit), onChangeDraft: changed)
+        draft.apply(.replace(0, "九十"), onChangeDraft: changed)
+        XCTAssertEqual(draft.context(at: 1), DictationReviewDraft.Context(before: "📦 ", word: "3,000", after: " / 九十"))
+        let focus = try XCTUnwrap(draft.context(at: 0))
+        XCTAssertEqual(focus.word, "九十")
+        XCTAssertEqual(String(focus.highlighted.characters), draft.text)
+        XCTAssertEqual(changes, ["📦 3,000 / 50", "📦 3,000 / 九十"])
+    }
+
+    func testSwitchingChoicesPreservesEditsAndOnlyReportsActualChanges() {
+        var draft = DictationReviewDraft(proposed: "A 20", items: [item("10", "20", at: 2)])
+        var changes: [String] = []
+        let changed: (String) -> Void = { changes.append($0) }
+        draft.apply(.choose(0, .restore), onChangeDraft: changed)
+        draft.apply(.choose(0, .edit), onChangeDraft: changed)
+        XCTAssertEqual(draft.replacement(at: 0), "10")
+        draft.apply(.replace(0, "15"), onChangeDraft: changed)
+        draft.apply(.replace(0, "15"), onChangeDraft: changed)
+        draft.apply(.choose(0, .keep), onChangeDraft: changed)
+        draft.apply(.choose(0, .edit), onChangeDraft: changed)
+        XCTAssertEqual(draft.context(at: 0)?.word, "15")
+        XCTAssertEqual(changes, ["A 10", "A 15", "A 20", "A 15"])
+    }
+
+    func testFullTextInvalidatesOldRangesWithoutLosingEarlierChanges() {
+        var draft = DictationReviewDraft(proposed: "50 then stop", items: [
+            item("15", "50", at: 0), item("not", "", at: nil)
+        ])
+        XCTAssertNil(draft.context(at: 1))
+        draft.apply(.choose(0, .restore), onChangeDraft: nil)
+        draft.apply(.fullText("15 then stop"), onChangeDraft: nil)
+        XCTAssertTrue(draft.canReplace(at: 0))
+        var changes: [String] = []
+        draft.apply(.fullText("15 then continue"), onChangeDraft: { changes.append($0) })
+        XCTAssertFalse(draft.canReplace(at: 0))
+        XCTAssertNil(draft.context(at: 0))
+        draft.apply(.choose(0, .keep), onChangeDraft: { changes.append($0) })
+        XCTAssertEqual(draft.text, "15 then continue")
+        XCTAssertEqual(changes, [draft.text])
+    }
+
+    func testUnsafeRangesNeverHighlightOrReplaceAnUnrelatedWord() {
+        for items in [[item("A", "12", at: 0), item("B", "23", at: 1)],
+                      [item("A", "12", at: 1)], [item("A", "12", at: Int.max)]] {
+            var draft = DictationReviewDraft(proposed: "123", items: items)
+            XCTAssertFalse(draft.canReplace(at: 0))
+            XCTAssertNil(draft.context(at: 0))
+            draft.apply(.choose(0, .restore), onChangeDraft: { _ in XCTFail() })
+            XCTAssertEqual(draft.text, "123")
+        }
+    }
+
+    func testLongExcerptKeepsTheSelectedOccurrenceBetweenWholeCharacters() throws {
+        let side = String(repeating: "🧑🏽‍💻", count: 20)
+        let draft = DictationReviewDraft(proposed: side + "42" + side,
+                                         items: [item("24", "42", at: side.utf16.count)])
+        let context = try XCTUnwrap(draft.context(at: 0))
+        XCTAssertEqual(context.before, "…" + String(side.suffix(16)))
+        XCTAssertEqual(context.word, "42")
+        XCTAssertEqual(context.after, String(side.prefix(16)) + "…")
+    }
+
+    func testRemovingAWordShowsTheGapWithoutPastingTheMarker() {
+        var draft = DictationReviewDraft(proposed: "甲不去", items: [item("", "不", at: 1)])
+        draft.apply(.choose(0, .restore), onChangeDraft: nil)
+        XCTAssertEqual(draft.context(at: 0), DictationReviewDraft.Context(before: "甲", word: "", after: "去"))
+        XCTAssertEqual(draft.text, "甲去")
+    }
+}

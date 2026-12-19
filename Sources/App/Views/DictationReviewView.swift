@@ -36,100 +36,196 @@ private struct ReviewSpans {
         ordered = spans
     }
 
-    func applying(_ replacement: (Int) -> String) -> String {
+    func applying(_ replacement: (Int) -> String) -> (String, [Int: NSRange]) {
         var result = ""
+        var ranges: [Int: NSRange] = [:]
         var cursor = source.startIndex
+        var offset = 0
         for span in ordered {
-            result += source[cursor..<span.range.lowerBound]
-            result += replacement(span.index)
+            let gap = source[cursor..<span.range.lowerBound]
+            let value = replacement(span.index)
+            result += gap
+            offset += gap.utf16.count
+            ranges[span.index] = NSRange(location: offset, length: value.utf16.count)
+            result += value
+            offset += value.utf16.count
             cursor = span.range.upperBound
         }
         result += source[cursor...]
-        return result
+        return (result, ranges)
+    }
+}
+
+/// The visible excerpt, live draft and final paste all use the same composition.
+struct DictationReviewDraft {
+    enum Choice { case keep, restore, edit }
+    enum Change {
+        case choose(Int, Choice)
+        case replace(Int, String)
+        case fullText(String)
+    }
+
+    struct Context: Equatable {
+        let before: String
+        let word: String
+        let after: String
+
+        var highlighted: AttributedString {
+            var focus = AttributedString(word.isEmpty ? "▏" : word)
+            focus.inlinePresentationIntent = .stronglyEmphasized
+            focus.backgroundColor = Color.accentColor.opacity(0.18)
+            return AttributedString(before) + focus + AttributedString(after)
+        }
+    }
+
+    let items: [DictationReviewItem]
+    private let spans: ReviewSpans?
+    private var ranges: [Int: NSRange] = [:]
+    private var choices: [Int: Choice] = [:]
+    private var edits: [Int: String] = [:]
+    private(set) var text: String
+    private(set) var editedFullText = false
+
+    init(proposed: String, items: [DictationReviewItem]) {
+        self.items = items
+        text = proposed
+        spans = ReviewSpans(proposed, items: items)
+        if spans != nil {
+            for (index, item) in items.enumerated() { ranges[index] = item.range }
+        }
+    }
+
+    func choice(at index: Int) -> Choice { choices[index] ?? .keep }
+
+    func replacement(at index: Int) -> String {
+        switch choice(at: index) {
+        case .keep: return items[index].proposed
+        case .restore: return items[index].original
+        case .edit: return edits[index] ?? items[index].proposed
+        }
+    }
+
+    func canReplace(at index: Int) -> Bool { ranges[index] != nil }
+
+    func context(at index: Int) -> Context? {
+        guard let span = ranges[index], let range = Range(span, in: text) else { return nil }
+        let start = text.index(range.lowerBound, offsetBy: -16, limitedBy: text.startIndex) ?? text.startIndex
+        let end = text.index(range.upperBound, offsetBy: 16, limitedBy: text.endIndex) ?? text.endIndex
+        return Context(before: (start == text.startIndex ? "" : "…") + String(text[start..<range.lowerBound]),
+                       word: String(text[range]),
+                       after: String(text[range.upperBound..<end]) + (end == text.endIndex ? "" : "…"))
+    }
+
+    mutating func apply(_ change: Change, onChangeDraft: ((String) -> Void)?) {
+        let previous = text
+        switch change {
+        case .fullText(let value):
+            // Once arbitrary text changes, no old span may replace a different word.
+            guard !value.utf8.elementsEqual(text.utf8) else { return }
+            ranges.removeAll()
+            editedFullText = true
+            text = value
+        case .choose(let index, let choice):
+            guard canReplace(at: index) else { return }
+            if choice == .edit && edits[index] == nil { edits[index] = replacement(at: index) }
+            choices[index] = choice
+            compose()
+        case .replace(let index, let value):
+            guard canReplace(at: index), choice(at: index) == .edit else { return }
+            edits[index] = value
+            compose()
+        }
+        if !text.utf8.elementsEqual(previous.utf8) { onChangeDraft?(text) }
+    }
+
+    private mutating func compose() {
+        guard let spans else { return }
+        let composition = spans.applying(replacement(at:))
+        (text, ranges) = composition
     }
 }
 
 struct DictationReviewView: View {
-    private enum Choice { case keep, restore, edit }
-
     private let original: String
-    private let proposed: String
-    private let items: [DictationReviewItem]
+    private var items: [DictationReviewItem] { draft.items }
     private let playing: Int?
     private let onPlay: (Int) -> Void
     private let onPaste: (String) -> Void
     private let onDraft: (String) -> Void
-    private let spans: ReviewSpans?
+    private let onChangeDraft: ((String) -> Void)?
 
     @State private var index = 0
     @State private var seenThrough = 0
-    @State private var choices: [Int: Choice] = [:]
-    @State private var edits: [Int: String] = [:]
-    @State private var fullEdit: String?
+    @State private var draft: DictationReviewDraft
     @Environment(\.textScale) private var scale
 
     init(original: String, proposed: String, items: [DictationReviewItem], playing: Int?,
          onPlay: @escaping (Int) -> Void, onPaste: @escaping (String) -> Void,
-         onDraft: @escaping (String) -> Void) {
+         onDraft: @escaping (String) -> Void, onChangeDraft: ((String) -> Void)? = nil) {
         self.original = original
-        self.proposed = proposed
-        self.items = items
+        _draft = State(initialValue: DictationReviewDraft(proposed: proposed, items: items))
         self.playing = playing
         self.onPlay = onPlay
         self.onPaste = onPaste
         self.onDraft = onDraft
-        spans = ReviewSpans(proposed, items: items)
+        self.onChangeDraft = onChangeDraft
     }
 
-    private func replacement(at position: Int) -> String {
-        let item = items[position]
-        switch choices[position] ?? .keep {
-        case .keep: return item.proposed
-        case .restore: return item.original
-        case .edit: return edits[position] ?? item.proposed
-        }
-    }
-
-    private var result: String {
-        fullEdit ?? spans?.applying(replacement(at:)) ?? proposed
-    }
-
-    private var canReplace: Bool {
-        spans != nil && fullEdit == nil && items.indices.contains(index) && items[index].range != nil
-    }
-
-    // Short originals fit beside the context. Keep long ones out of the way
-    // so the editable draft is reachable without scrolling past a transcript.
-    private var showOriginalInline: Bool {
-        !canReplace && !items.isEmpty && !original.isEmpty && original.utf16.count <= 160
-    }
+    private var canReplace: Bool { draft.canReplace(at: index) }
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
-                    if items.indices.contains(index) {
-                        comparison(items[index])
-                    }
-                    if !canReplace {
-                        fullEditor
-                    } else {
-                        DisclosureGroup("Text to paste") {
-                            transcript(result).padding(.top, Theme.controlSpacing)
-                        }
-                        .settingsDisclosure()
+            if canReplace {
+                comparisonScroll
+            } else {
+                // Reserve the entire editor outside the scrolling reference material.
+                // Its bottom edge and the insertion point stay above the action row.
+                GeometryReader { size in
+                    VStack(spacing: 0) {
+                        comparisonScroll
+                        fullEditor(height: min(160 * scale, max(80, size.height * 0.38)))
+                            .padding(.horizontal, Theme.pagePadding)
+                            .padding(.bottom, Theme.cardPadding)
                     }
                 }
-                .padding(.horizontal, Theme.pagePadding)
-                .padding(.vertical, Theme.cardPadding)
             }
-            .id(index)
             actions
         }
         .background { PageSurface(fallback: Theme.islandBackground) }
         .focusEffectDisabled()
         .accessibilityIdentifier("dictationReview")
+    }
+
+    private var comparisonScroll: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
+                if items.indices.contains(index) {
+                    comparison(items[index])
+                }
+                if canReplace {
+                    DisclosureGroup("Text to paste") {
+                        transcript(draft.text).padding(.top, Theme.controlSpacing)
+                    }
+                    .settingsDisclosure()
+                } else {
+                    if !original.isEmpty && !showOriginalInline {
+                        DisclosureGroup("Full original transcript") {
+                            transcript(original).padding(.top, Theme.controlSpacing)
+                        }
+                        .settingsDisclosure()
+                    }
+                    Text("The exact change is unclear. Edit the full text below.").supportingText()
+                }
+            }
+            .padding(.horizontal, Theme.pagePadding)
+            .padding(.vertical, Theme.cardPadding)
+        }
+        .id(index)
+    }
+
+    private var showOriginalInline: Bool {
+        !canReplace && !items.isEmpty && !original.isEmpty && original.utf16.count <= 160
     }
 
     private var header: some View {
@@ -176,7 +272,25 @@ struct DictationReviewView: View {
     private func comparison(_ item: DictationReviewItem) -> some View {
         SettingsCard {
             HStack(spacing: Theme.controlSpacing) {
-                if !item.context.isEmpty {
+                if let context = draft.context(at: index) {
+                    Text(context.highlighted)
+                        .appFont(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("dictationReview.context")
+                } else if showOriginalInline || draft.editedFullText {
+                    // A reference word still identifies the current clip after a
+                    // free-form edit, but no longer claims a location in the draft.
+                    VStack(alignment: .leading, spacing: 4) {
+                        if item.original.isEmpty {
+                            Text("Proposed text").supportingText()
+                            transcript(item.proposed)
+                        } else {
+                            Text("Dictated text").supportingText()
+                            transcript(item.original)
+                        }
+                    }
+                } else if !item.context.isEmpty {
                     Text(verbatim: item.context)
                         .appFont(.body)
                         .fixedSize(horizontal: false, vertical: true)
@@ -187,9 +301,9 @@ struct DictationReviewView: View {
             }
             if showOriginalInline {
                 RowDivider()
-                Text("Full original transcript").appFont(.detail, weight: .medium).foregroundStyle(.secondary)
+                Text("Full original transcript").supportingText()
                 transcript(original)
-            } else if canReplace || item.original != item.proposed {
+            } else if canReplace || (!draft.editedFullText && item.original != item.proposed) {
                 RowDivider()
                 Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: 8) {
                     excerpt("Dictated text", item.original)
@@ -247,14 +361,9 @@ struct DictationReviewView: View {
     @ViewBuilder
     private func choiceControls(at position: Int) -> some View {
         // Capture this item's index, even for a final editor write during navigation.
-        let choice = Binding<Choice>(
-            get: { choices[position] ?? .keep },
-            set: { value in
-                if value == .edit, edits[position] == nil {
-                    edits[position] = replacement(at: position)
-                }
-                choices[position] = value
-            }
+        let choice = Binding<DictationReviewDraft.Choice>(
+            get: { draft.choice(at: position) },
+            set: { draft.apply(.choose(position, $0), onChangeDraft: onChangeDraft) }
         )
         SoftSegmentedPicker("Text to use", selection: choice, options: [
             (.keep, String(localized: "Keep Suggestion")),
@@ -263,43 +372,33 @@ struct DictationReviewView: View {
         ])
         if choice.wrappedValue == .edit {
             ProfileTextEditor(title: String(localized: "Replacement text"),
-                              text: Binding(get: { edits[position] ?? items[position].proposed },
-                                            set: { edits[position] = $0 }),
+                              text: Binding(get: { draft.replacement(at: position) },
+                                            set: { draft.apply(.replace(position, $0), onChangeDraft: onChangeDraft) }),
                               height: 72 * scale, showsTitle: false, placeholder: "")
         }
     }
 
-    // The first free-form change snapshots all earlier choices. From then on,
-    // the original offsets are stale and every step edits the same document.
-    private var fullEditor: some View {
-        VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
-            Text("The exact change is unclear. Edit the full text below.").supportingText()
-            ProfileTextEditor(title: String(localized: "Text to paste"),
-                              text: Binding(get: { result }, set: { fullEdit = $0 }),
-                              height: 126 * scale, placeholder: "")
-            if !showOriginalInline && !original.isEmpty {
-                DisclosureGroup("Full original transcript") {
-                    transcript(original).padding(.top, Theme.controlSpacing)
-                }
-                .settingsDisclosure()
-            }
-        }
+    private func fullEditor(height: CGFloat) -> some View {
+        ProfileTextEditor(title: String(localized: "Text to paste"),
+                          text: Binding(get: { draft.text },
+                                        set: { draft.apply(.fullText($0), onChangeDraft: onChangeDraft) }),
+                          height: height, placeholder: "")
     }
 
     private var actions: some View {
-        let text = result
+        let text = draft.text
         let pending = seenThrough + 1 < items.count
         return VStack(alignment: .leading, spacing: Theme.controlSpacing) {
             if pending {
                 Text("Review the next change before pasting.").supportingText()
             }
             HStack(spacing: Theme.controlSpacing) {
-                Button("Keep Draft") { onDraft(text) }
+                Button("Keep Draft") { onDraft(draft.text) }
                     .buttonStyle(SoftButtonStyle())
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("dictationReview.draft")
                 Spacer(minLength: 0)
-                Button("Confirm and Paste") { onPaste(text) }
+                Button("Confirm and Paste") { onPaste(draft.text) }
                     .primaryButtonStyle()
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(pending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
