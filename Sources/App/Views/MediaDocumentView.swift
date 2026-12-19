@@ -579,9 +579,7 @@ struct MediaDocumentEditor: View {
     }
     private func copy() {
         NSPasteboard.general.clearContents()
-        let edited = document.configuration.dictation != nil ? document.text :
-            document.turns.map { "\(document.speakerName($0.speaker)): \($0.text)" }.joined(separator: "\n\n")
-        NSPasteboard.general.setString(showOriginal ? document.originalText : edited, forType: .string)
+        NSPasteboard.general.setString(document.textForCopy(original: showOriginal), forType: .string)
     }
     private func export(_ format: TranscriptExport.Format) {
         let panel = NSSavePanel()

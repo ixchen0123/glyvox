@@ -29,15 +29,16 @@ public enum TranscriptExport {
             guard format == .txt else { throw MediaError.unavailable }
             return Data(document.text.utf8)
         }
+        let labels = TranscriptDocument.OutputSpeakerLabels(document)
         if format == .txt {
-            let text = document.turns.map { "[\(timestamp($0.start, decimal: "."))] \(document.speakerName($0.speaker)): \($0.text.trimmingCharacters(in: .whitespacesAndNewlines))" }.joined(separator: "\n\n")
+            let text = document.turns.map { "[\(timestamp($0.start, decimal: "."))] \(labels[$0.speaker]): \($0.text.trimmingCharacters(in: .whitespacesAndNewlines))" }.joined(separator: "\n\n")
             return Data((document.title + "\n\n" + text).utf8)
         }
         let separator = format == .srt ? "," : "."
         var result = format == .vtt ? "WEBVTT\n\n" : ""
         for (index, turn) in document.turns.enumerated() {
             result += "\(index + 1)\n\(timestamp(turn.start, decimal: separator)) --> \(timestamp(max(turn.end, turn.start + 0.001), decimal: separator))\n"
-            let text = (document.speakerName(turn.speaker) + ": " + turn.text).replacingOccurrences(of: "\r", with: " ").replacingOccurrences(of: "\n", with: " ")
+            let text = (labels[turn.speaker] + ": " + turn.text).replacingOccurrences(of: "\r", with: " ").replacingOccurrences(of: "\n", with: " ")
             result += (format == .vtt ? text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;") : text) + "\n\n"
         }
         return Data(result.utf8)

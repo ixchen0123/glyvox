@@ -69,6 +69,51 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         if let name = speakerNames[id], !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return name }
         return "Speaker \(id)"
     }
+    /// Resolve names once for the turns in this version, excluding unused roster entries.
+    /// Keep the actual speaker ID stable across pages, subtitle cues and summary requests.
+    struct OutputSpeakerLabels {
+        private let names: [String: String]
+        let hasDuplicates: Bool
+
+        init(_ document: TranscriptDocument, original: Bool = false) {
+            let ids = Set(document.turns.lazy.map { original ? $0.originalSpeaker : $0.speaker })
+            let groups = Dictionary(grouping: ids) { id in
+                let name = document.speakerName(id).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                return SpeakerNameLibrary.key(name)
+            }
+            var resolved: [String: String] = [:]
+            for group in groups.values {
+                for case let id? in group {
+                    let name = document.speakerName(id)
+                    guard group.count > 1 else {
+                        resolved[id] = name
+                        continue
+                    }
+                    // Preserve opaque IDs (including leading zeros) from external engines.
+                    let label = String(localized: "Speaker \(id)", bundle: .module)
+                    resolved[id] = "\(label) · \(name)"
+                }
+            }
+            names = resolved
+            hasDuplicates = groups.values.contains { $0.count > 1 }
+        }
+
+        subscript(_ id: String?) -> String {
+            id.flatMap { names[$0] } ?? TranscriptDocument.unknownSpeakerName
+        }
+    }
+
+    public func textForCopy(original: Bool) -> String {
+        guard configuration.dictation == nil, !turns.isEmpty else { return original ? originalText : text }
+        let labels = OutputSpeakerLabels(self, original: original)
+        // Original copy historically returns the raw words without paragraph formatting.
+        if original && !labels.hasDuplicates { return originalText }
+        return turns.map { turn in
+            let id = original ? turn.originalSpeaker : turn.speaker
+            return "\(labels[id]): \(original ? turn.originalText : turn.text)"
+        }.joined(separator: "\n\n")
+    }
+
     public static var unknownSpeakerName: String { String(localized: "Unknown speaker", bundle: .module) }
     /// The label offered for a new speaker in the editor.
     /// A numeric ID formats as a number, in the interface's digits ("المتحدث ٢").

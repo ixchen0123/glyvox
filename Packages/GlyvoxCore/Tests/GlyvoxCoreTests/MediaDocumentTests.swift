@@ -3,6 +3,59 @@ import AVFoundation
 @testable import GlyvoxCore
 
 final class MediaDocumentTests: XCTestCase {
+    func testSameNameLabelsFollowTheOutputVersionWithoutChangingStoredNames() throws {
+        var document = TranscriptDocument(recordingID: "fixture", title: "Meeting", configuration: .init())
+        document.words = [
+            .init(start: 0, end: 1, text: "First", speaker: "7"),
+            .init(start: 3, end: 4, text: "Second", speaker: "2"),
+            .init(start: 6, end: 7, text: "Third", speaker: "4"),
+            .init(start: 9, end: 10, text: "Last", speaker: "7")
+        ]
+        document.rebuildTurns()
+        document.speakerNames = ["2": "Alex", "7": "Alex", "4": "Jo", "8": "Jo"]
+        let first = TranscriptDocument.defaultSpeakerName("7") + " · Alex"
+        let second = TranscriptDocument.defaultSpeakerName("2") + " · Alex"
+        let lines = ["\(first): First", "\(second): Second", "Jo: Third", "\(first): Last"]
+        XCTAssertEqual(document.textForCopy(original: true), lines.joined(separator: "\n\n"))
+        XCTAssertEqual(document.textForCopy(original: false), lines.joined(separator: "\n\n"))
+        let sections = MeetingSummaryPrompt.sections(for: document, limit: 25)
+        XCTAssertGreaterThan(sections.count, 1)
+        XCTAssertEqual(sections.joined(), lines.joined(separator: "\n") + "\n")
+
+        document.turns[1].speaker = "7"
+        document.turns[1].editedText = "Changed"
+        let snapshot = document
+        for format in [TranscriptExport.Format.txt, .srt, .vtt] {
+            let raw = String(decoding: try TranscriptExport.data(document, format: format, original: true), as: UTF8.self)
+            let edited = String(decoding: try TranscriptExport.data(document, format: format), as: UTF8.self)
+            for line in lines { XCTAssertTrue(raw.contains(line), raw) }
+            XCTAssertFalse(raw.contains("Changed"))
+            XCTAssertTrue(edited.contains("Alex: Changed"))
+            XCTAssertFalse(edited.contains(" · "))
+        }
+        XCTAssertEqual(MeetingSummaryPrompt.sections(for: document).joined(), "Alex: First\nAlex: Changed\nJo: Third\nAlex: Last\n")
+        struct Saved: Decodable { let speakers: [String: String]; let turns: [TranscriptTurn] }
+        let saved = try JSONDecoder().decode(Saved.self, from: TranscriptExport.data(document, format: .json))
+        XCTAssertEqual(saved.speakers, snapshot.speakerNames)
+        XCTAssertEqual(saved.turns, snapshot.turns)
+        XCTAssertEqual(document, snapshot)
+    }
+
+    func testPlainDictationNeverGetsSpeakerPrefixes() throws {
+        var document = TranscriptDocument(recordingID: "fixture", title: "Plain", configuration: .init())
+        document.configuration.dictation = .init(profileID: UUID(), engineID: "test", model: "test",
+                                                language: "en", chineseScript: .auto, uploadsAudio: false, refinement: nil)
+        document.words = [.init(start: 0, end: 1, text: "One", speaker: "1"),
+                          .init(start: 3, end: 4, text: "Two", speaker: "2")]
+        document.rebuildTurns()
+        document.speakerNames = ["1": "Alex", "2": "Alex"]
+        document.turns[0].editedText = "Edit"
+        XCTAssertEqual(document.textForCopy(original: true), "One\nTwo")
+        XCTAssertEqual(document.textForCopy(original: false), "Edit\nTwo")
+        XCTAssertEqual(try TranscriptExport.data(document, format: .txt), Data("Edit\nTwo".utf8))
+        XCTAssertEqual(MeetingSummaryPrompt.sections(for: document).joined(), "Edit\nTwo\n")
+    }
+
     private func directory() throws -> URL {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-MediaTests-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

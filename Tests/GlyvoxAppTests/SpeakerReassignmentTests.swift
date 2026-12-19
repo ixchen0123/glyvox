@@ -40,6 +40,23 @@ final class SpeakerReassignmentTests: XCTestCase {
         XCTAssertEqual(document, original)
     }
 
+    func testCopyDisambiguatesOnlyCurrentSpeakersAndFollowsUndo() throws {
+        var document = sample()
+        let roster = SpeakerRoster(document)
+        let before = document.textForCopy(original: false)
+        XCTAssertTrue(before.contains("\(roster.label("1")): Line 1\n"))
+        XCTAssertTrue(before.contains("\(roster.label("2")): Line 2\n"))
+        XCTAssertEqual(document.textForCopy(original: true), document.originalText)
+        let count = try XCTUnwrap(roster.batchCount(for: "1"))
+        let change = try XCTUnwrap(SpeakerReassignment.apply(from: "1", to: "2", expectedCount: count, in: &document))
+        let after = document.textForCopy(original: false)
+        XCTAssertTrue(after.contains("Alex: Line 1\n"))
+        XCTAssertFalse(after.contains(" · Alex"))
+        XCTAssertEqual(document.textForCopy(original: true), document.originalText)
+        change.undo(in: &document)
+        XCTAssertEqual(document.textForCopy(original: false), before)
+    }
+
     func testUndoSkipsLaterManualChoicesEvenAfterSwitchingBack() throws {
         var document = sample()
         var change = try XCTUnwrap(SpeakerReassignment.apply(from: "3", to: "2", expectedCount: 3, in: &document))

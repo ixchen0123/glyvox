@@ -62,8 +62,9 @@ public enum MeetingSummaryPrompt {
     public static func sections(for document: TranscriptDocument, limit: Int = sectionCharacterLimit) -> [String] {
         // `String.count` walks the string, so the length is tracked alongside it.
         var chunks: [String] = []; var current = ""; var length = 0
+        let labels = document.configuration.dictation == nil ? TranscriptDocument.OutputSpeakerLabels(document) : nil
         for turn in document.turns {
-            let prefix = document.configuration.dictation == nil ? document.speakerName(turn.speaker) + ": " : ""
+            let prefix = labels.map { $0[turn.speaker] + ": " } ?? ""
             let line = prefix + turn.text + "\n"
             let lineLength = line.count
             if length + lineLength > limit, !current.isEmpty { chunks.append(current); current = ""; length = 0 }
