@@ -184,7 +184,8 @@ schemes:
     test:
       config: Debug
       targets:
+        # Parallel testing clones the simulator, about 10 GB per clone.
         - name: GlyvoxiOSTests
-          parallelizable: true
+          parallelizable: false
     archive:
       config: Release

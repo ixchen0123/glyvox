@@ -1749,6 +1749,12 @@ scripts and docs cite.
   works but builds a second ~6 GB tree in `Packages/GlyvoxCore/.build`.
 - Build: the same command with `build`. Do not pass `-derivedDataPath`: a build tree inside the
   repo duplicates Xcode's and is how the repo grew to 10 GB.
+  On the maintainer's Mac, call `xcodebuild` by name, never through `xcrun` or an
+  absolute path: the `~/.local/bin` shim (`~/.agents/disk-guard/README.md`) gives
+  worktrees a shared `DerivedData/glyvox-pool<N>` tree. A new tree writes 3 to 4.5 GB
+  to the SSD; reusing one writes about 1 GB, and an incremental build about 0.1 GB.
+  Find built apps with `-showBuildSettings`. iOS simulator tests never run in
+  parallel: each parallel worker clones a simulator of about 10 GB.
 - Shadow direction: compile `Sources/App/Views/SurfaceShadows.swift` with
   `scripts/verify-native-shadows.swift` using `xcrun swiftc`, then run the result.
   It checks raised, inset and translucent inset directions in both appearances
