@@ -2,6 +2,7 @@
 """Build committed sources locally before a main push; publish that draft after push."""
 import argparse
 import fcntl
+import functools
 import hashlib
 import io
 import json
@@ -70,7 +71,22 @@ def run(*args, cwd=ROOT, capture=False, **kwargs):
 
 
 def gh(*args, capture=False):
-    return run("gh", *args, capture=capture)
+    return run("gh", *args, capture=capture, env=owner_environment())
+
+
+@functools.cache
+def owner_environment():
+    """The repository owner's saved `gh` login, whichever account is active.
+
+    This Mac may hold several GitHub accounts, and the active one signs the
+    release. None keeps the caller's environment: CI passes GH_TOKEN, and a Mac
+    without the owner's login fails at GitHub as before."""
+    if os.environ.get("GH_TOKEN"):
+        return None
+    result = subprocess.run(["gh", "auth", "token", "--user", REPO.split("/")[0]],
+                            capture_output=True, text=True)
+    token = result.stdout.strip()
+    return os.environ | {"GH_TOKEN": token} if result.returncode == 0 and token else None
 
 
 def sha256(path):
@@ -551,11 +567,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
                      "macOS may require approval in System Settings → Privacy & Security on first launch. "
                      "Signed with the pinned Apple Development certificate for personal use; "
                      "this is not a Developer ID/notarized public distribution build.\n\n"
-                     "Upgrading from 0.1.4 or earlier changes the old ad-hoc app identity. "
-                     "If access is missing, quit Glyvox, remove its stale Accessibility entries, "
-                     "add /Applications/glyvox.app, and reopen it. Approve Microphone if prompted. "
-                     "Certificate-signed updates now preserve the designated requirement; "
-                     "the release process rejects incompatible signing identities.\n\n"
+                     "On first launch, approve Microphone and Accessibility when Glyvox asks. "
+                     "Updates keep the same signing identity, so macOS keeps both permissions.\n\n"
                      f"Includes a signed Sparkle update feed. Built locally from `{commit}`.\n")
     if test_scope == "credential-free":
         with notes.open("a") as note:

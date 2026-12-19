@@ -141,6 +141,23 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'No locally built draft'):
                     release.publish(sha)
 
+    def test_github_calls_use_the_repository_owner_login(self):
+        saved = subprocess.CompletedProcess([], 0, stdout='owner-fixture\n', stderr='')
+        missing = subprocess.CompletedProcess([], 1, stdout='', stderr='no account')
+        for existing, result, expected in (({}, saved, 'owner-fixture'), ({}, missing, None),
+                                           ({'GH_TOKEN': 'ci-fixture'}, saved, None)):
+            release.owner_environment.cache_clear()
+            with self.subTest(existing=existing, code=result.returncode), \
+                    patch.dict('os.environ', existing, clear=True), \
+                    patch.object(release.subprocess, 'run', return_value=result) as called:
+                environment = release.owner_environment()
+                self.assertEqual(environment and environment['GH_TOKEN'], expected)
+                self.assertEqual(called.call_count, 0 if existing else 1)
+                if called.call_count:
+                    self.assertEqual(called.call_args.args[0],
+                                     ['gh', 'auth', 'token', '--user', release.REPO.split('/')[0]])
+        release.owner_environment.cache_clear()
+
     def test_release_runs_full_length_tests_in_parallel_clones(self):
         source = Path(release.__file__).read_text()
         self.assertIn('test_env["TEST_RUNNER_GLYVOX_LONG_TESTS"] = "1"', source)
