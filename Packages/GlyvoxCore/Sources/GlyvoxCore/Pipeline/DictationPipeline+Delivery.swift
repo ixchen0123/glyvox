@@ -85,7 +85,7 @@ extension DictationPipeline {
                         : inserter.copyOnly(final, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false)
                 } else if let insertText {
                     result = await insertText(final, output.insertionMethod, target)
-                } else if speed.reviewed && delivery == .normal {
+                } else if speed.reviewed {
                     result = await inserter.insertReviewed(final, target: target, onDelivered: reportDelivery)
                 } else {
                     result = await inserter.insert(final, method: output.insertionMethod, target: target,
