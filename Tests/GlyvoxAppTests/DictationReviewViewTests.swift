@@ -79,6 +79,43 @@ final class DictationReviewViewTests: XCTestCase {
         XCTAssertEqual(changes, ["📦 3,000 / 50", "📦 3,000 / 九十"])
     }
 
+    func testUntouchedEditorFollowsTheLatestChoiceWithoutChangingTheDraft() {
+        var draft = DictationReviewDraft(proposed: "50", items: [item("15", "50", at: 0)])
+        var changes: [String] = []
+        let changed: (String) -> Void = { changes.append($0) }
+        draft.apply(.choose(0, .edit), onChangeDraft: changed)
+        draft.apply(.choose(0, .restore), onChangeDraft: changed)
+        draft.apply(.choose(0, .edit), onChangeDraft: changed)
+        XCTAssertEqual(draft.context(at: 0)?.word, "15")
+        XCTAssertEqual(draft.textToKeep, "15")
+        // An unchanged binding write must not turn the preview into a custom value.
+        draft.apply(.replace(0, "15"), onChangeDraft: changed)
+        draft.apply(.choose(0, .keep), onChangeDraft: changed)
+        draft.apply(.choose(0, .edit), onChangeDraft: changed)
+        XCTAssertEqual(draft.replacement(at: 0), "50")
+        XCTAssertEqual(draft.text, "50")
+        XCTAssertEqual(changes, ["15", "50"])
+    }
+
+    func testRecoveryPreservesWhetherEachWordWasActuallyEdited() {
+        var draft = DictationReviewDraft(proposed: "50 20", items: [item("15", "50", at: 0), item("10", "20", at: 3)])
+        draft.apply(.choose(0, .restore), onChangeDraft: nil)
+        draft.apply(.choose(0, .edit), onChangeDraft: nil)
+        draft.apply(.choose(1, .edit), onChangeDraft: nil)
+        draft.apply(.replace(1, "300"), onChangeDraft: nil)
+        draft.apply(.replace(1, ""), onChangeDraft: nil)
+        draft.apply(.replace(0, ""), onChangeDraft: nil)
+        XCTAssertTrue(draft.canRecover)
+        draft.apply(.recover, onChangeDraft: nil)
+        XCTAssertEqual(draft.text, "15 ")
+        for index in 0...1 {
+            draft.apply(.choose(index, .keep), onChangeDraft: nil)
+            draft.apply(.choose(index, .edit), onChangeDraft: nil)
+        }
+        XCTAssertEqual(draft.text, "50 ")
+        XCTAssertEqual(draft.replacement(at: 1), "")
+    }
+
     func testSwitchingChoicesPreservesEditsAndOnlyReportsActualChanges() {
         var draft = DictationReviewDraft(proposed: "A 20", items: [item("10", "20", at: 2)])
         var changes: [String] = []

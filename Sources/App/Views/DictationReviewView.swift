@@ -105,14 +105,19 @@ struct DictationReviewDraft {
     private let spans: ReviewSpans?
     private var ranges: [Int: NSRange] = [:]
     private var choices: [Int: Choice] = [:]
-    private var edits: [Int: String] = [:]
+    // Opening the editor previews the active choice. Only typed changes survive a switch.
+    private struct Edit {
+        let text: String
+        let isCustom: Bool
+    }
+    private var edits: [Int: Edit] = [:]
     private(set) var text: String
     private(set) var textToKeep: String
     var isBlank: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var editedFullText = false
     // A local edit can clear the entire draft too. Recover its choices and ranges
     // without turning the remaining review into a free-form edit.
-    private var keptLocal: (choices: [Int: Choice], edits: [Int: String]) = ([:], [:])
+    private var keptLocal: (choices: [Int: Choice], edits: [Int: Edit]) = ([:], [:])
     var canRecover: Bool { isBlank && !textToKeep.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     init(proposed: String, items: [DictationReviewItem]) {
@@ -131,7 +136,7 @@ struct DictationReviewDraft {
         switch choice(at: index) {
         case .keep: return items[index].proposed
         case .restore: return items[index].original
-        case .edit: return edits[index] ?? items[index].proposed
+        case .edit: return edits[index]?.text ?? items[index].proposed
         }
     }
 
@@ -175,12 +180,15 @@ struct DictationReviewDraft {
             text = value
         case .choose(let index, let choice):
             guard canReplace(at: index) else { return }
-            if choice == .edit && edits[index] == nil { edits[index] = replacement(at: index) }
+            if choice == .edit, edits[index]?.isCustom != true {
+                edits[index] = Edit(text: replacement(at: index), isCustom: false)
+            }
             choices[index] = choice
             compose()
         case .replace(let index, let value):
-            guard canReplace(at: index), choice(at: index) == .edit else { return }
-            edits[index] = value
+            guard canReplace(at: index), choice(at: index) == .edit,
+                  !value.utf8.elementsEqual(replacement(at: index).utf8) else { return }
+            edits[index] = Edit(text: value, isCustom: true)
             compose()
         }
         // Blank text cannot be pasted. The sheet and external cancellation
