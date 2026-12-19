@@ -22,6 +22,7 @@ final class EventTapHotkey {
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
     private var input: HotkeyInput?
+    private let recovery = HotkeyTapRecovery()
     private var deliveredPress = false
     private var retryTimer: Timer?
     private var interruptionObservers: [NSObjectProtocol] = []
@@ -68,6 +69,7 @@ final class EventTapHotkey {
     }
 
     func stop() {
+        recovery.invalidate()
         retryTimer?.invalidate()
         retryTimer = nil
         if let source { CFRunLoopSourceInvalidate(source) }
@@ -93,9 +95,19 @@ final class EventTapHotkey {
             start()
             return
         }
-        if !CGEvent.tapIsEnabled(tap: tap) {
-            Self.log.notice("event tap disabled; retrying at health check")
-            HotkeyRunLoop.shared.perform { input.reconcile() }
+        guard !CGEvent.tapIsEnabled(tap: tap) else {
+            recovery.invalidate()
+            return
+        }
+        recovery.probe { reply in
+            HotkeyRunLoop.shared.perform {
+                input.reconcile()
+                DispatchQueue.main.async { reply(ContinuousClock.now) }
+            }
+        } enable: { [weak self] in
+            guard let self, self.input === input, let tap = self.tap,
+                  CFMachPortIsValid(tap), !CGEvent.tapIsEnabled(tap: tap) else { return }
+            Self.log.notice("input thread responsive; restoring disabled event tap")
             CGEvent.tapEnable(tap: tap, enable: true)
         }
     }
@@ -128,6 +140,39 @@ final class EventTapHotkey {
         CFRunLoopAddSource(HotkeyRunLoop.shared.loop, source, .defaultMode)
         CGEvent.tapEnable(tap: tap, enable: true)
         return true
+    }
+}
+
+/// Only one round trip per monitor. Expire replies when they arrive, without
+/// queuing more work on a stalled thread or creating another polling timer.
+@MainActor
+final class HotkeyTapRecovery {
+    typealias Reply = @MainActor @Sendable (ContinuousClock.Instant) -> Void
+    private var pendingID: UUID?
+    private var onReady: (@MainActor () -> Void)?
+
+    func probe(at start: ContinuousClock.Instant = ContinuousClock.now, enqueue: (@escaping Reply) -> Void,
+               enable: @escaping @MainActor () -> Void) {
+        guard pendingID == nil else { return }
+        let id = UUID()
+        pendingID = id
+        onReady = enable
+        // Include both queues: even a prompt reply can be stale by the time
+        // main can use it. A later poll never extends this deadline.
+        let deadline = start.advanced(by: .milliseconds(100))
+        enqueue { [weak self] received in
+            guard let self, self.pendingID == id else { return }
+            let action = self.onReady
+            self.pendingID = nil
+            self.onReady = nil
+            if received < deadline { action?() }
+        }
+    }
+
+    func invalidate() {
+        // Drop authority to enable immediately, but keep the single slot
+        // occupied until the queued work drains, even across stop/start.
+        onReady = nil
     }
 }
 

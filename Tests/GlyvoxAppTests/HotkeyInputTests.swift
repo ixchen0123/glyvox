@@ -4,6 +4,72 @@ import Synchronization
 import XCTest
 
 final class HotkeyInputTests: XCTestCase {
+    /// A fake input queue and explicit timestamps keep recovery tests independent
+    /// of the scheduler, keyboard state and Accessibility permission.
+    @MainActor
+    func testRecoveryRequiresOnePromptReplyDespiteRepeatedPolls() async throws {
+        let recovery = HotkeyTapRecovery()
+        let start = ContinuousClock.now
+        var replies: [HotkeyTapRecovery.Reply] = []
+        var enables = 0
+        for _ in 0..<1000 {
+            recovery.probe(at: start, enqueue: { replies.append($0) }) { enables += 1 }
+        }
+        XCTAssertEqual(replies.count, 1)
+        XCTAssertEqual(enables, 0)
+        let reply = try XCTUnwrap(replies.first)
+        reply(start.advanced(by: .milliseconds(5)))
+        reply(start.advanced(by: .milliseconds(6)))
+        XCTAssertEqual(enables, 1)
+    }
+
+    @MainActor
+    func testExpiredRecoveryStaysDisabledUntilANewProbeSucceeds() async throws {
+        let recovery = HotkeyTapRecovery()
+        let start = ContinuousClock.now
+        var replies: [HotkeyTapRecovery.Reply] = []
+        var enables = 0
+        recovery.probe(at: start, enqueue: { replies.append($0) }) { enables += 1 }
+        let later = start.advanced(by: .seconds(2))
+        for _ in 0..<1000 {
+            recovery.probe(at: later, enqueue: { replies.append($0) }) { enables += 1 }
+        }
+        XCTAssertEqual(replies.count, 1, "A stalled queue must not accumulate probes")
+        let late = try XCTUnwrap(replies.first)
+        late(later)
+        XCTAssertEqual(enables, 0, "Polling cannot refresh the original deadline")
+        recovery.probe(at: later, enqueue: { replies.append($0) }) { enables += 1 }
+        XCTAssertEqual(replies.count, 2)
+        late(later)
+        XCTAssertEqual(enables, 0)
+        let fresh = try XCTUnwrap(replies.last)
+        fresh(later.advanced(by: .milliseconds(1)))
+        XCTAssertEqual(enables, 1)
+    }
+
+    @MainActor
+    func testStopAndRestartInvalidateEvenATimelyRecoveryReply() async throws {
+        let recovery = HotkeyTapRecovery()
+        let now = ContinuousClock.now
+        var replies: [HotkeyTapRecovery.Reply] = []
+        var enabled: [String] = []
+        recovery.probe(at: now, enqueue: { replies.append($0) }) { enabled.append("old") }
+        let old = try XCTUnwrap(replies.first)
+        for _ in 0..<100 {
+            recovery.invalidate()
+            recovery.probe(at: now, enqueue: { replies.append($0) }) { enabled.append("stale") }
+        }
+        XCTAssertEqual(replies.count, 1)
+        old(now)
+        XCTAssertTrue(enabled.isEmpty)
+        recovery.probe(at: now, enqueue: { replies.append($0) }) { enabled.append("new") }
+        old(now)
+        XCTAssertTrue(enabled.isEmpty, "A duplicate response must not consume the new probe")
+        let fresh = try XCTUnwrap(replies.last)
+        fresh(now)
+        XCTAssertEqual(enabled, ["new"])
+    }
+
     func testDefaultNeverInterceptsTypingOrClicks() {
         for key in [Hotkey.controlOption, Hotkey(keyCode: 61, isModifierOnly: true),
                     Hotkey(keyCode: 63, isModifierOnly: true)] {
