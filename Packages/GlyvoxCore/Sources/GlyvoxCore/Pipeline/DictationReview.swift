@@ -5,6 +5,7 @@ import Foundation
 public struct DictationReview: Sendable {
     public enum Decision: Sendable { case paste(String), draft(String) }
     public struct Item: Sendable {
+        public let kind: DictationFlag.Kind
         public let original: String
         public let proposed: String
         public let context: String
@@ -75,7 +76,7 @@ public struct DictationReview: Sendable {
             return (match, cue)
         }
         var result: [Item] = []
-        func add(_ before: String, _ after: String, _ source: NSRange?, _ range: NSRange?, _ context: String) {
+        func add(_ kind: DictationFlag.Kind, _ before: String, _ after: String, _ source: NSRange?, _ range: NSRange?, _ context: String) {
             guard result.count < HighRiskFlags.maximumStored else { return }
             let evidence = source.flatMap { span in timed.first { NSIntersectionRange($0.0, span).length > 0 } }
             let position = source?.location ?? range?.location ?? 0
@@ -90,7 +91,7 @@ public struct DictationReview: Sendable {
             }
             let size = min(sampleCount, approximate ? 96_000 : 64_000)
             let start = min(sampleCount - size, max(0, Int(min(Double(sampleCount), center)) - size / 2))
-            result.append(Item(original: before, proposed: after, context: context, range: range,
+            result.append(Item(kind: kind, original: before, proposed: after, context: context, range: range,
                                samples: start..<(start + size), isApproximate: approximate))
         }
 
@@ -105,7 +106,7 @@ public struct DictationReview: Sendable {
                     let end = min(output.length, NSMaxRange(b.range) + 12)
                     let context = output.substring(with: output.rangeOfComposedCharacterSequences(
                         for: NSRange(location: start, length: end - start)))
-                    add(a.value, b.value, a.range, b.range, context)
+                    add(.number, a.value, b.value, a.range, b.range, context)
                 }
                 amountsHandled = !result.isEmpty
             }
@@ -130,7 +131,7 @@ public struct DictationReview: Sendable {
             if let editable, result.contains(where: { $0.range.map { NSIntersectionRange($0, editable).length > 0 } ?? false }) { continue }
             let before = source.map { raw.substring(with: $0) } ?? (old.location == NSNotFound ? "" : flag.text)
             let after = present ? output.substring(with: editable ?? new) : ""
-            add(before, after, source, editable, flag.snippet)
+            add(flag.kind, before, after, source, editable, flag.snippet)
         }
         items = result.sorted { ($0.range?.location ?? Int.max) < ($1.range?.location ?? Int.max) }
     }

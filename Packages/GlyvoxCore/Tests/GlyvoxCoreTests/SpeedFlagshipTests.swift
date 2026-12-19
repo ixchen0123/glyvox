@@ -15,6 +15,7 @@ final class HighRiskFlagsTests: XCTestCase {
             flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 240_000)
         XCTAssertEqual(review.items.count, 1)
         let item = try XCTUnwrap(review.items.first)
+        XCTAssertEqual(item.kind, .number)
         XCTAssertFalse(item.isApproximate)
         XCTAssertTrue(item.samples.contains(11 * 16_000))
         XCTAssertFalse(item.samples.contains(16_000))
@@ -100,6 +101,10 @@ final class HighRiskFlagsTests: XCTestCase {
                              ("do not merge, publish", "Merge, do not publish.")] {
             let flags = HighRiskFlags.flags(raw: raw, final: final)
             XCTAssertEqual(HighRiskFlags.holdingSend(flags).map(\.kind), [.negation])
+            let review = DictationReview(transcript: Transcript(text: raw, engine: "test", latencyMs: 1),
+                                         final: final, flags: flags, sampleCount: 80_000)
+            XCTAssertEqual(review.items.first?.kind, .negation)
+            XCTAssertNil(review.items.first?.range)
         }
         XCTAssertEqual(HighRiskFlags.flags(raw: "只合併不要發布", final: "只合併，不要發布。"), [])
         XCTAssertEqual(HighRiskFlags.flags(raw: "do not merge", final: "Do not merge."), [])

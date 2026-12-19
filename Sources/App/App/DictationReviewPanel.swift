@@ -58,7 +58,7 @@ private struct ReviewContent: View {
     var body: some View {
         DictationReviewView(original: review.original, proposed: review.proposed,
             items: review.items.map { .init(original: $0.original, proposed: $0.proposed,
-                context: $0.context, range: $0.range, isApproximate: $0.isApproximate) },
+                context: $0.context, range: $0.range, isApproximate: $0.isApproximate, kind: $0.kind) },
             playing: playback.playing, onPlay: { index in
                 guard review.items.indices.contains(index) else { return }
                 playback.toggle(index, samples: samples, range: review.items[index].samples)
