@@ -593,6 +593,7 @@ private struct HistoryRecordRow: View {
         Task {
             do {
                 try await Task.detached { try history.delete(id: id) }.value
+                container.pipeline.didDeleteDictation(id)
                 NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
             } catch { errorMessage = String(localized: "History could not be deleted.") + " " + error.localizedDescription }
         }
@@ -875,27 +876,37 @@ struct HistoryCard<RecordingControls: View>: View {
             row(String(localized: "Speech"), "\(record.asrEngine) · \(DurationLabel.milliseconds(record.asrMs))")
             row(String(localized: "Refinement"), record.llmEngine.map { "\($0) · \(DurationLabel.milliseconds(record.llmMs))" } ?? String(localized: "skipped"))
             if let e = record.error { row(String(localized: "Error"), e) }
-            if record.outputDestination == TextOutputDestination.script.rawValue {
-                row(String(localized: "Script delivery"), record.outputSucceeded == true ? String(localized: "completed") : String(localized: "failed or interrupted"))
-            } else {
-                row(String(localized: "Inserted"), insertionStatus)
+            let delivery = record.deliveryDetail
+            row(delivery.label, delivery.value)
+            if let submitted = record.submitted {
+                row(String(localized: "Send after pasting"), submitted ? String(localized: "yes") : String(localized: "no"))
             }
         }
         .appFont(.detail)
-    }
-
-    private var insertionStatus: String {
-        switch record.deliveryStatus {
-        case .delivered: String(localized: "yes")
-        case .sentUnverified: String(localized: "Pasted; this app doesn't expose text to confirm it")
-        case .notDelivered: String(localized: "no")
-        }
     }
 
     private func row(_ k: String, _ v: String) -> some View {
         GridRow {
             Text(k).foregroundStyle(.secondary)
             Text(v).textSelection(.enabled).lineLimit(3)
+        }
+    }
+}
+
+extension DictationRecord {
+    var deliveryDetail: (label: String, value: String) {
+        let completion = outputSucceeded == true ? String(localized: "completed") : String(localized: "failed or interrupted")
+        switch outputDestination {
+        case Self.copyDestination: return (String(localized: "Copy Only"), completion)
+        case Self.fileDestination: return (String(localized: "Add to File"), completion)
+        case TextOutputDestination.script.rawValue: return (String(localized: "Script delivery"), completion)
+        default:
+            let value = switch deliveryStatus {
+            case .delivered: String(localized: "yes")
+            case .sentUnverified: String(localized: "Pasted; this app doesn't expose text to confirm it")
+            case .notDelivered: String(localized: "no")
+            }
+            return (String(localized: "Inserted"), value)
         }
     }
 }

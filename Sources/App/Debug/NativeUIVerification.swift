@@ -472,6 +472,12 @@ enum NativeUIVerification {
         let saved = (try? container.history?.recent(limit: 1).first) ?? nil
         precondition(saved?.finalText == PracticeSpeech.text && saved?.deliveryStatus == .delivered,
                      "Practice delivery is recorded as delivered in History")
+        let menu = NSHostingMenu(rootView: MenuView().environment(container))
+        menu.update()
+        let copy = menu.items.filter { $0.title == String(localized: "Copy Last Dictation") }
+        precondition(copy.count == 1 && copy[0].isEnabled, "The latest dictation must be recoverable from the menu")
+        precondition(!menu.items.contains { $0.title.contains(PracticeSpeech.text) })
+        print("NATIVE_UI_PASS copy-last-dictation enabled no-transcript-in-menu")
         precondition(enabled(find(id: "onboarding.continue", in: window)))
         precondition(text(find(id: "onboarding.heading", in: window)).contains("It worked"))
         precondition(text(find(id: "onboarding.script", in: window)).contains("Try a message"),

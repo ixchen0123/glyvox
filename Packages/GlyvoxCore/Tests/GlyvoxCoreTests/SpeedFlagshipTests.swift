@@ -46,6 +46,25 @@ final class HighRiskFlagsTests: XCTestCase {
         XCTAssertEqual(HighRiskFlags.flags(raw: "hello there", final: "Hello there.", adjustments: [.punctuationAdded]), [])
     }
 
+    func testSwappedNumbersDroppedRepeatsAndMovedNegationHoldSend() {
+        for (raw, final, expected) in [
+            ("從 15 秒改成 50 秒", "從 50 秒改成 15 秒。", ["50", "15"]),
+            ("A 3 B 3", "A 3 B", ["3"]),
+            ("A 3 B", "A 3 B 3", ["3"]),
+            ("A 3 B 4", "A 3 B 4.", [])
+        ] {
+            let flags = HighRiskFlags.flags(raw: raw, final: final)
+            XCTAssertEqual(HighRiskFlags.holdingSend(flags).filter { $0.kind == .number }.map(\.text), expected)
+        }
+        for (raw, final) in [("只合併，不發布", "不合併，只發布。"),
+                             ("do not merge, publish", "Merge, do not publish.")] {
+            let flags = HighRiskFlags.flags(raw: raw, final: final)
+            XCTAssertEqual(HighRiskFlags.holdingSend(flags).map(\.kind), [.negation])
+        }
+        XCTAssertEqual(HighRiskFlags.flags(raw: "只合併不要發布", final: "只合併，不要發布。"), [])
+        XCTAssertEqual(HighRiskFlags.flags(raw: "do not merge", final: "Do not merge."), [])
+    }
+
     /// Identifiers flag and can stop holding the send; snippets carry context and are bounded.
     func testIdentifiersFlagAndCanStopHoldingTheSendWithBoundedSnippets() {
         let flags = HighRiskFlags.flags(raw: "open user_settings.json and fix fetchUser", final: "Open user_settings.json and fix fetchUser.")
@@ -293,6 +312,41 @@ final class SpeedMetricsStoreTests: XCTestCase {
 /// Each phase builds its own `SpeedFixture`, so phases share no pipeline, history or settings.
 @MainActor
 final class SpeedPipelineTests: XCTestCase {
+    func testCopyRecoveryNeverRepeatsDeliveryOrCopiesDeletedOrStaleText() async throws {
+        let fixture = try SpeedFixture(speech: "Keep this draft")
+        defer { fixture.cleanUp() }
+        let pipeline = fixture.pipeline
+        XCTAssertNil(pipeline.copyableDictationID)
+        try await fixture.dictate()
+        let first = try XCTUnwrap(pipeline.copyableDictationID)
+        await pipeline.copyLastDictation(first)
+        XCTAssertEqual(fixture.clipboard.string(forType: .string), "Keep this draft")
+        XCTAssertEqual(fixture.probe.insertedTexts.count, 1)
+        XCTAssertEqual(fixture.probe.returns, 0)
+        XCTAssertEqual(try fixture.history.count(), 1)
+        let oldID = try XCTUnwrap(fixture.history.recent().first?.id)
+        fixture.clipboard.clearContents()
+        try await fixture.dictate()
+        let second = try XCTUnwrap(pipeline.copyableDictationID)
+        await pipeline.copyLastDictation(first)
+        XCTAssertNil(fixture.clipboard.string(forType: .string))
+        pipeline.didDeleteDictation(oldID)
+        XCTAssertEqual(pipeline.copyableDictationID, second)
+        let currentID = try XCTUnwrap(fixture.history.recent().first?.id)
+        try fixture.history.delete(id: currentID)
+        pipeline.didDeleteDictation(currentID)
+        XCTAssertNil(pipeline.copyableDictationID)
+        await pipeline.copyLastDictation(second)
+        XCTAssertNil(fixture.clipboard.string(forType: .string))
+        try await fixture.dictate()
+        let third = try XCTUnwrap(pipeline.copyableDictationID)
+        pipeline.startRecording()
+        XCTAssertNil(pipeline.copyableDictationID)
+        pipeline.cancel()
+        await pipeline.copyLastDictation(third)
+        XCTAssertNil(fixture.clipboard.string(forType: .string))
+    }
+
     /// Automatic send presses Return once after a confirmed paste; flagged words hold it
     /// and say why; Esc during the window keeps the paste and sends nothing.
     func testAutomaticSendPressesReturnOnceUnlessFlagsOrEscHoldIt() async throws {

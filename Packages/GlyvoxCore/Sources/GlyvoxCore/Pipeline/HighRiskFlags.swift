@@ -65,11 +65,21 @@ public enum HighRiskFlags {
             if !token.isEmpty { add(.recognition, token, in: final) }
         }
 
-        // Numbers: any digit run that is not in both texts.
+        // Membership alone misses swapped values and dropped repeats.
         let rawNumbers = numbers(in: raw)
         let finalNumbers = numbers(in: final)
-        for number in finalNumbers where !rawNumbers.contains(number) { add(.number, number, in: final) }
-        for number in rawNumbers where !finalNumbers.contains(number) { add(.number, number, in: raw) }
+        if rawNumbers != finalNumbers {
+            var balance: [String: Int] = [:]
+            for number in rawNumbers { balance[number, default: 0] += 1 }
+            for number in finalNumbers { balance[number, default: 0] -= 1 }
+            for number in finalNumbers where balance[number, default: 0] < 0 { add(.number, number, in: final) }
+            for number in rawNumbers where balance[number, default: 0] > 0 { add(.number, number, in: raw) }
+            if balance.values.allSatisfy({ $0 == 0 }) {
+                for (before, after) in zip(rawNumbers, finalNumbers) where before != after {
+                    add(.number, after, in: final)
+                }
+            }
+        }
 
         // Negation: a different count of negating words means the meaning may have flipped.
         let rawNegations = negations(in: raw)
@@ -80,6 +90,12 @@ public enum HighRiskFlags {
             let other = extra ? rawNegations : finalNegations
             let differing = source.filter { word in source.filter { $0 == word }.count > other.filter { $0 == word }.count }
             for word in differing.isEmpty ? source : differing { add(.negation, word, in: extra ? final : raw) }
+        } else if rawNegations.count == 1, raw != final,
+                  let before = negatedAction(in: raw, marker: rawNegations[0]),
+                  let after = negatedAction(in: final, marker: finalNegations[0]),
+                  before != after, raw.lowercased().contains(after), final.lowercased().contains(before) {
+            // Both actions survived, but the negation moved from one to the other.
+            add(.negation, finalNegations[0], in: final)
         }
 
         let rawWords = Set(words(in: raw).map { $0.lowercased() })
@@ -171,6 +187,21 @@ public enum HighRiskFlags {
             found += Array(repeating: marker, count: count)
         }
         return found
+    }
+
+    /// Only adjacent actions. Skip clause boundaries and suffix negation.
+    private static func negatedAction(in text: String, marker: String) -> String? {
+        let lower = text.lowercased().replacingOccurrences(of: "’", with: "'")
+        guard let range = lower.range(of: marker) else { return nil }
+        let tail = lower[range.upperBound...]
+        let word = tail.drop(while: { $0 == " " || $0 == "\t" }).prefix(while: { $0.isLetter })
+        if latinNegations.contains(marker) {
+            guard lower[..<range.lowerBound].last?.isLetter != true, tail.first?.isWhitespace == true,
+                  word.count >= 2 else { return nil }
+            return String(word)
+        }
+        guard ["不要", "別", "别", "不", "未", "勿"].contains(marker), word.count >= 2 else { return nil }
+        return String(word.prefix(2))
     }
 
     /// camelCase, snake_case, dotted names, paths, URLs and command flags.

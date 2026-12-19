@@ -945,6 +945,8 @@ and Local releases below.
   and use the active profile's speech binding and refinement opt-out. Only current
   provider health marks Refinement unavailable; keep prior issues in Review Last
   Dictation and retained audio in Recover Last Dictation with retry/discard.
+  Copy Last Dictation is available for the current completed dictation only.
+  It copies the final text without repeating delivery or showing it in the menu.
 - Speech language compatibility is owned by `SpeechLanguagePolicy`, keyed by the
   exact model and provider/runtime. Models shows choices for the active profile's
   effective speech model; model/profile changes never rewrite the shared language.
@@ -1478,8 +1480,8 @@ chooses exactly one window, including the main window for a working or skipped
 setup. A new user sees only the setup window. Unfinished first runs resume
 at the saved step. Returning users see setup at the missing model, key or
 permission step. The menu-bar icon has one Glyvox Settings command. Explicit
-Settings navigation, including Command-comma, puts off active setup and opens
-Settings directly. Settings > Permissions > Guided setup reopens the guide.
+page navigation, including History, recovery and Command-comma, puts off
+active setup and opens the chosen page directly. Settings > Permissions > Guided setup reopens the guide.
 Set Up Later answers only what is missing then (`skippedMissing`): launches stay
 quiet until one finds nothing missing, after which a new loss opens setup again. A
 profile's own missing model is Home's to report. Replay after success starts at Welcome. Old three-step progress migrates

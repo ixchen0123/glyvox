@@ -218,6 +218,8 @@ public final class DictationPipeline {
     let historyDirectory: URL?
     public internal(set) var historyStore: HistoryStore?
     public internal(set) var lastOutcome: DictationOutcome?
+    var lastOutcomeGeneration: UUID?
+    var lastSavedRecordID: Int64?
     /// Most recent input levels (0...1), oldest first. Drives the HUD waveform.
     public internal(set) var levelHistory: [Float] = []
     public static let levelHistoryLength = 22

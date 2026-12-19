@@ -153,7 +153,7 @@ final class PermissionGuideTests: XCTestCase {
         }
     }
 
-    func testExplicitSettingsOpensWithoutLosingTheUnfinishedStep() {
+    func testExplicitPageOpensWithoutLosingTheUnfinishedStep() {
         let isolated = IsolatedContainer(microphoneAllowed: false, accessibilityAllowed: false)
         defer { isolated.tearDown() }
         let app = isolated.container
@@ -161,14 +161,16 @@ final class PermissionGuideTests: XCTestCase {
         app.prepareLaunchSetup()
         progress.move(to: .permissions)
         XCTAssertTrue(app.showsSetupWindow)
-        app.selectPage(.configuration)
-        XCTAssertEqual(app.navigation.page, .configuration)
-        XCTAssertFalse(app.showsSetupWindow)
-        XCTAssertFalse(progress.isComplete)
-        XCTAssertFalse(progress.shouldPresentOnLaunch(missingEssentials: true))
-        progress.present()
-        XCTAssertTrue(app.showsSetupWindow)
-        XCTAssertEqual(progress.step, .permissions)
+        for page in [Page.history, .home, .configuration, .models, .profiles, .meetings, .vocabulary] {
+            app.selectPage(page)
+            XCTAssertEqual(app.navigation.page, page)
+            XCTAssertFalse(app.showsSetupWindow)
+            XCTAssertFalse(progress.isComplete)
+            XCTAssertFalse(progress.shouldPresentOnLaunch(missingEssentials: true))
+            progress.present()
+            XCTAssertTrue(app.showsSetupWindow)
+            XCTAssertEqual(progress.step, .permissions)
+        }
     }
 
     func testSetupKeepsAnExplicitChoiceAndOffersTheInitialModelOnce() {

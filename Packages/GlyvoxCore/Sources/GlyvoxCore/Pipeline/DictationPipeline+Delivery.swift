@@ -281,6 +281,7 @@ extension DictationPipeline {
                 asrMs: transcript.latencyMs, llmMs: llmMs, llmSkippedReason: skipReason, timings: timings
             )
             Self.log.notice("delivery tail historyMs=\(timings.historyMs) processingMs=\(timings.processingMs)")
+            self.lastOutcomeGeneration = token
             self.lastOutcome = outcome
             self.onOutcome?(outcome)
             if self.deliveryTailID == tailID {

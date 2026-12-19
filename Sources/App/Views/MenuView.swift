@@ -40,6 +40,11 @@ struct MenuView: View {
         if container.pipeline.state.isBusy {
             Button(String(localized: "Cancel Dictation")) { container.pipeline.cancel() }
         }
+        if let id = container.pipeline.copyableDictationID {
+            Button(String(localized: "Copy Last Dictation")) {
+                Task { await container.pipeline.copyLastDictation(id) }
+            }
+        }
         recoveryMenu
         if !container.hotkeys.isActive {
             Button(String(localized: "Set Up Shortcut…")) {

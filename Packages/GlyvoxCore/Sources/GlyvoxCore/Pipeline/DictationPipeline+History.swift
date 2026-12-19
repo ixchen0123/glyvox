@@ -45,13 +45,40 @@ extension DictationPipeline {
             guard let historyStore else { return }
             while let pending = unsavedHistory.first {
                 let audio = settings.audioRetention == .off ? nil : pending.samples
-                _ = try await Task.detached { try historyStore.save(pending.record, samples: audio) }.value
+                let saved = try await Task.detached { try historyStore.save(pending.record, samples: audio) }.value
+                lastSavedRecordID = saved.id
                 unsavedHistory.removeFirst()
             }
             historyStorageError = nil
         } catch {
             historyStorageError = String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module) + " " + error.localizedDescription
         }
+    }
+
+    /// A menu opened before the next recording must never copy its result, or
+    /// offer an earlier success in place of a failed or cancelled dictation.
+    public var copyableDictationID: UUID? {
+        guard !isBusy, !isFinishingDelivery, !isSavingHistory, generation == lastOutcomeGeneration,
+              let lastOutcome, !lastOutcome.final.isEmpty else { return nil }
+        return generation
+    }
+
+    public func copyLastDictation(_ id: UUID) async {
+        guard copyableDictationID == id else { return }
+        await inserter.waitForPendingReceiver()
+        guard !Task.isCancelled, copyableDictationID == id, let lastOutcome else { return }
+        let result = inserter.copyOnly(lastOutcome.final, notice: TextInserter.copiedNotice, requiresAttention: false)
+        if let notice = result.notice {
+            set(.notice(notice, requiresAttention: result.noticeRequiresAttention))
+            resetLater(after: 3)
+        }
+    }
+
+    /// Deleting an individual History entry also retires its in-memory shortcut.
+    public func didDeleteDictation(_ id: Int64) {
+        guard lastSavedRecordID == id, unsavedHistory.isEmpty else { return }
+        lastSavedRecordID = nil
+        lastOutcome = nil
     }
 
     /// Freeze every entry point before deletion. Existing writes must finish
@@ -113,6 +140,7 @@ extension DictationPipeline {
         }
         if scope.removesAudio { recoveries = []; retryingRecovery = nil }
         if scope.removesHistory {
+            lastSavedRecordID = nil; lastOutcomeGeneration = nil
             lastOutcome = nil; reviewOutcome = nil; lastIssue = nil; historyStorageError = nil
         }
         audioStorageError = nil
