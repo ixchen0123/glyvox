@@ -59,7 +59,7 @@ private struct ReviewContent: View {
         DictationReviewView(original: review.original, proposed: review.proposed,
             items: review.items.map { .init(original: $0.original, proposed: $0.proposed,
                 context: $0.context, range: $0.range, isApproximate: $0.isApproximate, kind: $0.kind) },
-            playing: playback.playing, onPlay: { index in
+            playing: playback.playing, exceedsItemLimit: review.exceedsItemLimit, onPlay: { index in
                 guard review.items.indices.contains(index) else { return }
                 playback.toggle(index, samples: samples, range: review.items[index].samples)
             }, onPaste: { finish(.paste($0)) }, onDraft: { finish(.draft($0)) }, onChangeDraft: changeDraft)
@@ -78,7 +78,7 @@ final class DictationReviewPanel: NSPanel {
 
     static func present(_ review: DictationReview, samples: [Float], settings: AppSettings,
                         pipeline: DictationPipeline) async -> DictationReview.Decision {
-        let height: CGFloat = review.items.contains { $0.range == nil } ? 520 : 420
+        let height: CGFloat = review.exceedsItemLimit || review.items.contains { $0.range == nil } ? 520 : 420
         let panel = DictationReviewPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: height),
                                         styleMask: [.titled, .nonactivatingPanel, .fullSizeContentView, .resizable],
                                         backing: .buffered, defer: false)

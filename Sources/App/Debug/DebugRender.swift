@@ -320,6 +320,12 @@ enum DebugRender {
                         BaseSystemPromptEditor().ignoresSafeArea()
                     } else if pageName == "prompt-preview" {
                         ProfilePromptPreview(profile: container.profiles.activeProfile).ignoresSafeArea()
+                    } else if pageName == "review-overflow" {
+                        let source = (1...21).map { "Item " + String($0) }.joined(separator: ", ")
+                        DictationReviewView(original: source, proposed: source.uppercased(), items: [],
+                            playing: nil, exceedsItemLimit: true, onPlay: { _ in }, onPaste: { _ in }, onDraft: { _ in })
+                            .frame(width: Double(env["GLYVOX_RENDER_REVIEW_WIDTH"] ?? "") ?? 520,
+                                   height: Double(env["GLYVOX_RENDER_REVIEW_HEIGHT"] ?? "") ?? 520)
                     } else if pageName == "review-recognition" || pageName == "review-negation" {
                         let negation = pageName == "review-negation"
                         let proposal = negation ? "不合併，只發布。" : "Friday or next Friday?"
@@ -392,7 +398,7 @@ enum DebugRender {
                 let host = NSHostingView(rootView: root)
                 let width = Double(env["GLYVOX_RENDER_WIDTH"] ?? "") ?? Double(Theme.windowWidth)
                 var frame = NSRect(x: 0, y: 0, width: width, height: Double(env["GLYVOX_RENDER_HEIGHT"] ?? "") ?? height)
-                let sheet = ["review", "review-draft", "review-recognition", "review-negation", "cleanup", "model-languages", "media-import", "media-editor",
+                let sheet = ["review", "review-draft", "review-recognition", "review-negation", "review-overflow", "cleanup", "model-languages", "media-import", "media-editor",
                              "meeting-setup", "meeting-recording", "language-notes", "base-prompt",
                              "prompt-preview", "history-review", "permissions"].contains(pageName)
                     || pageName.hasPrefix("permission-guide-")

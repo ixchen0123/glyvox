@@ -16,6 +16,8 @@ public struct DictationReview: Sendable {
     public let original: String
     public let proposed: String
     public let items: [Item]
+    /// No partial checklist when the full set of changes cannot be shown.
+    public let exceedsItemLimit: Bool
 
     private struct Token {
         let value: String
@@ -119,9 +121,14 @@ public struct DictationReview: Sendable {
     }
 
     init(transcript: Transcript, final: String, flags: [DictationFlag], sampleCount: Int,
-         cueIndices: [Int: Int] = [:]) {
+         cueIndices: [Int: Int] = [:], overflow: Bool = false) {
         original = transcript.text
         proposed = final
+        guard !overflow else {
+            exceedsItemLimit = true
+            items = []
+            return
+        }
         let raw = transcript.text as NSString, output = final as NSString
         let ranges = Self.align(transcript.cues, with: raw)
         let timed: [(NSRange, Transcript.Cue)] = transcript.cues.enumerated().compactMap { index, cue in
@@ -130,9 +137,13 @@ public struct DictationReview: Sendable {
             return (match, cue)
         }
         var result: [Item] = []
+        var truncated = false
         func add(_ kind: DictationFlag.Kind, _ before: String, _ after: String, _ source: NSRange?, _ range: NSRange?, _ context: String,
                  estimatedLocation: Int? = nil) {
-            guard result.count < HighRiskFlags.maximumStored else { return }
+            guard result.count < HighRiskFlags.maximumStored else {
+                truncated = true
+                return
+            }
             let evidence = source.flatMap { span in timed.first { NSIntersectionRange($0.0, span).length > 0 } }
             // A new amount or term has no corresponding source cue. Estimate
             // from its location in the proposal rather than replaying the start.
@@ -164,12 +175,14 @@ public struct DictationReview: Sendable {
                     let context = output.substring(with: output.rangeOfComposedCharacterSequences(
                         for: NSRange(location: start, length: end - start)))
                     add(.number, a.value, b.value, a.range, b.range, context)
+                    if truncated { break }
                 }
                 amountsHandled = !result.isEmpty
             }
         }
         let unchanged = transcript.text.utf8.elementsEqual(final.utf8)
         for (flagIndex, flag) in flags.enumerated() where !(amountsHandled && flag.kind == .number) {
+            if truncated { break }
             let old = Self.locate(flag, in: raw), new = Self.locate(flag, in: output)
             let cue = cueIndices[flagIndex]
             if flag.kind == .identifier, old.first == nil, let target = new.unique,
@@ -192,7 +205,8 @@ public struct DictationReview: Sendable {
             let after = (editable ?? new.first).map { output.substring(with: $0) } ?? ""
             add(flag.kind, before, after, source, editable, flag.snippet, estimatedLocation: new.unique?.location)
         }
-        items = result.sorted { ($0.range?.location ?? Int.max) < ($1.range?.location ?? Int.max) }
+        exceedsItemLimit = truncated
+        items = truncated ? [] : result.sorted { ($0.range?.location ?? Int.max) < ($1.range?.location ?? Int.max) }
     }
 }
 #endif

@@ -51,11 +51,27 @@ public enum HighRiskFlags {
     public static func flags(raw: String, final: String, vocabulary: [String] = [],
                              adjustments: [TranscriptAdjustment] = [],
                              identifiersHoldSend: Bool = true) -> [DictationFlag] {
+        assess(raw: raw, final: final, vocabulary: vocabulary, adjustments: adjustments,
+               identifiersHoldSend: identifiersHoldSend).flags
+    }
+
+    /// A full list is not necessarily truncated. Only a further distinct risk
+    /// requires full-text review. Never let advisory identifiers crowd out a hold.
+    static func assess(raw: String, final: String, vocabulary: [String] = [],
+                       adjustments: [TranscriptAdjustment] = [], identifiersHoldSend: Bool = true)
+        -> (flags: [DictationFlag], overflow: Bool) {
+        var overflow = false
         var result: [DictationFlag] = []
         var seen = Set<String>()
         func add(_ kind: DictationFlag.Kind, _ token: String, in text: String, holdsSend: Bool = true, at range: Range<String.Index>? = nil) {
             let key = "\(kind.rawValue)|\(token.lowercased())"
-            guard result.count < maximumStored, seen.insert(key).inserted else { return }
+            guard !seen.contains(key) else { return }
+            if result.count == maximumStored {
+                overflow = true
+                guard holdsSend, let advisory = result.lastIndex(where: { !$0.holdsSend }) else { return }
+                result.remove(at: advisory)
+            }
+            seen.insert(key)
             result.append(DictationFlag(kind: kind, text: token, snippet: snippet(for: token, in: text, context: kind == .negation ? 16 : 8, at: range), holdsSend: holdsSend))
         }
         let known = Set(vocabulary.flatMap { term in words(in: term).map { $0.lowercased() } } + vocabulary.map { $0.lowercased() })
@@ -124,7 +140,7 @@ public enum HighRiskFlags {
                 add(.newTerm, word, in: final)
             }
         }
-        return result
+        return (result, overflow)
     }
 
     /// Flags that keep a requested send from pressing Return.

@@ -251,6 +251,32 @@ final class HighRiskFlagsTests: XCTestCase {
         }
     }
 
+    func testReviewLimitCountsChangesRatherThanOnlyDistinctFlags() {
+        for count in [19, 20, 21] {
+            let speech = Transcript(text: Array(repeating: "1", count: count).joined(separator: " and "),
+                                    engine: "test", latencyMs: 1)
+            let final = Array(repeating: "2", count: count).joined(separator: " and ")
+            let assessment = HighRiskFlags.assess(raw: speech.text, final: final)
+            XCTAssertFalse(assessment.overflow)
+            let review = DictationReview(transcript: speech, final: final, flags: assessment.flags, sampleCount: 16_000)
+            XCTAssertEqual(review.exceedsItemLimit, count > 20)
+            XCTAssertEqual(review.items.count, count > 20 ? 0 : count)
+            XCTAssertEqual(review.proposed, final)
+        }
+    }
+
+    func testHoldingTermCanDisplaceAdvisoryIdentifiersButDuplicateIsNotOverflow() {
+        let identifiers = (1...20).map { "file_\($0)" }.joined(separator: " ")
+        let repeated = identifiers + " file_1"
+        let duplicate = HighRiskFlags.assess(raw: repeated, final: repeated, identifiersHoldSend: false)
+        XCTAssertEqual(duplicate.flags.count, 20)
+        XCTAssertFalse(duplicate.overflow)
+        let result = HighRiskFlags.assess(raw: identifiers, final: identifiers + " NASA", identifiersHoldSend: false)
+        XCTAssertEqual(result.flags.count, 20)
+        XCTAssertTrue(result.overflow)
+        XCTAssertEqual(HighRiskFlags.holdingSend(result.flags).map(\.text), ["NASA"])
+    }
+
     /// Identifiers flag and can stop holding the send; snippets carry context and are bounded.
     func testIdentifiersFlagAndCanStopHoldingTheSendWithBoundedSnippets() {
         let flags = HighRiskFlags.flags(raw: "open user_settings.json and fix fetchUser", final: "Open user_settings.json and fix fetchUser.")
@@ -299,6 +325,15 @@ final class SendDecisionTests: XCTestCase {
                                                       flags: [], options: shiftOptions), .none)
         XCTAssertEqual(DictationPipeline.sendDecision(request: nil, delivered: .delivered, bundleID: "com.openai.chat",
                                                       flags: [flag], options: shiftOptions), .none)
+    }
+
+    func testAdvisoryIdentifiersCannotHideAnAutomaticSendHold() {
+        let words = (1...20).map { "file_\($0)" }.joined(separator: " ")
+        let flags = HighRiskFlags.flags(raw: words, final: words + " NASA", identifiersHoldSend: false)
+        let decision = DictationPipeline.sendDecision(request: .auto, delivered: .delivered, bundleID: "com.openai.chat",
+                                                       flags: flags, options: SpeedOptions())
+        guard case .hold(let held) = decision else { return XCTFail("The new term must block Return") }
+        XCTAssertEqual(held.map(\.text), ["NASA"])
     }
 
     /// Holding flags keep the text pasted without sending; the held notice lists at most three.
@@ -524,6 +559,28 @@ final class SpeedPipelineTests: XCTestCase {
         transcript.cues.removeFirst()
         XCTAssertTrue(try item().isApproximate)
         XCTAssertNil(try item().range)
+    }
+
+    func testReviewUsesFullTextOnlyWhenMoreEvidenceExistsBeyondTheLimit() throws {
+        let f = try SpeedFixture(speech: "hello")
+        defer { f.cleanUp() }
+        f.settings.reviewBeforePasting = true
+        for count in [19, 20, 21] {
+            let words = (1...count).map { "file_\($0)" }.joined(separator: " ") + " hello"
+            var transcript = Transcript(text: words, engine: "test", latencyMs: 1)
+            for cue in [false, true] {
+                if cue { transcript.cues = [.init(text: "hello", start: 0, end: 0.5, uncertain: true)] }
+                let plan = f.pipeline.speedPlan(transcript: transcript, final: words,
+                    snapshot: f.pipeline.recordingSnapshot(), delivery: .normal, token: UUID())
+                let review = DictationReview(transcript: transcript, final: words, flags: plan.flags ?? [],
+                    sampleCount: 16_000, cueIndices: plan.cueIndices, overflow: plan.reviewOverflow)
+                let total = count + (cue ? 1 : 0)
+                XCTAssertEqual(plan.flags?.count, min(total, 20))
+                XCTAssertEqual(review.exceedsItemLimit, total > 20)
+                XCTAssertEqual(review.items.count, total > 20 ? 0 : total)
+                XCTAssertEqual(review.proposed, words)
+            }
+        }
     }
 
     func testLowConfidenceCanTriggerReviewEvenWhenRefinementChangedNothing() throws {

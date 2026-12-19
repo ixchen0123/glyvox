@@ -36632,6 +36632,34 @@
         }
       }
     },
+    "Too many changes to list. Check the full text below." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay demasiados cambios para enumerarlos. Revisa el texto completo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更が多いため個別に表示できません。下の全文を確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存疑之处过多，无法逐一列出。请核对下方全文。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "疑慮太多，無法逐一列出。請確認下方全文。"
+          }
+        }
+      }
+    },
     "Full original transcript" : {
       "localizations" : {
         "es" : {

@@ -211,6 +211,7 @@ struct DictationReviewView: View {
     private let original: String
     private var items: [DictationReviewItem] { draft.items }
     private let playing: Int?
+    private let exceedsItemLimit: Bool
     private let onPlay: (Int) -> Void
     private let onPaste: (String) -> Void
     private let onDraft: (String) -> Void
@@ -223,11 +224,13 @@ struct DictationReviewView: View {
     @Environment(\.textScale) private var scale
 
     init(original: String, proposed: String, items: [DictationReviewItem], playing: Int?,
+         exceedsItemLimit: Bool = false,
          onPlay: @escaping (Int) -> Void, onPaste: @escaping (String) -> Void,
          onDraft: @escaping (String) -> Void, onChangeDraft: ((String) -> Void)? = nil) {
         self.original = original
         _draft = State(initialValue: DictationReviewDraft(proposed: proposed, items: items))
         self.playing = playing
+        self.exceedsItemLimit = exceedsItemLimit
         self.onPlay = onPlay
         self.onPaste = onPaste
         self.onDraft = onDraft
@@ -281,7 +284,11 @@ struct DictationReviewView: View {
             .layoutPriority(1)
             HStack(alignment: .firstTextBaseline, spacing: Theme.controlSpacing) {
                 Text("Text to paste").appFont(.body, weight: .medium).fixedSize()
-                Text("The exact change is unclear. Edit the full text below.").supportingText()
+                if exceedsItemLimit {
+                    Text("Too many changes to list. Check the full text below.").supportingText()
+                } else {
+                    Text("The exact change is unclear. Edit the full text below.").supportingText()
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, Theme.pagePadding)
