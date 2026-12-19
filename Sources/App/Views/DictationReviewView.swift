@@ -181,10 +181,10 @@ struct DictationReviewView: View {
             } else {
                 // Reserve the entire editor outside the scrolling reference material.
                 // Its bottom edge and the insertion point stay above the action row.
-                GeometryReader { size in
+                GeometryReader { proxy in
                     VStack(spacing: 0) {
                         comparisonScroll
-                        fullEditor(height: min(160 * scale, max(80, size.height * 0.38)))
+                        fullEditor(height: min(160 * scale, max(80, proxy.size.height * 0.38)))
                             .padding(.horizontal, Theme.pagePadding)
                             .padding(.bottom, Theme.cardPadding)
                     }
