@@ -18,7 +18,8 @@ greedily. DER = (missed + false alarm + confusion) / reference speech. No
 collar is applied; segment-timed models make DER pessimistic at turn edges.
 
 AD-198 also measures simultaneous speaker time and individual recall for
-turns and, when available, raw speaker intervals. See README for denominators.
+turns and, when available, raw speaker intervals. Full media scoring also
+compares the text attributed to each speaker. See README for denominators.
 """
 import argparse, collections, json, pathlib, unicodedata
 
@@ -90,7 +91,7 @@ def active_sets(segments, frames, *, reference=False):
 
 
 def best_mapping(refs, hypotheses, shared):
-    """Exact maximum shared time, one ID per person. AD-114 has at most five reference speakers."""
+    """Exact maximum weight, one ID per person. AD-114 has at most five reference speakers."""
     # Each state keeps only the best assignment for this subset of reference IDs.
     refs = sorted(refs)
     states = {frozenset(): (0, {})}
@@ -164,10 +165,43 @@ def speaker_metrics(ref, segments):
     }
 
 
+def speaker_text_metrics(ref_segments, turns, lang):
+    """Minimum edit rate across anonymous speaker streams, or None without usable annotations."""
+    if not ref_segments or turns is None:
+        return None
+    ref, hyp = collections.defaultdict(list), collections.defaultdict(list)
+    unassigned = 0
+    for segments, streams, reference in ((ref_segments, ref, True), (turns, hyp, False)):
+        for segment in segments:
+            speaker = segment.get("speaker")
+            unknown = speaker in (None, "", "__unassigned__")
+            if reference and (unknown or speaker in {"ALL", "UNI", "INV"}):
+                continue
+            if segment.get("text") is None:
+                return None  # Timing-only report, not a transcript of silence.
+            words = tokens(segment["text"], lang)
+            if unknown:
+                unassigned += len(words)
+            elif words:
+                streams[str(speaker)].extend(words)
+    total = sum(map(len, ref.values()))
+    if not total:
+        return None
+
+    # Start with every reference deleted and every output inserted. Match IDs
+    # only once per clip, maximizing the edits saved by pairing their streams.
+    savings = {(h, r): len(rt) + len(ht) - edits(rt, ht)
+               for r, rt in ref.items() for h, ht in hyp.items()}
+    mapping = best_mapping(ref, hyp, savings)
+    errors = total + sum(map(len, hyp.values())) + unassigned - sum(savings[h, r] for h, r in mapping.items())
+    return {"metric": "cpCER" if lang in CJK else "cpWER", "ref_tokens": total,
+            "edits": errors, "error_rate": ratio(errors, total), "unassigned_tokens": unassigned}
+
+
 def score_media(row, ref, report):
     row["mediaMs"] = report.get("mediaMs")
     row["hyp_speakers"] = report.get("speakerCount")
-    if report.get("status") != "passed":
+    if report.get("status") != "passed" or ref.get("segments") is None:
         return
     if report.get("turns"):
         row.update(der(ref["segments"], report["turns"], ref["duration"]))
@@ -180,6 +214,11 @@ def score_media(row, ref, report):
 
 
 def summarize_media(item, rows):
+    text = [r["speaker_text"] for r in rows if r.get("speaker_text") is not None]
+    if text:
+        pooled = {key: sum(t[key] for t in text) for key in ("ref_tokens", "edits", "unassigned_tokens")}
+        item["speaker_text"] = dict(pooled, metric=text[0]["metric"], clips=len(text),
+                                    error_rate=ratio(pooled["edits"], pooled["ref_tokens"]))
     if any("der" in r for r in rows):
         item["der"] = round(sum(r.get("der", 1) for r in rows) / len(rows), 4)
         item["speaker_count_exact"] = sum(r.get("hyp_speakers") == r["speakers"] for r in rows)
@@ -231,6 +270,7 @@ def main():
                 rows.append(row)
                 continue
             hyp = r.get("text") if ok else ""
+            row["speaker_text"] = speaker_text_metrics(ref.get("segments"), r.get("turns"), lang) if ok else None
         else:
             # A refinement fallback still delivers the raw transcript; score what was delivered.
             delivered = ok or r.get("pipelineStatus") == "passed"
@@ -285,6 +325,9 @@ def main():
                           f" overlap miss {overlap} (n={m['overlap_clips']})")
         if "editable_clips" in s:
             extra += f" editable {s['editable_count_exact']}/{s['editable_clips']}"
+        if "speaker_text" in s:
+            st = s["speaker_text"]
+            extra += f" {st['metric']} {st['error_rate']:.3f} (n={st['clips']}/{s['clips']})"
         print(f"{s['suite']:9} {s['language']} {s['model']:30} {s['kind']:6} n={s['clips']} fail={s['failed']} "
               f"{text_score}RTF {s['rtf']}{extra}")
     if a.out:

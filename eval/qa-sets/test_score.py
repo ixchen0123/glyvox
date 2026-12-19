@@ -1,5 +1,6 @@
 """Synthetic AD-198 regressions. Run with python3 -IB eval/qa-sets/test_score.py."""
 import contextlib
+import importlib.util
 import io
 import json
 from pathlib import Path
@@ -18,6 +19,71 @@ def span(speaker, start, end):
 
 def measure(ref, hyp):
     return score.speaker_metrics(score.active_sets(ref, 1000, reference=True), hyp)
+
+
+def said(speaker, text, start=0, end=1):
+    return dict(span(speaker, start, end), text=text)
+
+
+class SpeakerTextTests(unittest.TestCase):
+    def test_negation_moves_to_wrong_person_with_perfect_text_and_timing(self):
+        ref = [said("A", "we agree", 0, 2), said("B", "not today", 2, 4)]
+        hyp = [said("1", "we agree not", 0, 2), said("2", "today", 2, 4)]
+        self.assertEqual(" ".join(s["text"] for s in ref), " ".join(s["text"] for s in hyp))
+        self.assertEqual(measure(ref, hyp)["speaker_time_der"], 0)
+        result = score.speaker_text_metrics(ref, hyp, "en")
+        self.assertEqual(result["metric"], "cpWER")
+        self.assertEqual(result["edits"], 2)
+        self.assertEqual(result["error_rate"], 0.5)
+
+    def test_overlap_uses_both_voices_and_ignores_label_names_and_interleaving(self):
+        ref = [said("A", "one", 0, 2), said("B", "yes", 1, 2), said("A", "two", 2, 3)]
+        hyp = [said("z", "yes", 1, 2), said("a", "ONE TWO!", 0, 3)]
+        self.assertEqual(score.speaker_text_metrics(ref, hyp, "en")["edits"], 0)
+        self.assertEqual(score.speaker_text_metrics(ref, hyp[1:], "en")["edits"], 1)
+        self.assertEqual(score.speaker_text_metrics(ref, [said("x", "one yes two")], "en")["edits"], 2)
+
+    def test_unassigned_tokens_cannot_impersonate_an_identified_speaker(self):
+        ref = [said("A", "yes"), said("B", "no")]
+        for unknown in ("", None, "__unassigned__"):
+            hyp = [said("x", "yes"), said(unknown, "no")]
+            result = score.speaker_text_metrics(ref, hyp, "en")
+            self.assertEqual(result["unassigned_tokens"], 1)
+            self.assertEqual(result["edits"], 2)
+        self.assertEqual(score.speaker_text_metrics(ref, [], "en")["error_rate"], 1)
+
+    def test_missing_or_unattributable_reference_and_timing_only_output(self):
+        hyp = [said("1", "yes")]
+        for ref in (None, [], [said("A", "...")], [span("A", 0, 1)],
+                    [said(s, "yes") for s in ("ALL", "UNI", "INV", None, "", "__unassigned__")]):
+            self.assertIsNone(score.speaker_text_metrics(ref, hyp, "en"))
+        self.assertIsNone(score.speaker_text_metrics(hyp, None, "en"))
+        self.assertIsNone(score.speaker_text_metrics(hyp, [span("1", 0, 1)], "en"))
+
+    def test_normalization_and_units(self):
+        for lang, actual, expected, metric, count in (
+            ("es", "¡SÍ, mañana!", "sí mañana", "cpWER", 2),
+            ("en", "DON’T stop.", "dont stop", "cpWER", 2),
+            ("ja", "ＡＩ、です。", "ai です", "cpCER", 4),
+        ):
+            result = score.speaker_text_metrics([said("A", expected)], [said("x", actual)], lang)
+            self.assertEqual((result["metric"], result["ref_tokens"], result["edits"]), (metric, count, 0))
+
+    @unittest.skipUnless(importlib.util.find_spec("opencc"), "Chinese text scoring needs the existing OpenCC")
+    def test_chinese_uses_the_transcript_converter(self):
+        result = score.speaker_text_metrics([said("A", "开会")], [said("x", "開 會！")], "zh")
+        self.assertEqual((result["metric"], result["ref_tokens"], result["edits"]), ("cpCER", 2, 0))
+
+    def test_many_output_ids_and_pooled_denominator(self):
+        ref = [said(str(i), str(i)) for i in range(5)]
+        hyp = [said(str(i + 10), str(i)) for i in range(25)]
+        extra = score.speaker_text_metrics(ref, hyp, "en")
+        self.assertEqual(extra["edits"], 20)
+        correct = score.speaker_text_metrics(ref[:1], hyp[:1], "en")
+        item = {}
+        score.summarize_media(item, [{"speaker_text": t} for t in (extra, correct, None)])
+        self.assertEqual(item["speaker_text"]["clips"], 2)
+        self.assertEqual(item["speaker_text"]["error_rate"], round(20 / 6, 4))
 
 
 class SpeakerTests(unittest.TestCase):
@@ -119,9 +185,9 @@ class SpeakerTests(unittest.TestCase):
             args = ["score.py", "--sets", str(root / "sets"), "--work", tmp, "--out", str(out)]
             for lang, flags in (("zh", ["--speakers-only"]), ("en", [])):
                 ref = dict(language=lang, kind="small", speakers=2, duration=10,
-                           segments=[span("A", 0, 6), span("B", 6, 10)], text="one two")
+                           segments=[said("A", "one", 0, 6), said("B", "two", 6, 10)], text="one two")
                 report = dict(suite="media", model="test", clip="sample", status="passed",
-                              turns=ref["segments"], speakerCount=2, text="one")
+                              turns=[said("x", "one", 0, 6), said("y", "", 6, 10)], speakerCount=2, text="one")
                 (refs / "sample.json").write_text(json.dumps(ref))
                 (runs / "sample.json").write_text(json.dumps(report))
                 with patch.object(sys, "argv", args + flags), contextlib.redirect_stdout(io.StringIO()):
@@ -132,9 +198,12 @@ class SpeakerTests(unittest.TestCase):
                 self.assertEqual(group["turn_metrics"]["overlap_clips"], 0)
                 self.assertIsNone(group["turn_metrics"]["overlap_miss_rate"])
                 if flags:
+                    self.assertNotIn("speaker_text", group)
                     self.assertNotIn("hyp", data["clips"][0])
                     self.assertNotIn("error_rate", group)
                 else:
+                    self.assertEqual(group["speaker_text"]["error_rate"], 0.5)
+                    self.assertEqual(data["clips"][0]["speaker_text"]["metric"], "cpWER")
                     self.assertEqual(group["error_rate"], 0.5)
                     self.assertEqual(group["metric"], "WER")
 

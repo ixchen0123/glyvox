@@ -202,6 +202,46 @@ segments separately from conversations. Single-speaker DER largely reflects
 silence boundaries. Keep the fixed clips for regression checks and validate
 changes on separate recordings without supplying the reference speaker count.
 
+### Who said which words?
+
+The full scorer adds `speaker_text` for the **actual media transcript**. Call
+`speaker_text_metrics(ref["segments"], report["turns"], ref["language"])`
+directly with the AD-114 annotations and completed media turns. Each item has
+`speaker` and `text`. Preserve transcript order within each speaker. Raw
+`speakerIntervals` and the `diarize` action's planned segments cannot establish
+who received the final words. The text-free `--speakers-only` mode skips this
+metric. Keep automatic and count-assisted runs in separate work directories.
+
+Use the same `tokens` normalization as the whole transcript, including NFKC,
+case, apostrophes and punctuation. Pool words for English and Spanish
+(`cpWER`), characters for Japanese and Chinese (`cpCER`, with the existing
+OpenCC conversion on both Chinese texts). Concatenate each speaker's tokens
+in order. Compute the edit cost of each reference/output pair. Starting from
+all deletions and insertions, the same subset search as above maximizes edits
+saved by matching anonymous IDs one-to-one for the entire clip. Names and
+timestamps play no role. The search uses at most 32 reference subsets for
+AD-114, even with many output IDs.
+
+- If A says “we agree” and B says “not today”, moving “not” to A keeps the
+  full text intact. It costs one deletion and one insertion, or 2/4 cpWER.
+- During overlap, keep each person's words once in their own stream. Different
+  interleavings across speakers cost nothing. Use timing metrics alongside this
+  score to check boundaries. A consistent renaming of speakers costs nothing.
+- An unmatched reference stream costs deletions and an extra output stream
+  costs insertions. As a strict attribution policy, words with missing, empty
+  or `__unassigned__` output IDs count as insertions (`unassigned_tokens`).
+  They cannot match a speaker. If “yes” is expected from A but unlabeled, it
+  also leaves A's “yes” missing. Rates can exceed 1.
+- Ignore reference markers ALL, UNI, INV and unknown speakers. With no usable
+  reference tokens, missing turns, missing text fields or a failed run the
+  clip's `speaker_text` is `null`. A successful explicit empty turn list counts
+  as full deletion. Group results pool `edits / ref_tokens` across scored clips
+  and include their count. Groups with no scored clips omit this metric.
+
+This score includes recognition errors as well as attribution errors. Compare
+it with whole-transcript WER/CER on the same clips. Their difference cannot
+isolate speaker mistakes because the two scores handle overlap differently.
+
 ## Licences
 
 | Corpus | Licence |
