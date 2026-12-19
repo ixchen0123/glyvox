@@ -83,10 +83,13 @@ extension DictationPipeline {
                     result = practiceTarget?.insertDictation(final) == true
                         ? InsertionResult(method: .practiceEditor, notice: nil)
                         : inserter.copyOnly(final, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false)
-                } else if let insertText { result = await insertText(final, output.insertionMethod, target) }
-                else {
+                } else if let insertText {
+                    result = await insertText(final, output.insertionMethod, target)
+                } else if speed.reviewed && delivery == .normal {
+                    result = await inserter.insertReviewed(final, target: target, onDelivered: reportDelivery)
+                } else {
                     result = await inserter.insert(final, method: output.insertionMethod, target: target,
-                                                   allowsUnconfirmedPaste: delivery != .retry && !speed.reviewed,
+                                                   allowsUnconfirmedPaste: delivery != .retry,
                                                    onDelivered: reportDelivery)
                 }
                 report.sentUnverified = result.delivery == .sentUnverified

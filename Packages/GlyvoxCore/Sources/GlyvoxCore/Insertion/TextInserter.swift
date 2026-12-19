@@ -230,6 +230,41 @@ public final class TextInserter {
                                     onDelivered: onDelivered)
     }
 
+    /// Review can outlive the destination. Never activate an app, recapture
+    /// a field, or use the clipboard as a recovery destination after review.
+    func insertReviewed(_ text: String, target: InsertionTarget?, onDelivered: (() -> Void)? = nil) async -> InsertionResult {
+        guard let target, !text.isEmpty, matchesReview(target),
+              let confirmation = pasteConfirmation(text, target: target) else { return Self.keptDraft }
+        return await insertViaPaste(text, pasteboard: environment.pasteboard, postPaste: environment.postPaste,
+                                    confirmation: confirmation, reviewedTarget: target, onDelivered: onDelivered)
+    }
+
+    private static var keptDraft: InsertionResult {
+        InsertionResult(method: .clipboardOnly,
+            notice: String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module),
+            detail: String(localized: "Destination changed.", bundle: .module))
+    }
+
+    private static var clipboardChanged: InsertionResult {
+        InsertionResult(method: .clipboardOnly,
+            notice: String(localized: "Clipboard changed before paste. Your text is available in History.", bundle: .module))
+    }
+
+    private func matchesReview(_ target: InsertionTarget) -> Bool {
+        // An app's cached field alone cannot establish current keyboard focus.
+        guard !Task.isCancelled, environment.isTrusted(), let field = target.element,
+              let bundle = target.bundleID, bundle != Bundle.main.bundleIdentifier,
+              environment.application(target.processID)?.bundleID == bundle,
+              environment.frontmostApplication()?.processID == target.processID else { return false }
+        if let window = target.window {
+            guard let current = environment.focusedWindow(target.processID), CFEqual(window, current) else { return false }
+        }
+        guard let focused = environment.systemFocus(), CFEqual(field, focused),
+              environment.processID(focused) == target.processID,
+              Self.selectionMatches(target.selection, selection(focused)) else { return false }
+        return environment.frontmostApplication()?.processID == target.processID
+    }
+
     // MARK: - Send
 
     /// Presses Return once after a delivered paste (AD-104), only while focus
@@ -539,41 +574,58 @@ public final class TextInserter {
     /// (Ghostty 1.3): its field and caret are validated and read back, but text
     /// it draws itself may never appear there, so a missing confirmation is sent
     /// unverified as well. Any other target without confirmation keeps the text
-    /// on the clipboard.
+    /// on the clipboard, except reviewed text, which is recovered from History.
     func insertViaPaste(_ text: String, pasteboard: NSPasteboard = .general,
                         postPaste: (() -> Bool)? = nil, confirmation: (() -> Bool)? = nil,
                         unverifiable: Bool = false, unconfirmedIsUnverified: Bool = false,
+                        reviewedTarget: InsertionTarget? = nil,
                         onDelivered: (() -> Void)? = nil) async -> InsertionResult {
         // A previous unverified paste's receiver may read the clipboard late;
         // replacing it now could paste this newer text there instead.
         await waitForUnverifiedReceiver(of: pasteboard)
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        if let reviewedTarget, !matchesReview(reviewedTarget) { return Self.keptDraft }
         // A previous confirmed paste may still hold the clipboard. Its text is
         // already in its field, so take over the clipboard it displaced instead
         // of snapshotting that transcript; its delayed restore can never clobber
         // this paste.
+        let previousChange = reviewedTarget == nil ? nil : pasteboard.changeCount
         let saved = takeOverRestoration(of: pasteboard) ?? snapshot(pasteboard)
-
         // Keep the temporary handoff local and out of clipboard-manager history.
-        // Without confirmation it remains available for manual recovery.
-        pasteboard.prepareForNewContents(with: .currentHostOnly)
         let item = NSPasteboardItem()
         item.setString(text, forType: .string)
         item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
+        if let previousChange, pasteboard.changeCount != previousChange { return Self.clipboardChanged }
+        let preparedChange = pasteboard.prepareForNewContents(with: .currentHostOnly)
         guard pasteboard.writeObjects([item]) else {
             // The earlier transcript was already cleared; return what it displaced.
-            if !saved.isEmpty { restore(pasteboard, items: saved) }
+            if !saved.isEmpty, reviewedTarget == nil || pasteboard.changeCount == preparedChange {
+                restore(pasteboard, items: saved)
+            }
             Self.log.error("insert: clipboard write failed; paste not posted")
             return InsertionResult(method: .clipboardOnly,
                 notice: String(localized: "Couldn't copy or paste. Your text is available in History.", bundle: .module))
         }
         let ourChange = pasteboard.changeCount
         guard pasteboard.string(forType: .string) == text, pasteboard.changeCount == ourChange else {
-            return InsertionResult(method: .clipboardOnly,
-                notice: String(localized: "Clipboard changed before paste. Your text is available in History.", bundle: .module))
+            return Self.clipboardChanged
         }
 
+        // Snapshotting a lazy clipboard can take time. Validate again at the
+        // last possible point, including ownership after the AX reads.
+        if let reviewedTarget {
+            guard matchesReview(reviewedTarget) else {
+                if pasteboard.changeCount == ourChange { restore(pasteboard, items: saved) }
+                return Self.keptDraft
+            }
+            guard pasteboard.changeCount == ourChange else { return Self.clipboardChanged }
+        }
         guard (postPaste ?? Self.postCommandV)() else {
+            if reviewedTarget != nil {
+                if pasteboard.changeCount == ourChange { restore(pasteboard, items: saved) }
+                return InsertionResult(method: .clipboardOnly,
+                    notice: String(localized: "Couldn't copy or paste. Your text is available in History.", bundle: .module))
+            }
             return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
                                    detail: String(localized: "Couldn't paste.", bundle: .module))
         }
@@ -615,6 +667,16 @@ public final class TextInserter {
                 guard kept else {
                     return InsertionResult(method: .clipboardOnly,
                         notice: String(localized: "Paste couldn't be confirmed. Clipboard changed; recover your text from History.", bundle: .module))
+                }
+                if reviewedTarget != nil {
+                    // A slow receiver may still read the paste. Give it the
+                    // same grace period as an unverified paste, without
+                    // reporting success or overwriting a subsequent copy.
+                    self.scheduleRestoration(of: pasteboard, items: saved, ownedChange: ourChange,
+                                             at: started.advanced(by: .seconds(max(0, unverifiedDelay))),
+                                             waitsForReceiver: true)
+                    return InsertionResult(method: .clipboardOnly,
+                        notice: String(localized: "Paste couldn't be confirmed.", bundle: .module))
                 }
                 return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
                                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module))

@@ -7,6 +7,132 @@ import XCTest
 /// reads and the posted key event are replaced by a disposable editor.
 @MainActor
 final class TextDeliveryRegressionTests: XCTestCase {
+    func testReviewedDictationKeepsEditedHistoryAndNewClipboardWhenTargetIsLost() async throws {
+        for dropped in [false, true] {
+            let fixture = try DeliveryPipelineFixture(texts: ["Use user_service"])
+            defer { fixture.close() }
+            let editor = fixture.editor
+            fixture.pipeline.settings.reviewBeforePasting = true
+            fixture.pipeline.reviewBeforePaste = { _, _ in
+                editor.clipboard.clearContents()
+                editor.clipboard.setString("Copied during review", forType: .string)
+                if dropped { editor.dropPaste = true }
+                else { editor.currentField = editor.otherField }
+                return .paste("Use customer_service")
+            }
+            try await fixture.dictate(toggle: false)
+            for _ in 0..<600 where fixture.outcomes.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+            await fixture.pipeline.finishPendingDelivery()
+            XCTAssertEqual(fixture.outcomes, ["Use customer_service"])
+            XCTAssertEqual(fixture.delivered, 0)
+            XCTAssertEqual(editor.posts, dropped ? 1 : 0)
+            XCTAssertTrue(editor.pasted.isEmpty)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), "Copied during review")
+            let saved = try XCTUnwrap(fixture.history.recent().first)
+            XCTAssertEqual(saved.rawTranscript, "Use user_service")
+            XCTAssertEqual(saved.finalText, "Use customer_service")
+            XCTAssertEqual(saved.deliveryStatus, .notDelivered)
+            XCTAssertEqual(saved.error, dropped ? "Paste couldn't be confirmed." : "Destination changed.")
+        }
+    }
+
+    func testReviewedPasteRejectsStaleDestinationsWithoutCopyingOrActivating() async throws {
+        let editor = Editor()
+        defer { editor.close() }
+        let inserter = editor.inserter()
+        let target = await inserter.captureTarget()
+        let change = editor.clipboard.changeCount
+        @MainActor func expectDraft(_ destination: InsertionTarget?) async {
+            let result = await inserter.insertReviewed(Editor.dictation, target: destination)
+            XCTAssertEqual(result.delivery, .notDelivered)
+            XCTAssertEqual(result.notice, "Draft kept in History. Nothing was pasted or sent.")
+            XCTAssertEqual(editor.clipboard.changeCount, change)
+            XCTAssertEqual(editor.activations, 0)
+            XCTAssertEqual(editor.posts, 0)
+        }
+        await expectDraft(nil)
+        editor.frontmostPID = 999
+        await expectDraft(target)
+        editor.frontmostPID = 101
+        editor.focusedWindow = editor.otherWindow
+        await expectDraft(target)
+        editor.focusedWindow = editor.mainWindow
+        editor.systemField = editor.otherField
+        await expectDraft(target)
+        editor.systemField = nil
+        editor.trusted = false
+        await expectDraft(target)
+        editor.trusted = true
+        editor.range = CFRange(location: 0, length: 0)
+        await expectDraft(target)
+        editor.range = nil
+        await expectDraft(await inserter.captureTarget())
+    }
+
+    func testReviewedPasteRechecksFocusAndOwnershipAfterStaging() async throws {
+        for replaceClipboard in [false, true] {
+            let editor = Editor()
+            defer { editor.close() }
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            editor.onSystemFocusRead = { [unowned editor] in
+                guard editor.clipboard.string(forType: .string) == Editor.dictation else { return }
+                if replaceClipboard {
+                    editor.clipboard.clearContents()
+                    editor.clipboard.setString("New owner", forType: .string)
+                } else {
+                    editor.currentField = editor.otherField
+                }
+            }
+            let result = await inserter.insertReviewed(Editor.dictation, target: target)
+            XCTAssertEqual(result.delivery, .notDelivered)
+            XCTAssertEqual(editor.posts, 0)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), replaceClipboard ? "New owner" : Editor.previousClipboard)
+        }
+    }
+
+    func testReviewedPasteFailureRestoresOnlyWhileStillOwner() async throws {
+        for replaced in [false, true] {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.rejectPost = true
+            if replaced {
+                editor.onPost = { [unowned editor] in
+                    editor.clipboard.clearContents()
+                    editor.clipboard.setString("Replacement", forType: .string)
+                }
+            }
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            let result = await inserter.insertReviewed(Editor.dictation, target: target)
+            XCTAssertEqual(result.delivery, .notDelivered)
+            XCTAssertEqual(editor.posts, 1)
+            XCTAssertFalse(inserter.hasPendingClipboardRestoration)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), replaced ? "Replacement" : Editor.previousClipboard)
+        }
+    }
+
+    func testReviewedPasteRespectsClipboardReplacementAfterPosting() async throws {
+        for dropped in [false, true] {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.dropPaste = dropped
+            let inserter = editor.inserter()
+            inserter.restoreDelay = 0.2
+            inserter.unverifiedRestoreDelay = 0.2
+            let target = await inserter.captureTarget()
+            let result = await inserter.insertReviewed(Editor.dictation, target: target)
+            XCTAssertEqual(result.delivery, dropped ? .notDelivered : .delivered)
+            XCTAssertEqual(editor.posts, 1)
+            XCTAssertEqual(editor.pasted, dropped ? [] : [Editor.dictation])
+            XCTAssertTrue(inserter.hasPendingClipboardRestoration)
+            editor.clipboard.clearContents()
+            editor.clipboard.setString("Copy after paste", forType: .string)
+            await inserter.finishClipboardRestoration(immediately: true)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), "Copy after paste")
+        }
+    }
+
     func testIgnoredPasteKeepsRecoveryTextAndDoesNotReportDelivery() async throws {
         let editor = Editor()
         defer { editor.close() }
@@ -1329,9 +1455,11 @@ private final class Editor {
     var value = "cat"
     var replacement: String?
     var pasteDelay: Duration?
+    var rejectPost = false
     var dropPaste = false
     var posts = 0
     var pasted: [String] = []
+    var onSystemFocusRead: (() -> Void)?
     var onFocusRead: (() -> Void)?
     var onPost: (() -> Void)?
 
@@ -1361,7 +1489,10 @@ private final class Editor {
             self.onFocusRead?()
             guard self.focusAvailable else { return nil }
             return self.applicationReportsWindow ? self.window : self.currentField
-        }, systemFocus: { self.focusAvailable ? (self.systemField ?? self.currentField) : nil },
+        }, systemFocus: {
+            self.onSystemFocusRead?()
+            return self.focusAvailable ? (self.systemField ?? self.currentField) : nil
+        },
         focusedWindow: { _ in self.focusedWindow }, processID: { element in
             if CFEqual(element, self.foreignField) { return 999 }
             return CFEqual(element, self.window) ? 101 : self.systemOwnerPID
@@ -1387,6 +1518,7 @@ private final class Editor {
         }, postPaste: {
             self.posts += 1
             self.onPost?()
+            if self.rejectPost { return false }
             if self.dropPaste { return true }
             if let delay = self.pasteDelay {
                 Task { @MainActor in
