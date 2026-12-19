@@ -113,6 +113,97 @@ final class MeetingWorkflowTests: XCTestCase {
         XCTAssertTrue(LocalSpeakerDiarizer.hasTwoSustainedSpeakers([first, .init(start: 12, end: 16, speaker: "2")]))
     }
 
+    func testShortSpeakerVoteRequiresRepeatedMatchingSwitchesWithinWindows() throws {
+        typealias Change = LocalSpeakerDiarizer.BriefChange
+        var observations = LocalSpeakerDiarizer.WindowEvidence()
+        func vote(_ second: Int, labels: (Int, Int)) {
+            let frames = (0..<589).map { frame -> Int in
+                let time = Double(second) + Double(frame) * 10 / 589
+                return (13..<15).contains(time) ? labels.1 : labels.0
+            }
+            observations.observeChange(second: second, frames: frames)
+            observations.add(second: second, framesPerWindow: 589, active: [460, 118, 0], solo: [460, 118, 0])
+        }
+        vote(7, labels: (0, 1))
+        vote(8, labels: (2, 0))
+        XCTAssertNil(observations.briefChange(duration: 45))
+        vote(9, labels: (1, 2))
+        let change = try XCTUnwrap(observations.briefChange(duration: 45))
+        XCTAssertTrue(change.agrees(with: Change(start: 13, end: 15)))
+        XCTAssertFalse(change.agrees(with: Change(start: 13, end: nil)))
+        XCTAssertFalse(change.agrees(with: Change(start: 13, end: 16)))
+        let gap = Array(repeating: -1, count: 100)
+        let head = Array(repeating: 0, count: 200)
+        let tail = Array(repeating: 1, count: 289)
+        XCTAssertNil(Change.detect(second: 0, frames: head + gap + tail))
+        XCTAssertNil(Change.detect(second: 0, frames: head + Array(repeating: -2, count: 100) + tail))
+        XCTAssertNil(Change.detect(second: 0, frames: head + Array(repeating: 2, count: 100) + tail))
+        let mid = Array(repeating: 1, count: 389)
+        XCTAssertNotNil(Change.detect(second: 0, frames: head + mid))
+        XCTAssertNil(Change.detect(second: 0, frames: mid))
+    }
+
+    func testShortChangePreservesAllOriginalGapsAndUncertainAssignments() {
+        let change = LocalSpeakerDiarizer.BriefChange(start: 3, end: 6)
+        let a = SpeakerInterval(start: 1, end: 4, speaker: "1")
+        let b = SpeakerInterval(start: 5, end: 8, speaker: "1")
+        let other = SpeakerInterval(start: 6, end: 7, speaker: "2")
+        XCTAssertEqual(change.assign(in: [a, b]), [
+            .init(start: 1, end: 3, speaker: "1"), .init(start: 3, end: 4, speaker: "2"),
+            .init(start: 5, end: 6, speaker: "2"), .init(start: 6, end: 8, speaker: "1")
+        ])
+        XCTAssertEqual(change.assign(in: [a, b, other]), [a, b, other])
+        let unknown = SpeakerInterval(start: 0, end: 1, speaker: SpeakerInterval.unassigned)
+        XCTAssertEqual(change.assign(in: [unknown]), [unknown])
+    }
+
+    func testVolumeChangeAloneCannotSupportForcedPair() throws {
+        var evidence = LocalSpeakerDiarizer.WindowEvidence()
+        for t in [10, 11, 12, 24, 25, 26] {
+            evidence.add(second: t, framesPerWindow: 589, active: [300, 150, 0], solo: [300, 150, 0])
+        }
+        XCTAssertTrue(evidence.warrantsRecheck)
+        XCTAssertFalse(evidence.supportsPair([.init(start: 0, end: 25, speaker: "1"),
+                                              .init(start: 25, end: 45, speaker: "2")]))
+        XCTAssertTrue(evidence.supportsPair([.init(start: 0, end: 19, speaker: "1"),
+                                             .init(start: 19, end: 29, speaker: "2"),
+                                             .init(start: 29, end: 45, speaker: "1")]))
+        let samples: [Float] = Array(repeating: 0.01, count: 16_001) + [-1, 0, 1]
+        let leveled = try LocalSpeakerDiarizer.balanced(samples)
+        XCTAssertEqual(samples.count, leveled.count)
+        XCTAssertEqual(leveled[16_002], 0)
+        XCTAssertGreaterThan(leveled[0], samples[0])
+        XCTAssertTrue(leveled.allSatisfy { abs($0) <= 1 })
+        XCTAssertEqual(try LocalSpeakerDiarizer.balanced([]), [])
+    }
+
+    func testLevelCheckPreservesExistingLabelsAndRequiresNewSoloEvidence() {
+        var votes = LocalSpeakerDiarizer.WindowEvidence()
+        let original = [SpeakerInterval(start: 0, end: 50, speaker: "A"),
+                        SpeakerInterval(start: 50, end: 55, speaker: "B")]
+        let revised = [SpeakerInterval(start: 0, end: 40, speaker: "3"),
+                       SpeakerInterval(start: 40, end: 50, speaker: "1"),
+                       SpeakerInterval(start: 50, end: 55, speaker: "2")]
+        for second in [5, 6, 37, 38] {
+            votes.add(second: second, framesPerWindow: 589, active: [300, 100, 0], solo: [300, 100, 0])
+        }
+        XCTAssertEqual(LocalSpeakerDiarizer.eligibleClusters(original), 2)
+        XCTAssertNil(LocalSpeakerDiarizer.eligibleClusters(revised))
+        XCTAssertFalse(votes.corresponds(original, to: revised))
+        votes.add(second: 39, framesPerWindow: 589, active: [300, 100, 54], solo: [300, 100, 54])
+        XCTAssertTrue(votes.corresponds(original, to: revised))
+        var bad = revised
+        bad[1].end = 41
+        XCTAssertFalse(votes.corresponds(original, to: bad))
+        bad[1].end = 50
+        bad[0].end = 50
+        XCTAssertFalse(votes.corresponds(original, to: bad))
+        bad[0].end = 40
+        bad[2].start = 60
+        bad[2].end = 65
+        XCTAssertFalse(votes.corresponds(original, to: bad))
+    }
+
     func testSpeakerIntervalsExcludePaddingAndPreserveOverlap() {
         let clipped = LocalSpeakerDiarizer.validIntervals([
             .init(start: -.infinity, end: 1, speaker: "X"),

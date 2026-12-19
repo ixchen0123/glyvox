@@ -89,14 +89,33 @@ public enum LocalSpeakerDiarizer {
                             return SpeakerInterval(start: max(0, span.start - 10), end: span.end - 10, speaker: span.speaker)
                         }
                         if join.corroborated(intervals, by: verification) { intervals = join.merging(intervals) }
-                    } else if Set(intervals.map(\.speaker)).subtracting([SpeakerInterval.unassigned]).count == 1,
-                              try await inspect(samples, segmenter: segmenter)?.warrantsRecheck == true {
-                        try Task.checkCancellation()
-                        let retry = try await kit.diarize(audioArray: samples,
-                            options: PyannoteDiarizationOptions(numberOfSpeakers: 2, useExclusiveReconciliation: false),
-                            progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
-                        let alternative = validIntervals(retry, duration: duration)
-                        if hasTwoSustainedSpeakers(alternative) { intervals = alternative }
+                    } else if let groups = eligibleClusters(intervals),
+                              let evidence = try await inspect(samples, segmenter: segmenter) {
+                        if groups == 1, let change = evidence.briefChange(duration: duration) {
+                            // A level change can sound like a new voice. Look for
+                            // the same local vote after reducing level variation.
+                            let check = try await inspect(balanced(samples), segmenter: segmenter)
+                            if let verified = check?.briefChange(duration: duration), change.agrees(with: verified) {
+                                intervals = change.assign(in: intervals)
+                            }
+                        } else if groups == 1, evidence.warrantsRecheck {
+                            try Task.checkCancellation()
+                            let retry = try await kit.diarize(audioArray: samples,
+                                options: PyannoteDiarizationOptions(numberOfSpeakers: 2, useExclusiveReconciliation: false),
+                                progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
+                            let alternative = validIntervals(retry, duration: duration)
+                            if hasTwoSustainedSpeakers(alternative), evidence.supportsPair(alternative) {
+                                intervals = alternative
+                            }
+                        } else if evidence.canCheckLevels(groups: groups) {
+                            // Sparse local evidence is not a reason to force a count.
+                            // Retry Auto once, requiring corroboration of the extra voice.
+                            let retry = try await kit.diarize(audioArray: balanced(samples),
+                                options: PyannoteDiarizationOptions(useExclusiveReconciliation: false),
+                                progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
+                            let alternative = validIntervals(retry, duration: duration)
+                            if evidence.corresponds(intervals, to: alternative) { intervals = alternative }
+                        }
                     }
                 } catch is CancellationError {
                     throw CancellationError()
@@ -232,6 +251,28 @@ public enum LocalSpeakerDiarizer {
     struct WindowEvidence {
         private(set) var voiced = 0
         private(set) var multiple = [Int]()
+        private(set) var triples = [Int]()
+        private(set) var changes: [BriefChange] = []
+
+        mutating func observeChange(second: Int, frames: [Int]) {
+            if let change = BriefChange.detect(second: second, frames: frames) { changes.append(change) }
+        }
+
+        func briefChange(duration: Double) -> BriefChange? {
+            guard multiple.count >= 3, let first = multiple.min(), let last = multiple.max(),
+                  last - first <= 10 || !warrantsRecheck else { return nil }
+            // A returning speaker has to be observed within the same window.
+            // Otherwise only resolve a single switch at a recording edge.
+            let candidates = changes.filter { $0.end != nil || $0.start < 7 || duration - $0.start < 7 }
+            for change in candidates.sorted(by: { $0.start < $1.start }) {
+                let matches = candidates.filter { $0.agrees(with: change) }
+                guard matches.count >= 3, matches.count * 2 > candidates.count, matches.count * 2 >= multiple.count else { continue }
+                let starts = matches.map(\.start).sorted()
+                let ends = matches.compactMap(\.end).sorted()
+                return .init(start: starts[starts.count / 2], end: ends.isEmpty ? nil : ends[ends.count / 2])
+            }
+            return nil
+        }
         private(set) var continuousWindows = 0
         private(set) var conflictingWindows = 0
         var isContinuous: Bool { continuousWindows >= 3 && conflictingWindows == 0 }
@@ -253,6 +294,7 @@ public enum LocalSpeakerDiarizer {
             }
             guard !substantial.isEmpty else { return }
             voiced += 1
+            if substantial.count == 3 { triples.append(second) }
             if substantial.count >= 2 { multiple.append(second) }
         }
 
@@ -280,6 +322,8 @@ public enum LocalSpeakerDiarizer {
             for window in 0..<21 where Float(window + 10) <= output.waveformLength {
                 if let boundary, !(window + 2...window + 7).contains(boundary) { continue }
                 var active = [0, 0, 0], solo = active, before = active, after = active
+                var labels: [Int] = []
+                labels.reserveCapacity(589)
                 for frame in 0..<589 {
                     var speaking = 0, current = 0
                     for voice in 0..<3 where ids[(window * 589 + frame) * 3 + voice].floatValue > 0.5 {
@@ -294,9 +338,14 @@ public enum LocalSpeakerDiarizer {
                         current = voice
                     }
                     if speaking == 1 { solo[current] += 1 }
+                    if boundary == nil { labels.append(speaking == 1 ? current : speaking == 0 ? -1 : -2) }
                 }
                 if boundary != nil { evidence.observeBoundary(before: before, after: after, active: active) }
-                evidence.add(second: output.chunkIndex * output.chunkStride + window, framesPerWindow: 589,
+                let second = output.chunkIndex * output.chunkStride + window
+                if boundary == nil, solo.filter({ $0 >= 35 }).count == 2 {
+                    evidence.observeChange(second: second, frames: labels)
+                }
+                evidence.add(second: second, framesPerWindow: 589,
                              active: active, solo: solo)
             }
         }
