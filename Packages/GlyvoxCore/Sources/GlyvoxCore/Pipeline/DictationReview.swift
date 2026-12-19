@@ -33,6 +33,7 @@ public struct DictationReview: Sendable {
         let options: NSString.CompareOptions = [.caseInsensitive, .widthInsensitive]
         let pattern: NSRegularExpression
         switch flag.kind {
+        case .identifier, .newTerm: pattern = HighRiskFlags.latinWord
         case .number: pattern = HighRiskFlags.digitRun
         case .negation: pattern = HighRiskFlags.negativeToken
         default:
@@ -50,6 +51,20 @@ public struct DictationReview: Sendable {
             first = match.range
         }
         return (first, first)
+    }
+
+    /// A substring inside a longer identifier is not a match. Offer the
+    /// whole original only if a single token changed in the same sentence.
+    private static func changedIdentifier(_ raw: NSString, _ output: NSString, at proposed: NSRange) -> NSRange? {
+        func tokens(_ text: NSString) -> [Token] {
+            HighRiskFlags.latinWord.matches(in: text as String, range: NSRange(location: 0, length: text.length))
+                .map { Token(value: text.substring(with: $0.range), range: $0.range) }
+        }
+        let before = tokens(raw), after = tokens(output)
+        guard before.count == after.count, let index = after.firstIndex(where: { $0.range == proposed }),
+              HighRiskFlags.isIdentifier(before[index].value),
+              context(of: raw, around: [before[index]]) == context(of: output, around: [after[index]]) else { return nil }
+        return before[index].range
     }
 
     /// Numeric substitutions are safe only while the surrounding words stay in place.
@@ -143,6 +158,12 @@ public struct DictationReview: Sendable {
         for (flagIndex, flag) in flags.enumerated() where !(amountsHandled && flag.kind == .number) {
             let old = Self.locate(flag, in: raw), new = Self.locate(flag, in: output)
             let cue = cueIndices[flagIndex]
+            if flag.kind == .identifier, old.first == nil, let target = new.unique,
+               let source = Self.changedIdentifier(raw, output, at: target),
+               !result.contains(where: { $0.range.map { NSIntersectionRange($0, target).length > 0 } ?? false }) {
+                add(.identifier, raw.substring(with: source), output.substring(with: target), source, target, flag.snippet)
+                continue
+            }
             let source = cue.flatMap { ranges[$0] } ?? old.unique
             // Only offer a one-click replacement when its correspondence is
             // known. A removed word or a moved "not" needs context, not a guess.

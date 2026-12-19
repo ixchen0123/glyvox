@@ -134,7 +134,7 @@ public enum HighRiskFlags {
 
     // MARK: - Tokens
 
-    private static let latinWord = try! NSRegularExpression(pattern: "[A-Za-z][A-Za-z0-9]*(?:[._/:#+-][A-Za-z0-9]+)*|--?[A-Za-z][A-Za-z0-9-]*")
+    static let latinWord = try! NSRegularExpression(pattern: "[A-Za-z][A-Za-z0-9]*(?:[._/:#+-][A-Za-z0-9]+)*|--?[A-Za-z][A-Za-z0-9-]*")
     static let digitRun = try! NSRegularExpression(pattern: "(?<![0-9])[-−+]?[0-9０-９]+(?:[.,:/][0-9０-９]+)*[%％]?")
 
     static func words(in text: String) -> [String] {

@@ -158,6 +158,31 @@ final class HighRiskFlagsTests: XCTestCase {
         XCTAssertEqual(review.items.first?.proposed, "")
     }
 
+    func testReviewComparesFullIdentifiersAndOnlyRestoresWithMatchingContext() throws {
+        func item(_ raw: String, _ final: String) throws -> DictationReview.Item {
+            let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0),
+                final: final, flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 120_000)
+            return try XCTUnwrap(review.items.first { $0.kind == .identifier })
+        }
+        for (source, replacement) in [("user_service_prod", "user_service"), ("getUserName", "getUser"),
+                                      ("--dry-run", "--dry"), ("prod/config.json", "config.json")] {
+            let final = "Use " + replacement + "."
+            let found = try item("use " + source, final)
+            XCTAssertEqual(found.original, source)
+            XCTAssertEqual(found.proposed, replacement)
+            let range = try XCTUnwrap(found.range)
+            XCTAssertEqual((final as NSString).replacingCharacters(in: range, with: found.original), "Use " + source + ".")
+        }
+        let reworded = try item("Fix user_service_prod here", "Use user_service instead")
+        XCTAssertEqual(reworded.original, "")
+        XCTAssertNil(reworded.range)
+        let ambiguous = try item("Use user_service_prod and user_service", "Use user_service and user_service")
+        XCTAssertNil(ambiguous.range)
+        let intact = try item("Use user_service_prod and user_service", "Use user_service.")
+        XCTAssertEqual(intact.original, "user_service")
+        XCTAssertEqual(intact.range, NSRange(location: 4, length: 12))
+    }
+
     func testUnchangedNumbersWithReassignedLabelsRequireContextButNeverGuessAnEdit() {
         for (raw, final) in [
             ("甲 300 元，乙 500 元", "乙 300 元，甲 500 元"),
