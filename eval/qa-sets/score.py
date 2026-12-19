@@ -10,12 +10,15 @@ CER over characters without whitespace, en/es as WER. Numbers are not
 converted, so `25` against `twenty-five` counts as an error. A failed run counts
 as a full deletion. Aggregates are pooled (total edits / total reference tokens).
 
-Speakers (media suite): frame-level (10 ms) diarization error against the
+Legacy speakers (media suite): frame-level (10 ms) diarization error against the
 reference segments. Reference speech is the union of segments; overlap counts as
 correct when the mapped hypothesis speaker is any active reference speaker.
 Hypothesis speakers map one-to-one to reference speakers by greatest overlap,
 greedily. DER = (missed + false alarm + confusion) / reference speech. No
 collar is applied; segment-timed models make DER pessimistic at turn edges.
+
+AD-198 also measures simultaneous speaker time and individual recall for
+turns and, when available, raw speaker intervals. See README for denominators.
 """
 import argparse, collections, json, pathlib, unicodedata
 
@@ -73,16 +76,148 @@ def der(ref_segments, turns, duration, step=0.01):
             "false_alarm": round(fa / max(1, speech), 4), "confusion": round(conf / max(1, speech), 4)}
 
 
+def active_sets(segments, frames, *, reference=False):
+    active = [set() for _ in range(frames)]
+    for segment in segments:
+        speaker = segment.get("speaker")
+        if not speaker or speaker == "__unassigned__" or (reference and speaker in {"ALL", "UNI", "INV"}):
+            continue
+        start = max(0, round(segment["start"] * 100))
+        end = min(frames, round(segment["end"] * 100))
+        for k in range(start, end):
+            active[k].add(speaker)
+    return active
+
+
+def best_mapping(refs, hypotheses, shared):
+    """Exact maximum shared time, one ID per person. AD-114 has at most five reference speakers."""
+    # Each state keeps only the best assignment for this subset of reference IDs.
+    refs = sorted(refs)
+    states = {frozenset(): (0, {})}
+    for h in sorted(hypotheses):
+        for used, (total, mapping) in list(states.items()):
+            for r in refs:
+                weight = shared[h, r]
+                if r in used or not weight:
+                    continue
+                key = used | {r}
+                if key not in states or total + weight > states[key][0]:
+                    states[key] = total + weight, {**mapping, h: r}
+    return max(states.values(), key=lambda pair: (pair[0], len(pair[1])))[1]
+
+
+def collisions(pairs):
+    """Count excess IDs sharing a unique strongest counterpart in solo speech."""
+    by_id = collections.defaultdict(collections.Counter)
+    for (a, b), frames in pairs.items():
+        by_id[a][b] += frames
+    winners = []
+    for counts in by_id.values():
+        top = counts.most_common(2)
+        if len(top) == 1 or top[0][1] > top[1][1]:
+            winners.append(top[0][0])
+    return len(winners) - len(set(winners))
+
+
+def ratio(n, d):
+    return round(n / d, 4) if d else None
+
+
+def speaker_metrics(ref, segments):
+    """Score sets of IDs, counting each active person once per frame."""
+    hyp = active_sets(segments, len(ref))
+    # Collapse repeated frames before matching and scoring.
+    spans = collections.Counter((frozenset(r), frozenset(h)) for r, h in zip(ref, hyp))
+    totals, shared, solo = collections.Counter(), collections.Counter(), collections.Counter()
+    ids = set()
+    for (rs, hs), frames in spans.items():
+        ids.update(hs)
+        for r in rs:
+            totals[r] += frames
+            for h in hs:
+                shared[h, r] += frames
+                if len(rs) == len(hs) == 1:
+                    solo[r, h] += frames
+    mapping = best_mapping(totals, ids, shared)
+    correct = {r: shared[h, r] for h, r in mapping.items()}
+    missed = extra = confused = overlap_time = overlap_errors = 0
+    for (rs, hs), frames in spans.items():
+        hits = sum(mapping.get(h) in rs for h in hs)
+        missed += frames * max(0, len(rs) - len(hs))
+        extra += frames * max(0, len(hs) - len(rs))
+        confused += frames * (min(len(rs), len(hs)) - hits)
+        if len(rs) >= 2:
+            overlap_time += frames * len(rs)
+            overlap_errors += frames * (len(rs) - hits)
+    speech = sum(totals.values())
+    recalls = {r: correct.get(r, 0) / totals[r] for r in sorted(totals)}
+    return {
+        "speakers": len(ids), "speaker_time_der": ratio(missed + extra + confused, speech),
+        "missed": ratio(missed, speech), "false_alarm": ratio(extra, speech),
+        "confusion": ratio(confused, speech), "overlap_miss_rate": ratio(overlap_errors, overlap_time),
+        "overlap_speaker_seconds": overlap_time / 100,
+        "speaker_recall": {r: round(v, 4) for r, v in recalls.items()},
+        "macro_recall": ratio(sum(recalls.values()), len(recalls)),
+        "missed_speakers": len(totals) - len(correct),
+        "merge_candidates": collisions(solo),
+        "split_candidates": collisions({(h, r): n for (r, h), n in solo.items()}),
+    }
+
+
+def score_media(row, ref, report):
+    row["mediaMs"] = report.get("mediaMs")
+    row["hyp_speakers"] = report.get("speakerCount")
+    if report.get("status") != "passed":
+        return
+    if report.get("turns"):
+        row.update(der(ref["segments"], report["turns"], ref["duration"]))
+    frames = active_sets(ref["segments"], round(ref["duration"] * 100), reference=True)
+    for field, name in (("turns", "turn_metrics"), ("speakerIntervals", "interval_metrics")):
+        if report.get(field) is not None:
+            row[name] = speaker_metrics(frames, report[field])
+    if report.get("editableSpeakerIDs") is not None:
+        row["editable_speakers"] = len(set(report["editableSpeakerIDs"]) - {None, "", "__unassigned__"})
+
+
+def summarize_media(item, rows):
+    if any("der" in r for r in rows):
+        item["der"] = round(sum(r.get("der", 1) for r in rows) / len(rows), 4)
+        item["speaker_count_exact"] = sum(r.get("hyp_speakers") == r["speakers"] for r in rows)
+    for name in ("turn_metrics", "interval_metrics"):
+        available = [r for r in rows if name in r]
+        if not available:
+            continue
+        stats = [r[name] for r in available]
+        group = {"clips": len(stats),
+                 "speaker_count_exact": sum(r[name]["speakers"] == r["speakers"] for r in available)}
+        for metric in ("speaker_time_der", "macro_recall", "overlap_miss_rate"):
+            values = [s[metric] for s in stats if s[metric] is not None]
+            group[metric] = ratio(sum(values), len(values))
+            if metric == "overlap_miss_rate":
+                group["overlap_clips"] = len(values)
+        for metric in ("missed_speakers", "merge_candidates", "split_candidates"):
+            group[metric] = sum(s[metric] for s in stats)
+        item[name] = group
+    editable = [r for r in rows if "editable_speakers" in r]
+    if editable:
+        item["editable_clips"] = len(editable)
+        item["editable_count_exact"] = sum(r["editable_speakers"] == r["speakers"] for r in editable)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sets", required=True, type=pathlib.Path)
     ap.add_argument("--work", required=True, type=pathlib.Path)
     ap.add_argument("--out", type=pathlib.Path)
+    ap.add_argument("--speakers-only", action="store_true", help="Skip text scoring and non-media runs (stdlib only).")
     a = ap.parse_args()
     refs = {p.stem: json.loads(p.read_text()) for p in a.sets.glob("*/*.json")}
     rows = []
-    for path in sorted((a.work / "runs").glob("*/*/*.json")):
+    pattern = "media/*/*.json" if a.speakers_only else "*/*/*.json"
+    for path in sorted((a.work / "runs").glob(pattern)):
         r = json.loads(path.read_text())
+        if a.speakers_only and r["suite"] != "media":
+            continue
         ref = refs[r["clip"]]
         lang = ref["language"]
         ok = r.get("status") == "passed"
@@ -90,24 +225,24 @@ def main():
                "speakers": ref["speakers"], "duration": ref["duration"], "status": r.get("status"),
                "error": r.get("error") or r.get("documentIssue") or "", "wall_s": r.get("wall_s"),
                "peak_footprint": r.get("peak_footprint")}
-        rt = tokens(ref["text"], lang)
-        row["ref_tokens"] = len(rt)
         if r["suite"] == "media":
+            score_media(row, ref, r)
+            if a.speakers_only:
+                rows.append(row)
+                continue
             hyp = r.get("text") if ok else ""
-            row["mediaMs"] = r.get("mediaMs")
-            row["hyp_speakers"] = r.get("speakerCount")
-            if ok and r.get("turns"):
-                row.update(der(ref["segments"], r["turns"], ref["duration"]))
         else:
             # A refinement fallback still delivers the raw transcript; score what was delivered.
             delivered = ok or r.get("pipelineStatus") == "passed"
             hyp = (r.get("final") if delivered else "") or ""
             row["asrMs"] = r.get("asrMs")
             row["processingMs"] = (r.get("timings") or {}).get("processingMs")
-            if r["suite"] == "refine":
-                row["raw_edits"] = edits(rt, tokens(r.get("raw") or "", lang))
-                row["refinement"] = r.get("refinementStatus")
-                row["refinement_skipped"] = r.get("refinementSkipped")
+        rt = tokens(ref["text"], lang)
+        row["ref_tokens"] = len(rt)
+        if r["suite"] == "refine":
+            row["raw_edits"] = edits(rt, tokens(r.get("raw") or "", lang))
+            row["refinement"] = r.get("refinementStatus")
+            row["refinement_skipped"] = r.get("refinementSkipped")
         row["edits"] = edits(rt, tokens(hyp, lang))
         row["error_rate"] = round(row["edits"] / max(1, len(rt)), 4)
         row["hyp"] = hyp
@@ -118,15 +253,15 @@ def main():
     summary = []
     for (suite, lang, model, kind), rs in sorted(groups.items()):
         item = {"suite": suite, "language": lang, "model": model, "kind": kind, "clips": len(rs),
-                "failed": sum(r["status"] != "passed" for r in rs),
-                "error_rate": round(sum(r["edits"] for r in rs) / max(1, sum(r["ref_tokens"] for r in rs)), 4),
-                "metric": "CER" if lang in CJK else "WER"}
+                "failed": sum(r["status"] != "passed" for r in rs)}
+        if not a.speakers_only:
+            item["error_rate"] = round(sum(r["edits"] for r in rs) / max(1, sum(r["ref_tokens"] for r in rs)), 4)
+            item["metric"] = "CER" if lang in CJK else "WER"
         if suite == "refine":
             item["raw_error_rate"] = round(sum(r["raw_edits"] for r in rs) / max(1, sum(r["ref_tokens"] for r in rs)), 4)
             item["fallbacks"] = sum(r.get("refinement") == "fallback" for r in rs)
-        if suite == "media" and any("der" in r for r in rs):
-            item["der"] = round(sum(r.get("der", 1) for r in rs) / len(rs), 4)
-            item["speaker_count_exact"] = sum(r.get("hyp_speakers") == r["speakers"] for r in rs)
+        if suite == "media":
+            summarize_media(item, rs)
         if suite != "media":
             rtf = [r["asrMs"] / 1000 / r["duration"] for r in rs if r.get("asrMs")]
             item["rtf"] = round(sum(rtf) / len(rtf), 4) if rtf else None
@@ -135,13 +270,23 @@ def main():
             item["rtf"] = round(sum(rtf) / len(rtf), 4) if rtf else None
         summary.append(item)
     for s in summary:
+        text_score = "" if a.speakers_only else f"{s['metric']} {s['error_rate']:.3f} "
         extra = ""
         if "raw_error_rate" in s:
-            extra = f" raw {s['raw_error_rate']:.3f} fallbacks {s['fallbacks']}"
+            extra += f" raw {s['raw_error_rate']:.3f} fallbacks {s['fallbacks']}"
         if "der" in s:
-            extra = f" DER {s['der']:.3f} speakers exact {s['speaker_count_exact']}/{s['clips']}"
+            extra += f" DER {s['der']:.3f} speakers exact {s['speaker_count_exact']}/{s['clips']}"
+        for name in ("turn_metrics", "interval_metrics"):
+            if name in s:
+                m = s[name]
+                overlap = m["overlap_miss_rate"] if m["overlap_clips"] else "n/a"
+                extra += (f" {name} {m['speaker_count_exact']}/{m['clips']} speaker-time DER {m['speaker_time_der']}"
+                          f" recall {m['macro_recall']} missed speakers {m['missed_speakers']}"
+                          f" overlap miss {overlap} (n={m['overlap_clips']})")
+        if "editable_clips" in s:
+            extra += f" editable {s['editable_count_exact']}/{s['editable_clips']}"
         print(f"{s['suite']:9} {s['language']} {s['model']:30} {s['kind']:6} n={s['clips']} fail={s['failed']} "
-              f"{s['metric']} {s['error_rate']:.3f} RTF {s['rtf']}{extra}")
+              f"{text_score}RTF {s['rtf']}{extra}")
     if a.out:
         a.out.write_text(json.dumps({"summary": summary, "clips": rows}, ensure_ascii=False, indent=1) + "\n")
 

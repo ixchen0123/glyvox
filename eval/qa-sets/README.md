@@ -137,10 +137,70 @@ uv run --with opencc-python-reimplemented python -I eval/qa-sets/score.py \
 - `media`: `--e2e-action media`, Transcribe's file import with speaker
   identification and the recommended model.
 
-Error rates are pooled (CER for zh/ja, WER for en/es, numbers not normalized).
-Speaker scores are frame-level DER without a collar and the detected speaker
-count; DER on single-speaker clips mostly measures the reference's silence and
-is not meaningful. Aggregates without transcript text go to `results/<date>.json`.
+Text error rates are pooled (CER for zh/ja, WER for en/es, numbers not normalized).
+Keep the detailed report private. Only aggregates without transcript text go to
+`results/<date>.json`.
+
+## Speaker evaluation (AD-198)
+
+Score existing `runs/media/<model>/<clip>.json` files without opening audio,
+running the app or installing text normalization tools:
+
+```bash
+python3 -IB eval/qa-sets/score.py --speakers-only \
+  --sets "<qa-sets dir>" --work "<work dir>" --out "<work dir>/speakers.json"
+python3 -IB eval/qa-sets/test_score.py
+```
+
+The full scorer includes the same speaker results. Use a fresh work directory
+for each new app run. The runner skips existing files, including older reports
+that lack interval data.
+
+Compare three views of the same clip:
+
+| Output | Source | Question |
+| --- | --- | --- |
+| `interval_metrics` | `speakerIntervals` | Did the diarizer find each voice, including simultaneous ones? |
+| `turn_metrics` | `turns` | Which voices made it into the labeled transcript? A primary speaker can hide an overlapping voice. |
+| `editable_speakers` | distinct `editableSpeakerIDs` | How many labels can someone choose for corrections? Count alone cannot establish correct attribution. |
+
+The original top-level `der` and `speaker_count_exact` stay comparable with
+older runs. Legacy DER uses one label per 10 ms frame, a greedy mapping and
+accepts any active reference speaker. On a 10 s clip with A throughout and B
+speaking for 4 s over A, returning only A gets legacy DER 0. The new
+`speaker_time_der` is 4/14 and `overlap_miss_rate` is 4/8. B has zero recall.
+
+For each timing view, round boundaries to the nearest 10 ms, clip to the
+recording and count each active ID once per frame. No boundary tolerance is
+applied. Ignore empty and unassigned IDs and the reference markers ALL, UNI
+and INV. Find the one-to-one ID assignment maximizing shared speaker time
+over the clip. The exact subset search is for these small reference sets
+(at most five people). Equal optima prefer more matched pairs, then stable
+ID order. The two views are matched independently.
+
+- `speaker_time_der` divides missed, extra and confused speaker time by total
+  reference speaker time. Each frame contributes the shortfall or excess in
+  head count plus the smaller head count minus correctly matched voices.
+  False alarms can push the rate above 1.
+- `overlap_miss_rate` counts unmatched reference speaker time, including
+  misattribution, only where at least two people speak, divided by all
+  reference speaker time there. No overlap gives `null`.
+- `speaker_recall` is the fraction of each person's speaking time correctly
+  attributed. `macro_recall` weights people equally. `missed_speakers` counts
+  people with no correctly matched time, even if the total head count matches.
+- `merge_candidates` counts excess reference IDs sharing the same strongest
+  output ID by duration. `split_candidates` reverses the direction. Both use
+  only frames with one ID on each side and ignore ties. Inspect these
+  candidates manually before estimating the number of edits needed.
+
+Group rates average clips with defined values. Check `clips`, `overlap_clips`,
+`editable_clips` and `failed` alongside the rates. Missed people and candidate
+counts are sums across clips. The new metrics exclude failed runs and absent
+fields. An explicit empty array on a successful run means zero detections.
+Avoid comparing groups with different coverage. Report stitched Spanish
+segments separately from conversations. Single-speaker DER largely reflects
+silence boundaries. Keep the fixed clips for regression checks and validate
+changes on separate recordings without supplying the reference speaker count.
 
 ## Licences
 
