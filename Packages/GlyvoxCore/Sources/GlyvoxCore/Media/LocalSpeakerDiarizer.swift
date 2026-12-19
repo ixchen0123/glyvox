@@ -83,12 +83,25 @@ public enum LocalSpeakerDiarizer {
                         // assignments by time, never by numeric ID.
                         let shifted = try await kit.diarize(audioArray: [Float](repeating: 0, count: 160_000) + samples,
                             options: PyannoteDiarizationOptions(useExclusiveReconciliation: false),
-                            progressCallback: { progress(0.9 + $0.fractionCompleted * 0.1) })
-                        let verification = validIntervals(shifted, duration: duration + 10).compactMap { span -> SpeakerInterval? in
-                            guard span.end > 10 else { return nil }
-                            return SpeakerInterval(start: max(0, span.start - 10), end: span.end - 10, speaker: span.speaker)
+                            progressCallback: { progress(0.9 + $0.fractionCompleted * 0.08) })
+                        let padded = validIntervals(shifted, duration: duration + 10)
+                        let verification = SpeakerBoundary.removingPadding(10, from: padded)
+                        if join.corroborated(intervals, by: verification) {
+                            intervals = join.merging(intervals)
+                        } else if let other = join.movingDuplicate(in: padded, duration: duration) {
+                            // The suspected change moved with the model window.
+                            // Require one more independent pass to explain both
+                            // splits as the same continuous voice.
+                            try Task.checkCancellation()
+                            let deciding = try await kit.diarize(audioArray: [Float](repeating: 0, count: 80_000) + samples,
+                                options: PyannoteDiarizationOptions(useExclusiveReconciliation: false),
+                                progressCallback: { progress(0.98 + $0.fractionCompleted * 0.02) })
+                            let reference = SpeakerBoundary.removingPadding(5, from: validIntervals(deciding, duration: duration + 5))
+                            if join.corroborated(intervals, by: reference, preservingOthers: true),
+                               other.corroborated(verification, by: reference, preservingOthers: true) {
+                                intervals = join.merging(intervals)
+                            }
                         }
-                        if join.corroborated(intervals, by: verification) { intervals = join.merging(intervals) }
                     } else if let groups = eligibleClusters(intervals),
                               let evidence = try await inspect(samples, segmenter: segmenter) {
                         let joins = groups >= 2 ? evidence.handoffs(in: intervals) : []
@@ -228,13 +241,31 @@ public enum LocalSpeakerDiarizer {
             return Self(earlier: earlier, later: later, second: Int(start.rounded()))
         }
 
+        static func removingPadding(_ seconds: Double, from spans: [SpeakerInterval]) -> [SpeakerInterval] {
+            spans.compactMap { span in
+                guard span.end > seconds else { return nil }
+                return SpeakerInterval(start: max(0, span.start - seconds), end: span.end - seconds, speaker: span.speaker)
+            }
+        }
+
+        /// Only retry if the exact one-second duplicate is at the same
+        /// position in a model chunk after shifting the input by ten seconds.
+        /// A real change fixed in recording time does not meet this criterion.
+        func movingDuplicate(in padded: [SpeakerInterval], duration: Double) -> Self? {
+            guard intervening == nil,
+                  let shifted = Self.candidate(in: padded, duration: duration + 10),
+                  shifted.second == second || shifted.second == second + 21 else { return nil }
+            return .init(earlier: shifted.earlier, later: shifted.later, second: shifted.second - 10)
+        }
+
         /// Require the shifted pass to agree across both IDs, including
         /// earlier appearances far from the join. Veto another substantial
         /// voice, gaps in evidence, and any change of speaker within the tail.
-        func corroborated(_ original: [SpeakerInterval], by shifted: [SpeakerInterval]) -> Bool {
+        func corroborated(_ original: [SpeakerInterval], by shifted: [SpeakerInterval],
+                          preservingOthers: Bool = false) -> Bool {
             var labels: [String: String] = [:]
             var support: [String: Double] = [:]
-            for span in original where span.speaker == earlier || span.speaker == later || span.speaker == intervening {
+            for span in original where preservingOthers || span.speaker == earlier || span.speaker == later || span.speaker == intervening {
                 let duration = span.end - span.start
                 guard duration >= 0.3 else { continue }
                 var weights: [String: Double] = [:]
@@ -250,6 +281,13 @@ public enum LocalSpeakerDiarizer {
                 support[span.speaker, default: 0] += best.value
             }
             guard let identity = labels[earlier], identity == labels[later] else { return false }
+            if preservingOthers {
+                // The deciding pass must preserve every other voice. Reject
+                // missing evidence, additional speakers or any further collapse.
+                let input = Set(original.map(\.speaker)), output = Set(shifted.map(\.speaker))
+                guard !input.contains(SpeakerInterval.unassigned), Set(labels.keys) == input,
+                      Set(labels.values) == output, output.count == input.count - 1 else { return false }
+            }
             if let intervening {
                 // Collapsing all three turns is not evidence of a return.
                 guard let other = labels[intervening], other != identity else { return false }

@@ -68,6 +68,34 @@ final class MeetingWorkflowTests: XCTestCase {
         XCTAssertFalse(evidence.isContinuous)
     }
 
+    func testOnlyAMovingDuplicateCanRequestAnIndependentThirdPass() throws {
+        typealias Boundary = LocalSpeakerDiarizer.SpeakerBoundary
+        let audio: [SpeakerInterval] = [.init(start: 0, end: 26, speaker: "A"), .init(start: 25, end: 39, speaker: "B")]
+        let original = try XCTUnwrap(Boundary.candidate(in: audio, duration: 39))
+        let moved: [SpeakerInterval] = [.init(start: 10, end: 26, speaker: "X"), .init(start: 25, end: 49, speaker: "Y")]
+        let duplicate = try XCTUnwrap(original.movingDuplicate(in: moved, duration: 39))
+        XCTAssertEqual(duplicate.second, 15)
+        let check = Boundary.removingPadding(10, from: moved)
+        XCTAssertFalse(original.corroborated(audio, by: check))
+        let stable: [SpeakerInterval] = [.init(start: 0, end: 39, speaker: "Z")]
+        XCTAssertTrue(original.corroborated(audio, by: stable) && duplicate.corroborated(check, by: stable))
+        let actualChange: [SpeakerInterval] = [.init(start: 0, end: 25, speaker: "Z"), .init(start: 25, end: 39, speaker: "Q")]
+        XCTAssertFalse(duplicate.corroborated(check, by: actualChange))
+        let fixed: [SpeakerInterval] = [.init(start: 10, end: 36, speaker: "X"), .init(start: 35, end: 49, speaker: "Y")]
+        XCTAssertNil(original.movingDuplicate(in: fixed, duration: 39))
+        XCTAssertNil(original.movingDuplicate(in: [], duration: 39))
+        let third: [SpeakerInterval] = [.init(start: 0, end: 3, speaker: "C"),
+            .init(start: 3, end: 26, speaker: "A"), audio[1]]
+        XCTAssertFalse(original.corroborated(third, by: stable, preservingOthers: true))
+        let reference: [SpeakerInterval] = [.init(start: 0, end: 3, speaker: "Q"),
+            .init(start: 3, end: 39, speaker: "Z")]
+        XCTAssertTrue(original.corroborated(third, by: reference, preservingOthers: true))
+        XCTAssertFalse(original.corroborated(third, by: [reference[1]], preservingOthers: true))
+        var returning = original
+        returning.intervening = "C"
+        XCTAssertNil(returning.movingDuplicate(in: moved, duration: 39))
+    }
+
     func testReturningSpeakerNeedsAnEchoAndAnIndependentMiddleSpeaker() throws {
         typealias Boundary = LocalSpeakerDiarizer.SpeakerBoundary
         let first: [SpeakerInterval] = [.init(start: 0, end: 11, speaker: "A"),

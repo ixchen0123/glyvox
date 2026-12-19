@@ -119,7 +119,9 @@ centroids in the retry and a matching timeline for every other speaker.
 An unsupported count increase leaves the original labels intact.
 
 A one-second duplicate at the last chunk boundary requires local continuity and a second pass with a shifted
-boundary before joining the labels. For a returning speaker, a duplicate
+boundary before joining the labels. If the duplicate moves with the model
+chunk on the second pass, a third offset must confirm both joins and preserve
+all other speakers. For a returning speaker, a duplicate
 onset near the boundary also requires the intervening speaker to remain
 distinct in the second pass. The checks reuse the downloaded models,
 do not store voice features, and leave the first result intact on an optional
