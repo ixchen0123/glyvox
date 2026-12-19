@@ -299,22 +299,42 @@ public struct SpeakerInterval: Codable, Equatable, Sendable {
 public enum SpeakerReconciliation {
     /// Maximum word overlap, with unknown gaps and explicit overlap. Never infer people's real names.
     public static func align(_ words: [TranscriptWord], speakers: [SpeakerInterval]) -> [TranscriptWord] {
-        let intervals = speakers.sorted { $0.start < $1.start }
+        let intervals = speakers.filter {
+            $0.start.isFinite && $0.end.isFinite && $0.end > $0.start &&
+                !$0.speaker.isEmpty && $0.speaker != SpeakerInterval.unassigned
+        }.sorted { $0.start < $1.start }
         var cursor = 0
+        var previousStart = -Double.infinity
         return words.map { original in
             var word = original
-            while cursor < intervals.count && intervals[cursor].end < word.start { cursor += 1 }
+            word.speaker = nil
+            word.overlapping = false
+            guard word.start.isFinite, word.end.isFinite, word.end > word.start else { return word }
+            // Some decoders emit a timestamp correction out of order.
+            if word.start < previousStart { cursor = 0 }
+            previousStart = word.start
+            while cursor < intervals.count && intervals[cursor].end <= word.start { cursor += 1 }
             var weights: [String: Double] = [:]
+            var coveredUntil: [String: Double] = [:]
             var index = cursor
-            while index < intervals.count, intervals[index].start <= word.end {
+            while index < intervals.count, intervals[index].start < word.end {
                 let interval = intervals[index]
-                let overlap = max(0, min(word.end, interval.end) - max(word.start, interval.start))
-                if overlap > 0 { weights[interval.speaker, default: 0] += overlap }
+                let start = max(word.start, interval.start)
+                let end = min(word.end, interval.end)
+                if end > start {
+                    // Count each voice only once per instant, even when model
+                    // windows duplicate a region. Sequential voices are not overlap.
+                    let boundary = coveredUntil[interval.speaker] ?? start
+                    weights[interval.speaker, default: 0] += max(0, end - max(start, boundary))
+                    if coveredUntil.contains(where: { $0.key != interval.speaker && $0.value > start }) {
+                        word.overlapping = true
+                    }
+                    coveredUntil[interval.speaker] = max(end, boundary)
+                }
                 index += 1
             }
             word.speaker = weights.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.first?.key
-            if word.speaker == SpeakerInterval.unassigned { word.speaker = nil }
-            word.overlapping = weights.values.filter { $0 > max(0.04, (word.end - word.start) * 0.25) }.count > 1
+            word.overlapping = word.overlapping && weights.values.filter { $0 > max(0.04, (word.end - word.start) * 0.25) }.count > 1
             return word
         }
     }

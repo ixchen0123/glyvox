@@ -71,10 +71,14 @@ public enum MediaSegmentPlan {
             for (interval, change) in events[start] ?? [] {
                 active[interval] = change > 0 ? speakers[interval] : nil
             }
-            let identities = Set(active.values.map(\.speaker))
+            // Unassigned activity keeps the audio decodable but is not another
+            // identity. It cannot win a tie or create an overlap with a known voice.
+            var identities = Set(active.values.map(\.speaker))
+            if identities.count > 1 { identities.remove(SpeakerInterval.unassigned) }
             let speaker: String?
             if primarySpeaker && identities.count > 1 {
                 speaker = active.values
+                    .filter { $0.speaker != SpeakerInterval.unassigned }
                     .sorted {
                         let lhs = $0.end - $0.start, rhs = $1.end - $1.start
                         return lhs == rhs ? $0.speaker < $1.speaker : lhs > rhs

@@ -241,15 +241,19 @@ public final class MediaJobRunner {
         let segmentTiming = initial.configuration.usesSegmentTiming
         let speechOnly = segmentTiming && initial.configuration.identifySpeakers
         var speechTurns: [MediaSegmentPlan.Segment] = []
+        let savedIntervals = LocalSpeakerDiarizer.validIntervals(initial.speakerIntervals ?? [], duration: asset.duration)
+        let reusable = initial.diarizationComplete && savedIntervals.contains { $0.speaker != SpeakerInterval.unassigned }
+        if initial.configuration.identifySpeakers, initial.configuration.engine == .local,
+           initial.diarizationComplete, !reusable {
+            // Older checkpoints could mark empty activity complete. Keep the
+            // existing transcript while retrying only the missing speaker stage.
+            try await persist { $0.speakerIntervals = nil; $0.diarizationComplete = false }
+        }
         if speechOnly {
-            if initial.diarizationComplete {
-                speechTurns = MediaSegmentPlan.speechTurns(duration: asset.duration, speakers: initial.speakerIntervals ?? [])
+            if reusable {
+                speechTurns = MediaSegmentPlan.speechTurns(duration: asset.duration, speakers: savedIntervals)
             }
             if speechTurns.isEmpty {
-                // Older versions marked empty activity complete, making Resume fail forever.
-                if initial.diarizationComplete {
-                    try await persist { $0.speakerIntervals = nil; $0.diarizationComplete = false }
-                }
                 let speakers = try await identifySpeakers(url: url, asset: asset, documentID: initial.id)
                 speechTurns = MediaSegmentPlan.speechTurns(duration: asset.duration, speakers: speakers)
                 guard !speechTurns.isEmpty else { throw MediaError.noSpeakerActivity }
@@ -325,7 +329,7 @@ public final class MediaJobRunner {
                 try await persist { $0.transcriptionComplete = true; $0.rebuildTurns() }
             }
         }
-        if !segmentTiming && !initial.diarizationComplete && initial.configuration.identifySpeakers && initial.configuration.engine == .local {
+        if !segmentTiming && !reusable && initial.configuration.identifySpeakers && initial.configuration.engine == .local {
             let speakers = try await identifySpeakers(url: url, asset: asset, documentID: initial.id)
             try await persist {
                 $0.speakerIntervals = speakers

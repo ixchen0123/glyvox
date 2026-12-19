@@ -277,6 +277,58 @@ final class MeetingWorkflowTests: XCTestCase {
         }
     }
 
+    func testReconciliationSeparatesOverlapFromAChangeOfSpeaker() {
+        let intervals: [SpeakerInterval] = [
+            .init(start: 0, end: 4, speaker: SpeakerInterval.unassigned),
+            .init(start: 0, end: 0.4, speaker: "A"),
+            .init(start: 0, end: 0.4, speaker: "A"),
+            .init(start: 0.4, end: 1, speaker: "B"),
+            .init(start: 2, end: 3, speaker: "A"),
+            .init(start: 2.2, end: 3, speaker: "B")
+        ]
+        let words = SpeakerReconciliation.align([
+            .init(start: 2, end: 3, text: "second"),
+            .init(start: 0, end: 1, text: "first"),
+            .init(start: 3, end: 4, text: "unknown")
+        ], speakers: intervals)
+        XCTAssertEqual(words.map(\.speaker), ["A", "B", nil])
+        XCTAssertEqual(words.map(\.overlapping), [true, false, false])
+        let turns = MediaSegmentPlan.speechTurns(duration: 4, speakers: intervals)
+        XCTAssertEqual(turns.prefix(2).map(\.speaker), ["A", "B"])
+        XCTAssertFalse(turns[0].overlapping)
+        XCTAssertEqual(turns.last?.speaker, SpeakerInterval.unassigned)
+    }
+
+    func testWordTimingRetriesMissingSpeakerLabelsWithoutRepeatingSpeechRecognition() async throws {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: 32_000), source: .meeting)
+        var configuration = MediaConfiguration()
+        configuration.expectedSpeakerCount = 2
+        let first = MediaJobRunner(history: history, directory: root, factory: factory(SegmentSpeech()),
+            credentialReader: { _ in nil }, windowDecoder: { _, _, _ in
+                [.init(start: 0, end: 1, text: "one"), .init(start: 1, end: 2, text: " two")]
+            }, speakerDecoder: { _, _ in [.init(start: 0, end: 2, speaker: SpeakerInterval.unassigned)] })
+        first.transcribeRecording(asset, configuration: configuration)
+        try await wait(first)
+        var failed = try XCTUnwrap(first.document)
+        XCTAssertEqual(failed.stage, .failed)
+        XCTAssertTrue(failed.transcriptionComplete)
+        XCTAssertEqual(failed.originalText, "one two")
+        failed.diarizationComplete = true
+        failed.speakerIntervals = [.init(start: 2, end: 8, speaker: "stale")]
+        try history.updateDocument(failed)
+        let retry = MediaJobRunner(history: history, directory: root, factory: factory(SegmentSpeech()),
+            credentialReader: { _ in nil }, windowDecoder: { _, _, _ in XCTFail("Reused text"); return [] },
+            speakerDecoder: { _, _ in [.init(start: 0, end: 1, speaker: "A"), .init(start: 1, end: 2, speaker: "B")] })
+        retry.resume(id: failed.id)
+        try await wait(retry)
+        let result = try XCTUnwrap(history.document(id: failed.id))
+        XCTAssertEqual(result.stage, .completed)
+        XCTAssertEqual(result.configuration.localSpeakerCount, 2)
+        XCTAssertEqual(result.turns.map(\.speaker), ["A", "B"])
+        XCTAssertEqual(result.originalText, "one two")
+    }
+
     func testResumeRetriesEmptySpeakerDetectionAndPreservesOverlappingVoices() async throws {
         let root = try directory(), history = try HistoryStore(directory: root)
         let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: 32_000), source: .meeting)
