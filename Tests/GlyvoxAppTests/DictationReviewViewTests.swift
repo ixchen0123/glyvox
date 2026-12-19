@@ -1,4 +1,5 @@
 import Foundation
+import GlyvoxCore
 import XCTest
 
 final class DictationReviewViewTests: XCTestCase {
@@ -6,6 +7,57 @@ final class DictationReviewViewTests: XCTestCase {
         DictationReviewItem(original: original, proposed: proposed, context: "stale",
                             range: offset.map { NSRange(location: $0, length: proposed.utf16.count) },
                             isApproximate: false)
+    }
+
+    func testReasonsReflectTheFlagEvenWhenTheWordingIsUnchanged() {
+        var word = item("Friday", "Friday", at: 0)
+        let reasons = DictationFlag.Kind.allCases.map { kind in
+            word.kind = kind
+            return word.reason
+        }
+        XCTAssertFalse(reasons.contains(""))
+        XCTAssertEqual(Set(reasons).count, DictationFlag.Kind.allCases.count)
+        XCTAssertEqual(word.options.map { $0.0 }, [.keep, .edit])
+        XCTAssertEqual(item("15", "50", at: 0).options.map { $0.0 }, [.keep, .restore, .edit])
+    }
+
+    func testRecoveringAClearedWordPreservesItsCurrentEditAndRange() {
+        var draft = DictationReviewDraft(proposed: "50", items: [item("15", "50", at: 0)])
+        draft.apply(.choose(0, .edit), onChangeDraft: nil)
+        draft.apply(.replace(0, "3,000"), onChangeDraft: nil)
+        draft.apply(.replace(0, ""), onChangeDraft: { _ in XCTFail() })
+        XCTAssertTrue(draft.canRecover)
+        XCTAssertEqual(draft.textToKeep, "3,000")
+        var recovered: String?
+        draft.apply(.recover, onChangeDraft: { recovered = $0 })
+        XCTAssertEqual(recovered, "3,000")
+        XCTAssertEqual(draft.choice(at: 0), .edit)
+        XCTAssertEqual(draft.context(at: 0)?.word, "3,000")
+        draft.apply(.choose(0, .keep), onChangeDraft: nil)
+        draft.apply(.choose(0, .edit), onChangeDraft: nil)
+        XCTAssertEqual(draft.text, "3,000")
+    }
+
+    func testRecoveryUsesThePreviewAndNeverOverwritesSubsequentTyping() {
+        var draft = DictationReviewDraft(proposed: "Use 50", items: [item("15", "50", at: 4)])
+        draft.apply(.fullText("Use 17"), onChangeDraft: nil)
+        draft.apply(.fullText("  "), onChangeDraft: { _ in XCTFail() })
+        XCTAssertTrue(draft.canRecover)
+        XCTAssertEqual(draft.textToKeep, "Use 17")
+        draft.apply(.recover, onChangeDraft: nil)
+        XCTAssertEqual(draft.text, "Use 17")
+        XCTAssertFalse(draft.canReplace(at: 0))
+        XCTAssertFalse(draft.canRecover)
+        draft.apply(.fullText("U"), onChangeDraft: nil)
+        draft.apply(.fullText(""), onChangeDraft: nil)
+        XCTAssertEqual(draft.textToKeep, "U")
+        draft.apply(.recover, onChangeDraft: nil)
+        XCTAssertEqual(draft.text, "U")
+        draft.apply(.fullText(""), onChangeDraft: nil)
+        draft.apply(.fullText("New"), onChangeDraft: nil)
+        draft.apply(.recover, onChangeDraft: { _ in XCTFail() })
+        XCTAssertEqual(draft.text, "New")
+        XCTAssertEqual(draft.textToKeep, "New")
     }
 
     func testRepeatedAmountsFollowTheExactOccurrenceEvenWhenAnEarlierEditGrows() throws {

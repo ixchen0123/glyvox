@@ -1,4 +1,5 @@
 import Foundation
+import GlyvoxCore
 import SwiftUI
 
 struct DictationReviewItem: Equatable {
@@ -7,6 +8,27 @@ struct DictationReviewItem: Equatable {
     let context: String
     let range: NSRange?
     let isApproximate: Bool
+    var kind: DictationFlag.Kind = .number
+
+    var hasDifferentWording: Bool { original != proposed }
+
+    var options: [(DictationReviewDraft.Choice, String)] {
+        let edit = (DictationReviewDraft.Choice.edit, String(localized: "Edit"))
+        if !hasDifferentWording {
+            return [(.keep, String(localized: "Keep as Is")), edit]
+        }
+        return [(.keep, String(localized: "Keep Suggestion")), (.restore, String(localized: "Use Original")), edit]
+    }
+
+    var reason: String {
+        switch kind {
+        case .number: String(localized: "Check the number and its position.")
+        case .negation: String(localized: "Check what the negation applies to.")
+        case .newTerm: String(localized: "Check this new name or term.")
+        case .identifier: String(localized: "Check the spelling of this identifier.")
+        case .recognition: String(localized: "Check the wording against the recording.")
+        }
+    }
 }
 
 /// Keep the offsets anchored to the immutable proposal. A user may edit the second
@@ -63,6 +85,7 @@ struct DictationReviewDraft {
         case choose(Int, Choice)
         case replace(Int, String)
         case fullText(String)
+        case recover
     }
 
     struct Context: Equatable {
@@ -87,6 +110,10 @@ struct DictationReviewDraft {
     private(set) var textToKeep: String
     var isBlank: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var editedFullText = false
+    // A local edit can clear the entire draft too. Recover its choices and ranges
+    // without turning the remaining review into a free-form edit.
+    private var keptLocal: (choices: [Int: Choice], edits: [Int: String]) = ([:], [:])
+    var canRecover: Bool { isBlank && !textToKeep.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     init(proposed: String, items: [DictationReviewItem]) {
         self.items = items
@@ -132,6 +159,14 @@ struct DictationReviewDraft {
     mutating func apply(_ change: Change, onChangeDraft: ((String) -> Void)?) {
         let previous = text
         switch change {
+        case .recover:
+            guard canRecover else { return }
+            if editedFullText {
+                text = textToKeep
+            } else {
+                (choices, edits) = keptLocal
+                compose()
+            }
         case .fullText(let value):
             // Once arbitrary text changes, no old span may replace a different word.
             guard !value.utf8.elementsEqual(text.utf8) else { return }
@@ -150,10 +185,11 @@ struct DictationReviewDraft {
         }
         // Blank text cannot be pasted. The sheet and external cancellation
         // must agree on which previous revision the Keep action saves.
-        if !isBlank, !text.utf8.elementsEqual(previous.utf8) {
-            textToKeep = text
-            onChangeDraft?(textToKeep)
-        }
+        guard !isBlank else { return }
+        if !editedFullText { keptLocal = (choices, edits) }
+        guard !text.utf8.elementsEqual(previous.utf8) else { return }
+        textToKeep = text
+        onChangeDraft?(textToKeep)
     }
 
     private mutating func compose() {
@@ -316,6 +352,9 @@ struct DictationReviewView: View {
     private func comparison(_ item: DictationReviewItem) -> some View {
         let snippet = draft.unlocatedContext(at: index)
         return SettingsCard {
+            Text(verbatim: item.reason)
+                .supportingText()
+                .accessibilityIdentifier("dictationReview.reason")
             HStack(spacing: Theme.controlSpacing) {
                 if let context = draft.context(at: index) {
                     Text(context.highlighted)
@@ -355,7 +394,7 @@ struct DictationReviewView: View {
                 Spacer(minLength: 0)
                 playback(item)
             }
-            if canReplace || (!showOriginalInline && snippet != nil && item.original != item.proposed) {
+            if item.hasDifferentWording && (canReplace || (!showOriginalInline && snippet != nil)) {
                 RowDivider()
                 Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: 8) {
                     excerpt("Dictated text", item.original)
@@ -363,6 +402,11 @@ struct DictationReviewView: View {
                 }
             }
             if canReplace {
+                if !item.hasDifferentWording && draft.choice(at: index) == .edit {
+                    Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding) {
+                        excerpt("Dictated text", item.original)
+                    }
+                }
                 choiceControls(at: index)
             }
         }
@@ -417,11 +461,7 @@ struct DictationReviewView: View {
             get: { draft.choice(at: position) },
             set: { draft.apply(.choose(position, $0), onChangeDraft: onChangeDraft) }
         )
-        SoftSegmentedPicker("Text to use", selection: choice, options: [
-            (.keep, String(localized: "Keep Suggestion")),
-            (.restore, String(localized: "Use Original")),
-            (.edit, String(localized: "Edit"))
-        ])
+        SoftSegmentedPicker("Text to use", selection: choice, options: items[position].options)
         if choice.wrappedValue == .edit {
             ProfileTextEditor(title: String(localized: "Replacement text"),
                               text: Binding(get: { draft.replacement(at: position) },
@@ -440,7 +480,21 @@ struct DictationReviewView: View {
     private var actions: some View {
         let pending = seenThrough + 1 < items.count
         return VStack(alignment: .leading, spacing: Theme.controlSpacing) {
-            if pending {
+            if draft.canRecover {
+                HStack(spacing: Theme.controlSpacing) {
+                    Button(String(localized: "Restore Previous Draft")) {
+                        draft.apply(.recover, onChangeDraft: onChangeDraft)
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                    .fixedSize()
+                    .accessibilityIdentifier("dictationReview.restoreDraft")
+                    Text(verbatim: draft.textToKeep.trimmingCharacters(in: .whitespacesAndNewlines))
+                        .appFont(.detail)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .accessibilityIdentifier("dictationReview.previousDraft")
+                }
+            } else if pending {
                 Text("Review the next change before pasting.").supportingText()
             }
             HStack(spacing: Theme.controlSpacing) {
