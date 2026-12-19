@@ -110,6 +110,34 @@ final class HighRiskFlagsTests: XCTestCase {
         XCTAssertEqual(HighRiskFlags.flags(raw: "do not merge", final: "Do not merge."), [])
     }
 
+    func testReviewUsesApproximateChunkTimeEvenWhenTheFinalChunkIsShort() throws {
+        var speech = Transcript(text: "週三 15 場，週五 15 場", engine: "test", latencyMs: 0)
+        speech.cues = [.init(text: "週三 15 場，", start: 0, end: 24, isApproximate: true),
+                       .init(text: "週五 15 場", start: 48, end: 50, isApproximate: true)]
+        let final = "週三 15 場，週五 50 場"
+        let review = DictationReview(transcript: speech, final: final,
+            flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 50 * 16_000)
+        let change = try XCTUnwrap(review.items.first)
+        XCTAssertTrue(change.isApproximate)
+        XCTAssertTrue(change.samples.contains(49 * 16_000))
+        XCTAssertEqual(change.samples.count, 6 * 16_000)
+        XCTAssertEqual(change.samples.upperBound, 50 * 16_000)
+        XCTAssertEqual(change.original, "15")
+        XCTAssertEqual(change.proposed, "50")
+    }
+
+    func testNewAmountNearEndNeverPresentsAnExactMatchOrDefaultsToStart() throws {
+        let raw = "Please make these changes before Friday and remember the deadline."
+        let final = "Please make these changes before Friday and remember the deadline at 5."
+        let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0), final: final,
+            flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 60 * 16_000)
+        let added = try XCTUnwrap(review.items.first { $0.kind == .number })
+        XCTAssertNil(added.range)
+        XCTAssertEqual(added.original, "")
+        XCTAssertTrue(added.isApproximate)
+        XCTAssertGreaterThan(added.samples.lowerBound, 45 * 16_000)
+    }
+
     func testReviewFallbackRejectsSubstringsAsEvidence() throws {
         for (raw, final, changed) in [("不要付 15 元", "付 5 元", "5"), ("扣款 -5", "改扣 5", "5"),
                                       ("from 15.5%", "now 5%", "5%"), ("有 ５００ 筆", "刪除 50 筆", "50")] {

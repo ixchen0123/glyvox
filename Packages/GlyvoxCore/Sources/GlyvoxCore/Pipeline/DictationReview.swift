@@ -101,17 +101,20 @@ public struct DictationReview: Sendable {
             return (match, cue)
         }
         var result: [Item] = []
-        func add(_ kind: DictationFlag.Kind, _ before: String, _ after: String, _ source: NSRange?, _ range: NSRange?, _ context: String) {
+        func add(_ kind: DictationFlag.Kind, _ before: String, _ after: String, _ source: NSRange?, _ range: NSRange?, _ context: String,
+                 estimatedLocation: Int? = nil) {
             guard result.count < HighRiskFlags.maximumStored else { return }
             let evidence = source.flatMap { span in timed.first { NSIntersectionRange($0.0, span).length > 0 } }
-            let position = source?.location ?? range?.location ?? 0
+            // A new amount or term has no corresponding source cue. Estimate
+            // from its location in the proposal rather than replaying the start.
+            let position = source?.location ?? range?.location ?? estimatedLocation ?? 0
             let length = max(1, source == nil ? output.length : raw.length)
             var center = Double(position) / Double(length) * Double(sampleCount)
             var approximate = true
             if let (span, cue) = evidence, let source {
                 let fraction = Double(source.location - span.location + source.length / 2) / Double(max(1, span.length))
                 let duration = cue.end - cue.start
-                approximate = duration > 3 || NSMaxRange(source) > NSMaxRange(span)
+                approximate = cue.isApproximate || duration > 3 || NSMaxRange(source) > NSMaxRange(span)
                 center = (cue.start + duration * (approximate ? min(1, max(0, fraction)) : 0.5)) * 16_000
             }
             let size = min(sampleCount, approximate ? 96_000 : 64_000)
@@ -151,7 +154,7 @@ public struct DictationReview: Sendable {
             if let editable, result.contains(where: { $0.range.map { NSIntersectionRange($0, editable).length > 0 } ?? false }) { continue }
             let before = (source ?? old.first).map { raw.substring(with: $0) } ?? ""
             let after = (editable ?? new.first).map { output.substring(with: $0) } ?? ""
-            add(flag.kind, before, after, source, editable, flag.snippet)
+            add(flag.kind, before, after, source, editable, flag.snippet, estimatedLocation: new.unique?.location)
         }
         items = result.sorted { ($0.range?.location ?? Int.max) < ($1.range?.location ?? Int.max) }
     }
