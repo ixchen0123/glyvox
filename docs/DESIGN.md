@@ -407,8 +407,11 @@ retain a 12-point exposed-edge inset and eight-point gap to the well. Delivery
 freezes phase and energy before fading. Reduce Motion stops autonomous motion
 while keeping static input response.
 
-Settings places the Recording window title above a right-aligned three-column,
-two-row picker: Classic, Cube, Sonic, then Orbit, Silk, None. Every visible
+Settings places the Recording window title above a right-aligned three-column
+picker that opens with one row: Classic, Cube, Sonic. Show All (6), under the row
+at the trailing edge, adds Orbit, Silk and None; Show Less returns to the row. A
+selected later style takes the third place, so the current choice is always
+visible. Live text style and Text animation use the same `ChoiceGrid`. Every visible
 specimen uses the production IndicatorView, synthetic changing samples, and the
 same 0.78 scale. Preview faces are 115.2 by 72 points, 1.2 times the former
 96-by-60-point face; theme previews keep their existing size. Motion pauses for

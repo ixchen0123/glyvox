@@ -63,14 +63,34 @@ enum SettingsSearchVerification {
                     }) else { preconditionFailure("Disco must expose its actual toggle") }
                     return toggle
                 }
-                func press() {
-                    let object = toggle()
+                func press(_ control: NSObject? = nil) {
+                    let object = control ?? toggle()
                     let selector = NSSelectorFromString("accessibilityPerformPress")
                     precondition(object.responds(to: selector))
                     let action = unsafeBitCast(object.method(for: selector),
                         to: (@convention(c) (NSObject, Selector) -> Bool).self)
                     precondition(action(object, selector)); settle()
                 }
+                // The recording-window picker opens with one row of three.
+                func styleTiles() -> Int {
+                    let titles = Set(HUDStyle.allCases.map(\.title))
+                    return Set(descendants(window).filter { value($0, "accessibilityRole") as? String == NSAccessibility.Role.button.rawValue }
+                        .compactMap { value($0, "accessibilityLabel") as? String }).intersection(titles).count
+                }
+                func showAll() -> NSObject {
+                    guard let button = descendants(window).first(where: {
+                        value($0, "accessibilityIdentifier") as? String == "settings.hudStyle.show-all"
+                    }) else { preconditionFailure("The style picker must expose Show All") }
+                    return button
+                }
+                // The lazy grid lists its tiles only while they are on screen.
+                query("recording window", title: "Recording window", file: "styles-collapsed")
+                precondition(styleTiles() == CollapsedChoices.count, "Collapsed styles: \(styleTiles())")
+                press(showAll())
+                precondition(styleTiles() == HUDStyle.allCases.count, "Show All must list every style: \(styleTiles())")
+                capture(window, to: directory.appendingPathComponent("\(name)-styles-expanded.png"))
+                press(showAll())
+                precondition(styleTiles() == CollapsedChoices.count, "Show Less must return to one row: \(styleTiles())")
                 query("disco", title: "Disco", file: "disco-found")
                 precondition(!container.settings.hudDiscoEnabled, "Search must not enable Disco")
                 press()

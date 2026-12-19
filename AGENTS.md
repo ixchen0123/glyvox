@@ -907,6 +907,11 @@ and Local releases below.
   pause in renders, inactive scenes and Reduce Motion. Keep specimens at the same
   0.78 scale (1.2 times the former spatial specimen), in 115.2-by-72-point preview
   faces, with three columns below the setting title. Theme previews retain their size.
+  Recording window, Live text style and Text animation share `ChoiceGrid` (AD-180):
+  each opens with one row of three and a Show All (N) button under it at the trailing
+  edge; Show Less returns to the row. The row always holds the selected choice (a later
+  one takes the third place) and its tiles stay put while the user chooses among
+  them. The expanded state is not saved. `GLYVOX_RENDER_ALL_CHOICES=1` renders it.
 - After successful text delivery, freeze the recording HUD's final processing
   display and fade the capsule out over 0.5 seconds. Start at delivery, before
   clipboard restoration and history saving; never return to the recording timer

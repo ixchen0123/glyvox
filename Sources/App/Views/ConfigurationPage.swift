@@ -5,7 +5,7 @@ import SwiftUI
 // Recording-window direction: extend the existing gray Settings surface.
 // Every visible preset uses the same production capsule and a 1.2× specimen.
 // Classic scrolls, Orbit rotates silver rings, and Silk folds a metallic ribbon.
-// A title above two right-aligned rows keeps six choices readable at 784 points.
+// A title above one right-aligned row of three; Show All opens the rest (ChoiceGrid).
 // Finish with native motion/geometry checks and light/dark minimum/tall captures.
 struct ConfigurationPage: View {
     @Environment(AppContainer.self) private var container
@@ -45,16 +45,14 @@ struct ConfigurationPage: View {
                     AppIconSettingRow(title: "Dark app icon", selection: $settings.appIcons.dark)
                     RowDivider()
                     SettingRow(title: "Recording window", stacked: true) {
-                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(HUDPreview.tileWidth), spacing: 10), count: 3), spacing: 12) {
-                            ForEach(HUDStyle.allCases) { style in
-                                ChoiceTile(title: style.title, selected: settings.hudStyle == style,
-                                           action: { settings.hudStyle = style }, previewSize: HUDPreview.size) {
-                                    HUDPreview(style: style, timer: settings.hudTimer, discoEnabled: settings.hudDiscoEnabled,
-                                               discoIntensity: settings.hudDiscoIntensity)
-                                }
+                        ChoiceGrid("Recording window", choices: HUDStyle.allCases, selected: settings.hudStyle,
+                                   identifier: "settings.hudStyle.show-all") { style in
+                            ChoiceTile(title: style.title, selected: settings.hudStyle == style,
+                                       action: { settings.hudStyle = style }, previewSize: HUDPreview.size) {
+                                HUDPreview(style: style, timer: settings.hudTimer, discoEnabled: settings.hudDiscoEnabled,
+                                           discoIntensity: settings.hudDiscoIntensity)
                             }
                         }
-                        .frame(width: HUDPreview.tileWidth * 3 + 20)
                     }
                     if settings.hudStyle != .none || search.isSearching {
                         RowDivider()
@@ -155,31 +153,27 @@ struct ConfigurationPage: View {
                             : settings.hudStyle == .none ? String(localized: "Choose a recording window style") : nil
                         RowDivider()
                         SettingRow(title: "Live text style", detail: liveTextOff, stacked: true) {
-                            LazyVGrid(columns: Array(repeating: GridItem(.fixed(HUDPreview.tileWidth), spacing: 10), count: 3), spacing: 12) {
-                                ForEach(LiveTextOptions.Style.allCases) { style in
-                                    ChoiceTile(title: style.title, selected: settings.liveText.style == style,
-                                               action: { settings.liveText.style = style }, previewSize: HUDPreview.size) {
-                                        LiveTextStylePreview(options: LiveTextOptions(style: style, lines: settings.liveText.lines,
-                                                                                      textSize: settings.liveText.textSize))
-                                    }
+                            ChoiceGrid("Live text style", choices: LiveTextOptions.Style.allCases, selected: settings.liveText.style,
+                                       identifier: "settings.liveTextStyle.show-all") { style in
+                                ChoiceTile(title: style.title, selected: settings.liveText.style == style,
+                                           action: { settings.liveText.style = style }, previewSize: HUDPreview.size) {
+                                    LiveTextStylePreview(options: LiveTextOptions(style: style, lines: settings.liveText.lines,
+                                                                                  textSize: settings.liveText.textSize))
                                 }
                             }
-                            .frame(width: HUDPreview.tileWidth * 3 + 20)
                             .disabled(liveTextOff != nil)
                         }
                         RowDivider()
                         SettingRow(title: "Text animation", detail: liveTextOff, stacked: true) {
-                            LazyVGrid(columns: Array(repeating: GridItem(.fixed(HUDPreview.tileWidth), spacing: 10), count: 3), spacing: 12) {
-                                ForEach(LiveTextOptions.Reveal.allCases) { reveal in
-                                    ChoiceTile(title: reveal.title, selected: settings.liveText.reveal == reveal,
-                                               action: { settings.liveText.reveal = reveal }, previewSize: HUDPreview.size) {
-                                        LiveTextRevealPreview(options: LiveTextOptions(style: settings.liveText.style, lines: 2,
-                                                                                       textSize: settings.liveText.textSize,
-                                                                                       reveal: reveal))
-                                    }
+                            ChoiceGrid("Text animation", choices: LiveTextOptions.Reveal.allCases, selected: settings.liveText.reveal,
+                                       identifier: "settings.liveTextReveal.show-all") { reveal in
+                                ChoiceTile(title: reveal.title, selected: settings.liveText.reveal == reveal,
+                                           action: { settings.liveText.reveal = reveal }, previewSize: HUDPreview.size) {
+                                    LiveTextRevealPreview(options: LiveTextOptions(style: settings.liveText.style, lines: 2,
+                                                                                   textSize: settings.liveText.textSize,
+                                                                                   reveal: reveal))
                                 }
                             }
-                            .frame(width: HUDPreview.tileWidth * 3 + 20)
                             .disabled(liveTextOff != nil)
                         }
                         RowDivider()
