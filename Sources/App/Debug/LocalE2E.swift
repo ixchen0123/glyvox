@@ -343,12 +343,25 @@ enum LocalE2E {
                     report["status"] = live != nil && !(live?.text.isEmpty ?? true) && events.snapshot.issues.isEmpty ? "passed" : "failed"
                 case "model-preview":
                     report = try await modelPreview(app: app)
+                case "diarize":
+                    guard let path = argument("--e2e-audio") else { throw E2EError.missingAudio }
+                    let duration = Double(try AudioFile.load(path: path).count) / AudioRecorder.sampleRate
+                    let intervals = try await LocalSpeakerDiarizer.identify(url: URL(fileURLWithPath: path), duration: duration,
+                        expectedCount: argument("--e2e-speaker-count").flatMap(Int.init)) { _ in }
+                    report["speakerIntervals"] = intervals.map {
+                        ["speaker": $0.speaker, "start": $0.start, "end": $0.end] as [String: Any]
+                    }
+                    report["turns"] = MediaSegmentPlan.speechTurns(duration: duration, speakers: intervals).map {
+                        ["speaker": $0.speaker ?? "", "start": $0.start, "end": $0.end] as [String: Any]
+                    }
+                    report["status"] = intervals.isEmpty ? "failed" : "passed"
                 case "media":
                     // AD-114: one file through Transcribe's production import (speech plus speakers).
                     guard let path = argument("--e2e-audio") else { throw E2EError.missingAudio }
                     guard let media = app.media, let model = argument("--e2e-media-model") else { throw E2EError.unknownAction }
                     var configuration = MediaConfiguration(language: argument("--e2e-language") ?? "",
                         identifySpeakers: argument("--e2e-speakers") != "off")
+                    configuration.expectedSpeakerCount = argument("--e2e-speaker-count").flatMap(Int.init)
                     configuration.selectModelChoice(model)
                     guard configuration.selectedModelID == model else { throw E2EError.invalidModel }
                     let started = ContinuousClock.now
@@ -363,6 +376,10 @@ enum LocalE2E {
                     report["documentIssue"] = document.issue ?? media.issue ?? ""
                     report["stage"] = document.stage.rawValue
                     report["text"] = document.originalText
+                    report["speakerIntervals"] = (document.speakerIntervals ?? []).map {
+                        ["speaker": $0.speaker, "start": $0.start, "end": $0.end] as [String: Any]
+                    }
+                    report["editableSpeakerIDs"] = document.editableSpeakerIDs
                     report["speakerCount"] = Set(document.turns.compactMap(\.speaker)).count
                     report["turns"] = document.turns.map { turn in
                         ["speaker": turn.speaker ?? "", "start": turn.start, "end": turn.end, "text": turn.originalText] as [String: Any]

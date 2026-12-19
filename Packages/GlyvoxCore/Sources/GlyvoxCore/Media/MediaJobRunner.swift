@@ -345,7 +345,7 @@ public final class MediaJobRunner {
         let result: [SpeakerInterval]
         if let speakerDecoder { result = try await speakerDecoder(url, asset.duration) }
         else {
-            result = try await LocalSpeakerDiarizer.identify(url: url, duration: asset.duration) { [weak self] value in
+            result = try await LocalSpeakerDiarizer.identify(url: url, duration: asset.duration, expectedCount: document?.configuration.localSpeakerCount) { [weak self] value in
                 Task { @MainActor in
                     guard self?.isBusy == true, self?.document?.id == documentID else { return }
                     self?.progress = value

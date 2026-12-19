@@ -27,8 +27,10 @@ public enum LocalSpeakerDiarizer {
         guard result == KERN_SUCCESS, host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS else { return 0 }
         return UInt64(statistics.free_count + statistics.inactive_count) * UInt64(pageSize)
     }
-    public static func identify(url: URL, duration: Double, progress: @escaping @Sendable (Double) -> Void) async throws -> [SpeakerInterval] {
+    public static func identify(url: URL, duration: Double, expectedCount: Int? = nil,
+                                progress: @escaping @Sendable (Double) -> Void) async throws -> [SpeakerInterval] {
         guard isInstalled else { throw MediaError.missingSpeakerModel }
+        guard duration.isFinite, duration > 0 else { throw MediaError.invalidAudio }
         guard duration <= MediaConfiguration.maximumDuration else { throw MediaError.tooLong }
         // Whole-session clustering preserves identities. Bound concurrency and fail before allocating
         // when the conservative audio + model working-set allowance cannot fit.
@@ -41,8 +43,9 @@ public enum LocalSpeakerDiarizer {
         do {
             let samples = try MediaAudioWindow.read(url, from: 0, maximumSeconds: duration)
             try Task.checkCancellation()
+            let count = expectedCount.flatMap { MediaConfiguration.speakerCountRange.contains($0) ? $0 : nil }
             let result = try await kit.diarize(audioArray: samples,
-                options: PyannoteDiarizationOptions(useExclusiveReconciliation: false),
+                options: PyannoteDiarizationOptions(numberOfSpeakers: count, useExclusiveReconciliation: false),
                 progressCallback: { progress($0.fractionCompleted) })
             try Task.checkCancellation()
             let intervals = result.segments.map { segment in

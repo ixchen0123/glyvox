@@ -161,6 +161,14 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
     public var whisperModel: String
     public var language: String
     public var identifySpeakers: Bool
+    /// A per-recording hint, never inferred from the meeting title or persisted as a global default.
+    public var expectedSpeakerCount: Int?
+    public static let speakerCountRange = 1...12
+    public var localSpeakerCount: Int? {
+        guard identifySpeakers, engine == .local, dictation == nil, let count = expectedSpeakerCount,
+              Self.speakerCountRange.contains(count) else { return nil }
+        return count
+    }
     // Optional additions keep existing document payloads decodable without rewriting them.
     public var dictation: MediaDictationSelection?
     public var localModel: LocalModel?
