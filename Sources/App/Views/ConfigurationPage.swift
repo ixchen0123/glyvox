@@ -61,8 +61,10 @@ struct ConfigurationPage: View {
                                    identifier: "settings.hudStyle.show-all") { style in
                             ChoiceTile(title: style.title, selected: settings.hudStyle == style,
                                        action: { settings.hudStyle = style }, previewSize: HUDPreview.size) {
-                                HUDPreview(style: style, timer: settings.hudTimer, discoEnabled: settings.hudDiscoEnabled,
-                                           discoIntensity: settings.hudDiscoIntensity)
+                                ScrollingPreview { visibility in
+                                    HUDPreview(style: style, timer: settings.hudTimer, discoEnabled: settings.hudDiscoEnabled,
+                                               discoIntensity: settings.hudDiscoIntensity, visibility: visibility)
+                                }
                             }
                         }
                     }
@@ -181,9 +183,11 @@ struct ConfigurationPage: View {
                                        identifier: "settings.liveTextReveal.show-all") { reveal in
                                 ChoiceTile(title: reveal.title, selected: settings.liveText.reveal == reveal,
                                            action: { settings.liveText.reveal = reveal }, previewSize: HUDPreview.size) {
-                                    LiveTextRevealPreview(options: LiveTextOptions(style: settings.liveText.style, lines: 2,
-                                                                                   textSize: settings.liveText.textSize,
-                                                                                   reveal: reveal))
+                                    ScrollingPreview { visibility in
+                                        LiveTextRevealPreview(options: LiveTextOptions(style: settings.liveText.style, lines: 2,
+                                                                                       textSize: settings.liveText.textSize,
+                                                                                       reveal: reveal), visibility: visibility)
+                                    }
                                 }
                             }
                             .disabled(liveTextOff != nil)
@@ -449,6 +453,27 @@ struct ThemePreview: View {
     }
 }
 
+/// Standalone fixtures have no enclosing scroll view and receive no visibility events.
+struct PreviewVisibility {
+    var isVisible = true
+
+    func allowsMotion(scene: ScenePhase, reduceMotion: Bool, rendering: Bool, frozenTime: TimeInterval? = nil) -> Bool {
+        isVisible && scene == .active && !reduceMotion && !rendering && frozenTime == nil
+    }
+}
+
+/// Observe each tile, not its grid: expanded pickers can have offscreen rows.
+private struct ScrollingPreview<Content: View>: View {
+    @State private var visibility = PreviewVisibility(isVisible: false)
+    @ViewBuilder var content: (PreviewVisibility) -> Content
+
+    var body: some View {
+        content(visibility)
+            .onScrollVisibilityChange(threshold: 0.0001) { visibility.isVisible = $0 }
+            .onDisappear { visibility.isVisible = false }
+    }
+}
+
 /// Preview tile for the live-text style picker: the style on a flat mid-gray
 /// desktop, where the light and the dark styles both read.
 struct LiveTextStylePreview: View {
@@ -458,16 +483,16 @@ struct LiveTextStylePreview: View {
     static let sample = String(localized: "Live text appears here while you speak, newest line last.")
 
     var body: some View {
-        Self.specimen(text: Self.sample, options: options)
+        Self.specimen(text: Self.sample, options: options, still: true)
             .accessibilityHidden(true)
     }
 
-    static func specimen(text: String?, options: LiveTextOptions) -> some View {
+    static func specimen(text: String?, options: LiveTextOptions, still: Bool) -> some View {
         let scale = (HUDPreview.size.width - 12) / LivePreviewCard.width(for: options.style)
         return ZStack {
             backdrop
             LivePreviewCard(text: text, options: options)
-                .environment(\.liveTextStill, RenderMode.isActive)
+                .environment(\.liveTextStill, still || RenderMode.isActive)
                 .fixedSize()
                 .scaleEffect(scale)
                 .frame(width: HUDPreview.size.width, height: HUDPreview.size.height)
@@ -480,6 +505,7 @@ struct LiveTextStylePreview: View {
 /// sentence in renders, inactive windows and Reduce Motion.
 struct LiveTextRevealPreview: View {
     let options: LiveTextOptions
+    var visibility = PreviewVisibility()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var started = Date()
@@ -488,7 +514,9 @@ struct LiveTextRevealPreview: View {
     static let step: TimeInterval = 0.5
     static let hold: TimeInterval = 1.6
 
-    private var paused: Bool { reduceMotion || RenderMode.isActive || scenePhase != .active }
+    private var paused: Bool {
+        !visibility.allowsMotion(scene: scenePhase, reduceMotion: reduceMotion, rendering: RenderMode.isActive)
+    }
 
     /// The sample split into the pieces a recognizer would send: two words at a time,
     /// using the language's own word breaks so Chinese and Japanese split too.
@@ -505,10 +533,10 @@ struct LiveTextRevealPreview: View {
     var body: some View {
         Group {
             if paused {
-                LiveTextStylePreview.specimen(text: LiveTextStylePreview.sample, options: options)
+                LiveTextStylePreview.specimen(text: LiveTextStylePreview.sample, options: options, still: true)
             } else {
                 TimelineView(.periodic(from: started, by: Self.step / 2)) { context in
-                    LiveTextStylePreview.specimen(text: text(at: context.date), options: options)
+                    LiveTextStylePreview.specimen(text: text(at: context.date), options: options, still: false)
                 }
             }
         }
@@ -534,14 +562,15 @@ struct HUDPreview: View {
     var frozenTime: TimeInterval?
     var reduceMotionOverride: Bool?
     var renderModeOverride: Bool?
+    var visibility = PreviewVisibility()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var started = Date()
     @State private var disco = HUDDiscoMotion()
 
     private var pausesMotion: Bool {
-        (reduceMotionOverride ?? reduceMotion) || (renderModeOverride ?? RenderMode.isActive)
-            || frozenTime != nil || scenePhase != .active
+        !visibility.allowsMotion(scene: scenePhase, reduceMotion: reduceMotionOverride ?? reduceMotion,
+                                 rendering: renderModeOverride ?? RenderMode.isActive, frozenTime: frozenTime)
     }
 
     var body: some View {
