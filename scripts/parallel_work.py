@@ -33,10 +33,13 @@ and never committed. Uses local refs only unless `--fetch` is given.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import subprocess
 import sys
+import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -67,7 +70,10 @@ def claims_path(root: Path = ROOT) -> Path:
 
 
 def load_claims(root: Path = ROOT) -> list[dict]:
-    path = claims_path(root)
+    return _read_claims(claims_path(root))
+
+
+def _read_claims(path: Path) -> list[dict]:
     if not path.exists():
         return []
     try:
@@ -77,15 +83,27 @@ def load_claims(root: Path = ROOT) -> list[dict]:
     return data if isinstance(data, list) else []
 
 
-def save_claims(claims: list[dict], root: Path = ROOT) -> None:
+@contextmanager
+def edit_claims(root: Path):
+    # Lock a stable sibling: replacing the JSON changes its inode. Do not unlink
+    # the lock file, since another worktree may already be waiting on it.
     path = claims_path(root)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(claims, indent=2, ensure_ascii=False) + "\n")
-    os.replace(temporary, path)
+    with path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        claims = _read_claims(path)
+        yield claims
+        temporary = tempfile.NamedTemporaryFile(mode="w", dir=path.parent, prefix=path.stem + ".",
+                                                suffix=".tmp", delete=False)
+        try:
+            with temporary:
+                temporary.write(json.dumps(claims, indent=2, ensure_ascii=False) + "\n")
+            os.replace(temporary.name, path)
+        finally:
+            Path(temporary.name).unlink(missing_ok=True)
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(timezone.utc).isoformat()
 
 
 def worktrees(root: Path = ROOT) -> list[dict]:
@@ -267,34 +285,36 @@ def print_report(report: dict, args) -> None:
 
 
 def claim(args, root: Path = ROOT) -> int:
-    claims = [c for c in load_claims(root) if c.get("task") != args.task]
-    existing = next((c for c in load_claims(root) if c.get("task") == args.task), {})
     branch = args.branch or current_branch(root)
     # The claim belongs to the worktree that holds the branch, wherever it is
     # made from; a branch without a worktree has none, so it never goes stale.
     holder = next((t["path"] for t in worktrees(root) if t.get("branch") == branch), "")
-    entry = {
-        "task": args.task,
-        "branch": branch,
-        "worktree": str(Path(holder).resolve()) if holder else "",
-        "paths": sorted(set(args.paths or existing.get("paths", []))),
-        "parked": bool(args.parked),
-        "note": args.note or existing.get("note", ""),
-        "created": existing.get("created", now()),
-        "updated": now(),
-    }
-    claims.append(entry)
-    save_claims(claims, root)
+    worktree = str(Path(holder).resolve()) if holder else ""
+    with edit_claims(root) as claims:
+        existing = next((c for c in claims if c.get("task") == args.task), {})
+        stamp = now()
+        entry = {
+            "task": args.task,
+            "branch": branch,
+            "worktree": worktree,
+            "paths": sorted(set(args.paths or existing.get("paths", []))),
+            "parked": bool(args.parked),
+            "note": args.note or existing.get("note", ""),
+            "created": existing.get("created", stamp),
+            "updated": stamp,
+        }
+        claims[:] = [c for c in claims if c.get("task") != args.task]
+        claims.append(entry)
     print(f"Claimed {entry['task']} on {entry['branch']}: {', '.join(entry['paths']) or '(no paths)'}"
           f"{' (parked)' if entry['parked'] else ''}")
     return 0
 
 
 def release_claim(args, root: Path = ROOT) -> int:
-    claims = load_claims(root)
-    kept = [c for c in claims if c.get("task") != args.task]
-    save_claims(kept, root)
-    print(f"Released {args.task}" if len(kept) != len(claims) else f"No claim for {args.task}")
+    with edit_claims(root) as claims:
+        before = len(claims)
+        claims[:] = [c for c in claims if c.get("task") != args.task]
+    print(f"Released {args.task}" if len(claims) != before else f"No claim for {args.task}")
     return 0
 
 
@@ -313,7 +333,8 @@ def cleanup_plan(args, root: Path = ROOT) -> dict:
     here = str(Path(git("rev-parse", "--show-toplevel", cwd=root) or root).resolve())
     claims = load_claims(root)
     active = {c.get("branch") for c in claims}
-    plan = {"worktrees": [], "prune": False, "branches": [], "claims": [], "remote": [], "keep": []}
+    plan = {"worktrees": [], "prune": False, "branches": [], "claims": [], "remote": [], "keep": [],
+            "claim_snapshot": claims}
     held = set()
     for tree in worktrees(root):
         path = str(Path(tree["path"]).resolve())
@@ -394,15 +415,29 @@ def cleanup(args, root: Path = ROOT) -> int:
         git("fetch", "-q", "--prune", "origin", cwd=root)
     plan = cleanup_plan(args, root)
     primary = primary_worktree(root)
+    snapshot = plan["claim_snapshot"]
+    path = claims_path(root)
+
+    def newly_claimed(branch: str | None) -> bool:
+        # Do not hold the registry lock over Git, evidence copies or remote operations.
+        if args.apply and branch and any(c.get("branch") == branch and c not in snapshot for c in _read_claims(path)):
+            print(f"Keep {branch}: claimed since cleanup was planned")
+            return True
+        return False
+
     verb = "Removing" if args.apply else "Would remove"
     nothing = not (plan["worktrees"] or plan["prune"] or plan["branches"] or plan["claims"] or plan["remote"])
     if nothing:
         print("Workspace tidy: nothing to clean up.")
     for tree in plan["worktrees"]:
+        if newly_claimed(tree["branch"]):
+            continue
         print(f"{verb} worktree {tree['path']} [{tree['branch']}] (merged, clean)")
         if args.apply:
             for target in move_evidence(Path(tree["path"]), primary):
                 print(f"  kept its evidence in {target}")
+            if newly_claimed(tree["branch"]):
+                continue
             if git("worktree", "remove", "--force", tree["path"], cwd=root) is None:
                 print(f"  could not remove {tree['path']}; left in place")
     if plan["prune"]:
@@ -410,20 +445,30 @@ def cleanup(args, root: Path = ROOT) -> int:
         if args.apply:
             git("worktree", "prune", cwd=root, check=True)
     for name in dict.fromkeys(plan["branches"] + [t["branch"] for t in plan["worktrees"] if t["branch"]]):
+        if args.apply and (not merged(name, args.base, root) or newly_claimed(name)):
+            continue
         print(f"{verb} branch {name} (merged into {args.base})")
-        if args.apply and merged(name, args.base, root):
+        if args.apply:
             # Merged into the local base was checked above; `-d` would also
             # demand the base be pushed, which a fresh merge is not yet.
             if git("branch", "-D", name, cwd=root) is None:
                 print(f"  could not delete {name}; left in place")
     for name in plan["remote"]:
+        if newly_claimed(name):
+            continue
         print(f"{verb} origin/{name} (merged into origin/{args.base})")
         if args.apply and git("push", "origin", "--delete", name, cwd=root) is None:
             print(f"  could not delete origin/{name}; left in place")
     if plan["claims"]:
-        print(f"{verb} claims: {', '.join(plan['claims'])}")
+        tasks = plan["claims"]
         if args.apply:
-            save_claims([c for c in load_claims(root) if c.get("task") not in plan["claims"]], root)
+            # A task may have been renewed, reassigned or released since planning.
+            with edit_claims(root) as claims:
+                expired = [c for c in claims if c.get("task") in tasks and c in snapshot]
+                claims[:] = [c for c in claims if c not in expired]
+            tasks = [c["task"] for c in expired]
+        if tasks:
+            print(f"{verb} claims: {', '.join(tasks)}")
     for line in plan["keep"]:
         print(f"Keep {line}")
     if not args.apply and not nothing:

@@ -2,8 +2,12 @@
 """Tests for parallel_work.py against disposable git repositories with worktrees."""
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
+import fcntl
 import io
 import json
+import multiprocessing
+import os
 import subprocess
 import tempfile
 import unittest
@@ -13,6 +17,23 @@ import parallel_work
 
 def run(*args, cwd):
     subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True)
+
+
+def pause_before_publish(root, argv, ready, resume):
+    """Hold one writer at the atomic replace until its peer tries the lock."""
+    replace = os.replace
+    path = parallel_work.claims_path(root)
+
+    def publish(source, destination):
+        if Path(destination) == path:
+            ready.set()
+            if not resume.wait(10):
+                raise TimeoutError("No competing writer arrived")
+        return replace(source, destination)
+
+    with patch.object(os, "replace", publish), redirect_stdout(io.StringIO()):
+        if parallel_work.main(argv, root=root):
+            raise RuntimeError("Writer failed")
 
 
 class ParallelWorkTests(unittest.TestCase):
@@ -90,6 +111,86 @@ class ParallelWorkTests(unittest.TestCase):
             parallel_work.main(["release", "AD-2"], root=self.main)
         code, report = self.status("--paths", "apps/site")
         self.assertEqual((code, report["claims"]), (0, []))
+
+    def race_writers(self, first, second):
+        # No timing sleeps: the second command must contend on the same inode,
+        # then read the first command's update after it wins the lock.
+        context = multiprocessing.get_context("spawn")
+        ready, resume = context.Event(), context.Event()
+        writer = context.Process(target=pause_before_publish, args=(self.other, first, ready, resume))
+        writer.start()
+        flock = fcntl.flock
+
+        def contend(lock, operation):
+            if operation == fcntl.LOCK_EX:
+                with self.assertRaises(BlockingIOError):
+                    flock(lock, operation | fcntl.LOCK_NB)
+                resume.set()
+            return flock(lock, operation)
+
+        try:
+            self.assertTrue(ready.wait(10), "First writer did not reach publication")
+            with patch.object(fcntl, "flock", contend), redirect_stdout(io.StringIO()):
+                self.assertEqual(parallel_work.main(second, root=self.main), 0)
+            self.assertTrue(resume.is_set(), "Second writer did not acquire the lock")
+        finally:
+            resume.set()
+            writer.join(10)
+            if writer.is_alive():
+                writer.kill()
+                writer.join()
+        self.assertEqual(writer.exitcode, 0)
+        return {c["task"]: c for c in parallel_work.load_claims(self.main)}
+
+    def test_parallel_claims_from_distinct_worktrees_both_survive(self):
+        claims = self.race_writers(["claim", "AD-11", "--paths", "apps/site"],
+                                   ["claim", "AD-12", "--paths", "Sources"])
+        self.assertEqual(claims["AD-11"]["branch"], "claude/web")
+        self.assertEqual(claims["AD-12"]["branch"], "main")
+
+    def test_release_does_not_overwrite_concurrent_claim(self):
+        with redirect_stdout(io.StringIO()):
+            parallel_work.main(["claim", "AD-11"], root=self.main)
+        claims = self.race_writers(["claim", "AD-12"], ["release", "AD-11"])
+        self.assertEqual(set(claims), {"AD-12"})
+
+    def test_cleanup_keeps_reassigned_claim_and_drops_only_unchanged_stale_claim(self):
+        with redirect_stdout(io.StringIO()):
+            for task in ("AD-11", "AD-12"):
+                parallel_work.main(["claim", task, "--branch", "gone", "--note", "retained"], root=self.main)
+        claims = self.race_writers(["claim", "AD-11", "--paths", "Sources"],
+                                   ["cleanup", "--apply", "--no-prune"])
+        self.assertEqual(set(claims), {"AD-11"})
+        self.assertEqual(claims["AD-11"]["branch"], "claude/web")
+        self.assertEqual(claims["AD-11"]["note"], "retained")
+        self.assertEqual(claims["AD-11"]["paths"], ["Sources"])
+
+    def test_failed_publish_keeps_existing_claims_and_releases_the_lock(self):
+        with redirect_stdout(io.StringIO()):
+            parallel_work.main(["claim", "AD-14"], root=self.other)
+        path = parallel_work.claims_path(self.main)
+        before = path.read_bytes()
+        with patch.object(os, "replace", side_effect=OSError("failed publication")):
+            with self.assertRaisesRegex(OSError, "failed publication"):
+                parallel_work.main(["release", "AD-14"], root=self.main)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertFalse(list(path.parent.glob("glyvox-claims*.tmp")))
+        with path.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def test_cleanup_rechecks_a_worktree_claimed_after_planning(self):
+        plan = parallel_work.cleanup_plan
+
+        def claim_after_plan(args, root):
+            result = plan(args, root)
+            self.assertTrue(result["worktrees"])
+            parallel_work.main(["claim", "AD-13"], root=self.other)
+            return result
+
+        with patch.object(parallel_work, "cleanup_plan", claim_after_plan):
+            self.cleanup("--apply", "--no-prune")
+        self.assertTrue(self.other.exists())
+        self.assertEqual(parallel_work.current_branch(self.other), "claude/web")
 
     def test_claim_for_a_removed_worktree_is_stale(self):
         with redirect_stdout(io.StringIO()):
