@@ -1248,7 +1248,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     gap: 14px var(--space-6);
     margin-top: var(--space-9);
   }
-  /* The one small line under the keys, the system requirements; it never
+  /* The one small line under the keys: requirements and notarization; it never
      competes with them. */
   .hero-meta {
     margin-top: var(--space-5);

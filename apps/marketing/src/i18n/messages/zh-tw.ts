@@ -40,7 +40,7 @@ export const zhTw: Messages = {
     lede: "按住快捷鍵說話，放開後整理好的文字就出現在游標位置，可在 Mac 本機或用你自己的服務商處理。",
     get: "下載 Mac 版",
     source: "查看原始碼",
-    requirements: "Apple 晶片、macOS 15 以上",
+    requirements: "Apple 晶片、macOS 15 以上 · 已通過 Apple 公證",
     guidesTitle: "設定指南",
     featuresTitle: "Glyvox 替你做的事",
     faqTitle: "常見問題",
@@ -208,8 +208,8 @@ export const zhTw: Messages = {
     download: {
       title: "下載 App",
       note: "免費、已簽署，適用搭載 Apple 晶片、macOS 15 以上的 Mac。App 會透過「設定」▸「更新」自動更新。",
-      first: "目前還沒經過 Apple 公證，所以第一次打開前 macOS 會先確認一次。",
-      help: "如何打開",
+      first: "已通過 Apple 公證：經過惡意軟體檢查，並以 Developer ID 簽署。",
+      help: "如何安裝",
       action: "下載 Mac 版",
     },
     source: {

@@ -36,7 +36,7 @@ export const es: Messages = {
     lede: "Mantén un atajo, habla y el texto limpio aparece en tu cursor, procesado en tu Mac o con tu propio proveedor.",
     get: "Descargar para Mac",
     source: "Ver el código",
-    requirements: "macOS 15+ con Apple silicon",
+    requirements: "macOS 15+ con Apple silicon · Notarizada por Apple",
     guidesTitle: "Guías de configuración",
     featuresTitle: "Lo que Glyvox hace por ti",
     faqTitle: "Preguntas",
@@ -270,8 +270,8 @@ export const es: Messages = {
       title: "Descarga la app",
       note: "Gratis y firmada, para Mac con Apple silicon y macOS 15 o posterior. Se actualiza sola desde Ajustes ▸ Actualizaciones.",
       first:
-        "Aún no está notarizada, así que macOS pide confirmación una vez antes de abrirla por primera vez.",
-      help: "Cómo abrirla",
+        "Notarizada por Apple: comprobada en busca de software malicioso y firmada con un Developer ID.",
+      help: "Cómo instalarla",
       action: "Descargar para Mac",
     },
     source: {

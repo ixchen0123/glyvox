@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-28-1": {
+    title: "Notarizada por Apple",
+    changes: [
+      {
+        title: "Notarizada por Apple",
+        description:
+          "Glyvox está ahora firmada con un Developer ID y notarizada por Apple, así que se abre sin pasar por Ajustes del Sistema. Si usabas una versión anterior, permite de nuevo el micrófono y Accesibilidad, y autoriza el acceso a tus claves API guardadas o vuelve a escribirlas.",
+      },
+      {
+        title: "Selectores de estilo más breves",
+        description:
+          "Los ajustes de la ventana de grabación, el estilo del texto en vivo y la animación del texto se abren con tres opciones, incluida la que usas. «Mostrar todo» enseña las demás.",
+      },
+    ],
+  },
   "0-28-0": {
     title: "Glyvox",
     changes: [

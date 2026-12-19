@@ -38,7 +38,7 @@ export const ja: Messages = {
     lede: "ショートカットを押したまま話すだけで、Mac 上または自分のプロバイダで整えた文章がカーソル位置に入ります。",
     get: "Mac 版をダウンロード",
     source: "ソースを見る",
-    requirements: "macOS 15 以降・Apple シリコン",
+    requirements: "macOS 15 以降・Apple シリコン・Apple の公証済み",
     guidesTitle: "設定ガイド",
     featuresTitle: "Glyvox がしてくれること",
     faqTitle: "よくある質問",
@@ -259,8 +259,8 @@ export const ja: Messages = {
       title: "アプリをダウンロード",
       note: "無料で署名済み。macOS 15 以降の Apple シリコン搭載 Mac で使えます。「設定」▸「アップデート」から自動でアップデートされます。",
       first:
-        "まだ公証を受けていないため、初めて開く前に macOS が一度確認を求めます。",
-      help: "開き方",
+        "Apple の公証済み。悪意のあるソフトウェアの検査を受け、Developer ID で署名されています。",
+      help: "インストールの方法",
       action: "Mac 版をダウンロード",
     },
     source: {

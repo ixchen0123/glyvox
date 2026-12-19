@@ -57,10 +57,11 @@ price, plan, trial or license key.
   source with Xcode, which does not update itself. The hero's primary key and
   Get Glyvox's download card lead to the DMG; source actions lead to the
   repository and its build instructions.
-- Release builds are signed with Apple Development and not notarized, so macOS
-  asks once before the first launch. The guides and Support say so in every
-  language, link the steps (Support's `#install`), and the site never claims a
-  notarized installer.
+- Releases from 0.28.1 are signed with a Developer ID and notarized by Apple.
+  Every place that offers the download says Notarized by Apple in its language:
+  the hero's requirements line, Get Glyvox, the guide to the download and the
+  source build, the app comparison, Support's `#install` and `llms.txt`. Earlier
+  releases and source builds are never described as notarized.
 - Local models cost nothing to use; a cloud provider bills the user's own API
   key. The site states no other cost and asks for no donations. There is no
   pricing page: `/pricing/` in every language redirects to that language's

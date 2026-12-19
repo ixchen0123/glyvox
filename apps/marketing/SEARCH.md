@@ -45,8 +45,8 @@ or making claims about search features.
 - Keep product facts consistent across visible text, structured data, guides,
   social previews and the optional `/llms.txt` directory. Links and availability
   come from shared data (`src/data/site.ts`). Glyvox is free: never give it a
-  price, plan or trial, and never imply that the download is a notarized
-  installer.
+  price, plan or trial. The download is notarized by Apple from 0.28.1; never
+  say so about earlier releases or source builds.
 - Structured data describes real entities and the page's visible content.
   Never invent ratings, reviews, offers or benchmark results to satisfy a test.
   Every language's homepage carries the WebSite, an Organization (Glyvox,

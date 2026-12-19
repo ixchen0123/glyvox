@@ -32,7 +32,7 @@ export const en: Messages = {
     lede: "Hold a shortcut, speak, and clean text lands at your cursor, processed on your Mac or by your own provider.",
     get: "Download for Mac",
     source: "View source",
-    requirements: "macOS 15+ on Apple silicon",
+    requirements: "macOS 15+ on Apple silicon · Notarized by Apple",
     guidesTitle: "Setup guides",
     featuresTitle: "What Glyvox handles for you",
     faqTitle: "Questions",
@@ -249,8 +249,8 @@ export const en: Messages = {
       title: "Download the app",
       note: "Free and signed, for Apple silicon Macs with macOS 15 or later. It updates itself from Settings ▸ Updates.",
       first:
-        "It isn’t notarized yet, so macOS asks once before the first launch.",
-      help: "How to open it",
+        "Notarized by Apple: checked for malicious software and signed with a Developer ID.",
+      help: "How to install it",
       action: "Download for Mac",
     },
     source: {

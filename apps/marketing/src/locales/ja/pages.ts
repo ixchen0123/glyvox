@@ -107,7 +107,7 @@ export const ja: PageCopy = {
       /^\d/.test(version) ? `${version} の${label}` : `${label}（${version}）`,
     firstBuild: "最初のソースビルド",
     availability: [
-      "公開しているインストーラは、Apple Development で署名した無料のビルドで、まだ公証は受けていません。詳しくは",
+      "0.28.1 以降のインストーラは Developer ID で署名され、Apple の公証を受けています。詳しくは",
       "インストールの案内",
       "をご覧ください。",
     ],

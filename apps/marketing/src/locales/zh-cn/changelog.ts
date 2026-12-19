@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-28-1": {
+    title: "已通过 Apple 公证",
+    changes: [
+      {
+        title: "已通过 Apple 公证",
+        description:
+          "Glyvox 现在以 Developer ID 签名，并已通过 Apple 公证，打开时不必再到「系统设置」放行。如果用过之前的版本，请重新允许麦克风和辅助功能一次，并允许访问已保存的 API 密钥，或重新输入。",
+      },
+      {
+        title: "更精简的样式选择",
+        description:
+          "录音窗口、实时文字样式和文字动画的设置一开始只显示三个选项，一定包含你正在用的那个。点按「显示全部」即可看到其他选项。",
+      },
+    ],
+  },
   "0-28-0": {
     title: "Glyvox",
     changes: [

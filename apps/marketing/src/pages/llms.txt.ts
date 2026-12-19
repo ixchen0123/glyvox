@@ -58,7 +58,7 @@ ${translated}
 
 ## Source
 
-- [Download](${siteLinks.download}): The signed DMG of the latest release.
+- [Download](${siteLinks.download}): The signed DMG of the latest release, notarized by Apple.
 - [Source repository](${siteLinks.source}): Implementation and license.
 - [Build instructions](${siteLinks.build}): Build Glyvox from source.
 `,

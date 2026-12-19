@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-28-1": {
+    title: "已通過 Apple 公證",
+    changes: [
+      {
+        title: "已通過 Apple 公證",
+        description:
+          "Glyvox 現在以 Developer ID 簽署，並已通過 Apple 公證，打開時不必再到「系統設定」放行。如果用過先前的版本，請重新允許麥克風與輔助使用一次，並允許取用已儲存的 API 金鑰，或重新輸入。",
+      },
+      {
+        title: "更精簡的樣式選單",
+        description:
+          "錄音視窗、即時文字樣式與文字動畫的設定一開始只顯示三個選項，一定包含你正在用的那個。按「顯示全部」就能看到其他選項。",
+      },
+    ],
+  },
   "0-28-0": {
     title: "Glyvox",
     changes: [

@@ -386,7 +386,7 @@ Four layers, each with one job (AD-156): the headline, a single promise; one
 sentence on how it works (`home.lede`: `--step-1`, muted, at most `38rem`,
 `24px` below); one primary key (Download for Mac, `siteLinks.download`, the
 DMG) with View source beside it as a quiet link; then the requirements line
-(`home.requirements`), dimmed. There is no third action, facts list or
+(`home.requirements`, ending with Notarized by Apple), dimmed. There is no third action, facts list or
 availability line. The lede rises with the keys.
 
 ### Hero card (`HeroCard.astro`, `ui/Waveform.astro`)
@@ -779,8 +779,8 @@ The homepage close: the two free ways to get Glyvox as two equal cards side
 by side. The download comes first, raised with the hero spread and holding
 the section's one primary key (Download for Mac, `siteLinks.download`); its
 note says what it is (a signed DMG for Apple silicon and macOS 15 or later
-that updates itself from Settings ▸ Updates) and, in a second line, that macOS
-asks once before the first launch, linking Support's install answer. Building
+that updates itself from Settings ▸ Updates) and, in a second line, that it is
+notarized by Apple, linking Support's install answer. Building
 from source sits beside it with a secondary key to the build instructions,
 saying it needs Xcode and that a self-built copy does not update itself.
 There are no prices, plans or trial. Both cards have the same rows (title,

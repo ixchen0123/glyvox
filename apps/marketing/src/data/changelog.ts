@@ -12,9 +12,32 @@ export interface ChangelogEntry {
 // Releases up to 0.27.1 are no longer on GitHub: those entries link to the
 // tagged source. Later ones link to their GitHub release ("Release notes").
 // Descriptions: published notes and commits between the corresponding tags.
-// These are free Apple Development builds, not yet notarized.
+// Releases are free. Those up to 0.28.0 were signed with Apple Development and
+// not notarized; from 0.28.1 they use Developer ID and are notarized by Apple.
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
+  {
+    id: "0-28-1",
+    version: "0.28.1",
+    date: "2026-12-19",
+    title: "Notarized by Apple",
+    changes: [
+      {
+        title: "Notarized by Apple",
+        description:
+          "Glyvox is now signed with a Developer ID and notarized by Apple, so it opens without a trip to System Settings. If you used an earlier version, allow the microphone and Accessibility once more, and allow access to your saved API keys or enter them again.",
+      },
+      {
+        title: "Shorter style pickers",
+        description:
+          "The recording window, live text style and text animation settings open with three choices, including the one you use. Show All lists the rest.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.28.1-build.647",
+    },
+  },
   {
     id: "0-28-0",
     version: "0.28.0",

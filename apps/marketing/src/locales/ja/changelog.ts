@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-28-1": {
+    title: "Apple の公証済み",
+    changes: [
+      {
+        title: "Apple の公証済み",
+        description:
+          "Glyvox は Developer ID で署名され、Apple の公証を受けるようになりました。開くために「システム設定」で許可する必要はありません。以前のバージョンを使っていた場合は、マイクとアクセシビリティをもう一度許可し、保存済みの API キーへのアクセスを許可するか、入力し直してください。",
+      },
+      {
+        title: "すっきりしたスタイル選択",
+        description:
+          "録音ウインドウ、ライブテキストのスタイル、テキストアニメーションの設定は、使用中のものを含む 3 つの選択肢だけを最初に表示します。「すべて表示」で残りも選べます。",
+      },
+    ],
+  },
   "0-28-0": {
     title: "Glyvox",
     changes: [

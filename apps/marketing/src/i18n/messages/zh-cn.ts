@@ -38,7 +38,7 @@ export const zhCn: Messages = {
     lede: "按住快捷键说话，松开后整理好的文字就出现在光标位置，可在 Mac 本机或用你自己的服务商处理。",
     get: "下载 Mac 版",
     source: "查看源代码",
-    requirements: "macOS 15 及以上、Apple 芯片",
+    requirements: "macOS 15 及以上、Apple 芯片 · 已通过 Apple 公证",
     guidesTitle: "设置指南",
     featuresTitle: "Glyvox 帮你处理的事",
     faqTitle: "常见问题",
@@ -212,8 +212,8 @@ export const zhCn: Messages = {
     download: {
       title: "下载 App",
       note: "免费、已签名，适用于搭载 Apple 芯片、macOS 15 及以上的 Mac。App 会通过「设置」▸「更新」自动更新。",
-      first: "目前还没有经过 Apple 公证，所以第一次打开前 macOS 会先确认一次。",
-      help: "如何打开",
+      first: "已通过 Apple 公证：经过恶意软件检查，并以 Developer ID 签名。",
+      help: "如何安装",
       action: "下载 Mac 版",
     },
     source: {

@@ -13,7 +13,7 @@ export function productFacts(): string {
     "",
     "- Platform: macOS 15 or later on Apple silicon Macs.",
     `- Price: free and open source under GPL-3.0-only (${license?.url ?? siteLinks.source}), with no paid edition, account or license key.`,
-    `- Download: a signed DMG of the latest release (${siteLinks.download}) that updates itself from Settings > Updates. It is not notarized yet, so macOS asks once before the first launch.`,
+    `- Download: a signed DMG of the latest release, notarized by Apple (${siteLinks.download}) that updates itself from Settings > Updates.`,
     "- Building from source needs Xcode and gives the same app with every feature; a copy you build does not update itself.",
     `- Latest release: ${version ? `${version.version}, ${version.date}` : "see the changelog"}.`,
     "- Speech recognition and refinement each run on the Mac or with a cloud provider the user chooses, on their own API key stored in the Keychain. With local models, audio and text stay on the Mac.",
