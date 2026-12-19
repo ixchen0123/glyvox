@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-28-0": {
+    title: "Glyvox",
+    changes: [
+      {
+        title: "首个以 Glyvox 命名的版本",
+        description:
+          "App、下载和更新都改用 Glyvox 这个名称和新的地址。macOS 会把它视为新的 App，出现询问时请允许使用麦克风和辅助功能。",
+      },
+      {
+        title: "Oruk Fourier 2B",
+        description:
+          "新增一款在 Mac 上运行的实验性英语语音模型，下载大小为 2.2 GB。其许可仅允许非商业使用。",
+      },
+    ],
+  },
   "0-27-1": {
     title: "更小的 App",
     changes: [

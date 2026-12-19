@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-28-0": {
+    title: "Glyvox",
+    changes: [
+      {
+        title: "La primera versión con el nombre Glyvox",
+        description:
+          "La app, sus descargas y sus actualizaciones usan ahora el nombre Glyvox y una dirección propia. macOS la trata como una app nueva, así que permite el micrófono y Accesibilidad cuando te lo pida.",
+      },
+      {
+        title: "Oruk Fourier 2B",
+        description:
+          "Un nuevo modelo de voz en inglés, marcado como Experimental, que funciona en tu Mac; la descarga ocupa 2,2 GB. Su licencia solo permite el uso no comercial.",
+      },
+    ],
+  },
   "0-27-1": {
     title: "Una app más ligera",
     changes: [

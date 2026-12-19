@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-28-0": {
+    title: "Glyvox",
+    changes: [
+      {
+        title: "Glyvox という名前の最初のバージョン",
+        description:
+          "アプリ、ダウンロード、アップデートが Glyvox の名前と新しい配信元に変わりました。macOS では新しいアプリとして扱われるため、求められたらマイクとアクセシビリティを許可してください。",
+      },
+      {
+        title: "Oruk Fourier 2B",
+        description:
+          "Mac 上で動作する、英語用の新しい「試験的」音声モデルです。ダウンロードは 2.2 GB で、ライセンスにより非商用でのみ利用できます。",
+      },
+    ],
+  },
   "0-27-1": {
     title: "より小さなアプリ",
     changes: [

@@ -16,6 +16,28 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-28-0",
+    version: "0.28.0",
+    date: "2026-12-19",
+    title: "Glyvox",
+    changes: [
+      {
+        title: "The first version named Glyvox",
+        description:
+          "The app, its downloads and its updates now use the Glyvox name and their own new address. macOS treats it as a new app, so allow the microphone and Accessibility when it asks.",
+      },
+      {
+        title: "Oruk Fourier 2B",
+        description:
+          "A new Experimental English speech model that runs on your Mac, a 2.2 GB download. Its license allows noncommercial use only.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.28.0-build.643",
+    },
+  },
+  {
     id: "0-27-1",
     version: "0.27.1",
     date: "2026-12-19",

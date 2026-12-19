@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-28-0": {
+    title: "Glyvox",
+    changes: [
+      {
+        title: "第一個以 Glyvox 命名的版本",
+        description:
+          "App、下載與更新都改用 Glyvox 這個名稱和新的位址。macOS 會把它當成新的 App，出現詢問時請允許使用麥克風與輔助使用。",
+      },
+      {
+        title: "Oruk Fourier 2B",
+        description:
+          "新增一款在 Mac 上執行的實驗性英文語音模型，下載大小為 2.2 GB。其授權僅允許非商業用途。",
+      },
+    ],
+  },
   "0-27-1": {
     title: "更小的 App",
     changes: [
