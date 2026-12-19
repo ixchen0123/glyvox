@@ -148,7 +148,7 @@ public actor EngineFactory {
             if config.kind == .apple, !(await self.transcriber(for: config).isReady()) {
                 throw TranscriberError.modelNotDownloaded
             }
-            let engine = try await self.prepareExclusive(config)
+            let engine = try await self.prepareExclusive(config, forMedia: true)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
             let words: [TranscriptWord]
@@ -360,7 +360,7 @@ public actor EngineFactory {
 
     private func leaveLease() { leaseOperations -= 1 }
 
-    private func prepareExclusive(_ config: ASRConfig, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
+    private func prepareExclusive(_ config: ASRConfig, forMedia: Bool = false, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
         try Task.checkCancellation()
         guard retiringLoads[config.engineID] == nil else {
             let error = TranscriberError.modelLoadStillStopping
@@ -378,7 +378,13 @@ public actor EngineFactory {
         await onPreparing?()
         try Task.checkCancellation()
         await MainActor.run { status.set(engine.id, .loading) }
-        let preparation = Task { try await engine.prepare() }
+        let preparation = Task {
+            if forMedia, let whisper = engine as? WhisperKitTranscriber {
+                try await whisper.prepareForMedia()
+            } else {
+                try await engine.prepare()
+            }
+        }
         do {
             try await OperationDeadline.run(seconds: modelLoadTimeout) {
                 try await withTaskCancellationHandler {

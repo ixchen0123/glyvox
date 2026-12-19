@@ -5,7 +5,15 @@ import Observation
 public final class MediaJobRunner {
     public private(set) var document: TranscriptDocument?
     public private(set) var isBusy = false
-    public private(set) var activity = String(localized: "Preparing Media", bundle: .module)
+    private var activityLabel = String(localized: "Preparing Media", bundle: .module)
+    public var activity: String {
+        if isBusy, !isSummarizing, let document, document.stage == .transcribing,
+           document.configuration.engine == .local,
+           factory.status.state(for: document.configuration.asr.engineID) == .loading {
+            return "\(document.configuration.selectedModelTitle) · \(EngineLoadState.loading.label)"
+        }
+        return activityLabel
+    }
     /// Activity labels are localized; compare the job kind instead.
     public private(set) var isSummarizing = false
     public private(set) var progress: Double?
@@ -18,7 +26,8 @@ public final class MediaJobRunner {
     public typealias WindowDecoder = @Sendable ([Float], Double, ASRConfig) async throws -> [TranscriptWord]
     public typealias SpeakerDecoder = @Sendable (URL, Double) async throws -> [SpeakerInterval]
     public typealias RemoteCleanup = @Sendable (TranscriptDocument) async throws -> Void
-    @ObservationIgnored private let windowDecoder: WindowDecoder?
+    @ObservationIgnored private let windowDecoder: WindowDecoder
+    @ObservationIgnored private let windowTimeout: TimeInterval
     @ObservationIgnored private let speakerDecoder: SpeakerDecoder?
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let directory: URL
@@ -31,9 +40,14 @@ public final class MediaJobRunner {
     public init(history: HistoryStore, directory: URL, factory: EngineFactory,
                 credentialReader: @escaping @Sendable (String) async throws -> String? = { try Keychain.read($0) },
                 windowDecoder: WindowDecoder? = nil, speakerDecoder: SpeakerDecoder? = nil,
-                remoteCleanup: RemoteCleanup? = nil, refinerProvider: RefinerProvider? = nil) {
+                remoteCleanup: RemoteCleanup? = nil, refinerProvider: RefinerProvider? = nil,
+                windowTimeout: TimeInterval = 180) {
         self.refinerProvider = refinerProvider
-        self.windowDecoder = windowDecoder; self.speakerDecoder = speakerDecoder
+        self.windowTimeout = windowTimeout
+        self.windowDecoder = windowDecoder ?? { samples, offset, config in
+            try await factory.transcribeMediaWindow(samples, offset: offset, config: config)
+        }
+        self.speakerDecoder = speakerDecoder
         self.history = history; self.directory = directory; self.factory = factory; self.credentialReader = credentialReader
         self.remoteCleanup = remoteCleanup ?? { saved in
             let key = try TranscriptionHTTP.requireKey(await credentialReader(saved.configuration.asr.keyRef), provider: "Soniox")
@@ -103,7 +117,7 @@ public final class MediaJobRunner {
     /// transcript and any earlier summary unchanged.
     public func summarize(id: String, configuration: LLMConfig, template: MeetingSummaryTemplate = .default) {
         guard !isBusy else { return }
-        begin(); activity = String(localized: "Summarizing", bundle: .module); isSummarizing = true
+        begin(); activityLabel = String(localized: "Summarizing", bundle: .module); isSummarizing = true
         task = Task {
             defer { end() }
             do {
@@ -130,7 +144,7 @@ public final class MediaJobRunner {
         }
     }
 
-    private func begin() { activity = String(localized: "Preparing Media", bundle: .module); isSummarizing = false; document = nil; isBusy = true; issue = nil; progress = nil; onBusyChanged?(true) }
+    private func begin() { activityLabel = String(localized: "Preparing Media", bundle: .module); isSummarizing = false; document = nil; isBusy = true; issue = nil; progress = nil; onBusyChanged?(true) }
     private func end() { isBusy = false; progress = nil; task = nil; onBusyChanged?(false); onChange?() }
     private func persist(_ edit: (inout TranscriptDocument) -> Void) async throws {
         guard var current = document else { throw MediaError.unavailable }
@@ -138,6 +152,18 @@ public final class MediaJobRunner {
         let pending = current; let history = history
         document = try await Task.detached { try history.updateDocument(pending) }.value
     }
+    // Includes queueing and the existing 120-second model load budget. A late
+    // decoder can only return words, never update a paused or resumed document.
+    private func decodeWindow(_ samples: [Float], offset: Double, config: ASRConfig) async throws -> [TranscriptWord] {
+        do {
+            return try await OperationDeadline.run(seconds: windowTimeout) { [windowDecoder] in
+                try await windowDecoder(samples, offset, config)
+            }
+        } catch RefinerError.timeout {
+            throw TranscriberError.timedOut
+        }
+    }
+
     private func run() async throws {
         guard let initial = document, let id = initial.recordingID,
               let asset = try history.recording(id: id), let url = history.audioURL(for: asset) else { throw MediaError.unavailable }
@@ -147,7 +173,7 @@ public final class MediaJobRunner {
             let speakers = try await identifySpeakers(url: url, asset: asset, documentID: initial.id)
             try await persist { $0.speakerIntervals = speakers; $0.diarizationComplete = true }
         }
-        activity = String(localized: "Transcribing", bundle: .module)
+        activityLabel = String(localized: "Transcribing", bundle: .module)
         try await persist { $0.issue = nil; $0.stage = .transcribing }
         if !initial.transcriptionComplete {
             if initial.configuration.engine == .soniox {
@@ -182,9 +208,7 @@ public final class MediaJobRunner {
                     let chunk = segmentTiming ? samples : AudioChunker.split(samples, maxSeconds: 25, minTailSeconds: 0).first!.samples
                     let seconds = Double(chunk.count) / 16_000
                     let config = languageLock.config(for: initial.configuration.asr, seconds: seconds)
-                    var words: [TranscriptWord]
-                    if let windowDecoder { words = try await windowDecoder(chunk, offset, config) }
-                    else { words = try await factory.transcribeMediaWindow(chunk, offset: offset, config: config) }
+                    var words = try await decodeWindow(chunk, offset: offset, config: config)
                     let wasLocked = languageLock.language != nil
                     languageLock.observe(words.map(\.text).joined(), seconds: seconds)
                     if !wasLocked, languageLock.language != nil, let saved = document?.words {
@@ -197,9 +221,7 @@ public final class MediaJobRunner {
                                 try MediaAudioWindow.read(url, from: word.start, maximumSeconds: word.end - word.start)
                             }.value
                             let redone = languageLock.config(for: initial.configuration.asr, seconds: Double(audio.count) / 16_000)
-                            let text: [TranscriptWord]
-                            if let windowDecoder { text = try await windowDecoder(audio, word.start, redone) }
-                            else { text = try await factory.transcribeMediaWindow(audio, offset: word.start, config: redone) }
+                            let text = try await decodeWindow(audio, offset: word.start, config: redone)
                             if let first = text.first { revised[index].text = first.text }
                         }
                         try Task.checkCancellation()
@@ -232,7 +254,7 @@ public final class MediaJobRunner {
         try await cleanRemote(documentID: initial.id)
     }
     private func identifySpeakers(url: URL, asset: RecordingAsset, documentID: String) async throws -> [SpeakerInterval] {
-        activity = String(localized: "Identifying Speakers", bundle: .module)
+        activityLabel = String(localized: "Identifying Speakers", bundle: .module)
         try await persist { $0.stage = .identifyingSpeakers; $0.issue = nil }
         progress = nil
         await factory.unloadAll()

@@ -58,6 +58,13 @@ asset readiness, and media inference refuses to install missing assets implicitl
 Switching to Apple maps the current language to its displayed locale and clears
 the old language hint.
 
+The active job shows the local model name and loading state during preparation.
+On macOS a cold media load of standard Whisper Turbo uses CPU/GPU for its audio
+encoder to avoid lengthy Neural Engine compilation. A loaded model stays in use.
+Each local window, including a language-lock retry, has a 180-second deadline
+including queueing and the existing 120-second model load limit. A timeout leaves
+the last complete checkpoint available for Resume and discards late results.
+
 Whisper reads at most 31 seconds to select a quiet boundary and decodes at most
 25 seconds, retaining native word timestamps. Optional SpeakerKit runs afterwards,
 unloading speech models and clustering the whole session. Other engines identify

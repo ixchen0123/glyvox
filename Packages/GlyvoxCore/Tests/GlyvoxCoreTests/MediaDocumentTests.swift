@@ -12,6 +12,100 @@ final class MediaDocumentTests: XCTestCase {
     private func fixture(_ history: HistoryStore, duration: Double = 1) throws -> RecordingAsset {
         try history.saveRecording(samples: Array(repeating: 0, count: Int(duration * 16_000)), source: .imported)
     }
+    // Opt in with a disposable model root and a speech fixture. No downloads.
+    @MainActor
+    func testOfflineWhisperImport() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let path = env["GLYVOX_MEDIA_OFFLINE_WAV"], env["GLYVOX_E2E_MODEL_ROOT"]?.hasPrefix("/") == true else {
+            throw XCTSkip("Requires an isolated model root and a WAV fixture")
+        }
+        let root = try directory()
+        let history = try HistoryStore(directory: root)
+        let runner = MediaJobRunner(history: history, directory: root,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }),
+            credentialReader: { _ in nil })
+        runner.importFile(URL(fileURLWithPath: path), configuration: .init())
+        let start = Date()
+        let deadline = start.addingTimeInterval(240)
+        var previousStatus = ""
+        while runner.isBusy && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(100))
+            guard let doc = runner.document else { continue }
+            let status = "\(runner.activity) saved=\(doc.completedSeconds) words=\(doc.words.count)"
+            if status != previousStatus {
+                print("WAV elapsed=\(Date().timeIntervalSince(start)) \(status)")
+                previousStatus = status
+            }
+        }
+        if runner.isBusy { runner.cancel(); XCTFail("Stalled import"); return }
+        let doc = try XCTUnwrap(try history.documents().first)
+        XCTAssertEqual(doc.stage, .completed, runner.issue ?? "")
+        XCTAssertTrue(doc.diarizationComplete)
+        XCTAssertTrue(doc.transcriptionComplete)
+        XCTAssertFalse(doc.originalText.isEmpty)
+        let asset = try XCTUnwrap(history.recording(id: XCTUnwrap(doc.recordingID)))
+        XCTAssertEqual(doc.completedSeconds, asset.duration, accuracy: 0.001)
+        XCTAssertFalse(doc.turns.isEmpty)
+        try history.close()
+    }
+
+    @MainActor
+    func testStalledWindowTimesOutWithoutAdvancingAndResumesFromCheckpoint() async throws {
+        let root = try directory()
+        let history = try HistoryStore(directory: root)
+        let asset = try fixture(history, duration: 30)
+        let config = MediaConfiguration(identifySpeakers: false)
+        var doc = try history.createDocument(asset: asset, title: "Timeout", configuration: config)
+        doc.stage = .paused
+        doc.completedSeconds = 20
+        doc.words = [.init(start: 0, end: 20, text: "First")]
+        try history.updateDocument(doc)
+
+        let status = EngineStatus()
+        let factory = EngineFactory(status: status, credentialReader: { _ in nil })
+        let blocked = AsyncStream<Void>.makeStream()
+        defer { blocked.continuation.finish() }
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory,
+            windowDecoder: { _, offset, _ in
+                // Even if the decoder returns words on cancellation they must not be saved.
+                for await _ in blocked.stream {}
+                return [.init(start: offset, end: 30, text: "Late")]
+            }, windowTimeout: 0)
+        runner.resume(id: doc.id)
+        let deadline = Date().addingTimeInterval(5)
+        while runner.isBusy && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(runner.isBusy)
+        let failed = try XCTUnwrap(history.document(id: doc.id))
+        XCTAssertEqual(failed.stage, .failed)
+        XCTAssertEqual(failed.issue, TranscriberError.timedOut.localizedDescription)
+        XCTAssertEqual(failed.originalText, "First")
+        XCTAssertEqual(failed.completedSeconds, 20)
+
+        let ready = AsyncStream<Void>.makeStream()
+        defer { ready.continuation.finish() }
+        let resumed = MediaJobRunner(history: history, directory: root, factory: factory,
+            windowDecoder: { _, offset, _ in
+                XCTAssertEqual(offset, failed.completedSeconds)
+                for await _ in ready.stream {}
+                return [.init(start: offset, end: 30, text: " Second")]
+            })
+        status.set(config.asr.engineID, .loading)
+        resumed.resume(id: doc.id)
+        while resumed.document?.stage != .transcribing && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(resumed.activity.contains(EngineLoadState.loading.label))
+        status.set(config.asr.engineID, .ready)
+        XCTAssertEqual(resumed.activity, TranscriptDocument.Stage.transcribing.title)
+        ready.continuation.finish()
+        while resumed.isBusy && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        let saved = try XCTUnwrap(history.document(id: doc.id))
+        XCTAssertEqual(saved.stage, .completed)
+        XCTAssertNil(saved.issue)
+        XCTAssertEqual(saved.completedSeconds, 30)
+        XCTAssertEqual(saved.originalText, "First Second")
+    }
+
     /// Opt-in direct-file integration. No speaker output, microphone, Keychain or daily data access.
     func testInstalledLocalInferenceOnRecordedFixture() async throws {
         let environment = ProcessInfo.processInfo.environment

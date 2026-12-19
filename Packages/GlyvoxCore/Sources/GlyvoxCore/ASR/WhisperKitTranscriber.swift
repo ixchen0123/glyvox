@@ -95,14 +95,14 @@ public actor WhisperKitTranscriber: Transcriber {
     }
 
     /// Internal for the AD-082 output-guard hooks in WhisperKitTranscriber+Guards.swift.
-    func loadedPipe() async throws -> WhisperKit {
+    func loadedPipe(forMedia: Bool = false) async throws -> WhisperKit {
         if let pipe { return pipe }
         let task: Task<Void, Error>
         if let loading { task = loading }
         else {
             guard LocalModels.isInstalled(ASRConfig(kind: .whisperKit, whisperModel: variant)) else { throw TranscriberError.modelNotDownloaded }
             // Unstructured: a waiter that stops waiting does not cancel the shared load.
-            task = Task { try await self.load() }
+            task = Task { try await self.load(forMedia: forMedia) }
             loading = task
         }
         do {
@@ -117,11 +117,25 @@ public actor WhisperKitTranscriber: Transcriber {
         return pipe
     }
 
-    private func load() async throws {
+    func prepareForMedia() async throws {
+        _ = try await loadedPipe(forMedia: true)
+    }
+
+    private func load(forMedia: Bool) async throws {
+        var compute = ModelComputeOptions()
+        #if os(macOS)
+        // Cold compilation of Turbo's large audio encoder on the Neural Engine
+        // can take over a minute before the first media window. Keep the decoder
+        // and any already-loaded pipeline on their existing compute units.
+        if forMedia && variant == WhisperModelVariant.turbo.rawValue {
+            compute.audioEncoderCompute = .cpuAndGPU
+        }
+        #endif
         let config = WhisperKitConfig(
             model: variant,
             modelFolder: LocalModels.whisperFolder(for: variant).path,
             tokenizerFolder: LocalModels.whisperTokenizerFolder,
+            computeOptions: compute,
             verbose: false,
             logLevel: .error,
             prewarm: true,
