@@ -106,8 +106,13 @@ cluster or a dominant pair with evidence of a third speaker. Each original
 speaker needs a distinct match and the extra voice needs independent solo
 speech. These checks never alter the recording or the ASR input.
 
-A one-second duplicate at the last
-chunk boundary requires local continuity and a second pass with a shifted
+On Apple silicon, Auto can recheck a single remaining cluster in 30–90
+seconds of audio with the installed embedder. It looks for one short change
+supported by both two- and three-second windows relative to the rest of the
+clip. It uses only existing speech intervals. Features remain in memory
+and the last input is aligned to the recording end to exclude padding.
+
+A one-second duplicate at the last chunk boundary requires local continuity and a second pass with a shifted
 boundary before joining the labels. For a returning speaker, a duplicate
 onset near the boundary also requires the intervening speaker to remain
 distinct in the second pass. The checks reuse the downloaded models,
@@ -162,7 +167,12 @@ this remains an estimate, not a guarantee that every two-hour file fits every Ma
 Speaker IDs are estimates, never inferred personal names. Failed speaker detection
 has Resume and Without Speakers actions, including before any text exists. If ASR
 already finished, Keep Transcript completes the existing text without detection.
-All transcript versions retain these actions when opened in the editor.
+The editor and History check that managed audio is available before
+offering Resume or Without Speakers. Refresh checks a restored file.
+The runner checks again before changing the saved configuration. Keep
+Transcript remains available for finished recognition even if the audio
+has gone away. Cancelling an import before document creation leaves no
+resumable checkpoint and shows no pause notice.
 
 ## With timestamps · Soniox processing
 
