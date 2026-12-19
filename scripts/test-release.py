@@ -53,6 +53,39 @@ class ReleaseTests(unittest.TestCase):
                         self.assertEqual((source / 'Packages/SherpaOnnxKit/Vendor').resolve(), vendor.resolve())
                 self.assertEqual(sentinel.read_text(), 'preserve original vendor')
 
+    def test_release_app_is_unregistered_and_never_left_behind(self):
+        for failure in (None, RuntimeError('packaging failed')):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temporary, \
+                    patch.object(release.subprocess, 'run') as run:
+                app = Path(temporary) / 'Build/Products/Release/glyvox.app'
+                (app / 'Contents').mkdir(parents=True)
+                (app / 'Contents/leftover').touch()
+                framework = app.parent / 'GlyvoxCore.framework'
+                framework.mkdir()
+                try:
+                    with release.temporary_release_app(app) as unregister:
+                        self.assertFalse(app.exists(), 'an earlier copy must not be overwritten in place')
+                        app.mkdir()
+                        unregister()
+                        self.assertTrue(app.exists())
+                        if failure:
+                            raise failure
+                except RuntimeError as error:
+                    self.assertIs(error, failure)
+                self.assertFalse(app.exists())
+                self.assertTrue(framework.exists())
+                self.assertEqual([call.args[0] for call in run.call_args_list],
+                                 [[release.LSREGISTER, '-u', app]] * 3)
+
+    def test_prepare_builds_and_packages_inside_the_temporary_app_scope(self):
+        source = Path(release.__file__).read_text()
+        body = source[source.index('def prepare('):source.index('def publish(')]
+        scope = body.index('with temporary_release_app(app)')
+        self.assertLess(scope, body.index('logged(release_build'))
+        for step in ('logged(release_build', 'sign_app(app', 'scripts/package-update.py'):
+            line = next(line for line in body.splitlines() if step in line)
+            self.assertGreaterEqual(len(line) - len(line.lstrip()), 8, step)
+
     def test_only_main_pushes_prepare_releases(self):
         sha = 'a' * 40
         self.assertIsNone(release.pushed_commit(f'refs/heads/feature {sha} refs/heads/feature {release.ZERO}\n'))

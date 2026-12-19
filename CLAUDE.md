@@ -1656,6 +1656,12 @@ allowlist; signing, updater installation, packaging and
 downloaded-artifact checks remain required. Updater fixtures use disposable
 Sparkle seeds through `--ephemeral-key`; packaging still uses the existing signing key.
 
+The built Release app never stays runnable: `release.temporary_release_app` unregisters
+it from Launch Services and deletes it after packaging (AD-186). Never open the app from
+DerivedData or overwrite a copy that is running: Sparkle checks the running app against
+the team on disk, so its updates then fail with "An error occurred while running the
+updater". Install and open `/Applications/Glyvox.app`.
+
 Never override release signing with `CODE_SIGN_IDENTITY=-`. macOS permissions
 require a stable certificate-bound designated requirement; Sparkle signatures do
 not provide that identity. Keep `scripts/release-signing.json` pinned. Certificate

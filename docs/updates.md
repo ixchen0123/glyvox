@@ -156,6 +156,10 @@ For an app release, the hook performs these steps:
    device provisioning profile. Exercise real Sparkle installs with both a
    certificate-signed source and a legacy ad-hoc source. Xcode keeps
    one reusable DerivedData tree for that snapshot; no build tree is placed in Git.
+   The built Release app itself is temporary: it is unregistered from Launch
+   Services as soon as it is built and deleted after packaging. It shares the
+   installed app's bundle ID, so a copy opened from DerivedData and replaced by the
+   next release could no longer update itself.
 3. Use the complete Git commit count as the increasing `CFBundleVersion`.
    The display version comes from `project.yml`. For example, version `0.1.1`,
    build `3` produces tag `v0.1.1-build.3`. Each push gets a distinct build without

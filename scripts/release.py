@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build committed sources locally before a main push; publish that draft after push."""
 import argparse
+import contextlib
 import fcntl
 import functools
 import hashlib
@@ -29,6 +30,8 @@ REPO = "ixchen0123/glyvox"
 ACCOUNT = os.environ.get("GLYVOX_SPARKLE_ACCOUNT", "com.ixchen.glyvox.sparkle")
 ROOT = Path(__file__).resolve().parents[1]
 ZERO = "0" * 40
+LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework"
+              "/Support/lsregister")
 XCODEGEN_VERSION = "2.46.0"
 XCODEGEN_URL = f"https://github.com/yonaskolb/XcodeGen/releases/download/{XCODEGEN_VERSION}/xcodegen.zip"
 XCODEGEN_SHA256 = "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
@@ -497,6 +500,30 @@ def insertion_matrix(source, output, debug_app, commit):
                       for case in summary.get("cases", [])]}
 
 
+@contextlib.contextmanager
+def temporary_release_app(app):
+    """Keep the built release app from ever being opened as an installed copy.
+
+    It carries the shipped bundle ID, and Xcode registers it with Launch Services,
+    so Spotlight could open it from DerivedData. The next release then replaced it
+    on disk while it ran: Sparkle's installer checks the running app against the
+    team of the app on disk, so every update from that copy failed (AD-186)."""
+    def unregister():
+        # Exits nonzero when the app was never registered.
+        subprocess.run([LSREGISTER, "-u", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def discard():
+        unregister()
+        if app.exists():
+            shutil.rmtree(app)
+
+    discard()
+    try:
+        yield unregister
+    finally:
+        discard()
+
+
 def prepare(commit, test_scope="full", unverified_live_insertion=None, run_insertion_matrix=False):
     verification = verification_for(test_scope)
     if sys.platform != "darwin":
@@ -563,37 +590,39 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     print(f'Live insertion fixture: {debug_app}; reports: {output / "insertion-e2e"}', flush=True)
     matrix = insertion_matrix(source, output, debug_app, commit) if run_insertion_matrix else None
     live_insertion = live_insertion_evidence(source, output, debug_app, commit, unverified_live_insertion)
-    logged(release_build + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
-    run(sys.executable, source / "scripts/native_inputs.py", "verify", "--vendor",
-        source / "Packages/SherpaOnnxKit/Vendor", cwd=source)
-    shutil.copy2(verify_resolution(source), output / "Package.resolved")
     raw = run(*release_build, "-configuration", "Release", "-showBuildSettings", "-json", cwd=source, capture=True)
     settings = next(item["buildSettings"] for item in json.loads(raw) if item["target"] == "glyvox")
     app = Path(settings["TARGET_BUILD_DIR"]) / settings["FULL_PRODUCT_NAME"]
-    verify_app_distribution(app)
-    derived = Path(settings["BUILD_DIR"]).parents[1]
-    # The bundled notices must match the exact SwiftPM checkouts this release linked.
-    logged([sys.executable, source / "scripts/acknowledgements.py", "check",
-            "--source-packages", derived / "SourcePackages"], source, output / "build.log")
-    logged([sys.executable, source / "scripts/acknowledgements.py", "check-app", "--app", app],
-           source, output / "build.log")
-    tools = derived / "SourcePackages/artifacts/sparkle/Sparkle/bin"
-    sign_app(app, identity)
-    signing = inspect_app(app)
-    inspect_code(app, POLICY["teamID"])
-    logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent, "--ephemeral-key"],
-           source, output / "updater.log")
-    logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent,
-            "--ephemeral-key", "--legacy-source"], source, output / "updater.log")
-    # Package to a fresh directory, then replace only our generated local output.
-    with tempfile.TemporaryDirectory(prefix="glyvox-package-", dir=output) as temporary:
-        artifacts = Path(temporary)
-        logged([sys.executable, source / "scripts/package-update.py", "--app", app,
-                "--sparkle-bin", tools, "--output", artifacts,
-                "--download-url-prefix", f"https://github.com/{REPO}/releases/download/{tag}/"], source, output / "build.log")
-        for asset in artifacts.iterdir():
-            if asset.is_file() and asset.suffix in (".xml", ".dmg", ".json"):
-                shutil.copy2(asset, output / asset.name)
+    with temporary_release_app(app) as unregister_app:
+        logged(release_build + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
+        unregister_app()
+        run(sys.executable, source / "scripts/native_inputs.py", "verify", "--vendor",
+            source / "Packages/SherpaOnnxKit/Vendor", cwd=source)
+        shutil.copy2(verify_resolution(source), output / "Package.resolved")
+        verify_app_distribution(app)
+        derived = Path(settings["BUILD_DIR"]).parents[1]
+        # The bundled notices must match the exact SwiftPM checkouts this release linked.
+        logged([sys.executable, source / "scripts/acknowledgements.py", "check",
+                "--source-packages", derived / "SourcePackages"], source, output / "build.log")
+        logged([sys.executable, source / "scripts/acknowledgements.py", "check-app", "--app", app],
+               source, output / "build.log")
+        tools = derived / "SourcePackages/artifacts/sparkle/Sparkle/bin"
+        sign_app(app, identity)
+        signing = inspect_app(app)
+        inspect_code(app, POLICY["teamID"])
+        logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent, "--ephemeral-key"],
+               source, output / "updater.log")
+        logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent,
+                "--ephemeral-key", "--legacy-source"], source, output / "updater.log")
+        # Package to a fresh directory, then replace only our generated local output.
+        with tempfile.TemporaryDirectory(prefix="glyvox-package-", dir=output) as temporary:
+            artifacts = Path(temporary)
+            logged([sys.executable, source / "scripts/package-update.py", "--app", app,
+                    "--sparkle-bin", tools, "--output", artifacts,
+                    "--download-url-prefix", f"https://github.com/{REPO}/releases/download/{tag}/"], source, output / "build.log")
+            for asset in artifacts.iterdir():
+                if asset.is_file() and asset.suffix in (".xml", ".dmg", ".json"):
+                    shutil.copy2(asset, output / asset.name)
     archive = output / f"Glyvox-{version}-{build}-arm64.dmg"
     stable = output / STABLE_DMG
     stable.unlink(missing_ok=True)
