@@ -4786,6 +4786,34 @@
         }
       }
     },
+    "Assign all %lld passages from %@ to" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asignar los %1$lld pasajes de %2$@ a"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@の全%1$lld件の発言を変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将%2$@的全部 %1$lld 段发言改给"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將%2$@的全部 %1$lld 段發言改給"
+          }
+        }
+      }
+    },
     "Assign speaker" : {
       "localizations" : {
         "es" : {
@@ -23629,6 +23657,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "就緒 · 不需要金鑰或伺服器"
+          }
+        }
+      }
+    },
+    "Reassigned from %@ to %@ (%lld)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@ (%3$lld pasajes)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@の発言%3$lld件を%2$@に変更しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已将 %3$lld 段发言从%1$@改给%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已將 %3$lld 段發言從%1$@改給%2$@"
           }
         }
       }
