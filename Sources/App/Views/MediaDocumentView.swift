@@ -27,11 +27,14 @@ struct MediaDocumentCard<RecordingControls: View>: View {
 struct MediaDocumentStatus: View {
     @Environment(AppContainer.self) private var container
     let document: TranscriptDocument
-    var body: some View {
-        Text(container.media?.isBusy == true && container.media?.document?.id == document.id
-             ? container.media?.activity ?? String(localized: "Processing")
-             : document.stage == .completed ? String(localized: "Completed") : String(localized: "Ready to Resume")).supportingText()
+    private var status: String {
+        if container.media?.isBusy == true && container.media?.document?.id == document.id {
+            return container.media?.activity ?? String(localized: "Processing")
+        }
+        if document.stage == .completed { return String(localized: "Completed") }
+        return document.stage == .failed ? document.stage.title : String(localized: "Paused")
     }
+    var body: some View { Text(status).supportingText() }
 }
 struct MediaDocumentActions: View {
     @Environment(AppContainer.self) private var container
@@ -39,6 +42,12 @@ struct MediaDocumentActions: View {
     let open: () -> Void
     var showsOpen = true
     @State private var actionIssue: String?
+    @State private var audioAvailable: Bool?
+    @State private var refresh = 0
+    private struct AudioCheck: Equatable {
+        let recordingID: String?
+        let refresh: Int
+    }
     private var active: Bool { container.media?.isBusy == true && container.media?.document?.id == document.id }
     var body: some View {
         if active {
@@ -48,20 +57,32 @@ struct MediaDocumentActions: View {
             }
         }
         if let actionIssue { Text(actionIssue).supportingText().textSelection(.enabled) }
-        if let issue = document.issue { Text(issue).supportingText().lineLimit(3) }
+        let needsAudio = document.stage != .completed && !active
+        let recordingID = needsAudio ? document.recordingID : nil
+        if needsAudio && (recordingID == nil || audioAvailable == false) {
+            HStack {
+                Text("Audio file unavailable").supportingText()
+                if recordingID != nil {
+                    Button("Refresh") { refresh += 1 }.buttonStyle(SoftButtonStyle())
+                }
+            }
+        } else if let issue = document.issue, !needsAudio || audioAvailable == true {
+            Text(issue).supportingText().lineLimit(3)
+        }
         HStack {
             if let selection = document.configuration.dictation {
                 Text(selection.model).supportingText()
             } else { Text(document.configuration.engine == .local ? "On This Mac" : "Soniox").supportingText() }
             Spacer()
-            if document.stage != .completed && !active && document.recordingID != nil {
+            if recordingID != nil && audioAvailable == true {
                 MediaResumeButton(document: document)
                     .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
-            }
-            if document.stage != .completed && !active && document.recordingID != nil && document.configuration.identifySpeakers && document.configuration.engine == .local {
-                Button("Without Speakers") { container.media?.resume(id: document.id, withoutSpeakers: true) }
-                    .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
-                    .help("Continue transcription without speaker detection")
+                    .help("Ready to Resume")
+                if document.configuration.identifySpeakers && document.configuration.engine == .local {
+                    Button("Without Speakers") { container.media?.resume(id: document.id, withoutSpeakers: true) }
+                        .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
+                        .help("Continue transcription without speaker detection")
+                }
             }
             if document.transcriptionComplete && document.stage != .completed && !active && document.remoteFileID == nil {
                 Button("Keep Transcript") {
@@ -70,6 +91,18 @@ struct MediaDocumentActions: View {
                 }.buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
             }
             if showsOpen { Button("Open Transcript", action: open).buttonStyle(SoftButtonStyle()) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in
+            if recordingID != nil { refresh += 1 }
+        }
+        .task(id: AudioCheck(recordingID: recordingID, refresh: refresh)) {
+            guard let recordingID, let history = container.history else { audioAvailable = nil; return }
+            // The file may have moved since History loaded. Keep disk access out of body.
+            let available = await Task.detached {
+                guard let asset = try? history.recording(id: recordingID) else { return false }
+                return history.audioURL(for: asset) != nil
+            }.value
+            if !Task.isCancelled { audioAvailable = available }
         }
     }
 }

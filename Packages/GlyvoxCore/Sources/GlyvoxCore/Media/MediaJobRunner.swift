@@ -66,6 +66,7 @@ public final class MediaJobRunner {
             let scratch = directory.appendingPathComponent("MediaStaging", isDirectory: true)
             let normalized = scratch.appendingPathComponent(UUID().uuidString + ".wav")
             do {
+                try Task.checkCancellation()
                 let configuration = try Self.configured(configuration, dictation: dictation)
                 try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 defer { try? FileManager.default.removeItem(at: normalized) }
@@ -110,12 +111,9 @@ public final class MediaJobRunner {
                     issue = MediaProcessingCopy.changed
                     return
                 }
-                if withoutSpeakers {
-                    saved.configuration.identifySpeakers = false
-                    saved = try history.updateDocument(saved)
-                }
-                document = saved
-                try await run(dictation: dictation)
+                // Commit the choice with the next normal checkpoint, never before loading audio.
+                if withoutSpeakers { saved.configuration.identifySpeakers = false }
+                try await run(dictation: dictation, resuming: saved)
             } catch { await failed(error) }
         }
     }
@@ -230,9 +228,15 @@ public final class MediaJobRunner {
         try await persist { $0.transcriptionComplete = true; $0.stage = .completed }
     }
 
-    private func run(dictation: MediaDictationRequest?) async throws {
-        guard let initial = document, let id = initial.recordingID,
+    private func run(dictation: MediaDictationRequest?, resuming saved: TranscriptDocument? = nil) async throws {
+        // A resume only owns the checkpoint after reloading its managed audio.
+        // Until then even failed() must leave the saved revision untouched.
+        guard let initial = saved ?? document, let id = initial.recordingID,
               let asset = try history.recording(id: id), let url = history.audioURL(for: asset) else { throw MediaError.unavailable }
+        if let saved {
+            try Task.checkCancellation()
+            document = saved
+        }
         if let dictation {
             try await runDictation(dictation, url: url, duration: asset.duration)
             return
@@ -368,9 +372,13 @@ public final class MediaJobRunner {
     }
     private func failed(_ error: Error) async {
         let cancelled = error is CancellationError || Task.isCancelled
+        // Cancelling preparation has no saved job to pause or resume.
+        guard document != nil else {
+            issue = cancelled ? nil : error.localizedDescription
+            return
+        }
         let message = cancelled ? String(localized: "Paused. Resume to continue from the last saved stage.", bundle: .module) : error.localizedDescription
         issue = message
-        guard document != nil else { return }
         do { try await persist { $0.stage = cancelled ? .paused : .failed; $0.issue = message } }
         catch { issue = message + " " + String(localized: "Changes could not be saved:", bundle: .module) + " " + error.localizedDescription }
     }

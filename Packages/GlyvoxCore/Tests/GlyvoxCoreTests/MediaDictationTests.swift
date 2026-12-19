@@ -25,10 +25,14 @@ final class MediaDictationTests: XCTestCase {
         }
     }
 
-    private func wait(_ runner: MediaJobRunner, seconds: Double = 5) async throws -> TranscriptDocument {
+    private func waitUntilIdle(_ runner: MediaJobRunner, seconds: Double = 5) async throws {
         let deadline = Date().addingTimeInterval(seconds)
         while runner.isBusy && Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
         if runner.isBusy { runner.cancel(); XCTFail("Timeout"); throw MediaError.busy }
+    }
+
+    private func wait(_ runner: MediaJobRunner, seconds: Double = 5) async throws -> TranscriptDocument {
+        try await waitUntilIdle(runner, seconds: seconds)
         return try XCTUnwrap(runner.document, runner.issue ?? "")
     }
 
@@ -90,6 +94,72 @@ final class MediaDictationTests: XCTestCase {
         XCTAssertNil(pipeline.lastOutcome)
         XCTAssertNil(pipeline.reviewOutcome)
         XCTAssertFalse(pipeline.isBusy)
+    }
+
+    func testCancelImportBeforeDocumentCreationDoesNotAdvertiseResume() async throws {
+        let (root, _, history) = try fixture()
+        let source = root.appendingPathComponent("source.wav")
+        try WAVEncoder.encode(samples: Array(repeating: 0.125, count: 16_000)).write(to: source)
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil })
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory,
+            credentialReader: { _ in XCTFail(); return nil },
+            windowDecoder: { _, _, _ in XCTFail("Cancelled import reached ASR"); return [] },
+            speakerDecoder: { _, _ in XCTFail("Cancelled import reached speaker detection"); return [] })
+
+        // Both calls run on the main actor before the import task can create a checkpoint.
+        runner.importFile(source, configuration: .init())
+        runner.cancel()
+        try await waitUntilIdle(runner)
+        XCTAssertNil(runner.document)
+        XCTAssertNil(runner.issue)
+        XCTAssertTrue(try history.documents().isEmpty)
+        XCTAssertTrue(try history.recordings(source: .imported).entries.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    func testMissingAudioLeavesCheckpointIntactAndRestoredFileResumesAtSavedOffset() async throws {
+        let (root, _, history) = try fixture()
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32_000), source: .meeting)
+        let source = try XCTUnwrap(history.audioURL(for: asset))
+        let moved = root.appendingPathComponent("moved.wav")
+        var saved = try history.createDocument(asset: asset, title: "Meeting", configuration: .init(identifySpeakers: true))
+        saved.stage = .paused
+        saved.completedSeconds = 1
+        saved.words = [.init(start: 0, end: 1, text: "First")]
+        saved.rebuildTurns()
+        saved.issue = "Previous checkpoint"
+        saved = try history.updateDocument(saved)
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil })
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory,
+            credentialReader: { _ in XCTFail(); return nil },
+            windowDecoder: { samples, offset, _ in
+                XCTAssertEqual(offset, 1)
+                XCTAssertEqual(samples.count, 16_000)
+                return [.init(start: 1, end: 2, text: " Second")]
+            }, speakerDecoder: { _, duration in [.init(start: 0, end: duration, speaker: "1")] })
+
+        try FileManager.default.moveItem(at: source, to: moved)
+        for withoutSpeakers in [true, false] {
+            runner.resume(id: saved.id, withoutSpeakers: withoutSpeakers)
+            try await waitUntilIdle(runner)
+            XCTAssertEqual(runner.issue, MediaError.unavailable.localizedDescription)
+            XCTAssertNil(runner.document)
+            XCTAssertEqual(try history.document(id: saved.id), saved, "Even the revision and earlier issue must survive")
+        }
+
+        try FileManager.default.moveItem(at: moved, to: source)
+        saved.title = "Updated while paused"
+        saved = try history.updateDocument(saved)
+        runner.resume(id: saved.id)
+        let completed = try await wait(runner)
+        XCTAssertEqual(completed.title, saved.title)
+        XCTAssertEqual(completed.stage, .completed)
+        XCTAssertEqual(completed.completedSeconds, 2)
+        XCTAssertEqual(completed.words.map(\.text), ["First", " Second"])
+        XCTAssertTrue(completed.configuration.identifySpeakers)
+        XCTAssertTrue(completed.diarizationComplete)
+        XCTAssertNil(completed.issue)
+        XCTAssertEqual(try history.document(id: saved.id), completed)
     }
 
     func testResumeCannotSilentlyChangeModelOrUseTimedPath() async throws {
