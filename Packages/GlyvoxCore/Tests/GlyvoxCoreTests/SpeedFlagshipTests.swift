@@ -434,6 +434,32 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
+    func testReviewedRetryCancelledDuringEarlierClipboardWaitKeepsEditsOnce() async throws {
+        let f = try SpeedFixture(speech: "Use user_service")
+        defer { f.cleanUp() }
+        f.settings.reviewBeforePasting = true
+        f.pipeline.reviewBeforePaste = { _, _ in .paste("Use my_last_edit") }
+        f.pipeline.inserter.unverifiedRestoreDelay = 1.5
+        f.clipboard.clearContents()
+        f.clipboard.setString("Before", forType: .string)
+        _ = await f.pipeline.inserter.insertViaPaste("Earlier paste", pasteboard: f.clipboard,
+                                                      postPaste: { true }, unverifiable: true)
+        f.pipeline.retain(Array(repeating: 0.1, count: 16_000), context: .empty, target: nil, issue: "Retry")
+        f.pipeline.retryRecording()
+        try await waitUntil("prior receiver owns clipboard") { f.pipeline.deliveryAwaitingClipboard }
+        try f.pipeline.cancelFromAutomation()
+        try await waitUntil("retry saved") { !f.pipeline.isBusy }
+        XCTAssertEqual(f.clipboard.string(forType: .string), "Earlier paste")
+        await f.pipeline.finishPendingDelivery()
+        XCTAssertEqual(f.clipboard.string(forType: .string), "Before")
+        XCTAssertTrue(f.probe.insertedTexts.isEmpty)
+        XCTAssertFalse(f.pipeline.hasRecoverableRecording)
+        XCTAssertEqual(f.probe.returns, 0)
+        let records = try f.history.recent()
+        XCTAssertEqual(records.map(\.finalText), ["Use my_last_edit"])
+        XCTAssertEqual(records.first?.deliveryStatus, .notDelivered)
+    }
+
     func testCancelledReviewCannotWriteAfterAnAnswerArrives() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }

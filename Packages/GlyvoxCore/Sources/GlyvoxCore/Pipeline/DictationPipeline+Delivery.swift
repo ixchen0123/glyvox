@@ -33,8 +33,8 @@ extension DictationPipeline {
     /// Cancel is accepted while an earlier unverified paste still owns the
     /// clipboard, and then nothing of this dictation is written. A fresh
     /// dictation's text and audio still reach History, marked not delivered
-    /// (`cancelledBeforeWriting`). A retry returns nil: its kept recording stays
-    /// for another retry or discard, so nothing is lost or duplicated.
+    /// (`cancelledBeforeWriting`). An unreviewed retry keeps its audio for
+    /// another attempt. An edited retry must preserve the user's text as well.
     func deliver(_ final: String, output: OutputSnapshot, target: InsertionTarget?, token: UUID,
                  delivery: DeliveryPolicy, stopRequested: TimeInterval?, speed: SpeedPlan = .none,
                  timings: inout DictationTimings) async -> DeliveryReport? {
@@ -45,8 +45,19 @@ extension DictationPipeline {
             // so nothing is written until its window ends (at most
             // `unverifiedRestoreDelay`). Cancel stays available during this wait.
             deliveryAwaitingClipboard = true
+            // The panel has closed, but the edited proposal still exists only
+            // in this task. Keep generation ownership until History accepts it.
+            if speed.reviewed, let task = processingTask { onKeepReviewDraft = { task.cancel() } }
             await inserter.waitForPendingReceiver()
+            if speed.reviewed { onKeepReviewDraft = nil }
             deliveryAwaitingClipboard = false
+            if speed.reviewed, Task.isCancelled, generation == token {
+                timings.deliveryMs = Self.elapsed(since: deliveryStarted)
+                return DeliveryReport(
+                    notice: String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module),
+                    noticeRequiresAttention: false, sendRequest: speed.request,
+                    submitted: speed.request == nil ? nil : false, flags: speed.flags)
+            }
             guard isCurrent(token), !Task.isCancelled else {
                 guard delivery == .normal || delivery == .practice else { return nil }
                 timings.deliveryMs = Self.elapsed(since: deliveryStarted)
