@@ -153,14 +153,17 @@ struct WindowChromeView: NSViewRepresentable {
         }
 
         func configureWindow() {
-            window?.isOpaque = true
-            window?.backgroundColor = Theme.chromeNSColor
-            window?.titlebarAppearsTransparent = true
-            if let zoom = window?.standardWindowButton(.zoomButton), !zoom.isHidden {
+            guard let window else { return }
+            if !window.isOpaque { window.isOpaque = true }
+            if window.backgroundColor != Theme.chromeNSColor { window.backgroundColor = Theme.chromeNSColor }
+            if !window.titlebarAppearsTransparent { window.titlebarAppearsTransparent = true }
+            if let zoom = window.standardWindowButton(.zoomButton), !zoom.isHidden {
                 zoom.isHidden = true
             }
-            window?.collectionBehavior.remove([.fullScreenPrimary, .fullScreenAuxiliary, .fullScreenAllowsTiling])
-            window?.collectionBehavior.insert([.fullScreenNone, .fullScreenDisallowsTiling])
+            let behavior = window.collectionBehavior
+                .subtracting([.fullScreenPrimary, .fullScreenAuxiliary, .fullScreenAllowsTiling])
+                .union([.fullScreenNone, .fullScreenDisallowsTiling])
+            if window.collectionBehavior != behavior { window.collectionBehavior = behavior }
             positionWindowControls()
         }
 

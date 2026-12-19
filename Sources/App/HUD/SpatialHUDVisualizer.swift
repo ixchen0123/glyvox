@@ -28,45 +28,54 @@ struct SpatialHUDVisualizer: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60,
-                                paused: pausesAnimation)) { timeline in
-            let target = SpatialHUDMotion.energy(levels: levels, recording: recording)
-            let energy = frozenEnergy ?? (frozenTime != nil || reduceMotion ? target : animation.motion.energy)
-            let phase = reduceMotion ? 0.65 : frozenTime ?? animation.motion.phase
-            let disco: HUDDiscoFrame? = discoEnabled
-                ? frozenDisco ?? (frozenTime != nil || reduceMotion ? .still(energy: target, intensity: discoIntensity) : animation.disco.frame)
-                : nil
-            Group {
-                if style == .classic || style == .none {
-                    WaveformBars(levels: levels, dimmed: !recording, disco: disco)
-                        .padding(.vertical, 3)
-                } else {
-                    Canvas { context, size in
-                        let scene = SpatialHUDScene(size: size, phase: phase, energy: energy,
-                                                    recording: recording, highContrast: contrast == .increased,
-                                                    disco: disco)
-                        switch style {
-                        case .cube: scene.cube(in: &context)
-                        case .sonic: scene.sonic(in: &context)
-                        case .orbit: scene.orbit(in: &context)
-                        case .silk: scene.silk(in: &context)
-                        case .classic, .none: break
-                        }
-                    }
-                }
-            }
-            .onChange(of: timeline.date, initial: true) { _, date in
-                guard !pausesAnimation else { return }
-                if style != .classic && style != .none {
-                    animation.motion.advance(to: date.timeIntervalSinceReferenceDate, target: target, recording: recording)
-                }
-                if discoEnabled {
-                    animation.disco.advance(to: date.timeIntervalSinceReferenceDate, target: target, intensity: discoIntensity)
+        Group {
+            if pausesAnimation {
+                visualizer(at: nil)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
+                    visualizer(at: timeline.date)
                 }
             }
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+
+    private func visualizer(at date: Date?) -> some View {
+        let target = SpatialHUDMotion.energy(levels: levels, recording: recording)
+        let energy = frozenEnergy ?? (frozenTime != nil || reduceMotion ? target : animation.motion.energy)
+        let phase = reduceMotion ? 0.65 : frozenTime ?? animation.motion.phase
+        let disco: HUDDiscoFrame? = discoEnabled
+            ? frozenDisco ?? (frozenTime != nil || reduceMotion ? .still(energy: target, intensity: discoIntensity) : animation.disco.frame)
+            : nil
+        return Group {
+            if style == .classic || style == .none {
+                WaveformBars(levels: levels, dimmed: !recording, disco: disco)
+                    .padding(.vertical, 3)
+            } else {
+                Canvas { context, size in
+                    let scene = SpatialHUDScene(size: size, phase: phase, energy: energy,
+                                                recording: recording, highContrast: contrast == .increased,
+                                                disco: disco)
+                    switch style {
+                    case .cube: scene.cube(in: &context)
+                    case .sonic: scene.sonic(in: &context)
+                    case .orbit: scene.orbit(in: &context)
+                    case .silk: scene.silk(in: &context)
+                    case .classic, .none: break
+                    }
+                }
+            }
+        }
+        .onChange(of: date, initial: true) { _, date in
+            guard let date else { return }
+            if style != .classic && style != .none {
+                animation.motion.advance(to: date.timeIntervalSinceReferenceDate, target: target, recording: recording)
+            }
+            if discoEnabled {
+                animation.disco.advance(to: date.timeIntervalSinceReferenceDate, target: target, intensity: discoIntensity)
+            }
+        }
     }
 }
 

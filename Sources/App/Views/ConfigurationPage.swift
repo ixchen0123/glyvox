@@ -503,16 +503,21 @@ struct LiveTextRevealPreview: View {
     }()
 
     var body: some View {
-        TimelineView(.periodic(from: started, by: Self.step / 2)) { context in
-            LiveTextStylePreview.specimen(text: paused ? LiveTextStylePreview.sample : text(at: context.date),
-                                          options: options)
+        Group {
+            if paused {
+                LiveTextStylePreview.specimen(text: LiveTextStylePreview.sample, options: options)
+            } else {
+                TimelineView(.periodic(from: started, by: Self.step / 2)) { context in
+                    LiveTextStylePreview.specimen(text: text(at: context.date), options: options)
+                }
+            }
         }
         .accessibilityHidden(true)
     }
 
     private func text(at date: Date) -> String {
         let cycle = Double(Self.updates.count) * Self.step + Self.hold
-        let elapsed = date.timeIntervalSince(started).truncatingRemainder(dividingBy: cycle)
+        let elapsed = max(0, date.timeIntervalSince(started)).truncatingRemainder(dividingBy: cycle)
         return Self.updates[min(Self.updates.count - 1, Int(elapsed / Self.step))]
     }
 }
@@ -544,21 +549,12 @@ struct HUDPreview: View {
             Color.primary.opacity(0.05)
             switch style {
             case .classic, .cube, .sonic, .orbit, .silk:
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: pausesMotion)) { context in
-                    let time = frozenTime ?? (pausesMotion ? 0.5 : context.date.timeIntervalSince(started))
-                    let samples = Self.samples(at: time)
-                    let energy = SpatialHUDMotion.energy(levels: samples, recording: true)
-                    IndicatorView(snapshot: HUDSnapshot(state: .recording, levels: samples,
-                                                        elapsed: 4.2, visualizerTime: time,
-                                                        visualizerDisco: pausesMotion ? .still(energy: energy, intensity: discoIntensity) : disco.frame),
-                                  style: style, timer: timer, discoEnabled: discoEnabled)
-                        // Snap the Classic bars to the final, scaled preview pixels.
-                        .transformEnvironment(\.displayScale) { $0 *= Self.specimenScale }
-                        .scaleEffect(Self.specimenScale)
-                        .onChange(of: context.date, initial: true) { _, date in
-                            guard discoEnabled, !pausesMotion else { return }
-                            disco.advance(to: date.timeIntervalSinceReferenceDate, target: energy, intensity: discoIntensity)
-                        }
+                if pausesMotion {
+                    specimen(at: nil)
+                } else {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                        specimen(at: context.date)
+                    }
                 }
             case .none:
                 Image(systemName: "eye.slash").font(.system(size: 22)).foregroundStyle(.secondary)
@@ -566,6 +562,23 @@ struct HUDPreview: View {
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+
+    private func specimen(at date: Date?) -> some View {
+        let time = frozenTime ?? date.map { max(0, $0.timeIntervalSince(started)) } ?? 0.5
+        let samples = Self.samples(at: time)
+        let energy = SpatialHUDMotion.energy(levels: samples, recording: true)
+        return IndicatorView(snapshot: HUDSnapshot(state: .recording, levels: samples,
+                                            elapsed: 4.2, visualizerTime: time,
+                                            visualizerDisco: pausesMotion ? .still(energy: energy, intensity: discoIntensity) : disco.frame),
+                      style: style, timer: timer, discoEnabled: discoEnabled)
+            // Snap the Classic bars to the final, scaled preview pixels.
+            .transformEnvironment(\.displayScale) { $0 *= Self.specimenScale }
+            .scaleEffect(Self.specimenScale)
+            .onChange(of: date, initial: true) { _, date in
+                guard discoEnabled, let date else { return }
+                disco.advance(to: date.timeIntervalSinceReferenceDate, target: energy, intensity: discoIntensity)
+            }
     }
 
     static func samples(at time: TimeInterval) -> [Float] {

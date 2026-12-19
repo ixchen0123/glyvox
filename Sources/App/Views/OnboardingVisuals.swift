@@ -99,26 +99,13 @@ struct OnboardingWelcomeDemo: View {
 
     var body: some View {
         let still = reduceMotion || RenderMode.isActive || finished
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { context in
-            let t = still ? 5 : context.date.timeIntervalSince(started)
-            let held = behavior == .hold ? (0.4..<3.2).contains(t)
-                : (0.4..<0.7).contains(t) || (3.0..<3.3).contains(t)
-            let count = Int(min(1, max(0, (t - 3.3) / 1.2)) * Double(sentence.count))
-            VStack(spacing: 26) {
-                OnboardingKeyCaps(hotkey: hotkey, lit: held ? Set(hotkey.keyCaps.indices) : [], size: 48)
-                HStack(spacing: 5) {
-                    ForEach(0..<33, id: \.self) { index in
-                        OnboardingBar(height: barHeight(index, time: t))
-                    }
+        Group {
+            if still {
+                demo(at: 5)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                    demo(at: max(0, context.date.timeIntervalSince(started)))
                 }
-                .environment(\.layoutDirection, .leftToRight)
-                .frame(width: 350, height: 92)
-                .background { NeumorphicSurface(shape: Capsule(), inset: true, depth: 3) }
-                HStack(spacing: 3) {
-                    Text(verbatim: String(sentence.prefix(count))).appFont(.emphasis, weight: .medium)
-                    Capsule().fill(Color.accentColor).frame(width: 2, height: 20)
-                }
-                .frame(minHeight: 26)
             }
         }
         .task(id: reduceMotion) {
@@ -130,6 +117,28 @@ struct OnboardingWelcomeDemo: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(ShortcutCopy.welcomeDescription(behavior, keyNames: OnboardingKeyNames.spoken(hotkey)))
         .accessibilityAddTraits(.isImage)
+    }
+
+    private func demo(at t: TimeInterval) -> some View {
+        let held = behavior == .hold ? (0.4..<3.2).contains(t)
+            : (0.4..<0.7).contains(t) || (3.0..<3.3).contains(t)
+        let count = Int(min(1, max(0, (t - 3.3) / 1.2)) * Double(sentence.count))
+        return VStack(spacing: 26) {
+            OnboardingKeyCaps(hotkey: hotkey, lit: held ? Set(hotkey.keyCaps.indices) : [], size: 48)
+            HStack(spacing: 5) {
+                ForEach(0..<33, id: \.self) { index in
+                    OnboardingBar(height: barHeight(index, time: t))
+                }
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            .frame(width: 350, height: 92)
+            .background { NeumorphicSurface(shape: Capsule(), inset: true, depth: 3) }
+            HStack(spacing: 3) {
+                Text(verbatim: String(sentence.prefix(count))).appFont(.emphasis, weight: .medium)
+                Capsule().fill(Color.accentColor).frame(width: 2, height: 20)
+            }
+            .frame(minHeight: 26)
+        }
     }
 
     private func barHeight(_ index: Int, time: Double) -> CGFloat {

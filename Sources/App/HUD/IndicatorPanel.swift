@@ -67,7 +67,6 @@ final class IndicatorPanelController {
         panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        _ = applyStyle(.classic, preview: false)
     }
 
     private func applyStyle(_ style: HUDStyle, preview: Bool) -> CGSize {
@@ -168,7 +167,10 @@ final class IndicatorPanelController {
         guard dismissalID == nil else { return }
         let id = UUID()
         dismissalID = id
-        guard panel.isVisible else { return }
+        guard panel.isVisible else {
+            releaseContent()
+            return
+        }
 
         // The live pipeline can move to idle while the panel is fading. Freeze
         // the final display so idle cannot bring back the recording timer.
@@ -199,19 +201,25 @@ final class IndicatorPanelController {
             MainActor.assumeIsolated {
                 guard let self, self.dismissalID == id else { return }
                 self.panel.orderOut(nil)
+                self.releaseContent()
             }
         }
     }
 
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "hud")
 
+    /// An ordered-out panel still owns its SwiftUI graph and its animation clocks.
+    private func releaseContent() {
+        contentID = UUID()
+        panel.contentView = nil
+    }
+
     private func show() {
         let style = styleProvider()
         guard style != .none else {
             panel.orderOut(nil)
             // Tear down animated content when the user hides the recording window.
-            contentID = UUID()
-            panel.contentView = nil
+            releaseContent()
             return
         }
         let preview = pipeline.isRecording && pipeline.previewEnabledForRecording
@@ -1034,13 +1042,20 @@ struct ElapsedTime: View {
     private var state: PipelineState { snapshot?.state ?? pipeline?.state ?? .idle }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { context in
-            let seconds = elapsed(at: context.date)
-            Text(format(seconds))
-                .font(.system(size: 12.5, weight: .medium, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(Color.white.opacity(0.95))
+        if snapshot == nil, state == .recording, pipeline?.recordingStartedAt != nil {
+            TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                label(elapsed(at: context.date))
+            }
+        } else {
+            label(snapshot?.elapsed ?? pipeline?.lastRecordingDuration ?? 0)
         }
+    }
+
+    private func label(_ seconds: TimeInterval) -> some View {
+        Text(format(seconds))
+            .font(.system(size: 12.5, weight: .medium, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(Color.white.opacity(0.95))
     }
 
     private func elapsed(at date: Date) -> TimeInterval {
