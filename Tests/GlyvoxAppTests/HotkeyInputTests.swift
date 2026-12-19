@@ -120,6 +120,68 @@ final class HotkeyInputTests: XCTestCase {
         XCTAssertEqual(transitions, [.pressed, .released])
     }
 
+    /// Measure handler time separately from the time between input-thread
+    /// callbacks. No tap is installed and events never leave this process.
+    @MainActor
+    func testTypingAndMousePassThroughDuringAOneSecondMainThreadStall() async {
+        struct Measurement: Sendable {
+            var callbackTimes: [UInt64] = []
+            var durations: [UInt64] = []
+            var passed = 0
+        }
+        let sink = Mutex(Measurement())
+        let finished = DispatchSemaphore(value: 0)
+        let inputs = [Hotkey.controlOption, .optionSpace].map { hotkey in
+            HotkeyInput(hotkey: hotkey, delay: 200, target: nil,
+                        replay: { _, _, _ in XCTFail("No replay for ordinary input") }) { _, _ in
+                XCTFail("Ordinary typing must not trigger dictation")
+            }
+        }
+        HotkeyRunLoop.shared.perform {
+            _ = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { timer in
+                let now = DispatchTime.now().uptimeNanoseconds
+                guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 1, keyDown: true) else {
+                    timer.invalidate()
+                    finished.signal()
+                    return
+                }
+                event.flags = []
+                var elapsed: [UInt64] = []
+                var passed = 0
+                for _ in 0..<10 {
+                    for type in [CGEventType.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown] {
+                        for input in inputs {
+                            let start = DispatchTime.now().uptimeNanoseconds
+                            let value = input.handle(proxy: nil, type: type, event: event)
+                            elapsed.append(DispatchTime.now().uptimeNanoseconds - start)
+                            if value?.takeUnretainedValue() === event { passed += 1 }
+                        }
+                    }
+                }
+                let count = sink.withLock {
+                    $0.callbackTimes.append(now)
+                    $0.durations.append(contentsOf: elapsed)
+                    $0.passed += passed
+                    return $0.callbackTimes.count
+                }
+                if count == 100 {
+                    timer.invalidate()
+                    finished.signal()
+                }
+            }
+        }
+        // A synchronous call to main from either handler would block until timeout.
+        XCTAssertEqual(finished.wait(timeout: .now() + 4), .success)
+        let result = sink.withLock { $0 }
+        XCTAssertEqual(result.callbackTimes.count, 100)
+        XCTAssertEqual(result.passed, 8_000)
+        let timings = result.durations.sorted()
+        let gaps = zip(result.callbackTimes, result.callbackTimes.dropFirst()).map { $1 - $0 }
+        guard let longest = timings.last, let gap = gaps.max() else { return XCTFail("No measurements") }
+        let p99 = timings[(timings.count - 1) * 99 / 100]
+        print("HOTKEY_STALL passed=\(result.passed) handler_p99_ns=\(p99) handler_max_ns=\(longest) max_tick_gap_ns=\(gap)")
+    }
+
     @MainActor
     func testChangingFocusReplaysOnceToOriginalApp() async {
         let replayed = Mutex<[CGEventType]>([])
