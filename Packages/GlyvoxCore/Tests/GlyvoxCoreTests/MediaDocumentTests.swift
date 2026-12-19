@@ -165,15 +165,22 @@ final class MediaDocumentTests: XCTestCase {
         guard environment["GLYVOX_MEDIA_INFERENCE"] == "1",
               let fixturePath = environment["GLYVOX_MEDIA_FIXTURE"] else { throw XCTSkip("Opt-in recorded-file model integration") }
         let root = try directory()
-        let previous = environment["GLYVOX_E2E_MODEL_ROOT"]
-        setenv("GLYVOX_E2E_MODEL_ROOT", root.appendingPathComponent("Models").path, 1)
-        defer {
-            if let previous { setenv("GLYVOX_E2E_MODEL_ROOT", previous, 1) }
-            else { unsetenv("GLYVOX_E2E_MODEL_ROOT") }
-        }
         let configuration = ASRConfig(kind: .whisperKit, whisperModel: "large-v3-v20240930_turbo", language: "en")
-        try await ModelDownloader.shared.download(configuration) { _ in }
-        try await ModelDownloader.shared.downloadSpeakerModel { _ in }
+        let previous = environment["GLYVOX_E2E_MODEL_ROOT"]
+        if let path = previous {
+            // An explicit fixture root is read-only. Never fill a missing model by downloading it.
+            guard path.hasPrefix("/"), LocalModels.root.standardizedFileURL == URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL,
+                  LocalModels.isInstalled(configuration), LocalSpeakerDiarizer.isInstalled else {
+                return XCTFail("An isolated root with Whisper Turbo and speaker identification is required")
+            }
+        } else {
+            setenv("GLYVOX_E2E_MODEL_ROOT", root.appendingPathComponent("Models").path, 1)
+        }
+        defer { if previous == nil { unsetenv("GLYVOX_E2E_MODEL_ROOT") } }
+        if previous == nil {
+            try await ModelDownloader.shared.download(configuration) { _ in }
+            try await ModelDownloader.shared.downloadSpeakerModel { _ in }
+        }
         let normalized = root.appendingPathComponent("fixture.wav")
         let duration = try await MediaAudioDecoder.normalize(URL(fileURLWithPath: fixturePath), to: normalized)
         let factory = await EngineFactory(status: EngineStatus(), credentialReader: { _ in nil })
@@ -189,7 +196,7 @@ final class MediaDocumentTests: XCTestCase {
         XCTAssertFalse(speakers.isEmpty)
         let aligned = SpeakerReconciliation.align(words, speakers: speakers)
         XCTAssertTrue(aligned.contains { $0.speaker != nil })
-        print("MEDIA_RECORDED_FIXTURE duration=\(duration) words=\(words.count) speakers=\(Set(speakers.map(\.speaker)).count) text=\(words.map(\.text).joined())")
+        print("MEDIA_RECORDED_FIXTURE duration=\(duration) words=\(words.count) speakers=\(Set(speakers.map(\.speaker)).count)")
     }
 
     func testDocumentAlignmentExportsAndCleanupScopesPreserveOriginalsAndPreventResurrection() throws {
