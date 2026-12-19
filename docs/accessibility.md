@@ -10,6 +10,16 @@ do not prove that the currently running binary is trusted. Glyvox checks
 `AXIsProcessTrusted()` for its own process; it must never treat an earlier prompt
 or a saved preference as permission.
 
+## Add the running copy
+
+In System Settings → Privacy & Security, open Accessibility (System & App
+Protection Override on macOS 27.3 or later). Enable Glyvox if listed. If it is
+missing, click +, drag the icon from the guide into the file picker and click
+Open. If asked which apps Glyvox can control, Choose Apps limits access.
+Override System Protections grants full control of the Mac and access to its
+data. For that option, review each confirmation and finish with Allow System
+& App Protection Override. See [Apple’s explanation](https://support.apple.com/en-us/149699).
+
 ## Recover an existing installation
 
 On the affected Mac:
@@ -314,7 +324,7 @@ before claiming the app is VoiceOver-ready:
 5. Models: move through table rows, select a model, start and cancel a download.
 6. History: jump with the timeline buttons; each card announces its time and app
    before Copy, Details and Delete; play a kept recording and seek with the slider.
-7. Onboarding (Set Up Glyvox…): every step's controls, the key caps' pressed
+7. Onboarding (Settings → Permissions → Guided setup): every step's controls, the key caps' pressed
    state while holding the shortcut, and the practice field.
 8. A sheet and a destructive confirmation: focus lands inside the sheet and
    returns to its trigger.

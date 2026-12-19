@@ -42,21 +42,22 @@ struct HistoryPage: View {
                     .foregroundStyle(.secondary)
                     .help("Change recording retention in Settings")
                 }
-                .padding(.top, Theme.controlSpacing)
+                // Keep half of the initial gap outside both scrolling columns.
+                .padding(.vertical, Theme.controlSpacing)
                 if let errorMessage {
                     StorageNotice(message: errorMessage, actionTitle: "Reload History") { Task { await reload() } }
-                        .padding(.top, Theme.controlSpacing)
+                        .padding(.bottom, Theme.controlSpacing)
                 }
                 if let error = container.pipeline.historyStorageError {
                     StorageNotice(message: error) { Task { await container.pipeline.retryHistorySave(); await reload() } }
-                        .padding(.top, Theme.controlSpacing)
+                        .padding(.bottom, Theme.controlSpacing)
                 }
                 if snapshot.entries.isEmpty {
                     if loading {
-                        ProgressView("Loading History…").controlSize(.small).padding(.top, Theme.pagePadding)
+                        ProgressView("Loading History…").controlSize(.small).padding(.top, Theme.pagePadding - Theme.controlSpacing)
                     } else if !loadFailed {
                         EmptyNote(query.isEmpty ? (recordingsOnly ? "No saved recordings." : "No history yet.") : "No matches.")
-                            .padding(.top, Theme.pagePadding)
+                            .padding(.top, Theme.pagePadding - Theme.controlSpacing)
                         if recordingsOnly && query.isEmpty && container.settings.audioRetention == .off {
                             Text("Turn on Keep Recordings to save future dictations.").supportingText()
                         }
@@ -296,7 +297,7 @@ private struct HistoryEntries: View {
             }
         }
         .pageScrollEdge()
-        .contentMargins(.top, Theme.pagePadding, for: .scrollContent)
+        .contentMargins(.top, Theme.pagePadding - Theme.controlSpacing, for: .scrollContent)
         // Extend the scroll view into the gap beside the timeline and the page's trailing and
         // bottom margins, then pad the cards back, so their light and shade are never clipped.
         .contentMargins(.leading, Theme.controlSpacing, for: .scrollContent)
@@ -646,7 +647,7 @@ private struct HistoryTimeline: View {
             .scrollTargetLayout()
         }
         .pageScrollEdge()
-        .contentMargins(.top, Theme.pagePadding, for: .scrollContent)
+        .contentMargins(.top, Theme.pagePadding - Theme.controlSpacing, for: .scrollContent)
         .scrollPosition($position)
         .onScrollGeometryChange(for: HistoryViewport.self) { HistoryViewport($0) } action: { old, value in
             #if DEBUG

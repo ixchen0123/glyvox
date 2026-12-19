@@ -27,11 +27,10 @@ final class LayoutContractTests: XCTestCase {
         XCTAssertEqual(Theme.islandRadius, 12)
 
         XCTAssertEqual(Theme.pagePadding, 24)
-        // One 60-point sticky header: 16 above a 32-point row, 12 below.
-        XCTAssertEqual(Theme.pageHeaderTopInset + Theme.pageHeaderRowHeight + Theme.pageHeaderBottomInset, 60)
+        // The header and its backdrop end before the fixed History filters.
+        XCTAssertEqual(Theme.pageHeaderTopInset + Theme.pageHeaderRowHeight + Theme.pageHeaderBottomInset, 64)
         XCTAssertEqual(Theme.pageHeaderRowHeight, 32)
-        // The blur extends 20 points below the header, 80 in total, up to a 32-point radius.
-        XCTAssertEqual(Theme.pageHeaderBlurExtension, 20)
+        XCTAssertEqual(Theme.pageHeaderBottomInset, Theme.pageHeaderTopInset)
         XCTAssertEqual(Theme.pageHeaderBlurRadius, 32)
         XCTAssertEqual(Theme.sidebarToggleTop, Theme.islandInset + Theme.pageHeaderTopInset)
     }

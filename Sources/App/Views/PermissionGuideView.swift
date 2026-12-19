@@ -1,7 +1,32 @@
 import AppKit
 import SwiftUI
 
-/// The permission panel's content: one instruction, the app to drag, one line of help.
+/// Shared by onboarding, permission help, and the panel beside System Settings.
+enum AccessibilityInstructions {
+    static var pane: LocalizedStringResource {
+        if #available(macOS 27.3, *) { return "System & App Protection Override" }
+        return "Accessibility"
+    }
+
+    static let add: LocalizedStringResource = "Turn on Glyvox. If it’s missing, click + and choose an app. Drag the Glyvox icon into the file picker and click Open."
+    static let control: LocalizedStringResource = "For all apps, click “Override System Protections”. This gives Glyvox full control of your Mac. Use “Choose Apps” to limit access."
+    static let allow: LocalizedStringResource = "For full access, review and allow each Glyvox request, then click “Allow System & App Protection Override”."
+}
+
+struct AccessibilitySteps: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(AccessibilityInstructions.add)
+            if #available(macOS 27.3, *) {
+                Text(AccessibilityInstructions.control)
+                Text(AccessibilityInstructions.allow)
+            }
+        }
+        .supportingText()
+    }
+}
+
+/// The draggable tile sits between the file picker and the access instructions.
 struct PermissionGuideView: View {
     let guide: PermissionGuide
 
@@ -25,10 +50,17 @@ struct PermissionGuideView: View {
                 .accessibilityLabel("Close")
                 .accessibilityIdentifier("permission-guide.close")
             }
+            if drags {
+                Text(AccessibilityInstructions.add).supportingText()
+            }
             tile
-            if !guide.isGranted {
+            if drags {
+                if #available(macOS 27.3, *) {
+                    Text(AccessibilityInstructions.control).supportingText()
+                    Text(AccessibilityInstructions.allow).supportingText()
+                }
+            } else if !guide.isGranted {
                 Text(caption).supportingText()
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(Theme.cardPadding)
@@ -91,7 +123,7 @@ struct PermissionGuideView: View {
     private var title: LocalizedStringResource {
         if guide.isGranted { return "Glyvox is allowed" }
         return switch guide.permission {
-        case .accessibility: "Drag Glyvox into the list"
+        case .accessibility: AccessibilityInstructions.pane
         case .microphone: "Turn on Glyvox in the list"
         }
     }
@@ -99,7 +131,7 @@ struct PermissionGuideView: View {
     private var caption: LocalizedStringResource {
         if guide.isGranted { return "Going back to Glyvox." }
         return switch guide.permission {
-        case .accessibility: "Already in the list? Turn on its switch instead."
+        case .accessibility: AccessibilityInstructions.add
         case .microphone: "macOS may ask to reopen Glyvox. Nothing is lost."
         }
     }

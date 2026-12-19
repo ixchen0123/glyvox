@@ -277,6 +277,13 @@ struct ConfigurationPage: View {
                             AccessibilityPermissionActions()
                         }
                     }
+                    RowDivider()
+                    SettingRow(title: "Guided setup") {
+                        Button("Open Guide…") { container.showOnboarding() }
+                            .buttonStyle(SoftButtonStyle())
+                            .disabled(container.pipeline.isBusy)
+                            .accessibilityIdentifier("settings.guided-setup")
+                    }
                 }
             }
 

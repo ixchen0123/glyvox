@@ -20,8 +20,8 @@ private struct BlurFixture: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.trailing, 24)
             .padding(.top, 6)
-            // 80 pt blur; the 60 pt header and heading position stay unchanged.
-            ProgressiveHeaderBlur(maximumRadius: 32).frame(height: 80)
+            // The blur stops at the symmetric header’s bottom edge.
+            ProgressiveHeaderBlur(maximumRadius: 32).frame(height: 64)
             Text("Models")
                 .font(.system(size: 18, weight: .semibold))
                 .padding(.leading, 24)
@@ -58,8 +58,8 @@ private struct IslandFixture: View {
                     .padding(.horizontal, 24)
                     .frame(height: 32)
                     .padding(.top, 16)
-                    .padding(.bottom, 12)
-                    .background(alignment: .top) { ProgressiveHeaderBlur(maximumRadius: 32).frame(height: 80) }
+                    .padding(.bottom, 16)
+                    .background(alignment: .top) { ProgressiveHeaderBlur(maximumRadius: 32) }
             }
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -132,7 +132,7 @@ extension NSView {
         return minimum
     }
     let underHeader = darkest(island.minY + 4...island.minY + 36)
-    let content = darkest(island.minY + 120...island.minY + 200)
+    let content = darkest(island.minY + 64...island.minY + 80)
     precondition(underHeader > 0.45 && content < 0.35,
                  "Text under the header must be blurred (darkest \(underHeader)) while content stays sharp (\(content))")
     print("PASS: Island clip keeps the chrome out of the live header blur; wrote \(output)")
@@ -151,7 +151,7 @@ enum VerifyProgressiveHeader {
             let row = Int((Double(mask.height - 1) * (1 - progress)).rounded())
             return Double(alpha[row]) / 255 * 32
         }
-        precondition((0.9...1.25).contains(radius(atProgress: 5.0 / 80.0)),
+        precondition((0.9...1.25).contains(radius(atProgress: 5.0 / 64.0)),
                      "The inner edge of the 5 pt feather must have a visible light blur")
         precondition((2...3).contains(radius(atProgress: 0.25)),
                      "The lower region must be visibly blurred without immediately obscuring the text")
@@ -161,7 +161,7 @@ enum VerifyProgressiveHeader {
                      "The header must still build toward a strong blur at the top")
 
         let view = ProgressiveHeaderBlurView(maximumRadius: 32)
-        view.frame = NSRect(x: 0, y: 0, width: 614, height: 80)
+        view.frame = NSRect(x: 0, y: 0, width: 614, height: 64)
         view.layoutSubtreeIfNeeded()
         guard let backdrop = view.layer?.sublayers?.first,
               let filter = backdrop.filters?.first as? NSObject else {

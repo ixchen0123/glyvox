@@ -46,8 +46,7 @@ struct MenuView: View {
                 if container.hotkeys.needsAccessibility {
                     container.openAccessibilitySettings()
                 } else {
-                    container.navigation.page = .configuration
-                    container.showMainWindow(openWindow)
+                    show(.configuration)
                 }
             }
             .help(container.hotkeys.statusText)
@@ -55,7 +54,7 @@ struct MenuView: View {
         Button(String(localized: "Record Audio…")) { show(.meetings); container.meeting?.isPresented = true }
             .disabled(container.pipeline.isBusy || container.meeting == nil)
         Button(String(localized: "History…")) { show(.history) }
-        Button(String(localized: "Settings…")) { show(.configuration) }
+        Button(String(localized: "Glyvox Settings…")) { show(.configuration) }
             .keyboardShortcut(",")
         Divider()
 
@@ -113,8 +112,6 @@ struct MenuView: View {
         }
         Divider()
 
-        Button(String(localized: "Set Up Glyvox…")) { container.showOnboarding() }
-            .disabled(container.pipeline.isBusy)
         Button(String(localized: "Check for Updates…")) { container.updates.checkForUpdates() }
             .disabled(!container.updates.canCheckForUpdates)
         Button(String(localized: "Quit Glyvox")) { NSApplication.shared.terminate(nil) }
@@ -123,7 +120,7 @@ struct MenuView: View {
     }
 
     private func show(_ page: Page) {
-        container.navigation.page = page
+        container.selectPage(page)
         container.showMainWindow(openWindow)
     }
 

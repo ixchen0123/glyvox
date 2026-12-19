@@ -153,6 +153,24 @@ final class PermissionGuideTests: XCTestCase {
         }
     }
 
+    func testExplicitSettingsOpensWithoutLosingTheUnfinishedStep() {
+        let isolated = IsolatedContainer(microphoneAllowed: false, accessibilityAllowed: false)
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        let progress = app.settings.onboarding
+        app.prepareLaunchSetup()
+        progress.move(to: .permissions)
+        XCTAssertTrue(app.showsSetupWindow)
+        app.selectPage(.configuration)
+        XCTAssertEqual(app.navigation.page, .configuration)
+        XCTAssertFalse(app.showsSetupWindow)
+        XCTAssertFalse(progress.isComplete)
+        XCTAssertFalse(progress.shouldPresentOnLaunch(missingEssentials: true))
+        progress.present()
+        XCTAssertTrue(app.showsSetupWindow)
+        XCTAssertEqual(progress.step, .permissions)
+    }
+
     func testSetupKeepsAnExplicitChoiceAndOffersTheInitialModelOnce() {
         let isolated = IsolatedContainer()
         defer { isolated.tearDown() }

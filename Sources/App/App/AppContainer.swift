@@ -403,6 +403,15 @@ final class AppContainer {
         NSApp.activate()
     }
 
+    /// Choosing Settings explicitly has the same effect as Set Up Later.
+    /// A closed setup window can still have an active presentation.
+    func selectPage(_ page: Page) {
+        navigation.page = page
+        if page == .configuration && showsSetupWindow {
+            settings.onboarding.dismiss(missingEssentials: missingSetupStep != nil)
+        }
+    }
+
     func showOnboarding() {
         guard !pipeline.isBusy else { return }
         settings.onboarding.present()

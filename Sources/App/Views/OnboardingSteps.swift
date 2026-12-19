@@ -218,7 +218,7 @@ struct OnboardingPermissionsStep: View {
                 }
             }
             RowDivider()
-            header("Accessibility", detail: "So Glyvox can type your words into other apps.", ready: axGranted) {
+            header(AccessibilityInstructions.pane, detail: "So Glyvox can type your words into other apps.", ready: axGranted) {
                 Button("Open System Settings") { container.openAccessibilitySettings() }
                     .buttonStyle(SoftButtonStyle())
                     .accessibilityIdentifier("onboarding.open-accessibility")
@@ -228,6 +228,7 @@ struct OnboardingPermissionsStep: View {
                 NoticeRow("Glyvox is running from the disk image or a temporary copy. Quit it, drag it into Applications, then open it from there.") {}
             }
             if !axGranted {
+                AccessibilitySteps()
                 Button("Get Help") { showingHelp = true }
                     .buttonStyle(.link).appFont(.detail)
                     .frame(maxWidth: .infinity, alignment: .trailing)

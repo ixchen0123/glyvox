@@ -122,7 +122,7 @@ struct OnboardingView: View {
                 Button("Set Up Later") { progress.dismiss(missingEssentials: container.missingSetupStep != nil) }
                     .buttonStyle(.plain).appFont(.detail).foregroundStyle(.secondary)
                     .disabled(busy)
-                    .help("Your progress is saved. Reopen it from the Glyvox menu with Set Up Glyvox.")
+                    .help("Your progress is saved. Reopen the guide in Settings → Permissions.")
                     .accessibilityIdentifier("onboarding.later")
             }
         }

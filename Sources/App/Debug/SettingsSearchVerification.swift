@@ -152,6 +152,7 @@ enum SettingsSearchVerification {
             settle()
             precondition(search.query.isEmpty && search.matches.isEmpty, "Escape must clear search")
 
+            query("guided setup", title: "Guided setup", file: "guided-setup")
             query("when you quit", title: "Download updates automatically", file: "description")
             let bottom = scroll.contentView.bounds.origin.y
             precondition(bottom > 500, "A lower setting must actually scroll into view")

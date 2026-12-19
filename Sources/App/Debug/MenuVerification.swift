@@ -94,10 +94,10 @@ enum MenuVerification {
         precondition(normal.items.filter(\.isSeparatorItem).count == 2, "Exactly three root groups")
         // Recording group: dictation, the meeting recorder's entry point, then History and Settings.
         let firstGroup = normal.items.prefix { !$0.isSeparatorItem }.map(\.title)
-        let expectedGroup = [L("Start Dictation"), L("Record Audio…"), L("History…"), L("Settings…")]
+        let expectedGroup = [L("Start Dictation"), L("Record Audio…"), L("History…"), L("Glyvox Settings…")]
         precondition(firstGroup == expectedGroup, "Unexpected recording group: \(firstGroup), expected \(expectedGroup)")
         let lastGroup = Array(normal.items.reversed().prefix { !$0.isSeparatorItem }.map(\.title).reversed())
-        precondition(lastGroup == [L("Set Up Glyvox…"), L("Check for Updates…"), L("Quit Glyvox")], "Unexpected app commands: \(lastGroup)")
+        precondition(lastGroup == [L("Check for Updates…"), L("Quit Glyvox")], "Unexpected app commands: \(lastGroup)")
         let localRefinement = L("Refinement: \(LLMProviderKind.openAICompatible.shortTitle)")
         precondition(titles(normal).contains(L("Profile: \(profileName)")) && titles(normal).contains(localRefinement),
                      "Current choices belong in root submenu titles. Actual: \(titles(normal))")
@@ -203,7 +203,7 @@ enum MenuVerification {
         app.pipeline.processSamples([Float](repeating: 0.01, count: 16_000))
         let busy = makeMenu()
         precondition(busy.items.first?.isEnabled == false)
-        precondition(busy.items.first { $0.title == L("Set Up Glyvox…") }?.isEnabled == false)
+        precondition(busy.items.first { $0.title == L("Glyvox Settings…") }?.isEnabled == true)
         precondition(titles(busy).contains(L("Cancel Dictation")))
         record("processing", busy, capture: false)
         let deadline = Date().addingTimeInterval(5)

@@ -211,17 +211,16 @@ narrow for both, so the toggle moves into the island's heading row, entirely
 outside the rail. Its symbol aligns with the page title's leading inset and its
 center with the heading row.
 The native window controls retain their 46-point titlebar. Page headings have
-a separate 32-point row, inset 16 points from the island's top with 12 points below.
+a separate 32-point row with equal 16-point insets above and below.
 `PageScaffold` keeps this header fixed with `safeAreaInset`. The island clips the
 header and its blur to its rounded top; the blur never samples the chrome.
-`ProgressiveHeaderBlur` covers 80 points, extending 20 points below the
-60-point header. This is 125% of the original 64-point blur. The heading row
+`ProgressiveHeaderBlur` ends at the 64-point header boundary. The heading row
 and controls stay in place, with their center 32 points from the island's top.
 The bottom 5-point feather joins the clear page to a visible 1-point blur.
 From there, the radius increases quadratically
 to 32 points at the top. Text entering the header must soften while its letter
 shapes remain identifiable. The 24-point scroll-content inset remains below
-the header; the blur no longer covers that whole inset.
+the header; the blur stays clear of that inset.
 The radius mask drives the blur filter; it never changes the
 opacity of a material or adds a tint. Header labels and controls remain above
 the filtered layer and stay sharp. Suppress the system's hard scroll-edge separator
@@ -231,8 +230,8 @@ use standard within-window header material; it does not provide variable radius.
 Verify live compositing after macOS upgrades. No screen capture, scroll snapshots
 or per-frame application rendering are used.
 Only Reduce Transparency replaces the blur with a solid background.
-History puts its top content margin inside both scroll views so both columns
-can pass beneath the header. Its timeline uses calendar-date headings such as
+History splits its 24-point top margin equally between the fixed filter row
+and the two scroll views. Its timeline uses calendar-date headings such as
 Sep 25 for every day; only the main card column uses Today and Yesterday.
 Header positions stay unchanged on sidebar collapse.
 The sidebar changes width with the existing 0.18-second
@@ -480,7 +479,7 @@ not activate it.
 
 Keep the native menu compact and group it in this order: recording, History and
 Settings; current microphone, profile and refinement choices plus Models; app
-commands (Set Up Glyvox, Check for Updates and Quit). The recording row shows a native shortcut badge, with no duplicate
+commands (Check for Updates and Quit). Glyvox Settings opens Settings directly, putting off any active guide. Reopen it under Permissions. The recording row shows a native shortcut badge, with no duplicate
 shortcut handler or permanent status header. While processing, its disabled title
 names the stage and Cancel remains available. Recovery and shortcut setup appear
 only when needed. Models contains role-labeled states, Manage Models and conditional
@@ -495,13 +494,12 @@ and other settings actions stay unavailable until maintenance finishes.
 
 ### History timeline and recordings
 
-History keeps its title, search and an All/Recordings `PageFilter` in the sticky
-header, above two independently scrolling columns. Nothing sits between the header
-and the columns, so both scroll under its blur; storage notices scroll with the
-cards. An empty Recordings filter with retention off explains Keep Recordings and
-offers Open Settings. All shows
-dictations and media transcript documents; Recordings shows available saved audio, including recordings without
-a saved transcript. Both columns follow the current filter and search.
+History keeps the title and search in the sticky header. The All/Recordings
+picker and retention action sit below it with 12 points of fixed padding above
+and below. Storage notices follow the filters. Each column keeps another 12
+points of scrollable top inset. An empty Recordings filter with retention off
+explains Keep Recordings. All shows dictations. Recordings shows saved
+dictation audio, including recordings without a saved transcript. Both columns follow the current filter and search.
 
 A 52-point guide on the left groups compact timestamps and horizontal ticks by
 day. Its dates and times align with the History heading's leading edge. Each 24-point row is a button that jumps to its entry; the active
@@ -764,7 +762,7 @@ request. Try It pairs a sentence and inline keys with a recessed editor.
 Ready shows the shortcut, one instruction and an optional refinement choice.
 
 The 232-point permission panel sits 12 points from System Settings. Only the
-draggable app row is raised. Its arrow points toward the list. Microphone
+draggable app row is raised. Its arrow points toward System Settings. Click + before dragging into the file picker. On macOS 27.3 and later, the panel explains full Mac control, the confirmation prompts and how to restrict access to specific apps. Microphone
 shows a switch instead. A check replaces the action for 1.4 seconds on success.
 Keep the close button available throughout.
 Set Up Later preserves progress; successful practice requires real pipeline

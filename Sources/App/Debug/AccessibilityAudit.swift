@@ -102,7 +102,7 @@ enum AccessibilityAudit {
                 audit("onboarding-\(step.rawValue)", SetupWindowView())
             }
             for permission in PermissionGuide.Permission.allCases {
-                audit("permission-guide-\(permission.rawValue)", PermissionGuideView(guide: .preview(permission)), height: 220)
+                audit("permission-guide-\(permission.rawValue)", PermissionGuideView(guide: .preview(permission)), height: 480)
             }
             container.settings.onboarding.dismiss()
             // The transcript editor with its Recent names and Summarize menus (AD-086).
@@ -165,6 +165,9 @@ enum AccessibilityAudit {
                 problems.append("Show a named rename button and keep the name field hidden until editing")
             }
         case .configuration:
+            if !nodes.contains(where: { $0.identifier == "settings.guided-setup" && $0.role == "AXButton" }) {
+                problems.append("Settings must expose the guided setup button")
+            }
             if headings.count < 6 { problems.append("Settings sections must be headings (found \(headings.count))") }
             // SoftPicker draws its own label above the default size; the native
             // picker must stay in the tree with its name and current value.
@@ -179,6 +182,15 @@ enum AccessibilityAudit {
                 problems.append("Text size options must expose exactly one Selected value: \(options.map(\.line))")
             }
         case .history:
+            // AX frames are in screen coordinates, with positive y pointing up.
+            if let filter = nodes.first(where: { $0.identifier == "history.filter" }),
+               let timeline = nodes.first(where: { $0.identifier == "history.timeline" }) {
+                if abs(filter.frame.minY - timeline.frame.maxY - Theme.controlSpacing) > 0.5 {
+                    problems.append("History needs a fixed gap between the filter and scrolling timeline")
+                }
+            } else {
+                problems.append("History must expose both the filter and the timeline")
+            }
             let entries = nodes.filter { $0.role == "AXGroup" && $0.identifier.hasPrefix("history.entry.") }
             if entries.isEmpty || entries.contains(where: { $0.name.isEmpty }) {
                 problems.append("History cards must be named groups so their actions have context")

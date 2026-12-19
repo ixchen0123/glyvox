@@ -32,8 +32,8 @@ enum HistoryVerification {
         precondition(first.entries.count == 200 && second.entries.count == 400 && all.entries.count == 405)
         precondition(all.entries.map(\.id) == records.compactMap(\.id).map(String.init), "Pagination changed record order")
         precondition(all.entries.map(\.heading) == prepare(records).entries.map(\.heading), "Append duplicated a day heading")
-        precondition(all.entries.first?.heading == "Today")
-        precondition(all.entries.contains { $0.heading == "Yesterday" })
+        precondition(all.entries.first?.heading == String(localized: "Today"))
+        precondition(all.entries.contains { $0.heading == String(localized: "Yesterday") })
         precondition(all.firstVisibleID(in: [String(records[399].id!), "missing", String(records[398].id!)]) == String(records[398].id!))
         precondition(all.firstVisibleID(in: []) == nil && all.firstVisibleID(in: ["missing"]) == nil)
         let filtered = prepare(try history.recent(query: "record 40"))
@@ -44,7 +44,7 @@ enum HistoryVerification {
         precondition(refreshed.indexByID[deleted] == nil && refreshed.entries.count == 5)
         let nextDay = HistorySnapshot.prepare([records[0]], history: history, calendar: calendar,
                                               now: now.addingTimeInterval(86_400))
-        precondition(nextDay.entries.first?.heading == "Yesterday", "Cached relative dates must refresh")
+        precondition(nextDay.entries.first?.heading == String(localized: "Yesterday"), "Cached relative dates must refresh")
         print("PASS: History pagination, day boundaries, search, deletion and visible-ID lookup")
     }
 
@@ -68,7 +68,7 @@ enum HistoryVerification {
             let collapsed = view.measure(width: 430)
             view.configure(content: content, expanded: true)
             precondition(view.textField.stringValue == content.full, "Expansion must preserve every character")
-            precondition(view.measure(width: 430).height > collapsed.height && view.toggle.title == "Show Less")
+            precondition(view.measure(width: 430).height > collapsed.height && view.toggle.title == String(localized: "Show Less"))
             view.configure(content: short, expanded: false)
             precondition(!view.measure(width: 430).showsToggle, "Switching transcript must invalidate cached sizing")
         }

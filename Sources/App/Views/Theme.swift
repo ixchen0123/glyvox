@@ -25,10 +25,8 @@ enum Theme {
     static let pagePadding: CGFloat = 24
     static let pageHeaderTopInset: CGFloat = 16
     static let pageHeaderRowHeight: CGFloat = 32
-    static let pageHeaderBottomInset: CGFloat = 12
+    static let pageHeaderBottomInset = pageHeaderTopInset
     static let pageHeaderBlurRadius: CGFloat = 32
-    // Extend the original 64 pt blur to 80 pt without moving the 60 pt header.
-    static let pageHeaderBlurExtension: CGFloat = 20
     // The sidebar toggle sits in the island's heading row whether the sidebar is expanded
     // or collapsed, with its symbol on the page title's leading inset.
     static func sidebarToggleLeading(sidebarWidth: CGFloat) -> CGFloat {
@@ -841,20 +839,17 @@ extension View {
     }
 }
 
-/// Blur starts in the content inset below the header and grows toward its top.
+/// The backdrop takes exactly the padded header bounds, including its bottom edge.
 /// Header labels and controls sit above the filtered layer.
 private struct PageHeaderBackdrop: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let headerHeight = Theme.pageHeaderTopInset + Theme.pageHeaderRowHeight + Theme.pageHeaderBottomInset
         Group {
             if reduceTransparency {
                 PageSurface(fallback: Theme.islandBackground)
-                    .frame(height: headerHeight)
             } else {
                 ProgressiveHeaderBlur(maximumRadius: Theme.pageHeaderBlurRadius)
-                    .frame(height: headerHeight + Theme.pageHeaderBlurExtension)
             }
         }
         .allowsHitTesting(false)

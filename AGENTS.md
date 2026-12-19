@@ -708,10 +708,8 @@ and Local releases below.
   Inset the native window buttons 16 points from the top and leading edges
   in the 46-point titlebar. Page
   titles use 18-point semibold type. Headings and actions use a separate
-  32-point row with 16 points above it inside
-  the island and 12 points below, inside one 60-point sticky header. Its backdrop
-  blur is 80 points tall, extending 20 points below the header without moving
-  the heading row or controls. The bottom 5 points feather into a visible 1 pt
+  32-point row with equal 16-point insets above and below it inside the island.
+  The backdrop blur ends at the bottom of this 64-point sticky header. The bottom 5 points feather into a visible 1 pt
   blur; increase quadratically to 32 pt at the top. Do not leave a
   nearly sharp lower region or obscure entering text immediately.
   Use `ProgressiveHeaderBlur`; never simulate this with material opacity, a tint
@@ -719,8 +717,9 @@ and Local releases below.
   undocumented compositor filter is isolated and capability-checked, with a
   standard material fallback on unsupported systems. Suppress native hard
   scroll-edge separators; only Reduce Transparency gets an opaque header. Keep
-  the 24-point content inset inside scrolling content, including both History
-  columns, and preserve vertical positions on collapse.
+  the 24-point content inset inside scrolling content except on History. Its
+  fixed filter row has 12 points above and below, with the other 12 points
+  inside each scroll view. Preserve vertical positions on collapse.
   History has a compact 52-point timeline (widened by the Text size scale)
   beside its independently scrolling cards. Timeline day headings always show calendar dates such as Sep 25;
   reserve Today and Yesterday for the main card column. One time-and-tick button
@@ -1483,8 +1482,9 @@ windows. Once the menu-bar label supplies window actions, `presentLaunchWindow`
 chooses exactly one window, including the main window for a working or skipped
 setup. A new user sees only the setup window. Unfinished first runs resume
 at the saved step. Returning users see setup at the missing model, key or
-permission step. Set Up Glyvox is available from the application menu and the
-menu-bar icon, including after the main window closes.
+permission step. The menu-bar icon has one Glyvox Settings command. Explicit
+Settings navigation, including Command-comma, puts off active setup and opens
+Settings directly. Settings > Permissions > Guided setup reopens the guide.
 Set Up Later answers only what is missing then (`skippedMissing`): launches stay
 quiet until one finds nothing missing, after which a new loss opens setup again. A
 profile's own missing model is Home's to report. Replay after success starts at Welcome. Old three-step progress migrates
@@ -1495,9 +1495,10 @@ Every Open System Settings action for Microphone or Accessibility goes through
 nonactivating panel beside the System Settings window that never takes focus,
 follows that window, hides while System Settings is not the frontmost app, and leaves once access is
 granted (bringing Glyvox back), on Close, or when System Settings closes. For
-Accessibility the panel's app icon is dragged into the list (`AppDragSource`, the
-running bundle's own URL); macOS has no such drop for Microphone, so there it shows
-the switch to turn on. It reads only window bounds, owner and layer, never window
+Accessibility, enable the existing entry or click + and drag the running bundle
+(`AppDragSource`) into the file picker, then click Open. On macOS 27.3 and later,
+explain the choice between full Mac control and selected apps, each confirmation
+and the final Allow button. Microphone shows the switch to turn on. It reads only window bounds, owner and layer, never window
 content or titles, and never asks for Screen Recording. Do not raise the system's
 Accessibility prompt beside it, except with VoiceOver on or from the help sheet
 (`listsApp: true`), where dragging is not an option. A copy running from the disk

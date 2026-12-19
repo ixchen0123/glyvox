@@ -50,7 +50,12 @@ struct AccessibilityPermissionHelp: View {
                     }
 
                     if !container.permissions.accessibilityGranted {
-                        Text("Open System Settings and enable this copy under Privacy & Security → Accessibility.")
+                        if #available(macOS 27.3, *) {
+                            Text("In System Settings, go to Privacy & Security → System & App Protection Override.")
+                        } else {
+                            Text("Open System Settings and enable this copy under Privacy & Security → Accessibility.")
+                        }
+                        AccessibilitySteps()
                         Text("If its switch is already on").appFont(.body, weight: .semibold)
                         Text("1. Quit every running copy of Glyvox.\n2. Turn off and remove the old Glyvox entries with the minus button.\n3. Add the copy you installed in Applications with the plus button, then enable it.\n4. Reopen that same copy of Glyvox.")
                             .appFont(.body).lineSpacing(4)

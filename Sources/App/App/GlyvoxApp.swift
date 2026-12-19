@@ -240,8 +240,6 @@ struct GlyvoxApp: App {
         .restorationBehavior(.disabled)
         .commands {
             CommandGroup(after: .appInfo) {
-                Button(String(localized: "Set Up Glyvox…")) { container.showOnboarding() }
-                    .disabled(container.pipeline.isBusy)
                 Button(String(localized: "Check for Updates…")) { container.updates.checkForUpdates() }
                     .disabled(!container.updates.canCheckForUpdates)
             }
@@ -260,7 +258,7 @@ struct GlyvoxApp: App {
     }
 
     private func show(_ page: Page) {
-        container.navigation.page = page
+        container.selectPage(page)
         container.showMainWindow()
     }
 }

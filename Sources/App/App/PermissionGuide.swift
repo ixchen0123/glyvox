@@ -4,7 +4,7 @@ import Observation
 import SwiftUI
 
 /// The small panel beside System Settings while the user grants a permission. For
-/// Accessibility it holds Glyvox itself, ready to drag into the list; macOS lists
+/// Accessibility it holds Glyvox itself, ready to drag into the file picker; macOS lists
 /// microphone access only by switch, so there it names the switch.
 ///
 /// It reads only the bounds and owner of System Settings' window, which need no

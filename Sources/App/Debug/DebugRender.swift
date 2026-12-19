@@ -417,19 +417,23 @@ enum DebugRender {
                     // Visibility callbacks require an onscreen window.
                     window.makeKeyAndOrderFront(nil)
                     RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-                    verifyHistoryScrolling(in: host)
+                    verifyHistoryScrolling(in: host) {
+                        saveWindow(host, to: dir.appendingPathComponent("history-scrolled-\(suffix).png"))
+                    }
                     if env["GLYVOX_RENDER_HISTORY_COUNT"] != nil { verifyHistoryPerformance(in: host) }
                     verifyPointerFocus()
                     window.orderOut(nil)
                 }
-                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
-                host.cacheDisplay(in: host.bounds, to: rep)
-                if let png = rep.representation(using: NSBitmapImageRep.FileType.png, properties: [:]) {
-                    let name = pageName == "all" ? page.rawValue : pageName
-                    try? png.write(to: dir.appendingPathComponent("\(name)-\(suffix).png"))
-                }
+                let name = pageName == "all" ? page.rawValue : pageName
+                saveWindow(host, to: dir.appendingPathComponent("\(name)-\(suffix).png"))
             }
         }
+    }
+
+    private static func saveWindow(_ host: NSView, to url: URL) {
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 
     /// The inset window buttons sit 16 points from the leading edge: the left, or the right
@@ -478,7 +482,7 @@ enum DebugRender {
     }
 
     /// Exercise the real SwiftUI scroll views without synthetic global input or user-data writes.
-    private static func verifyHistoryScrolling(in host: NSView) {
+    private static func verifyHistoryScrolling(in host: NSView, captureScrolled: () -> Void) {
         setbuf(stdout, nil)
         func scrollViews(in view: NSView) -> [NSScrollView] {
             (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap { scrollViews(in: $0) }
@@ -518,6 +522,8 @@ enum DebugRender {
                      "The timeline must reveal the current lower record")
         precondition(HistoryRenderMetrics.timelineVisibleIDs.isDisjoint(with: initialTimelineIDs),
                      "Lower timeline accessibility must exclude the initial timestamps")
+        // Capture both moving columns against the fixed filter, before returning to the top.
+        captureScrolled()
         scroll(cards, toBottom: false)
         precondition(cards.contentView.bounds.minY <= 1 && timeline.contentView.bounds.minY <= 1,
                      "Returning cards to the top must restore the timeline day heading")
