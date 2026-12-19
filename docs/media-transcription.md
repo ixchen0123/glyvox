@@ -100,7 +100,9 @@ For 30–300 seconds of audio, Auto can recheck a single cluster if separate
 windows show sustained evidence of multiple voices. Both resulting speakers
 must have at least two seconds of activity. A one-second duplicate at the last
 chunk boundary requires local continuity and a second pass with a shifted
-boundary before joining the labels. The checks reuse the downloaded models,
+boundary before joining the labels. For a returning speaker, a duplicate
+onset near the boundary also requires the intervening speaker to remain
+distinct in the second pass. The checks reuse the downloaded models,
 do not store voice features, and leave the first result intact on an optional
 check failure. Intervals are clipped to the document, excluding model padding.
 
