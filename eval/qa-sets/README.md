@@ -294,6 +294,60 @@ winning labels lacks the intervals required for rescoring.
 - These are synthetic identity checks. They cannot measure natural overlap,
   robustness to unseen voices, or attribution of the final transcript.
 
+### Brief voices and single-speaker controls (AD-119)
+
+`brief_voices.py` synthesizes short speaker changes from the same pinned
+English, Spanish and Mandarin sources as the handoffs. It uses the handoff
+WAV reader and checks distinct speaker identities from `digests.json`. It
+never plays audio, writes a WAV or launches the app. From the repository root:
+
+```python
+import runpy
+
+brief = runpy.run_path("eval/qa-sets/brief_voices.py")
+plans = brief["cases"]("original")
+wav_bytes = brief["synthesize"](sets_directory, "enreply")
+summary = brief["evaluate"](reports_by_case_id, "original")
+```
+
+Run `python3 -IB eval/qa-sets/test_brief_voices.py` for synthetic regressions.
+Each split has 24 cases. In eighteen, one speaker talks for just 2–6 seconds.
+The other six test whether a pause or a drop in volume creates a false
+speaker. Original IDs concatenate language and layout, such as `zhbrief`.
+Holdout IDs include `holdout-`, such as `zhholdout-brief`. Hold out these
+orders and timings until the method is fixed. Both splits reuse the same
+voices. Report the two sets separately from each other and from conversations.
+
+| Layout | Original blocks | Holdout blocks |
+| --- | --- | --- |
+| early | B4 A41 | C3 B42 |
+| late | A41 B4 | B39 C6 |
+| reply | A19 B4 A22 | B15 C5 B25 |
+| brief | A13 C2 A30 | C23 A3 C19 |
+| pause | A19 silence4 A22 | B16 silence6 B23 |
+| quiet | A19 quietA10 A16 | C22 quietC7 C16 |
+| shortlate | B41 C2 | C38 A5 |
+| returnlate | C30 B5 C10 | A27 C6 A12 |
+
+A, B and C select single-speaker sources 1, 2 and 3. Numbers are seconds.
+Each block restarts its source, repeating and cropping to length. Quiet
+blocks divide signed PCM16 samples by five with floor rounding. Silence
+contains zero samples throughout. A plan lists voice, start, end and divisor
+for each block, with voice `"0"` reserved for silence.
+
+Supply the same automatic Debug segmentation reports as for handoffs.
+Missing, failed, count-assisted and wrong-stage cases cannot pass. For
+each non-silent block, a unique ID must cover **more than half** the
+block. Durations use the union of each ID's intervals at 16 kHz. Duplicate
+spans cannot add votes. Ties and explicit unknown labels fail. Every pair
+of assigned IDs must preserve the expected same/different relationship.
+The distinct ID count must also match, including IDs seen only in a pause.
+
+Inspect `short_correct / short_cases` and `control_correct / control_cases`
+along with each case's coverage and `metrics`. The 10 ms timing metrics
+use the scheduled blocks, including any silence within a source recording.
+Use these diagnostics only for comparisons within this synthetic test.
+
 ## Licences
 
 | Corpus | Licence |
