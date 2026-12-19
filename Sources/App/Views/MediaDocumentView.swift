@@ -347,7 +347,7 @@ struct MediaDocumentEditor: View {
                     }
                 }
             }
-            Text("Speaker labels are estimates. Assign each passage below to correct them. Saved names stay on this Mac as suggestions.")
+            Text("Speaker labels are estimates. Click a speaker below to reassign one or all of their passages. Saved names stay on this Mac as suggestions.")
                 .supportingText().padding(.leading, Theme.sectionTitleLeadingInset)
         }
     }
