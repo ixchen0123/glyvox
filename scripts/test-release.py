@@ -589,13 +589,21 @@ class ReleaseTests(unittest.TestCase):
             notarization.credentials({'GLYVOX_NOTARY_CONFIG': str(Path(directory) / 'missing.json')})
 
     def test_rejected_notarization_is_never_stapled(self):
-        answers = iter(['{"id": "one", "status": "Invalid"}', 'why it failed'])
+        answers = iter(['{"id": "one"}', '{"id": "one", "status": "Invalid"}', 'why it failed'])
         with patch.object(notarization, 'credentials', return_value=[]), \
              patch.object(notarization, 'notarytool', side_effect=lambda *a, **k: next(answers)), \
              patch.object(notarization, 'command') as command, \
              self.assertRaisesRegex(RuntimeError, 'why it failed'):
             notarization.notarize(Path('Fixture.dmg'))
         command.assert_not_called()
+
+    def test_waiting_survives_slow_answers_and_lost_connections(self):
+        answers = ['{"status": "In Progress"}', RuntimeError('offline'), '{"status": "Accepted"}']
+        with patch.object(notarization, 'notarytool', side_effect=answers):
+            self.assertEqual(notarization.wait('one', [], sleep=lambda _: None)['status'], 'Accepted')
+        with patch.object(notarization, 'notarytool', return_value='{"status": "In Progress"}'), \
+             self.assertRaisesRegex(RuntimeError, 'has not answered'):
+            notarization.wait('one', [], clock=iter([0, 1, 24 * 3600]).__next__, sleep=lambda _: None)
 
     def test_the_stapled_dmg_is_what_the_feed_signs(self):
         source = Path(__file__).with_name('package-update.py').read_text()

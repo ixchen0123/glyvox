@@ -369,6 +369,10 @@ signed artifact. A matching certificate alone is insufficient.
   (or `GLYVOX_NOTARY_CONFIG`) holds `KEY_ID` and `ISSUER_ID`; the key file is
   `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`. Never commit, print or log
   them. Preparation checks the login before the long build.
+- **Waiting.** Apple usually answers in minutes, but a new team's first submission or
+  a service incident can take hours. `notarize` prints the submission ID, then waits
+  up to 24 hours and survives lost connections; the ticket belongs to that exact
+  build, so a rebuilt app is always a new submission.
 - **Debug builds.** They keep the Apple Development certificate in
   `scripts/development-signing.json`, so permissions granted to Glyvox Debug last.
 
@@ -387,11 +391,11 @@ same team:
 - The new requirement names the team, not one certificate, so later renewals keep
   permissions and Keychain access.
 
-Migration review (0.28.2, 2026-12-19), from one Developer ID team to another:
+Migration review (0.29.0, 2026-12-19), from one Developer ID team to another:
 
 - The bundle ID stays; the team, certificate and designated requirement change.
   `validate_continuity` accepts this only after the exact 0.28.1 release
-  (`TEAM_MIGRATION`), which is withdrawn once 0.28.2 is published.
+  (`TEAM_MIGRATION`), which is withdrawn once 0.29.0 is published.
 - The effects are those above: anyone who used 0.28.1 allows Microphone and
   Accessibility again and uses Allow Access or re-enters saved API keys. Glyvox still
   had no users.

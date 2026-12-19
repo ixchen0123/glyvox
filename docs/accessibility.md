@@ -90,7 +90,7 @@ Subsequent compatible certificate-signed updates retain the same signing identit
 The Developer ID requirement names the team rather than one certificate. The
 certificate expires January 18, 2028 and the release gate stops 30 days before
 expiry. Renewal must explicitly verify compatibility with the previous designated
-requirement, or document the permission migration. The changes made in 0.28.1 and 0.28.2 are
+requirement, or document the permission migration. The changes made in 0.28.1 and 0.29.0 are
 reviewed in [Signing and notarization](updates.md#signing-and-notarization).
 
 Sparkle's Ed25519 signature authenticates updates but does not establish macOS

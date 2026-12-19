@@ -17,6 +17,7 @@ import plistlib
 import re
 import subprocess
 import tempfile
+import time
 
 from release_signing import command, validate_runtime
 
@@ -109,6 +110,21 @@ def check_login():
     notarytool("history", "--output-format", "json", login=credentials())
 
 
+def wait(submission, login, timeout=24 * 3600, pause=60, clock=time.monotonic, sleep=time.sleep):
+    """Apple's final answer. A lost connection must not waste a finished build."""
+    deadline = clock() + timeout
+    while True:
+        try:
+            result = json.loads(notarytool("info", submission, "--output-format", "json", login=login))
+            if result.get("status") != "In Progress":
+                return result
+        except (RuntimeError, ValueError) as error:
+            print(f"Could not read the notarization status, trying again: {error}", flush=True)
+        if clock() >= deadline:
+            raise RuntimeError(f"Apple has not answered submission {submission} in {timeout // 3600} hours")
+        sleep(pause)
+
+
 def notarize(artifact):
     """Submit an app or DMG, wait for Apple's verdict and staple the ticket."""
     artifact, login = Path(artifact), credentials()
@@ -118,11 +134,11 @@ def notarize(artifact):
             upload = Path(temporary) / f"{artifact.stem}.zip"
             command("ditto", "-c", "-k", "--keepParent", artifact, upload)
         print(f"Submitting {upload.name} to Apple for notarization", flush=True)
-        result = json.loads(notarytool("submit", upload, "--wait", "--timeout", "45m",
-                                       "--output-format", "json", login=login))
-    submission = result.get("id")
+        submission = json.loads(notarytool("submit", upload, "--output-format", "json", login=login))["id"]
+    print(f"Waiting for Apple's verdict on {submission}", flush=True)
+    result = wait(submission, login)
     if result.get("status") != "Accepted":
-        log = notarytool("log", submission, login=login) if submission else ""
+        log = notarytool("log", submission, login=login)
         raise RuntimeError(f"Apple did not accept {artifact.name} ({result.get('status')}):\n{log}")
     command("xcrun", "stapler", "staple", artifact)
     command("xcrun", "stapler", "validate", artifact)

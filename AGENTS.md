@@ -360,7 +360,7 @@ and Local releases below.
   less, and with reduced motion, the light/dark divider rests at half.
   Keep the changelog current with published app releases: one entry per product
   version, dated from GitHub publication in Asia/Taipei, with a release/source link.
-  Releases up to 0.27.1 are no longer on GitHub; their entries link to the tagged source.
+  Releases up to 0.28.0 are no longer on GitHub; their entries link to the tagged source.
   Group rebuilds under their version and verify changes against the tagged sources.
   The page and each feature release use a title followed by described change items,
   without a title summary; a release's title sits above its card, and patch releases
@@ -1644,6 +1644,8 @@ Free official builds, with the trial, license keys and Polar removed, are 0.26.0
 Removing all usage analytics (the opt-in usage data, crash reports and the website's
 analytics) is 0.27.0.
 The Glyvox name, bundle identifier and download address, and Oruk Fourier 2B, are 0.28.0.
+Guided first-run setup in its own window, the Flat interface style and text-only
+transcription are 0.29.0.
 
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with
@@ -1945,7 +1947,7 @@ signs every nested program deepest first with a secure timestamp, then
 SHA-256 are made, the DMG. `scripts/verify-public-distribution.py` must pass on the
 final app and DMG. Debug builds and fixtures keep the Apple Development certificate
 of `scripts/development-signing.json`, which belongs to another team; it never signs
-a release. From 0.28.2 the release team is `6U3BKTAQKF`. Its identity lives in a
+a release. From 0.29.0 the release team is `6U3BKTAQKF`. Its identity lives in a
 dedicated keychain that `release_signing.release_keychain` adds to the search list
 only while a release script runs (`~/.config/glyvox/signing.json`), and the notary
 login stays in `~/.config/glyvox/notary.json` on the release Mac; never commit, print
