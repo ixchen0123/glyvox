@@ -66,8 +66,13 @@ export interface Messages {
     /** The hero's quiet link to the source code. */
     source: string;
     /** The one small line under the hero's actions: system requirements. */
+    freeLabel: string;
     requirements: string;
     guidesTitle: string;
+    copyLink: string;
+    copied: string;
+    moreFeatures: string;
+    fewerFeatures: string;
     featuresTitle: string;
     /** The homepage questions, before Get Glyvox (also FAQPage data). */
     faqTitle: string;
@@ -109,6 +114,7 @@ export interface Messages {
     name: string;
     said: string;
     inserts: string;
+    note: string;
     picker: string;
     run: string;
     noscript: string;
@@ -131,6 +137,15 @@ export interface Messages {
     guide: string;
   };
   interface: {
+    appearanceTitle: string;
+    tryStyles: string;
+    seeWindow: string;
+    options: string;
+    recording: string;
+    styles: [string, string, string, string, string];
+    material: string;
+    surfaces: [string, string];
+    timer: string;
     title: string;
     alt: string;
     compare: string;

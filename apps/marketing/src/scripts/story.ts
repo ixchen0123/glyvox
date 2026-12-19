@@ -47,7 +47,7 @@ function reveals() {
       scrollTrigger: { trigger: offer, start: "top 92%" },
     });
   });
-  all(".bento .tile").forEach((tile, index) => {
+  all(".highlights .tile, .specimens .tile").forEach((tile, index) => {
     gsap.from(tile, {
       y: 48,
       autoAlpha: 0,
@@ -62,5 +62,11 @@ function reveals() {
 const media = gsap.matchMedia();
 media.add("(prefers-reduced-motion: no-preference)", () => {
   // motion.css raises these from the scroll position where it can.
-  if (!CSS.supports("animation-timeline: view()")) reveals();
+  if (!CSS.supports("animation-timeline: view()")) {
+    reveals();
+    const features = document.querySelector(".more-features");
+    const refresh = () => ScrollTrigger.refresh(true);
+    features?.addEventListener("toggle", refresh);
+    return () => features?.removeEventListener("toggle", refresh);
+  }
 });

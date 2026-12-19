@@ -1,4 +1,4 @@
-/* "Hold, speak, let go" (components/DictationPreview.astro,
+/* Dictation comparison (components/DictationPreview.astro,
    src/scripts/preview.ts): a scene on the island rather than one card,
    laid out in three columns that the steps and the objects share. Each
    step stands over what it tells: step 1 over the recessed "What you said"
@@ -8,14 +8,16 @@
    on one line: the Run key in the well, the profile picker in the card.
 
    The script sets data-state (idle, listening, decoding, refining, typing,
-   done) and the two track fills (--fill-1, --fill-2, 0 to 1). On wide
-   windows it also sets .is-pinned, which pins the scene while the scroll
-   tells the story. Without JavaScript none applies: every step reads as
-   ink and the Clean result shows. */
+   done) and the two track fills (--fill-1, --fill-2, 0 to 1). Without JavaScript the Clean result shows. */
 
 @layer components {
-  .sample-pin {
-    display: grid;
+  .sample-note {
+    margin: var(--space-6) auto 0;
+    max-width: 68ch;
+    text-align: center;
+    text-wrap: balance;
+    font-size: var(--step--1);
+    color: var(--muted);
   }
   /* The middle column fits the pill's widest state (--hud-column, measured
      by preview.ts), so nothing moves while the pill grows and shrinks from
@@ -247,12 +249,6 @@
   .sample:is([data-state="idle"], [data-state="listening"]) .word:not(.said) {
     opacity: 0.28;
   }
-  .js .sample:not([data-state]) [data-spoken] {
-    opacity: 0.28;
-  }
-  .js .sample:not([data-state]) .result-copy {
-    visibility: hidden;
-  }
   .filler {
     color: var(--muted);
     background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0%
@@ -373,21 +369,6 @@
     color: var(--muted);
     text-align: center;
   }
-
-  /* Pinned (wide windows with room, motion allowed; preview.ts): the scene
-     holds while the runway below it scrolls past, and the scroll position
-     drives the story. */
-  /* A link to #try lands where the story starts. */
-  .sample.is-pinned {
-    scroll-margin-top: calc(var(--pin-top, 96px) - var(--header) - 24px);
-  }
-  .sample.is-pinned .sample-pin {
-    position: sticky;
-    top: var(--pin-top, 96px);
-  }
-  .sample.is-pinned .sample-runway {
-    height: var(--runway, 170svh);
-  }
 }
 
 @layer responsive {
@@ -418,7 +399,7 @@
     .sample-stage {
       grid-template-columns: minmax(0, 1fr);
       width: min(100%, 36rem);
-      margin: var(--space-12) auto 0;
+      margin: var(--space-7) auto 0;
     }
     .sample-hud-row {
       height: 76px;
@@ -439,7 +420,7 @@
   }
   @media (max-width: 700px) {
     .sample .section-heading + .sample-scene {
-      margin-top: calc(var(--space-10) * 1.25);
+      margin-top: var(--space-7);
     }
     .sample-steps {
       --dot: 34px;

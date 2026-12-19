@@ -1264,12 +1264,15 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   /* The one small line under the keys: requirements and notarization; it never
      competes with them. */
+  .phone-free {
+    display: none;
+  }
   .hero-meta {
+    text-wrap: balance;
     margin-top: var(--space-5);
     font-size: var(--step--1);
     font-weight: 500;
     color: var(--quiet);
-    opacity: 0.6;
   }
 
   /* Home's hero card (HeroCard.astro, HomeHero.swift): a raised card with a
@@ -1966,6 +1969,22 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     flex-direction: column;
     padding: var(--space-3) var(--space-3) 22px;
   }
+  .more-features summary {
+    width: fit-content;
+    margin: var(--space-6) auto 0;
+    gap: var(--space-3);
+    font-size: var(--step-0);
+  }
+  .more-features b {
+    font-weight: 550;
+  }
+  .more-features[open] b:first-child,
+  .more-features:not([open]) b:last-of-type {
+    display: none;
+  }
+  .more-features .bento {
+    padding-block: var(--space-6);
+  }
   .tile-wide {
     grid-column: span 2;
   }
@@ -2240,6 +2259,9 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     line-height: 1.55;
     color: var(--muted);
   }
+  .offer-note a {
+    display: inline-block;
+  }
   .offer-note > p + p {
     margin-top: var(--space-3);
   }
@@ -2411,6 +2433,42 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
 }
 
 @layer responsive {
+  .highlights .tile-art {
+    container-type: inline-size;
+  }
+  @container (max-width: 480px) {
+    .art-privacy {
+      flex-direction: column;
+    }
+    .art-cloud {
+      flex-direction: column;
+    }
+    .art-cloud-link {
+      width: 0;
+      height: 18px;
+      border-top: 0;
+      border-left: 2px dashed color-mix(in srgb, var(--muted), transparent 50%);
+    }
+    .art-mac {
+      width: 100%;
+    }
+    .art-node {
+      min-width: 32px;
+      padding-inline: 6px;
+    }
+    .art-link {
+      min-width: 6px;
+      margin-inline: 4px;
+    }
+  }
+  @media (min-width: 701px) and (max-width: 1150px) {
+    #features .bento {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .highlights #privacy {
+      grid-column: 1 / -1;
+    }
+  }
   @media (max-width: 1000px) {
     :root {
       --gutter: 32px;
@@ -2477,6 +2535,9 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       margin-top: 18px;
       font-size: var(--step-0);
     }
+    .phone-free {
+      display: inline;
+    }
     .hero-actions {
       margin-top: var(--space-7);
     }
@@ -2525,21 +2586,6 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     .art-link {
       min-width: 8px;
       margin-inline: var(--space-1);
-    }
-    .art-privacy {
-      flex-direction: column;
-    }
-    .art-cloud {
-      flex-direction: column;
-    }
-    .art-cloud-link {
-      width: 0;
-      height: 18px;
-      border-top: 0;
-      border-left: 2px dashed color-mix(in srgb, var(--muted), transparent 50%);
-    }
-    .art-mac {
-      width: 100%;
     }
     .offer {
       padding: 22px;
@@ -2604,6 +2650,34 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   @supports not selector(:popover-open) {
     .site-menu {
       display: none;
+    }
+  }
+  @container (max-width: 315px) {
+    .highlights .art-mac {
+      padding-inline: 10px;
+    }
+    .highlights .art-node {
+      flex: none;
+      min-width: 26px;
+      font-size: 12px;
+      padding-inline: 5px;
+    }
+    .highlights .art-link {
+      min-width: 5px;
+      margin-inline: 3px;
+    }
+    .highlights .art-profiles .segmented > li:not(.segmented-thumb) {
+      padding-inline: 6px;
+      font-size: 12px;
+    }
+  }
+  @container (max-width: 250px) {
+    .highlights .art-flow > :nth-last-child(-n + 2) {
+      display: none;
+    }
+    .highlights .art-profiles .segmented > li:not(.segmented-thumb) {
+      padding-inline: 3px;
+      font-size: 11px;
     }
   }
   @media (max-width: 420px) {

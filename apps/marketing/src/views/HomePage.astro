@@ -3,7 +3,10 @@ import Layout from "../layouts/Layout.astro";
 import Arrow from "../components/Arrow.astro";
 import DictationPreview from "../components/DictationPreview.astro";
 import GetGlyvox from "../components/GetGlyvox.astro";
+import MacDownload from "../components/MacDownload.astro";
+import DisclosureIcon from "../components/DisclosureIcon.astro";
 import HeroCard from "../components/HeroCard.astro";
+import AppearancePreview from "../components/AppearancePreview.astro";
 import InterfaceShowcase from "../components/InterfaceShowcase.astro";
 import MeetingsSection from "../components/MeetingsSection.astro";
 import PipelineStory from "../components/PipelineStory.astro";
@@ -109,19 +112,15 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
           </h1>
           <p class="hero-lede">{copy.lede}</p>
           <div class="hero-actions">
-            <Button
-              href={siteLinks.download}
-              variant="primary"
-              size="lg"
-              icon="down"
-            >
-              {copy.get}
-            </Button>
+            <MacDownload locale={locale} />
             <Button href={siteLinks.source} variant="quiet" icon="external">
               {copy.source}
             </Button>
           </div>
-          <p class="hero-meta">{copy.requirements}</p>
+          <p class="hero-meta">
+            <span class="phone-free">{copy.freeLabel} · </span>
+            {copy.requirements}
+          </p>
         </div>
         <HeroCard locale={locale} />
       </div>
@@ -129,62 +128,44 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
 
     <DictationPreview locale={locale} />
 
-    <Section
-      id="features"
-      title={copy.featuresTitle}
-      sticky
-      titleMotion="cycle"
-      cycle=".bento > .tile > h3"
-      slow={0.5}
-    >
-      <div class="bento">
-        <BentoTile
-          wide
-          art="cursor"
-          title={copy.tiles.cursor[0]}
-          caption={copy.tiles.cursor[1]}
-        >
-          <div class="art-cursor">
-            <div class="art-field">
-              <p data-typed>
-                {copy.typed}
-                <span class="caret"></span>
-              </p>
-            </div>
-            <Hud
-              label={app.hudRefining}
-              levels={hudLevels}
-              class="art-hud"
-              locale={locale}
-            />
-          </div>
-        </BentoTile>
+    <AppearancePreview locale={locale} />
 
+    <Section id="features" title={copy.featuresTitle}>
+      <div class="bento highlights">
         <BentoTile
-          art="shortcut"
-          title={copy.tiles.shortcut[0]}
-          caption={copy.tiles.shortcut[1]}
+          art="script"
+          id="mixed-language"
+          title={copy.tiles.mixed[0]}
+          caption={copy.tiles.mixed[1]}
         >
-          <Keys keys={["⌃", "⌥"]} size="xl" />
-        </BentoTile>
-
-        <BentoTile
-          art="profiles"
-          title={copy.tiles.profiles[0]}
-          caption={copy.tiles.profiles[1]}
-        >
-          <div class="art-profiles" data-outputs={JSON.stringify(outputs)}>
+          <div
+            class="art-profiles"
+            data-outputs={JSON.stringify(
+              mixed.sentences.map((entry) => entry.sentence),
+            )}
+            data-langs={JSON.stringify(
+              mixed.sentences.map((entry) => entry.lang),
+            )}
+          >
             <ul class="segmented">
-              {profiles.map((profile, index) => (
-                <li class:list={[index === 0 && "is-selected"]}>{profile}</li>
+              {mixed.choices.map((choice, index) => (
+                <li
+                  class:list={[index === 0 && "is-selected"]}
+                  lang={choice.lang}
+                >
+                  {choice.label}
+                </li>
               ))}
             </ul>
-            <p class="art-output" data-output>
-              {outputs[0]}
+            <p
+              class="art-output art-mixed"
+              data-output
+              lang={mixed.sentences[0].lang}
+            >
+              {mixed.sentences[0].sentence}
             </p>
           </div>
         </BentoTile>
-
         <BentoTile
           art="vocabulary"
           title={copy.tiles.vocabulary[0]}
@@ -200,54 +181,7 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
             </Chip>
           </div>
         </BentoTile>
-
         <BentoTile
-          art="history"
-          title={copy.tiles.history[0]}
-          caption={copy.tiles.history[1]}
-        >
-          <div
-            class="art-deck"
-            data-texts={JSON.stringify([outputs[0], copy.spoken])}
-          >
-            <span class="art-card art-card-back"></span>
-            <span class="art-card art-card-mid"></span>
-            <div class="art-card art-card-front">
-              <ul class="segmented art-toggle">
-                <li class="is-selected">{app.refined}</li>
-                <li>{app.original}</li>
-              </ul>
-              <p data-history>{outputs[0]}</p>
-            </div>
-          </div>
-        </BentoTile>
-
-        <BentoTile
-          art="fallback"
-          title={copy.tiles.fallback[0]}
-          caption={copy.tiles.fallback[1]}
-        >
-          <div class="art-fallback">
-            <Chip dot="attention">
-              <span
-                data-status
-                data-busy={app.refining}
-                data-failed={app.refinementFailed}
-              >
-                {app.refinementFailed}
-              </span>
-            </Chip>
-            <div class="art-field">
-              <p data-typed>
-                {copy.spoken}
-                <span class="caret"></span>
-              </p>
-            </div>
-          </div>
-        </BentoTile>
-
-        <BentoTile
-          wide
           art="privacy"
           id="privacy"
           title={copy.tiles.privacy[0]}
@@ -295,65 +229,123 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
             </div>
           </div>
         </BentoTile>
-
-        <BentoTile
-          wide
-          art="script"
-          id="mixed-language"
-          title={copy.tiles.mixed[0]}
-          caption={copy.tiles.mixed[1]}
-        >
-          <div
-            class="art-profiles"
-            data-outputs={JSON.stringify(
-              mixed.sentences.map((entry) => entry.sentence),
-            )}
-            data-langs={JSON.stringify(
-              mixed.sentences.map((entry) => entry.lang),
-            )}
-          >
-            <ul class="segmented">
-              {mixed.choices.map((choice, index) => (
-                <li
-                  class:list={[index === 0 && "is-selected"]}
-                  lang={choice.lang}
-                >
-                  {choice.label}
-                </li>
-              ))}
-            </ul>
-            <p
-              class="art-output art-mixed"
-              data-output
-              lang={mixed.sentences[0].lang}
-            >
-              {mixed.sentences[0].sentence}
-            </p>
-          </div>
-        </BentoTile>
-
-        <BentoTile
-          art="plan"
-          title={copy.tiles.plan[0]}
-          caption={copy.tiles.plan[1]}
-        >
-          <ul class="art-plans">
-            <Chip as="li" tone="strong" dot="ok">
-              Claude Code
-            </Chip>
-            <Chip as="li" dot="inactive">
-              Codex
-            </Chip>
-          </ul>
-        </BentoTile>
       </div>
+      <details class="more-features">
+        <summary>
+          <b>{copy.moreFeatures}</b>
+          <b>{copy.fewerFeatures}</b>
+          <DisclosureIcon />
+        </summary>
+        <div class="bento">
+          <BentoTile
+            art="cursor"
+            title={copy.tiles.cursor[0]}
+            caption={copy.tiles.cursor[1]}
+          >
+            <div class="art-cursor">
+              <div class="art-field">
+                <p data-typed>
+                  {copy.typed}
+                  <span class="caret"></span>
+                </p>
+              </div>
+              <Hud
+                label={app.hudRefining}
+                levels={hudLevels}
+                class="art-hud"
+                locale={locale}
+              />
+            </div>
+          </BentoTile>
+          <BentoTile
+            art="shortcut"
+            title={copy.tiles.shortcut[0]}
+            caption={copy.tiles.shortcut[1]}
+          >
+            <Keys keys={["⌃", "⌥"]} size="xl" />
+          </BentoTile>
+          <BentoTile
+            art="profiles"
+            title={copy.tiles.profiles[0]}
+            caption={copy.tiles.profiles[1]}
+          >
+            <div class="art-profiles" data-outputs={JSON.stringify(outputs)}>
+              <ul class="segmented">
+                {profiles.map((profile, index) => (
+                  <li class:list={[index === 0 && "is-selected"]}>{profile}</li>
+                ))}
+              </ul>
+              <p class="art-output" data-output>
+                {outputs[0]}
+              </p>
+            </div>
+          </BentoTile>
+          <BentoTile
+            art="history"
+            title={copy.tiles.history[0]}
+            caption={copy.tiles.history[1]}
+          >
+            <div
+              class="art-deck"
+              data-texts={JSON.stringify([outputs[0], copy.spoken])}
+            >
+              <span class="art-card art-card-back"></span>
+              <span class="art-card art-card-mid"></span>
+              <div class="art-card art-card-front">
+                <ul class="segmented art-toggle">
+                  <li class="is-selected">{app.refined}</li>
+                  <li>{app.original}</li>
+                </ul>
+                <p data-history>{outputs[0]}</p>
+              </div>
+            </div>
+          </BentoTile>
+          <BentoTile
+            art="fallback"
+            title={copy.tiles.fallback[0]}
+            caption={copy.tiles.fallback[1]}
+          >
+            <div class="art-fallback">
+              <Chip dot="attention">
+                <span
+                  data-status
+                  data-busy={app.refining}
+                  data-failed={app.refinementFailed}
+                >
+                  {app.refinementFailed}
+                </span>
+              </Chip>
+              <div class="art-field">
+                <p data-typed>
+                  {copy.spoken}
+                  <span class="caret"></span>
+                </p>
+              </div>
+            </div>
+          </BentoTile>
+          <BentoTile
+            art="plan"
+            title={copy.tiles.plan[0]}
+            caption={copy.tiles.plan[1]}
+          >
+            <ul class="art-plans">
+              <Chip as="li" tone="strong" dot="ok">
+                Claude Code
+              </Chip>
+              <Chip as="li" dot="inactive">
+                Codex
+              </Chip>
+            </ul>
+          </BentoTile>
+        </div>
+      </details>
     </Section>
 
     <MeetingsSection locale={locale} />
 
-    <PipelineStory locale={locale} />
-
     <InterfaceShowcase locale={locale} />
+
+    <PipelineStory locale={locale} />
 
     <Section id="guides" title={copy.guidesTitle}>
       <GuideLinks locale={locale} />
@@ -380,6 +372,5 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
 <script>
   import "../scripts/story";
   import "../scripts/sticky";
-  import "../scripts/cycle";
   import "../scripts/thread";
 </script>

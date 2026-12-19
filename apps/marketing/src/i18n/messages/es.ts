@@ -33,9 +33,14 @@ export const es: Messages = {
       "Dictado de código abierto para Mac: habla en cualquier app, mezcla términos en inglés y transcribe grabaciones. En tu Mac o con tu propio proveedor.",
     headline: ["Habla en cualquier app."],
     headlineGap: " ",
-    lede: "Mantén un atajo, habla y el texto limpio aparece en tu cursor, procesado en tu Mac o con tu propio proveedor.",
-    get: "Descargar para Mac",
+    lede: "Mantén pulsado el atajo y habla. Al soltarlo, el texto aparece en el cursor. Tu Mac puede transcribir y corregir sin conexión.",
+    get: "Descargar gratis para Mac",
+    copyLink: "Copiar enlace para Mac",
+    copied: "Enlace copiado. Ábrelo en tu Mac.",
+    moreFeatures: "Más funciones de dictado",
+    fewerFeatures: "Mostrar menos funciones",
     source: "Ver el código",
+    freeLabel: "Gratis",
     requirements: "macOS 15+ con Apple silicon · Notarizada por Apple",
     guidesTitle: "Guías de configuración",
     featuresTitle: "Lo que Glyvox hace por ti",
@@ -146,7 +151,7 @@ export const es: Messages = {
     },
   },
   preview: {
-    title: "Mantén, habla, suelta",
+    title: "Una idea, tres formas de escribirla",
     steps: [
       ["Mantén", "y habla"],
       "Suelta, y Glyvox lo pule",
@@ -154,7 +159,8 @@ export const es: Messages = {
     ],
     name: "Dictado de ejemplo",
     said: "Lo que dijiste",
-    inserts: "Lo que inserta Glyvox",
+    inserts: "Texto con corrección",
+    note: "Este ejemplo está escrito de antemano y no usa el micrófono. En la primera práctica verás la transcripción. Después puedes activar la corrección.",
     picker: "Perfil de refinamiento",
     run: "Reproducir ejemplo",
     noscript:
@@ -200,7 +206,18 @@ export const es: Messages = {
     guide: "Guía de transcripción",
   },
   interface: {
-    title: "Una interfaz que da gusto abrir",
+    appearanceTitle: "Una ventana de grabación a tu gusto",
+    tryStyles:
+      "Prueba cinco animaciones, alterna entre controles con relieve y planos u oculta el temporizador.",
+    seeWindow: "Comparar los modos claro y oscuro",
+    title: "Glyvox en detalle",
+    options:
+      "Elige un icono para cada modo, ajusta el tamaño del texto o dale color a la animación de grabación con Disco.",
+    recording: "Ventana de grabación",
+    styles: ["Clásico", "Cubo", "Sónico", "Órbita", "Seda"],
+    material: "Estilo de interfaz",
+    surfaces: ["Neumorfismo", "Plano"],
+    timer: "Mostrar temporizador",
     alt: "La página de ajustes de Glyvox en modo claro: una barra lateral junto a tarjetas en relieve para el micrófono y la apariencia, con los seis estilos de la ventana de grabación.",
     compare: "Comparar la apariencia clara y oscura",
     half: "Mitad claro, mitad oscuro",
@@ -268,7 +285,7 @@ export const es: Messages = {
     title: "Obtener Glyvox",
     download: {
       title: "Descarga la app",
-      note: "Gratis y firmada, para Mac con Apple silicon y macOS 15 o posterior. Se actualiza sola desde Ajustes ▸ Actualizaciones.",
+      note: "Gratis para Mac con Apple silicon y macOS 15 o posterior. Abre el DMG, arrastra Glyvox a Aplicaciones y abre la app para practicar tu primer dictado.",
       first:
         "Notarizada por Apple: comprobada en busca de software malicioso y firmada con un Developer ID.",
       help: "Cómo instalarla",

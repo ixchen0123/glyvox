@@ -273,14 +273,14 @@ and Local releases below.
   while on screen, then rest, and hold after a touch (`bento.ts` sets up
   `.bento:not(.specimens)`); the visitor's ⌃⌥ drives a demo only while the
   pointer or focus is on it, never from VoiceOver commands elsewhere. The
-  homepage runs hero, sample, features, Transcribe, provider board, interface,
-  Setup guides, Questions, Get Glyvox. The hero is four layers (AD-156): one
-  promise (`home.headline`, dictation only; transcription has its own section),
-  one `home.lede` sentence saying how it works, one primary key with View source
-  as a quiet link beside it, and one dimmed small line of system requirements
-  (`home.requirements`); no third action, facts list or availability line. The
-  hero's key is Download for Mac (`siteLinks.download`, the latest release's
-  `Glyvox.dmg`). Glyvox is free (AD-172): the site never shows a price, plan,
+  homepage runs hero, sample, appearance preview, features, Transcribe,
+  interface, provider board, Setup guides, Questions, Get Glyvox (AD-188).
+  The hero has four layers (AD-156). Keep the dictation promise, a short
+  explanation of the shortcut and local processing, one primary key beside
+  View source and a legible system requirements line. MacDownload links to
+  the latest free Glyvox.dmg. At 700px or less with JavaScript, the hero
+  copies the localized public #get-glyvox URL instead, even on dev. Always
+  keep a direct download in Get Glyvox. Glyvox is free (AD-172): the site never shows a price, plan,
   trial or checkout, and `/pricing/` in every language redirects to that
   language's `#get-glyvox`. Get Glyvox offers two cards: the signed download,
   which holds the section's one primary key and says it is notarized by Apple, and
@@ -289,16 +289,16 @@ and Local releases below.
   is only the well with equal insets; the first time it is on screen it plays one
   pretend dictation by itself (`dictate.ts`, never with Reduce Motion), its pill
   floating under it with no text line beneath the card. The dictation
-  sample after the hero (`DictationPreview`, `preview.ts`), titled "Hold, speak,
-  let go", is the full telling of how dictation works: its three steps stand over
-  separate objects in three shared columns (the well, the pill on its groove, the
-  card), each control on the object it acts on (the Run key in the well, the
-  profile picker in the card) and light as it plays. Every showcase is a scene of
-  separate objects on the island, never one raised slab, and its story is told by
-  the scroll (reversible). On the homepage a title always arrives before its content,
-  which follows from further down at a different speed, a quarter further from the
-  title than on subpages. The bento, Transcribe and the provider board use `Section
-  sticky` (the interface and everything after it scroll normally): the title holds
+  sample after the hero (DictationPreview, preview.ts) opens with the
+  finished Clean result. The three steps stand over the spoken well, pill
+  and result card. Switch profiles instantly. Play only on request, never
+  from scroll or with Reduce Motion. The example is scripted and uses no
+  microphone. AppearancePreview demonstrates five recording animations,
+  interface style and the timer independently of native settings. Link to
+  the real light/dark window at #interface. The bento scrolls normally and
+  shows mixed languages, vocabulary and privacy first. Six other tiles live
+  in one native disclosure. Transcribe and the provider board use Section
+  sticky. The title holds
   48 px below the site header (40 px on phones) and, only while held (`.is-held`), over a
   continuation of the header's progressive blur that eases out across the title
   band (its veil but not its heavier tint; the heading never animates its own
@@ -307,12 +307,7 @@ and Local releases below.
   time as the title settles. A held title stays while its content plays and
   leaves as the visitor leaves its section (Section `titleMotion`, from
   `sticky.ts`'s `--leave`: the next section's title coming up into the window),
-  opening and blurring, never as soon as the content starts to move; the bento's
-  names each tile in turn first (`cycle.ts`, an `aria-hidden` copy over the real
-  heading, decoding through its own characters). The bento scrolls at half speed
-  (Section `slow`, `sticky.ts`): eased down once its first tile rises and back to
-  full speed before the next section, by moving into a space added after it,
-  never by changing the visitor's scroll; Transcribe's stage and the provider cards pin under the
+  opening and blurring. Transcribe's stage and the provider cards pin under the
   title where they fit and play their story over a runway, otherwise each plays as
   it passes; the provider cards never scale. Transcribe's turns are rows in one
   transcript card, staggered like a conversation (the first speaker's chip and time

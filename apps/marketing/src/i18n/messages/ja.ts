@@ -35,9 +35,14 @@ export const ja: Messages = {
     // Phrases wrap as wholes (.hero h1 span).
     headline: ["声で、\u200bどこでも入力。"],
     headlineGap: "",
-    lede: "ショートカットを押したまま話すだけで、Mac 上または自分のプロバイダで整えた文章がカーソル位置に入ります。",
-    get: "Mac 版をダウンロード",
+    lede: "ショートカットを押しながら話し、離すとカーソル位置に文字が入ります。音声認識も文章の推敲も Mac 内で完結できます。",
+    get: "Mac 版を無料ダウンロード",
+    copyLink: "Mac 版のリンクをコピー",
+    copied: "コピーしました。Mac で開いてください",
+    moreFeatures: "ほかの音声入力機能を見る",
+    fewerFeatures: "ほかの機能を閉じる",
     source: "ソースを見る",
+    freeLabel: "無料",
     requirements: "macOS 15 以降・Apple シリコン・Apple の公証済み",
     guidesTitle: "設定ガイド",
     featuresTitle: "Glyvox がしてくれること",
@@ -148,7 +153,7 @@ export const ja: Messages = {
     },
   },
   preview: {
-    title: "押して、話して、離す",
+    title: "ひとつの話から、3 通りの文章に",
     steps: [
       ["", "を押しながら話す"],
       "離すと Glyvox が整える",
@@ -156,7 +161,8 @@ export const ja: Messages = {
     ],
     name: "音声入力のサンプル",
     said: "話した内容",
-    inserts: "Glyvox が入力するテキスト",
+    inserts: "推敲後に入力される文章",
+    note: "用意した例文を使うため、マイクは起動しません。初回の練習では文字起こしの結果が表示され、その後で推敲を有効にできます。",
     picker: "整形モード",
     run: "サンプルを再生",
     noscript:
@@ -202,7 +208,18 @@ export const ja: Messages = {
     guide: "文字起こしガイド",
   },
   interface: {
-    title: "開くのが楽しくなるインターフェイス",
+    appearanceTitle: "録音ウインドウを自分好みに",
+    tryStyles:
+      "5 種類のアニメーションを試して、ボタンの立体感やタイマーの表示を選べます。",
+    seeWindow: "ライトとダークを見比べる",
+    title: "Glyvox の細部を見てみよう",
+    options:
+      "ライトとダークで別々のアイコンを選んだり、文字の大きさを変えたり、Disco で録音アニメーションに色を付けたりできます。",
+    recording: "録音ウインドウ",
+    styles: ["クラシック", "キューブ", "ソニック", "オービット", "シルク"],
+    material: "インターフェイススタイル",
+    surfaces: ["ニューモーフィズム", "フラット"],
+    timer: "タイマーを表示",
     alt: "ライトモードの Glyvox の設定ページ。サイドバーの横に、マイクと外観の浮き出たカードがあり、録音ウインドウの 6 つのスタイルも並んでいます。",
     compare: "ライトとダークの外観を比べる",
     half: "半分ライト、半分ダーク",
@@ -257,7 +274,7 @@ export const ja: Messages = {
     title: "Glyvox を入手",
     download: {
       title: "アプリをダウンロード",
-      note: "無料で署名済み。macOS 15 以降の Apple シリコン搭載 Mac で使えます。「設定」▸「アップデート」から自動でアップデートされます。",
+      note: "macOS 15 以降の Apple シリコン搭載 Mac で無料で使えます。DMG を開き、Glyvox を「アプリケーション」にドラッグして起動すると、音声入力の練習ができます。",
       first:
         "Apple の公証済み。悪意のあるソフトウェアの検査を受け、Developer ID で署名されています。",
       help: "インストールの方法",

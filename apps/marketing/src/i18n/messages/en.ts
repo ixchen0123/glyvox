@@ -29,9 +29,14 @@ export const en: Messages = {
   home: {
     headline: ["Speak into any app."],
     headlineGap: " ",
-    lede: "Hold a shortcut, speak, and clean text lands at your cursor, processed on your Mac or by your own provider.",
-    get: "Download for Mac",
+    lede: "Hold a shortcut to dictate at your cursor. Speech recognition and cleanup can stay on your Mac.",
+    get: "Download free for Mac",
+    copyLink: "Copy Mac download link",
+    copied: "Link copied. Open it on your Mac.",
+    moreFeatures: "More dictation features",
+    fewerFeatures: "Show fewer features",
     source: "View source",
+    freeLabel: "Free",
     requirements: "macOS 15+ on Apple silicon · Notarized by Apple",
     guidesTitle: "Setup guides",
     featuresTitle: "What Glyvox handles for you",
@@ -137,7 +142,7 @@ export const en: Messages = {
     },
   },
   preview: {
-    title: "Hold, speak, let go",
+    title: "One thought, three ways to write it",
     steps: [
       ["Hold", "and speak"],
       "Let go, and Glyvox tidies it",
@@ -145,7 +150,8 @@ export const en: Messages = {
     ],
     name: "Sample dictation",
     said: "What you said",
-    inserts: "What Glyvox inserts",
+    inserts: "What you get with refinement",
+    note: "This example uses a script and never turns on your mic. Your first practice shows the transcript. You can turn on refinement afterwards.",
     picker: "Refinement profile",
     run: "Run sample",
     noscript:
@@ -191,7 +197,18 @@ export const en: Messages = {
     guide: "Transcription guide",
   },
   interface: {
-    title: "An interface you’ll love to use",
+    appearanceTitle: "Make the recording window yours",
+    tryStyles:
+      "Try five animations, switch between raised and flat controls, or hide the timer.",
+    seeWindow: "Compare light and dark modes",
+    title: "A closer look at Glyvox",
+    options:
+      "Choose separate icons for light and dark mode, resize the text, or add color to your recording animation with Disco.",
+    recording: "Recording window",
+    styles: ["Classic", "Cube", "Sonic", "Orbit", "Silk"],
+    material: "Interface style",
+    surfaces: ["Neumorphism", "Flat"],
+    timer: "Show timer",
     alt: "Glyvox’s Settings page in light mode: a sidebar beside raised cards for the microphone and appearance, including the six recording-window styles.",
     compare: "Compare light and dark appearance",
     half: "Half light, half dark",
@@ -247,7 +264,7 @@ export const en: Messages = {
     title: "Get Glyvox",
     download: {
       title: "Download the app",
-      note: "Free and signed, for Apple silicon Macs with macOS 15 or later. It updates itself from Settings ▸ Updates.",
+      note: "Free for Apple silicon Macs with macOS 15 or later. Open the DMG, drag Glyvox to Applications, then launch it to set up your first dictation.",
       first:
         "Notarized by Apple: checked for malicious software and signed with a Developer ID.",
       help: "How to install it",

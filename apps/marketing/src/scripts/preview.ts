@@ -1,26 +1,5 @@
-// "Hold, speak, let go" (DictationPreview.astro): one authored dictation told
-// in three steps. The whole story is one timeline in milliseconds of "story
-// time" and one renderer that draws any moment of it, so the same frames
-// serve every way of moving through it:
-//
-//   scroll   on wide windows with room for it the scene pins (.is-pinned)
-//            and the scroll position picks the moment: step 1 listens while
-//            the words light up, step 2 lets go (transcribing, then refining
-//            strikes the fillers), step 3 types the result at the caret.
-//            Scrolling back runs it backwards. Words only "sound" (the pill's
-//            meter moves) while the scroll moves.
-//   time     phones, short windows and replays play it in real time: once
-//            when the scene is first near the middle of the window, then on
-//            Run, a profile (which re-runs only the refinement), or a hold of
-//            ⌃⌥ while the pointer or focus is on the scene, or a press and
-//            hold of its keycaps or the "What you said" well. A replay takes
-//            over from the scroll until the visitor scrolls on.
-//
-// Nothing is recorded. The visually hidden status line speaks each state;
-// the result is busy while it types. Reduced motion never pins, plays or
-// scrubs: every control shows the finished frame at once. Without
-// JavaScript the Clean result rests in place.
-
+// A scripted example. Start with the completed comparison, let visitors
+// switch profiles instantly and play the timeline only on request.
 type Profile = "clean" | "concise" | "summary";
 type State = "idle" | "listening" | "decoding" | "refining" | "typing" | "done";
 
@@ -61,8 +40,6 @@ function setup(root: HTMLElement) {
   const labels = parse(root.dataset.labels, defaultLabels);
   const find = <T extends Element>(selector: string) =>
     root.querySelector<T>(selector)!;
-  const track = find<HTMLElement>("[data-sample-track]");
-  const pin = find<HTMLElement>("[data-sample-pin]");
   const scene = find<HTMLElement>(".sample-scene");
   const said = find<HTMLElement>("[data-sample-said]");
   const play = find<HTMLButtonElement>("[data-play]");
@@ -80,10 +57,6 @@ function setup(root: HTMLElement) {
   ];
   const fillers = [...spoken.querySelectorAll<HTMLElement>(".filler")];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const wide = matchMedia(
-    "(min-width: 701px) and (prefers-reduced-motion: no-preference)",
-  );
-
   // Wrap each spoken word so it can light up as it is "said". Filler phrases
   // stay one unit so their strike-through reads as a single correction.
   const words: HTMLElement[] = [];
@@ -163,7 +136,6 @@ function setup(root: HTMLElement) {
     fill2: -1,
   };
   let typedText: Text | null = null;
-  let voiceUntil = 0;
   let lastBars = 0;
   let hasRun = false;
 
@@ -235,7 +207,6 @@ function setup(root: HTMLElement) {
       if (state === "typing") result.setAttribute("aria-busy", "true");
       else result.removeAttribute("aria-busy");
       if (state === "done") {
-        hasRun = true;
         updateLabel();
       }
     }
@@ -302,13 +273,10 @@ function setup(root: HTMLElement) {
     return state;
   };
 
-  // The pill's meter moves only while the voice is "audible": during a
-  // replay, or for a moment after the scroll moves the words on.
   let meterFrame = 0;
   const meter = (now: number) => {
     meterFrame = 0;
-    const speaking =
-      drawn.state === "listening" && (now < voiceUntil || playback !== null);
+    const speaking = drawn.state === "listening" && playback !== null;
     if (!speaking) {
       setLevels(0.14);
       return;
@@ -332,10 +300,6 @@ function setup(root: HTMLElement) {
     hold: boolean;
   } | null = null;
   let playFrame = 0;
-  // Who owns the frame: the scroll (pinned) or a playback.
-  let owner: "scroll" | "time" = "time";
-  let takeoverY = 0;
-
   const updateLabel = () => {
     playLabel.textContent = playback
       ? labels.stop
@@ -360,8 +324,7 @@ function setup(root: HTMLElement) {
   };
   const start = (from: number, hold = false) => {
     cancelAnimationFrame(playFrame);
-    owner = "time";
-    takeoverY = scrollY;
+    hasRun = true;
     playback = {
       from,
       until: hold ? Infinity : typeEnd(),
@@ -380,55 +343,6 @@ function setup(root: HTMLElement) {
     setLevels(0.14);
     updateLabel();
   }
-
-  // ---- Scroll: the pinned scene's runway picks the moment.
-  let pinned = false;
-  let pinTop = 96;
-  let runway = 0;
-  // Scroll progress (0 to 1 across the runway) to story time: step 1 takes
-  // the first half, the tidy-up a quarter, the typing most of the rest, and
-  // the finished frame holds briefly before the scene moves on.
-  const scrollTime = () => {
-    const progress = (pinTop - track.getBoundingClientRect().top) / runway;
-    if (progress < 0) return -1;
-    const points: [number, number][] = [
-      [0, 0],
-      [0.04, lead],
-      [0.46, listenEnd],
-      [0.56, decodeEnd],
-      [0.68, refineEnd],
-      [0.9, typeEnd()],
-    ];
-    for (let index = 1; index < points.length; index++) {
-      const [s1, t1] = points[index];
-      if (progress <= s1) {
-        const [s0, t0] = points[index - 1];
-        return t0 + ((progress - s0) / (s1 - s0)) * (t1 - t0);
-      }
-    }
-    return typeEnd();
-  };
-  let scrollFrame = 0;
-  const onScroll = () => {
-    if (!pinned || scrollFrame) return;
-    scrollFrame = requestAnimationFrame(() => {
-      scrollFrame = 0;
-      if (owner === "time") {
-        if (holding || Math.abs(scrollY - takeoverY) < 48) return;
-        cancelAnimationFrame(playFrame);
-        playback = null;
-        updateLabel();
-        owner = "scroll";
-      }
-      const t = scrollTime();
-      if (t !== current && stateAt(t) === "listening") {
-        voiceUntil = performance.now() + 180;
-        wakeMeter();
-      }
-      current = t;
-      render(t);
-    });
-  };
 
   // The scene's middle column fits the pill's widest state, so the well,
   // the card and the steps over them never move while the pill changes
@@ -454,46 +368,13 @@ function setup(root: HTMLElement) {
     );
   };
 
-  const layout = () => {
-    measurePill();
-    const header =
-      parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue("--header"),
-      ) || 72;
-    // Sticky positioning never changes the pin's own height.
-    const height = pin.offsetHeight;
-    const room = innerHeight - header;
-    const fits = wide.matches && height + 32 <= room;
-    if (fits) {
-      pinTop = Math.round(header + Math.max(16, (room - height) / 2));
-      runway = Math.round(Math.max(900, innerHeight * 1.7));
-      root.style.setProperty("--pin-top", `${pinTop}px`);
-      root.style.setProperty("--runway", `${runway}px`);
-    }
-    root.classList.toggle("is-pinned", fits);
-    if (fits === pinned) return;
-    pinned = fits;
-    if (pinned) {
-      if (!playback) {
-        owner = "scroll";
-        current = scrollTime();
-        render(current);
-      }
-    } else if (owner === "scroll") {
-      owner = "time";
-      stop();
-    }
-  };
-
   // ---- The shortcut: hold ⌃⌥ (or press and hold the keycaps or the well).
   let holding = false;
   let holdBegan = 0;
-  let beforeHold = -1;
   const startHold = () => {
     if (holding || playback?.hold) return;
     holding = true;
     holdBegan = performance.now();
-    beforeHold = current;
     if (reducedMotion.matches) return;
     start(0, true);
   };
@@ -501,15 +382,7 @@ function setup(root: HTMLElement) {
     if (!holding) return;
     holding = false;
     if (reducedMotion.matches) return;
-    cancelAnimationFrame(playFrame);
-    playback = null;
-    updateLabel();
-    if (pinned) {
-      owner = "scroll";
-      current = scrollTime();
-      render(current);
-    } else stop(beforeHold < 0 ? typeEnd() : beforeHold);
-    setLevels(0.14);
+    stop();
   };
   const releaseHold = () => {
     if (!holding) return;
@@ -588,9 +461,7 @@ function setup(root: HTMLElement) {
         profile.setAttribute("aria-pressed", String(profile === button)),
       );
       drawn.text = "\u0000";
-      if (reducedMotion.matches) return stop();
-      // Re-run only the refinement of what was said.
-      start(decodeEnd);
+      stop();
     });
   });
 
@@ -598,54 +469,25 @@ function setup(root: HTMLElement) {
     if (document.hidden && playback && !holding) stop();
   });
 
-  play.hidden = false;
   picker.hidden = false;
   root.classList.add("is-live");
-
-  if (reducedMotion.matches || !("IntersectionObserver" in window)) {
+  const reset = () => {
+    holding = false;
+    play.hidden = reducedMotion.matches;
     stop();
-    return;
-  }
-
-  // Off screen, a playback rests on its finished frame; on screen (and not
-  // pinned) the story plays once, the first time the scene's centre (or the
-  // centre of the part that fits) reaches 60% of the window's height.
-  let autoplayed = false;
-  new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        visible = entry.isIntersecting;
-        if (!visible) {
-          if (playback && !holding) stop();
-          continue;
-        }
-        if (autoplayed || pinned || playback) continue;
-        const { top, height } = entry.boundingClientRect;
-        const centre = top + Math.min(height, innerHeight) / 2;
-        if (centre <= innerHeight * 0.6) {
-          autoplayed = true;
-          hasRun = true;
-          start(0);
-        }
-      }
-    },
-    { threshold: Array.from({ length: 21 }, (_, index) => index / 20) },
-  ).observe(scene);
-
-  render(-1);
-  layout();
-  addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", () => {
-    layout();
-    if (pinned && owner === "scroll") {
-      current = scrollTime();
-      render(current);
-    }
-  });
-  wide.addEventListener("change", layout);
+    measurePill();
+  };
+  reset();
+  reducedMotion.addEventListener("change", reset);
   document.fonts?.ready.then(measurePill);
-  reducedMotion.addEventListener("change", () => {
-    layout();
-    if (reducedMotion.matches) stop();
-  });
+  addEventListener("resize", measurePill);
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible && playback) {
+        holding = false;
+        stop();
+      }
+    }).observe(scene);
+  }
 }

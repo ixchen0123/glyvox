@@ -315,9 +315,9 @@ Margins, paddings and gaps on the 4px grid use `--space-n` (n × 4px, from
 `--space-1` to `--space-21`); the steps between (6, 10, 14, 18, 22px) are
 deliberate per-component values translated from the app.
 
-The homepage runs: the hero, the sample ("Hold, speak, let go"), the features
-bento, Transcribe, the provider board, the interface, Setup guides, Questions,
-then Get Glyvox. What Glyvox does comes before how it looks, and the
+The homepage runs from the hero through the dictation comparison, recording
+window preview, features, Transcribe, interface, provider board, Setup guides,
+Questions and Get Glyvox. The
 questions sit just above the offers they answer.
 
 Subpages (Guides, Support, Changelog) are `main.island.subpage` and open with
@@ -329,21 +329,17 @@ a little further than the later
 sections sit from each other (`0.72` of the gap: `104px` on desktop), which use `entry-title`
 headings, a step below the page title.
 
-The homepage bento is a three-column grid with `24px` gaps and nine tiles in
-a fixed rhythm: wide + narrow, three narrow, narrow + wide, wide + narrow.
-The last row holds the mixed-language tile (one sentence with English terms
-in several languages, the page's own first, under a segmented picker of
-language names, cycling while on screen; the Traditional Chinese page keeps
-the app's 繁體中文 | 简体中文 script picker over one mixed sentence, and the
-Simplified Chinese page shows 简体中文 | 繁體中文) and the subscription refiners (Claude Code raised with its status dot, Codex recessed). The provider board
-never pins: it is about one viewport tall on desktop and stacks below `1000px`.
+The homepage bento shows mixed languages, vocabulary and privacy. A native
+disclosure reveals six more tiles. Both grids use three equal columns with
+24px gaps, two columns at 1150px with privacy spanning both, and one at 700px.
+The mixed-language graphic keeps the localized segmented picker.
 
-| Max width | Changes                                                                                                                                                                                                         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1000px`  | Gutter `32px`, section `120px`; bento becomes two columns (wide tiles span both); homepage offers stack (max `560px`); the provider board stacks its three columns; the hero waveform drops its 12 oldest bars. |
-| `700px`   | Gutter `20px`, section `96px`, island inset `6px`; sample, bento, footer and changelog stack; the hero waveform shows 15 bars; the HUD shows ten bars.                                                          |
-| `560px`   | The header shows the mark, Get Glyvox and the menu key; the links, GitHub and the language key move into the blur the menu pulls down.                                                                          |
-| `420px`   | Hero and offer keys go full width; the hero waveform shows 12 bars.                                                                                                                                             |
+| Max width | Changes                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1000px`  | Gutter `32px`, section `120px`; homepage offers stack (max `560px`); the provider board stacks its three columns; the hero waveform drops its 12 oldest bars. |
+| `700px`   | Gutter `20px`, section `96px`, island inset `6px`; sample, bento, footer and changelog stack; the hero waveform shows 15 bars; the HUD shows ten bars.        |
+| `560px`   | The header shows the mark, Get Glyvox and the menu key; the links, GitHub and the language key move into the blur the menu pulls down.                        |
+| `420px`   | Hero and offer keys go full width; the hero waveform shows 12 bars.                                                                                           |
 
 ## Elevation & Depth
 
@@ -382,12 +378,12 @@ every state and the palette in the current appearance.
 
 ### Hero copy
 
-Four layers, each with one job (AD-156): the headline, a single promise; one
-sentence on how it works (`home.lede`: `--step-1`, muted, at most `38rem`,
-`24px` below); one primary key (Download for Mac, `siteLinks.download`, the
-DMG) with View source beside it as a quiet link; then the requirements line
-(`home.requirements`, ending with Notarized by Apple), dimmed. There is no third action, facts list or
-availability line. The lede rises with the keys.
+Keep four layers. Show the promise, the shortcut and local processing, the
+primary key with a quiet source link, then readable requirements including
+Apple notarization. MacDownload offers the free DMG. With JavaScript at
+700px or less the hero offers a copy action for the public download page in
+the same language, with manual selection if copying fails. Get Glyvox always
+offers the DMG and adds the same copy action on narrow screens.
 
 ### Hero card (`HeroCard.astro`, `ui/Waveform.astro`)
 
@@ -552,7 +548,7 @@ bento's profile and history graphics.
 ### Section, Surface, Chips, Keys, Tag, StatusDot
 
 - `Section`: `title`, optional one-line `intro`, `level` 1 or 2, `first`, `sticky`. Owns the heading id and spacing; `level={1}` titles get `.page-title`. Its id comes from an ASCII title, so translated sections pass `id`. On the homepage (`main.home`) every section's title is centered over its content and has no intro; subpages keep title and intro at the leading edge.
-- `Section sticky` (the bento, Transcribe and the provider board; the interface and the sections after it scroll normally): the title holds `48px` below the site header (`40px` on phones, none on windows under `540px` tall) while the section's content scrolls up under it, until the section ends. While the title is held (`sticky.ts` sets `.is-held`; before and after, nothing shows) the header's progressive blur continues behind it (`.heading-blur`, the same six layers from the window's top: `32px` and `16px` only behind the header row, `8px` easing out by the title's top, then `4px`, `2px` and `1px` easing over the title band to nothing `40px` below it) with the header row's `35%` veil faded in where the header's own veil fades out, never the heavier tint, so content stays visible, softened but legible, as it passes under the title. The heading itself never animates its opacity (only its text rises): an opacity animation on it would make it the blur layers' backdrop root and turn the band opaque. Held titles leave as the visitor leaves their section (`titleMotion`; `sticky.ts` measures `--settle`, where the title settles, and `--leave`, where the next section's title comes up into the window, its top `6%` above the window's foot): they hold while the content plays under them, then fade over the `170px` of scroll after `--leave`, opening to 108% and blurring to `12px`, their blur band fading with them, before their own section has scrolled away. Transcribe's and the provider board's (`fade`) only fade; the bento's (`cycle`, `src/scripts/cycle.ts`) names each tile in turn first, an equal share of the scroll each from settling to leaving. The changing title is an `aria-hidden` copy in the heading's own type over the real heading, whose words leave upward into a blur; each new title rises character by character out of a blur, decoding through its own characters for a moment (titles that follow one another within `320ms` rise without decoding), and a title wider than the heading shrinks to fit one line. Each part fades on its own layer, never the heading as a whole. Without scroll timelines, JavaScript or motion the titles hold as before. Homepage titles are a step smaller than subpage titles (`28–36px`), and content starts a quarter further from its title (`55px`, `40px` on phones). A negative margin and its own formatting context keep the section's spacing unchanged. `src/scripts/sticky.ts` measures, on the section's view timeline (`--sticky`), when each item (`data-follow`, bento tiles, Transcribe beats, provider cards) rises: in order, `70px` of scroll apart, starting `260px` before the title settles and never before the item comes into the window. A story stage (`data-pin`) that fits under the settled title pins there while its runway (`data-pin-runway`, `120vh`) scrolls past and its story runs over `--story-0` to `--story-1`. The bento is slowed (`Section slow={0.5}`): from the moment its first tile starts to rise until the visitor leaves the section, its tiles rise at a share of the scroll's speed, easing down to half over up to `32%` of the window's height of travel (a quarter of the slowed stretch at most), holding, and easing back to full speed by the time the next section's title comes up, so the changing title can be read even when the visitor scrolls fast. The section grows by `--slow-extra`, a space after the bento that the bento moves down into on the scroll (`.is-slowed`, `--slow-0`, `--slow-1`, a `linear()` easing in `--slow-ease`), so nothing after it moves; tiles arrive and the title leaves where they would on screen without the slowing. Without scroll timelines or with reduced motion nothing slows.
+- `Section sticky` holds the Transcribe and provider board headings 48px below the header (40px on phones). Their progressive blur applies only while held. Where the stage fits it pins under its heading and plays over its scroll runway.
 - `Surface`: `variant="panel"` (raised card) or `"well"` (recessed), any element via `as`. Never nest a panel in a panel. Lists and tables go inside a raised panel, divided by grooves, as in the app's settings cards.
 - `Chips`: a list of recessed capsules. `Chip` is a single one: `tone` `muted` (recessed, default) or `strong` (raised), `as` `span` or `li`, and an optional leading `dot` (`ok`, `attention`, `busy`, `inactive`). The bento graphics, the transcript's speaker chips and `/design/` use it; never hand-write `.chip-*` classes.
 - `Keys`: raised keycaps in the rounded system face; `size="lg"` and `keys-xl` for feature tiles. Modifier keycaps carry `data-key` and sink while the visitor holds that key (`src/scripts/keys.ts`), on every page. With a `label` the caps read as one image of that name; inside decorative art that is already hidden, leave it out and they are hidden too.
@@ -573,7 +569,7 @@ its `data-refining` and `data-transcribing` attributes.
 The sample (`DictationPreview.astro`, `src/styles/sample.css`) is the
 homepage's full telling of how dictation works (the hero card plays only its
 short version), the first section after the
-hero, titled "Hold, speak, let go" (each language's `preview.title`). It
+hero, titled "One thought, three ways to write it" (each language's `preview.title`). It
 renders its own section (`id="try"`) and is a scene of separate objects on the
 island, never one panel.
 The three steps (`preview.steps`: "Hold ⌃ ⌥ and speak" with real keycaps,
@@ -596,29 +592,24 @@ holds only the pill and is at least as wide as its widest state
 while the pill changes; at `900px` or less the objects stack in one centred
 column (at most `36rem`) under the steps in three equal columns.
 
-The scroll tells the story. Above `700px`, with motion allowed and when the
-scene plus `32px` fits under the header, it pins at the vertical centre below
-the header over a runway of the larger of `900px` and 1.7 window heights; the
-scroll position drives it: 0–4% lead-in, to 46% listening (words light up,
-the pill's timer runs, its meter moves only while scrolling), to 56% decoding,
-to 68% refining (fillers struck), to 90% typing, then the finished frame.
-Scrolling back reverses every part. Run, a profile change or holding ⌃⌥
-(only while the pointer or focus is on the scene; under `0.3s` or a third key
-cancels) plays it in real time, and the scroll takes over again after about
-`48px`. Phones, short windows and browsers without IntersectionObserver do not
-pin: it plays once as it reaches the middle of the screen and jumps to its
-finished frame off screen. Where the objects stack the groove stands
-upright. Pinned objects rise only within their entry range, so
-none freezes half risen. A visually hidden status line speaks the state.
-Without JavaScript the Clean result shows with every step readable; reduced
-motion shows the finished frame and never pins or plays. Its accessible name
-is "Sample dictation".
+The original and the Clean result arrive together. Selecting a profile
+immediately replaces the result. Play the authored timeline only on request.
+Keep the finished result with reduced motion or without JavaScript. The note
+distinguishes this illustration from the transcript on first practice.
+
+### Recording window preview (`AppearancePreview.astro`)
+
+Place a graphite capsule in a recessed well beside radio groups for the five
+animations and interface style, and a timer checkbox. Stack below 801px.
+Illustrate the choices with neutral SVG artwork, respect reduced motion and
+link to the actual Settings comparison at #interface. Use the native catalog
+labels. The preview never uses audio or changes the app.
 
 ### Transcribe (`MeetingsSection.astro`)
 
 The app's Transcribe page (formerly Meetings; the file, `#meetings` anchor and
 `meetings.ts` keep the old name). "Turn any recording into a transcript"
-follows the features bento and precedes the provider board, its title sticky
+follows the features bento and precedes the interface, its title sticky
 (`Section sticky`). It is four separate objects on the island, each under a numbered label
 (an `h3`, `meetings.steps`) whose number takes the accent while its beat
 plays; there is no status dot:
@@ -661,9 +652,9 @@ the guide.
 
 ### Interface section (`InterfaceShowcase.astro`)
 
-"An interface you’ll love to use" follows the provider board and precedes the guides.
+The real Settings window follows Transcribe and precedes the provider board.
 Its title is centered over the window, like every homepage section heading,
-and scrolls with the page (from here on no title holds); the window follows
+and scrolls with the page at normal speed; the window follows
 it in from further down (rising from `0.84`, its shadow growing), its callouts
 after it. It shows the real app: the Settings page rendered from a Debug build by
 `scripts/render-app-window.sh` (an isolated empty data directory, so no
@@ -776,8 +767,7 @@ motion, or no scroll timeline and no JavaScript, shows the finished frame
 The homepage close: the two free ways to get Glyvox as two equal cards side
 by side. The download comes first, raised with the hero spread and holding
 the section's one primary key (Download for Mac, `siteLinks.download`); its
-note says what it is (a signed DMG for Apple silicon and macOS 15 or later
-that updates itself from Settings ▸ Updates) and, in a second line, that it is
+note gives system requirements and the DMG installation steps, then says the app is
 notarized by Apple, linking Support's install answer. Building
 from source sits beside it with a secondary key to the build instructions,
 saying it needs Xcode and that a self-built copy does not update itself.
@@ -806,9 +796,7 @@ top left; nothing tilts or flies through perspective (the hero ribbon's folds,
 turning under the fixed key light, are the one exception), and text fades and
 moves but never zooms. What is laid out together moves together: once risen,
 tiles in a row share one baseline and a graphic stays centered in its well.
-No tile or graphic runs a parallax of its own; a view-timeline parallax reads
-the layout position, which the bento's slowing leaves ahead of the screen, so
-it would sit at its extreme just where the tiles are read.
+No tile or graphic runs a parallax of its own.
 
 **Scroll timelines (`src/styles/motion.css`).** Where the browser supports
 CSS scroll timelines and motion is allowed, every scroll-linked effect is a
@@ -822,26 +810,23 @@ outside it. Production CSS is minified with esbuild
 `animation` shorthand, which Chrome drops, removing every scroll-driven
 animation; `scripts/check-search.py` rejects a build that does.
 
-| Where            | Motion                                                                                                                                                                                                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Section headings | Fade up `28px` as they enter; on the homepage what they introduce follows from further down (`96px`, `140px` of scroll later), so it slides in behind the title at a different speed.                                                                                 |
-| Hero exit        | The copy lags the scroll (up to `70px`) and fades before it reaches the card; Home's card sinks to `0.94`; the ribbon's folds relax and it settles flat onto the island.                                                                                              |
-| Sample           | The steps, the well, the pill, the controls and the card follow the title one after another; above `700px` the scene pins and the scroll plays the story (`preview.ts`), otherwise it plays once mid-screen.                                                          |
-| Bento            | Under its sticky title, tiles rise one by one (`110px`, from `--in`, `sticky.ts`) as the title settles or as they come up, then scroll under the title's blur. Rows keep one baseline and graphics stay centered in their wells; nothing drifts against its neighbor. |
-| Transcribe       | The beats arrive in turn under the sticky title; the stage pins under it where it fits and the scroll runs the story, otherwise each beat plays after it arrives (`meetings.ts`).                                                                                     |
-| Provider board   | The cards arrive in turn; `--p` runs one dictation through them and the channels, pinned under the title where it fits (`pipeline.ts`, `sticky.ts`).                                                                                                                  |
-| Close            | Both offers follow their title, the download from furthest (`0.94`, `140px`); both settle level.                                                                                                                                                                      |
+| Where            | Motion                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Section headings | Fade up `28px` as they enter; on the homepage what they introduce follows from further down (`96px`, `140px` of scroll later), so it slides in behind the title at a different speed. |
+| Hero exit        | The copy lags the scroll (up to `70px`) and fades before it reaches the card; Home's card sinks to `0.94`; the ribbon's folds relax and it settles flat onto the island.              |
+| Sample           | Spoken and finished text rise together. Playback is manual.                                                                                                                           |
+| Bento            | Tiles rise into view at regular scroll speed.                                                                                                                                         |
+| Transcribe       | The beats arrive in turn under the sticky title; the stage pins under it where it fits and the scroll runs the story, otherwise each beat plays after it arrives (`meetings.ts`).     |
+| Provider board   | The cards arrive in turn; `--p` runs one dictation through them and the channels, pinned under the title where it fits (`pipeline.ts`, `sticky.ts`).                                  |
+| Close            | Both offers follow their title, the download from furthest (`0.94`, `140px`); both settle level.                                                                                      |
 
 **GSAP (`src/scripts/story.ts`).** One `gsap.matchMedia` context, off
 entirely with reduced motion. In browsers without scroll timelines, GSAP
 gives headings, the sample, the panels, tiles and offers a one-time
 `36–48px` rise instead; with reduced motion nothing moves.
 
-**Beats.** Below the hero the page alternates between something that plays
-for the visitor and something the visitor plays, and builds to one climax;
-it is never nine things moving at once. Each beat plays once when it is on
-screen, then rests on its final frame until the visitor touches it, and
-answers touch from then on: the sample types its result (`preview.ts`); the
+**Beats.** The sample plays on request. The recording window responds to
+the visitor's selections. The
 Transcribe panel writes its transcript (`meetings.ts`); the interface window's divider
 sweeps and its specimens loop until touched (`interface.ts`); bento tiles
 loop while on screen and replay on hover or tap (`bento.ts`); the provider

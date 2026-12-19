@@ -185,7 +185,8 @@
           .offers > .offer,
           .sample-steps,
           .sample-stage > *,
-          .specimens > .tile
+          .bento > .tile,
+          .studio
         ) {
         animation: follow-rise var(--ease-follow) both;
         animation-timeline: view();
@@ -193,26 +194,12 @@
           calc(var(--follow-lag, 140px) + var(--stagger, 0px)) cover
           calc(var(--follow-lag, 140px) + var(--stagger, 0px) + 360px);
       }
-      /* The sample's objects arrive one after another, the inserted text
-         (the raised payoff) last and furthest. Pinned, they hold still
-         while the scroll tells the story (preview.ts). */
-      .home .sample-steps {
-        --follow-y: 48px;
+      /* The spoken and written examples arrive together. */
+      .home .sample-steps,
+      .home .sample-stage > * {
+        --follow-y: 36px;
         --follow-scale: 1;
-        --follow-lag: 120px;
-      }
-      .home .sample-stage > .sample-said {
-        --follow-lag: 60px;
-      }
-      .home .sample-hud-row {
-        --stagger: 60px;
-        --follow-lag: 60px;
-      }
-      .home .sample-stage > .sample-inserts {
-        --stagger: 120px;
-        --follow-lag: 60px;
-        --follow-y: 120px;
-        --follow-scale: 0.94;
+        animation-range: entry 0% entry 80%;
       }
       .home .guide-pick:nth-child(3n + 2),
       .home .offers > .offer + .offer {
@@ -228,8 +215,7 @@
 
       /* Sticky story sections (Section sticky; src/scripts/sticky.ts).
          The title holds below the header while the content scrolls under
-         it. Content (each bento tile, each Transcribe beat, each provider
-         card, the app window) arrives one item at a time on the section's
+         it. Each Transcribe beat and each provider card arrives one item at a time on the section's
          own timeline: sticky.ts sets each item's --in, the scroll length
          after the section's top enters the window, so the first items rise
          as the title settles and later ones as they come up from below,
@@ -242,24 +228,7 @@
         animation-range: cover var(--in, 0px) cover
           calc(var(--in, 0px) + var(--follow-len, 300px));
       }
-      /* Tiles also lift their shadow as they rise. Once risen, a row keeps
-         one baseline and each graphic stays centered in its well: no tile or
-         graphic runs a parallax of its own, which would part a wide tile from
-         its narrow neighbor (and, read from the layout position, which the
-         bento's slowing leaves ahead of the screen, would sit at its extreme
-         just where the tiles are read). */
-      .section-sticky .bento > .tile {
-        --follow-y: 110px;
-        animation:
-          follow-rise var(--ease-follow) both,
-          motion-lift linear both;
-        animation-timeline: --sticky, --sticky;
-        animation-range:
-          cover var(--in, 0px) cover
-            calc(var(--in, 0px) + var(--follow-len, 300px)),
-          cover var(--in, 0px) cover
-            calc(var(--in, 0px) + var(--follow-len, 300px));
-      }
+
       /* The Transcribe story (MeetingsSection.astro). The four beats arrive
          in turn, then play. Where the window has room, the stage pins under
          the title (sticky.ts sets .is-pinned) and the scroll runs the whole

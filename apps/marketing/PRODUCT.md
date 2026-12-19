@@ -54,8 +54,10 @@ price, plan, trial or license key.
   to get it are free and give the same app with every feature: the signed DMG
   of the latest release (`siteLinks.download`, `Glyvox.dmg` on GitHub
   Releases), which updates itself through Settings ▸ Updates, and a build from
-  source with Xcode, which does not update itself. The hero's primary key and
-  Get Glyvox's download card lead to the DMG; source actions lead to the
+  source with Xcode, which does not update itself. The desktop hero and download card link to the DMG.
+  On phones the hero copies the public download page in the current language.
+  The download card retains the direct link and adds a copy action. Without
+  JavaScript both placements keep the direct download. Source actions lead to the
   repository and its build instructions.
 - Releases from 0.29.0 are signed with a Developer ID and notarized by Apple.
   Every place that offers the download says Notarized by Apple in its language:
@@ -181,9 +183,8 @@ The first viewport is the hero alone, at every window size, and it holds four
 layers so the visitor always knows what matters first (AD-156, after a study of
 startup heroes in the vault): one promise ("Speak into any app."; in
 Traditional and Simplified Chinese the audience and the job:
-中英混著講，說完就打好。), one sentence on how it works (hold a shortcut, speak,
-clean text at the cursor, on the Mac or with your own provider), one
-"Download for Mac" key (the DMG) with View source as a quiet link, and one dimmed line of system
+中英混著講，說完就打好。), a short explanation of the shortcut and on-device
+processing, a free download or copy key with a quiet source link and legible
 requirements (macOS 15+ on Apple silicon). Then Home's waveform card from the
 app (decorative bars, no metrics, the app's first-run caption for assistive
 technology), drawn in 3D as one folded metal ribbon, pointed at both ends,
@@ -201,8 +202,11 @@ no narration, no restating a heading. Build pages from `src/components/ui/`.
 The logo is the app sidebar's neumorphic mark (`SidebarBrandMark`): a raised
 capsule with carved waveform grooves and a caret, without lettering. The hero's
 waveform responds to the visitor. Guides, Support and Changelog open with the
-same page title block: one size, one top inset and the full content width. Scroll motion tells the dictation story (speak, refine, insert) but
-the page reads fully without it. Motion stays physical: objects rise from and
+same page title block: one size, one top inset and the full content width.
+The first example compares scripted speech to a finished message. Visitors
+choose a profile or play it on demand. Clarify that actual first practice shows
+the transcript before optional refinement. Follow with a hands-on recording
+window preview and a link to the real light/dark Settings comparison. Motion stays physical: objects rise from and
 sink into the surface and selections slide; nothing tilts or flies through
 perspective, except the hero ribbon's folds. Nothing in the hero drifts with the
 pointer; the ribbon only answers it where it is (it opens, ripples and catches a
@@ -210,9 +214,9 @@ small light). As the hero leaves, the ribbon comes apart into a sound wave of
 grains, and a thin silver thread carries on from it beside the content,
 crossing sides only in the space between sections and ending over Get
 Glyvox's title, drawn by the scroll. Held story titles stay while their
-content plays and leave as the visitor moves on to the next section; the
-bento's title names each feature in turn, and the bento scrolls at half speed
-meanwhile so those names can be read. Bento tiles are one
+content plays and leave as the visitor moves on to the next section.
+The feature grid moves at regular speed. Show mixed languages, vocabulary and
+local processing first. Keep six other features in a disclosure. Each has one
 graphic and one line.
 
 ## Search and product guides

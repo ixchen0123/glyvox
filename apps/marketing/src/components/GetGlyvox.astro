@@ -1,5 +1,6 @@
 ---
 import Button from "./ui/Button.astro";
+import MacDownload from "./MacDownload.astro";
 import Surface from "./ui/Surface.astro";
 import { siteLinks } from "../data/site";
 import { href, type Locale } from "../i18n";
@@ -44,14 +45,7 @@ const { get: copy, gap } = messages[locale];
         </p>
       </div>
       <div class="offer-foot">
-        <Button
-          href={siteLinks.download}
-          variant="primary"
-          size="lg"
-          icon="down"
-        >
-          {copy.download.action}
-        </Button>
+        <MacDownload locale={locale} footer />
       </div>
     </Surface>
 
