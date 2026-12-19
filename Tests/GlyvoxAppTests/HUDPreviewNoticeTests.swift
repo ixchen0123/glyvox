@@ -1,3 +1,5 @@
+import AppKit
+import GlyvoxCore
 import XCTest
 
 /// A model without live text shows its notice briefly instead of the live-text
@@ -6,6 +8,23 @@ import XCTest
 /// the tests never depend on how fast the machine runs.
 @MainActor
 final class HUDPreviewNoticeTests: XCTestCase {
+    func testStartingIdleDoesNotMountAnAnimatedRecordingWindow() {
+        let fixture = IsolatedContainer()
+        defer { fixture.tearDown() }
+        let clipboard = NSPasteboard.withUniqueName()
+        defer { clipboard.releaseGlobally() }
+        var layouts = 0
+        let panel = IndicatorPanelController(pipeline: fixture.container.pipeline, style: { .classic },
+            disco: { true }, messagePasteboard: clipboard, screenFrame: {
+                layouts += 1
+                return NSRect(x: 0, y: 0, width: 800, height: 600)
+            })
+        panel.update(for: .idle)
+        panel.update(for: .idle, isStateChange: false)
+        panel.deliveryCompleted()
+        XCTAssertEqual(layouts, 0, "A hidden hosting view can still run a full-rate animation clock")
+    }
+
     /// Each phase has its own clock and notice: the notice fades and clears after its deadline,
     /// repeating it keeps the first deadline and an expired one does not reopen, and clearing
     /// lets the next recording show it again.
