@@ -173,7 +173,18 @@ struct MediaDocumentEditor: View {
     /// Loaded on appear and after saving; never read from the store in a view body.
     @State private var recentSpeakerNames: [String] = []
     @FocusState private var titleFocused: Bool
-    init(initial: TranscriptDocument) { _document = State(initialValue: initial) }
+    init(initial: TranscriptDocument) {
+        #if DEBUG
+        if RenderMode.isActive, RenderMode.value("MEDIA_REASSIGN") == "1" {
+            var preview = initial
+            let change = SpeakerReassignment.apply(from: "2", to: "1", expectedCount: 2, in: &preview)
+            _document = State(initialValue: preview)
+            _reassignment = State(initialValue: change)
+            return
+        }
+        #endif
+        _document = State(initialValue: initial)
+    }
     private static let pageSize = 100
     private var canAssign: Bool {
         editable && !processing && !showOriginal && document.transcriptionComplete && document.configuration.dictation == nil
