@@ -342,6 +342,30 @@ final class MeetingWorkflowTests: XCTestCase {
         }
     }
 
+    func testOverlapWarningFollowsOnlyTheAffectedDecodeWindows() {
+        let main = SpeakerInterval(start: 0, end: 60, speaker: "A")
+        for (start, end, expected) in [
+            (23.0, 25.0, [true, false, false]),
+            (25.0, 29.0, [false, true, false]),
+            (49.9, 50.1, [false, true, true]),
+            (57.0, 58.0, [false, false, true])
+        ] {
+            let turns = MediaSegmentPlan.speechTurns(duration: 60, speakers: [
+                main, .init(start: start, end: end, speaker: "B")
+            ])
+            XCTAssertEqual(turns.map(\.start), [0, 25, 50])
+            XCTAssertEqual(turns.map(\.end), [25, 50, 60])
+            XCTAssertEqual(turns.map(\.overlapping), expected)
+            XCTAssertTrue(turns.allSatisfy { $0.speaker == "A" })
+        }
+        let balanced = MediaSegmentPlan.speechTurns(duration: 25.2, speakers: [
+            .init(start: 0, end: 14, speaker: "A"), .init(start: 14.4, end: 25.2, speaker: "A"),
+            .init(start: 14.4, end: 14.6, speaker: "B")
+        ])
+        XCTAssertEqual(balanced.map(\.overlapping), [false, true])
+        XCTAssertEqual(balanced.map(\.end), [12.6, 25.2])
+    }
+
     /// Segment plans cover quick turns, overlap, gaps and the final frame exactly once;
     /// speech turns keep context, short turns and unknown activity; artificial window
     /// remainders keep context without dropping a frame.

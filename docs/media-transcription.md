@@ -133,6 +133,8 @@ builds speech turns of at most 25 seconds with integer-frame offsets. It keeps
 the longest active utterance as the estimated primary speaker, retains an overlap
 warning, and joins same-speaker pauses up to 0.5 seconds without crossing another
 speaker turn. Tiny overlap edges therefore stay in their utterance context.
+When a long turn spans several decode windows, only windows containing
+simultaneous speech carry the overlap warning.
 Unassigned speech activity is transcribed as Unknown. Uncovered regions are not
 decoded separately; no detected regions offers Without Speakers recovery instead
 of a false empty success. This does not separate simultaneous voices. Without

@@ -32,7 +32,18 @@ public enum MediaSegmentPlan {
                     speaker: piece.speaker, overlapping: previous.overlapping || piece.overlapping)
             } else { turns.append(piece) }
         }
-        return bounded(turns, maximum: 400_000)
+        // A single interjection should not mark every 25-second window of
+        // a long monologue. Intersect the final windows with the original
+        // half-open overlaps, keeping ASR boundaries and pause joins intact.
+        let overlaps = pieces.filter(\.overlapping)
+        var cursor = 0
+        return bounded(turns, maximum: 400_000).map { window in
+            guard window.overlapping else { return window }
+            while cursor < overlaps.count && overlaps[cursor].endFrame <= window.startFrame { cursor += 1 }
+            let intersects = cursor < overlaps.count && overlaps[cursor].startFrame < window.endFrame
+            return Segment(startFrame: window.startFrame, endFrame: window.endFrame,
+                           speaker: window.speaker, overlapping: intersects)
+        }
     }
 
     /// Rebalance an artificial sub-second remainder with its preceding window.
