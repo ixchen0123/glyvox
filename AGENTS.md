@@ -455,7 +455,7 @@ and Local releases below.
 - Pages render on one rounded content island through `.contentIsland()`,
   including onboarding. It is inset by `Theme.islandInset` (the sidebar's 10-point
   content inset) from the top, trailing and bottom window edges; the sidebar's
-  own inset is its leading gutter. Use `Theme.islandRadius` (12-point continuous
+  own inset is its leading gutter. Setup has no sidebar and adds the same leading inset. Use `Theme.islandRadius` (12-point continuous
   corners) and `Theme.islandBackground`: 0.90 white in light mode and 0.15 in
   dark mode. In both appearances the island must stay darker than the chrome and
   at the Home hero's surface gray (light hero 0.90, the same gray; dark hero
@@ -1465,17 +1465,49 @@ Profile and Edit shortcuts (AD-104) use the same delay and Hold/Toggle behavior.
 
 ## First-run setup
 
-The optional, replayable onboarding has six steps on the sidebar's sliding
-selection well: Welcome, Speech, Permissions, Shortcut, Try It and Ready. It
+The optional, replayable onboarding has six steps (Welcome, Speech, Permissions,
+Shortcut, Try It and Ready). Use a centered progress indicator with accessible
+step names and revisitable earlier steps. Keep Set Up Later at the top and Back
+and the primary action below the scroll view. Each step has one heading and a
+centered column. Keep model and language options and shortcut customization
+collapsed by default. Reveal language controls on an incompatibility. Setup
 teaches non-technical users by doing; keep copy plain, name keys in words beside
 their symbols (Control, Option) and never require typing a prompt or command.
 It uses the normal permissions, model downloader, shortcut and dictation pipeline.
 Persist skip separately from successful practice; typed text must never mark a
 dictation complete, and only Try It's real pipeline delivery records success.
-Existing setups do not open the flow automatically; replay after success starts
-at Welcome. Old three-step progress migrates without reopening a skipped setup.
+Guided setup (AD-179) has its own window (`WindowID.setup`, `SetupWindowView`), and
+while it is open the main window stays closed: `AppContainer.showMainWindow` opens
+whichever of the two applies. Suppress automatic launch and restoration of both
+windows. Once the menu-bar label supplies window actions, `presentLaunchWindow`
+chooses exactly one window, including the main window for a working or skipped
+setup. A new user sees only the setup window. Unfinished first runs resume
+at the saved step. Returning users see setup at the missing model, key or
+permission step. Set Up Glyvox is available from the application menu and the
+menu-bar icon, including after the main window closes.
+Set Up Later answers only what is missing then (`skippedMissing`): launches stay
+quiet until one finds nothing missing, after which a new loss opens setup again. A
+profile's own missing model is Home's to report. Replay after success starts at Welcome. Old three-step progress migrates
+without reopening a skipped setup. Speech's primary button is Download and Continue
+while the chosen model is missing.
+Every Open System Settings action for Microphone or Accessibility goes through
+`AppContainer.openPermissionSettings`, which shows `PermissionGuide`: one small
+nonactivating panel beside the System Settings window that never takes focus,
+follows that window, hides while System Settings is not the frontmost app, and leaves once access is
+granted (bringing Glyvox back), on Close, or when System Settings closes. For
+Accessibility the panel's app icon is dragged into the list (`AppDragSource`, the
+running bundle's own URL); macOS has no such drop for Microphone, so there it shows
+the switch to turn on. It reads only window bounds, owner and layer, never window
+content or titles, and never asks for Screen Recording. Do not raise the system's
+Accessibility prompt beside it, except with VoiceOver on or from the help sheet
+(`listsApp: true`), where dragging is not an option. A copy running from the disk
+image or a translocated path says to move to Applications first.
 Speech offers On this Mac (recommended) or an online service with the user's key.
-`LocalSpeechRecommendation.rules` is the data: one measured rule per primary system
+New Mac setups preselect Cohere Transcribe 2 Nano (GGUF, automatic detection,
+about 528 MB) when it supports the primary system language. Never replace a saved
+choice. Use the measured recommendation for other languages and keep the measured
+alternatives in the picker. Models keeps its own measured ranking.
+`LocalSpeechRecommendation.rules` supplies one measured rule per primary system
 language (choice above and at or below the 8 GB threshold, each alternative's Models
 label, curated shortlist extras, whether the recommendation measured most accurate,
 and its evidence); `unmeasuredRule(for:)` is the documented default. Chinese gets
@@ -1487,18 +1519,18 @@ Arabic, Hindi and Indonesian get Qwen3-ASR 1.7B (`eval/intl-asr`); at 8 GB or le
 Spanish, French and Portuguese get Parakeet TDT v3 (Core ML), Russian GigaAM v3 E2E
 RNN-T and Arabic and Indonesian Whisper Large v3 Turbo, each with Qwen3-ASR as the
 alternative; Hindi keeps Qwen3-ASR on every Mac. Models that need an explicit speech
-language (Canary, Cohere, Cohere Transcribe Arabic) are never first-run choices.
+language (Canary, Cohere Transcribe 2B MLX, Cohere Transcribe Arabic) are never first-run choices.
 Other languages get Whisper Large v3 Turbo. Onboarding copy follows the rule's
 labels and says "Most accurate for <language> in Glyvox's tests" only where the
 rule records it. A new language needs a measured rule with its evidence and Core
 tests. Never recommend Qwen3-ASR 0.6B as a lighter
 default. Never recommend or shortlist SenseVoice Cantonese (the WSYue fine-tune);
 the Chinese 8 GB choice is the original multilingual SenseVoice. Each choice shows its download size and a one-line trade-off.
-Try It's read-aloud sentence follows the chosen speech language
+Try It uses an everyday meeting reminder without a brand name, in the chosen speech language
 (`PracticeSentence`), using the interface catalog's sentence when they match;
 the Refinement Test sample follows the speech language too (`RefinementSample`).
 A local download starts only from an explicit action, continues through later
-steps with progress in the rail, and becomes the app default only when complete
+steps with progress above the footer actions, and becomes the app default only when complete
 while setup is open; Set Up Later discards that pending choice. Shortcut practice
 lights the real key caps through local event monitors and pauses dictation through
 `HotkeyService.rehearsing`, independent of the recorder's suspension; Try It also
@@ -1761,6 +1793,14 @@ scripts and docs cite.
   long names. Use `--e2e-local <dir>` with `GLYVOX_E2E_MODEL_ROOT=<dir>/models`.
   `profiles-by-app` and `home-by-app` render app rules; `home-by-app` takes
   `GLYVOX_RENDER_RULE_SPEECH=<kind>[:model]` for a blocked rule's speech model.
+  `permission-guide-<accessibility|microphone>[-granted]` renders the permission
+  panel; `GLYVOX_RENDER_GUIDE_SIDE=left|inside` places it on the other side or over
+  System Settings. `--e2e-local <dir> --e2e-first-run` launches like a first run in
+  isolated data, so guided setup decides which window opens.
+  Set `GLYVOX_RENDER_MENU_NO_CAPTURE=1` for menu checks without displaying or
+  capturing live menu windows.
+  `onboarding-speech-expanded` and `onboarding-shortcut-expanded` show the optional
+  controls. `onboarding-permissions-downloading` shows the footer progress.
   `GLYVOX_RENDER_SIDEBAR_COLLAPSED=1` renders the compact icon rail; compare
   it with the expanded sidebar at the same window height.
   `GLYVOX_RENDER_INTERFACE_LANGUAGE=<code>` chooses a next-launch language in the

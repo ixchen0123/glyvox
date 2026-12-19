@@ -173,7 +173,7 @@ in the heading. Its tooltip and accessibility value retain the full name.
 ## Layout
 
 `Theme.swift` owns the spacing tokens above. The window has a 180-point expanded
-sidebar and a fixed width of 784 points. Every page, including onboarding, renders
+sidebar and a fixed width of 784 points. Every main-window page renders
 inside one rounded content island (`.contentIsland()`), inset 10 points from the
 window's top, trailing and bottom edges. The gutter repeats the sidebar's content
 inset, which also forms the island's leading gutter, so the selected row sits
@@ -457,7 +457,7 @@ not activate it.
 
 Keep the native menu compact and group it in this order: recording, History and
 Settings; current microphone, profile and refinement choices plus Models; app
-commands. The recording row shows a native shortcut badge, with no duplicate
+commands (Set Up Glyvox, Check for Updates and Quit). The recording row shows a native shortcut badge, with no duplicate
 shortcut handler or permanent status header. While processing, its disabled title
 names the stage and Cancel remains available. Recovery and shortcut setup appear
 only when needed. Models contains role-labeled states, Manage Models and conditional
@@ -722,24 +722,28 @@ followed by a Connection row with Test and Cancel.
 
 ### Onboarding
 
-Onboarding reuses the 784-point window and content island beside a fixed
-180-point step rail. The rail shows the sidebar brand and six steps (Welcome,
-Speech, Permissions, Shortcut, Try It, Ready) on the sidebar's own sliding
-recessed well with carved icons; finished steps show a checkmark and can be
-revisited. A model download in progress appears above Set Up Later on steps
-whose page does not already show it. Header (25-point title, 13-point subtitle)
-and footer actions stay outside the scrolling content, which keeps 12 points of
-room so card light and shade are not clipped.
+The 784-point setup window shows a single island inset by 10 points on all
+sides. The six progress segments at the top have step names for VoiceOver and
+tooltips. A longer segment marks the current step. Completed segments go back
+until Ready. Set Up Later stays at the top right. Back and a centered primary
+action stay below the scrolling content. A pending model download appears above
+them on Permissions and Shortcut.
 
-Each step teaches with the app's own material rather than illustrations:
-Welcome loops three beats in one raised card (practice key caps, raised bars in
-a recessed well, a field filling with text); Speech offers two raised choice
-cards with an accent ring and check for the selection; Permissions shows a live
-voice well for the selected microphone and a drawn Settings row whose soft switch
-turns on; Shortcut uses 64-point key caps printed like a Mac keyboard (symbol and
-word) that sink into wells with accent labels while the real keys are held;
-Try It pairs a read-aloud script card with the practice editor; Ready ends with
-a real-app prompt and tips. Reduce Motion shows each demonstration's final state.
+Center the heading and content in a column up to 540 points wide. Online speech
+uses up to 680 points for the API key controls and their labels. Welcome plays
+one shortcut, waveform and typed sentence demonstration. Reduce Motion shows
+the final frame. Speech uses a segmented local/online choice and one card.
+The local model shows its size and trade-off. Expand model and language
+settings on request or when the language is incompatible. Keep both permissions
+in one card with a live level for the selected microphone once allowed.
+Shortcut lights printed key caps during rehearsal and reveals customization on
+request. Try It pairs a sentence and inline keys with a recessed editor.
+Ready shows the shortcut, one instruction and an optional refinement choice.
+
+The 232-point permission panel sits 12 points from System Settings. Only the
+draggable app row is raised. Its arrow points toward the list. Microphone
+shows a switch instead. A check replaces the action for 1.4 seconds on success.
+Keep the close button available throughout.
 Set Up Later preserves progress; successful practice requires real pipeline
 delivery. Returning users' refinement and output settings are restored after
 practice.

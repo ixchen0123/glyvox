@@ -330,7 +330,13 @@ extension ModelCatalogue {
         entries.filter { !$0.retired || inUse.contains($0.id) }
     }
 
-    /// One recommendation for first-run setup and Models (AD-074). Renders inject
+    static var firstRunEntry: ModelEntry {
+        if let nano = ASRConfig.firstRunModel(for: systemLanguage),
+           let entry = entries.first(where: { $0.isSelected(nano.config) }) { return entry }
+        return entry(recommendation.model)
+    }
+
+    /// Measured choices for Models and the setup picker (AD-074). Renders inject
     /// the system language and memory so both cases can be inspected on any Mac.
     static var recommendation: LocalSpeechRecommendation { shortlist.recommendation }
 

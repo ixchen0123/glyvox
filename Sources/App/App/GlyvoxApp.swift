@@ -109,7 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if LocalE2E.runAction() { return true }
             if !args.contains("--render-window"), !args.contains("--render-hud") {
                 AppContainer.shared.start()
-                AppContainer.shared.showMainWindow()
+                // `--e2e-first-run` leaves the launch to guided setup, as in production.
+                if !RenderMode.e2eFirstRun { AppContainer.shared.showMainWindow() }
                 if args.contains("--e2e-menu") {
                     Task { @MainActor in
                         await Task.yield()
@@ -211,7 +212,21 @@ struct GlyvoxApp: App {
         .commandsRemoved()
         #endif
 
-        Window("Glyvox", id: "main") {
+        // Guided setup comes before the app: at first launch this window opens alone.
+        Window(String(localized: "Set Up Glyvox"), id: WindowID.setup) {
+            SetupWindowView()
+                .environment(container)
+                .focusEffectDisabled()
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .defaultSize(width: Theme.windowWidth, height: 660)
+        .defaultPosition(.center)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
+        Window("Glyvox", id: WindowID.main) {
             MainWindowView()
                 .environment(container)
                 // With keyboard navigation on, macOS outlines the focused control in blue
@@ -221,6 +236,8 @@ struct GlyvoxApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultSize(width: Theme.windowWidth, height: 660)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
         .commands {
             CommandGroup(after: .appInfo) {
                 Button(String(localized: "Set Up Glyvox…")) { container.showOnboarding() }
@@ -253,15 +270,14 @@ struct GlyvoxApp: App {
 private struct MenuBarLabel: View {
     let container: AppContainer
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
         Image(systemName: container.menuIcon)
             .onAppear {
                 container.openWindowAction = openWindow
-                if !RenderMode.isActive, !RenderMode.excludesCredentials,
-                   container.settings.onboarding.shouldPresentOnLaunch {
-                    container.showOnboarding()
-                }
+                container.dismissWindowAction = dismissWindow
+                container.presentLaunchWindow()
             }
     }
 }

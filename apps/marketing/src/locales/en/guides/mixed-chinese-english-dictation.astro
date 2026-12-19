@@ -110,15 +110,11 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
 
   <GuideSection id="app-recommendation" title="What does the app recommend?">
     <p>
-      First-run setup recommends Qwen3-ASR 1.7B on a Mac set to Chinese. On a
-      Mac with 8 GB of memory or less it recommends SenseVoice and still offers
-      Qwen3-ASR 1.7B. English gets Parakeet TDT v2, with Qwen3-ASR 1.7B as the
-      multilingual alternative. Japanese and Korean get Qwen3-ASR 1.7B, with
-      Whisper Large v3 Turbo as the lower-memory alternative, which comes first
-      on a Mac with 8 GB or less. Other languages get Whisper Large v3 Turbo.
-      The Models page labels Qwen3-ASR 1.7B “Best for mixed Chinese and English”
-      and describes SenseVoice as “Small and fast. Weaker with English terms in
-      Chinese speech.” Nothing downloads until you click Download.
+      If your Mac’s primary language is one of the 14 that Cohere Transcribe 2
+      Nano recognizes, setup preselects it. The download is about 528 MB. For
+      mixed Chinese and English, choose Qwen3-ASR 1.7B in Models. On a Mac with
+      8 GB of memory or less, Models lists SenseVoice first. It’s smaller and
+      faster but less accurate with English terms.
     </p>
     <p>
       0.11.0 and earlier recommended SenseVoice for English, Japanese and

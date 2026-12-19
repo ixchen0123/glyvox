@@ -137,27 +137,6 @@ enum ShortcutCopy {
         }
     }
 
-    /// The empty practice box once it has focus.
-    static func practicePlaceholder(_ gesture: HotkeyGesture) -> String {
-        switch gesture {
-        case .hold: String(localized: "Now hold your shortcut and speak.")
-        case .press: String(localized: "Now press your shortcut and speak.")
-        case .holdThenPress: String(localized: "Now hold your shortcut to start, then speak.")
-        }
-    }
-
-    /// The practice step's subtitle before the first dictation.
-    static func practiceSubtitle(_ gesture: HotkeyGesture) -> String {
-        gesture.startsByHolding
-            ? String(localized: "Click in the box below, hold your shortcut and read the sentence aloud.")
-            : String(localized: "Click in the box below, press your shortcut and read the sentence aloud.")
-    }
-
-    /// Welcome's first beat.
-    static func welcomeFirstBeat(_ behavior: HotkeyBehavior) -> String {
-        behavior == .hold ? String(localized: "Hold your shortcut") : String(localized: "Press your shortcut")
-    }
-
     /// Welcome's three beats for VoiceOver, with the keys named in words.
     static func welcomeDescription(_ behavior: HotkeyBehavior, keyNames: String) -> String {
         behavior == .hold

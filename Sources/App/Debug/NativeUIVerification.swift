@@ -412,6 +412,9 @@ enum NativeUIVerification {
         next(.shortcut)
         precondition(text(find(id: "onboarding.shortcut-status", in: window)).contains("Control and Option"),
                      "The shortcut must be named in words, not only symbols")
+        precondition(press(id: "onboarding.customize", in: window)); pump()
+        precondition(text(window).contains("Cancel a recording"))
+        precondition(press(id: "onboarding.customize", in: window)); pump()
         // Real key events through the window's queue reach the same local monitor as a keyboard.
         func modifiers(_ flags: NSEvent.ModifierFlags, keyCode: UInt16) {
             let event = NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: flags, timestamp: 0,
@@ -470,7 +473,7 @@ enum NativeUIVerification {
         precondition(saved?.finalText == PracticeSpeech.text && saved?.deliveryStatus == .delivered,
                      "Practice delivery is recorded as delivered in History")
         precondition(enabled(find(id: "onboarding.continue", in: window)))
-        precondition(text(find(id: "onboarding.practice-success", in: window)).contains("It worked"))
+        precondition(text(find(id: "onboarding.heading", in: window)).contains("It worked"))
         precondition(text(find(id: "onboarding.script", in: window)).contains("Try a message"),
                      "A second, free-form repetition follows the scripted sentence")
         capture(window, to: directory.appendingPathComponent("onboarding-practice-delivered.png"))
@@ -479,7 +482,7 @@ enum NativeUIVerification {
         defer { unsetenv("GLYVOX_RENDER_APPLE_INTELLIGENCE") }
         next(.done)
         precondition(settings.onboarding.isComplete && settings.onboarding.isPresented && !settings.isOnboardingPractice)
-        precondition(text(window).contains("Try it in a real app") || text(window).contains("TRY IT IN A REAL APP"))
+        precondition(text(find(id: "onboarding.ready-instruction", in: window)).contains("use your shortcut"))
         capture(window, to: directory.appendingPathComponent("onboarding-ready.png"))
         precondition(settings.llm.kind == .none, "Practice restores refinement off before Ready")
         precondition(press(id: "onboarding.use-apple-intelligence", in: window)); pump()

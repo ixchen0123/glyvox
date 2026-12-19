@@ -113,6 +113,8 @@ struct MenuView: View {
         }
         Divider()
 
+        Button(String(localized: "Set Up Glyvox…")) { container.showOnboarding() }
+            .disabled(container.pipeline.isBusy)
         Button(String(localized: "Check for Updates…")) { container.updates.checkForUpdates() }
             .disabled(!container.updates.canCheckForUpdates)
         Button(String(localized: "Quit Glyvox")) { NSApplication.shared.terminate(nil) }

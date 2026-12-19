@@ -59,8 +59,12 @@ enum DebugRender {
             let fullState = String(pageName.dropFirst("onboarding-".count))
             let verbatim = fullState.hasSuffix("-verbatim")
             let state = verbatim ? String(fullState.dropLast("-verbatim".count)) : fullState
+            if state == "speech-expanded" || state == "shortcut-expanded" {
+                setenv("GLYVOX_RENDER_SETUP_EXPANDED", "1", 1)
+            }
             if verbatim { container.profiles.setActive(RefinementProfile.verbatimID) }
             let step: OnboardingProgress.Step = state == "cloud" ? .speech
+                : state.hasPrefix("shortcut") ? .shortcut
                 : state.hasPrefix("permissions") ? .permissions
                 : state.hasPrefix("practice") ? .practice
                 : state.hasPrefix("done") ? .done
@@ -81,18 +85,19 @@ enum DebugRender {
             if state == "practice-ready" || state == "practice-success" {
                 container.engineStatus.setPreviewState(container.settings.asr.engineID, .ready)
             } else if state == "practice-failed" {
-                container.engineStatus.setPreviewState(container.settings.asr.engineID, .failed("The speech model could not be loaded. Check the downloaded files in Models."))
+                container.engineStatus.setPreviewState(container.settings.asr.engineID, .failed(String(localized: "The speech model could not be loaded.")))
             }
             if state == "practice-success" {
                 container.settings.onboarding.noteDelivery()
             }
-            if state == "speech-downloading" || state == "practice-downloading" {
+            if ["speech-downloading", "practice-downloading", "permissions-downloading"].contains(state) {
                 // Isolated preview progress for a model this fixture has not installed.
                 let base = container.settings.asr
-                let pending = ModelCatalogue.entries.lazy.filter(\.isDownloadable)
-                    .map { $0.config(from: base) }.first { !LocalModels.isInstalled($0) } ?? base
-                container.downloads.setPreviewProgress(.init(fraction: 0.42, currentFile: "AudioEncoder.mlmodelc",
-                    receivedBytes: 630_000_000, totalBytes: 1_500_000_000), for: pending)
+                let pending = ModelCatalogue.firstRunEntry.config(from: base)
+                let model = pending.kind == .transcribeCpp ? GGUFModelCatalog.model(pending.model) : nil
+                let bytes = model?.bytes ?? 1_500_000_000
+                container.downloads.setPreviewProgress(.init(fraction: 0.42, currentFile: model?.filename ?? "AudioEncoder.mlmodelc",
+                    receivedBytes: bytes * 42 / 100, totalBytes: bytes), for: pending)
                 container.settings.onboarding.chooseSpeech(pending)
             }
         } else if let fixtureDirectory {
@@ -314,6 +319,15 @@ enum DebugRender {
                         DataCleanupProgress().ignoresSafeArea()
                             .environment(\.controlActiveState, .key)
                             .background(Color(nsColor: .windowBackgroundColor))
+                    } else if pageName.hasPrefix("onboarding-") {
+                        SetupWindowView()
+                    } else if pageName.hasPrefix("permission-guide-") {
+                        // `permission-guide-<accessibility|microphone>[-granted]`, `GUIDE_SIDE=left|inside`.
+                        let state = pageName.dropFirst("permission-guide-".count)
+                        PermissionGuideView(guide: .preview(state.hasPrefix("microphone") ? .microphone : .accessibility,
+                                                            side: RenderMode.value("GUIDE_SIDE") == "left" ? .left
+                                                                : RenderMode.value("GUIDE_SIDE") == "inside" ? .inside : .right,
+                                                            granted: state.hasSuffix("-granted"))).ignoresSafeArea()
                     } else if pageName == "permissions" {
                         AccessibilityPermissionHelp()
                     } else if pageName == "automation" {
@@ -346,16 +360,17 @@ enum DebugRender {
                 let host = NSHostingView(rootView: root)
                 let width = Double(env["GLYVOX_RENDER_WIDTH"] ?? "") ?? Double(Theme.windowWidth)
                 var frame = NSRect(x: 0, y: 0, width: width, height: Double(env["GLYVOX_RENDER_HEIGHT"] ?? "") ?? height)
-                if ["cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "language-notes"].contains(pageName) {
+                if ["cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "language-notes"].contains(pageName)
+                    || pageName.hasPrefix("permission-guide-") {
                     // The sheet sizes to its content; render exactly that size.
                     frame.size = host.fittingSize
                     print("SHEET_SIZE \(pageName) \(suffix) \(Int(frame.width)) x \(Int(frame.height))")
                 }
                 host.frame = frame
                 // The main window's buttons, so their inset is checked in each layout direction.
-                let mainWindow = !pageName.hasPrefix("meeting-") && !pageName.hasPrefix("media-")
+                let mainWindow = !pageName.hasPrefix("permission-guide-") && !pageName.hasPrefix("meeting-") && !pageName.hasPrefix("media-")
                     && !["cleanup", "model-languages", "permissions", "automation", "speech-preview", "refinement", "language-notes"].contains(pageName)
-                let window = NSWindow(contentRect: frame, styleMask: (pageName.hasPrefix("media-") || pageName.hasPrefix("meeting-")) ? [.borderless]
+                let window = NSWindow(contentRect: frame, styleMask: (pageName.hasPrefix("media-") || pageName.hasPrefix("meeting-") || pageName.hasPrefix("permission-guide-")) ? [.borderless]
                                       : mainWindow ? [.titled, .closable, .miniaturizable, .fullSizeContentView] : [.titled, .fullSizeContentView],
                                       backing: .buffered, defer: false)
                 window.titlebarAppearsTransparent = true
@@ -396,7 +411,7 @@ enum DebugRender {
                 guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
                 host.cacheDisplay(in: host.bounds, to: rep)
                 if let png = rep.representation(using: NSBitmapImageRep.FileType.png, properties: [:]) {
-                    let name = pageName.hasPrefix("onboarding-") || ["permissions", "refinement", "speech-preview", "automation", "cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "profiles-by-app", "home-by-app", "language-notes"].contains(pageName) ? pageName : page.rawValue
+                    let name = pageName.hasPrefix("onboarding-") || pageName.hasPrefix("permission-guide-") || ["permissions", "refinement", "speech-preview", "automation", "cleanup", "model-languages", "media-import", "media-editor", "meeting-setup", "meeting-recording", "profiles-by-app", "home-by-app", "language-notes"].contains(pageName) ? pageName : page.rawValue
                     try? png.write(to: dir.appendingPathComponent("\(name)-\(suffix).png"))
                 }
             }

@@ -23,6 +23,9 @@ public final class OnboardingProgress {
         var step: Step = .welcome
         var dismissed = false
         var completed = false
+        /// Set Up Later was the answer to what is missing now. Cleared once nothing is,
+        /// so permissions or a model lost later open setup again.
+        var skippedMissing = false
         /// The speech setup chosen in onboarding while its model still downloads.
         var chosenSpeech: ASRConfig?
 
@@ -38,12 +41,16 @@ public final class OnboardingProgress {
             }
             dismissed = try values.decodeIfPresent(Bool.self, forKey: .dismissed) ?? false
             completed = try values.decodeIfPresent(Bool.self, forKey: .completed) ?? false
+            // Older versions did not record it: a skipped setup stays skipped.
+            skippedMissing = try values.decodeIfPresent(Bool.self, forKey: .skippedMissing) ?? (dismissed && !completed)
             chosenSpeech = try? values.decodeIfPresent(ASRConfig.self, forKey: .chosenSpeech)
         }
     }
 
     private let defaults: UserDefaults
     private var saved: Saved
+    /// Settings from before guided setup existed, with no answer about setup yet.
+    private var hasUnansweredSetup: Bool
     public private(set) var isPresented = false
     /// Real pipeline deliveries during this practice visit. Typed text never counts.
     public private(set) var practiceDeliveries = 0
@@ -51,7 +58,22 @@ public final class OnboardingProgress {
     public var step: Step { saved.step }
     public var isComplete: Bool { saved.completed }
     public var hasBeenDismissed: Bool { saved.dismissed }
-    public var shouldPresentOnLaunch: Bool { !saved.dismissed && !saved.completed }
+    private var isUnfinished: Bool { !hasUnansweredSetup && !saved.dismissed && !saved.completed }
+    /// A new installation and an unfinished setup always open. Everyone else, with
+    /// settings or an earlier success, sees it only while something dictation needs is
+    /// missing (a reinstall that lost its permissions), unless they already answered
+    /// Set Up Later to that.
+    public func shouldPresentOnLaunch(missingEssentials: Bool) -> Bool {
+        isUnfinished || (missingEssentials && (hasUnansweredSetup || !saved.skippedMissing))
+    }
+    /// Whether `shouldPresentOnLaunch` depends on what is missing, so others skip measuring it.
+    public var launchDependsOnEssentials: Bool { !isUnfinished }
+    /// A launch with everything in place: whatever goes missing next is news.
+    public func noteNothingMissing() {
+        guard saved.skippedMissing else { return }
+        saved.skippedMissing = false
+        persist()
+    }
     public var chosenSpeech: ASRConfig? { saved.chosenSpeech }
 
     public init(defaults: UserDefaults, existingSetup: Bool) {
@@ -59,20 +81,34 @@ public final class OnboardingProgress {
         if let data = defaults.data(forKey: "onboarding.progress"),
            let value = try? JSONDecoder().decode(Saved.self, from: data) {
             saved = value
+            hasUnansweredSetup = false
         } else {
-            // Do not interrupt existing users or overwrite their engine choices.
+            // Do not interrupt a working setup or overwrite its engine choices.
             saved = Saved(dismissed: existingSetup)
+            hasUnansweredSetup = existingSetup
         }
+    }
+
+    /// Opens setup at launch, where the missing part is, and keeps it open across
+    /// launches until it is finished or skipped.
+    public func presentOnLaunch(at step: Step? = nil) {
+        guard !isPresented else { return }
+        // An unfinished setup resumes where it was; the others open at what is missing.
+        if !isUnfinished, let step { saved.step = step }
+        saved.dismissed = false
+        hasUnansweredSetup = false
+        present()
     }
 
     /// Replaying finished setup starts again from the welcome step.
     public func present() {
         guard !isPresented else { return }
         practiceDeliveries = 0
-        if saved.step == .done {
-            saved.step = .welcome
-            persist()
-        }
+        let replaying = saved.step == .done
+        if replaying { saved.step = .welcome }
+        // Saved at once: settings written before the first step change must not make
+        // the next launch mistake a new installation for an existing one.
+        if replaying || !saved.dismissed { persist() }
         isPresented = true
     }
 
@@ -98,6 +134,7 @@ public final class OnboardingProgress {
         guard deliveredDuringPractice else { return false }
         saved.completed = true
         saved.dismissed = true
+        saved.skippedMissing = false
         saved.step = .done
         persist()
         return true
@@ -106,19 +143,23 @@ public final class OnboardingProgress {
     /// Closes the final step. Setup was already recorded by `complete()`.
     public func finish() {
         guard saved.completed else { return dismiss() }
-        saved.chosenSpeech = nil
-        isPresented = false
-        persist()
-    }
-
-    public func dismiss() {
         saved.dismissed = true
         saved.chosenSpeech = nil
         isPresented = false
         persist()
     }
 
+    /// Set Up Later. `missingEssentials` is whether anything was still missing.
+    public func dismiss(missingEssentials: Bool = true) {
+        saved.dismissed = true
+        saved.skippedMissing = missingEssentials
+        saved.chosenSpeech = nil
+        isPresented = false
+        persist()
+    }
+
     private func persist() {
+        hasUnansweredSetup = false
         if let data = try? JSONEncoder().encode(saved) {
             defaults.set(data, forKey: "onboarding.progress")
         }

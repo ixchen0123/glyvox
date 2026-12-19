@@ -176,9 +176,10 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
 
   <GuideSection id="speech" title="¿Qué modelo de voz?">
     <p>
-      Para prompts solo en inglés, elige Parakeet TDT v2: la configuración
-      inicial lo recomienda en un Mac en inglés. Solo reconoce inglés. En la
-      medición propia de Glyvox con inglés leído tuvo{" "}
+      Si el idioma principal del Mac es uno de los 14 que reconoce Cohere
+      Transcribe 2 Nano, la configuración inicial lo preselecciona. La descarga
+      ocupa unos 528 MB. Si solo dictas en inglés, puedes cambiar a Parakeet TDT
+      v2 en Modelos. En la medición propia de Glyvox con inglés leído tuvo{" "}
       {percent(parakeet.auto.value)} de errores de palabra, con unos{" "}
       {about(parakeet.medianMs)} por clip, dentro del margen del{" "}
       {percent(qwen.auto.value)} de Qwen3-ASR 1.7B; Qwen3-ASR 1.7B también

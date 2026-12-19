@@ -32,6 +32,11 @@ enum Page: String, CaseIterable, Identifiable {
 
 }
 
+enum WindowID {
+    static let main = "main"
+    static let setup = "setup"
+}
+
 @MainActor
 @Observable
 final class Navigation {
@@ -56,9 +61,15 @@ struct MainWindowView: View {
 
     var body: some View {
         Group {
-            if container.settings.onboarding.isPresented {
-                OnboardingView()
-                    .background(WindowChromeView(onPointerDown: {}))
+            if container.showsSetupWindow {
+                // Setup has its own window; a main window that macOS opened anyway
+                // hands over to it without showing a page.
+                SidebarBackground()
+                    .background(WindowChromeView())
+                    .frame(width: Theme.windowWidth)
+                    .frame(minHeight: Theme.windowMinHeight, maxHeight: .infinity)
+                    .ignoresSafeArea()
+                    .onAppear { container.showMainWindow() }
             } else {
                 mainContent
             }

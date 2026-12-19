@@ -99,7 +99,10 @@ enum AccessibilityAudit {
             for step in OnboardingProgress.Step.allCases {
                 container.settings.onboarding.present()
                 container.settings.onboarding.move(to: step)
-                audit("onboarding-\(step.rawValue)", MainWindowView())
+                audit("onboarding-\(step.rawValue)", SetupWindowView())
+            }
+            for permission in PermissionGuide.Permission.allCases {
+                audit("permission-guide-\(permission.rawValue)", PermissionGuideView(guide: .preview(permission)), height: 220)
             }
             container.settings.onboarding.dismiss()
             // The transcript editor with its Recent names and Summarize menus (AD-086).

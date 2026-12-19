@@ -141,8 +141,9 @@ const cells = (row: EjaAsrResult) => [
 
   <GuideSection id="languages" title="どのモデルを選べばいいですか？">
     <p>
-      対応する言語はモデルによって異なります。初回設定では Mac
-      のシステム言語とメモリからひとつを勧め、英語、日本語、韓国語、中国語では代わりの候補もひとつ示します。
+      Mac の優先言語が日本語など対応する 14 言語のいずれかなら、初回設定では
+      Cohere Transcribe 2 Nano が選択されています。ダウンロードは約 528 MB
+      です。 「モデル」には Mac の言語とメモリに応じた候補も表示されます。
     </p>
     <dl class="guide-decisions">
       <div>
@@ -259,9 +260,10 @@ const cells = (row: EjaAsrResult) => [
       0.11.0 以前が SenseVoice としてインストールしていた SenseVoice Cantonese
       は、日本語の 60 クリップすべてでかなを落とし、韓国語では 60 クリップ中 50
       クリップでテキストの大半を失いました。{senseVoiceText}日本語と韓国語では
-      Qwen3-ASR 1.7B と誤差の範囲内でしたが、初回設定ではこれらの言語に引き続き
-      Qwen3-ASR 1.7B と Whisper Large v3 Turbo を勧めます。混在した発話での 2
-      つの SenseVoice モデルの比較は、
+      Qwen3-ASR 1.7B
+      と誤差の範囲内でしたが、「モデル」ではこれらの言語に引き続き Qwen3-ASR
+      1.7B と Whisper Large v3 Turbo を勧めます。混在した発話での 2 つの
+      SenseVoice モデルの比較は、
       <a
         href={localizedPath("/guides/mixed-chinese-english-dictation/", locale)}
       >

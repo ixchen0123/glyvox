@@ -1,0 +1,182 @@
+import GlyvoxCore
+import XCTest
+
+/// The panel beside System Settings, driven through injected surroundings: these tests
+/// never open System Settings, read real windows or ask macOS for a permission.
+@MainActor
+final class PermissionGuideTests: XCTestCase {
+    private final class Fixture {
+        var opened: [URL] = []
+        var running = true
+        var frontmost = true
+        var settings: NSRect? = NSRect(x: 300, y: 200, width: 720, height: 600)
+        var visible = NSRect(x: 0, y: 0, width: 1512, height: 944)
+        var granted = false
+        var finished: [PermissionGuide.Permission] = []
+
+        @MainActor func guide() -> PermissionGuide {
+            PermissionGuide(surroundings: .init(open: { self.opened.append($0) }, settingsIsRunning: { self.running },
+                                                settingsIsFrontmost: { self.frontmost }, settingsFrame: { self.settings },
+                                                visibleFrame: { _ in self.visible }),
+                            check: { _ in self.granted }, onGranted: { self.finished.append($0) })
+        }
+    }
+
+    func testPlacementStaysBesideSystemSettingsAndOnScreen() {
+        let size = NSSize(width: 232, height: 170)
+        let visible = NSRect(x: 0, y: 0, width: 1512, height: 944)
+        func place(_ settings: NSRect, in screen: NSRect? = nil) -> (frame: NSRect, side: PermissionGuide.Side) {
+            PermissionGuide.placement(size: size, beside: settings, in: screen ?? visible)
+        }
+        let right = place(NSRect(x: 300, y: 200, width: 720, height: 600))
+        XCTAssertEqual(right.side, .right)
+        XCTAssertEqual(right.frame, NSRect(x: 1032, y: 415, width: 232, height: 170))
+
+        let left = place(NSRect(x: 700, y: 200, width: 720, height: 600))
+        XCTAssertEqual(left.side, .left)
+        XCTAssertEqual(left.frame.maxX, 688)
+
+        let inside = place(visible)
+        XCTAssertEqual(inside.side, .inside)
+        // A second display to the left has negative coordinates.
+        let second = NSRect(x: -1920, y: 0, width: 1920, height: 1080)
+        let other = place(NSRect(x: -1800, y: 100, width: 720, height: 600), in: second)
+        XCTAssertEqual(other.side, .right)
+        XCTAssertEqual(other.frame.minX, -1068)
+
+        for settings in [NSRect(x: 300, y: -400, width: 720, height: 600), NSRect(x: 300, y: 800, width: 720, height: 600),
+                         NSRect(x: 1300, y: 200, width: 720, height: 600), NSRect(x: -500, y: 200, width: 720, height: 600), visible] {
+            XCTAssertTrue(visible.contains(place(settings).frame), "\(settings)")
+        }
+    }
+
+    func testCoreGraphicsBoundsFlipIntoAppKitCoordinates() {
+        XCTAssertEqual(PermissionGuide.appKitFrame(CGRect(x: 10, y: 25, width: 700, height: 500), primaryHeight: 982),
+                       NSRect(x: 10, y: 457, width: 700, height: 500))
+    }
+
+    func testGuideFollowsSystemSettingsAndLeavesAfterTheGrant() {
+        let fixture = Fixture()
+        fixture.settings = nil
+        let guide = fixture.guide()
+        guide.start(.accessibility, now: 0)
+        XCTAssertEqual(fixture.opened.map(\.absoluteString),
+                       ["x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
+        guide.tick(now: 1)
+        XCTAssertNil(guide.frame, "Nothing shows before System Settings has a window")
+        fixture.settings = NSRect(x: 300, y: 200, width: 720, height: 600)
+        guide.tick(now: 1.1)
+        let first = guide.frame
+        XCTAssertNotNil(first)
+        fixture.settings = NSRect(x: 340, y: 200, width: 720, height: 600)
+        guide.tick(now: 1.2)
+        XCTAssertEqual(guide.frame?.minX, first.map { $0.minX + 40 }, "It moves with the window")
+        fixture.frontmost = false
+        guide.tick(now: 1.3)
+        XCTAssertNil(guide.frame, "It hides behind other apps")
+        XCTAssertTrue(guide.isActive)
+        fixture.frontmost = true
+        guide.tick(now: 1.4)
+        XCTAssertNotNil(guide.frame)
+
+        // Hiding the source window would end a drag, so it stays put until the drop.
+        guide.isDragging = true
+        fixture.frontmost = false
+        fixture.granted = true
+        guide.tick(now: 2)
+        XCTAssertNotNil(guide.frame)
+        XCTAssertFalse(guide.isGranted)
+        guide.isDragging = false
+        fixture.frontmost = true
+        guide.tick(now: 2.6)
+        XCTAssertTrue(guide.isGranted)
+        XCTAssertNotNil(guide.frame, "The confirmation is visible first")
+        XCTAssertEqual(fixture.finished, [])
+        guide.tick(now: 2.6 + PermissionGuide.confirmationSeconds)
+        XCTAssertFalse(guide.isActive)
+        XCTAssertNil(guide.frame)
+        XCTAssertEqual(fixture.finished, [.accessibility])
+    }
+
+    func testGuideLeavesWithoutAGrant() {
+        let closed = Fixture()
+        let first = closed.guide()
+        first.start(.microphone, now: 0)
+        first.tick(now: 1)
+        closed.running = false
+        closed.settings = nil
+        first.tick(now: 2)
+        XCTAssertFalse(first.isActive, "Quitting System Settings ends it")
+
+        let unopened = Fixture()
+        unopened.settings = nil
+        let second = unopened.guide()
+        second.start(.accessibility, now: 0)
+        second.tick(now: PermissionGuide.openingTimeout + 1)
+        XCTAssertFalse(second.isActive, "System Settings never opened")
+
+        let allowed = Fixture()
+        allowed.granted = true
+        let third = allowed.guide()
+        third.start(.accessibility, now: 0)
+        XCTAssertFalse(third.isActive, "A granted permission only opens its page")
+        XCTAssertEqual(closed.finished + unopened.finished + allowed.finished, [])
+    }
+
+    func testTemporaryCopiesAreRecognized() {
+        XCTAssertTrue(AppInstallLocation.isTemporary(path: "/private/var/folders/x/AppTranslocation/1/d/Glyvox.app", volumeIsReadOnly: true))
+        XCTAssertTrue(AppInstallLocation.isTemporary(path: "/Volumes/Glyvox/Glyvox.app", volumeIsReadOnly: true))
+        XCTAssertFalse(AppInstallLocation.isTemporary(path: "/Volumes/External/Glyvox.app", volumeIsReadOnly: false))
+        XCTAssertFalse(AppInstallLocation.isTemporary(path: "/Applications/Glyvox.app", volumeIsReadOnly: false))
+    }
+
+    func testLaunchUsesOnlyTheMissingPermissionStepAndHonorsSetUpLater() throws {
+        guard AppleSpeechTranscriber.isAvailable else { throw XCTSkip("Apple Speech requires macOS 26") }
+        for (mic, ax) in [(true, true), (false, true), (true, false)] {
+            let isolated = IsolatedContainer(microphoneAllowed: mic, accessibilityAllowed: ax)
+            defer { isolated.tearDown() }
+            let app = isolated.container
+            app.settings.asr = ASRConfig(kind: .apple, appleLocale: "en-US", language: "en")
+            app.settings.outputDestination = .cursor
+            app.prepareLaunchSetup()
+            XCTAssertTrue(app.showsSetupWindow)
+            XCTAssertEqual(app.settings.onboarding.step, .welcome)
+            app.settings.onboarding.dismiss(missingEssentials: false)
+            app.prepareLaunchSetup()
+            XCTAssertEqual(app.showsSetupWindow, !mic || !ax)
+            if !mic || !ax {
+                XCTAssertEqual(app.settings.onboarding.step, .permissions)
+                app.settings.onboarding.dismiss(missingEssentials: true)
+                app.prepareLaunchSetup()
+                XCTAssertFalse(app.showsSetupWindow)
+            }
+        }
+    }
+
+    func testSetupKeepsAnExplicitChoiceAndOffersTheInitialModelOnce() {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let container = isolated.container
+        let choice = OnboardingSpeechChoice()
+        let initial = ModelCatalogue.firstRunEntry
+        let selected = ASRConfig(kind: .whisperKit)
+        container.settings.onboarding.chooseSpeech(selected)
+        choice.configure(container)
+        XCTAssertEqual(choice.localConfig.engineID, selected.engineID)
+        XCTAssertEqual(choice.options.filter { $0.id == initial.id }.count, 1)
+    }
+
+    /// Setup owns the launch only while it is presented, and points at what is missing.
+    func testSetupWindowReplacesTheMainWindowUntilItEnds() {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let container = isolated.container
+        XCTAssertFalse(container.showsSetupWindow)
+        container.settings.onboarding.present()
+        XCTAssertTrue(container.showsSetupWindow)
+        container.settings.onboarding.dismiss()
+        XCTAssertFalse(container.showsSetupWindow)
+        // The fixture grants both permissions, so only a missing model can remain.
+        XCTAssertNotEqual(container.missingSetupStep, .permissions)
+    }
+}

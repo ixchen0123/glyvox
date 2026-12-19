@@ -131,9 +131,9 @@ const cells = (row: EjaAsrResult) => [
 
   <GuideSection id="languages" title="Which model should I choose?">
     <p>
-      Language support depends on the model. First-run setup recommends one from
-      your Mac’s system language and memory, and for English, Japanese, Korean
-      and Chinese offers one alternative:
+      If your Mac’s primary language is one of the 14 that Cohere Transcribe 2
+      Nano recognizes, setup preselects it. The download is about 528 MB. Models
+      also suggests alternatives based on your Mac’s language and memory.
     </p>
     <dl class="guide-decisions">
       <div>
@@ -250,8 +250,8 @@ const cells = (row: EjaAsrResult) => [
       {autoRate(senseVoice[2])} on Korean, against {autoRate(cantonese[0])},{" "}
       {autoRate(cantonese[1])} and {autoRate(cantonese[2])} for the fine-tune,
       with Language set to Detect Automatically. On Japanese and Korean it was
-      within the margin of Qwen3-ASR 1.7B; setup still recommends Qwen3-ASR 1.7B
-      and Whisper Large v3 Turbo for those languages. The{" "}
+      within the margin of Qwen3-ASR 1.7B; Models still recommends Qwen3-ASR
+      1.7B and Whisper Large v3 Turbo for those languages. The{" "}
       <a href="/guides/mixed-chinese-english-dictation/">
         mixed Chinese and English guide
       </a>{" "}

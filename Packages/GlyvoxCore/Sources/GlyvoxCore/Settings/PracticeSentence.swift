@@ -8,26 +8,28 @@ import Foundation
 /// not localized; the interface catalog's translation is used whenever the
 /// spoken language is the interface language.
 public enum PracticeSentence {
-    /// Each says: "Hello! I'm trying Glyvox for the first time, and it's writing what I say."
+    /// An everyday meeting reminder with no brand names to pronounce.
     static let sentences: [String: String] = [
-        "en": "Hello! I’m trying Glyvox for the first time, and it’s writing what I say.",
-        "zh-Hant": "哈囉！我第一次試用 Glyvox，它正在寫下我說的話。",
-        "zh-Hans": "你好！我第一次试用 Glyvox，它正在写下我说的话。",
-        "ja": "こんにちは。Glyvox を初めて試しています。話したことが文字になっています。",
-        "ko": "안녕하세요! Glyvox를 처음 써 보고 있는데, 제가 말하는 내용을 받아 적고 있어요.",
-        "es": "¡Hola! Estoy probando Glyvox por primera vez y está escribiendo lo que digo.",
-        "fr": "Bonjour ! J’essaie Glyvox pour la première fois, et il écrit ce que je dis.",
-        "de": "Hallo! Ich probiere Glyvox zum ersten Mal aus, und es schreibt auf, was ich sage.",
-        "pt": "Olá! Estou experimentando o Glyvox pela primeira vez, e ele está escrevendo o que eu digo.",
-        "it": "Ciao! Sto provando Glyvox per la prima volta e sta scrivendo quello che dico.",
-        "nl": "Hallo! Ik probeer Glyvox voor het eerst uit en het schrijft op wat ik zeg.",
-        "ru": "Здравствуйте! Я впервые пробую Glyvox, и он записывает то, что я говорю.",
-        "uk": "Привіт! Я вперше пробую Glyvox, і він записує те, що я кажу.",
-        "ar": "مرحبًا! أجرّب Glyvox لأول مرة، وهو يكتب ما أقوله.",
-        "hi": "नमस्ते! यह Glyvox के साथ मेरा पहला प्रयास है, और यह मेरी कही हुई बातें लिख रहा है।",
-        "id": "Halo! Saya sedang mencoba Glyvox untuk pertama kali, dan ia menulis apa yang saya katakan.",
-        "tr": "Merhaba! Glyvox’ı ilk kez deniyorum ve söylediklerimi yazıyor.",
-        "vi": "Xin chào! Tôi đang thử Glyvox lần đầu tiên, và nó đang viết lại những gì tôi nói.",
+        "en": "We have a meeting tomorrow at three. I’ll send everyone the notes today.",
+        "zh-Hant": "明天下午三點開會，我會先把資料寄給大家。",
+        "zh-Hans": "明天下午三点开会，我会提前把资料发给大家。",
+        "ja": "明日の午後三時から会議です。先に皆さんに資料を送ります。",
+        "ko": "내일 오후 세 시에 회의가 있어요. 자료는 미리 보내 드릴게요.",
+        "es": "Mañana tenemos una reunión a las tres de la tarde. Les enviaré los documentos hoy.",
+        "fr": "On se réunit demain à quinze heures. Je vous envoie les documents aujourd’hui.",
+        "de": "Wir treffen uns morgen um drei. Ich schicke euch heute noch die Unterlagen.",
+        "pt": "A reunião é amanhã às três da tarde. Vou enviar o material hoje.",
+        "it": "La riunione è domani alle tre del pomeriggio. Vi mando i documenti oggi.",
+        "nl": "We vergaderen morgen om drie uur. Ik stuur jullie vandaag de stukken.",
+        "ru": "Завтра в три часа дня у нас встреча. Я заранее отправлю всем материалы.",
+        "uk": "Завтра о третій у нас зустріч. Я заздалегідь надішлю всім матеріали.",
+        "ar": "لدينا اجتماع غدًا في الثالثة عصرًا. سأرسل لكم الملفات اليوم.",
+        "hi": "कल दोपहर तीन बजे हमारी बैठक है। मैं आज ही सबको दस्तावेज़ भेज दूँगा।",
+        "id": "Besok kita rapat jam tiga sore. Saya akan mengirim materinya hari ini.",
+        "tr": "Yarın öğleden sonra üçte toplantımız var. Belgeleri bugün herkese göndereceğim.",
+        "vi": "Ngày mai chúng ta họp lúc ba giờ chiều. Tôi sẽ gửi tài liệu cho mọi người hôm nay.",
+        "el": "Αύριο έχουμε συνάντηση στις τρεις το απόγευμα. Θα σας στείλω τα έγγραφα σήμερα.",
+        "pl": "Jutro o trzeciej mamy spotkanie. Dziś wyślę wszystkim materiały.",
     ]
 
     /// - Parameters:

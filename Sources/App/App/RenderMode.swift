@@ -12,6 +12,14 @@ enum RenderMode {
         false
         #endif
     }
+    /// `--e2e-local <dir> --e2e-first-run` launches isolated data into guided setup.
+    static var e2eFirstRun: Bool {
+        #if DEBUG
+        LocalE2E.isActive && ProcessInfo.processInfo.arguments.contains("--e2e-first-run")
+        #else
+        false
+        #endif
+    }
     #if DEBUG
     static let isActive = ProcessInfo.processInfo.arguments.contains("--render-window")
     /// `GLYVOX_RENDER_<key>`, only while rendering.

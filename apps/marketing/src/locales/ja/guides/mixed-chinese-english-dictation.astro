@@ -110,16 +110,11 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
 
   <GuideSection id="app-recommendation" title="アプリは何を勧めますか？">
     <p>
-      初回設定では、中国語に設定した Mac に Qwen3-ASR 1.7B を勧めます。メモリが
-      8 GB 以下の Mac では SenseVoice を勧め、Qwen3-ASR 1.7B
-      も候補として示します。英語には Parakeet TDT v2 を勧め、多言語の候補として
-      Qwen3-ASR 1.7B を示します。日本語と韓国語には Qwen3-ASR 1.7B
-      を勧め、メモリが少なくて済む候補として Whisper Large v3 Turbo
-      を示します。メモリが 8 GB 以下の Mac
-      ではこちらが先です。そのほかの言語には Whisper Large v3 Turbo
-      を勧めます。「モデル」ページでは Qwen3-ASR 1.7B
-      に「中国語と英語の混在に最適」と表示され、SenseVoice
-      は「小さく高速。中国語に混ざる英単語は苦手です。」と説明されています。「ダウンロード」をクリックするまで、何もダウンロードされません。
+      Mac の優先言語が日本語など対応する 14 言語のいずれかなら、初回設定では
+      Cohere Transcribe 2 Nano が選択されています。ダウンロードは約 528 MB
+      です。 中国語と英語を混ぜて話すなら、「モデル」で Qwen3-ASR 1.7B
+      を選べます。中国語設定でメモリが 8 GB 以下の Mac では、より小さく高速な
+      SenseVoice が先に表示されますが、英単語の認識精度は下がります。
     </p>
     <p>
       0.11.0 以前は英語、日本語、韓国語に SenseVoice を勧め、0.10.2

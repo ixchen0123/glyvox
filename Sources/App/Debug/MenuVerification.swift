@@ -83,7 +83,7 @@ enum MenuVerification {
         }
         func record(_ name: String, _ menu: NSMenu, capture: Bool = true) {
             report[name] = titles(menu)
-            if capture {
+            if capture && RenderMode.value("MENU_NO_CAPTURE") != "1" {
                 for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
                     NSApp.appearance = NSAppearance(named: appearance)
                     captureMenu(menu, to: directory.appendingPathComponent("\(name)-\(suffix).png"))
@@ -97,7 +97,7 @@ enum MenuVerification {
         let expectedGroup = [L("Start Dictation"), L("Record Audio…"), L("History…"), L("Settings…")]
         precondition(firstGroup == expectedGroup, "Unexpected recording group: \(firstGroup), expected \(expectedGroup)")
         let lastGroup = Array(normal.items.reversed().prefix { !$0.isSeparatorItem }.map(\.title).reversed())
-        precondition(lastGroup == [L("Check for Updates…"), L("Quit Glyvox")], "Unexpected app commands: \(lastGroup)")
+        precondition(lastGroup == [L("Set Up Glyvox…"), L("Check for Updates…"), L("Quit Glyvox")], "Unexpected app commands: \(lastGroup)")
         let localRefinement = L("Refinement: \(LLMProviderKind.openAICompatible.shortTitle)")
         precondition(titles(normal).contains(L("Profile: \(profileName)")) && titles(normal).contains(localRefinement),
                      "Current choices belong in root submenu titles. Actual: \(titles(normal))")
@@ -197,10 +197,13 @@ enum MenuVerification {
 
         // Missing local model files produce a real retained recording without
         // microphone, credential, model-download or text-insertion access.
+        settings.llm.select(.none)
         app.pipeline.insertionEnabled = false
-        app.pipeline.processSamples([Float](repeating: 0.01, count: 1_600))
+        // One second clears the silence gate, so the missing model reaches recovery.
+        app.pipeline.processSamples([Float](repeating: 0.01, count: 16_000))
         let busy = makeMenu()
         precondition(busy.items.first?.isEnabled == false)
+        precondition(busy.items.first { $0.title == L("Set Up Glyvox…") }?.isEnabled == false)
         precondition(titles(busy).contains(L("Cancel Dictation")))
         record("processing", busy, capture: false)
         let deadline = Date().addingTimeInterval(5)

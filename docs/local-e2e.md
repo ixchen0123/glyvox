@@ -107,6 +107,11 @@ ending in `.e2e`, preserving the approved development signing identity. Such a
 bundle exits with status 64 if relaunched without `--e2e-local`; it must never fall
 back to normal user data after a crash. Check the fixture process before each UI
 operation because browser/computer-control tools may relaunch an exited app.
+Add `--e2e-first-run` to exercise normal window selection. An empty directory
+opens only guided setup. A completed setup with a missing requirement opens
+at the affected step. A working setup or an applicable Set Up Later choice
+opens only the main window.
+
 Add `--e2e-menu` to open a Debug window containing the actual `MenuView` controls
 when the automation tool cannot reach the menu-bar item. This verifies callbacks
 and state, not the native menu-bar presentation.

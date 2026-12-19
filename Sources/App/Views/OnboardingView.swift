@@ -2,6 +2,25 @@ import GlyvoxCore
 import AppKit
 import SwiftUI
 
+/// Guided setup's own window. Finishing or choosing Set Up Later opens the main
+/// window in its place; closing it keeps setup for the next time Glyvox opens.
+struct SetupWindowView: View {
+    @Environment(AppContainer.self) private var container
+
+    var body: some View {
+        OnboardingView()
+            .background(WindowChromeView())
+            .onChange(of: container.showsSetupWindow) { _, shown in
+                if !shown { container.showMainWindow() }
+            }
+            .sheet(isPresented: Binding(get: { container.meeting?.isPresented == true && container.showsSetupWindow },
+                                        set: { container.meeting?.isPresented = $0 })) {
+                MeetingSheet().environment(container)
+            }
+            .textSize(from: container.settings)
+    }
+}
+
 /// Six short steps that teach dictation by doing it, using the same permissions,
 /// downloads, shortcut and pipeline as the rest of the app. Every step can be left
 /// with Set Up Later; only a real dictation in Try It records success.
@@ -15,17 +34,19 @@ struct OnboardingView: View {
     private var progress: OnboardingProgress { container.settings.onboarding }
     private var step: OnboardingProgress.Step { progress.step }
     private var busy: Bool { container.pipeline.isBusy }
-    private static let shadowRoom: CGFloat = 12
 
     var body: some View {
-        HStack(spacing: 0) {
-            OnboardingRail(speech: speech, go: changeStep)
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                    .padding(.top, Theme.pageHeaderTopInset)
-                    .padding(.bottom, Theme.sectionSpacing - Self.shadowRoom)
+        VStack(spacing: 0) {
+            progressHeader
+            GeometryReader { viewport in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
+                    VStack(spacing: 30) {
+                        Text(title)
+                            .accessibilityIdentifier("onboarding.heading")
+                            .appFont(.display).scriptAwareTracking(-0.5)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
                         switch step {
                         case .welcome: OnboardingWelcomeStep()
                         case .speech: OnboardingSpeechStep(speech: speech)
@@ -35,20 +56,20 @@ struct OnboardingView: View {
                         case .done: OnboardingDoneStep(finish: finish)
                         }
                     }
-                    .id(step)
-                    .transition(.opacity)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    // Room for the cards' cast light and shade inside the scroll view,
-                    // which would otherwise clip it; the outer inset keeps them aligned.
-                    .padding(Self.shadowRoom)
-                    .padding(.bottom, Theme.pagePadding - Self.shadowRoom)
+                    // The key field and both of its buttons have fixed widths.
+                    // Leave room for the translated provider label at Larger.
+                    .frame(maxWidth: step == .speech && speech.useCloud ? 680 : 540)
+                    .padding(.vertical, 20)
+                    .frame(maxWidth: .infinity, minHeight: viewport.size.height)
                 }
-                .padding(.horizontal, -Self.shadowRoom)
-                footer.padding(.vertical, Theme.pagePadding)
+                .id(step)
+                .transition(.opacity)
             }
-            .padding(.horizontal, Theme.pagePadding)
-            .contentIsland()
+            footer.padding(.vertical, Theme.pagePadding)
         }
+        .padding(.horizontal, Theme.pagePadding)
+        .contentIsland()
+        .padding(.leading, Theme.islandInset)
         .background(SidebarBackground())
         .frame(width: Theme.windowWidth)
         .frame(minHeight: Theme.windowMinHeight, maxHeight: .infinity)
@@ -74,39 +95,76 @@ struct OnboardingView: View {
         .onChange(of: container.settings.asr) { _, _ in updateDictationPause() }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).appFont(.display).scriptAwareTracking(-0.5)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Text(subtitle).appFont(.body).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+    private var progressHeader: some View {
+        HStack(spacing: 0) {
+            ForEach(OnboardingProgress.Step.allCases, id: \.self) { item in
+                let passed = item.index < step.index
+                let current = item == step
+                Button { changeStep(item) } label: {
+                    Capsule()
+                        .fill(current ? Color.accentColor : Color.primary.opacity(passed ? 0.55 : 0.14))
+                        .frame(width: current ? 32 : 16, height: 5)
+                        .padding(.horizontal, 4)
+                        .frame(height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!passed || step == .done || busy)
+                .help(item.title)
+                .accessibilityLabel("Step \(item.index + 1) of \(OnboardingProgress.Step.allCases.count): \(item.title)")
+                .accessibilityValue(passed ? Text("Done") : current ? Text("Current") : Text(verbatim: ""))
+                .accessibilityAddTraits(current ? .isSelected : [])
+            }
         }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .trailing) {
+            if step != .done {
+                Button("Set Up Later") { progress.dismiss(missingEssentials: container.missingSetupStep != nil) }
+                    .buttonStyle(.plain).appFont(.detail).foregroundStyle(.secondary)
+                    .disabled(busy)
+                    .help("Your progress is saved. Reopen it from the Glyvox menu with Set Up Glyvox.")
+                    .accessibilityIdentifier("onboarding.later")
+            }
+        }
+        .padding(.top, Theme.pageHeaderTopInset)
     }
 
     private var footer: some View {
-        HStack(spacing: Theme.controlSpacing) {
-            if let previous = step.previous, step != .done {
-                Button("Back") { changeStep(previous) }
-                    .buttonStyle(SoftButtonStyle()).disabled(busy)
-                    .accessibilityIdentifier("onboarding.back")
+        VStack(spacing: 16) {
+            if let current = speech.download?.progress, !speech.useCloud, !speech.localInstalled,
+               step == .permissions || step == .shortcut {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Downloading \(speech.entry.title)").appFont(.supporting, weight: .medium)
+                    ModelDownloadProgress(progress: current)
+                }
+                .frame(maxWidth: 440)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("onboarding.download-progress")
             }
-            Spacer()
-            if step == .shortcut && !shortcutPracticed {
-                Text("Try the keys first, or continue when you are ready.").supportingText()
+            Button(action: advance) {
+                Text(continueTitle).frame(minWidth: 104).padding(.vertical, 5)
             }
-            Button(continueTitle, action: advance)
-                .primaryButtonStyle()
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canContinue || busy)
-                .accessibilityIdentifier("onboarding.continue")
+            .primaryButtonStyle()
+            .keyboardShortcut(.defaultAction)
+            .disabled(!canContinue || busy)
+            .accessibilityIdentifier("onboarding.continue")
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .leading) {
+                if let previous = step.previous, step != .done {
+                    Button { changeStep(previous) } label: { Label("Back", systemImage: "chevron.backward") }
+                        .buttonStyle(.plain).appFont(.body).disabled(busy)
+                        .accessibilityIdentifier("onboarding.back")
+                }
+            }
         }
     }
 
     private var continueTitle: String {
         switch step {
         case .welcome: String(localized: "Get Started")
-        case .speech: speech.isDownloading ? String(localized: "Continue While It Downloads") : String(localized: "Continue")
+        case .speech:
+            speech.isDownloading ? String(localized: "Continue While It Downloads")
+                : speech.needsDownload ? String(localized: "Download and Continue") : String(localized: "Continue")
         case .done: String(localized: "Start Using Glyvox")
         default: String(localized: "Continue")
         }
@@ -183,33 +241,13 @@ struct OnboardingView: View {
 
     private var title: String {
         switch step {
-        case .welcome: String(localized: "Talk, and your words appear where you type.")
-        case .speech: String(localized: "Choose how Glyvox listens.")
-        case .permissions: String(localized: "Let Glyvox hear you and type for you.")
-        case .shortcut: String(localized: "Meet your shortcut.")
-        case .practice: String(localized: "Say your first sentence.")
+        case .welcome: String(localized: "Dictate in any app with Glyvox")
+        case .speech: String(localized: "Where should Glyvox process speech?")
+        case .permissions: String(localized: "Allow access for dictation")
+        case .shortcut: String(localized: "Try your shortcut")
+        case .practice: progress.deliveredDuringPractice
+            ? String(localized: "It worked!") : String(localized: "Read this aloud")
         case .done: String(localized: "You’re ready to dictate.")
-        }
-    }
-
-    private var subtitle: String {
-        let gesture = container.settings.hotkeyBehavior.gesture(
-            triggerDelayMilliseconds: container.settings.triggerDelayMilliseconds)
-        switch step {
-        case .welcome:
-            return String(localized: "Glyvox turns speech into text in any app: email, chat, notes and documents. Setup takes about three minutes, and you can stop at any time.")
-        case .speech:
-            return String(localized: "Pick where your speech becomes text. You can change this later in Models.")
-        case .permissions:
-            return String(localized: "macOS asks once. Glyvox only records while you use your shortcut.")
-        case .shortcut:
-            return String(localized: "One shortcut starts dictation in every app. Practice it here; nothing is recorded on this step.")
-        case .practice:
-            return progress.deliveredDuringPractice
-                ? String(localized: "That was a real dictation. Try one more in your own words, or continue.")
-                : ShortcutCopy.practiceSubtitle(gesture)
-        case .done:
-            return String(localized: "Glyvox works anywhere you can type. Here is how to make it part of your day.")
         }
     }
 }
@@ -219,22 +257,24 @@ struct OnboardingView: View {
 @MainActor @Observable
 final class OnboardingSpeechChoice {
     var useCloud = false
-    var localChoice = ModelCatalogue.recommendation.model.catalogueID
+    var localChoice = ModelCatalogue.firstRunEntry.id
     var cloudChoice: ASRProviderKind = .groq
     private(set) var recommendation = ModelCatalogue.recommendation
     var recommendedID: String { recommendation.model.catalogueID }
     private(set) var localInstalled = false
     private(set) var keyPresent = false
-    @ObservationIgnored private weak var container: AppContainer?
+    /// Observed: a page drawn before `configure` must draw again to follow the downloads.
+    private weak var container: AppContainer?
 
     var entry: ModelEntry {
         ModelCatalogue.entries.first { $0.id == localChoice }
             ?? ModelCatalogue.entry(recommendation.model)
     }
-    /// The recommendation and its alternatives, best first, plus a model chosen
-    /// elsewhere (an existing install or the picker) so the selection stays visible.
+    /// Keep the initial choice available after switching to a measured alternative.
     var options: [ModelEntry] {
-        let suggested = ([recommendation.model] + recommendation.alternatives).map(ModelCatalogue.entry)
+        let initial = ModelCatalogue.firstRunEntry
+        let measured = ([recommendation.model] + recommendation.alternatives).map(ModelCatalogue.entry)
+        let suggested = [initial] + measured.filter { $0.id != initial.id }
         return suggested.contains { $0.id == entry.id } ? suggested : [entry] + suggested
     }
     var preset: EndpointPreset.Speech { EndpointPreset.asr.first { $0.kind == cloudChoice }! }
@@ -253,8 +293,10 @@ final class OnboardingSpeechChoice {
         catch { return error.localizedDescription }
     }
     var canContinue: Bool {
-        languageIssue == nil && (useCloud ? keyPresent : localInstalled || isDownloading)
+        languageIssue == nil && (!useCloud || keyPresent)
     }
+    /// The main button starts the chosen model's download and moves on.
+    var needsDownload: Bool { !useCloud && !localInstalled && !isDownloading }
 
     func configure(_ container: AppContainer) {
         self.container = container
@@ -266,14 +308,15 @@ final class OnboardingSpeechChoice {
             || container.settings.onboarding.step == .practice || LocalModels.isInstalled(current)
         localChoice = ModelCatalogue.entries.first {
             $0.isDownloadable && $0.isSelected(current) && keepCurrent
-        }?.id ?? recommendedID
+        }?.id ?? ModelCatalogue.firstRunEntry.id
         refreshInstalled()
     }
 
     func refreshInstalled() { localInstalled = LocalModels.isInstalled(localConfig) }
 
     func refreshKey() async {
-        guard !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
+        keyPresent = false
+        guard useCloud, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
         let account = config.keyRef
         let present = await Task.detached { Keychain.presence(account) == .saved }.value
         guard account == config.keyRef else { return }
@@ -299,111 +342,23 @@ extension AppContainer {
     }
 }
 
-/// Steps on the sidebar's own selection well, so setup reads as part of the app.
-private struct OnboardingRail: View {
-    @Environment(AppContainer.self) private var container
-    let speech: OnboardingSpeechChoice
-    let go: (OnboardingProgress.Step) -> Void
-
-    private var progress: OnboardingProgress { container.settings.onboarding }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SidebarBrandMark()
-                .padding(.horizontal, Theme.sidebarBrandInset)
-                .padding(.top, 54)
-                .padding(.bottom, 20)
-            VStack(spacing: 2) {
-                ForEach(OnboardingProgress.Step.allCases, id: \.self) { step in row(step) }
-            }
-            .sidebarSelectionWell(selection: progress.step)
-            Spacer(minLength: 20)
-            // Speech and Try It show the same progress in the page itself.
-            if let job = speech.download, let current = job.progress, !speech.useCloud,
-               ![.speech, .practice].contains(progress.step) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Downloading \(speech.entry.title)")
-                        .appFont(.supporting, weight: .medium)
-                        .lineLimit(1)
-                    ModelDownloadProgress(progress: current)
-                }
-                .padding(.horizontal, NavigationStyle.destinationInset + 6)
-                .padding(.bottom, 16)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("onboarding.rail-download")
-            }
-            Button("Set Up Later") { progress.dismiss() }
-                .buttonStyle(.link).appFont(.detail)
-                .disabled(container.pipeline.isBusy)
-                .help("Your progress is saved. Reopen it from the Glyvox menu with Set Up Glyvox.")
-                .padding(.horizontal, NavigationStyle.destinationInset + 6)
-                .padding(.bottom, Theme.pagePadding)
-                .opacity(progress.step == .done ? 0 : 1)
-                .accessibilityHidden(true, isEnabled: progress.step == .done)
-        }
-        .padding(.horizontal, Theme.sidebarContentInset)
-        .frame(width: Theme.sidebarWidth, alignment: .leading)
-    }
-
-    private func row(_ step: OnboardingProgress.Step) -> some View {
-        let current = step == progress.step
-        let passed = step.index < progress.step.index
-        // Earlier steps can be revisited; later ones open through Continue.
-        let reachable = passed && progress.step != .done
-        return Button { if reachable { go(step) } } label: {
-            HStack(spacing: NavigationStyle.labelStart - NavigationStyle.iconIslandInset - NavigationStyle.iconIslandSize) {
-                SidebarIcon(symbol: passed ? "checkmark" : step.symbol, selected: current)
-                    .frame(width: NavigationStyle.iconIslandSize)
-                    .sidebarSelectionIconAnchor(step)
-                Text(step.title)
-                    .appFont(.body)
-                    .foregroundStyle(current || passed ? .primary : .secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(.leading, NavigationStyle.iconIslandInset)
-            .padding(.trailing, 6)
-            .frame(height: NavigationStyle.destinationHeight)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(NavigationRowStyle(selected: current, slidingSelection: true))
-        .allowsHitTesting(reachable && !container.pipeline.isBusy)
-        .sidebarSelectionAnchor(step)
-        .padding(.horizontal, NavigationStyle.destinationInset)
-        .accessibilityLabel("Step \(step.index + 1) of \(OnboardingProgress.Step.allCases.count): \(step.title)")
-        .accessibilityValue(passed ? Text("Done") : current ? Text("Current") : Text(verbatim: ""))
-        .accessibilityAddTraits(current ? .isSelected : [])
-    }
-}
-
 extension OnboardingProgress.Step {
     var title: String {
         switch self {
-        // Short names for the narrow side rail, keyed apart from headings and
+        // Short names for progress controls, keyed apart from headings and
         // statuses that share the English word but need other forms.
         case .welcome: String(localized: "OnboardingStepWelcome", defaultValue: "Welcome",
-                              comment: "Onboarding step name in the narrow side rail")
+                              comment: "Onboarding step name in the progress indicator")
         case .speech: String(localized: "OnboardingStepSpeech", defaultValue: "Speech",
-                             comment: "Onboarding step name in the narrow side rail")
+                             comment: "Onboarding step name in the progress indicator")
         case .permissions: String(localized: "OnboardingStepPermissions", defaultValue: "Permissions",
-                                  comment: "Onboarding step name in the narrow side rail")
+                                  comment: "Onboarding step name in the progress indicator")
         case .shortcut: String(localized: "OnboardingStepShortcut", defaultValue: "Shortcut",
-                                         comment: "Onboarding step name in the narrow side rail")
+                                         comment: "Onboarding step name in the progress indicator")
         case .practice: String(localized: "OnboardingStepPractice", defaultValue: "Try It",
-                               comment: "Onboarding step name in the narrow side rail")
+                               comment: "Onboarding step name in the progress indicator")
         case .done: String(localized: "OnboardingStepReady", defaultValue: "Ready",
-                           comment: "Onboarding step name in the narrow side rail")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .welcome: "hand.wave"
-        case .speech: "waveform"
-        case .permissions: "lock.open"
-        case .shortcut: "command"
-        case .practice: "text.cursor"
-        case .done: "flag.checkered"
+                           comment: "Onboarding step name in the progress indicator")
         }
     }
 }

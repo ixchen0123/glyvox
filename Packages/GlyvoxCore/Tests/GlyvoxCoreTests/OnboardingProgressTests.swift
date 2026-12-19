@@ -167,18 +167,18 @@ import XCTest
             let defaults = UserDefaults(suiteName: name)!
             defer { defaults.removePersistentDomain(forName: name) }
             let first = OnboardingProgress(defaults: defaults, existingSetup: false)
-            XCTAssertTrue(first.shouldPresentOnLaunch)
+            XCTAssertTrue(first.shouldPresentOnLaunch(missingEssentials: true))
             first.present()
             first.move(to: .practice)
             XCTAssertFalse(first.complete())
             let resumed = OnboardingProgress(defaults: defaults, existingSetup: true)
             XCTAssertEqual(resumed.step, .practice)
-            XCTAssertTrue(resumed.shouldPresentOnLaunch)
+            XCTAssertTrue(resumed.shouldPresentOnLaunch(missingEssentials: true))
             XCTAssertFalse(resumed.isComplete)
             resumed.present()
             resumed.noteDelivery()
             XCTAssertTrue(resumed.complete())
-            XCTAssertFalse(OnboardingProgress(defaults: defaults, existingSetup: false).shouldPresentOnLaunch)
+            XCTAssertFalse(OnboardingProgress(defaults: defaults, existingSetup: false).shouldPresentOnLaunch(missingEssentials: false))
         }
 
         do { // ExistingUsersAndSkipStayDismissedWithoutLosingReplay
@@ -186,13 +186,13 @@ import XCTest
             let defaults = UserDefaults(suiteName: name)!
             defer { defaults.removePersistentDomain(forName: name) }
             let old = OnboardingProgress(defaults: defaults, existingSetup: true)
-            XCTAssertFalse(old.shouldPresentOnLaunch)
+            XCTAssertFalse(old.shouldPresentOnLaunch(missingEssentials: false), "A working setup is never interrupted")
             old.present()
             old.noteDelivery()
             XCTAssertFalse(old.complete(), "Only a dictation during the practice step can complete setup")
             old.dismiss()
             let restored = OnboardingProgress(defaults: defaults, existingSetup: false)
-            XCTAssertFalse(restored.shouldPresentOnLaunch)
+            XCTAssertFalse(restored.shouldPresentOnLaunch(missingEssentials: true))
             XCTAssertFalse(restored.isComplete)
             restored.present()
             XCTAssertTrue(restored.isPresented)
@@ -208,7 +208,7 @@ import XCTest
                 let progress = OnboardingProgress(defaults: defaults, existingSetup: false)
                 XCTAssertEqual(progress.step, step)
                 XCTAssertTrue(progress.hasBeenDismissed, "Migration must not reopen a skipped setup")
-                XCTAssertFalse(progress.shouldPresentOnLaunch)
+                XCTAssertFalse(progress.shouldPresentOnLaunch(missingEssentials: true))
                 XCTAssertNil(progress.chosenSpeech)
             }
         }
@@ -286,6 +286,82 @@ import XCTest
                 XCTAssertEqual(step.pausesDictation(speechReady: true), step == .shortcut, "\(step)")
                 XCTAssertEqual(step.pausesDictation(speechReady: false), step == .shortcut || step == .practice, "\(step)")
             }
+        }
+    }
+
+    /// Earlier success or a skip does not prove dictation still works: a reinstall that lost
+    /// its permissions opens setup there, and Set Up Later answers only what is missing now.
+    func testLaunchReopensSetupWhenEssentialsGoMissingLater() {
+        let name = "OnboardingTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        func launch() -> OnboardingProgress { OnboardingProgress(defaults: defaults, existingSetup: true) }
+        let first = OnboardingProgress(defaults: defaults, existingSetup: false)
+        first.presentOnLaunch()
+        first.move(to: .practice)
+        first.noteDelivery()
+        XCTAssertTrue(first.complete())
+        first.finish()
+        XCTAssertTrue(launch().launchDependsOnEssentials)
+        XCTAssertFalse(launch().shouldPresentOnLaunch(missingEssentials: false))
+        // Permissions lost: setup opens at them and, if quit, again next time.
+        let lost = launch()
+        XCTAssertTrue(lost.shouldPresentOnLaunch(missingEssentials: true))
+        lost.presentOnLaunch(at: .permissions)
+        XCTAssertEqual(lost.step, .permissions)
+        XCTAssertTrue(lost.isComplete)
+        XCTAssertTrue(launch().shouldPresentOnLaunch(missingEssentials: true))
+        XCTAssertFalse(launch().shouldPresentOnLaunch(missingEssentials: false), "Granted elsewhere")
+        // Set Up Later stops asking until everything has worked again.
+        lost.dismiss()
+        XCTAssertFalse(launch().shouldPresentOnLaunch(missingEssentials: true))
+        launch().noteNothingMissing()
+        XCTAssertTrue(launch().shouldPresentOnLaunch(missingEssentials: true))
+        // Closing setup with nothing missing is not an answer to a later loss.
+        let closed = launch()
+        closed.present()
+        closed.dismiss(missingEssentials: false)
+        XCTAssertFalse(launch().shouldPresentOnLaunch(missingEssentials: false))
+        XCTAssertTrue(launch().shouldPresentOnLaunch(missingEssentials: true))
+    }
+
+    /// Saved settings do not prove a working setup: without an answer about setup they open it
+    /// only while something is missing, and Set Up Later or success is remembered.
+    func testLaunchOpensSetupForExistingSettingsOnlyWhileEssentialsAreMissing() {
+        do { // MissingEssentialsOpenTheMissingStepUntilSkipped
+            let name = "OnboardingTests.\(UUID())"
+            let defaults = UserDefaults(suiteName: name)!
+            defer { defaults.removePersistentDomain(forName: name) }
+            let progress = OnboardingProgress(defaults: defaults, existingSetup: true)
+            XCTAssertTrue(progress.launchDependsOnEssentials)
+            XCTAssertFalse(progress.shouldPresentOnLaunch(missingEssentials: false))
+            XCTAssertTrue(progress.shouldPresentOnLaunch(missingEssentials: true))
+            XCTAssertNil(defaults.data(forKey: "onboarding.progress"), "Asking must not record an answer")
+            progress.presentOnLaunch(at: .permissions)
+            XCTAssertTrue(progress.isPresented)
+            XCTAssertEqual(progress.step, .permissions)
+            // Quitting without an answer resumes there, even once nothing is missing.
+            let resumed = OnboardingProgress(defaults: defaults, existingSetup: true)
+            XCTAssertFalse(resumed.launchDependsOnEssentials)
+            XCTAssertTrue(resumed.shouldPresentOnLaunch(missingEssentials: false))
+            resumed.presentOnLaunch(at: .speech)
+            XCTAssertEqual(resumed.step, .permissions, "A started setup keeps its own step")
+            resumed.dismiss()
+            XCTAssertFalse(OnboardingProgress(defaults: defaults, existingSetup: true).shouldPresentOnLaunch(missingEssentials: true))
+        }
+
+        do { // NewInstallQuitBeforeTheFirstStepIsNotMistakenForAnExistingSetup
+            let name = "OnboardingTests.\(UUID())"
+            let defaults = UserDefaults(suiteName: name)!
+            defer { defaults.removePersistentDomain(forName: name) }
+            let first = AppSettings(defaults: defaults)
+            XCTAssertTrue(first.onboarding.shouldPresentOnLaunch(missingEssentials: false))
+            first.onboarding.presentOnLaunch(at: .speech)
+            XCTAssertEqual(first.onboarding.step, .welcome, "A new installation starts at Welcome")
+            first.asr = ASRConfig(kind: .senseVoice)
+            let second = AppSettings(defaults: defaults)
+            XCTAssertTrue(second.onboarding.shouldPresentOnLaunch(missingEssentials: false))
+            XCTAssertEqual(second.onboarding.step, .welcome)
         }
     }
 }

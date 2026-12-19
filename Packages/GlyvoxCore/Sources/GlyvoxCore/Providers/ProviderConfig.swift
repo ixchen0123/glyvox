@@ -336,9 +336,27 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     /// follow the system's languages.
     public static func systemDefault(preferredLanguages: [String] = SystemLanguages.preferred,
                                      region: String? = Locale.current.region?.identifier) -> ASRConfig {
-        ASRConfig(appleLocale: systemAppleLocale(preferredLanguages: preferredLanguages, region: region),
-                  chineseScript: ChineseScript.systemDefault(preferredLanguages: preferredLanguages))
+        var config = ASRConfig(appleLocale: systemAppleLocale(preferredLanguages: preferredLanguages, region: region),
+                               chineseScript: ChineseScript.systemDefault(preferredLanguages: preferredLanguages))
+        #if os(macOS)
+        if let nano = firstRunModel(for: preferredLanguages.first) {
+            config.kind = .transcribeCpp
+            config.model = nano.id
+        }
+        #endif
+        return config
     }
+
+    #if os(macOS)
+    /// A small automatic download for new setups. Keep the language-specific
+    /// choices available when Nano cannot recognize the primary language.
+    public static func firstRunModel(for language: String?) -> GGUFModel? {
+        guard let code = LocalSpeechRecommendation.normalized(language),
+              let nano = GGUFModelCatalog.model("cohere-transcribe-2.0-nano"),
+              nano.automatic, nano.supportedLanguages.contains(code) else { return nil }
+        return nano
+    }
+    #endif
 
     /// The Apple Speech and live-preview locale of a new setup: Mandarin in the
     /// system's Chinese script when a Chinese language is preferred, otherwise the

@@ -174,8 +174,9 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
 
   <GuideSection id="speech" title="Which speech model?">
     <p>
-      For English-only prompts, choose Parakeet TDT v2: first-run setup
-      recommends it on a Mac set to English. It recognizes English only. In
+      If your Mac’s primary language is one of the 14 that Cohere Transcribe 2
+      Nano recognizes, setup preselects it. The download is about 528 MB. For
+      English-only prompts, you can switch to Parakeet TDT v2 in Models. In
       Glyvox’s own measurement on read English it made{" "}
       {percent(parakeet.auto.value)} word errors at about{" "}
       {about(parakeet.medianMs)} per clip, within the margin of Qwen3-ASR 1.7B’s{" "}

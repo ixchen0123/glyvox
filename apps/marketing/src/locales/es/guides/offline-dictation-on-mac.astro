@@ -145,9 +145,10 @@ const mixedGuide = localizedPath(
 
   <GuideSection id="languages" title="¿Qué modelo elijo?">
     <p>
-      Los idiomas admitidos dependen del modelo. La configuración inicial
-      recomienda uno según el idioma del sistema y la memoria de tu Mac, y para
-      inglés, japonés, coreano y chino ofrece una alternativa:
+      Si el idioma principal del Mac es uno de los 14 que reconoce Cohere
+      Transcribe 2 Nano, la configuración inicial lo preselecciona. La descarga
+      ocupa unos 528 MB. Modelos también propone alternativas según el idioma y
+      la memoria del Mac.
     </p>
     <dl class="guide-decisions">
       <div>
@@ -266,8 +267,8 @@ const mixedGuide = localizedPath(
       {autoRate(cantonese[0])}, {autoRate(cantonese[1])} y{" "}
       {autoRate(cantonese[2])} del ajuste fino, con «Idioma» en «Detectar
       automáticamente». En japonés y coreano quedó dentro del margen de
-      Qwen3-ASR 1.7B; aun así, la configuración sigue recomendando Qwen3-ASR
-      1.7B y Whisper Large v3 Turbo para esos idiomas. La{" "}
+      Qwen3-ASR 1.7B; aun así, Modelos sigue recomendando Qwen3-ASR 1.7B y
+      Whisper Large v3 Turbo para esos idiomas. La{" "}
       <a href={mixedGuide}>guía de chino e inglés mezclados</a> compara los dos
       modelos SenseVoice con habla mezclada.
     </p>

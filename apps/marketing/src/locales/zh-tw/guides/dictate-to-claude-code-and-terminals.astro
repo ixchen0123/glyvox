@@ -167,9 +167,11 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
 
   <GuideSection id="speech" title="語音模型怎麼選？">
     <p>
-      只說英文時選 Parakeet TDT v2，系統語言為英文的 Mac
-      首次設定就會推薦它；它只辨識英文。在 Glyvox
-      以朗讀英文進行的測量中，它的詞錯誤率為 {percent(parakeet.auto.value)}
+      如果 Mac 的主要語言是中文等 14 種支援語言之一，首次設定會預選 Cohere
+      Transcribe 2 Nano，下載大小約 528 MB。
+      如果提示詞只用英文，可以到「模型」改選只辨識英文的 Parakeet TDT v2。在
+      Glyvox 以朗讀英文進行的測量中，它的詞錯誤率為{" "}
+      {percent(parakeet.auto.value)}
       ，每段約 {about(parakeet.medianMs)}，與 Qwen3-ASR 1.7B 的{" "}
       {percent(qwen.auto.value)} 在誤差範圍內；Qwen3-ASR 1.7B
       還能辨識其他語言，記憶體用量約 3

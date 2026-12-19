@@ -105,13 +105,10 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
 
   <GuideSection id="app-recommendation" title="App 会推荐哪一个？">
     <p>
-      系统语言为中文的 Mac，首次设置推荐 Qwen3-ASR 1.7B；内存 8 GB
-      及以下时改为推荐 SenseVoice，仍可选 Qwen3-ASR 1.7B。英语推荐 Parakeet TDT
-      v2，另提供支持多语言的 Qwen3-ASR 1.7B；日语和韩语推荐 Qwen3-ASR
-      1.7B，另提供更省内存的 Whisper Large v3 Turbo（8 GB 及以下的 Mac
-      优先推荐它）；其他语言推荐 Whisper Large v3 Turbo。「模型」页面给
-      Qwen3-ASR 1.7B 标注「最适合中英混说」，并说明
-      SenseVoice「小巧快速。中文夹杂英文词时较弱。」点按「下载」之前不会下载任何模型。
+      如果 Mac 的主要语言是中文等 14 种支持的语言之一，首次设置会预选 Cohere
+      Transcribe 2 Nano，下载大小约 528 MB。 中英混说时，可以在“模型”中选择
+      Qwen3-ASR 1.7B。中文系统的 Mac 如果内存不超过 8 GB，“模型”会优先列出
+      SenseVoice，下载更小、速度更快，但识别英语词汇的能力较弱。
     </p>
     <p>
       0.11.0 及更早版本为英语、日语和韩语推荐 SenseVoice；0.10.2

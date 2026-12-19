@@ -172,10 +172,12 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
 
   <GuideSection id="speech" title="どの音声モデルを使いますか？">
     <p>
-      英語だけのプロンプトなら Parakeet TDT v2 を選びます。英語に設定した Mac
-      では、初回設定でこのモデルが勧められます。認識するのは英語だけです。英語の読み上げでの
-      Glyvox 独自の計測では、単語誤り率は {percent(parakeet.auto.value)}、1
-      クリップあたり約 {about(parakeet.medianMs)} で、Qwen3-ASR 1.7B の{" "}
+      Mac の優先言語が日本語など対応する 14 言語のいずれかなら、初回設定では
+      Cohere Transcribe 2 Nano が選択されています。ダウンロードは約 528 MB
+      です。 英語だけのプロンプトなら、「モデル」で英語専用の Parakeet TDT v2
+      に切り替えられます。英語の読み上げでの Glyvox 独自の計測では、単語誤り率は{" "}
+      {percent(parakeet.auto.value)}、1 クリップあたり約{" "}
+      {about(parakeet.medianMs)} で、Qwen3-ASR 1.7B の{" "}
       {percent(qwen.auto.value)} と誤差の範囲内でした。Qwen3-ASR 1.7B
       はほかの言語も認識し、メモリを約 3 GB
       使います。クリップはプロンプトではなく Wikipedia

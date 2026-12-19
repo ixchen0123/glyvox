@@ -88,7 +88,7 @@ struct MicrophoneSelectionOverlay: View {
                         .buttonStyle(SoftButtonStyle())
                     case .openSettings:
                         Button("Open Microphone Settings…") {
-                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+                            container.openPermissionSettings(.microphone)
                         }
                         .buttonStyle(SoftButtonStyle())
                     case .restricted:

@@ -129,8 +129,9 @@ const cells = (row: EjaAsrResult) => [
 
   <GuideSection id="languages" title="該選哪個模型？">
     <p>
-      支援的語言依模型而定。首次設定會依 Mac
-      的系統語言與記憶體推薦一個模型；英文、日文、韓文與中文另提供一個替代選擇：
+      如果 Mac 的主要語言是中文等 14 種支援語言之一，首次設定會預選 Cohere
+      Transcribe 2 Nano，下載大小約 528 MB。 「模型」也會依 Mac
+      的系統語言與記憶體列出其他選擇。
     </p>
     <dl class="guide-decisions">
       <div>
@@ -239,8 +240,8 @@ const cells = (row: EjaAsrResult) => [
       ，韓文為 {autoRate(senseVoice[2])}；粵語微調版則分別為{" "}
       {autoRate(cantonese[0])}、{autoRate(cantonese[1])} 與{" "}
       {autoRate(cantonese[2])}。在日文與韓文上，它與 Qwen3-ASR 1.7B
-      在誤差範圍內；設定仍為這兩種語言推薦 Qwen3-ASR 1.7B 與 Whisper Large v3
-      Turbo。兩個 SenseVoice 模型在中英混說上的比較，請看
+      在誤差範圍內；「模型」仍為這兩種語言推薦 Qwen3-ASR 1.7B 與 Whisper Large
+      v3 Turbo。兩個 SenseVoice 模型在中英混說上的比較，請看
       <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
         中英混說指南
       </a>

@@ -13,7 +13,7 @@ final class IsolatedContainer {
     /// Holds the data directory and the preferences file; removed on tear-down.
     let root: URL
 
-    init() {
+    init(microphoneAllowed: Bool = true, accessibilityAllowed: Bool = true) {
         root = FileManager.default.temporaryDirectory
             .appendingPathComponent("glyvox-app-tests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -24,7 +24,8 @@ final class IsolatedContainer {
         container = AppContainer(
             settings: settings,
             dataDirectory: root.appendingPathComponent("data", isDirectory: true),
-            permissions: SystemPermissions(checkAccessibility: { true }, checkMicrophone: { .authorized },
+            permissions: SystemPermissions(checkAccessibility: { accessibilityAllowed },
+                                           checkMicrophone: { microphoneAllowed ? .authorized : .denied },
                                            promptAccessibility: { XCTFail("App tests never prompt for Accessibility") }),
             dictationBoundary: .init(recorder: AudioRecorder(),
                                      transcriberBuilder: { _ in preconditionFailure("App tests never transcribe") },

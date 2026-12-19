@@ -9,32 +9,7 @@ struct OnboardingWelcomeStep: View {
     @Environment(AppContainer.self) private var container
 
     var body: some View {
-        Card(padding: 24) {
-            OnboardingWelcomeDemo(hotkey: container.settings.hotkey, behavior: container.settings.hotkeyBehavior)
-        }
-        SettingsCard {
-            fact("lock", "Private when you want it", "Speech can be turned into text entirely on this Mac.")
-            RowDivider()
-            fact("app.badge", "Works in your apps", "Mail, Messages, Notes, Slack, your browser and more.")
-            RowDivider()
-            fact("arrow.uturn.backward", "Nothing is permanent", "Every choice here can be changed later in Settings and Models.")
-        }
-    }
-
-    private func fact(_ symbol: String, _ title: LocalizedStringResource, _ detail: LocalizedStringResource) -> some View {
-        HStack(spacing: Theme.controlSpacing) {
-            Image(systemName: symbol)
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .frame(width: 28, height: 28)
-                .background { NeumorphicSurface(shape: RoundedRectangle(cornerRadius: 8, style: .continuous), inset: true, depth: 1.5) }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).appFont(.body, weight: .medium)
-                Text(detail).supportingText()
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
+        OnboardingWelcomeDemo(hotkey: container.settings.hotkey, behavior: container.settings.hotkeyBehavior)
     }
 }
 
@@ -46,101 +21,82 @@ struct OnboardingSpeechStep: View {
 
     private var busy: Bool { container.pipeline.isBusy }
 
+    @State private var moreOptions = RenderMode.value("SETUP_EXPANDED") == "1"
+
     var body: some View {
-        HStack(alignment: .top, spacing: Theme.controlSpacing + 4) {
-            OnboardingChoiceCard(
-                title: "On this Mac", symbol: "laptopcomputer", badge: "Recommended",
-                points: ["Your voice never leaves this Mac.",
-                         "Free, and works without internet.",
-                         "One-time download of \(speech.entry.downloadSize)."],
-                selected: !speech.useCloud) { speech.useCloud = false }
-                .accessibilityIdentifier("onboarding.speech-local")
-            OnboardingChoiceCard(
-                title: "Online service", symbol: "cloud",
-                points: ["Uses your own API key from a provider such as Groq or OpenAI.",
-                         "The provider bills you for what you use.",
-                         "No download. Helpful on older Macs."],
-                selected: speech.useCloud) { speech.useCloud = true }
-                .accessibilityIdentifier("onboarding.speech-cloud")
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .disabled(busy)
+        VStack(spacing: 18) {
+            SoftSegmentedPicker("Speech", selection: $speech.useCloud, options: [
+                (false, String(localized: "On this Mac")), (true, String(localized: "Online service"))
+            ], width: 288)
+            Text(speech.useCloud
+                 ? String(localized: "Audio goes to the provider. Usage fees may apply.")
+                 : String(localized: "Your voice never leaves this Mac."))
+                .appFont(.body).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
 
-        if speech.useCloud { cloud } else { local }
-
-        SettingsCard {
-            SpeechLanguageSettings(configuration: speech.config)
-        }
-        .disabled(busy)
-    }
-
-    private var local: some View {
-        SettingsCard {
-            ForEach(Array(speech.options.enumerated()), id: \.element.id) { index, entry in
-                if index > 0 { RowDivider() }
-                option(entry)
-            }
-            if speech.recommendation.reason == .limitedMemory {
-                Text("Recommended because this Mac has \(memoryLabel) of memory, leaving room for your other apps.")
-                    .supportingText().fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("onboarding.memory-note")
-            }
-            if let current = speech.download?.progress, !speech.localInstalled {
-                ModelDownloadProgress(progress: current)
-                Text("You can keep going. Setup continues while it downloads.").supportingText()
-            }
-            if let error = speech.download?.error, !speech.localInstalled {
-                Text(error).supportingText().textSelection(.enabled)
-            }
-            RowDivider()
-            SettingRow(title: "Use a different model") {
-                SoftPicker("Speech model", selection: $speech.localChoice, width: 210) {
-                    ForEach(ModelCatalogue.entries.filter { $0.isDownloadable && (!$0.retired || $0.id == speech.localChoice) }) {
-                        Text($0.title).tag($0.id)
-                    }
-                }
-                .disabled(busy)
-            }
-        }
-        .onChange(of: speech.localChoice) { _, _ in speech.refreshInstalled() }
-    }
-
-    /// One local choice. With alternatives, each row selects itself; only the
-    /// selected row offers its download, which starts only from that button.
-    private func option(_ entry: ModelEntry) -> some View {
-        let selected = entry.id == speech.entry.id
-        let selectable = speech.options.count > 1
-        return HStack(spacing: Theme.controlSpacing) {
-            Button { speech.localChoice = entry.id } label: {
-                HStack(spacing: Theme.controlSpacing) {
-                    if selectable {
-                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 14))
-                            .foregroundStyle(selected ? Color.accentColor : .secondary)
-                    }
-                    ModelBrandIcon(brand: entry.brand)
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(entry.title).appFont(.body, weight: .medium)
-                            if entry.id == speech.recommendedID { PillTag(text: "BEST FIT") }
+            SettingsCard {
+                if speech.useCloud { cloud } else { local }
+                RowDivider()
+                DisclosureGroup(isExpanded: $moreOptions) {
+                    VStack(spacing: Theme.controlSpacing) {
+                        if !speech.useCloud {
+                            SettingRow(title: "Speech model") {
+                                SoftPicker("Speech model", selection: $speech.localChoice, width: 230) {
+                                    ForEach(speech.options) { Text($0.title).tag($0.id) }
+                                    Divider()
+                                    ForEach(otherModels) { Text($0.title).tag($0.id) }
+                                }
+                            }
+                            RowDivider()
                         }
-                        Text(tradeoff(entry)).supportingText().fixedSize(horizontal: false, vertical: true)
+                        SpeechLanguageSettings(configuration: speech.config)
                     }
-                    Spacer(minLength: 0)
+                    .padding(.top, Theme.controlSpacing)
+                } label: {
+                    Text(speech.useCloud ? String(localized: "Language") : String(localized: "Model and language"))
                 }
-                .contentShape(Rectangle())
+                .settingsDisclosure()
             }
-            .buttonStyle(.plain)
-            .allowsHitTesting(selectable && !busy)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: entry.id == speech.recommendedID
-                ? "\(entry.title), \(String(localized: "Best fit")). \(tradeoff(entry))" : "\(entry.title). \(tradeoff(entry))"))
-            .accessibilityValue(selectable ? (selected ? Text("Selected") : Text("Not selected")) : Text(verbatim: ""))
-            // Ignoring the children drops the button role; restore it, or read a single choice as text.
-            .accessibilityAddTraits(selectable ? .isButton : .isStaticText)
-            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+        .disabled(busy)
+        .onChange(of: speech.localChoice) { _, _ in speech.refreshInstalled() }
+        .onChange(of: speech.languageIssue, initial: true) { _, issue in
+            if issue != nil { moreOptions = true }
+        }
+    }
+
+    private var otherModels: [ModelEntry] {
+        let suggested = Set(speech.options.map(\.id))
+        return ModelCatalogue.entries.filter { $0.isDownloadable && !$0.retired && !suggested.contains($0.id) }
+    }
+
+    @ViewBuilder private var local: some View {
+        let entry = speech.entry
+        HStack(spacing: 14) {
+            ModelBrandIcon(brand: entry.brand)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(entry.title).appFont(.heading)
+                Text(tradeoff(entry)).supportingText().fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("onboarding.speech-option.\(entry.id)")
-            if selected { downloadAction }
+            Spacer(minLength: 0)
+            if speech.localInstalled {
+                Label("Downloaded", systemImage: "checkmark.circle.fill")
+                    .appFont(.detail).foregroundStyle(.secondary).fixedSize()
+            } else if speech.isDownloading {
+                Button("Cancel") { container.downloads.cancel(speech.localConfig) }
+                    .buttonStyle(SoftButtonStyle())
+            }
+        }
+        if entry.id == speech.recommendedID, speech.recommendation.reason == .limitedMemory {
+            Text("Recommended because this Mac has \(memoryLabel) of memory, leaving room for your other apps.")
+                .supportingText().fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("onboarding.memory-note")
+        }
+        if !speech.localInstalled {
+            if let current = speech.download?.progress { ModelDownloadProgress(progress: current) }
+            if let error = speech.download?.error { Text(error).supportingText().textSelection(.enabled) }
         }
     }
 
@@ -187,37 +143,14 @@ struct OnboardingSpeechStep: View {
         ByteCountFormatter.string(fromByteCount: Int64(clamping: ModelCatalogue.physicalMemory), countStyle: .memory)
     }
 
-    @ViewBuilder private var downloadAction: some View {
-        if speech.localInstalled {
-            Label("Downloaded", systemImage: "checkmark.circle.fill")
-                .appFont(.detail).foregroundStyle(.secondary)
-        } else if speech.download?.progress != nil {
-            Button("Cancel") { container.downloads.cancel(speech.localConfig) }
-                .buttonStyle(SoftButtonStyle())
-        } else {
-            Button(speech.download?.error == nil ? "Download" : "Retry Download") {
-                let container = container
-                container.downloads.start(speech.localConfig) { container.applyOnboardingSpeechIfReady() }
+    @ViewBuilder private var cloud: some View {
+        SettingRow(title: "Provider") {
+            SoftPicker("Provider", selection: $speech.cloudChoice, width: 180) {
+                ForEach(EndpointPreset.asr) { Text($0.name).tag($0.kind) }
             }
-            .primaryButtonStyle()
-            .accessibilityIdentifier("onboarding.download")
         }
-    }
-
-    private var cloud: some View {
-        SettingsCard {
-            SettingRow(title: "Provider") {
-                SoftPicker("Provider", selection: $speech.cloudChoice, width: 180) {
-                    ForEach(EndpointPreset.asr) { Text($0.name).tag($0.kind) }
-                }
-            }
-            RowDivider()
-            SpeechKeyRows(preset: speech.preset, config: speech.config)
-            RowDivider()
-            Text("Get a key from the provider’s website, paste it here, then press Test. Your key stays in this Mac’s Keychain.")
-                .supportingText().fixedSize(horizontal: false, vertical: true)
-        }
-        .disabled(busy)
+        RowDivider()
+        SpeechKeyRows(preset: speech.preset, config: speech.config)
     }
 }
 
@@ -265,7 +198,7 @@ struct OnboardingPermissionsStep: View {
                     if container.permissions.microphone == .notDetermined {
                         Task { await container.permissions.requestMicrophone(); synchronize() }
                     } else {
-                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+                        container.openPermissionSettings(.microphone)
                     }
                 }
                 .buttonStyle(SoftButtonStyle())
@@ -284,41 +217,23 @@ struct OnboardingPermissionsStep: View {
                         .accessibilityIdentifier("onboarding.microphone-check")
                 }
             }
-        }
-
-        SettingsCard {
+            RowDivider()
             header("Accessibility", detail: "So Glyvox can type your words into other apps.", ready: axGranted) {
                 Button("Open System Settings") { container.openAccessibilitySettings() }
                     .buttonStyle(SoftButtonStyle())
                     .accessibilityIdentifier("onboarding.open-accessibility")
             }
+            if !axGranted, AppInstallLocation.runsFromTemporaryCopy {
+                RowDivider()
+                NoticeRow("Glyvox is running from the disk image or a temporary copy. Quit it, drag it into Applications, then open it from there.") {}
+            }
             if !axGranted {
-                RowDivider()
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        instruction(1, "Click Open System Settings.")
-                        instruction(2, "Find Glyvox in the list and turn its switch on.")
-                        instruction(3, "Come back here. This page notices by itself.")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    OnboardingAccessibilitySwitch(granted: axGranted)
-                        .frame(width: 210)
-                }
-                RowDivider()
-                NoticeRow("Switch already on, or Glyvox is missing from the list?") {
-                    Button("Get Help") { showingHelp = true }
-                        .buttonStyle(SoftButtonStyle())
-                }
+                Button("Get Help") { showingHelp = true }
+                    .buttonStyle(.link).appFont(.detail)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .sheet(isPresented: $showingHelp) { AccessibilityPermissionHelp() }
-
-        HStack(spacing: 6) {
-            Image(systemName: "hand.raised")
-            Text("Glyvox records only while you use your shortcut, and never reads your screen unless you turn that on.")
-        }
-        .supportingText()
-        .padding(.leading, Theme.sectionTitleLeadingInset)
         .onAppear {
             visible = true
             container.microphones.refresh()
@@ -361,17 +276,6 @@ struct OnboardingPermissionsStep: View {
         }
         .accessibilityElement(children: .contain)
     }
-
-    private func instruction(_ number: Int, _ text: LocalizedStringResource) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(number)")
-                .appFont(.supporting, weight: .semibold, design: .rounded)
-                .foregroundStyle(.secondary)
-                .frame(width: 18, height: 18)
-                .background { NeumorphicSurface(shape: Circle(), inset: true, depth: 1.2) }
-            Text(text).appFont(.body).fixedSize(horizontal: false, vertical: true)
-        }
-    }
 }
 
 // MARK: Shortcut
@@ -379,6 +283,7 @@ struct OnboardingPermissionsStep: View {
 struct OnboardingShortcutStep: View {
     @Environment(AppContainer.self) private var container
     @Binding var practiced: Bool
+    @State private var customize = RenderMode.value("SETUP_EXPANDED") == "1"
     @State private var monitor = HotkeyRehearsalMonitor()
 
     private var hotkey: Hotkey { container.settings.hotkey }
@@ -389,42 +294,49 @@ struct OnboardingShortcutStep: View {
 
     var body: some View {
         @Bindable var settings = container.settings
-        Card(padding: 28) {
-            VStack(spacing: 18) {
-                OnboardingKeyCaps(hotkey: hotkey, lit: monitor.rehearsal.litCaps, size: 64)
-                    .accessibilityIdentifier("onboarding.keycaps")
-                Group {
-                    if practiced {
-                        Label(behavior == .hold ? "That’s it. Hold to talk, let go to insert." : "That’s it. Press to start, press again to insert.",
-                              systemImage: "checkmark.circle.fill")
-                    } else {
-                        Text(ShortcutCopy.rehearsalPrompt(gesture, keyNames: OnboardingKeyNames.spoken(hotkey),
-                                                          together: hotkey.keyCaps.count > 1))
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        VStack(spacing: 16) {
+            OnboardingKeyCaps(hotkey: hotkey, lit: monitor.rehearsal.litCaps, size: hotkey.keyCaps.count > 4 ? 56 : 84)
+                .accessibilityIdentifier("onboarding.keycaps")
+                .padding(.bottom, 10)
+            Group {
+                if practiced {
+                    Label(behavior == .hold ? "That’s it. Hold to talk, let go to insert." : "That’s it. Press to start, press again to insert.",
+                          systemImage: "checkmark.circle.fill")
+                } else {
+                    Text(ShortcutCopy.rehearsalPrompt(gesture, keyNames: OnboardingKeyNames.spoken(hotkey),
+                                                      together: hotkey.keyCaps.count > 1))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .appFont(.body, weight: .medium)
-                .foregroundStyle(practiced ? .secondary : .primary)
-                .accessibilityIdentifier("onboarding.shortcut-status")
             }
-            .frame(maxWidth: .infinity)
+            .appFont(.body, weight: .medium)
+            .foregroundStyle(practiced ? .secondary : .primary)
+            .accessibilityIdentifier("onboarding.shortcut-status")
+            Text("This step doesn’t record audio.").supportingText()
         }
-
-        SettingsCard {
-            SettingRow(title: "Shortcut", subtitle: "Pick keys you can reach without looking.") {
-                HotkeyRecorderView()
+        VStack(spacing: 14) {
+            Button {
+                customize.toggle()
+            } label: {
+                Label("Customize Shortcut", systemImage: customize ? "chevron.up" : "chevron.down")
             }
-            RowDivider()
-            SettingRow(title: "How it works", detail: behavior == .hold
-                       ? String(localized: "Hold while you speak. Good for short messages.")
-                       : String(localized: "Press once to start and again to stop. Good for longer thoughts.")) {
-                SoftSegmentedPicker("Shortcut behavior", selection: $settings.hotkeyBehavior,
-                                    options: [(.hold, String(localized: "Hold to talk")), (.toggle, String(localized: "Toggle"))], width: 200)
-            }
-            RowDivider()
-            SettingRow(title: "Cancel a recording", subtitle: "Throws away what you just said.") {
-                KeyCap(text: "esc")
+            .buttonStyle(.plain).appFont(.detail).foregroundStyle(.secondary)
+            .accessibilityIdentifier("onboarding.customize")
+            .accessibilityValue(customize ? Text("Expanded") : Text("Collapsed"))
+            if customize {
+                SettingsCard {
+                    SettingRow(title: "Shortcut") {
+                        HotkeyRecorderView()
+                    }
+                    RowDivider()
+                    SettingRow(title: "How it works") {
+                        SoftSegmentedPicker("Shortcut behavior", selection: $settings.hotkeyBehavior,
+                                            options: [(.hold, String(localized: "Hold to talk")),
+                                                      (.toggle, String(localized: "Toggle"))], width: 200)
+                    }
+                    RowDivider()
+                    SettingRow(title: "Cancel a recording") { KeyCap(text: "esc") }
+                }
             }
             if FnKeyUsage.conflicts(with: hotkey) {
                 RowDivider()
@@ -545,21 +457,19 @@ struct OnboardingPracticeStep: View {
     /// which is the interface language unless the user dictates another one.
     private var sentence: String {
         PracticeSentence.sentence(for: chosen, interfaceLanguage: Bundle.main.preferredLocalizations.first ?? "en",
-                                  localized: String(localized: "Hello! I’m trying Glyvox for the first time, and it’s writing what I say."))
+                                  localized: String(localized: "We have a meeting tomorrow at three. I’ll send everyone the notes today."))
     }
 
     var body: some View {
-        Card(padding: 20, spacing: 10) {
-            Text(progress.practiceDeliveries == 0 ? "READ THIS ALOUD" : "NOW SAY ANYTHING")
-                .appFont(.caption2, weight: .semibold).scriptAwareTracking(0.8)
-                .foregroundStyle(.secondary)
+        VStack(spacing: 18) {
             Text(progress.practiceDeliveries == 0 ? "“\(sentence)”"
                  : "Try a message you might send today. Speak naturally, with pauses if you like.")
+                .multilineTextAlignment(.center)
                 .appFont(size: progress.practiceDeliveries == 0 ? 19 : TextStyle.emphasis.size, weight: .medium)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("onboarding.script")
             KeyCapsSentenceView(ShortcutCopy.practiceInstruction(gesture),
-                                spokenKeys: OnboardingKeyNames.spoken(container.settings.hotkey), spacing: 10) {
+                                spokenKeys: OnboardingKeyNames.spoken(container.settings.hotkey), alignment: .center, spacing: 10) {
                 OnboardingKeyCaps(hotkey: container.settings.hotkey, lit: monitor.rehearsal.litCaps, size: 28)
             }
             .appFont(.body)
@@ -568,19 +478,12 @@ struct OnboardingPracticeStep: View {
 
         practiceBox
 
-        if progress.deliveredDuringPractice {
-            Label(progress.practiceDeliveries == 1
-                  ? "It worked. The small window at the bottom of your screen shows when Glyvox is listening."
-                  : "Nice. Continue when you’re ready, or keep practicing.",
-                  systemImage: "checkmark.circle.fill")
-                .appFont(.body).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("onboarding.practice-success")
-        } else {
-            Text("This is a real dictation with your chosen model. It also appears in History.").supportingText()
+        VStack(spacing: 10) {
+            status
+            if !progress.deliveredDuringPractice {
+                Text("Your dictation is saved in History.").supportingText()
+            }
         }
-
-        status
         // A retry would deliver to its original destination, possibly a script.
         DictationRecovery(allowsRetry: false)
         if let issue = container.pipeline.lastIssue {
@@ -593,8 +496,8 @@ struct OnboardingPracticeStep: View {
             .appFont(.statistic)
             .scrollContentBackground(.hidden)
             .padding(Theme.cardPadding)
-            .frame(minHeight: 130, idealHeight: 150)
-            .background { SoftRaisedSurface(shape: SoftControl.shape, elevation: .card) }
+            .frame(height: 128)
+            .background { NeumorphicSurface(shape: SoftControl.shape, inset: true, depth: 2) }
             .overlay {
                 SoftControl.shape
                     .strokeBorder(Color.accentColor, lineWidth: 1.5)
@@ -603,8 +506,7 @@ struct OnboardingPracticeStep: View {
             }
             .overlay(alignment: .topLeading) {
                 if practiceText.isEmpty {
-                    Text(pendingDownload?.progress != nil ? String(localized: "Almost ready. Your model is still downloading.")
-                         : focused ? ShortcutCopy.practicePlaceholder(gesture) : String(localized: "Click here first."))
+                    Text(focused ? String(localized: "Your words will appear here.") : String(localized: "Click here first."))
                         .appFont(.heading, weight: .regular).foregroundStyle(.secondary)
                         .padding(22).allowsHitTesting(false)
                 }
@@ -613,6 +515,7 @@ struct OnboardingPracticeStep: View {
             .accessibilityLabel("Practice dictation")
             .accessibilityIdentifier("onboarding.practice")
             .onAppear {
+                if RenderMode.isActive, progress.deliveredDuringPractice { practiceText = sentence }
                 focused = true
                 monitor.start(container, consumesKey: false)
                 let text = $practiceText
@@ -640,7 +543,7 @@ struct OnboardingPracticeStep: View {
         } else if let job = pendingDownload {
             if let current = job.progress {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Downloading \(speech.entry.title). Dictation starts working when it finishes.").supportingText()
+                    Text("Downloading \(speech.entry.title)").supportingText()
                     ModelDownloadProgress(progress: current)
                 }
                 .accessibilityIdentifier("onboarding.practice-download")
@@ -666,15 +569,17 @@ struct OnboardingPracticeStep: View {
         let state = container.engineStatus.state(for: container.speechConfig.engineID)
         HStack {
             switch state {
-            case .ready: Label("Model is ready", systemImage: "checkmark.circle").supportingText()
+            case .ready:
+                Label("Model is ready", systemImage: "checkmark.circle").supportingText()
+                    .frame(maxWidth: .infinity)
             case .loading:
                 ProgressView().controlSize(.small)
                 Text("Loading the speech model…").supportingText()
             case .failed(let message): Text(message).supportingText().textSelection(.enabled)
             case .notLoaded: Text("Load the speech model to start speaking.").supportingText()
             }
-            Spacer()
             if state != .ready && state != .loading {
+                Spacer()
                 Button(state == .notLoaded ? "Load Model" : "Retry Loading") { container.models.loadSpeechModel() }
                     .buttonStyle(SoftButtonStyle()).disabled(busy)
             }
@@ -696,50 +601,13 @@ struct OnboardingDoneStep: View {
 
     var body: some View {
         let settings = container.settings
-        Card(padding: 20, spacing: 14) {
-            Text("TRY IT IN A REAL APP")
-                .appFont(.caption2, weight: .semibold).scriptAwareTracking(0.8)
-                .foregroundStyle(.secondary)
-            HStack(alignment: .center, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Open Notes, Mail or a chat, click where you would type, and use your shortcut.")
-                        .appFont(.emphasis, weight: .medium)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(settings.hotkeyBehavior == .hold ? "Hold while you speak, then let go." : "Press to start, press again when you finish.")
-                        .supportingText()
-                }
-                Spacer(minLength: 8)
-                OnboardingKeyCaps(hotkey: settings.hotkey, size: 40)
-            }
+        VStack(spacing: 22) {
+            OnboardingKeyCaps(hotkey: settings.hotkey, size: 56)
+            Text("Click where you want to type, then use your shortcut.")
+                .appFont(.body).multilineTextAlignment(.center)
+                .accessibilityIdentifier("onboarding.ready-instruction")
         }
-
         OnboardingRefinementChoice(finish: finish)
-
-        SettingsCard {
-            tipLabel("menubar.rectangle", "Glyvox lives in the menu bar",
-                "Open History, Settings or switch microphones from the icon at the top of your screen.")
-            RowDivider()
-            tipLabel("clock.arrow.circlepath", "Every dictation is kept in History",
-                "If an app missed your words, copy them again from History.")
-            RowDivider()
-            tipLabel("escape", "Changed your mind?", "Press esc while recording and nothing is typed.")
-        }
-    }
-
-    private func tipLabel(_ symbol: String, _ title: LocalizedStringResource, _ detail: LocalizedStringResource) -> some View {
-        HStack(spacing: Theme.controlSpacing) {
-            Image(systemName: symbol)
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .frame(width: 28, height: 28)
-                .background { NeumorphicSurface(shape: RoundedRectangle(cornerRadius: 8, style: .continuous), inset: true, depth: 1.5) }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).appFont(.body, weight: .medium)
-                Text(detail).supportingText().fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

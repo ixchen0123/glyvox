@@ -1634,34 +1634,6 @@
         }
       }
     },
-    "%lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld"
-          }
-        }
-      }
-    },
     "%lld / %lld" : {
       "comment" : "A model rating: %1$lld out of %2$lld",
       "localizations" : {
@@ -2452,6 +2424,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI App 已確認：%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "Already in the list? Turn on its switch instead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ya está en la lista? Activa su interruptor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに一覧にある場合は、スイッチをオンにします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在列表中？打开开关即可。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在清單中？開啟開關即可。"
+          }
+        }
+      }
+    },
+    "Download and Continue" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargar y continuar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードして続ける"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载并继续"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載並繼續"
+          }
+        }
+      }
+    },
+    "Drag Glyvox into the list" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra Glyvox a la lista"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox を一覧にドラッグ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 Glyvox 拖入列表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將 Glyvox 拖入清單"
           }
         }
       }
@@ -3352,6 +3408,34 @@
         }
       }
     },
+    "Glyvox is allowed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox tiene permiso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox が許可されました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已允许 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已允許 Glyvox"
+          }
+        }
+      }
+    },
     "Glyvox is quitting. Reopen it before running this action." : {
       "localizations" : {
         "es" : {
@@ -3380,58 +3464,30 @@
         }
       }
     },
-    "Glyvox lives in the menu bar" : {
+    "Glyvox is running from the disk image or a temporary copy. Quit it, drag it into Applications, then open it from there." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox vive en la barra de menús"
+            "value" : "Glyvox se está ejecutando desde la imagen de disco o una copia temporal. Ciérralo, arrástralo a Aplicaciones y ábrelo desde ahí."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox はメニューバーにあります"
+            "value" : "Glyvox はディスクイメージまたは一時的なコピーから実行されています。終了して「アプリケーション」にドラッグし、そこから開いてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 位于菜单栏"
+            "value" : "Glyvox 正在从磁盘映像或临时副本运行。请退出，把它拖到“应用程序”，再从那里打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 位於選單列"
-          }
-        }
-      }
-    },
-    "Glyvox records only while you use your shortcut, and never reads your screen unless you turn that on." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox solo graba mientras usas tu atajo y nunca lee tu pantalla a menos que lo actives."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox はショートカットを使っている間だけ録音し、オンにしない限り画面を読み取ることはありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 只会在你使用快捷键时录音，且除非你开启该功能，否则绝不读取你的屏幕。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 只會在你使用快速鍵時錄音，且除非你開啟該功能，否則絕不讀取你的螢幕。"
+            "value" : "Glyvox 正從磁碟映像檔或暫時的副本執行。請結束 Glyvox，把它拖到「應用程式」，再從那裡打開。"
           }
         }
       }
@@ -3464,34 +3520,6 @@
         }
       }
     },
-    "Glyvox turns speech into text in any app: email, chat, notes and documents. Setup takes about three minutes, and you can stop at any time." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox convierte la voz en texto en cualquier app: correo, chat, notas y documentos. La configuración dura unos tres minutos y puedes parar cuando quieras."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox は、メール、チャット、メモ、書類など、どのアプリでも音声をテキストに変換します。設定は約 3 分で、いつでも中断できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 能在任何 App 中把语音转成文字：邮件、聊天、备忘录和文档。设置约需三分钟，随时可以停止。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 能在任何 App 中把語音轉成文字：郵件、聊天、備忘錄和文件。設定約需三分鐘，隨時都可以中止。"
-          }
-        }
-      }
-    },
     "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe." : {
       "localizations" : {
         "es" : {
@@ -3516,34 +3544,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 會在結束前停止並儲存錄音。若儲存失敗，已錄製的音訊仍可在「轉錄」中復原。"
-          }
-        }
-      }
-    },
-    "Glyvox works anywhere you can type. Here is how to make it part of your day." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox funciona en cualquier lugar donde puedas escribir. Así puedes integrarlo en tu día a día."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox は文字を入力できる場所ならどこでも使えます。日常で活用する方法を紹介します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只要能打字的地方，Glyvox 都能用。下面介绍如何让它融入你的日常。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只要能打字的地方，Glyvox 都能使用。以下是讓它融入日常的方法。"
           }
         }
       }
@@ -3992,34 +3992,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快要可以開始聽寫了"
-          }
-        }
-      }
-    },
-    "Almost ready. Your model is still downloading." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Casi todo listo. Tu modelo aún se está descargando."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "もう少しです。モデルをダウンロードしています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快好了。你的模型仍在下载。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快好了。你的模型仍在下載中。"
           }
         }
       }
@@ -5318,34 +5290,6 @@
         }
       }
     },
-    "BEST FIT" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MEJOR OPCIÓN"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最適"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最适合"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最適合"
-          }
-        }
-      }
-    },
     "Back" : {
       "localizations" : {
         "es" : {
@@ -5538,34 +5482,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "華語準確度最佳，支援 20 多種方言。"
-          }
-        }
-      }
-    },
-    "Best fit" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mejor opción"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最適"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最适合"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最適合"
           }
         }
       }
@@ -6350,34 +6266,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在「設定」中更改錄音保留期限"
-          }
-        }
-      }
-    },
-    "Changed your mind?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Cambiaste de idea?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "気が変わりましたか？"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改主意了？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改變主意了？"
           }
         }
       }
@@ -7363,34 +7251,6 @@
         }
       }
     },
-    "Choose how Glyvox listens." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige cómo te escucha Glyvox."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox の聞き取り方法を選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择 Glyvox 的收听方式。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇 Glyvox 的聆聽方式。"
-          }
-        }
-      }
-    },
     "Choose one endpoint and disable fallback to restrict routing." : {
       "localizations" : {
         "es" : {
@@ -7671,34 +7531,6 @@
         }
       }
     },
-    "Click Open System Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haz clic en Abrir Ajustes del Sistema."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「システム設定を開く」をクリックします。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点按“打开系统设置”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下「打開系統設定」。"
-          }
-        }
-      }
-    },
     "Click for details." : {
       "localizations" : {
         "es" : {
@@ -7751,62 +7583,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先按一下這裡。"
-          }
-        }
-      }
-    },
-    "Click in the box below, hold your shortcut and read the sentence aloud." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haz clic en el cuadro de abajo, mantén pulsado tu atajo y lee la frase en voz alta."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下の欄をクリックし、ショートカットを押したまま文を読み上げてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点按下方的文本框，按住快捷键，然后朗读这句话。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下下方的方框，按住快速鍵，然後朗讀這句話。"
-          }
-        }
-      }
-    },
-    "Click in the box below, press your shortcut and read the sentence aloud." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haz clic en el cuadro de abajo, pulsa tu atajo y lee la frase en voz alta."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下の欄をクリックし、ショートカットを押してから文を読み上げてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点按下方的文本框，按下快捷键，然后朗读这句话。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下下方的方框，按下快速鍵，然後朗讀這句話。"
           }
         }
       }
@@ -8087,34 +7863,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "色彩隨你的聲音流動"
-          }
-        }
-      }
-    },
-    "Come back here. This page notices by itself." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuelve aquí. Esta página lo detecta sola."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここに戻ると自動で反映されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回到这里。此页面会自动检测。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回到這裡。此頁面會自動偵測。"
           }
         }
       }
@@ -11255,34 +11003,6 @@
         }
       }
     },
-    "Downloading %@. Dictation starts working when it finishes." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descargando %@. El dictado funcionará cuando termine."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ をダウンロード中です。完了すると音声入力を使えるようになります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在下载“%@”。下载完成后即可开始听写。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在下載「%@」。下載完成後即可開始聽寫。"
-          }
-        }
-      }
-    },
     "Duplicate Profile" : {
       "localizations" : {
         "es" : {
@@ -12011,62 +11731,6 @@
         }
       }
     },
-    "Every choice here can be changed later in Settings and Models." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes cambiarlo todo después en Ajustes y Modelos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここでの選択は、あとで「設定」と「モデル」で変更できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这里的每个选择以后都能在“设置”和“模型”中更改。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這裡的每個選擇之後都能在「設定」和「模型」中更改。"
-          }
-        }
-      }
-    },
-    "Every dictation is kept in History" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada dictado se guarda en el Historial"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべての音声入力は「履歴」に残ります"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次听写都会保留在“历史记录”中"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次聽寫都會保留在「記錄」中"
-          }
-        }
-      }
-    },
     "Executable script" : {
       "localizations" : {
         "es" : {
@@ -12655,34 +12319,6 @@
         }
       }
     },
-    "Find Glyvox in the list and turn its switch on." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Busca Glyvox en la lista y activa su interruptor."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一覧の Glyvox のスイッチをオンにします。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在列表中找到 Glyvox，并打开它的开关。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在列表中找到 Glyvox，並打開它的開關。"
-          }
-        }
-      }
-    },
     "Find Setting" : {
       "localizations" : {
         "es" : {
@@ -12969,34 +12605,6 @@
         }
       }
     },
-    "Free, and works without internet." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gratis y funciona sin internet."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無料で、オフラインでも使えます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免费，且无需联网。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免費，且不需連網。"
-          }
-        }
-      }
-    },
     "Frees %@. You can download it again later." : {
       "localizations" : {
         "es" : {
@@ -13222,34 +12830,6 @@
         }
       }
     },
-    "Get a key from the provider’s website, paste it here, then press Test. Your key stays in this Mac’s Keychain." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtén una clave en el sitio web del proveedor, pégala aquí y pulsa Probar. Tu clave se queda en el Llavero de este Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロバイダの Web サイトでキーを入手してここにペーストし、「テスト」を押してください。キーはこの Mac のキーチェーンに保管されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从提供商网站获取密钥，粘贴到这里，然后点按“测试”。你的密钥会保存在这台 Mac 的钥匙串中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從供應商網站取得金鑰，貼到這裡，然後按「測試」。你的金鑰會保存在這台 Mac 的鑰匙圈中。"
-          }
-        }
-      }
-    },
     "Go" : {
       "localizations" : {
         "es" : {
@@ -13274,6 +12854,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前往"
+          }
+        }
+      }
+    },
+    "Going back to Glyvox." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volviendo a Glyvox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox に戻ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在回到 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在回到 Glyvox。"
           }
         }
       }
@@ -13362,30 +12970,30 @@
         }
       }
     },
-    "Hello! I’m trying Glyvox for the first time, and it’s writing what I say." : {
+    "We have a meeting tomorrow at three. I’ll send everyone the notes today." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¡Hola! Estoy probando Glyvox por primera vez y está escribiendo lo que digo."
+            "value" : "Mañana tenemos una reunión a las tres de la tarde. Les enviaré los documentos hoy."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "こんにちは。Glyvox を初めて試しています。話したことが文字になっています。"
+            "value" : "明日の午後三時から会議です。先に皆さんに資料を送ります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你好！我第一次试用 Glyvox，它正在写下我说的话。"
+            "value" : "明天下午三点开会，我会提前把资料发给大家。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "哈囉！我第一次試用 Glyvox，它正在寫下我說的話。"
+            "value" : "明天下午三點開會，我會先把資料寄給大家。"
           }
         }
       }
@@ -14127,90 +13735,6 @@
         }
       }
     },
-    "Hold while you speak, then let go." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantenlo pulsado mientras hablas y luego suéltalo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "話している間は押したままにし、話し終えたら離します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "说话时按住，说完松开。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "說話時按住，說完放開。"
-          }
-        }
-      }
-    },
-    "Hold while you speak. Good for short messages." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantenlo pulsado mientras hablas. Ideal para mensajes cortos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "話す間だけ押し続けます。短い文に便利です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "说话时按住。适合简短消息。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "說話時按住。適合簡短訊息。"
-          }
-        }
-      }
-    },
-    "Hold your shortcut" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantén pulsado tu atajo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーを押し続ける"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按住快捷键"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按住快速鍵"
-          }
-        }
-      }
-    },
     "Home" : {
       "localizations" : {
         "es" : {
@@ -14495,34 +14019,6 @@
         }
       }
     },
-    "If an app missed your words, copy them again from History." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si una app no recibió tus palabras, vuelve a copiarlas desde el Historial."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリにテキストが入らなかった場合は、「履歴」からもう一度コピーできます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果某个 App 漏掉了你的文字，可以从“历史记录”中再复制一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "若某個 App 漏掉了你的文字，可以從「記錄」再拷貝一次。"
-          }
-        }
-      }
-    },
     "If its switch is already on" : {
       "localizations" : {
         "es" : {
@@ -14603,34 +14099,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯入⋯"
-          }
-        }
-      }
-    },
-    "In System Settings, turn on the switch next to Glyvox" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Ajustes del Sistema, activa el interruptor junto a Glyvox"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム設定で、Glyvox の横にあるスイッチをオンにします"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“系统设置”中，打开 Glyvox 旁边的开关"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在「系統設定」中，打開 Glyvox 旁的開關"
           }
         }
       }
@@ -15254,34 +14722,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中斷的錄音"
-          }
-        }
-      }
-    },
-    "It worked. The small window at the bottom of your screen shows when Glyvox is listening." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Funcionó. La pequeña ventana de la parte inferior de la pantalla indica cuándo te escucha Glyvox."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "うまくいきました。Glyvox が聞き取っている間は、画面下部に小さなウインドウが表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "成功了！Glyvox 收听时，屏幕底部会显示这个小窗口。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "成功了！螢幕底部的小視窗會在 Glyvox 聆聽時顯示。"
           }
         }
       }
@@ -16110,62 +15550,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "讓 AI 整理你的文字"
-          }
-        }
-      }
-    },
-    "Let Glyvox hear you and type for you." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deja que Glyvox te escuche y escriba por ti."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox に声の聞き取りと入力を許可"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "让 Glyvox 听你说话，替你打字。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "讓 Glyvox 聽見你，並替你打字。"
-          }
-        }
-      }
-    },
-    "Let go. Your words appear." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suelta. Aparecen tus palabras."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "離すと入力されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "松开，文字就会出现。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放開，文字就會出現。"
           }
         }
       }
@@ -17355,30 +16739,30 @@
         }
       }
     },
-    "Mail, Messages, Notes, Slack, your browser and more." : {
+    "macOS may ask to reopen Glyvox. Nothing is lost." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mail, Mensajes, Notas, Slack, tu navegador y más."
+            "value" : "macOS puede pedirte que vuelvas a abrir Glyvox. No perderás nada."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メール、メッセージ、メモ、Slack、ブラウザなど。"
+            "value" : "macOS が Glyvox を開き直すよう求めることがあります。設定は失われません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "邮件、信息、备忘录、Slack、浏览器等等。"
+            "value" : "macOS 可能会要求重新打开 Glyvox，设置不会丢失。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "郵件、訊息、備忘錄、Slack、瀏覽器等等。"
+            "value" : "macOS 可能會要求重新打開 Glyvox，設定不會遺失。"
           }
         }
       }
@@ -17519,34 +16903,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "測量"
-          }
-        }
-      }
-    },
-    "Meet your shortcut." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conoce tu atajo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ショートカットを覚えましょう"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "认识你的快捷键。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "認識你的快速鍵。"
           }
         }
       }
@@ -18399,34 +17755,6 @@
         }
       }
     },
-    "NOW SAY ANYTHING" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AHORA DI LO QUE QUIERAS"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自由に話してみましょう"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在随便说点什么"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在說說看任何內容"
-          }
-        }
-      }
-    },
     "Name" : {
       "localizations" : {
         "es" : {
@@ -18707,34 +18035,6 @@
         }
       }
     },
-    "Nice. Continue when you’re ready, or keep practicing." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bien. Continúa cuando quieras o sigue practicando."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "いいですね。準備ができたら次へ進むか、練習を続けてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很好！准备好了就继续，或者再练习一下。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很好！準備好就繼續，或繼續練習。"
-          }
-        }
-      }
-    },
     "No Other Recent Names" : {
       "localizations" : {
         "es" : {
@@ -18899,34 +18199,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚無聽寫。"
-          }
-        }
-      }
-    },
-    "No download. Helpful on older Macs." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin descarga. Útil en Macs antiguos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ダウンロード不要。古い Mac で便利です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无需下载。适合较旧的 Mac。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不需下載。適合較舊的 Mac。"
           }
         }
       }
@@ -19995,118 +19267,6 @@
         }
       }
     },
-    "Nothing is permanent" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nada es definitivo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "あとからいつでも変更できます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一切都可以更改"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一切都能更改"
-          }
-        }
-      }
-    },
-    "Now hold your shortcut and speak." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora mantén pulsado tu atajo y habla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ショートカットを押したまま話してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在按住快捷键并说话。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在按住快速鍵並說話。"
-          }
-        }
-      }
-    },
-    "Now hold your shortcut to start, then speak." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora mantén pulsado tu atajo para empezar y luego habla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ショートカットを長押しして開始し、話してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在按住快捷键开始，然后说话。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在按住快速鍵開始，然後說話。"
-          }
-        }
-      }
-    },
-    "Now press your shortcut and speak." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora pulsa tu atajo y habla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ショートカットを押して話してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在按下快捷键并说话。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在按下快速鍵並說話。"
-          }
-        }
-      }
-    },
     "Numbers, negations and names the cleanup added, and code-like words" : {
       "localizations" : {
         "es" : {
@@ -20478,7 +19638,7 @@
       }
     },
     "OnboardingStepPermissions" : {
-      "comment" : "Onboarding step name in the narrow side rail",
+      "comment" : "Onboarding step name in the progress indicator",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -20514,7 +19674,7 @@
       }
     },
     "OnboardingStepPractice" : {
-      "comment" : "Onboarding step name in the narrow side rail",
+      "comment" : "Onboarding step name in the progress indicator",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -20550,7 +19710,7 @@
       }
     },
     "OnboardingStepReady" : {
-      "comment" : "Onboarding step name in the narrow side rail",
+      "comment" : "Onboarding step name in the progress indicator",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -20586,7 +19746,7 @@
       }
     },
     "OnboardingStepShortcut" : {
-      "comment" : "Onboarding step name in the narrow side rail",
+      "comment" : "Onboarding step name in the progress indicator",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -20622,7 +19782,7 @@
       }
     },
     "OnboardingStepSpeech" : {
-      "comment" : "Onboarding step name in the narrow side rail",
+      "comment" : "Onboarding step name in the progress indicator",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -20658,7 +19818,7 @@
       }
     },
     "OnboardingStepWelcome" : {
-      "comment" : "Onboarding step name in the narrow side rail",
+      "comment" : "Onboarding step name in the progress indicator",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -20721,34 +19881,6 @@
         }
       }
     },
-    "One shortcut starts dictation in every app. Practice it here; nothing is recorded on this step." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un solo atajo inicia el dictado en cualquier app. Practícalo aquí; en este paso no se graba nada."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 つのショートカットで、どのアプリでも音声入力を開始できます。ここで練習してください。この手順では何も録音されません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一个快捷键就能在所有 App 中开始听写。在这里练习一下；此步骤不会录音。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一個快速鍵就能在所有 App 中開始聽寫。在這裡練習吧；此步驟不會錄音。"
-          }
-        }
-      }
-    },
     "One timer setting for every preset. Sonic shows only the animated ribbons." : {
       "localizations" : {
         "es" : {
@@ -20773,34 +19905,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有樣式共用一個計時器設定。「聲波」只顯示動態絲帶。"
-          }
-        }
-      }
-    },
-    "One-time download of %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descarga única de %@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ダウンロードは 1 回だけ（%@）。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只需下载一次，大小 %@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只需下載一次，大小 %@。"
           }
         }
       }
@@ -20917,34 +20021,6 @@
         }
       }
     },
-    "Open History, Settings or switch microphones from the icon at the top of your screen." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Historial, Ajustes o cambia de micrófono desde el icono en la parte superior de la pantalla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画面上部のアイコンから「履歴」や「設定」を開いたり、マイクを切り替えたりできます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从屏幕顶部的图标打开“历史记录”“设置”或切换麦克风。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從螢幕頂端的圖像打開「記錄」、「設定」或切換麥克風。"
-          }
-        }
-      }
-    },
     "Open Keyboard Settings" : {
       "localizations" : {
         "es" : {
@@ -21025,34 +20101,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開模型"
-          }
-        }
-      }
-    },
-    "Open Notes, Mail or a chat, click where you would type, and use your shortcut." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Notas, Mail o un chat, haz clic donde escribirías y usa tu atajo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メモ、メール、チャットを開いて入力したい場所をクリックし、ショートカットを使ってください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开备忘录、邮件或聊天 App，点按要输入的位置，然后使用快捷键。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開備忘錄、郵件或聊天 App，按一下要輸入的位置，然後使用快速鍵。"
           }
         }
       }
@@ -22072,62 +21120,6 @@
         }
       }
     },
-    "Pick keys you can reach without looking." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige teclas que puedas alcanzar sin mirar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手元を見ずに押せるキーを選びましょう。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择不用看键盘也能按到的按键。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇不用看鍵盤也按得到的按鍵。"
-          }
-        }
-      }
-    },
-    "Pick where your speech becomes text. You can change this later in Models." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige dónde tu voz se convierte en texto. Puedes cambiarlo más tarde en Modelos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声をテキストに変換する場所を選びます。あとで「モデル」で変更できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择语音转成文字的位置。以后可以在“模型”中更改。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇語音轉成文字的地方。之後可以在「模型」中更改。"
-          }
-        }
-      }
-    },
     "Pin %@" : {
       "localizations" : {
         "es" : {
@@ -22751,90 +21743,6 @@
         }
       }
     },
-    "Press again. Your words appear." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuelve a pulsar. Aparecen tus palabras."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "もう一度押すと入力されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再按一次，文字就会出现。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再按一次，文字就會出現。"
-          }
-        }
-      }
-    },
-    "Press esc while recording and nothing is typed." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulsa esc mientras grabas y no se escribirá nada."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音中に esc を押すと、何も入力されません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "录音时按 esc，就不会输入任何文字。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "錄音時按 esc，就不會輸入任何文字。"
-          }
-        }
-      }
-    },
-    "Press once to start and again to stop. Good for longer thoughts." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulsa una vez para empezar y otra para parar. Ideal para ideas más largas."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 回押して開始、もう一度押して停止。長めの内容に便利です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下开始，再按一次停止。适合较长的内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下開始，再按一次停止。適合較長的內容。"
-          }
-        }
-      }
-    },
     "Press to start or stop" : {
       "localizations" : {
         "es" : {
@@ -22859,62 +21767,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按一下開始或停止"
-          }
-        }
-      }
-    },
-    "Press to start, press again when you finish." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulsa para empezar y vuelve a pulsar al terminar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "押して開始し、話し終えたらもう一度押します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下开始，说完再按一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下開始，說完再按一次。"
-          }
-        }
-      }
-    },
-    "Press your shortcut" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulsa tu atajo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーを押す"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按下快捷键"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按下快速鍵"
           }
         }
       }
@@ -23335,34 +22187,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "定價與效能"
-          }
-        }
-      }
-    },
-    "Private when you want it" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privado cuando lo necesitas"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "必要なときはプライベートに"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要时保护隐私"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要時保有隱私"
           }
         }
       }
@@ -24249,34 +23073,6 @@
         }
       }
     },
-    "READ THIS ALOUD" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LEE ESTO EN VOZ ALTA"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これを読み上げてください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "朗读这句话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "朗讀這句話"
-          }
-        }
-      }
-    },
     "Rate limited by the provider; try again shortly." : {
       "localizations" : {
         "es" : {
@@ -24777,34 +23573,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可辨識 30 種語言。"
-          }
-        }
-      }
-    },
-    "Recommended" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recomendado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "おすすめ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "推荐"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "推薦"
           }
         }
       }
@@ -28524,34 +27292,6 @@
         }
       }
     },
-    "Say your first sentence." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di tu primera frase."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最初の文を話してください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "说出你的第一句话。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "說出你的第一句話。"
-          }
-        }
-      }
-    },
     "Script delivery" : {
       "localizations" : {
         "es" : {
@@ -29536,6 +28276,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "伺服器離線"
+          }
+        }
+      }
+    },
+    "Set Up Glyvox" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar Glyvox"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox を設定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 Glyvox"
           }
         }
       }
@@ -30772,34 +29540,6 @@
         }
       }
     },
-    "Speak naturally" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Habla con naturalidad"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自然に話す"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自然地说话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自然地說話"
-          }
-        }
-      }
-    },
     "Speaker %@" : {
       "localizations" : {
         "es" : {
@@ -31020,34 +29760,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語音"
-          }
-        }
-      }
-    },
-    "Speech can be turned into text entirely on this Mac." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La voz se puede convertir en texto íntegramente en este Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声はすべてこの Mac 上でテキストに変換できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音可以完全在这台 Mac 上转成文字。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音可以完全在這台 Mac 上轉成文字。"
           }
         }
       }
@@ -32078,34 +30790,6 @@
         }
       }
     },
-    "Switch already on, or Glyvox is missing from the list?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿El interruptor ya está activado o Glyvox no aparece en la lista?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スイッチがすでにオン、または一覧に Glyvox がありませんか？"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开关已经打开，或列表中找不到 Glyvox？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開關已經打開，或列表中找不到 Glyvox？"
-          }
-        }
-      }
-    },
     "System Default" : {
       "localizations" : {
         "es" : {
@@ -32130,62 +30814,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系統預設"
-          }
-        }
-      }
-    },
-    "TRY IT IN A REAL APP" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PRUÉBALO EN UNA APP REAL"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "実際のアプリで試す"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在真实的 App 中试试"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在實際的 App 中試試看"
-          }
-        }
-      }
-    },
-    "Talk, and your words appear where you type." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Habla y tus palabras aparecerán donde escribes."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "話すと、カーソル位置に文字が入ります"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开口说话，文字就会出现在你输入的位置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開口說話，文字就出現在你輸入的位置。"
           }
         }
       }
@@ -32394,34 +31022,6 @@
         }
       }
     },
-    "That was a real dictation. Try one more in your own words, or continue." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eso fue un dictado real. Prueba otro con tus propias palabras o continúa."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今のは実際の音声入力です。自分の言葉でもう一度試すか、次へ進んでください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刚才是一次真实的听写。用你自己的话再试一次，或者继续下一步。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剛才是真的聽寫。用你自己的話再試一次，或繼續下一步。"
-          }
-        }
-      }
-    },
     "That’s it. Hold to talk, let go to insert." : {
       "localizations" : {
         "es" : {
@@ -32502,34 +31102,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選單與錄音視窗不縮放"
-          }
-        }
-      }
-    },
-    "The provider bills you for what you use." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor te cobra por lo que usas."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロバイダから使用量に応じて請求されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提供商会按你的用量计费。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "供應商會依你的用量計費。"
           }
         }
       }
@@ -32786,34 +31358,6 @@
         }
       }
     },
-    "This is a real dictation with your chosen model. It also appears in History." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es un dictado real con el modelo que elegiste. También aparece en el Historial."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択したモデルによる実際の音声入力です。「履歴」にも表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这是使用你所选模型的真实听写，也会出现在“历史记录”中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這是使用你所選模型的真實聽寫，也會出現在「記錄」中。"
-          }
-        }
-      }
-    },
     "This model always reasons; the lowest level is fastest" : {
       "localizations" : {
         "es" : {
@@ -33062,34 +31606,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個快速鍵已被另一個快速鍵使用。"
-          }
-        }
-      }
-    },
-    "Throws away what you just said." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descarta lo que acabas de decir."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今話した内容を破棄します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "丢弃你刚才说的内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "捨棄你剛才說的內容。"
           }
         }
       }
@@ -33767,34 +32283,6 @@
         }
       }
     },
-    "Try the keys first, or continue when you are ready." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prueba primero las teclas o continúa cuando quieras."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まずキーを押してみるか、準備ができたら次へ進んでください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先试按这些按键，或者准备好后继续。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先試按這些按鍵，或準備好時繼續。"
-          }
-        }
-      }
-    },
     "Turn Off" : {
       "localizations" : {
         "es" : {
@@ -33847,6 +32335,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在「系統設定」中開啟 Apple Intelligence，然後回到這裡。也可以之後在「模型」中設定。"
+          }
+        }
+      }
+    },
+    "Turn on Glyvox in the list" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa Glyvox en la lista"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧で Glyvox をオンにする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Glyvox 的开关"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Glyvox 的開關"
           }
         }
       }
@@ -34523,34 +33039,6 @@
         }
       }
     },
-    "Use a different model" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar otro modelo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別のモデルを使用"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用其他模型"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用其他模型"
-          }
-        }
-      }
-    },
     "Use a model ID supported by the provider" : {
       "localizations" : {
         "es" : {
@@ -34883,34 +33371,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用此固定語言進行辨識。"
-          }
-        }
-      }
-    },
-    "Uses your own API key from a provider such as Groq or OpenAI." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa tu propia clave de API de un proveedor como Groq u OpenAI."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Groq や OpenAI などのプロバイダで取得した自分の API キーを使用します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用你自己从 Groq 或 OpenAI 等提供商获取的 API 密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用你自己向 Groq 或 OpenAI 等供應商申請的 API 金鑰。"
           }
         }
       }
@@ -35622,34 +34082,6 @@
         }
       }
     },
-    "Works in your apps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Funciona en tus apps"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "いつものアプリで使える"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可在你的 App 中使用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可在你的 App 中使用"
-          }
-        }
-      }
-    },
     "Yesterday" : {
       "localizations" : {
         "es" : {
@@ -35730,34 +34162,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "之後可以再次下載。"
-          }
-        }
-      }
-    },
-    "You can keep going. Setup continues while it downloads." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes seguir. La configuración continúa mientras se descarga."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このまま進めます。ダウンロード中も設定を続けられます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你可以继续。下载期间设置会继续进行。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你可以繼續。下載時設定會繼續進行。"
           }
         }
       }
@@ -36031,13 +34435,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你已经可以开始听写了。"
+            "value" : "可以开始听写了"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你已經可以開始聽寫了。"
+            "value" : "可以開始聽寫了"
           }
         }
       }
@@ -36291,34 +34695,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS 也會使用 fn 鍵。請將「按下 🌐 鍵來」設為「不執行任何動作」，讓它改為啟動 Glyvox。"
-          }
-        }
-      }
-    },
-    "macOS asks once. Glyvox only records while you use your shortcut." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS lo pregunta una vez. Glyvox solo graba mientras usas tu atajo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS からの確認は 1 回だけです。Glyvox はショートカットを使っている間だけ録音します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 只会询问一次。Glyvox 只会在你使用快捷键时录音。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 只會詢問一次。Glyvox 只會在你使用快速鍵時錄音。"
           }
         }
       }
@@ -36908,6 +35284,398 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另一個模式已使用「%@」這個名稱。"
+          }
+        }
+      }
+    },
+    "Allow access for dictation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permisos para dictar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力に必要なアクセスを許可"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启听写权限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟聽寫權限"
+          }
+        }
+      }
+    },
+    "Audio goes to the provider. Usage fees may apply." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El audio se envía al proveedor, que podría cobrarte por el uso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声はプロバイダに送信されます。利用料金がかかる場合があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频会发送给服务商，可能产生费用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音訊會傳送給服務供應商，可能會按用量計費。"
+          }
+        }
+      }
+    },
+    "Click where you want to type, then use your shortcut." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic donde quieras escribir y usa tu atajo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力したい場所をクリックして、ショートカットを使います。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按要输入文字的位置，然后使用快捷键。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下要輸入文字的位置，再按快速鍵。"
+          }
+        }
+      }
+    },
+    "Customize Shortcut" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizar atajo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットを変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定快捷键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂快速鍵"
+          }
+        }
+      }
+    },
+    "Dictate in any app with Glyvox" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicta en cualquier app con Glyvox"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのアプリでも Glyvox で音声入力"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Glyvox 在任意 App 中听写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Glyvox 在任何 App 聽寫"
+          }
+        }
+      }
+    },
+    "It worked!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Funcionó!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力ができました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写成功"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫成功"
+          }
+        }
+      }
+    },
+    "Model and language" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelo e idioma"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルと言語"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型和语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型與語言"
+          }
+        }
+      }
+    },
+    "Read this aloud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee esto en voz alta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声に出して読んでみましょう"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读出下面这句话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "唸出這句話"
+          }
+        }
+      }
+    },
+    "The speech model could not be loaded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar el modelo de voz."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルを読み込めませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入语音模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入語音模型。"
+          }
+        }
+      }
+    },
+    "This step doesn’t record audio." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En este paso no se graba audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このステップでは録音しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一步不会录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一步不會錄音。"
+          }
+        }
+      }
+    },
+    "Try your shortcut" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba tu atajo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットを試す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试用快捷键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試試快速鍵"
+          }
+        }
+      }
+    },
+    "Where should Glyvox process speech?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dónde se procesa tu voz?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声を処理する場所を選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在哪里处理语音？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在哪裡處理語音？"
+          }
+        }
+      }
+    },
+    "Your dictation is saved in History." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El dictado se guarda en el Historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の結果は「履歴」に保存されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写内容会存入“历史记录”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫內容會存入「記錄」。"
+          }
+        }
+      }
+    },
+    "Your words will appear here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí aparecerá lo que digas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話した内容がここに表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你说的话会显示在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你說的話會顯示在這裡。"
           }
         }
       }

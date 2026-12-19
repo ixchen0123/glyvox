@@ -248,8 +248,8 @@ struct ConfigurationPage: View {
                             Button(container.permissions.microphone == .notDetermined ? "Request…" : "Open Settings…") {
                                 if container.permissions.microphone == .notDetermined {
                                     Task { await container.permissions.requestMicrophone() }
-                                } else if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
-                                    NSWorkspace.shared.open(url)
+                                } else {
+                                    container.openPermissionSettings(.microphone)
                                 }
                             }
                                 .buttonStyle(SoftButtonStyle())

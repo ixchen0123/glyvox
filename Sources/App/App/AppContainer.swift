@@ -66,6 +66,23 @@ final class AppContainer {
     let media: MediaJobRunner?
     let meeting: MeetingController?
     let permissions: SystemPermissions
+    @ObservationIgnored private(set) lazy var permissionGuide = PermissionGuide(
+        presenter: PermissionGuidePanel(settings: settings),
+        check: { [weak self] permission in
+            guard let self else { return false }
+            self.permissions.refresh()
+            return switch permission {
+            case .accessibility: self.permissions.accessibilityGranted
+            case .microphone: self.permissions.microphone == .authorized
+            }
+        },
+        onGranted: { [weak self] _ in
+            // Back to the page that asked, when one is still open. macOS may refuse to
+            // activate an app from the background, so its window also comes forward itself.
+            guard let window = NSApp.windows.first(where: { $0.isVisible && Self.isAppWindow($0) }) else { return }
+            self?.showMainWindow()
+            window.orderFrontRegardless()
+        })
     let hotkeys: HotkeyService
     let microphones = MicrophoneStore()
     let downloads = ModelDownloadStore()
@@ -366,12 +383,21 @@ final class AppContainer {
         }
     }
 
-    /// SwiftUI's window opener, captured by the menu-bar label so AppKit callbacks can use it.
+    /// SwiftUI's window actions, captured by the menu-bar label so AppKit callbacks can use them.
     @ObservationIgnored var openWindowAction: OpenWindowAction?
+    @ObservationIgnored var dismissWindowAction: DismissWindowAction?
+
+    /// Guided setup is a window of its own, shown instead of the main window until it
+    /// is finished or skipped. Data recovery always needs the main window.
+    var showsSetupWindow: Bool {
+        settings.onboarding.isPresented && dataAccessIssue == nil && !cleanup.blocksWork
+    }
 
     func showMainWindow(_ open: OpenWindowAction? = nil) {
         NSApp.setActivationPolicy(.regular)
-        (open ?? openWindowAction)?(id: "main")
+        let (shown, hidden) = showsSetupWindow ? (WindowID.setup, WindowID.main) : (WindowID.main, WindowID.setup)
+        (open ?? openWindowAction)?(id: shown)
+        dismissWindowAction?(id: hidden)
         NSApp.activate()
     }
 
@@ -379,6 +405,42 @@ final class AppContainer {
         guard !pipeline.isBusy else { return }
         settings.onboarding.present()
         showMainWindow()
+    }
+
+    // SwiftUI can leave a menu-bar app with no visible window when the first
+    // Window scene is suppressed. Route both outcomes through the same action.
+    @ObservationIgnored private var presentedLaunchWindow = false
+
+    func presentLaunchWindow() {
+        guard !presentedLaunchWindow, openWindowAction != nil, !RenderMode.isActive,
+              !RenderMode.excludesCredentials || RenderMode.e2eFirstRun else { return }
+        presentedLaunchWindow = true
+        prepareLaunchSetup()
+        showMainWindow()
+    }
+
+    func prepareLaunchSetup() {
+        guard dataAccessIssue == nil, !cleanup.blocksWork else { return }
+        let progress = settings.onboarding
+        let missing = progress.launchDependsOnEssentials ? missingSetupStep : nil
+        if progress.launchDependsOnEssentials, missing == nil { progress.noteNothingMissing() }
+        if progress.shouldPresentOnLaunch(missingEssentials: missing != nil) {
+            progress.presentOnLaunch(at: missing)
+        }
+    }
+
+    /// The first setup step whose result dictation still needs: a usable speech model,
+    /// then the permissions. Launch and Set Up Later only; views read `SetupReadiness`.
+    /// A profile's own missing model is Home's to report: setup changes the app default.
+    /// A locked keychain is not a missing key.
+    var missingSetupStep: OnboardingProgress.Step? {
+        let ready = { (speech: ASRConfig) in
+            speech.kind.isLocal ? LocalModels.isInstalled(speech)
+                : speech.kind.preset == nil || RenderMode.excludesCredentials || Keychain.presence(speech.keyRef) != .missing
+        }
+        if !ready(speechConfig), !ready(settings.asr) { return .speech }
+        let needsAccessibility = settings.outputDestination == .cursor && !permissions.accessibilityGranted
+        return permissions.microphone != .authorized || needsAccessibility ? .permissions : nil
     }
 
     /// A menu-bar (accessory) app has no menu bar of its own, so while a window is open
@@ -432,12 +494,15 @@ final class AppContainer {
         observeChanges({ [weak self] in _ = self?.settings.appearance }) { [weak self] in self?.applyAppearance() }
     }
 
-    func openAccessibilitySettings() {
-        permissions.requestAccessibility()
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
-        }
+    /// Opens the system page for `permission` with the guide panel beside it. Dragging
+    /// needs no prompt, and macOS's own Accessibility alert would cover the page being
+    /// explained. `listsApp` asks macOS to list Glyvox itself, for anyone who cannot drag.
+    func openPermissionSettings(_ permission: PermissionGuide.Permission, listsApp: Bool = NSWorkspace.shared.isVoiceOverEnabled) {
+        if permission == .accessibility, listsApp { permissions.requestAccessibility() }
+        permissionGuide.start(permission)
     }
+
+    func openAccessibilitySettings() { openPermissionSettings(.accessibility) }
 
     var menuIcon: String {
         switch pipeline.state {

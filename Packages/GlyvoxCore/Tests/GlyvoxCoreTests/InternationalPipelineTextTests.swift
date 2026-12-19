@@ -23,9 +23,25 @@ final class InternationalPipelineTextTests: XCTestCase {
         XCTAssertNil(AppleSpeechTranscriber.locale(forLanguage: "", region: "US"))
     }
 
+    #if os(macOS)
+    func testNewSetupsUseNanoOnlyForSupportedLanguages() throws {
+        let nano = try XCTUnwrap(GGUFModelCatalog.model("cohere-transcribe-2.0-nano"))
+        for language in nano.supportedLanguages + ["zh-Hant-TW", "zh_Hans_CN", "en-US", "es-MX", "ja-JP"] {
+            let config = ASRConfig.systemDefault(preferredLanguages: [language])
+            XCTAssertEqual(config.engineID, nano.config.engineID, language)
+            XCTAssertEqual(config.language, "")
+            XCTAssertNoThrow(try SpeechLanguagePolicy.resolve(config))
+            let code = try XCTUnwrap(LocalSpeechRecommendation.normalized(language))
+            XCTAssertNotNil(PracticeSentence.sentences[code == "zh" ? "zh-Hant" : code], language)
+        }
+        XCTAssertNil(ASRConfig.firstRunModel(for: "ru-RU"))
+        XCTAssertEqual(ASRConfig.systemDefault(preferredLanguages: ["ru", "en"]).kind, .whisperKit)
+    }
+    #endif
+
     // MARK: - Practice sentence and refinement sample
 
-    private let english = "Hello! I’m trying Glyvox for the first time, and it’s writing what I say."
+    private let english = "We have a meeting tomorrow at three. I’ll send everyone the notes today."
 
     func testPracticeSentenceAndRefinementSampleFollowTheLanguage() {
         // The practice sentence uses the interface catalog for the interface language.
@@ -39,12 +55,12 @@ final class InternationalPipelineTextTests: XCTestCase {
 
         // The practice sentence follows an explicit speech language.
         do {
-            XCTAssertTrue(PracticeSentence.sentence(for: ASRConfig(kind: .qwen3, language: "ru"), interfaceLanguage: "en",
-                                                    localized: english).hasPrefix("Здравствуйте"))
-            XCTAssertTrue(PracticeSentence.sentence(for: ASRConfig(kind: .whisperKit, language: "hi"), interfaceLanguage: "en",
-                                                    localized: english).hasPrefix("नमस्ते"))
-            XCTAssertTrue(PracticeSentence.sentence(for: ASRConfig(kind: .apple, appleLocale: "fr-FR", language: ""),
-                                                    interfaceLanguage: "en", localized: english).hasPrefix("Bonjour"))
+            XCTAssertEqual(PracticeSentence.sentence(for: ASRConfig(kind: .qwen3, language: "ru"), interfaceLanguage: "en",
+                                                     localized: english), PracticeSentence.sentences["ru"])
+            XCTAssertEqual(PracticeSentence.sentence(for: ASRConfig(kind: .whisperKit, language: "hi"), interfaceLanguage: "en",
+                                                     localized: english), PracticeSentence.sentences["hi"])
+            XCTAssertEqual(PracticeSentence.sentence(for: ASRConfig(kind: .apple, appleLocale: "fr-FR", language: ""),
+                                                     interfaceLanguage: "en", localized: english), PracticeSentence.sentences["fr"])
             XCTAssertEqual(PracticeSentence.sentence(for: ASRConfig(kind: .qwen3, language: "zh", chineseScript: .simplified),
                                                      interfaceLanguage: "en", localized: english), PracticeSentence.sentences["zh-Hans"])
             XCTAssertEqual(PracticeSentence.sentence(for: ASRConfig(kind: .qwen3, language: "yue", chineseScript: .traditional),
@@ -69,10 +85,11 @@ final class InternationalPipelineTextTests: XCTestCase {
                                                      localized: "catalog", preferredLanguages: ["ja-JP"]), "catalog")
         }
 
-        // Every practice sentence names the app.
+        // Reading the sample never requires pronouncing the product name.
         do {
             for (language, sentence) in PracticeSentence.sentences {
-                XCTAssertTrue(sentence.contains("Glyvox"), language)
+                XCTAssertFalse(sentence.isEmpty, language)
+                XCTAssertFalse(sentence.localizedCaseInsensitiveContains("Glyvox"), language)
             }
         }
 
