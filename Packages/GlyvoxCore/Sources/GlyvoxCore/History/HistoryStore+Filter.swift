@@ -58,7 +58,7 @@ extension HistoryStore {
     }
 
     /// `%` and `_` in the caller's words are text, not wildcards.
-    private static func escaped(_ text: String) -> String {
+    static func escaped(_ text: String) -> String {
         text.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
     }

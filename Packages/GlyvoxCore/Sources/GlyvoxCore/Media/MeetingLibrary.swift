@@ -9,6 +9,8 @@ public struct MeetingLibraryEntry: Identifiable, Sendable {
     public let asset: RecordingAsset?
     public let audioAvailable: Bool
     public let documents: [TranscriptDocument]
+    /// The recording's ID, or the transcript's once its audio is gone.
+    public var recordID: String { asset?.id ?? documents.first?.id ?? id }
     public var title: String {
         if let title = documents.first?.title, !Self.isGeneratedTitle(title) { return title }
         return asset?.title ?? Self.defaultTitle(for: asset?.source)
@@ -50,19 +52,80 @@ extension HistoryStore {
                     WHERE m.recordingID IS NULL AND (m.title LIKE ? OR m.text LIKE ?)
                     ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?
                     """, arguments: [pattern, pattern, pattern, pattern, pattern, pattern, pattern, max(1, min(limit, 500)), max(0, offset)])
-                return try rows.map { row in
-                    let id: String = row["id"]
-                    let orphan: Bool = row["orphan"]
-                    let asset = orphan ? nil : try RecordingAsset.fetchOne(db, key: id)
-                    let documents = try Row.fetchAll(db, sql: orphan
-                        ? "SELECT payload, recordingID FROM mediaDocument WHERE id = ?"
-                        : "SELECT payload, recordingID FROM mediaDocument WHERE recordingID = ? ORDER BY createdAt DESC, id DESC",
-                        arguments: [id]).map(Self.decodeDocument)
-                    return MeetingLibraryEntry(id: (orphan ? "document:" : "recording:") + id, createdAt: row["createdAt"],
-                        asset: asset, audioAvailable: try asset.map { try existingAudioURL(named: $0.filename) != nil } ?? false,
-                        documents: documents)
-                }
+                return try rows.map { try libraryEntry($0, in: db) }
             }
         }
     }
+
+    private func libraryEntry(_ row: Row, in db: Database) throws -> MeetingLibraryEntry {
+        let id: String = row["id"]
+        let orphan: Bool = row["orphan"]
+        let asset = orphan ? nil : try RecordingAsset.fetchOne(db, key: id)
+        let documents = try Row.fetchAll(db, sql: orphan
+            ? "SELECT payload, recordingID FROM mediaDocument WHERE id = ?"
+            : "SELECT payload, recordingID FROM mediaDocument WHERE recordingID = ? ORDER BY createdAt DESC, id DESC",
+            arguments: [id]).map(Self.decodeDocument)
+        return MeetingLibraryEntry(id: (orphan ? "document:" : "recording:") + id, createdAt: row["createdAt"],
+            asset: asset, audioAvailable: try asset.map { try existingAudioURL(named: $0.filename) != nil } ?? false,
+            documents: documents)
+    }
+
+    /// Every library entry with the title `MeetingLibraryEntry.title` shows, read
+    /// without decoding a transcript.
+    private static let librarySQL = """
+        SELECT a.id AS id, a.createdAt AS createdAt, 0 AS orphan, COALESCE(
+            (SELECT CASE WHEN m.title LIKE 'Recording · %' THEN NULL ELSE m.title END FROM mediaDocument m
+             WHERE m.recordingID = a.id ORDER BY m.createdAt DESC, m.id DESC LIMIT 1),
+            a.title, CASE a.source WHEN 'imported' THEN 'Imported Recording' ELSE 'Recording' END) AS title
+        FROM recordingAsset a WHERE a.source != 'dictation'
+        UNION ALL
+        SELECT m.id, m.createdAt, 1, CASE WHEN m.title LIKE 'Recording · %' THEN 'Recording' ELSE m.title END
+        FROM mediaDocument m WHERE m.recordingID IS NULL
+        """
+
+    /// One page of Transcribe's library, newest first, by title only.
+    public func transcripts(titled title: String? = nil, limit: Int = 50, offset: Int = 0) throws -> TranscriptLibraryPage {
+        try audioLock.withLock {
+            try dbQueue.read { db in
+                let title = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let pattern = "%" + Self.escaped(title) + "%"
+                let filter = " FROM (\(Self.librarySQL)) WHERE title LIKE ? ESCAPE '\\'"
+                let total = try Int.fetchOne(db, sql: "SELECT COUNT(*)" + filter, arguments: [pattern]) ?? 0
+                let rows = try Row.fetchAll(db, sql: "SELECT *" + filter + " ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?",
+                                            arguments: [pattern, max(0, limit), max(0, offset)])
+                return TranscriptLibraryPage(total: total, entries: try rows.map { try libraryEntry($0, in: db) })
+            }
+        }
+    }
+
+    /// Every title, to find one by name without reading its transcripts.
+    public func transcriptReferences() throws -> [TranscriptReference] {
+        try dbQueue.read { db in
+            try Row.fetchAll(db, sql: Self.librarySQL + " ORDER BY createdAt DESC, id DESC").map {
+                TranscriptReference(id: $0["id"], title: $0["title"], createdAt: $0["createdAt"])
+            }
+        }
+    }
+
+    /// The entry with this recording ID or transcript version ID.
+    public func transcript(id: String) throws -> MeetingLibraryEntry? {
+        try audioLock.withLock {
+            try dbQueue.read { db in
+                let recording = try String.fetchOne(db, sql: "SELECT recordingID FROM mediaDocument WHERE id = ?", arguments: [id]) ?? id
+                return try Row.fetchOne(db, sql: "SELECT * FROM (\(Self.librarySQL)) WHERE id = ?", arguments: [recording])
+                    .map { try libraryEntry($0, in: db) }
+            }
+        }
+    }
+}
+
+public struct TranscriptLibraryPage: Sendable {
+    public let total: Int
+    public let entries: [MeetingLibraryEntry]
+}
+
+public struct TranscriptReference: Sendable, Equatable {
+    public let id: String
+    public let title: String
+    public let createdAt: Date
 }
