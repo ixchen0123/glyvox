@@ -160,17 +160,17 @@ final class LatencyFixture {
     let settings: AppSettings
     let pipeline: DictationPipeline
     private let suite = "glyvox.latency.\(UUID().uuidString)"
-    private let directory: URL
+    let directory: URL
     private let script: URL
 
-    init(destination: PressToCaptureTests.Destination) throws {
+    init(destination: PressToCaptureTests.Destination, factory: EngineFactory? = nil, asr: ASRConfig = ASRConfig(kind: .parakeet)) throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         script = directory.appendingPathComponent("deliver.sh")
         try "#!/bin/sh\ncat >/dev/null\n".write(to: script, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
         settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
-        settings.asr = ASRConfig(kind: .parakeet)
+        settings.asr = asr
         settings.llm = LLMConfig(kind: .none)
         settings.useAppContext = false
         settings.livePreviewEnabled = false
@@ -180,7 +180,7 @@ final class LatencyFixture {
         desktop.bundleID = destination == .caretlessEditor ? "dev.zed.Zed" : "test.latency.editor"
         pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory),
             profiles: ProfileStore(directory: directory), history: nil,
-            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in
+            factory: factory ?? EngineFactory(status: EngineStatus(), credentialReader: { _ in
                 XCTFail("Latency tests must not read credentials"); return nil
             }, transcriberBuilder: { _ in LatencySpeech() }),
             recorder: recorder, inserter: desktop.inserter(), sendScript: { _, _ in },
@@ -189,12 +189,12 @@ final class LatencyFixture {
 
     struct Measurement { let pressToCaptureMs: Int; let pressToRecordingMs: Int }
 
-    func measureStart() async throws -> Measurement {
+    func measureStart(timeoutSeconds: Double = 5) async throws -> Measurement {
         let pressed = ContinuousClock.now
         pipeline.startRecording()
         let token = pipeline.generation
         var recordingAt: ContinuousClock.Instant?
-        for _ in 0..<600 {
+        while ContinuousClock.now - pressed < .seconds(timeoutSeconds) {
             if recordingAt == nil, pipeline.isRecording { recordingAt = .now }
             if recordingAt != nil, pipeline.pressToCaptureMs(for: token) != nil { break }
             try await Task.sleep(for: .milliseconds(1))
@@ -258,6 +258,8 @@ final class LatencyRecorder: AudioRecording, @unchecked Sendable {
     private(set) var starts = 0
     private(set) var cancels = 0
     private(set) var startedAt: TimeInterval?
+    /// What a stop returns. Set before recording starts.
+    var recorded = [Float](repeating: 0.1, count: 16_000)
     var levelHandler: (@Sendable (Float) -> Void)?
     var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
     var samplesHandler: (@Sendable ([Float]) -> Void)?
@@ -276,7 +278,7 @@ final class LatencyRecorder: AudioRecording, @unchecked Sendable {
 
     func stop() -> [Float] {
         lock.withLock { recording = false }
-        return [Float](repeating: 0.1, count: 16_000)
+        return recorded
     }
 
     func cancel() {
