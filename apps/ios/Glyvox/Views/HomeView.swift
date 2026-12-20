@@ -155,7 +155,7 @@ private struct KeyboardSessionCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Keyboard session on")
                             .font(.headline)
-                        Text("Ends at \(ends, style: .time). Switch to the Glyvox keyboard and tap the microphone.")
+                        Text("Ends at \(ClockTime.time(ends)). Switch to the Glyvox keyboard and tap the microphone.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

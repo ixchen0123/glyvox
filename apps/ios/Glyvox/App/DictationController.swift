@@ -290,6 +290,11 @@ final class DictationController {
     func debugShow(_ result: MobileDictationResult) {
         lastResult = result
     }
+
+    /// Home's session card without opening the microphone or a Live Activity.
+    func debugShowSession(endingAt date: Date) {
+        sessionEndsAt = date
+    }
     #endif
 
     /// Called when the app returns to the foreground.

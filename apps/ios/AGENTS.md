@@ -66,6 +66,15 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   records it as copied; a confirmed insertion is recorded as inserted.
 - Leaving the field cancels a recording made for it.
 
+## Times
+
+- Every time of day uses the 24-hour clock through the Mac's `ClockTime`
+  (`Sources/App/Views/ClockTime.swift`, compiled into the app), in every language
+  and region and whatever iOS's 24-Hour Time setting says (AD-216). Dates keep the
+  region's format; elapsed and remaining times use `.timer` or `Duration`. Never
+  use `style: .time`, `.hour()` or a time style: `ClockTimeTests` scans the iOS
+  sources for them.
+
 ## Models
 
 - Offer only models that fit an iPhone: Apple Speech, the Core ML Parakeet
@@ -84,7 +93,7 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   a macOS permission prompt. Recording, keyboard insertion on a device and
   memory use stay unverified until checked on an iPhone.
 - Debug-only launch arguments render screens without tapping:
-  `-GlyvoxScreen home|history|transcribe|settings|speech|refinement|keyboard-setup|onboarding|keyboard`,
+  `-GlyvoxScreen home|session|history|history-detail|transcribe|settings|speech|refinement|keyboard-setup|onboarding|keyboard`,
   `-GlyvoxSampleData` and `-GlyvoxKeyboardPhase ready|recording|off`. Boot a
   simulator with `xcrun simctl boot`, install, launch with the arguments, and
   capture with `xcrun simctl io <device> screenshot`. Check light and dark,

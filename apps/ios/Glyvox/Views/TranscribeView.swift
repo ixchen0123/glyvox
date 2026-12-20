@@ -150,7 +150,7 @@ private struct DocumentRow: View {
                     .font(.body.weight(.semibold))
                     .lineLimit(1)
                 HStack(spacing: 0) {
-                    Text(document.createdAt, format: .dateTime.month().day().hour().minute())
+                    Text(ClockTime.dayTime(document.createdAt))
                     Text(verbatim: " · \(document.stage.title)")
                 }
                 .font(.footnote)

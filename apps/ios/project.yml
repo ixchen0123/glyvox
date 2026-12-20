@@ -46,6 +46,9 @@ targets:
         group: Mac Design
       - path: ../../Sources/App/Views/NavigationStyle.swift
         group: Mac Design
+      # Times of day on the 24-hour clock, the Mac app's own file (AD-216).
+      - path: ../../Sources/App/Views/ClockTime.swift
+        group: Mac Design
       # Third-party notices are generated for the shared package graph.
       - path: ../../Sources/App/Resources/Acknowledgements.txt
         group: Glyvox/Resources

@@ -31,7 +31,7 @@ Implemented behavior only; release and verification status live in the vault.
 | Speech | Apple Speech, Core ML Parakeet (v3 INT4, v3, v2, Japanese), Whisper Large v3 Turbo 626 MB, GGUF SenseVoice Small, Whisper Small/Base; cloud providers with keys; language choice |
 | Refinement | Off, Apple Intelligence, OpenAI, Anthropic, Gemini, OpenRouter, Groq, Cerebras, a self-hosted server; model list loading; raw text on failure |
 | Profiles and vocabulary | Choose the active profile; add, edit and delete terms |
-| History | Day sections, search, detail with original transcript, delivery and engines; delete |
+| History | Day sections, search, detail with original transcript, delivery and engines; delete; times on the 24-hour clock in every language |
 | Transcribe | Import audio or video, record long audio from the microphone, optional on-device speaker labels, resumable jobs, copy and share |
 | Onboarding | Welcome, microphone, speech, keyboard; can be skipped |
 | Languages | English, Spanish, Japanese, Simplified and Traditional Chinese |

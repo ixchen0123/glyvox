@@ -14,6 +14,8 @@ struct RootView: View {
         #if DEBUG
         if DebugLaunch.screen == "keyboard" {
             KeyboardPreviewScreen()
+        } else if DebugLaunch.screen == "history-detail" {
+            NavigationStack { HistoryDetailView(record: DebugLaunch.sampleRecords[1]) {} }
         } else {
             tabs
         }

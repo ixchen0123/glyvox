@@ -3,9 +3,9 @@ import GlyvoxCore
 import Foundation
 
 /// Debug-only launch arguments for simulator screenshots, which cannot tap:
-/// `-GlyvoxScreen <home|history|settings|speech|refinement|keyboard-setup|onboarding|keyboard>`
-/// opens that screen and `-GlyvoxSampleData` fills History and the last
-/// result with sample dictations. Release builds contain none of this.
+/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|settings|speech|refinement|keyboard-setup|onboarding|keyboard>`
+/// opens that screen (`session` is Home with a keyboard session shown as on) and
+/// `-GlyvoxSampleData` fills History, the last result and Transcribe with samples. Release builds contain none of this.
 enum DebugLaunch {
     static var screen: String? {
         let arguments = ProcessInfo.processInfo.arguments
@@ -23,20 +23,36 @@ enum DebugLaunch {
                 transcript: Transcript(text: sampleText, language: "en", engine: "apple-speech:en-US", latencyMs: 420),
                 refined: sampleText, final: sampleText, audioSeconds: 5.2, profileName: "Clean"))
         }
-        guard let history = container.history, (try? history.count()) == 0 else { return }
+        if screen == "session" { container.controller.debugShowSession(endingAt: Date().addingTimeInterval(300)) }
+        guard let history = container.history else { return }
+        if (try? history.count()) == 0 {
+            for record in sampleRecords { _ = try? history.save(record) }
+        }
+        if (try? history.documents(limit: 1))?.isEmpty == true,
+           // Silence stands in for the recording; nothing is captured or played.
+           let asset = try? history.saveRecording(samples: [Float](repeating: 0, count: 16_000)),
+           var document = try? history.createDocument(asset: asset, title: "Design review",
+                                                      configuration: container.transcribe.configuration) {
+            document.stage = .completed
+            _ = try? history.updateDocument(document)
+            Task { await container.transcribe.reload() }
+        }
+    }
+
+    /// Nine hours apart, so the times always include a morning and an afternoon.
+    static var sampleRecords: [DictationRecord] {
         let samples = [
             (sampleText, 5.2),
             ("Remember to buy oat milk, coffee beans and a birthday card for Mia.", 4.1),
             ("The keyboard session keeps the microphone ready, so dictation starts at once.", 6.8),
         ]
-        for (index, sample) in samples.enumerated() {
-            let record = DictationRecord(createdAt: Date().addingTimeInterval(TimeInterval(-3_600 * index * 9)),
-                                         mode: "Clean", family: "other", rawTranscript: sample.0,
-                                         refinedText: sample.0, finalText: sample.0, language: "en",
-                                         asrEngine: "apple-speech:en-US", audioSeconds: sample.1, asrMs: 420, llmMs: 0,
-                                         inserted: index == 0, outputDestination: index == 0 ? "cursor" : "copy",
-                                         outputSucceeded: true)
-            _ = try? history.save(record)
+        return samples.enumerated().map { index, sample in
+            DictationRecord(createdAt: Date().addingTimeInterval(TimeInterval(-3_600 * index * 9)),
+                            mode: "Clean", family: "other", rawTranscript: sample.0,
+                            refinedText: sample.0, finalText: sample.0, language: "en",
+                            asrEngine: "apple-speech:en-US", audioSeconds: sample.1, asrMs: 420, llmMs: 0,
+                            inserted: index == 0, outputDestination: index == 0 ? "cursor" : "copy",
+                            outputSucceeded: true)
         }
     }
 

@@ -110,7 +110,7 @@ private struct HistoryRow: View {
                 .font(.body)
                 .lineLimit(3)
             HStack(spacing: 6) {
-                Text(record.createdAt, style: .time)
+                Text(ClockTime.time(record.createdAt))
                 Text(verbatim: "·")
                 Text(Duration.seconds(record.audioSeconds), format: .units(allowed: [.minutes, .seconds], width: .narrow))
             }
@@ -159,7 +159,7 @@ struct HistoryDetailView: View {
                 }
             }
             SoftSection(title: "Details") {
-                DetailRow(title: "Date", value: record.createdAt.formatted(date: .abbreviated, time: .shortened))
+                DetailRow(title: "Date", value: ClockTime.dateTime(record.createdAt))
                 RowDivider()
                 DetailRow(title: "Speech", value: record.asrEngine)
                 if let llm = record.llmEngine {
