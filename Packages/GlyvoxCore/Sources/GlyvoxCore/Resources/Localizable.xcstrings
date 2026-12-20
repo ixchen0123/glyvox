@@ -13684,6 +13684,62 @@
         }
       }
     },
+    "This job's profile was deleted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminó el perfil de esta tarea."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このジョブのモードは削除されました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此任务的模式已删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個工作的模式已刪除。"
+          }
+        }
+      }
+    },
+    "Timestamps need a model on this Mac or Soniox." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las marcas de tiempo requieren un modelo en este Mac o Soniox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイムスタンプには、この Mac 上のモデルか Soniox が必要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间戳需要使用这台 Mac 上的模型或 Soniox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間戳記需要使用這台 Mac 上的模型或 Soniox。"
+          }
+        }
+      }
+    },
     "Timestamps require additional processing. Identifying speakers adds another pass over the entire recording." : {
       "localizations" : {
         "es" : {
