@@ -47,6 +47,9 @@ command, fails a test.
   directory. Both ends check the peer's user ID with `getpeereid`. Only the copy
   holding the data lease listens, and only while the switch is on; it removes a
   stale socket it owns and deletes the socket on quit.
+  A socket address holds at most 103 bytes, so a data directory with a longer
+  path uses the user's private temporary folder instead, under a name both ends
+  derive from a hash of that path.
 - Newline-delimited JSON, protocol version 1. Request: `{"v":1,"id","command",
   "args","client":{"version"}}`. Replies carry the same `id`: any number of
   `{"event":"progress",…}` and then exactly one `{"result":…}` or
@@ -202,6 +205,8 @@ setup, quitting and relaunching, and buttons that only open another window.
   resumes by itself after delivery. Windows are never cut differently to make
   room. Recording in Transcribe, imports from the app window and cleanup keep
   their existing exclusion: the queue waits for them, and they can pause it.
+  Cleanup is never refused because files are queued: the queue stops at a
+  checkpoint first, then gives up what the chosen scope removes.
 - `transcribe` waits by default and prints the job ID to stderr first. Losing the
   connection does not cancel the job; Control-C does. `--detach` returns the ID;
   `jobs wait <id> --output-dir …` collects the results later.
