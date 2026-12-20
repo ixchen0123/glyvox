@@ -147,6 +147,7 @@ def check(base_url=None):
     build = repo + "#build-from-source"
     require("## Build from source" in readme.splitlines(), "README build heading changed.")
     version = re.search(r'version: "([0-9.]+)"', (ROOT / "src/data/changelog.ts").read_text()).group(1)
+    download_routes = set()
     for route, page in pages.items():
         require(page.language == language_of(route), f"{route}: expected lang {language_of(route)}, got {page.language}.")
         require(page.direction == locale_of(route)["dir"], f"{route}: expected dir {locale_of(route)['dir']}, got {page.direction}.")
@@ -159,6 +160,14 @@ def check(base_url=None):
             if link.netloc != urlsplit(origin).netloc or link.scheme not in ("http", "https"):
                 continue
             target = unquote(link.path)
+            if target.startswith("/download/"):
+                code = locale_of(route)["code"]
+                download_routes.add(target)
+                slug = route.rstrip("/").split("/")[-1]
+                slots = ["hero", "footer"] if route in ("/", f"/{code}/") else [slug]
+                require(target in [f"/download/{code}/{slot}" for slot in slots]
+                        and not link.query and not link.fragment, f"{route}: invalid DMG link {href}.")
+                continue
             exists = target in pages or (DIST / target.lstrip("/")).is_file()
             require(exists, f"{route}: broken internal link {href}.")
             if target in pages:
@@ -340,6 +349,9 @@ def check(base_url=None):
     for sheet in sorted((DIST / "_astro").glob("*.css")):
         for value in re.findall(r"animation:([^;}]*)", sheet.read_text()):
             require(not re.search(r"view\(|scroll\(|(?:^|[\s,])--[\w-]+", value), f"{sheet.name}: animation shorthand carries a timeline: {value.strip()[:80]}")
+    expected_downloads = {f"/download/{language['code']}/{slot}" for language in LANGUAGES
+                          for slot in ("hero", "footer", "support", "free-source-or-official-app", "let-ai-agents-use-glyvox")}
+    require(download_routes == expected_downloads, "Missing or unexpected download placement.")
     if base_url:
         class NoRedirect(HTTPRedirectHandler):
             def redirect_request(self, *args, **kwargs):
@@ -350,13 +362,20 @@ def check(base_url=None):
             ("User-Agent", "GlyvoxSearchCheck/1.0 (+https://github.com/ixchen0123/glyvox)"),
             ("Accept", "*/*"),
         ]
-        def fetch(route):
+        def fetch(route, **options):
             try:
-                response = opener.open(Request(base_url.rstrip("/") + route), timeout=15)
+                response = opener.open(Request(base_url.rstrip("/") + route, **options), timeout=15)
             except HTTPError as error:
                 response = error
             with response:
                 return response.code, response.headers, response.read()
+        for path in sorted(download_routes | {"/download/readme"}):
+            status, headers, _ = fetch(path, headers={"Sec-Fetch-Mode": "navigate", "DNT": "1"})
+            require(status == 302 and headers.get("Location") == repo + "/releases/latest/download/Glyvox.dmg"
+                    and "no-store" in headers.get("Cache-Control", ""), f"HTTP {path}: invalid DMG redirect.")
+        status, _, _ = fetch("/api/growth", method="POST", data=b"", headers={
+            "Origin": "https://glyvox.com", "X-Glyvox-Action": "visit/en/home", "DNT": "1"})
+        require(status == 204, "Anonymous action endpoint must accept an empty POST with DNT.")
         for route in indexable:
             status, headers, body = fetch(route)
             require(status == 200 and "text/html" in headers.get("Content-Type", ""), f"HTTP {route}: expected HTML 200, got {status}.")

@@ -1,4 +1,5 @@
 ---
+import { downloadPath } from "../../../lib/growth";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -119,7 +120,11 @@ const guide = guidesFor(locale).find(
       .
     </p>
     <div class="guide-actions">
-      <Button href={siteLinks.download} variant="primary" icon="down">
+      <Button
+        href={downloadPath("en", "free-source-or-official-app")}
+        variant="primary"
+        icon="down"
+      >
         Download for Mac
       </Button>
       <Button href={siteLinks.build} variant="quiet" icon="external">

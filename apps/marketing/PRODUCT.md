@@ -279,8 +279,9 @@ must stay behind Cloudflare Access. Keep Worker development and preview URLs dis
 ## App privacy and website statistics
 
 The Mac app collects no usage data, analytics or crash reports. The website
-does not implement its own analytics. Cloudflare may add a script to measure
-page views and loading times. The privacy page's `#no-analytics` section
-explains the distinction in every language. Do not add any site tracking.
+counts daily page views, selected interactions and download requests in
+separate aggregate buckets only (AD-212, see GROWTH.md). No visitor identifiers,
+cross-site matching or session replay. Cloudflare may separately measure page
+views and loading times. The privacy page explains both in every language.
 The feedback form (`FEEDBACK.md`) is a message the visitor chooses to send, not
 analytics; the privacy page's `#feedback` section describes it.

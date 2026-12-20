@@ -1,4 +1,5 @@
 ---
+import { downloadPath } from "../../lib/growth";
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
@@ -12,9 +13,9 @@ const locale: Locale = "es";
   <div class="question-list">
     <Disclosure summary="¿Cómo la instalo?">
       <p>
-        <a href={siteLinks.download}>Descarga Glyvox.dmg</a>, ábrelo y arrastra
-        Glyvox a Aplicaciones. Funciona en Mac con Apple silicon y macOS 15 o
-        posterior.
+        <a href={downloadPath("es", "support")}>Descarga Glyvox.dmg</a>, ábrelo
+        y arrastra Glyvox a Aplicaciones. Funciona en Mac con Apple silicon y
+        macOS 15 o posterior.
       </p>
     </Disclosure>
     <Disclosure summary="macOS pregunta antes de abrir Glyvox">

@@ -187,11 +187,11 @@ and immutable caching for Astro's hashed assets.
   self-hosted through `@fontsource-variable/inter` as the fallback elsewhere, under
   its included SIL Open Font License, copied to `public/fonts/inter-OFL.txt`; it is
   only downloaded where the system face is missing. No third-party font requests
-  are included. Glyvox does not add its own tracking scripts. The privacy
+  are included. See [anonymous counters](GROWTH.md) for first-party totals. The privacy
   page discloses that Cloudflare may measure visits and page performance.
   The feedback form's
   contract is in [FEEDBACK.md](FEEDBACK.md).
-- The download key points at `siteLinks.download`, the DMG GitHub serves from
+- The download key redirects to `siteLinks.download`, the DMG GitHub serves from
   the latest release. Never link a build that is not published there.
 - Do not publish app window renders made from a personal profile: `--render-window`
   uses the real profile store, device name and dictation count.

@@ -1,4 +1,5 @@
 ---
+import { downloadPath } from "../../lib/growth";
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
@@ -12,8 +13,9 @@ const locale: Locale = "zh-cn";
   <div class="question-list">
     <Disclosure summary="怎么安装？">
       <p>
-        <a href={siteLinks.download}>下载 Glyvox.dmg</a>，打开后把 Glyvox
-        拖到「应用程序」文件夹。需要搭载 Apple 芯片、macOS 15 或更高版本的 Mac。
+        <a href={downloadPath("zh-cn", "support")}>下载 Glyvox.dmg</a>，打开后把
+        Glyvox 拖到「应用程序」文件夹。需要搭载 Apple 芯片、macOS 15
+        或更高版本的 Mac。
       </p>
     </Disclosure>
     <Disclosure summary="打开 Glyvox 前 macOS 会询问">

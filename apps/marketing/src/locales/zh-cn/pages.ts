@@ -31,7 +31,7 @@ export const zhCn: PageCopy = {
   privacy: {
     title: "Glyvox 隐私：哪些数据留在 Mac",
     description:
-      "了解 Glyvox 如何处理听写和意见反馈、哪些数据保留在 Mac 上，以及 Cloudflare 可能收集的网站流量和性能统计。",
+      "了解 Glyvox 如何处理听写、意见反馈和网站匿名统计，哪些数据留在 Mac 上，以及 Cloudflare 可能统计哪些信息。",
     heading: "隐私",
   },
   feedback: {

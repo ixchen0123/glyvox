@@ -216,7 +216,9 @@ with no trial, license key or account.
 - **Built from source.** Change it and build it yourself. Self-built copies
   update from source; they do not install official builds.
 
-No Mac build collects usage data, analytics or crash reports. Cloudflare hosts
+No Mac build collects usage data, analytics or crash reports. The website supports
+aggregate counts of page views, selected actions and download requests without
+visitor identifiers. Cloudflare hosts
 the website and may measure page views and loading times. See the
 [privacy page](https://glyvox.com/privacy/#no-analytics).
 

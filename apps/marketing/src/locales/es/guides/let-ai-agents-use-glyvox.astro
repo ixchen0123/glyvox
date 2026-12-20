@@ -1,4 +1,5 @@
 ---
+import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -271,7 +272,11 @@ const guide = guidesFor(locale).find(
       <li>No hay servidor MCP. Los agentes ejecutan el comando en un shell.</li>
     </ul>
     <div class="guide-actions">
-      <Button href={siteLinks.download} variant="primary" icon="down">
+      <Button
+        href={downloadPath("es", "let-ai-agents-use-glyvox")}
+        variant="primary"
+        icon="down"
+      >
         Descargar para Mac
       </Button>
       <Button href={siteLinks.commandLine} variant="quiet" icon="external">

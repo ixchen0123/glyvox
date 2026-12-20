@@ -3,7 +3,7 @@
   "name": "glyvox-marketing",
   "account_id": "9f4d2a24a5cb90bf0cc79c62e579081f",
   "compatibility_date": "2026-09-16",
-  // Runs only for requests that match no asset (worker/index.ts).
+  // Download navigations must reach the redirect before the static 404.
   "main": "./worker/index.ts",
   "workers_dev": false,
   "preview_urls": false,
@@ -21,7 +21,13 @@
   "r2_buckets": [
     { "binding": "FEEDBACK_IMAGES", "bucket_name": "glyvox-feedback" },
   ],
+  // GROWTH binding goes here after the private D1 is provisioned.
   "ratelimits": [
+    {
+      "name": "GROWTH_LIMIT",
+      "namespace_id": "4103",
+      "simple": { "limit": 300, "period": 60 },
+    },
     {
       "name": "FEEDBACK_LIMIT",
       "namespace_id": "4101",
@@ -32,6 +38,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/download/*", "/api/growth"],
     "not_found_handling": "404-page",
   },
   "env": {
@@ -60,6 +67,7 @@
         "directory": "./dist-dev",
         "binding": "ASSETS",
         "html_handling": "auto-trailing-slash",
+        "run_worker_first": ["/download/*", "/api/growth"],
         "not_found_handling": "404-page",
       },
     },

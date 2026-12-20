@@ -34,7 +34,7 @@ export const es: PageCopy = {
   privacy: {
     title: "Privacidad de Glyvox: lo que se queda en tu Mac",
     description:
-      "Cómo trata Glyvox el dictado y los comentarios, qué datos se quedan en tu Mac y cómo puede medir Cloudflare el tráfico y el rendimiento del sitio.",
+      "Cómo trata Glyvox el dictado, los comentarios y las estadísticas anónimas del sitio. Qué queda en tu Mac y qué puede medir Cloudflare.",
     heading: "Privacidad",
   },
   feedback: {

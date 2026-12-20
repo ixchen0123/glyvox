@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+  />
+  <title>Glyvox · 成長儀表板</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: light-dark(#f3f5f8, #10151c);
+      --panel: light-dark(white, #1b232d);
+      --ink: light-dark(#162334, #edf3fc);
+      --soft: light-dark(#526579, #a6b7c8);
+      --line: light-dark(#dce3ea, #354150);
+      --accent: light-dark(#007568, #5bdec4);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 1160px;
+      padding: 36px 24px 80px;
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        15px/1.55 -apple-system,
+        BlinkMacSystemFont,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    header,
+    .row,
+    .tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 26px;
+      letter-spacing: -0.7px;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 32px 0 12px;
+    }
+    h3 {
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+    p,
+    small,
+    time,
+    .caption {
+      color: var(--soft);
+      font-size: 13px;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    article,
+    .focus {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 21px;
+      min-width: 0;
+    }
+    .focus {
+      background: #112e3d;
+      color: #fff;
+      margin-top: 26px;
+      border: none;
+      padding: 26px 30px;
+    }
+    .focus p,
+    .focus small {
+      color: #c3d7e4;
+    }
+    strong {
+      font-size: 34px;
+      line-height: 1.4;
+      letter-spacing: -1px;
+    }
+    .focus strong {
+      font-size: 48px;
+    }
+    .focus b {
+      color: #60e2ca;
+    }
+    .track {
+      background: #365264;
+      height: 7px;
+      margin: 17px 0 12px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .track div {
+      background: #60e2ca;
+      height: 100%;
+    }
+    .stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    select {
+      padding: 7px 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: inherit;
+      border-radius: 9px;
+      font: inherit;
+    }
+    .row {
+      padding: 9px 0;
+      border-top: 1px solid var(--line);
+      flex-wrap: nowrap;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+    .row b {
+      white-space: nowrap;
+    }
+    .bars {
+      display: flex;
+      height: 98px;
+      gap: 4px;
+      align-items: end;
+      margin-top: 16px;
+    }
+    .bar {
+      flex: 1;
+      background: var(--accent);
+      border-radius: 3px 3px 0 0;
+      min-width: 1px;
+    }
+    .bar.missing {
+      background: var(--line);
+      height: 3px;
+    }
+    .axis {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--soft);
+      margin-top: 5px;
+    }
+    details {
+      margin-top: 20px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    footer {
+      margin-top: 28px;
+    }
+    #warning:not(:empty) {
+      padding: 12px 0;
+      font-weight: bold;
+      color: light-dark(#944800, #ffc489);
+    }
+    @media (max-width: 730px) {
+      body {
+        padding: 20px 14px 50px;
+      }
+      section {
+        grid-template-columns: 1fr;
+      }
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      article,
+      .focus {
+        padding: 16px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      section {
+        gap: 10px;
+      }
+    }
+  </style>
+  <header>
+    <h1>Glyvox　成長儀表板</h1>
+    <div class="tools">
+      <time id="stamp"></time
+      ><select id="period" aria-label="趨勢範圍">
+        <option value="7">近 7 天</option>
+        <option selected value="14">近 14 天</option>
+        <option value="30">近 30 天</option>
+        <option value="90">近 90 天</option>
+      </select>
+    </div>
+  </header>
+  <div id="warning" role="status"></div>
+  <main id="main"></main>
+  <footer>
+    <p>
+      只在本機讀取。日期依 UTC
+      統一，當天資料可能尚未完整。缺值以「—」表示。造訪、互動與下載請求可重複，無法辨識訪客、安裝或跨站加星。
+    </p>
+    <details>
+      <summary>各來源最後成功同步時間</summary>
+      <div id="sync"></div>
+    </details>
+  </footer>
+  <script id="archive" type="application/json">
+    __HISTORY__
+  </script>
+  <script>
+    const data = JSON.parse(document.getElementById("archive").textContent);
+    const $ = (id) => document.getElementById(id);
+    const date = (t) =>
+      new Date(t).toLocaleString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        hour12: false,
+      });
+    const esc = (s) =>
+      String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    const n = (x) => (x == null ? "—" : x.toLocaleString("zh-TW"));
+    const latest = (k) => Object.values(data[k] ?? {}).at(-1);
+    const names = {
+      repo: "GitHub 專案",
+      views: "專案瀏覽",
+      clones: "Clone",
+      sources: "熱門來源",
+      paths: "熱門頁面",
+      assets: "版本附件",
+      site: "官網彙總",
+      visit: "瀏覽",
+      github: "前往 GitHub",
+      play: "按下播放",
+      copy: "按下複製連結",
+      clean: "切換至整理",
+      concise: "切換至精簡",
+      summary: "切換至摘要",
+      guide: "開啟指南",
+      more: "展開更多功能",
+      faq: "展開常見問題",
+      home: "首頁",
+      hero: "首頁首屏",
+      footer: "首頁下載區",
+      support: "支援",
+      guides: "指南總覽",
+      changelog: "更新紀錄",
+      privacy: "隱私",
+      other: "其他（小樣本）",
+      unknown: "地區未知",
+      en: "英文",
+      "zh-tw": "繁體中文",
+      "zh-cn": "簡體中文",
+      ja: "日文",
+      es: "西班牙文",
+      "speech-mac": "本機辨識",
+      "speech-cloud": "雲端辨識",
+      "refinement-mac": "本機潤稿",
+      "refinement-cloud": "雲端潤稿",
+      "refinement-plan": "訂閱方案潤稿",
+      "free-source-or-official-app": "自行建置或官方版",
+      "let-ai-agents-use-glyvox": "AI 代理工具",
+      "private-meeting-transcription": "會議轉錄",
+      "offline-dictation-on-mac": "離線聽寫",
+      "review-dictation-before-pasting": "貼上前確認",
+      "mixed-chinese-english-dictation": "中英聽寫",
+      "dictate-to-claude-code-and-terminals": "終端機聽寫",
+      "local-vs-cloud-dictation": "本機與雲端",
+      "compare-mac-dictation-apps": "聽寫工具比較",
+    };
+    const region = new Intl.DisplayNames(["zh-TW"], { type: "region" });
+    const label = (k) =>
+      Object.hasOwn(names, k)
+        ? names[k]
+        : /^[A-Z]{2}$/.test(k)
+          ? region.of(k)
+          : k;
+    const row = (k, v) =>
+      `<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+    const card = (title, inner) =>
+      `<article><h3>${title}</h3>${inner || "<p>尚無資料</p>"}</article>`;
+    const stat = (title, value, sub) =>
+      card(title, `<strong>${n(value)}</strong><p>${sub}</p>`);
+    const ranked = (list) =>
+      list
+        ?.map((r) => row(r.label, n(r.count) + " ／ " + n(r.uniques)))
+        .join("");
+    $("stamp").textContent = "台北時間 " + date(data.attempt);
+    $("sync").innerHTML = [
+      "repo",
+      "views",
+      "clones",
+      "paths",
+      "sources",
+      "assets",
+      "site",
+    ]
+      .map((k) =>
+        row(label(k), data.updated?.[k] ? date(data.updated[k]) : "尚未同步"),
+      )
+      .join("");
+    const warnings = (data.failed ?? []).map(
+      (k) => label(k) + " 同步失敗，保留上次資料",
+    );
+    if (Date.now() - Date.parse(data.attempt) > 36 * 3600000)
+      warnings.push("快照已超過 36 小時");
+    $("warning").textContent = warnings.join("。");
+    function render() {
+      const days = Number($("period").value);
+      const dates = Array.from({ length: days }, (_, i) =>
+        new Date(Date.parse(data.attempt) - (days - 1 - i) * 86400000)
+          .toISOString()
+          .slice(0, 10),
+      );
+      const site = (data.site ?? []).filter((r) => dates.includes(r.day));
+      const hasSite = site.some((r) => r.dimension === "total");
+      function split(events, dimension) {
+        const m = new Map();
+        for (const r of site)
+          if (
+            r.dimension === dimension &&
+            (!events || events.includes(r.event))
+          ) {
+            const key = dimension === "total" ? r.event : r.label;
+            m.set(key, (m.get(key) || 0) + r.n);
+          }
+        return [...m].sort((a, b) => b[1] - a[1]);
+      }
+      const list = (events, dim) =>
+        split(events, dim)
+          .map(([k, v]) => row(label(k), n(v)))
+          .join("");
+      const total = (ev) =>
+        hasSite ? (split([ev], "total")[0]?.[1] ?? 0) : null;
+      function chart(title, values) {
+        const max = Math.max(0, ...values.filter((v) => v != null));
+        return card(
+          title,
+          values.some((v) => v != null)
+            ? `<div class="bars">` +
+                values
+                  .map(
+                    (v, i) =>
+                      `<div class="bar ${v == null ? "missing" : ""}" title="${dates[i]}　${n(v)}" style="height:${v == null ? "3px" : (100 * v) / Math.max(1, max) + "%"}"></div>`,
+                  )
+                  .join("") +
+                `</div><div class="axis"><span>${dates[0]}</span><span>最高 ${n(max)}</span><span>${dates.at(-1)}</span></div>`
+            : "",
+        );
+      }
+      const repo = latest("repo") ?? {},
+        stars = repo.stars,
+        series = dates.map((d) => data.repo?.[d]?.stars);
+      const known = series.filter((v) => v != null);
+      const delta = known.length > 1 ? known.at(-1) - known[0] : null;
+      const dmgs = latest("assets");
+      const activeDays = new Set(site.map((r) => r.day));
+      const byDay = (event) =>
+        dates.map(
+          (day) =>
+            site.find(
+              (r) =>
+                r.day === day && r.event === event && r.dimension === "total",
+            )?.n ?? (activeDays.has(day) ? 0 : null),
+        );
+      $("main").innerHTML =
+        `<div class="focus"><div class="row" style="border:0;padding:0"><div><small>GitHub 星數　／　100 倍目標</small><div><strong>${n(stars)}</strong>　／ 600</div></div><div><b>${stars == null ? "—" : (stars / 6).toFixed(1) + "%"}</b><p>期間淨變化　${delta == null ? "待第二筆快照" : n(delta)}　·　尚差 ${n(stars == null ? null : Math.max(0, 600 - stars))} 星</p></div></div>
+ <div class="track"><div style="width:${Math.min(100, (stars ?? 0) / 6)}%"></div></div><p>起點 6 星　 ·　 ${n(repo.forks)} 個 Fork　 ·　 ${n(repo.issues)} 個未結議題　 ·　 ${n(repo.prs)} 個開放 PR</p></div>
+ <h2>GitHub 曝光</h2><p>下列四項及熱門排行採 GitHub 最新 14 天快照，不受趨勢範圍影響。Clone 可能包含自動化請求。熱門路徑只顯示類別，同類可出現多筆。</p>
+ <section class="stats">${stat("瀏覽次數", latest("views")?.count, "專案頁面")}${stat("不重複訪客", latest("views")?.uniques, "GitHub 估計")}${stat("Clone", latest("clones")?.count, "複製專案次數")}${stat("不重複 Clone 來源", latest("clones")?.uniques, "GitHub 估計")}</section>
+ <section>${chart(
+   "每日瀏覽　·　近 " + days + " 天",
+   dates.map((d) => data.daily_views?.[d]?.[0]),
+ )}${chart(
+   "每日 Clone",
+   dates.map((d) => data.daily_clones?.[d]?.[0]),
+ )}
+ ${card("熱門來源　·　瀏覽 ／ 訪客", ranked(latest("sources")))}${card("熱門路徑　·　瀏覽 ／ 訪客", ranked(latest("paths")))}</section>
+ <h2>下載意願與官網行為　·　近 ${days} 天</h2>
+ <p>${hasSite ? "各項按次數計算。地區依網路位置估計，每日每入口類別不足 5 次時併入其他。" : "此範圍尚無官網資料。空白不代表零下載。"}</p>
+ <section class="stats">${stat("官網瀏覽", total("visit"), "可見頁面載入")}${stat("前往 GitHub", total("github"), "點擊次數")}${stat("官網下載", total("download"), "請求次數")}${stat("README 下載", total("readme"), "請求次數")}</section>
+ <section>${chart("每日官網下載請求", byDay("download"))}${chart("每日 README 下載請求", byDay("readme"))}
+ ${card("下載國家與地區　·　兩個入口", list(["download", "readme"], "country"))}${card("官網下載入口", list(["download"], "page"))}
+ ${card("官網下載語言", list(["download"], "language"))}${card(
+   "互動次數",
+   split(null, "total")
+     .filter(([k]) => !["visit", "download", "readme"].includes(k))
+     .map(([k, v]) => row(label(k), n(v)))
+     .join(""),
+ )}
+ ${card("頁面瀏覽", list(["visit"], "page"))}${card("指南開啟次數", list(["guide"], "target"))}
+ ${card("前往 GitHub 的頁面", list(["github"], "page"))}${chart("每日星數快照", series)}</section>
+ <h2>版本附件　·　GitHub 累計</h2><p>含重試、更新或發布驗證。只列仍公開的 DMG，與下載請求可能重疊，請分開判讀。</p>
+ <section>${[true, false]
+   .map((manual) =>
+     card(
+       manual ? "Glyvox.dmg" : "含版本編號的 DMG",
+       dmgs
+         ?.filter((r) => (r.name === "Glyvox.dmg") === manual)
+         .map((r) => row(r.tag, n(r.count)))
+         .join(""),
+     ),
+   )
+   .join("")}</section>`;
+    }
+    $("period").addEventListener("change", render);
+    render();
+  </script>
+</html>

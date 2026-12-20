@@ -1,4 +1,5 @@
 ---
+import { downloadPath } from "../../lib/growth";
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
@@ -12,7 +13,7 @@ const locale: Locale = "ja";
   <div class="question-list">
     <Disclosure summary="インストールの方法">
       <p>
-        <a href={siteLinks.download}>Glyvox.dmg をダウンロード</a>
+        <a href={downloadPath("ja", "support")}>Glyvox.dmg をダウンロード</a>
         して開き、Glyvox を「アプリケーション」にドラッグしてください。Apple
         シリコンを搭載した macOS 15 以降の Mac で動作します。
       </p>

@@ -1,6 +1,6 @@
 ---
+import { downloadPath } from "../lib/growth";
 import Button from "./ui/Button.astro";
-import { siteLinks } from "../data/site";
 import { href, type Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 
@@ -15,7 +15,12 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
 ---
 
 <div class:list={["mac-download", footer && "mac-download-foot"]}>
-  <Button href={siteLinks.download} variant="primary" size="lg" icon="down">
+  <Button
+    href={downloadPath(locale, footer ? "footer" : "hero")}
+    variant="primary"
+    size="lg"
+    icon="down"
+  >
     {footer ? get.download.action : home.get}
   </Button>
   <Button

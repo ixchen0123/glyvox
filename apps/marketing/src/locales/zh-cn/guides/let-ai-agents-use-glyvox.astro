@@ -1,4 +1,5 @@
 ---
+import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -235,7 +236,11 @@ const guide = guidesFor(locale).find(
       <li>Glyvox 没有 MCP server，智能体是在 shell 里运行命令。</li>
     </ul>
     <div class="guide-actions">
-      <Button href={siteLinks.download} variant="primary" icon="down">
+      <Button
+        href={downloadPath("zh-cn", "let-ai-agents-use-glyvox")}
+        variant="primary"
+        icon="down"
+      >
         下载 Mac 版
       </Button>
       <Button href={siteLinks.commandLine} variant="quiet" icon="external">

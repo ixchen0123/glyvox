@@ -34,7 +34,7 @@ export const ja: PageCopy = {
   privacy: {
     title: "Glyvox のプライバシー：Mac に残るもの",
     description:
-      "音声入力やフィードバックの扱い、Mac に残るデータ、Cloudflare がこのサイトの閲覧数や表示速度を計測する場合について説明します。",
+      "Glyvox の音声入力やフィードバックの扱い、Mac に残るデータ、サイトの匿名集計と Cloudflare による計測について説明します。",
     heading: "プライバシー",
   },
   feedback: {
