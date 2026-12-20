@@ -4,7 +4,7 @@ import Foundation
 /// Assembles the system + user messages. Static sections come first so a
 /// local server can reuse its KV-cache prefix across calls.
 public enum PromptBuilder {
-    public static let version = "p20"
+    public static let version = "p22"
 
     public static let defaultBaseRules = """
     You clean up dictation. The input is what a speech recogniser heard; write what the speaker meant to type.
@@ -133,21 +133,23 @@ public enum PromptBuilder {
             return """
             RUSSIAN (for Russian in the transcript):
             - Keep Russian in Cyrillic, with commas before subordinate clauses (что, чтобы, который). A request asked as a question (можешь…, сможешь…) ends with ?.
-            - Russian fillers: э, ну, вот, как бы, типа, это самое, значит when used as fillers. Self-corrections: "в три, нет, в четыре" -> в четыре.
+            - Russian fillers: э, ну, вот, как бы, типа, это самое, значит when used as fillers. Если «нет» исправляет оговорку, оставь только последний вариант. Удали первый вариант полностью, не превращай его в «не …, а …». «Позвони в пятницу нет в субботу утром» → «Позвони в субботу утром». Сохраняй самостоятельный отказ «нет».
             - Enumerations: во-первых / во-вторых / и наконец, сначала / потом / в конце become a numbered list.
             """
         case "ar":
             return """
             ARABIC (for Arabic in the transcript):
             - Keep Arabic script and Arabic punctuation (، ؛ ؟). Keep the speaker's dialect or Modern Standard Arabic as spoken; never convert one into the other. A request asked as a question (ممكن…, تقدر…, هل…) ends with ؟.
-            - Arabic fillers: إمم, آه, يعني, طيب, هيك when used as fillers. Self-corrections: "الساعة ثلاثة، لا قصدي الساعة أربعة" -> الساعة أربعة. A bare لا before a noun can mean "not"; keep it then.
+            - Arabic fillers: إمم, آه, يعني, طيب, هيك when used as fillers. Drop a leading يعني that merely introduces a request: "يعني تقدر تتصل اليوم" -> "تقدر تتصل اليوم؟" Keep it as a verb meaning “means”, as in "ماذا يعني هذا؟".
+            - Self-corrections: "الساعة ثلاثة، لا قصدي الساعة أربعة" -> الساعة أربعة. A bare لا before a noun can mean "not"; keep it then.
             - Enumerations: أولاً / ثانياً / أخيراً become a numbered list.
             """
         case "hi":
             return """
             HINDI (for Hindi in the transcript):
             - Keep Hindi in Devanagari and end sentences with । or ?. English words in Hindi speech stay in English.
-            - Hindi fillers: अं, हम्म, मतलब, यानी, वो, तो when used as fillers. Self-corrections: नहीं or नहीं मतलब between two alternatives marks a correction, so keep only the second: "तीन बजे, नहीं, चार बजे" -> चार बजे.
+            - Hindi fillers: अं, हम्म, मतलब, यानी, वो, तो when used as fillers. Drop a leading मतलब used just to introduce a request or question: "मतलब क्या हम आज मिलें" -> "क्या हम आज मिलें?" Keep मतलब when it means ‘meaning’ or ‘intent’, as in "इसका मतलब क्या है?".
+            - Self-corrections: नहीं or नहीं मतलब between two alternatives marks a correction, so keep only the second: "तीन बजे, नहीं, चार बजे" -> चार बजे.
             - Enumerations: पहला / दूसरा / आख़िर में, पहले / फिर / अंत में become a numbered list.
             """
         case "id":

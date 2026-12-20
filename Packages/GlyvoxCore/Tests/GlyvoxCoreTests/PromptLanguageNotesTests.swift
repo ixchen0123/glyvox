@@ -68,6 +68,20 @@ final class PromptLanguageNotesTests: XCTestCase {
         XCTAssertTrue(PromptBuilder.languageNotes(for: ["nl", "tr"]).isEmpty)
     }
 
+    func testCorrectionAndFillerExamplesStayInTheirLanguageNotes() {
+        let russian = prompt(languages: ["ru"])
+        let hindi = prompt(languages: ["hi"])
+        let arabic = prompt(languages: ["ar"])
+        XCTAssertTrue(arabic.contains("ماذا يعني هذا؟"))
+        XCTAssertFalse(hindi.contains("ماذا يعني هذا؟"))
+        XCTAssertTrue(russian.contains("Позвони в субботу утром"))
+        XCTAssertFalse(hindi.contains("Позвони в субботу утром"))
+        XCTAssertTrue(hindi.contains("इसका मतलब क्या है?"))
+        XCTAssertFalse(russian.contains("इसका मतलब क्या है?"))
+        let custom = PromptBuilder.languageNotes(for: ["ru", "hi"], overrides: ["ru": "My rule", "hi": ""])
+        XCTAssertEqual(custom, ["My rule"])
+    }
+
     func testUneditedOlderDefaultLoadsAsTheCurrentDefault() throws {
         XCTAssertTrue(PromptBuilder.isRetiredDefault(Self.p15Rules))
         XCTAssertTrue(PromptBuilder.isRetiredDefault(Self.p16Rules))

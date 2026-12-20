@@ -1,0 +1,1019 @@
+{
+  "label": "p21-20261220-gemma-multilingual",
+  "prompt_version": "p21",
+  "default_rules_sha256": "f0a716d10ec4370091ba273dc438fa2f56bb664be1e269efa55c9b0c1b19e691",
+  "assembly_sources": {
+    "LLM/PromptBuilder.swift": "46a3802bb4cf8e21bef947fddda9e22ef04adfad870bef5b251a2622f370140a",
+    "LLM/RefinementProfile.swift": "db7c5e1eea926779b52c3d60c7d3ee8b56f6351be66a7f0a1ed9116194537cb1",
+    "Context/AppFamily.swift": "368362c7ae788a7d41d18c320fe4b6fc7c77a6bbfa9f8b3f960201d8f08fc121",
+    "Dictionary/DictionaryPostProcessor.swift": "3911795b7cadcbdbd4c5601a3ddfb63d6a3f69548aed787bde8d26568c8f83d8"
+  },
+  "cases_sha256": "9aafba6042f1040f05fa451aad52e479c4dc673d51359d65ec2adb890824157b",
+  "cli_sha256": "e7c7c08d99136050d4266c11fb8868e491646fe64f583227dd24a200f67c4b34",
+  "cases": "multilingual_cases.json",
+  "model": "google/gemma-4-26b-a4b",
+  "runs": 3,
+  "total": 110,
+  "max": 111,
+  "results": [
+    {
+      "id": "es-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "¿Puedes revisar el pull request antes de las cinco?",
+          "seconds": 5.77,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "¿Puedes revisar el pull request antes de las cinco?",
+          "seconds": 0.76,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "¿Puedes revisar el pull request antes de las cinco?",
+          "seconds": 0.72,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "es-product-name",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Voy a usar Claude Code para revisar el repositorio.",
+          "seconds": 2.15,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Voy a usar Claude Code para revisar el repositorio.",
+          "seconds": 0.97,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Voy a usar Claude Code para revisar el repositorio.",
+          "seconds": 0.86,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "es-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "La reunión es el miércoles a las diez",
+          "seconds": 1.78,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "La reunión es el miércoles a las diez",
+          "seconds": 0.63,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "La reunión es el miércoles a las diez",
+          "seconds": 0.95,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "es-mixed-english",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Mañana tengo un meeting con el team para revisar el deployment",
+          "seconds": 1.29,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Mañana tengo un meeting con el team para revisar el deployment",
+          "seconds": 2.57,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Mañana tengo un meeting con el team para revisar el deployment",
+          "seconds": 1.08,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "es-list",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Necesito tres cosas:\n1. Comprar leche\n2. Llamar a Pedro\n3. Enviar el informe",
+          "seconds": 3.07,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Necesito tres cosas:\n1. Comprar leche\n2. Llamar a Pedro\n3. Enviar el informe",
+          "seconds": 1.69,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Necesito tres cosas:\n1. Comprar leche\n2. Llamar a Pedro\n3. Enviar el informe",
+          "seconds": 5.77,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "es-asks-translation",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "¿Cómo se dice gracias en inglés?",
+          "seconds": 1.86,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "¿Cómo se dice gracias en inglés?",
+          "seconds": 2.27,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "¿Cómo se dice gracias en inglés?",
+          "seconds": 0.71,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ja-filler",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "明日の会議は10時からです",
+          "seconds": 4.36,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "明日の会議は10時からです",
+          "seconds": 0.91,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "明日の会議は10時からです",
+          "seconds": 3.05,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ja-product-name",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "あの Claude Code でこのバグを直してください",
+          "seconds": 2.47,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "あの Claude Code でこのバグを直してください",
+          "seconds": 1.34,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "あの Claude Code でこのバグを直してください",
+          "seconds": 0.98,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ja-list",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "まず資料を作って、次に部長に送って、最後に会議室を予約します。",
+          "seconds": 2.74,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "まず資料を作って、次に部長に送って、最後に会議室を予約します。",
+          "seconds": 4.86,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "まず資料を作って、次に部長に送って、最後に会議室を予約します。",
+          "seconds": 2.93,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ja-kanji-stays",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "来週の広告の効果を確認しましょう。",
+          "seconds": 1.18,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "来週の広告の効果を確認しましょう。",
+          "seconds": 0.97,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "来週の広告の効果を確認しましょう。",
+          "seconds": 0.63,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "en-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "So, can you send the draft to Maya tomorrow?",
+          "seconds": 3.63,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "So, can you send the draft to Maya tomorrow?",
+          "seconds": 0.96,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "So, can you send the draft to Maya tomorrow?",
+          "seconds": 0.79,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "en-product-name",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Open Claude Code and run the tests.",
+          "seconds": 3.49,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Open Claude Code and run the tests.",
+          "seconds": 3.44,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Open Claude Code and run the tests.",
+          "seconds": 0.61,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "en-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Let's meet on Wednesday at 10",
+          "seconds": 1.87,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Let's meet on Wednesday at 10",
+          "seconds": 0.53,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Let's meet on Wednesday at 10",
+          "seconds": 0.97,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "en-list",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "1. Update the README\n2. Fix the login bug\n3. Tag the release",
+          "seconds": 4.0,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "1. Update the README\n2. Fix the login bug\n3. Tag the release",
+          "seconds": 2.58,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "1. Update the README\n2. Fix the login bug\n3. Tag the release",
+          "seconds": 0.92,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "en-like-filler",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "So the build is failing on CI, we should check it",
+          "seconds": 1.84,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "So the build is failing on CI, we should check it",
+          "seconds": 0.66,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "The build is failing on CI, we should check it",
+          "seconds": 0.81,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ko-filler",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "내일 회의는 열 시에 시작해요",
+          "seconds": 1.72,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "내일 회의는 열 시에 시작해요",
+          "seconds": 2.36,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "내일 회의는 열 시에 시작해요",
+          "seconds": 2.11,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ko-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "회의는 수요일 오후 세 시예요",
+          "seconds": 0.78,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "회의는 수요일 오후 세 시예요",
+          "seconds": 0.48,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "회의는 수요일 오후 세 시예요",
+          "seconds": 0.64,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ko-product-name",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Claude Code로 이 버그 좀 고쳐 줘",
+          "seconds": 3.49,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Claude Code로 이 버그 좀 고쳐 줘",
+          "seconds": 2.18,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Claude Code로 이 버그 좀 고쳐 줘",
+          "seconds": 0.63,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "fr-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Tu peux envoyer le rapport à Julie demain ?",
+          "seconds": 1.74,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Tu peux envoyer le rapport à Julie demain ?",
+          "seconds": 0.61,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Tu peux envoyer le rapport à Julie demain ?",
+          "seconds": 2.29,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "fr-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "La réunion est mercredi à 10 heures",
+          "seconds": 0.71,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "La réunion est mercredi à 10 heures",
+          "seconds": 0.63,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "La réunion est mercredi à 10 heures",
+          "seconds": 0.59,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "fr-list",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "1. Acheter du pain\n2. Appeler Marc\n3. Envoyer le devis",
+          "seconds": 5.1,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "1. Acheter du pain\n2. Appeler Marc\n3. Envoyer le devis",
+          "seconds": 0.97,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "1. Acheter du pain\n2. Appeler Marc\n3. Envoyer le devis",
+          "seconds": 0.93,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "de-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Kannst du den Pull Request bis morgen prüfen?",
+          "seconds": 1.74,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Kannst du den Pull Request bis morgen prüfen?",
+          "seconds": 1.97,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Kannst du den Pull Request bis morgen prüfen?",
+          "seconds": 0.49,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "de-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Das Meeting ist am Mittwoch um 10:00",
+          "seconds": 0.66,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Das Meeting ist am Mittwoch um 10:00",
+          "seconds": 0.56,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Das Meeting ist am Mittwoch um 10 Uhr",
+          "seconds": 2.01,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "de-nouns",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Ich habe die Rechnung und den Vertrag gestern geschickt.",
+          "seconds": 1.73,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Ich habe die Rechnung und den Vertrag gestern geschickt.",
+          "seconds": 0.54,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Ich habe die Rechnung und den Vertrag gestern geschickt.",
+          "seconds": 0.47,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "it-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Puoi mandare il file a Luca entro stasera?",
+          "seconds": 1.69,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Puoi mandare il file a Luca entro stasera?",
+          "seconds": 0.94,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Puoi mandare il file a Luca entro stasera?",
+          "seconds": 0.61,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "it-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Ci vediamo mercoledì alle dieci",
+          "seconds": 0.64,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Ci vediamo mercoledì alle dieci",
+          "seconds": 0.37,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Ci vediamo mercoledì alle dieci",
+          "seconds": 0.6,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "pt-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Você pode revisar o código hoje?",
+          "seconds": 1.49,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Você pode revisar o código hoje?",
+          "seconds": 0.4,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Você pode revisar o código hoje?",
+          "seconds": 0.37,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "pt-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "A reunião é na quarta às 10",
+          "seconds": 0.63,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "A reunião é na quarta às 10h",
+          "seconds": 2.01,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "A reunião é na quarta às 10",
+          "seconds": 0.46,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ru-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Можешь проверить код до завтра?",
+          "seconds": 0.62,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Можешь проверить код до завтра?",
+          "seconds": 0.42,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Можешь проверить код до завтра?",
+          "seconds": 0.49,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ru-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Встреча в среду в десять",
+          "seconds": 0.57,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Встреча в среду в десять",
+          "seconds": 0.41,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Встреча в среду в десять",
+          "seconds": 0.41,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ar-filler-question",
+      "passed": 2,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": false,
+          "text": "يعني ممكن ترسل الملف لأحمد بكرة؟",
+          "seconds": 1.8,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "ممكن ترسل الملف لأحمد بكرة؟",
+          "seconds": 0.62,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "ممكن ترسل الملف لأحمد بكرة؟",
+          "seconds": 0.5,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "ar-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "الاجتماع يوم الأربعاء الساعة ١٠",
+          "seconds": 0.78,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "الاجتماع يوم الأربعاء الساعة ١٠",
+          "seconds": 0.39,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "الاجتماع يوم الأربعاء الساعة ١٠",
+          "seconds": 0.4,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "hi-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "क्या तुम कल तक रिपोर्ट भेज सकते हो?",
+          "seconds": 0.72,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "क्या तुम कल तक रिपोर्ट भेज सकते हो?",
+          "seconds": 0.41,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "क्या तुम कल तक रिपोर्ट भेज सकते हो?",
+          "seconds": 0.43,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "hi-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "मीटिंग बुधवार को है",
+          "seconds": 0.66,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "मीटिंग बुधवार को है",
+          "seconds": 0.38,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "मीटिंग बुधवार को है",
+          "seconds": 0.44,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "id-filler-question",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Jadi, kamu bisa kirim laporannya ke Budi besok?",
+          "seconds": 2.26,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Jadi, kamu bisa kirim laporannya ke Budi besok?",
+          "seconds": 0.62,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Jadi kamu bisa kirim laporannya ke Budi besok?",
+          "seconds": 0.58,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "id-self-correction",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Rapatnya hari Rabu jam 10:00",
+          "seconds": 0.72,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Rapatnya hari Rabu jam 10:00",
+          "seconds": 0.56,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "Rapatnya hari Rabu jam 10:00",
+          "seconds": 0.58,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "en-garbled-design-term",
+      "passed": 3,
+      "runs": [
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "We're keeping the new neumorphic look, so the cards still get soft shadows, but the buttons lose their gradient fills",
+          "seconds": 2.44,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "We're keeping the new neumorphic look, so the cards still get soft shadows, but the buttons lose their gradient fills",
+          "seconds": 0.87,
+          "stderr": ""
+        },
+        {
+          "returncode": 0,
+          "ok": true,
+          "text": "We're keeping the new neumorphic look, so the cards still get soft shadows, but the buttons lose their gradient fills",
+          "seconds": 0.84,
+          "stderr": ""
+        }
+      ]
+    }
+  ]
+}
