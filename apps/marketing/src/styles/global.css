@@ -2116,7 +2116,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   .art-agent .art-field {
     width: auto;
-    flex: 0 1 560px;
+    flex: 0 1 600px;
     color: var(--ink);
   }
   .art-agent .art-field p {

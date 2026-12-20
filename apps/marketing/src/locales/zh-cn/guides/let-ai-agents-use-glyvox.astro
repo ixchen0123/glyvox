@@ -42,6 +42,9 @@ const guide = guidesFor(locale).find(
           智能体按你的要求写出润色指令，用 <code>glyvox profiles create</code>{" "}
           创建模式。你可以在「模式」页面打开它，像其他模式一样修改。
         </p>
+        <p>
+          这些润色指令由润色提供商执行。如果你还没在「模型」页面选择提供商，命令会停下来告诉你，不会直接给你没润色过的文字。
+        </p>
       </li>
       <li>
         <h3>转录整个文件夹</h3>
@@ -207,6 +210,11 @@ const guide = guidesFor(locale).find(
       <li>
         用命令转录时，文字不会粘贴或发送。除非加上 <code>--overwrite</code>
         ，已有的文件不会被覆盖。
+      </li>
+      <li>
+        转录中文录音时，请把「语音语言」设为中文或「自动检测」，或在命令中加上{" "}
+        <code>--language zh</code>
+        。如果选的是其他语言，文字不会按你设置的简体或繁体输出。
       </li>
       <li>
         macOS

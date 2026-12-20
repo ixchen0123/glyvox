@@ -192,8 +192,9 @@ glyvox transcribe ~/Interviews --recursive --profile Interviews \
   --format srt --output-dir ~/Subtitles
 ```
 
-The text follows the profile's instructions. Subtitles keep the words as spoken,
-so they match the timing.
+The text follows the profile's instructions, so choose a refinement provider in
+**Models** first; without one the command stops and says so. Subtitles keep the
+words as spoken, so they match the timing.
 
 It is off until you turn on **Settings → Command line and AI agents → Allow
 command-line control**. Text an agent reads may be sent to the AI service behind

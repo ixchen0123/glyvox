@@ -47,6 +47,11 @@ const guide = guidesFor(locale).find(
           profile with <code>glyvox profiles create</code>. You can open it in
           Profiles and change it like any other.
         </p>
+        <p>
+          A refinement provider carries out those instructions. If you haven’t
+          chosen one in Models, the command stops and says so instead of giving
+          you unrefined text.
+        </p>
       </li>
       <li>
         <h3>It transcribes the folder</h3>
@@ -234,6 +239,11 @@ const guide = guidesFor(locale).find(
       <li>
         Transcribing from a command never pastes or sends the text. An existing
         file stays as it is unless you add <code>--overwrite</code>.
+      </li>
+      <li>
+        For recordings in Chinese, set Speech language to Chinese or Detect
+        Automatically, or add <code>--language zh</code>. With another language
+        selected, the text ignores your Traditional or Simplified setting.
       </li>
       <li>
         macOS permissions still need you. A command can report what is missing,

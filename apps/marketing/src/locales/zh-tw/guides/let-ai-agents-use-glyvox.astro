@@ -42,6 +42,9 @@ const guide = guidesFor(locale).find(
           agent 依你的要求寫出潤稿指示，用 <code>glyvox profiles create</code>{" "}
           建立模式。你可以在「模式」頁打開它，像其他模式一樣修改。
         </p>
+        <p>
+          這些指示由潤稿供應商執行。如果你還沒在「模型」頁選擇供應商，指令會停下來告訴你，不會直接給你沒潤過的文字。
+        </p>
       </li>
       <li>
         <h3>轉錄整個資料夾</h3>
@@ -208,6 +211,11 @@ const guide = guidesFor(locale).find(
       <li>
         用指令轉錄時，文字不會貼上或送出。除非加上 <code>--overwrite</code>
         ，已存在的檔案不會被覆蓋。
+      </li>
+      <li>
+        轉錄中文錄音時，請把「語音語言」設為中文或「自動偵測」，或在指令加上{" "}
+        <code>--language zh</code>
+        。如果選的是其他語言，文字不會依你設定的繁體或簡體輸出。
       </li>
       <li>
         macOS

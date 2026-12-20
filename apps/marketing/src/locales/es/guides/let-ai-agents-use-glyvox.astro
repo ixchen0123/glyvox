@@ -50,6 +50,11 @@ const guide = guidesFor(locale).find(
           el perfil con <code>glyvox profiles create</code>. Puedes abrirlo en
           Perfiles y cambiarlo como cualquier otro.
         </p>
+        <p>
+          Un proveedor de refinamiento aplica esas instrucciones. Si no has
+          elegido ninguno en Modelos, el comando se detiene y te lo dice, en
+          lugar de darte el texto sin refinar.
+        </p>
       </li>
       <li>
         <h3>Transcribe la carpeta</h3>
@@ -240,6 +245,11 @@ const guide = guidesFor(locale).find(
         Al transcribir con un comando, el texto nunca se pega ni se envía. Un
         archivo que ya existe no cambia a menos que añadas{" "}
         <code>--overwrite</code>.
+      </li>
+      <li>
+        Para grabaciones en chino, pon «Idioma de voz» en chino o en «Detectar
+        automáticamente», o añade <code>--language zh</code>. Con otro idioma,
+        el texto no sigue tu ajuste de chino tradicional o simplificado.
       </li>
       <li>
         Los permisos de macOS siguen dependiendo de ti. Un comando puede decir
