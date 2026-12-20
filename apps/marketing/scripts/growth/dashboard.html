@@ -7,17 +7,30 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     />
-    <title>Glyvox · 成長概覽</title>
+    <title>Glyvox 數據</title>
+    <script>
+      // Before the first paint, so a saved theme never flashes.
+      const saved = (key) => {
+        try {
+          return localStorage.getItem("dash." + key);
+        } catch {
+          return null;
+        }
+      };
+      document.documentElement.dataset.mode = saved("mode") ?? "system";
+    </script>
     <style>
       :root {
         color-scheme: light dark;
-        --bg: light-dark(#fff, #101010);
-        --ink: light-dark(#141414, #fafafa);
-        --sub: light-dark(#676767, #aaa);
-        --line: light-dark(#e5e5e5, #313131);
-        --wash: light-dark(#f5f5f5, #1c1c1c);
-        --red: light-dark(#d51b25, #ff5358);
-        --bar: light-dark(#484848, #e5e5e5);
+        --bg: light-dark(#fff, #111);
+        --ink: light-dark(#171717, #f0f0f0);
+        --sub: light-dark(#6a6a6a, #9d9d9d);
+        --line: light-dark(#e9e9e9, #2a2a2a);
+        --wash: light-dark(#f4f4f4, #1d1d1d);
+        --accent: light-dark(#257de0, #338ced);
+        --tint: light-dark(#84b9f3, #1757ac);
+        --row: light-dark(#e6f0fc, #17283c);
+        --alert: light-dark(#c62f30, #eb6263);
       }
       :root[data-mode="light"] {
         color-scheme: light;
@@ -30,490 +43,519 @@
       }
       body {
         margin: 0 auto;
-        max-width: 1144px;
-        padding: 0 clamp(20px, 5vw, 64px) 40px;
+        max-width: 1200px;
+        padding: 0 clamp(16px, 4vw, 40px) 56px;
         background: var(--bg);
         color: var(--ink);
         font:
-          14px/1.55 -apple-system,
+          14px/1.5 -apple-system,
           BlinkMacSystemFont,
+          "PingFang TC",
           "Helvetica Neue",
           sans-serif;
-        font-variant-numeric: tabular-nums;
         -webkit-font-smoothing: antialiased;
       }
       h1,
       h2,
-      h3,
-      p,
-      figure {
-        margin: 0;
-      }
-      h1,
-      h2,
       h3 {
+        margin: 0;
+        font-size: 14px;
         font-weight: 600;
       }
-      h1 {
-        font-size: 19px;
-        letter-spacing: -0.5px;
-      }
-      h2 {
-        font-size: 17px;
-      }
-      h3 {
-        font-size: 14px;
-      }
-      p,
-      small,
-      time,
-      summary,
-      .muted {
-        color: var(--sub);
-        font-size: 13px;
-      }
-      button,
-      select {
+      button {
         font: inherit;
+        color: inherit;
         background: none;
         border: 0;
-        color: inherit;
         padding: 0;
         cursor: pointer;
       }
       :focus-visible {
-        outline: 2px solid var(--red);
-        outline-offset: 4px;
-      }
-      button {
-        color: var(--sub);
-      }
-      button:hover,
-      summary:hover,
-      button[aria-pressed="true"] {
-        color: var(--ink);
-      }
-      .line,
-      header,
-      nav,
-      .row,
-      .brand,
-      .tools,
-      .controls,
-      .legend,
-      .title {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
-      header {
-        height: 80px;
-        border-bottom: 1px solid var(--line);
-      }
-      .brand {
-        justify-content: start;
-        gap: 10px;
-      }
-      .brand span {
-        font-size: 14px;
-        color: var(--sub);
-        padding-left: 15px;
-        margin-left: 6px;
-        border-left: 1px solid var(--line);
-      }
-      .brand svg {
-        width: 26px;
-        height: 28px;
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 4px;
       }
       svg {
         display: block;
       }
-      .tools {
-        gap: 20px;
+      [hidden] {
+        display: none !important;
       }
-      .mode {
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
         display: flex;
-        border-radius: 8px;
-        padding: 3px;
-        background: var(--wash);
+        align-items: center;
+        gap: 20px;
+        height: 60px;
+        background: var(--bg);
       }
-      .mode button {
-        width: 34px;
-        height: 29px;
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-right: auto;
+      }
+      .brand svg {
+        width: 20px;
+      }
+      .seg {
+        display: flex;
+        gap: 2px;
+      }
+      .seg button {
+        padding: 4px 10px;
         border-radius: 6px;
+        color: var(--sub);
+        white-space: nowrap;
+      }
+      .seg button:hover {
+        color: var(--ink);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--wash);
+        color: var(--ink);
+        font-weight: 500;
+      }
+      #stamp {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 28px;
+        color: var(--sub);
+        font-variant-numeric: tabular-nums;
+      }
+      #stamp:hover,
+      #mode:hover {
+        color: var(--ink);
+      }
+      #stamp.late::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--alert);
+      }
+      #mode {
         display: grid;
         place-items: center;
+        width: 28px;
+        height: 28px;
+        color: var(--sub);
       }
-      .mode [aria-pressed="true"] {
-        color: var(--bg);
-        background: var(--ink);
-      }
-      .mode svg {
-        width: 16px;
-        height: 16px;
-        stroke: currentColor;
+      #mode svg {
+        width: 18px;
         fill: none;
-        stroke-width: 1.65;
+        stroke: currentColor;
+        stroke-width: 1.7;
         stroke-linecap: round;
         stroke-linejoin: round;
       }
-      #warning:not(:empty) {
-        margin-top: 16px;
-        color: var(--red);
-      }
-      #hero {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12%;
-        align-items: center;
-        padding: 46px 0 44px;
-      }
-      .eyebrow {
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-      }
-      .star {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-      }
-      .star svg {
-        width: 16px;
-        fill: var(--red);
-      }
-      .number {
-        display: flex;
-        align-items: baseline;
-        gap: 14px;
-        line-height: 1;
-        margin: 6px 0 16px;
-      }
-      .number strong {
-        font-size: clamp(64px, 7.4vw, 90px);
-        font-weight: 550;
-        letter-spacing: -0.055em;
-      }
-      .number span {
-        font-size: 22px;
-        color: var(--sub);
-        letter-spacing: -0.5px;
-      }
-      .goal b {
-        color: var(--red);
-        font-weight: 600;
-      }
-      .rule {
-        height: 4px;
-        background: var(--line);
-        margin-bottom: 10px;
-      }
-      .rule i {
-        height: 100%;
-        display: block;
-        background: var(--red);
-      }
-      .goal .line {
+      #sync {
+        position: fixed;
+        inset: 56px max(16px, calc((100vw - 1120px) / 2)) auto auto;
+        width: 290px;
+        max-width: calc(100vw - 32px);
+        margin: 0;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--ink);
         font-size: 13px;
+      }
+      #sync div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 3px 0;
+        font-variant-numeric: tabular-nums;
+      }
+      #sync span:last-child {
         color: var(--sub);
       }
-      .sides {
+      #sync .bad span {
+        color: var(--alert);
+      }
+
+      #tiles {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
-        padding-top: 22px;
-        border-top: 1px solid var(--line);
-        margin-top: 22px;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0 24px;
+        margin-top: 12px;
       }
-      .sides strong,
-      .metric strong {
-        font-weight: 500;
-        letter-spacing: -0.045em;
-        display: block;
-        font-size: 30px;
-        line-height: 1.25;
-      }
-      .sides small,
-      .metric small {
-        display: block;
-        margin-bottom: 6px;
-      }
-      nav {
-        justify-content: start;
-        gap: 30px;
-        border-bottom: 1px solid var(--line);
-      }
-      nav button {
-        padding: 12px 0;
+      .tile {
         position: relative;
-        font-size: 15px;
-        font-weight: 550;
+        display: block;
+        padding: 14px 0 16px;
+        border-top: 1px solid var(--line);
+        text-align: left;
       }
-      nav button[aria-pressed="true"]:after {
+      .tile[aria-pressed="true"]::before {
         content: "";
         position: absolute;
-        bottom: -1px;
-        inset-inline: 0;
+        inset: -1px 0 auto;
         height: 2px;
-        background: var(--red);
+        background: var(--accent);
       }
-      .title {
-        margin: 30px 0 20px;
-        flex-wrap: wrap;
+      .tile > span {
+        display: block;
+        color: var(--sub);
+        font-size: 13px;
+        white-space: nowrap;
       }
-      .metrics {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 20px 0;
+      .tile:hover > span,
+      .tile[aria-pressed="true"] > span {
+        color: var(--ink);
       }
-      .metric {
-        border-left: 1px solid var(--line);
-        padding-left: clamp(18px, 3vw, 42px);
+      .figure {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        min-height: 36px;
       }
-      .metric:first-child {
-        padding: 0;
-        border: 0;
+      .figure strong {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 36px;
+        letter-spacing: -0.4px;
       }
-      .metric strong {
-        font-size: 38px;
-      }
-      .note {
-        margin: 16px 0 0;
+      .figure small {
+        color: var(--sub);
         font-size: 12px;
+        white-space: nowrap;
       }
-      figure {
-        border-block: 1px solid var(--line);
-        margin-top: 26px;
-        padding: 24px 0;
+      .tile svg {
+        width: 100%;
+        height: 26px;
+        margin-top: 6px;
+        overflow: visible;
       }
-      figure + figure {
-        border-top: 0;
-        margin: 0;
+
+      #trend {
+        margin-top: 20px;
       }
-      .legend,
-      .controls {
-        justify-content: start;
-        gap: 18px;
+      .bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        min-height: 32px;
+      }
+      .bar .legend {
+        margin-right: auto;
+      }
+      .bar .seg {
+        font-size: 13px;
       }
       .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        color: var(--sub);
         font-size: 13px;
       }
       .legend span {
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 6px;
       }
-      .legend i {
-        display: inline-block;
-        width: 9px;
-        height: 9px;
-        background: var(--bar);
+      .legend i,
+      .tip i {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        background: var(--accent);
       }
-      .legend span + span i {
-        background: var(--red);
+      .legend .second,
+      .tip .second {
+        background: var(--tint);
       }
-      .controls {
-        flex-wrap: wrap;
-      }
-      select {
-        font-size: 13px;
-        padding: 6px 9px;
-        background: var(--wash);
-        border-radius: 6px;
-        min-height: 32px;
-      }
-      .plot {
+      #view {
         position: relative;
-        height: 136px;
-        margin: 22px 0 0 40px;
+        margin-top: 8px;
+      }
+      #view > svg {
+        width: 100%;
+        touch-action: pan-y;
+        border-radius: 4px;
+      }
+      svg text {
+        fill: var(--sub);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
       }
       .grid {
+        stroke: var(--line);
+      }
+      .release {
+        stroke: var(--sub);
+        stroke-width: 1;
+        opacity: 0.45;
+      }
+      .tip {
         position: absolute;
-        width: 100%;
-        border-top: 1px dashed var(--line);
-        height: 0;
-      }
-      .grid span {
-        position: absolute;
-        right: calc(100% + 12px);
-        top: -10px;
-        color: var(--sub);
-        font-size: 12px;
-      }
-      .dates {
-        position: relative;
-        display: flex;
-        justify-content: space-between;
-        margin: 9px 0 0 40px;
-        color: var(--sub);
-        font-size: 12px;
-      }
-      .bars {
-        position: absolute;
-        inset: 0;
-        display: flex;
-      }
-      .bars button {
-        position: relative;
-        display: flex;
-        align-items: end;
-        justify-content: center;
-        gap: 2%;
-        height: 100%;
-        flex: 1;
-        min-width: 0;
-      }
-      .bars button:is(:hover, :focus-visible) {
-        background: color-mix(in srgb, var(--ink) 5%, transparent);
-      }
-      .bars i {
-        display: block;
-        background: var(--bar);
-        width: 27%;
-        max-width: 22px;
-      }
-      .bars i + i {
-        background: var(--red);
-      }
-      .bars .empty {
-        background: var(--line);
-        height: 3px;
-      }
-      .bars .nil {
-        height: 1px;
-        background: var(--sub);
-      }
-      figcaption {
-        margin-top: 16px;
+        top: 0;
+        left: 0;
+        z-index: 1;
+        padding: 8px 11px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
         font-size: 13px;
-        min-height: 20px;
+        white-space: nowrap;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .tip div {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .tip b {
+        font-weight: 600;
+      }
+      .tip i {
+        width: 3px;
+        height: 12px;
+      }
+      .tip span,
+      .tip p {
+        margin: 0;
         color: var(--sub);
+      }
+      .scroll {
+        max-height: 320px;
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        text-align: right;
+        font-weight: 400;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        color: var(--sub);
+      }
+      :is(th, td):first-child {
+        text-align: left;
+      }
+      :is(th, td):last-child {
+        padding-right: 12px;
+      }
+      .heat {
+        display: grid;
+        grid-template-columns: 52px repeat(24, minmax(0, 1fr));
+        gap: 2px;
+        color: var(--sub);
+        font-size: 12px;
+        line-height: 30px;
+        font-variant-numeric: tabular-nums;
+      }
+      .heat i {
+        height: 30px;
+        border-radius: 3px;
+        background: var(--wash);
+      }
+      .heat i[data-none] {
+        background: none;
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .heat i:is(:hover, :focus-visible) {
+        outline: 2px solid var(--ink);
+        outline-offset: 0;
+      }
+      .heat span {
+        white-space: nowrap;
+      }
+      .none {
+        display: grid;
+        place-items: center;
+        height: 300px;
+        color: var(--sub);
+      }
+
+      .group {
+        margin-top: 44px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+      .group > div:first-child {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: baseline;
+      }
+      .group small {
+        color: var(--sub);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      h2 {
+        font-size: 16px;
       }
       .cols {
         display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px 40px;
+        margin-top: 16px;
+      }
+      .cols.two {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 32px 7%;
-        margin-top: 30px;
       }
-      article h3 {
-        margin-bottom: 12px;
+      h3 {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        color: var(--sub);
+        font-size: 13px;
+        font-weight: 400;
       }
-      .row {
-        border-top: 1px solid var(--line);
-        padding: 11px 0;
-        overflow-wrap: anywhere;
-        font-size: 14px;
+      .item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 30px;
+        margin-bottom: 2px;
+        padding: 0 8px;
       }
-      .row b {
-        font-weight: 500;
+      .item::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--w);
+        border-radius: 4px;
+        background: var(--row);
+      }
+      .item > * {
+        position: relative;
+      }
+      .item > span {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
       }
-      details {
-        margin: 18px 0;
+      .item b {
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
       }
-      summary {
-        cursor: pointer;
+      .item em {
+        min-width: 34px;
+        color: var(--sub);
+        font-style: normal;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
       }
-      footer {
-        border-top: 1px solid var(--line);
-        margin-top: 40px;
-        padding: 20px 0 0;
-      }
-      footer p {
-        font-size: 12px;
-      }
-      #sync {
-        margin-top: 14px;
-      }
-      #sync .row {
+      .more {
+        margin: 6px 8px 0;
+        color: var(--sub);
         font-size: 13px;
       }
-      .blank {
-        padding: 64px 0 54px;
-        text-align: center;
+      .more:hover {
+        color: var(--ink);
       }
-      .blank h2 {
-        margin-bottom: 8px;
+      #files .legend {
+        margin-left: auto;
+      }
+      #releases {
+        margin-top: 14px;
+      }
+      #releases .more {
+        margin-left: 0;
+      }
+      .version {
+        display: grid;
+        grid-template-columns: 96px 92px minmax(0, 1fr) 40px;
+        align-items: center;
+        gap: 12px;
+        height: 32px;
+        font-variant-numeric: tabular-nums;
+      }
+      .version time {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .version div {
+        display: flex;
+        gap: 2px;
+        height: 12px;
+      }
+      .version i {
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .version i + i {
+        background: var(--tint);
+      }
+      .version b {
+        font-weight: 500;
+        text-align: right;
+      }
+
+      @media (max-width: 900px) {
+        .cols {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
       @media (max-width: 700px) {
         header {
-          height: 68px;
+          flex-wrap: wrap;
+          gap: 0 14px;
+          height: auto;
+          padding: 12px 0 8px;
         }
-        .tools time {
+        #range {
+          order: 1;
+          width: 100%;
+          margin-top: 8px;
+        }
+        #range button {
+          flex: 1;
+          padding: 6px 0;
+        }
+        #sync {
+          inset: 50px 16px auto auto;
+        }
+        #tiles {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0 20px;
+          margin-top: 4px;
+        }
+        .cols,
+        .cols.two {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+        }
+        .bar .seg button {
+          padding: 5px 9px;
+        }
+        .heat {
+          grid-template-columns: 40px repeat(24, minmax(0, 1fr));
+          gap: 1px;
+          font-size: 11px;
+        }
+        .heat i {
+          border-radius: 1px;
+        }
+        .version {
+          grid-template-columns: 84px minmax(0, 1fr) 32px;
+        }
+        .version time {
           display: none;
-        }
-        #hero {
-          grid-template-columns: 1fr;
-          gap: 22px;
-          padding: 28px 0 20px;
-        }
-        .sides {
-          margin-top: 14px;
-          padding-top: 14px;
-        }
-        .sides strong {
-          font-size: 24px;
-        }
-        nav {
-          gap: 25px;
-        }
-        .title {
-          margin: 22px 0 16px;
-          gap: 6px;
-        }
-        .metrics {
-          grid-template-columns: repeat(2, 1fr);
-        }
-        .metric:nth-child(odd) {
-          padding: 0;
-          border: none;
-        }
-        .metric strong {
-          font-size: 32px;
-        }
-        .cols {
-          grid-template-columns: 1fr;
-          gap: 22px;
-        }
-        figure {
-          padding: 18px 0;
-        }
-        .plot {
-          height: 116px;
-          margin-left: 30px;
-        }
-        .dates {
-          margin-left: 30px;
-        }
-        .legend {
-          gap: 11px;
-        }
-        .legend span {
-          gap: 5px;
-        }
-        .controls {
-          gap: 10px;
-        }
-        figcaption {
-          font-size: 12px;
-        }
-        .brand span {
-          font-size: 13px;
-          margin: 0;
-          padding-left: 10px;
-        }
-      }
-      @media (max-width: 360px) {
-        .brand span {
-          display: none;
-        }
-        nav {
-          gap: 20px;
-        }
-        nav button {
-          font-size: 14px;
         }
       }
     </style>
@@ -531,80 +573,87 @@
           <path d="M3 11v6M8.5 7v14M14 3v22M19.5 9v10M25 12v4" />
         </svg>
         <h1>Glyvox</h1>
-        <span>成長概覽</span>
       </div>
-      <div class="tools">
-        <time id="stamp"></time>
-        <div class="mode" role="group" aria-label="外觀">
-          <button data-mode="system" title="跟隨系統" aria-label="跟隨系統">
-            <svg viewBox="0 0 24 24">
-              <rect x="2" y="4" width="20" height="14" rx="2" />
-              <path d="M8 21h8M12 18v3" />
-            </svg>
-          </button>
-          <button data-mode="light" title="淺色" aria-label="淺色">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"
-              />
-            </svg>
-          </button>
-          <button data-mode="dark" title="深色" aria-label="深色">
-            <svg viewBox="0 0 24 24">
-              <path d="M21 14A9.2 9.2 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z" />
-            </svg>
-          </button>
-        </div>
-      </div>
+      <div id="range" class="seg" role="group" aria-label="期間"></div>
+      <button id="stamp" popovertarget="sync"></button>
+      <button id="mode"></button>
     </header>
-    <div id="warning" role="status"></div>
+    <div id="sync" popover></div>
     <main>
-      <section id="hero" aria-label="星數目標"></section>
-      <nav aria-label="資料分類">
-        <button data-tab="repo">GitHub</button
-        ><button data-tab="website">官網行為</button
-        ><button data-tab="files">版本下載</button>
-      </nav>
-      <div id="panel"></div>
+      <section id="tiles" aria-label="指標"></section>
+      <section id="trend" aria-label="趨勢">
+        <div class="bar">
+          <div id="legend" class="legend"></div>
+          <div id="unit" class="seg" role="group" aria-label="間隔"></div>
+          <div id="kind" class="seg" role="group" aria-label="檢視"></div>
+        </div>
+        <div id="view"></div>
+      </section>
+      <div id="groups"></div>
     </main>
-    <footer>
-      <p id="updated"></p>
-      <details>
-        <summary>各來源同步時間</summary>
-        <div id="sync"></div>
-      </details>
-    </footer>
     <script id="archive" type="application/json">
       __HISTORY__
     </script>
     <script>
       const data = JSON.parse(document.getElementById("archive").textContent);
+      const online = location.origin === "https://dash.glyvox.com";
       const $ = (id) => document.getElementById(id);
-      const date = (t) =>
-        new Date(t).toLocaleString("zh-TW", {
-          timeZone: "Asia/Taipei",
-          hour12: false,
-        });
-      const esc = (s) =>
-        String(s)
-          .replaceAll("&", "&amp;")
-          .replaceAll("<", "&lt;")
-          .replaceAll(">", "&gt;");
+      const HOUR = 3600000,
+        DAY = 24 * HOUR;
+      const now = Date.parse(
+        [data.attempt, ...Object.values(data.updated ?? {})].sort().at(-1),
+      );
+      const iso = (t) => new Date(t).toISOString().slice(0, 10);
+      const today = iso(now);
+
+      // Text always enters through textContent.
+      function el(tag, props = {}, ...children) {
+        const svg = ["svg", "path", "rect", "line", "text", "circle"];
+        const node = svg.includes(tag)
+          ? document.createElementNS("http://www.w3.org/2000/svg", tag)
+          : document.createElement(tag);
+        for (const [key, value] of Object.entries(props))
+          if (key.startsWith("on")) node[key] = value;
+          else if (value === true) node.setAttribute(key, "");
+          else if (value != null && value !== false)
+            node.setAttribute(key, value);
+        node.append(
+          ...children.filter((c) => c != null && c !== false).map(text),
+        );
+        return node;
+      }
+      const text = (c) => (c instanceof Node ? c : String(c));
       const n = (x) => (x == null ? "—" : x.toLocaleString("zh-TW"));
-      const latest = (k) => data[k]?.[Object.keys(data[k]).sort().at(-1)];
+
+      // Hours read in Taipei time; days are the UTC days the sources count by.
+      const formats = {};
+      function taipei(t, options) {
+        const key = JSON.stringify(options);
+        formats[key] ??= new Intl.DateTimeFormat("zh-TW", {
+          timeZone: "Asia/Taipei",
+          hourCycle: "h23",
+          ...options,
+        });
+        return formats[key].format(t);
+      }
+      const clock = (t) => taipei(t, { hour: "2-digit", minute: "2-digit" });
+      const monthDay = (t) => taipei(t, { month: "numeric", day: "numeric" });
+      const utcDay = (t) =>
+        Number(iso(t).slice(5, 7)) + "/" + Number(iso(t).slice(8, 10));
+      const span = (a, b) => (a === b ? a : a + "–" + b);
+
       const names = {
         repo: "GitHub 專案",
-        views: "專案瀏覽",
+        views: "GitHub 瀏覽",
         clones: "Clone",
-        sources: "熱門來源",
-        paths: "熱門頁面",
-        assets: "版本附件",
-        site: "官網彙總",
+        sources: "GitHub 來源",
+        paths: "GitHub 頁面",
+        assets: "DMG 下載",
+        site: "官網",
         visit: "瀏覽",
         github: "前往 GitHub",
-        play: "按下播放",
-        copy: "按下複製連結",
+        play: "播放示範",
+        copy: "複製下載連結",
         clean: "切換至整理",
         concise: "切換至精簡",
         summary: "切換至摘要",
@@ -618,8 +667,8 @@
         guides: "指南總覽",
         changelog: "更新紀錄",
         privacy: "隱私",
-        other: "其他（小樣本）",
-        unknown: "地區未知",
+        other: "其他（各少於 5）",
+        unknown: "未知",
         en: "英文",
         "zh-tw": "繁體中文",
         "zh-cn": "簡體中文",
@@ -640,6 +689,18 @@
         "local-vs-cloud-dictation": "本機與雲端",
         "compare-mac-dictation-apps": "聽寫工具比較",
       };
+      const pathNames = {
+        "/": "專案首頁",
+        "/blob/main/CONTRIBUTING.md": "CONTRIBUTING.md",
+        "/blob/main/docs/cli.md": "docs/cli.md",
+        issues: "議題",
+        pulls: "PR",
+        releases: "版本",
+        stargazers: "星標名單",
+        tree: "資料夾",
+        blob: "檔案",
+        edit: "編輯頁",
+      };
       const region = new Intl.DisplayNames(["zh-TW"], { type: "region" });
       const label = (k) =>
         Object.hasOwn(names, k)
@@ -647,317 +708,987 @@
           : /^[A-Z]{2}$/.test(k)
             ? region.of(k)
             : k;
-      const buttons = (sel) => [...document.querySelectorAll(sel)];
-      function choose(key, value) {
-        for (const button of buttons("button[data-" + key + "]"))
-          button.setAttribute(
-            "aria-pressed",
-            String(button.dataset[key] === value),
-          );
-      }
-      function remember() {
-        if (online)
-          window.history.replaceState(
-            { tab, days, mode: document.documentElement.dataset.mode },
-            "",
-          );
-      }
-      function theme(value) {
-        document.documentElement.dataset.mode = value;
-        choose("mode", value);
-      }
-      const online = location.origin === "https://dash.glyvox.com";
-      const previous = online ? (window.history.state ?? {}) : {};
-      theme(
-        ["dark", "light"].includes(previous.mode) ? previous.mode : "system",
-      );
-      for (const button of buttons("button[data-mode]"))
-        button.onclick = () => {
-          theme(button.dataset.mode);
-          remember();
-        };
 
-      const row = (k, v) =>
-        `<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
-      const section = (title, content) =>
-        `<article><h3>${title}</h3>${content || "<p>尚無資料</p>"}</article>`;
-      const metric = (k, v) =>
-        `<div class="metric"><small>${k}</small><strong>${n(v)}</strong></div>`;
-      const title = (a, b) =>
-        `<div class="title"><h2>${a}</h2><p>${b}</p></div>`;
-      const rank = (values) =>
-        values
-          ?.map((r) => row(r.label, n(r.count) + " ／ " + n(r.uniques)))
-          .join("");
-      $("stamp").textContent =
-        "更新於 " + date(data.attempt).replace(/:\d\d$/, "");
-      $("updated").textContent =
-        "台北時間 " +
-        date(data.attempt) +
-        " 更新　·　每日資料依 UTC 結算，缺值以「—」表示。";
-      $("sync").innerHTML = [
-        "repo",
-        "views",
-        "clones",
-        "paths",
-        "sources",
-        "assets",
-        "site",
-      ]
-        .map((k) =>
-          row(
-            label(k) + (data.bridge?.includes(k) ? " · Mac 補同步" : ""),
-            data.updated?.[k] ? date(data.updated[k]) : "尚未同步",
-          ),
-        )
-        .join("");
-      const warnings = (data.failed ?? []).map(
-        (k) => label(k) + " 同步失敗，保留上次資料",
-      );
-      const overdue = online ? 2 : 36;
-      if (Date.now() - Date.parse(data.attempt) > overdue * 3600000)
-        warnings.push("快照已超過 " + overdue + " 小時");
-      if (
-        data.bridge?.some(
-          (k) =>
-            !data.updated[k] ||
-            Date.now() - Date.parse(data.updated[k]) > 2 * 3600000,
-        )
-      )
-        warnings.push("GitHub 資料等待 Mac 補同步，請查看各來源時間");
-      $("warning").textContent = warnings.join("。");
-
-      const repo = latest("repo") ?? {},
-        stars = repo.stars;
-      const pct = stars == null ? null : stars / 6;
-      $("hero").innerHTML = `<div class="goal">
-<div class="eyebrow star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L15.3 8.1 23 9.2 17.4 14.7 18.7 22.5 12 18.8 5.3 22.5 6.6 14.7 1 9.2 8.7 8.1Z"/></svg>GitHub Stars</div>
-<div class="number"><strong>${n(stars)}</strong><span>/ 600</span></div>
-<div class="rule"><i style="width:${Math.min(100, pct ?? 0)}%"></i></div>
-<div class="line"><span>100 倍目標　<b>${pct == null ? "—" : pct.toFixed(1) + "%"}</b></span><span>${stars == null ? "" : stars >= 600 ? "已達標" : "還差 " + n(600 - stars) + " 星"}</span></div>
-</div><div>
-<div class="line"><h3>專案狀態</h3><p>ixchen0123 / glyvox</p></div>
-<div class="sides">${[
-        ["Fork", repo.forks],
-        ["未結議題", repo.issues],
-        ["開放 PR", repo.prs],
-      ]
-        .map(
-          ([key, v]) =>
-            `<div><small>${key}</small><strong>${n(v)}</strong></div>`,
-        )
-        .join("")}</div></div>`;
-
-      let tab = ["repo", "website", "files"].includes(previous.tab)
-          ? previous.tab
-          : "repo",
-        days = [7, 14, 30, 90].includes(previous.days) ? previous.days : 14;
-      const range = (end, count) =>
+      // Every metric becomes bins of { from, to, value, part }: a level holds
+      // through its bin, a flow happened inside it. `part` is a subset of value.
+      const site = data.site ?? [];
+      const siteStart = site[0]?.day;
+      const metrics = [
+        { id: "stars", name: "星數", level: true, goal: 600 },
+        { id: "views", name: "GitHub 瀏覽", part: "不重複訪客" },
+        { id: "clones", name: "Clone", part: "不重複來源" },
+        { id: "visit", name: "官網瀏覽", site: true },
+        { id: "download", name: "官網下載", site: true },
+        { id: "forks", name: "Fork", level: true },
+        { id: "issues", name: "未結議題", level: true },
+        { id: "prs", name: "開放 PR", level: true },
+        { id: "readme", name: "README 下載", site: true },
+        { id: "files", name: "DMG 下載" },
+      ];
+      const dayList = (count, end = today) =>
         Array.from({ length: count }, (_, i) =>
-          new Date(Date.parse(end) - (count - 1 - i) * 86400000)
-            .toISOString()
-            .slice(0, 10),
+          iso(Date.parse(end) - (count - 1 - i) * DAY),
         );
-      const short = (d) => d.slice(5).replace("-", "/");
-      const latestDay = (values) =>
-        Object.keys(values ?? {})
-          .sort()
-          .at(-1);
-      const dayText = (d) => (d ? d.replaceAll("-", "/") : "—");
-      const controls = () =>
-        `<select aria-label="趨勢範圍" id="period">${[7, 14, 30, 90].map((d) => `<option value="${d}" ${days === d ? "selected" : ""}>近 ${d} 天</option>`).join("")}</select>`;
-
-      function plot(dates, series, selector = true, summary = "") {
-        const lines = dates.map((day) => series.map(([, read]) => read(day)));
-        const peak = Math.max(0, ...lines.flat().filter((v) => v != null));
-        const top =
-          peak > 10
-            ? Math.ceil(peak / 10) * 10
-            : Math.max(2, Math.ceil(peak / 2) * 2);
-        const detail = (i) =>
-          dayText(dates[i]) +
-          "　" +
-          series.map(([name], j) => name + " " + n(lines[i][j])).join("　");
-        const best = lines.findLastIndex((values) => values.includes(peak));
-        const bar = (v) =>
-          v == null
-            ? '<i class="empty"></i>'
-            : v === 0
-              ? '<i class="nil"></i>'
-              : `<i style="height:${(100 * v) / top}%"></i>`;
-        const ticks = [0, 0.5, 1]
-          .map(
-            (f) =>
-              `<div class="grid" style="bottom:${f * 100}%"><span>${n(top * f)}</span></div>`,
-          )
-          .join("");
-        return `<figure><div class="line"><div class="legend">${series.map(([name]) => `<span><i></i>${name}</span>`).join("")}</div>${selector ? controls() : summary}</div>
- <div class="plot">${ticks}<div class="bars">${lines.map((values, i) => `<button aria-label="${detail(i)}" data-tip="${detail(i)}" tabindex="${i === (best < 0 ? lines.length - 1 : best) ? 0 : -1}">${values.map(bar).join("")}</button>`).join("")}</div></div>
- <div class="dates">${[0, Math.floor(dates.length / 3), Math.floor((2 * dates.length) / 3), dates.length - 1].map((i) => `<span>${short(dates[i])}</span>`).join("")}</div>
- <figcaption aria-live="polite">${detail(best < 0 ? lines.length - 1 : best)}</figcaption></figure>`;
-      }
-      function github() {
-        const views = latest("views"),
-          clones = latest("clones");
-        const end = [latestDay(data.daily_views), latestDay(data.daily_clones)]
-          .filter(Boolean)
-          .sort()
-          .at(-1);
-        const dates = range(end ?? data.attempt, days);
-        const starDays = range(latestDay(data.repo) ?? data.attempt, days);
-        const counts = starDays
-          .map((d) => data.repo?.[d]?.stars)
-          .filter((v) => v != null);
-        const delta = counts.at(-1) - counts[0];
-        const trend =
-          counts.length > 1
-            ? plot(
-                starDays,
-                [["每日星數", (d) => data.repo?.[d]?.stars]],
-                false,
-                "淨變化 " + (delta > 0 ? "+" : "") + n(delta),
-              )
-            : "";
-        return (
-          title(
-            "專案流量",
-            end
-              ? "近 14 天　·　截至 " +
-                  short(end) +
-                  " UTC" +
-                  (data.bridge?.length ? "　·　Mac 補同步" : "")
-              : "GitHub 最近 14 天快照",
-          ) +
-          `<div class="metrics">${metric("瀏覽次數", views?.count)}${metric("不重複訪客", views?.uniques)}${metric("Clone 次數", clones?.count)}${metric("不重複 Clone 來源", clones?.uniques)}</div>
- <p class="note">Clone 可能來自真人或自動化工具。GitHub 未提供來源身分，無法換算成使用人數。</p>
- ${plot(dates, [
-   ["瀏覽", (d) => data.daily_views?.[d]?.[0]],
-   ["Clone", (d) => data.daily_clones?.[d]?.[0]],
- ])}${trend}
- <div class="cols">${section("熱門來源　·　瀏覽 ／ 訪客", rank(latest("sources")))}${section("熱門路徑　·　瀏覽 ／ 訪客", rank(latest("paths")))}</div>
- <p class="note">熱門排行固定為 14 天。路徑已簡化，可能有多筆同類資料。</p>`
-        );
-      }
-      function website() {
-        const dates = range(data.updated?.site ?? data.attempt, days);
-        const site = (data.site ?? []).filter((r) => dates.includes(r.day));
-        const totals = site.filter((r) => r.dimension === "total");
-        const active = new Set(totals.map((r) => r.day));
-        const heading = `<div class="title"><h2>官網行為</h2>${controls()}</div>`;
-        if (!totals.length)
-          return (
-            heading +
-            '<div class="blank"><h2>尚無官網統計</h2><p>這段期間沒有可用的資料，下載次數未知。</p></div>'
-          );
-        function split(events, dimension) {
-          const map = new Map();
-          for (const r of site) {
-            if (
-              r.dimension !== dimension ||
-              (events && !events.includes(r.event))
-            )
-              continue;
-            const key = dimension === "total" ? r.event : r.label;
-            map.set(key, (map.get(key) || 0) + r.n);
+      const fileDays = (() => {
+        const out = {};
+        let before;
+        for (const day of Object.keys(data.assets ?? {}).sort()) {
+          const files = new Map(data.assets[day].map((a) => [a.id, a.count]));
+          if (before) {
+            out[day] = 0;
+            for (const [id, count] of files)
+              out[day] += Math.max(0, count - (before.get(id) ?? 0));
           }
-          return [...map].sort((a, b) => b[1] - a[1]);
+          before = files;
         }
-        const list = (events, dim) =>
-          split(events, dim)
-            .map(([k, v]) => row(label(k), n(v)))
-            .join("");
-        const total = (ev) => split([ev], "total")[0]?.[1] ?? 0;
-        const byDay = (key) => (day) =>
-          totals.find((r) => r.event === key && r.day === day)?.n ??
-          (active.has(day) ? 0 : null);
-        const interactions = split(null, "total")
-          .filter(([k]) => !["visit", "download", "readme"].includes(k))
-          .map(([k, v]) => row(label(k), n(v)))
-          .join("");
-        return (
-          heading +
-          `<div class="metrics">${metric("頁面瀏覽", total("visit"))}${metric("前往 GitHub", total("github"))}${metric("官網下載請求", total("download"))}${metric("README 下載請求", total("readme"))}</div>
- <p class="note">操作可重複，無法推算實際安裝。每日各入口不足 5 次的地區併入其他。</p>
- ${plot(
-   dates,
-   [
-     ["官網下載", byDay("download")],
-     ["README 下載", byDay("readme")],
-   ],
-   false,
- )}
- <div class="cols">${section("下載國家與地區", list(["download", "readme"], "country"))}${section("官網下載入口", list(["download"], "page"))}
- ${section("官網下載語言", list(["download"], "language"))}${section("互動次數", interactions)}${section("頁面瀏覽", list(["visit"], "page"))}
- ${section("指南開啟次數", list(["guide"], "target"))}${section("前往 GitHub 的頁面", list(["github"], "page"))}</div>`
-        );
+        return out;
+      })();
+      const siteDays = new Map(
+        site
+          .filter((r) => r.dimension === "total")
+          .map((r) => [r.event + r.day, r.n]),
+      );
+      function daily(m, day) {
+        if (m.level) return [data.repo?.[day]?.[m.id]];
+        if (m.part) return data["daily_" + m.id]?.[day] ?? [];
+        if (m.id === "files") return [fileDays[day]];
+        if (!siteStart || day < siteStart) return [];
+        return [siteDays.get(m.id + day) ?? 0];
       }
-      function files() {
-        const assets = latest("assets");
-        return (
-          title("版本下載", "GitHub 公開附件累計") +
-          `<p>含重試、更新或發布驗證，可能與官網下載請求重疊。</p>
- <div class="cols">${[true, false]
-   .map((manual) =>
-     section(
-       manual ? "Glyvox.dmg" : "含版本編號的 DMG",
-       assets
-         ?.filter((r) => (r.name === "Glyvox.dmg") === manual)
-         .map((r) => row(r.tag, n(r.count)))
-         .join(""),
-     ),
-   )
-   .join("")}</div>`
-        );
+      const dayBins = (m, days) =>
+        days.map((day) => {
+          const [value, part] = daily(m, day);
+          const from = Date.parse(day);
+          return { from, to: from + DAY, value: value ?? null, part };
+        });
+      function hourBins(m, start) {
+        const rows = data.hours?.[m.level ? "repo" : m.site ? "site" : "files"];
+        if (!rows?.length) return null;
+        const at = rows.map(([stamp]) => Date.parse(stamp));
+        const bins = m.level
+          ? rows.map(([, r], i) => ({
+              from: at[i],
+              to: at[i + 1] ?? now,
+              value: r[m.id],
+            }))
+          : rows.slice(1).map(([, r], i) => ({
+              from: at[i],
+              to: at[i + 1],
+              value: m.site
+                ? Math.max(0, (r[m.id] ?? 0) - (rows[i][1][m.id] ?? 0))
+                : r,
+            }));
+        return bins.filter((b) => b.to > start && b.to > b.from);
       }
-      function render() {
-        choose("tab", tab);
-        $("panel").innerHTML = { repo: github, website, files }[tab]();
-        if ($("period"))
-          $("period").onchange = (e) => {
-            days = Number(e.target.value);
-            remember();
-            render();
-            $("period").focus();
-          };
-        for (const button of buttons(".bars button")) {
-          const show = () =>
-            (button.closest("figure").querySelector("figcaption").textContent =
-              button.dataset.tip);
-          button.onfocus = button.onpointerenter = button.onclick = show;
-          button.onkeydown = (e) => {
-            const next =
-              e.key === "ArrowLeft"
-                ? button.previousElementSibling
-                : e.key === "ArrowRight"
-                  ? button.nextElementSibling
-                  : null;
-            if (next) {
-              e.preventDefault();
-              button.tabIndex = -1;
-              next.tabIndex = 0;
-              next.focus();
-            }
-          };
+      const hourly = (m) => !m.part && data.hours !== undefined;
+
+      const ranges = { "24h": 1, "7d": 7, "30d": 30, "90d": 90 };
+      const rangeNames = {
+        "24h": "24 小時",
+        "7d": "7 天",
+        "30d": "30 天",
+        "90d": "90 天",
+      };
+      const state = {
+        range: "24h",
+        metric: "visit",
+        unit: "hour",
+        kind: "chart",
+      };
+      const options = {
+        range: Object.keys(ranges),
+        metric: metrics.map((m) => m.id),
+        unit: ["hour", "day"],
+        kind: ["chart", "heat", "table"],
+      };
+      for (const key in state)
+        if (options[key].includes(saved(key))) state[key] = saved(key);
+      function keep(key, value) {
+        if (key in state) state[key] = value;
+        try {
+          localStorage.setItem("dash." + key, value);
+        } catch {
+          // Private windows keep the choice for this visit only.
         }
       }
-      for (const button of buttons("button[data-tab]"))
-        button.onclick = () => {
-          tab = button.dataset.tab;
-          remember();
-          render();
+
+      // GitHub reports traffic by day only, so it ignores an hourly range.
+      function series(m) {
+        const days = ranges[state.range];
+        const byHour =
+          hourly(m) &&
+          (state.range === "24h" ||
+            (state.range === "7d" && state.unit === "hour"));
+        if (byHour) {
+          const end = Math.ceil(now / HOUR) * HOUR;
+          const start = end - days * DAY;
+          return { step: HOUR, start, end, bins: hourBins(m, start) ?? [] };
+        }
+        const list = dayList(days === 1 ? 14 : days);
+        return {
+          step: DAY,
+          start: Date.parse(list[0]),
+          end: Date.parse(today) + DAY,
+          bins: dayBins(m, list),
         };
+      }
+      const known = (bins) => bins.filter((b) => b.value != null);
+      const sum = (bins) => bins.reduce((t, b) => t + b.value, 0);
+      function headline(m) {
+        const s = series(m);
+        const bins = known(s.bins);
+        if (m.level) {
+          const value =
+            data.repo?.[Object.keys(data.repo).sort().at(-1)]?.[m.id];
+          const change = bins.length ? value - bins[0].value : 0;
+          return {
+            value,
+            note: [
+              m.goal && "/ " + n(m.goal),
+              change && (change > 0 ? "+" : "−") + n(Math.abs(change)),
+            ],
+          };
+        }
+        if (!bins.length) return { value: null, note: [] };
+        // One GitHub day stands in for the last 24 hours.
+        if (m.part && state.range === "24h")
+          return { value: bins.at(-1).value, note: [utcDay(bins.at(-1).from)] };
+        const days = ranges[state.range];
+        const before = dayBins(m, dayList(2 * days).slice(0, days));
+        const full = days > 1 && before.every((b) => b.value != null);
+        return {
+          value: sum(bins),
+          note: [full && "前期 " + n(sum(before))],
+        };
+      }
+
+      function segment(id, choices, current, pick) {
+        $(id).replaceChildren(
+          ...Object.entries(choices).map(([key, name]) =>
+            el(
+              "button",
+              {
+                "aria-pressed": String(key === current),
+                onclick: () => {
+                  pick(key);
+                  [...$(id).children]
+                    .find((b) => b.ariaPressed === "true")
+                    ?.focus();
+                },
+              },
+              name,
+            ),
+          ),
+        );
+      }
+
+      const round = (v) => Math.round(v * 100) / 100;
+      // Square at the baseline, rounded at the data end.
+      function column(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h);
+        return `M${round(x)} ${round(y + h)}V${round(y + r)}q0-${r} ${r}-${r}h${round(w - 2 * r)}q${r} 0 ${r} ${r}V${round(y + h)}Z`;
+      }
+      function steps(bins, x, y) {
+        let path = "",
+          last;
+        for (const b of bins) {
+          if (b.value == null) {
+            last = null;
+            continue;
+          }
+          path +=
+            last == null ? `M${round(x(b.from))} ` : "H" + round(x(b.from));
+          path += (last == null ? "" : "V") + round(y(b.value));
+          path += "H" + round(x(b.to));
+          last = b.value;
+        }
+        return path;
+      }
+      // A gap between syncs spreads its total over the hours it covers.
+      const rate = (b, step) =>
+        b.value / Math.max(1, Math.round((b.to - b.from) / step));
+
+      function spark(m) {
+        const s = series(m),
+          bins = known(s.bins);
+        const svg = el("svg", {
+          viewBox: "0 0 200 26",
+          preserveAspectRatio: "none",
+          "aria-hidden": "true",
+        });
+        const x = (t) =>
+          (200 * (Math.max(t, s.start) - s.start)) / (s.end - s.start);
+        const values = bins.map((b) => (m.level ? b.value : rate(b, s.step)));
+        const high = Math.max(...values, 0),
+          low = m.level ? Math.min(...values) : 0;
+        const y = (v) =>
+          high === low ? 25 : 25 - (23 * (v - low)) / (high - low);
+        if (m.level)
+          svg.append(
+            el("path", {
+              d: steps(bins, x, y),
+              fill: "none",
+              stroke: "var(--accent)",
+              "stroke-width": 1.5,
+              "vector-effect": "non-scaling-stroke",
+            }),
+          );
+        else
+          for (const b of bins) {
+            const h = b.value ? 25 - y(rate(b, s.step)) : 1;
+            const w = x(b.to) - x(b.from);
+            svg.append(
+              el("rect", {
+                x: x(b.from) + w * 0.1,
+                y: 26 - h,
+                width: Math.max(0.6, w * 0.8),
+                height: h,
+                fill: b.value ? "var(--accent)" : "var(--line)",
+              }),
+            );
+          }
+        return svg;
+      }
+      function tiles() {
+        $("tiles").replaceChildren(
+          ...metrics.map((m) => {
+            const { value, note } = headline(m);
+            return el(
+              "button",
+              {
+                class: "tile",
+                "data-id": m.id,
+                "aria-pressed": String(m.id === state.metric),
+                onclick: () => {
+                  keep("metric", m.id);
+                  render();
+                  $("tiles").querySelector(`[data-id="${m.id}"]`).focus();
+                },
+              },
+              el("span", {}, m.name),
+              el(
+                "div",
+                { class: "figure" },
+                el("strong", {}, n(value)),
+                ...note.filter(Boolean).map((v) => el("small", {}, v)),
+              ),
+              spark(m),
+            );
+          }),
+        );
+      }
+
+      const version = (tag) => tag.replace(/^v/, "").split("-")[0];
+      const files = data.assets?.[Object.keys(data.assets).sort().at(-1)] ?? [];
+      const releases = [...Map.groupBy(files, (f) => f.tag)].map(
+        ([tag, list]) => ({
+          tag,
+          name: version(tag),
+          build: tag.split("build.")[1],
+          at: Date.parse(list[0].published),
+          plain: list
+            .filter((f) => f.name === "Glyvox.dmg")
+            .reduce((t, f) => t + f.count, 0),
+          total: list.reduce((t, f) => t + f.count, 0),
+        }),
+      );
+
+      const when = (b, step) =>
+        step === DAY
+          ? utcDay(b.from) + " UTC"
+          : monthDay(b.from) +
+            " " +
+            clock(b.from) +
+            "–" +
+            (monthDay(b.from) === monthDay(b.to) || b.to - b.from <= HOUR * 1.1
+              ? ""
+              : monthDay(b.to) + " ") +
+            clock(b.to);
+      function ticks(low, high) {
+        const raw = Math.max(1, (high - low) / 4);
+        const power = 10 ** Math.floor(Math.log10(raw));
+        const step = [1, 2, 5, 10].find((k) => k * power >= raw) * power;
+        const first = Math.floor(low / step) * step;
+        const count = Math.max(2, Math.ceil((high - first) / step));
+        return Array.from({ length: count + 1 }, (_, i) => first + i * step);
+      }
+      function timeMarks(s, width) {
+        const marks = [];
+        if (s.step === DAY) {
+          const days = Math.round((s.end - s.start) / DAY);
+          const every = Math.ceil(days / Math.max(2, Math.floor(width / 64)));
+          for (let i = days - 1; i >= 0; i -= every)
+            marks.push([s.start + (i + 0.5) * DAY, utcDay(s.start + i * DAY)]);
+          return marks;
+        }
+        const long = s.end - s.start > DAY;
+        const every = long ? (width < 420 ? 48 : 24) : width < 520 ? 6 : 3;
+        for (let t = s.start; t <= s.end; t += HOUR) {
+          // Taipei is UTC+8 all year.
+          const hour = Math.round(t / HOUR) + 8;
+          if (hour % every) continue;
+          marks.push([t, hour % 24 ? clock(t) : monthDay(t)]);
+        }
+        return marks;
+      }
+
+      const tip = el("div", { class: "tip", role: "status", hidden: true });
+      function showTip(x, y, rows, title, extra) {
+        tip.replaceChildren(
+          el("p", {}, title),
+          ...rows.map(([value, name, key]) =>
+            el(
+              "div",
+              {},
+              key && el("i", { class: key }),
+              el("b", {}, n(value)),
+              el("span", {}, name),
+            ),
+          ),
+          ...(extra.length ? [el("p", {}, "發布 " + extra.join("、"))] : []),
+        );
+        tip.hidden = false;
+        const room = $("view").clientWidth - tip.offsetWidth;
+        const side = x + 14 > room ? x - tip.offsetWidth - 14 : x + 14;
+        tip.style.transform = `translate(${Math.max(0, Math.min(room, side))}px,${y}px)`;
+      }
+      const rowsOf = (m, b) =>
+        m.part
+          ? [
+              [b.value, "次", "second"],
+              [b.part, m.part, "first"],
+            ]
+          : [[b.value, m.name]];
+      const published = (b) =>
+        releases
+          .filter((r) => r.at >= b.from && r.at < b.to)
+          .map((r) => r.name)
+          .reverse();
+
+      function chart(m, s) {
+        const width = $("view").clientWidth,
+          height = 300;
+        const pad = { left: 34, right: 2, top: 24, bottom: 28 };
+        const bins = known(s.bins);
+        const values = bins.map((b) => (m.level ? b.value : rate(b, s.step)));
+        const peak = Math.max(...values),
+          least = Math.min(...values);
+        // Large levels get a close-up scale; flows always start at zero.
+        const low =
+          m.level && least > 20 && peak - least < least / 2 ? least : 0;
+        const scale = ticks(low, peak);
+        const bottom = height - pad.bottom,
+          right = width - pad.right;
+        const x = (t) =>
+          pad.left +
+          ((right - pad.left) *
+            (Math.min(s.end, Math.max(s.start, t)) - s.start)) /
+            (s.end - s.start);
+        const y = (v) =>
+          bottom -
+          ((bottom - pad.top) * (v - scale[0])) / (scale.at(-1) - scale[0]);
+        const svg = el("svg", {
+          height,
+          viewBox: `0 0 ${width} ${height}`,
+          tabindex: 0,
+          role: "img",
+          "aria-label": `${m.name}，${rangeNames[state.range]}，用左右鍵逐格查看`,
+        });
+        for (const v of scale) {
+          svg.append(
+            el("line", {
+              class: "grid",
+              x1: pad.left,
+              x2: right,
+              y1: round(y(v)),
+              y2: round(y(v)),
+            }),
+            el(
+              "text",
+              { x: pad.left - 8, y: y(v) + 4, "text-anchor": "end" },
+              n(v),
+            ),
+          );
+        }
+        for (const [t, name] of timeMarks(s, width)) {
+          const at = x(t);
+          svg.append(
+            el(
+              "text",
+              {
+                x: Math.min(right - 14, Math.max(pad.left + 12, at)),
+                y: height - 8,
+                "text-anchor": "middle",
+              },
+              name,
+            ),
+          );
+        }
+        const hover = el("rect", {
+          y: pad.top,
+          height: bottom - pad.top,
+          fill: "var(--wash)",
+          visibility: "hidden",
+        });
+        svg.append(hover);
+        let labelled = Infinity;
+        for (const r of releases) {
+          if (!(r.at > s.start && r.at < s.end)) continue;
+          const at = round(x(r.at));
+          const shown = labelled - at > 46 && at < right - 20;
+          svg.append(
+            el("line", {
+              class: "release",
+              x1: at,
+              x2: at,
+              y1: shown ? pad.top - 6 : bottom - 6,
+              y2: bottom,
+            }),
+          );
+          if (shown) {
+            labelled = at;
+            svg.append(
+              el(
+                "text",
+                { x: at, y: pad.top - 11, "text-anchor": "middle" },
+                r.name,
+              ),
+            );
+          }
+        }
+        if (m.level) {
+          const line = steps(s.bins, x, y);
+          if (!low)
+            svg.append(
+              ...bins.map((b) =>
+                el("rect", {
+                  x: x(b.from),
+                  y: y(b.value),
+                  width: x(b.to) - x(b.from),
+                  height: bottom - y(b.value),
+                  fill: "var(--accent)",
+                  opacity: 0.08,
+                  "shape-rendering": "crispEdges",
+                }),
+              ),
+            );
+          svg.append(
+            el("path", {
+              d: line,
+              fill: "none",
+              stroke: "var(--accent)",
+              "stroke-width": 2,
+              "stroke-linejoin": "round",
+              "stroke-linecap": "round",
+            }),
+          );
+        } else
+          for (const b of bins) {
+            const slot = x(b.to) - x(b.from);
+            const gap = slot > 8 ? 2 : slot > 3 ? 1 : 0.3;
+            const single = b.to - b.from < 1.5 * s.step;
+            const w = Math.max(
+              1,
+              single ? Math.min(24, slot - gap) : slot - gap,
+            );
+            const left = x(b.from) + (slot - w) / 2;
+            const draw = (v, fill) =>
+              v > 0 &&
+              svg.append(
+                el("path", {
+                  d: column(left, y(v), w, bottom - y(v), 4),
+                  fill,
+                }),
+              );
+            draw(rate(b, s.step), m.part ? "var(--tint)" : "var(--accent)");
+            if (m.part) draw(b.part, "var(--accent)");
+          }
+        let index = bins.length;
+        function select(i) {
+          index = Math.max(0, Math.min(bins.length - 1, i));
+          const b = bins[index];
+          const left = x(b.from),
+            w = Math.max(2, x(b.to) - left);
+          hover.setAttribute("x", left);
+          hover.setAttribute("width", w);
+          hover.setAttribute("visibility", "visible");
+          const title =
+            m.level && s.step === HOUR
+              ? monthDay(b.from) + " " + clock(b.from)
+              : when(b, s.step);
+          showTip(left + w / 2, pad.top, rowsOf(m, b), title, published(b));
+        }
+        const clear = () => {
+          hover.setAttribute("visibility", "hidden");
+          tip.hidden = true;
+        };
+        svg.onpointermove = svg.onpointerdown = (e) => {
+          const at = e.clientX - svg.getBoundingClientRect().left;
+          const hit = bins.findIndex((b) => at >= x(b.from) && at < x(b.to));
+          if (hit < 0) clear();
+          else select(hit);
+        };
+        svg.onpointerleave = (e) => e.pointerType === "mouse" && clear();
+        svg.onblur = clear;
+        svg.onkeydown = (e) => {
+          const next = {
+            ArrowLeft: index - 1,
+            ArrowRight: index + 1,
+            Home: 0,
+            End: bins.length - 1,
+          }[e.key];
+          if (next == null) return;
+          e.preventDefault();
+          select(next);
+        };
+        return [svg, tip];
+      }
+
+      function table(m, s) {
+        const head = ["時間", ...(m.part ? ["次數", m.part] : [m.name])];
+        return [
+          el(
+            "div",
+            { class: "scroll", tabindex: 0 },
+            el(
+              "table",
+              {},
+              el(
+                "thead",
+                {},
+                el("tr", {}, ...head.map((h) => el("th", {}, h))),
+              ),
+              el(
+                "tbody",
+                {},
+                ...known(s.bins)
+                  .reverse()
+                  .map((b) =>
+                    el(
+                      "tr",
+                      {},
+                      el("td", {}, when(b, s.step)),
+                      el("td", {}, n(b.value)),
+                      m.part && el("td", {}, n(b.part)),
+                    ),
+                  ),
+              ),
+            ),
+          ),
+        ];
+      }
+
+      // Seven Taipei days by hour. Only whole one-hour bins have a cell.
+      function heat(m) {
+        const last = Math.floor((now + 8 * HOUR) / DAY);
+        const cells = new Map();
+        for (const b of hourBins(m, now - 8 * DAY) ?? []) {
+          if (b.to - b.from > 1.5 * HOUR) continue;
+          const key = Math.floor(((b.from + b.to) / 2 + 8 * HOUR) / HOUR);
+          const cell = cells.get(key);
+          cells.set(key, {
+            from: Math.min(b.from, cell?.from ?? Infinity),
+            to: b.to,
+            value: b.value + (cell?.value ?? 0),
+          });
+        }
+        const peak = Math.max(1, ...[...cells.values()].map((b) => b.value));
+        const grid = el("div", { class: "heat" });
+        for (let day = last; day > last - 7; day--) {
+          grid.append(
+            el(
+              "span",
+              {},
+              taipei(day * DAY, { month: "numeric", day: "numeric" }),
+            ),
+          );
+          for (let hour = 0; hour < 24; hour++) {
+            const key = day * 24 + hour;
+            const b = cells.get(key);
+            const from = (key - 8) * HOUR;
+            const show = (e) => {
+              const box = e.currentTarget.getBoundingClientRect(),
+                root = $("view").getBoundingClientRect();
+              showTip(
+                box.right - root.left,
+                box.top - root.top,
+                [[b?.value, m.name]],
+                when(b ?? { from, to: from + HOUR }, HOUR),
+                [],
+              );
+            };
+            const hide = () => (tip.hidden = true);
+            grid.append(
+              el("i", {
+                "data-none": !b,
+                style: b?.value
+                  ? `background:color-mix(in oklab, var(--accent) ${Math.round(22 + (78 * b.value) / peak)}%, var(--bg))`
+                  : null,
+                tabindex: b?.value ? 0 : null,
+                role: b?.value ? "img" : null,
+                "aria-label": b?.value
+                  ? when(b, HOUR) + " " + n(b.value)
+                  : null,
+                onpointerenter: show,
+                onpointerleave: hide,
+                onfocus: show,
+                onblur: hide,
+              }),
+            );
+          }
+        }
+        grid.append(el("span"));
+        for (let hour = 0; hour < 24; hour += 6)
+          grid.append(
+            el(
+              "span",
+              { style: "grid-column:span 6" },
+              String(hour).padStart(2, "0") + ":00",
+            ),
+          );
+        return [grid, tip];
+      }
+
+      function trend() {
+        const m = metrics.find((item) => item.id === state.metric);
+        const s = series(m);
+        const heatable = !m.level && hourly(m);
+        const kind = state.kind === "heat" && !heatable ? "chart" : state.kind;
+        $("legend").replaceChildren(
+          ...(m.part && kind === "chart"
+            ? [
+                el("span", {}, el("i", { class: "second" }), "次數"),
+                el("span", {}, el("i"), m.part),
+              ]
+            : []),
+          el(
+            "span",
+            {},
+            kind === "heat" || s.step === HOUR ? "每小時" : "每天",
+          ),
+        );
+        const choose = state.range === "7d" && hourly(m) && kind !== "heat";
+        $("unit").hidden = !choose;
+        if (choose)
+          segment("unit", { hour: "小時", day: "天" }, state.unit, (v) => {
+            keep("unit", v);
+            render();
+          });
+        segment(
+          "kind",
+          {
+            chart: "趨勢",
+            ...(heatable ? { heat: "時段" } : {}),
+            table: "表格",
+          },
+          kind,
+          (v) => {
+            keep("kind", v);
+            render();
+          },
+        );
+        tip.hidden = true;
+        const ready = kind === "heat" || known(s.bins).length;
+        $("view").replaceChildren(
+          ...(ready
+            ? { chart, heat, table }[kind](m, s)
+            : [el("div", { class: "none" }, "尚無資料")]),
+        );
+      }
+
+      const opened = new Set();
+      function list(title, rows, unit) {
+        if (!rows.length) return null;
+        const peak = Math.max(1, ...rows.map((r) => r.value));
+        const all = opened.has(title);
+        const box = el(
+          "article",
+          {},
+          el("h3", {}, el("span", {}, title), unit && el("span", {}, unit)),
+          ...rows.slice(0, all ? undefined : 8).map((r) =>
+            el(
+              "div",
+              {
+                class: "item",
+                style: `--w:${round((100 * r.value) / peak)}%`,
+              },
+              el("span", { title: r.name }, r.name),
+              el("b", {}, n(r.value)),
+              el("em", {}, r.side),
+            ),
+          ),
+        );
+        const button = more(title, rows);
+        if (button) box.append(button);
+        return box;
+      }
+      function more(title, rows) {
+        if (rows.length <= 8) return null;
+        const all = opened.has(title);
+        return el(
+          "button",
+          {
+            class: "more",
+            "data-list": title,
+            "aria-expanded": String(all),
+            onclick: () => {
+              opened[all ? "delete" : "add"](title);
+              groups();
+              $("groups").querySelector(`[data-list="${title}"]`).focus();
+            },
+          },
+          all ? "收合" : `全部 ${rows.length} 項`,
+        );
+      }
+      const group = (title, when, ...body) =>
+        el(
+          "section",
+          { class: "group" },
+          el(
+            "div",
+            {},
+            el("h2", {}, title),
+            ...[when]
+              .flat()
+              .map((w) => (w instanceof Node ? w : el("small", {}, w))),
+          ),
+          ...body,
+        );
+      function groups() {
+        // Pages, languages and places are counted by UTC day, never by hour.
+        const days = dayList(Math.max(2, ranges[state.range]));
+        const period =
+          span(utcDay(Date.parse(days[0])), utcDay(Date.parse(days.at(-1)))) +
+          " UTC";
+        const rows = site.filter((r) => r.day >= days[0]);
+        function split(events, dimension) {
+          const totals = new Map();
+          for (const r of rows) {
+            if (r.dimension !== dimension || !events(r.event)) continue;
+            const key = dimension === "total" ? r.event : r.label;
+            totals.set(key, (totals.get(key) ?? 0) + r.n);
+          }
+          const all = [...totals.values()].reduce((a, b) => a + b, 0);
+          return [...totals]
+            .sort(
+              (a, b) => (a[0] === "other") - (b[0] === "other") || b[1] - a[1],
+            )
+            .map(([key, value]) => ({
+              name: label(key),
+              value,
+              side: Math.round((100 * value) / all) + "%",
+            }));
+        }
+        const is =
+          (...wanted) =>
+          (event) =>
+            wanted.includes(event);
+        const actions = (event) => !is("visit", "download", "readme")(event);
+        const popular = (key, name = (v) => v) => {
+          const found = data[key];
+          const merged = new Map();
+          for (const r of found?.[Object.keys(found).sort().at(-1)] ?? []) {
+            const same = merged.get(r.label);
+            // Unique visitors of two pages cannot be added together.
+            merged.set(r.label, {
+              name: name(r.label),
+              value: r.count + (same?.value ?? 0),
+              side: same ? "—" : n(r.uniques),
+            });
+          }
+          return [...merged.values()].sort((a, b) => b.value - a.value);
+        };
+        const most = Math.max(1, ...releases.map((r) => r.total));
+        const twice = (r) =>
+          releases.filter((o) => o.name === r.name).length > 1;
+        const total = (key) => {
+          const found = data[key];
+          return found?.[Object.keys(found).sort().at(-1)];
+        };
+        const fortnight = ["views", "clones"]
+          .map((key) => [label(key), total(key)])
+          .filter(([, v]) => v)
+          .map(
+            ([name, v]) => `${name} ${n(v.count)}（不重複 ${n(v.uniques)}）`,
+          );
+        const fileGroup = group(
+          "各版本 DMG 下載",
+          [
+            "累計 " + n(releases.reduce((t, r) => t + r.total, 0)),
+            el(
+              "div",
+              { class: "legend" },
+              el("span", {}, el("i"), "Glyvox.dmg"),
+              el("span", {}, el("i", { class: "second" }), "含版號的 DMG"),
+            ),
+          ],
+          el(
+            "div",
+            { id: "releases" },
+            ...releases.slice(0, opened.has("版本") ? undefined : 8).map((r) =>
+              el(
+                "div",
+                {
+                  class: "version",
+                  title: `Glyvox.dmg ${n(r.plain)}，含版號的 DMG ${n(r.total - r.plain)}`,
+                },
+                el("span", {}, r.name + (twice(r) ? ` (${r.build})` : "")),
+                el("time", {}, r.at ? monthDay(r.at) + " " + clock(r.at) : ""),
+                el(
+                  "div",
+                  {},
+                  ...[r.plain, r.total - r.plain].map((v) =>
+                    el("i", { style: `width:${round((100 * v) / most)}%` }),
+                  ),
+                ),
+                el("b", {}, n(r.total)),
+              ),
+            ),
+            more("版本", releases),
+          ),
+        );
+        fileGroup.id = "files";
+        $("groups").replaceChildren(
+          group(
+            "官網",
+            period,
+            el(
+              "div",
+              { class: "cols" },
+              list("瀏覽頁面", split(is("visit"), "page")),
+              list("瀏覽語言", split(is("visit"), "language")),
+              list("互動", split(actions, "total")),
+              list("下載位置", split(is("download"), "page")),
+              list("下載語言", split(is("download"), "language")),
+              list(
+                "下載國家與地區",
+                split(is("download", "readme"), "country"),
+              ),
+              list("開啟的指南", split(is("guide"), "target")),
+              list("前往 GitHub 的頁面", split(is("github"), "page")),
+              list(
+                "互動頁面",
+                split((e) => actions(e) && e !== "github", "page"),
+              ),
+            ),
+          ),
+          group(
+            "GitHub",
+            ["近 14 天", ...fortnight],
+            el(
+              "div",
+              { class: "cols two" },
+              list("來源", popular("sources"), "次數　不重複"),
+              list(
+                "頁面",
+                popular("paths", (v) => pathNames[v] ?? v),
+                "次數　不重複",
+              ),
+            ),
+          ),
+          fileGroup,
+        );
+      }
+
+      function status() {
+        const order = [
+          "repo",
+          "assets",
+          "views",
+          "clones",
+          "paths",
+          "sources",
+          "site",
+        ];
+        const bad = (k) =>
+          data.failed?.includes(k) ||
+          !data.updated?.[k] ||
+          Date.now() - Date.parse(data.updated[k]) > (online ? 2 : 36) * HOUR;
+        const late = order.filter(bad);
+        $("stamp").textContent = late.length
+          ? late.length + " 項未更新"
+          : clock(now) + " 更新";
+        $("stamp").classList.toggle("late", late.length > 0);
+        $("sync").replaceChildren(
+          ...order.map((k) =>
+            el(
+              "div",
+              { class: bad(k) ? "bad" : null },
+              el("span", {}, label(k)),
+              el(
+                "span",
+                {},
+                data.updated?.[k]
+                  ? monthDay(Date.parse(data.updated[k])) +
+                      " " +
+                      clock(Date.parse(data.updated[k]))
+                  : "尚未同步",
+              ),
+            ),
+          ),
+        );
+      }
+
+      const modes = {
+        system: [
+          "跟隨系統",
+          "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 21.5h8",
+        ],
+        light: [
+          "淺色",
+          "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5",
+        ],
+        dark: ["深色", "M21 14A9.2 9.2 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"],
+      };
+      function theme() {
+        const mode = document.documentElement.dataset.mode;
+        const [name, path] = modes[mode] ?? modes.system;
+        $("mode").replaceChildren(
+          el(
+            "svg",
+            { viewBox: "0 0 24 24", "aria-hidden": "true" },
+            el("path", { d: path }),
+          ),
+        );
+        $("mode").title = $("mode").ariaLabel = "外觀：" + name;
+        $("mode").onclick = () => {
+          const keys = Object.keys(modes);
+          const next = keys[(keys.indexOf(mode) + 1) % keys.length];
+          document.documentElement.dataset.mode = next;
+          keep("mode", next);
+          theme();
+        };
+      }
+
+      function render() {
+        segment("range", rangeNames, state.range, (v) => {
+          keep("range", v);
+          render();
+        });
+        tiles();
+        trend();
+        groups();
+      }
+      status();
+      theme();
       render();
+      let width = $("view").clientWidth;
+      new ResizeObserver(() => {
+        if ($("view").clientWidth === width) return;
+        width = $("view").clientWidth;
+        trend();
+      }).observe($("view"));
+
       if (online) {
         // Reload from Access after the next hourly sync, including on wake.
         const next = new Date();
-        next.setUTCMinutes(36, 0, 0);
+        next.setUTCMinutes(2, 0, 0);
         if (next.getTime() <= Date.now())
           next.setUTCHours(next.getUTCHours() + 1);
         let pending = false;
         function refresh() {
           if (!pending && !document.hidden && Date.now() >= next.getTime()) {
             pending = true;
-            remember();
             location.reload();
           }
         }

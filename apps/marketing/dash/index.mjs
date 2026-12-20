@@ -41,7 +41,7 @@ export default {
       const data = await history(env);
       const nonce = crypto.randomUUID().replaceAll("-", "");
       const html = template
-        .replace("<script>", `<script nonce="${nonce}">`)
+        .replaceAll("<script>", `<script nonce="${nonce}">`)
         .replace("__HISTORY__", () =>
           JSON.stringify(data).replaceAll("<", "\\u003c"),
         );

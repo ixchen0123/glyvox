@@ -37,7 +37,8 @@ def project():
 
 def releases():
     pages = run("gh", "api", "--paginate", "--slurp", f"repos/{REPO}/releases?per_page=100")
-    return [dict(tag=r["tag_name"], id=a["id"], name=a["name"], count=a["download_count"])
+    return [dict(tag=r["tag_name"], id=a["id"], name=a["name"], count=a["download_count"],
+                 published=r.get("published_at"))
             for page in pages for r in page if not r["draft"] for a in r["assets"]
             if a["name"].lower().endswith(".dmg")]
 

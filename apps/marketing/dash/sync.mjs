@@ -73,6 +73,7 @@ export async function readSource(source, token) {
                 tag: r.tag_name,
                 id: a.id,
                 name: a.name,
+                published: r.published_at,
                 count: number(a.download_count),
               });
       if (!link.includes('rel="next"')) return out;
@@ -114,7 +115,21 @@ export const insert = `INSERT INTO snapshots(source,hour,stamp,payload,origin)
  VALUES(?,?,?,?,?) ON CONFLICT(source,hour) DO UPDATE SET
  stamp=excluded.stamp,payload=excluded.payload,origin=excluded.origin
  WHERE excluded.stamp>snapshots.stamp`;
-export async function synchronize(env, now = new Date(), selected = sources) {
+const insertSite = `INSERT INTO site_hours(hour,stamp,payload) VALUES(?,?,?)
+ ON CONFLICT(hour) DO UPDATE SET stamp=excluded.stamp,payload=excluded.payload
+ WHERE excluded.stamp>site_hours.stamp`;
+// Running totals per action only, never by page, language or country.
+async function siteTotals(env) {
+  const { results } = await env.GROWTH.prepare(
+    "SELECT event,SUM(n) AS n FROM growth WHERE dimension='total' GROUP BY event",
+  ).all();
+  return Object.fromEntries(results.map((r) => [r.event, number(r.n)]));
+}
+export async function synchronize(
+  env,
+  now = new Date(),
+  selected = [...sources, "site"],
+) {
   const stamp = now.toISOString(),
     hour = stamp.slice(0, 13);
   const failures = [];
@@ -125,16 +140,26 @@ export async function synchronize(env, now = new Date(), selected = sources) {
       if (traffic.includes(source) && !env.GITHUB_TRAFFIC) status = "bridge";
       else
         try {
-          const payload = await readSource(source, env.GITHUB_TRAFFIC);
-          writes.push(
-            env.REPORT.prepare(insert).bind(
-              source,
-              hour,
-              stamp,
-              JSON.stringify(payload),
-              "cloud",
-            ),
-          );
+          if (source === "site") {
+            const payload = JSON.stringify(await siteTotals(env));
+            writes.push(
+              env.REPORT.prepare(insertSite).bind(hour, stamp, payload),
+              env.REPORT.prepare(
+                "DELETE FROM site_hours WHERE hour<date(?,'-90 days')",
+              ).bind(stamp),
+            );
+          } else {
+            const payload = await readSource(source, env.GITHUB_TRAFFIC);
+            writes.push(
+              env.REPORT.prepare(insert).bind(
+                source,
+                hour,
+                stamp,
+                JSON.stringify(payload),
+                "cloud",
+              ),
+            );
+          }
         } catch (error) {
           failures.push(source);
           const code = /^GitHub (\d{3})$/.exec(error.message)?.[1];
@@ -157,16 +182,45 @@ export async function synchronize(env, now = new Date(), selected = sources) {
     throw Error("Synchronization failed: " + failures.join(", "));
 }
 
+const recentHours = "hour>=strftime('%Y-%m-%dT%H','now','-8 days')";
+// Downloads since the previous snapshot. A file missing from that snapshot was
+// published in between, so all its downloads are new.
+function increments(rows) {
+  let before;
+  return rows.map((r) => {
+    const now = new Map(JSON.parse(r.payload).map((a) => [a.id, a.count]));
+    let added = 0;
+    if (before)
+      for (const [id, n] of now)
+        added += Math.max(0, n - (before.get(id) ?? 0));
+    before = now;
+    return [r.stamp, added];
+  });
+}
+
 export async function history(env) {
   const h = { failed: [], updated: {}, bridge: [] };
-  const [state, snaps] = await env.REPORT.batch([
+  const [state, hourly, siteHours, snaps] = await env.REPORT.batch([
     env.REPORT.prepare("SELECT * FROM sync_state"),
+    env.REPORT.prepare(
+      `SELECT source,stamp,payload FROM snapshots
+ WHERE source IN ('repo','assets') AND ${recentHours} ORDER BY hour`,
+    ),
+    env.REPORT.prepare(
+      `SELECT stamp,payload FROM site_hours WHERE ${recentHours} ORDER BY hour`,
+    ),
     env.REPORT.prepare(`WITH recent AS (
  SELECT source,MAX(hour) hour FROM snapshots WHERE hour>=date('now','-104 days')
  GROUP BY source,substr(hour,1,10)
  UNION SELECT source,MAX(hour) hour FROM snapshots GROUP BY source)
  SELECT s.* FROM snapshots s JOIN recent USING(source,hour) ORDER BY s.hour`),
   ]);
+  const from = (source) => hourly.results.filter((r) => r.source === source);
+  h.hours = {
+    repo: from("repo").map((r) => [r.stamp, JSON.parse(r.payload)]),
+    files: increments(from("assets")),
+    site: siteHours.results.map((r) => [r.stamp, JSON.parse(r.payload)]),
+  };
   for (const r of snaps.results) {
     const value = JSON.parse(r.payload);
     const daily = value.daily;
@@ -200,12 +254,16 @@ export async function history(env) {
     const { results } = await env.GROWTH.prepare(
       `SELECT day,event,dimension,
  CASE WHEN dimension='country' AND n<5 THEN 'other' ELSE bucket END AS label,
- SUM(n) AS n FROM growth WHERE day>=date('now','-89 days') GROUP BY 1,2,3,4 ORDER BY day`,
+ SUM(n) AS n FROM growth
+ WHERE day>=date('now',CASE dimension WHEN 'total' THEN '-179 days' ELSE '-89 days' END)
+ GROUP BY 1,2,3,4 ORDER BY day`,
     ).all();
     h.site = results;
     h.updated.site = new Date().toISOString();
+    // The hour in progress.
+    h.hours.site.push([h.updated.site, await siteTotals(env)]);
   } catch {
-    h.failed.push("site");
+    if (!h.failed.includes("site")) h.failed.push("site");
   }
   return h;
 }

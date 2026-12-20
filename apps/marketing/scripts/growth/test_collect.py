@@ -36,11 +36,13 @@ class GrowthTests(unittest.TestCase):
         db.close()
 
     def test_no_drafts_or_authors(self):
-        release = {"draft": False, "tag_name": "v1", "author": {"login": "hidden"},
+        release = {"draft": False, "tag_name": "v1", "published_at": "2026-12-20T01:00:00Z",
+                   "author": {"login": "hidden"},
                    "assets": [{"name": "Glyvox.dmg", "id": 7, "download_count": 8},
                               {"name": "release.json"}]}
         with patch.object(collect, "run", return_value=[[release], [dict(release, draft=True)]]):
-            self.assertEqual(collect.releases(), [dict(tag="v1", name="Glyvox.dmg", id=7, count=8)])
+            self.assertEqual(collect.releases(), [dict(tag="v1", name="Glyvox.dmg", id=7, count=8,
+                                                       published="2026-12-20T01:00:00Z")])
 
 
 if __name__ == "__main__":

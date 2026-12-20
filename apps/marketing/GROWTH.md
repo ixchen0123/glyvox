@@ -13,10 +13,18 @@ Deploy only this Worker with `pnpm exec wrangler deploy --config dash/wrangler.j
 Verify anonymous denial and authenticated refresh on the custom domain.
 
 At minute 34 each hour UTC, the Worker snapshots GitHub repository and release
-counts into `glyvox-dashboard`. The first owner visit also starts a sync if none
-has run. Each page load queries the existing website aggregates in
-`glyvox-growth` directly. The visible page refreshes at minute 36.
-The dashboard uses the last snapshot per UTC day and source. A failed sync
+counts into `glyvox-dashboard`, and the running total of each website action into
+its `site_hours` table. The first owner visit also starts a sync if none has run.
+Each page load queries the website aggregates in `glyvox-growth` directly, which
+also gives the hour in progress. The visible page refreshes at minute 36.
+
+The 24-hour and 7-day ranges read every snapshot of the last eight days: a bar is
+what was added between two snapshots, labelled with their Taipei times, so a
+missed sync shows as one wider bar at its hourly average and is never split.
+Longer ranges, GitHub traffic and every breakdown use UTC days, with the last
+snapshot per day and source. Hourly website rows hold totals per action only,
+never by page, language or country, which could single out one visit, and are
+deleted after 90 days. A failed sync
 keeps the latest successful value and reports the gap. An owner visit retries
 failed sources after five minutes. The Mac can also fill a failed public source
 until the Worker succeeds again.
@@ -40,7 +48,7 @@ historical top lists cannot be reconstructed.
 Run `python3 -B scripts/growth/collect.py` for an independent local snapshot
 or add `--render` to render offline. Keep history.json and index.html in the
 owner-only `~/Library/Application Support/Glyvox Growth/` directory outside
-the public site and repository. Use `python3 -B dash/bridge.py --seed` only
+the public site and repository. This page has daily data only. Use `python3 -B dash/bridge.py --seed` only
 for the initial aggregate import.
 
 ## Counters

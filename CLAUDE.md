@@ -389,7 +389,9 @@ and Local releases below.
   @glyvox/marketing deploy:dev`, Worker environment `dev`, behind Cloudflare
   Access; `glyvox.com` itself is public): `PUBLIC_SITE_ENV=dev` makes every page noindex. The guides say release builds are notarized by Apple.
   The production site counts page views, listed actions and download requests as
-  separate daily totals in a private D1 database (AD-212, `GROWTH.md`): no cookies,
+  separate daily totals in a private D1 database (AD-212, `GROWTH.md`); the private
+  dashboard also keeps hourly totals per action, never by page, language or country,
+  for 90 days (AD-217): no cookies,
   identifiers, IP addresses or analytics SDK, and nothing from visitors sending
   DNT or GPC. Never add an identifier, a joined dimension or a third-party tracker,
   and never bind the dev site. `/download/` redirects must work without the

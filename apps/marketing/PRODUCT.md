@@ -281,7 +281,8 @@ must stay behind Cloudflare Access. Keep Worker development and preview URLs dis
 
 The Mac app collects no usage data, analytics or crash reports. The website
 counts daily page views, selected interactions and download requests in
-separate aggregate buckets only (AD-212, see GROWTH.md). No visitor identifiers,
+separate aggregate buckets only, plus hourly totals per action without any
+breakdown, kept 90 days (AD-212, AD-217, see GROWTH.md). No visitor identifiers,
 cross-site matching or session replay. Cloudflare may separately measure page
 views and loading times. The privacy page explains both in every language.
 The feedback form (`FEEDBACK.md`) is a message the visitor chooses to send, not
