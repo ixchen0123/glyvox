@@ -9,10 +9,13 @@ complete contract, including every interface measurement, is
 
 | Path | Contents |
 |---|---|
-| `Packages/GlyvoxCore` | Engine-agnostic logic: speech and refinement providers, the dictation pipeline, insertion, history, settings and media. All unit tests live in its `Tests/`. |
+| `Packages/GlyvoxCore` | Engine-agnostic logic: speech and refinement providers, the dictation pipeline, insertion, history, settings and media. Its tests live in its `Tests/`. |
+| `Packages/GlyvoxControl` | What the app and the `glyvox` command share: the command and settings catalogs, the socket protocol and the installers. Foundation only. |
+| `Sources/CLI` | The `glyvox` command, a thin client of the running app ([cli.md](cli.md)). |
 | `Sources/App` | The SwiftUI shell: `App/` (entry point, `AppContainer`, `ModelLifecycle`), `Hotkeys/`, `HUD/` (recording window), `Views/` (one file per page; shared components in `Theme.swift` and `SoftControls.swift`) and `Debug/` (renders and fixtures, compiled only into Debug builds). |
 | `apps/marketing` | The Astro website; read its `PRODUCT.md` and `DESIGN.md` first. |
 | `eval/` | Prompt and speech-model evaluations with their datasets and results. |
+| `skills/glyvox` | The public agent skill for the `glyvox` command, bundled in the app. |
 | `scripts/` | Project generation, release, fixtures and their tests. |
 | `docs/` | Product goals, design notes and implementation contracts. |
 

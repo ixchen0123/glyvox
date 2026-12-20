@@ -1,8 +1,8 @@
 # Command line and agent skill
 
-> Status: specification for 0.33.0, in development (AD-211). No published
-> release contains it yet. Update this file in the same change as the code; it
-> becomes the implementation contract at release.
+> The implementation contract for the `glyvox` command, its agent skill and the
+> transcription queue, from 0.33.0 (AD-211). Update it in the same change as the
+> code.
 
 `glyvox` lets scripts and AI agents use everything the Mac app does: create a
 profile, transcribe a folder with it, read History, change settings. It ships

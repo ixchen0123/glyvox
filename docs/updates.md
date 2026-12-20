@@ -84,6 +84,7 @@ While Glyvox is below 1.0:
   Apple Intelligence, saved audio, live transcription preview and dictation
   automation form feature release **0.3.0**.
   Guided onboarding and official-build licensing form **0.4.0**.
+  The `glyvox` command, its agent skill and the transcription queue form **0.33.0**.
 - Increment the patch for focused fixes and small refinements within that feature
   set, such as 0.2.0 to 0.2.1.
 - Keep the display version only for rebuilds or packaging-only revisions with the

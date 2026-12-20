@@ -1,5 +1,7 @@
 # Automation
 
+Scripts and AI agents can also use the whole app through the `glyvox` command, off by default: see [Command line and agent skill](cli.md). This page covers Shortcuts and what happens to a dictation's final text.
+
 Configure output in **Settings → Output and automation**. The default remains **Insert at cursor**. **Send to script** runs the executable you choose after refinement, Chinese conversion and vocabulary replacement. The destination, script path and insertion method are fixed when recording starts, including any later retry of failed speech recognition. History records script completion separately from cursor insertion. Reviewing old audio never sends text to a script.
 
 ## Shortcuts

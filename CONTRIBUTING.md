@@ -155,6 +155,20 @@ are not accepted. Local statistics stay on the Mac.
 - CI builds an unsigned app and runs the credential-free suite and script tests
   on macOS with Xcode 27. A pull request is ready when CI passes.
 
+## The `glyvox` command
+
+`docs/cli.md` is the contract for the command, its skill and the transcription
+queue. A new setting or user-facing feature adds its command or setting key in
+`Packages/GlyvoxControl`, or a written reason to leave it out; tests fail
+otherwise. After changing the catalogs:
+
+```sh
+python3 scripts/generate-cli-reference.py                # rewrites the skill's reference pages
+python3 scripts/verify-cli.py --app <Debug build> --windows  # runs the commands against isolated data
+```
+
+Add `--model-root <a Models folder with SenseVoice>` to cover transcription.
+
 ## Headless harness
 
 `glyvox-cli` runs the same engines without the app, for evaluation and
