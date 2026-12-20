@@ -255,7 +255,8 @@ and Local releases below.
   inside a raised card), and guide titles have no intro line. Homepage section titles
   are centered (`main.home`) and have no intro line; subpages keep their titles and
   intros at the leading edge. Support is a full page, never a near-fit screen:
-  six numbered sections (installing, permissions, dictation, models, updates and
+  seven numbered sections (installing, permissions, dictation, models, command line
+  and AI agents, updates and
   source, reporting) quoting the app's catalog labels, with "On this page" beside them;
   add answers rather than squeezing it to one screen. Feedback (`/feedback/`,
   AD-154) is the private intake beside GitHub Issues: a form (problem or idea,
@@ -296,7 +297,8 @@ and Local releases below.
   microphone. AppearancePreview demonstrates five recording animations,
   interface style and the timer independently of native settings. Link to
   the real light/dark window at #interface. The bento scrolls normally and
-  shows mixed languages, vocabulary and privacy first. Six other tiles live
+  shows mixed languages, vocabulary and privacy first, then one full-width AI agent
+  tile. Six other tiles live
   in one native disclosure. Transcribe and the provider board use Section
   sticky. The title holds
   48 px below the site header (40 px on phones) and, only while held (`.is-held`), over a
@@ -1657,6 +1659,7 @@ analytics) is 0.27.0.
 The Glyvox name, bundle identifier and download address, and Oruk Fourier 2B, are 0.28.0.
 Guided first-run setup in its own window, the Flat interface style and text-only
 transcription are 0.29.0.
+The `glyvox` command, its agent skill and the transcription queue are 0.33.0.
 
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with
@@ -1687,6 +1690,8 @@ refuse); never set it in `project.yml`. Ad-hoc contributor builds are
 development-only. Releases pass `ENABLE_HARDENED_RUNTIME=YES` and verify the flag;
 `scripts/verify-adhoc-launch.py` must launch a fresh ad-hoc clone. Renders and self-tests compile
 only into Debug builds; never ship an environment- or argument-triggered path.
+The one launch argument in Release builds is the command line's background start,
+which only suppresses the initial window (see Command line and agent skill).
 
 The DMG installer uses `scripts/build-dmg.py` through `package-update.py`.
 Keep its locked `uv` dependencies, `scripts/dmg-layout.json` and the code-rendered
@@ -1975,6 +1980,33 @@ dedicated keychain that `release_signing.release_keychain` adds to the search li
 only while a release script runs (`~/.config/glyvox/signing.json`), and the notary
 login stays in `~/.config/glyvox/notary.json` on the release Mac; never commit, print
 or log either. Do not change the pinned identity again without the explicit migration review.
+
+## Command line and agent skill
+
+AD-211; `docs/cli.md` is the contract. The `glyvox` command (`Sources/CLI`, bundled
+in `Contents/Helpers`) is a thin client of the running app over a private Unix
+socket. It covers what the app can do, so a new setting or user-facing feature adds
+its command, setting key and skill text in the same change, or a reason in
+`SettingsCatalog.excluded` or `docs/cli.md`; tests fail when the catalogs, handlers,
+generated references and stored properties disagree.
+- `Packages/GlyvoxControl` (Foundation only, never `GlyvoxCore`) holds the one
+  `CommandCatalog`, the protocol and the installers. `Sources/App/Control` answers
+  through the app's own stores and pipelines; a handler never writes a file or
+  preference behind a store. There is no MCP server and no network port.
+- Both switches in Settings > Command line and AI agents are off by default and only
+  a person changes them. Commands never trigger a system prompt: check permissions
+  with non-prompting calls before any API that could ask, and return `setup_required`.
+  Never return a saved key, and never log keys, text or transcripts.
+- Deleting needs `--yes`; whole-scope cleanup and Reset end in the app's own
+  confirmation. A command transcription never inserts, sends or runs a script.
+- `TranscriptionQueue` runs one file at a time, survives quitting and yields to
+  dictation at a checkpoint. `--profile` never changes the active profile. Timed
+  output (timestamps, speakers, srt, vtt) uses no refinement.
+- JSON field names, error codes and exit codes are public: add, never rename or
+  remove, inside schema 1.
+- `skills/glyvox` is the public skill, bundled in the app. Write `SKILL.md`,
+  `output.md` and `recipes.md` by hand; generate `commands.md` and `settings.md` with
+  `scripts/generate-cli-reference.py`. `.agents/skills` holds maintainer skills only.
 
 ## Dictation automation
 
