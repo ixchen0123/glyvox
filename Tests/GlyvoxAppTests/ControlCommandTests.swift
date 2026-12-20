@@ -257,4 +257,33 @@ final class ControlCommandTests: ControlTestCase {
         let refusal = await error("keys set", ["provider": "anthropic", "secret": "new"])
         XCTAssertEqual(refusal?.code, .setupRequired)
     }
+
+    /// Settings' three rows over the same installers the command uses, in a disposable home.
+    func testSettingsInstallsTheCommandAndTheSkill() async throws {
+        let home = fixture.root.appendingPathComponent("home"), bin = home.appendingPathComponent("bin")
+        let source = fixture.root.appendingPathComponent("skill"), tool = fixture.root.appendingPathComponent("Glyvox.app/Contents/Helpers/glyvox")
+        let files = FileManager.default
+        for folder in [bin, source, tool.deletingLastPathComponent(), home.appendingPathComponent(".codex/skills/glyvox")] {
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        try Data("skill".utf8).write(to: source.appendingPathComponent("SKILL.md"))
+        try Data().write(to: tool)
+        var command = CommandInstaller(tool: tool, home: home, searchPath: [])
+        command.folders = [bin]
+        let skill = SkillInstaller(source: source, version: "1", home: home, environment: [:])
+        let setup = CommandLineSetup(installer: .init(command: command, skill: skill))
+        let codex = home.appendingPathComponent(".codex/skills/glyvox").path
+        await setup.refresh()
+        XCTAssertEqual(setup.statuses, [.command: .notInstalled, .claudeCode: .notInstalled, .codex: .blocked(path: codex)])
+        for target in CommandLineSetup.Target.allCases { await setup.install(target) }
+        XCTAssertEqual(setup.statuses, [.command: .installed(path: bin.appendingPathComponent("glyvox").path),
+                                        .claudeCode: .installed(path: home.appendingPathComponent(".claude/skills/glyvox").path),
+                                        .codex: .blocked(path: codex)])
+        XCTAssertEqual(setup.failures, [:])
+
+        command.tool = URL(fileURLWithPath: "/Volumes/Glyvox/Glyvox.app/Contents/Helpers/glyvox")
+        let mounted = CommandLineSetup(installer: .init(command: command, skill: skill))
+        await mounted.install(.command)
+        XCTAssertEqual(mounted.failures[.command], CommandLineSetup.Installer.Failure.temporaryCopy.localizedDescription)
+    }
 }

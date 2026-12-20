@@ -116,5 +116,9 @@ final class CommandLineSetupTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
         let commandOnly = await CommandLineSetup.bundled(app)
         XCTAssertEqual(commandOnly?.targets, [.command])
+
+        try file("Glyvox.app/Contents/Resources/skills/glyvox/SKILL.md")
+        let everything = await CommandLineSetup.bundled(app)
+        XCTAssertEqual(everything?.targets, CommandLineSetup.Target.allCases)
     }
 }

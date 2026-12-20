@@ -144,6 +144,15 @@ struct CommandLineSettings: View {
 }
 
 private extension CommandLineSetup.Target {
+    /// The agent name `skill install --agent` takes; nil for the terminal command.
+    var agent: String? {
+        switch self {
+        case .command: nil
+        case .claudeCode: "claude"
+        case .codex: "codex"
+        }
+    }
+
     var title: LocalizedStringResource {
         switch self {
         case .command: "Terminal command"
@@ -198,26 +207,33 @@ extension CommandLineSetup.Installer {
         }
     }
 
-    /// The real command installer. The skill rows follow once the app contains the skill.
-    init(command: CommandInstaller) {
-        self.init(
-            targets: [.command],
-            status: { _ in Self.status(command) },
-            install: { _ in
-                do throws(ControlError) {
-                    return .installed(path: try command.install().path.path)
-                } catch {
-                    if error.code == .invalidArgument, let path = error.details["path"]?.stringValue { return .blocked(path: path) }
-                    throw AppInstallLocation.isTemporary(path: command.tool.path, volumeIsReadOnly: true)
-                        ? Failure.temporaryCopy : .noCommandFolder
+    /// The installers the command line uses; without a skill only the command is offered.
+    init(command: CommandInstaller, skill: SkillInstaller? = nil) {
+        let status: @Sendable (CommandLineSetup.Target) -> CommandLineSetup.Status = { target in
+            switch target.agent.flatMap({ skill?.status(agent: $0) }) ?? command.status() {
+            case .notInstalled: .notInstalled
+            case .installed(let url): .installed(path: url.path)
+            case .outdated(let url): .outdated(path: url.path)
+            case .blocked(let url): .blocked(path: url.path)
+            }
+        }
+        self.init(targets: skill == nil ? [.command] : CommandLineSetup.Target.allCases, status: status) { target in
+            do throws(ControlError) {
+                if let agent = target.agent {
+                    _ = try skill?.install(agents: [agent], directory: nil)
+                } else {
+                    _ = try command.install()
                 }
-            })
-    }
-
-    private static func status(_ command: CommandInstaller) -> CommandLineSetup.Status {
-        guard let link = command.installedLink() else { return .notInstalled }
-        let target = try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)
-        return target == command.tool.path ? .installed(path: link.path) : .outdated(path: link.path)
+            } catch {
+                // The row explains a file that is in the way and offers to show it.
+                let found = status(target)
+                if case .blocked = found { return found }
+                guard target == .command else { throw Failure.skillNotCopied }
+                throw AppInstallLocation.isTemporary(path: command.tool.path, volumeIsReadOnly: true)
+                    ? Failure.temporaryCopy : .noCommandFolder
+            }
+            return status(target)
+        }
     }
 }
 
@@ -227,7 +243,9 @@ extension CommandLineSetup {
         let installer = await Task.detached { () -> Installer? in
             let tool = bundle.appendingPathComponent("Contents/Helpers/\(CommandInstaller.name)")
             guard let app = try? AppLocation(tool: tool), FileManager.default.isExecutableFile(atPath: app.tool.path) else { return nil }
-            return Installer(command: CommandInstaller(tool: app.tool))
+            let hasSkill = FileManager.default.fileExists(atPath: app.skill.appendingPathComponent("SKILL.md").path)
+            return Installer(command: CommandInstaller(tool: app.tool),
+                             skill: hasSkill ? SkillInstaller(source: app.skill, version: app.version) : nil)
         }.value
         return installer.map { CommandLineSetup(installer: $0) }
     }
