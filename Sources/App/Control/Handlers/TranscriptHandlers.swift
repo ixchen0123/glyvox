@@ -205,7 +205,7 @@ enum TranscriptHandlers {
             document.title = title
             _ = try await save(document, context)
         }
-        if let asset = entry.asset { try await context.offMain { try history.renameRecording(id: asset.id, title: title) } }
+        if let asset = entry.asset { _ = try await context.offMain { try history.renameRecording(id: asset.id, title: title) } }
         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
         let renamed = try await context.offMain { try history.transcript(id: entry.recordID) } ?? entry
         return ControlResult(["transcript": .object(summary(renamed))])
