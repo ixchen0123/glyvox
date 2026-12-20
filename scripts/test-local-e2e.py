@@ -2,7 +2,8 @@
 """Run the explicitly credential-free native regression selection.
 
 The allowlist is intentional: running all GlyvoxCoreTests also runs credential
-and cloud-provider tests. GlyvoxAppTests runs whole: its logic tests use
+and cloud-provider tests. GlyvoxControlTests (the command line's protocol, parser
+and installers) and GlyvoxAppTests run whole: its logic tests use
 injected boundaries and disposable data, never credentials, the microphone or
 the user's preferences. Live app actions are documented in docs/local-e2e.md.
 """
@@ -61,6 +62,7 @@ MediaDictationTests/testQuietTextOnlyImportRetainsRecordingForTimedRetry
 # App-only logic tests. The bundle compiles the App sources itself, so no test
 # launches Glyvox as a host; the whole target is credential-free.
 APP_TEST_TARGET = "GlyvoxAppTests"
+CONTROL_TEST_TARGET = "GlyvoxControlTests"
 
 # CI runners have no Apple Development identity. Unsigned builds are a CI-only
 # test route; release builds keep the pinned identity and Hardened Runtime.
@@ -87,7 +89,8 @@ def credential_free_selection(suites=None, cases=None):
             raise RuntimeError(f"Invalid credential-free test selector: {name}")
         if name.split("/")[0] in EXCLUDED_SUITES or name == "AppIdentityTests":
             raise RuntimeError(f"Credential test is outside the selected scope: {name}")
-    return [f"-only-testing:GlyvoxCoreTests/{name}" for name in names] + [f"-only-testing:{APP_TEST_TARGET}"]
+    return [f"-only-testing:GlyvoxCoreTests/{name}" for name in names] + [
+        f"-only-testing:{CONTROL_TEST_TARGET}", f"-only-testing:{APP_TEST_TARGET}"]
 
 
 # Match the executed XCTest identifiers, not source files or build success.
@@ -95,8 +98,8 @@ EXPERIMENT_TESTS = ("testLocalOptIn", "testSpeakerImport", "testSpeakerResume")
 
 
 def verify_app_tests(tree):
-    """Require that App tests ran and passed, so a scheme or selector change cannot drop them silently."""
-    results = []
+    """Require that App and control tests ran and passed, so a scheme or selector change cannot drop them silently."""
+    results, control = [], []
 
     def walk(node):
         if isinstance(node, list):
@@ -106,21 +109,26 @@ def verify_app_tests(tree):
             if (node.get('nodeType') == 'Test Case'
                     and f"/{APP_TEST_TARGET}/" in node.get('nodeIdentifierURL', '')):
                 results.append((node.get('nodeIdentifier') or node.get('name'), node.get('result')))
+            if (node.get('nodeType') == 'Test Case'
+                    and f"/{CONTROL_TEST_TARGET}/" in node.get('nodeIdentifierURL', '')):
+                control.append((node.get('nodeIdentifier') or node.get('name'), node.get('result')))
             for child in node.get('children', []):
                 walk(child)
 
     walk(tree.get('testNodes', []))
     if not results:
         raise RuntimeError(f"No {APP_TEST_TARGET} test cases ran")
-    unsuccessful = sorted(name for name, result in results if result != 'Passed')
+    if not control:
+        raise RuntimeError(f"No {CONTROL_TEST_TARGET} test cases ran")
+    unsuccessful = sorted(name for name, result in results + control if result != 'Passed')
     if unsuccessful:
-        raise RuntimeError(f"{APP_TEST_TARGET} cases did not pass: {', '.join(unsuccessful)}")
+        raise RuntimeError(f"{APP_TEST_TARGET} or {CONTROL_TEST_TARGET} cases did not pass: {', '.join(unsuccessful)}")
     required = {f"ExperimentalFeatureTests/{name}" for name in EXPERIMENT_TESTS}
     executed = {name.removesuffix("()") for name, _ in results}
     missing = sorted(required - executed)
     if missing:
         raise RuntimeError(f"Missing experimental feature coverage: {', '.join(missing)}")
-    return {'target': APP_TEST_TARGET, 'passed': len(results), 'experiments': sorted(required)}
+    return {'target': APP_TEST_TARGET, 'passed': len(results), 'controlPassed': len(control), 'experiments': sorted(required)}
 
 
 def verify_app_result(result, output):
@@ -128,7 +136,8 @@ def verify_app_result(result, output):
                           check=True, text=True, capture_output=True).stdout
     report = verify_app_tests(json.loads(tree))
     (output / 'app-tests.json').write_text(json.dumps(report, indent=2) + "\n")
-    print(f"PASS: {report['passed']} {APP_TEST_TARGET} cases executed and passed", flush=True)
+    print(f"PASS: {report['passed']} {APP_TEST_TARGET} and {report['controlPassed']} {CONTROL_TEST_TARGET} "
+          "cases executed and passed", flush=True)
 
 
 def main():

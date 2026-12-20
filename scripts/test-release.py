@@ -216,6 +216,7 @@ class ReleaseTests(unittest.TestCase):
         # App logic tests are credential-free as a whole target.
         self.assertEqual(selection[-1], '-only-testing:GlyvoxAppTests')
         self.assertEqual(selection.count('-only-testing:GlyvoxAppTests'), 1)
+        self.assertEqual(selection.count('-only-testing:GlyvoxControlTests'), 1)
         self.assertFalse(any('CredentialTests' in name or 'RefinerWireTests' in name for name in selection))
         self.assertFalse(any('SonioxMediaTests' in name or 'CredentialRemovalTests' in name for name in selection))
         self.assertEqual(release.core_test_selection(source, 'full'), [])
@@ -239,14 +240,18 @@ class ReleaseTests(unittest.TestCase):
         runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
         verify = runner['verify_app_tests']
 
-        def tree(*cases, target='GlyvoxAppTests'):
+        def tree(*cases, target='GlyvoxAppTests', control=(('testProtocol', 'Passed'),)):
             return {'testNodes': [{'nodeType': 'Unit test bundle', 'children': [
                 {'nodeType': 'Test Case', 'nodeIdentifier': name, 'result': result,
-                 'nodeIdentifierURL': f'test://com.apple.xcode/glyvox/{target}/Suite/{name}'}
-                for name, result in cases]}]}
+                 'nodeIdentifierURL': f'test://com.apple.xcode/glyvox/{bundle}/Suite/{name}'}
+                for name, result in group]} for bundle, group in ((target, cases), ('GlyvoxControlTests', control))]}
 
         required = [(f"ExperimentalFeatureTests/{name}()", "Passed") for name in runner["EXPERIMENT_TESTS"]]
         self.assertEqual(verify(tree(*required))['passed'], len(required))
+        with self.assertRaisesRegex(RuntimeError, 'No GlyvoxControlTests'):
+            verify(tree(*required, control=()))
+        with self.assertRaisesRegex(RuntimeError, 'did not pass: testProtocol'):
+            verify(tree(*required, control=(('testProtocol', 'Skipped'),)))
         for index in range(len(required)):
             with self.assertRaisesRegex(RuntimeError, 'Missing experimental feature coverage'):
                 verify(tree(('testA', 'Passed'), *required[:index], *required[index + 1:]))
@@ -577,7 +582,8 @@ class ReleaseTests(unittest.TestCase):
             app = Path(directory).resolve() / 'Fixture.app'
             version = app / 'Contents/Frameworks/Sparkle.framework/Versions/B'
             service = version / 'XPCServices/Installer.xpc'
-            programs = {app / 'Contents/MacOS/fixture': app / 'Contents/Info.plist',
+            tool = app / 'Contents/Helpers/glyvox'
+            programs = {app / 'Contents/MacOS/fixture': app / 'Contents/Info.plist', tool: None,
                         version / 'Sparkle': version / 'Resources/Info.plist',
                         service / 'Contents/MacOS/Installer': service / 'Contents/Info.plist',
                         version / 'Autoupdate': None, app / 'Contents/Frameworks/libFixture.dylib': None}
@@ -597,13 +603,47 @@ class ReleaseTests(unittest.TestCase):
                 notarization.sign_app(app, 'IDENTITY')
             signed = [call.args[-1] for call in command.call_args_list]
             self.assertEqual(signed[-1], app)
-            self.assertEqual(set(signed), {app, framework, service, version / 'Autoupdate',
+            self.assertEqual(set(signed), {app, tool, framework, service, version / 'Autoupdate',
                                            app / 'Contents/Frameworks/libFixture.dylib'})
             for inner in (service, version / 'Autoupdate'):
                 self.assertLess(signed.index(inner), signed.index(framework))
             for call in command.call_args_list:
                 self.assertIn('--timestamp', call.args)
                 self.assertIn('runtime', call.args)
+
+    def test_bundled_command_must_run_for_this_app_without_entitlements(self):
+        dumps = __import__('plistlib').dumps
+        info = {'CFBundleShortVersionString': '0.33.0', 'CFBundleVersion': '9', 'CFBundleIdentifier': 'com.ixchen.glyvox'}
+        good = {'version': '0.33.0', 'build': '9', 'bundleID': 'com.ixchen.glyvox'}
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory).resolve() / 'Glyvox.app'
+            tool, skill = app / 'Contents/Helpers/glyvox', app / 'Contents/Resources/skills/glyvox/SKILL.md'
+
+            def check(reply=good, entitlements=b''):
+                def command(*args):
+                    if args[0] == 'codesign':
+                        return subprocess.CompletedProcess(args, 0, stdout=entitlements)
+                    self.assertEqual(args, (tool, 'version', '--json'))
+                    return subprocess.CompletedProcess(args, 0, stdout=json.dumps({'data': reply}).encode())
+                with patch.object(notarization, 'command', side_effect=command):
+                    notarization.inspect_command(app)
+
+            tool.parent.mkdir(parents=True)
+            (app / 'Contents/Info.plist').write_bytes(dumps(info))
+            with self.assertRaisesRegex(RuntimeError, 'no command-line tool'):
+                check()
+            tool.write_bytes(b'')
+            tool.chmod(0o755)
+            with self.assertRaisesRegex(RuntimeError, 'no agent skill'):
+                check()
+            skill.parent.mkdir(parents=True)
+            skill.write_text('skill')
+            check()
+            check(entitlements=dumps({}))
+            with self.assertRaisesRegex(RuntimeError, 'entitlements'):
+                check(entitlements=dumps({'com.apple.security.device.audio-input': True}))
+            with self.assertRaisesRegex(RuntimeError, 'another app'):
+                check(reply=good | {'build': '8'})
 
     def test_code_without_developer_id_team_or_timestamp_is_refused(self):
         good = 'Authority=Developer ID Application: X (TEAM)\nTimestamp=Dec 19, 2026\nTeamIdentifier=TEAM\n'

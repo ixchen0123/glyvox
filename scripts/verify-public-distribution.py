@@ -4,13 +4,14 @@ import argparse
 from pathlib import Path
 import sys
 import tempfile
-from notarization import inspect_code
+from notarization import inspect_code, inspect_command
 from release_signing import POLICY, command, inspect_app
 
 
 def verify_app(app):
     inspect_app(app)
     inspect_code(app, POLICY["teamID"])
+    inspect_command(app)
     command("xcrun", "stapler", "validate", app)
     command("spctl", "--assess", "--type", "execute", "--verbose=4", app)
 

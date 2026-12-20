@@ -81,6 +81,25 @@ def inspect_code(app, team):
             raise RuntimeError(f"{error}: {code}") from None
 
 
+def inspect_command(app):
+    """The bundled `glyvox` must run where it stands, for this app, with no rights of its own."""
+    app = Path(app).resolve()
+    tool = app / "Contents/Helpers/glyvox"
+    if not tool.is_file() or not os.access(tool, os.X_OK):
+        raise RuntimeError("The app has no command-line tool")
+    if not (app / "Contents/Resources/skills/glyvox/SKILL.md").is_file():
+        raise RuntimeError("The app has no agent skill")
+    entitlements = command("codesign", "-d", "--entitlements", ":-", tool).stdout
+    if entitlements.strip() and plistlib.loads(entitlements):
+        raise RuntimeError("The command-line tool must not carry entitlements")
+    # `version` answers inside the tool, so this never opens or contacts an app.
+    reply = json.loads(command(tool, "version", "--json").stdout)["data"]
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    expected = [info["CFBundleShortVersionString"], info["CFBundleVersion"], info["CFBundleIdentifier"]]
+    if [reply["version"], reply["build"], reply["bundleID"]] != expected:
+        raise RuntimeError(f"The command-line tool describes another app: {reply}")
+
+
 def credentials(environ=os.environ):
     path = Path(environ.get("GLYVOX_NOTARY_CONFIG") or CONFIG).expanduser()
     try:

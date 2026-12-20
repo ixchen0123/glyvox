@@ -19,7 +19,7 @@ import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
 
-from notarization import check_login, inspect_code, sign_app
+from notarization import check_login, inspect_code, inspect_command, sign_app
 from release_signing import (DEVELOPMENT, POLICY, build_settings as signing_settings, inspect_app,
                              inspect_dmg, preflight, release_keychain, validate_metadata)
 from swiftpm_lock import restore as restore_resolution, verify as verify_resolution
@@ -612,6 +612,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         sign_app(app, identity)
         signing = inspect_app(app)
         inspect_code(app, POLICY["teamID"])
+        inspect_command(app)
         logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent, "--ephemeral-key"],
                source, output / "updater.log")
         logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent,
