@@ -1,4 +1,4 @@
-"""Import aggregate history or refresh only private GitHub traffic via local gh."""
+"""Import aggregate history or refresh private or failed GitHub sources via local gh."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -55,6 +55,9 @@ def refresh():
     getters = dict(views=lambda: collect.github("traffic/views"),
                    clones=lambda: collect.github("traffic/clones"),
                    paths=lambda: collect.top("paths"), sources=lambda: collect.top("referrers"))
+    for row in states:
+        if row["status"].startswith("failed") and row["source"] in ("repo", "assets"):
+            getters[row["source"]] = collect.project if row["source"] == "repo" else collect.releases
     stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     failed = []
     with ThreadPoolExecutor(4) as pool:

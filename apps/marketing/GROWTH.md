@@ -12,12 +12,14 @@ Provision `OWNER` privately at deployment and keep it out of source control.
 Deploy only this Worker with `pnpm exec wrangler deploy --config dash/wrangler.jsonc`.
 Verify anonymous denial and authenticated refresh on the custom domain.
 
-At minute 24 each hour UTC, the Worker snapshots GitHub repository and release
+At minute 34 each hour UTC, the Worker snapshots GitHub repository and release
 counts into `glyvox-dashboard`. The first owner visit also starts a sync if none
 has run. Each page load queries the existing website aggregates in
-`glyvox-growth` directly. The visible page refreshes at minute 26.
+`glyvox-growth` directly. The visible page refreshes at minute 36.
 The dashboard uses the last snapshot per UTC day and source. A failed sync
-keeps the latest successful value and reports the gap.
+keeps the latest successful value and reports the gap. An owner visit retries
+failed sources after five minutes. The Mac can also fill a failed public source
+until the Worker succeeds again.
 
 GitHub [traffic](https://docs.github.com/en/rest/metrics/traffic) requires
 read access to Administration on this repository. Until a dedicated,

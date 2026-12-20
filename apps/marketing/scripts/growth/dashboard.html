@@ -655,6 +655,13 @@
             String(button.dataset[key] === value),
           );
       }
+      function remember() {
+        if (online)
+          window.history.replaceState(
+            { tab, days, mode: document.documentElement.dataset.mode },
+            "",
+          );
+      }
       function theme(value) {
         document.documentElement.dataset.mode = value;
         choose("mode", value);
@@ -665,7 +672,10 @@
         ["dark", "light"].includes(previous.mode) ? previous.mode : "system",
       );
       for (const button of buttons("button[data-mode]"))
-        button.onclick = () => theme(button.dataset.mode);
+        button.onclick = () => {
+          theme(button.dataset.mode);
+          remember();
+        };
 
       const row = (k, v) =>
         `<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
@@ -714,7 +724,7 @@
             Date.now() - Date.parse(data.updated[k]) > 2 * 3600000,
         )
       )
-        warnings.push("GitHub 流量等待 Mac 補同步，請查看各來源時間");
+        warnings.push("GitHub 資料等待 Mac 補同步，請查看各來源時間");
       $("warning").textContent = warnings.join("。");
 
       const repo = latest("repo") ?? {},
@@ -905,6 +915,7 @@
         if ($("period"))
           $("period").onchange = (e) => {
             days = Number(e.target.value);
+            remember();
             render();
             $("period").focus();
           };
@@ -932,23 +943,21 @@
       for (const button of buttons("button[data-tab]"))
         button.onclick = () => {
           tab = button.dataset.tab;
+          remember();
           render();
         };
       render();
       if (online) {
         // Reload from Access after the next hourly sync, including on wake.
         const next = new Date();
-        next.setUTCMinutes(26, 0, 0);
+        next.setUTCMinutes(36, 0, 0);
         if (next.getTime() <= Date.now())
           next.setUTCHours(next.getUTCHours() + 1);
         let pending = false;
         function refresh() {
           if (!pending && !document.hidden && Date.now() >= next.getTime()) {
             pending = true;
-            window.history.replaceState(
-              { tab, days, mode: document.documentElement.dataset.mode },
-              "",
-            );
+            remember();
             location.reload();
           }
         }

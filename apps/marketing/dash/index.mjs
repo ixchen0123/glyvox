@@ -22,8 +22,19 @@ export default {
     if (!(await authorized(request, env.OWNER))) return empty(403);
     if (request.method === "HEAD") return empty(200);
     try {
-      // Seed on the first owner visit if the scheduled job has not run yet.
-      if (
+      // Bootstrap on first visit and retry only failed sources after a cooldown.
+      const { results } = await env.REPORT.prepare(
+        "SELECT source FROM sync_state WHERE status LIKE 'failed%' AND datetime(attempt) <= datetime('now','-5 minutes')",
+      ).all();
+      if (results.length)
+        ctx.waitUntil(
+          synchronize(
+            env,
+            new Date(),
+            results.map((r) => r.source),
+          ),
+        );
+      else if (
         !(await env.REPORT.prepare("SELECT 1 FROM sync_state LIMIT 1").first())
       )
         ctx.waitUntil(synchronize(env));

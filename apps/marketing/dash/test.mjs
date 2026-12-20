@@ -152,11 +152,20 @@ test("hourly upsert, privacy threshold and stale snapshots on outage", async (t)
   assert.equal(h.bridge.length, 4);
   assert.deepEqual(h.repo[day], { stars: 6, forks: 1, issues: 2, prs: 3 });
   assert.deepEqual(h.site.map((r) => r.label).sort(), ["TW", "other"]);
+  const working = globalThis.fetch;
   globalThis.fetch = async () => new Response(null, { status: 403 });
   await assert.rejects(synchronize(env, new Date(+now + 3600000)));
   const after = await history(env);
   assert.deepEqual(after.repo, h.repo);
   assert.deepEqual(after.failed.sort(), ["assets", "repo"]);
+  globalThis.fetch = working;
+  await synchronize(env, new Date(+now + 3700000), ["assets"]);
+  const retried = await history(env);
+  assert.deepEqual(retried.failed, ["repo"]);
+  assert.deepEqual(
+    retried.assets[Object.keys(retried.assets).sort().at(-1)],
+    h.assets[day],
+  );
 });
 
 test("private Traffic is aggregated and cloud reads supersede bridge", async (t) => {

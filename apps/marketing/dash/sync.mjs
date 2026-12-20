@@ -114,12 +114,12 @@ export const insert = `INSERT INTO snapshots(source,hour,stamp,payload,origin)
  VALUES(?,?,?,?,?) ON CONFLICT(source,hour) DO UPDATE SET
  stamp=excluded.stamp,payload=excluded.payload,origin=excluded.origin
  WHERE excluded.stamp>snapshots.stamp`;
-export async function synchronize(env, now = new Date()) {
+export async function synchronize(env, now = new Date(), selected = sources) {
   const stamp = now.toISOString(),
     hour = stamp.slice(0, 13);
   const failures = [];
   const results = await Promise.all(
-    sources.map(async (source) => {
+    selected.map(async (source) => {
       let status = "ok",
         writes = [];
       if (traffic.includes(source) && !env.GITHUB_TRAFFIC) status = "bridge";
@@ -138,9 +138,12 @@ export async function synchronize(env, now = new Date()) {
               "cloud",
             ),
           );
-        } catch {
+        } catch (error) {
           failures.push(source);
-          status = "failed";
+          const code = /^GitHub (\d{3})$/.exec(error.message)?.[1];
+          status =
+            "failed:" +
+            (code || (error.name === "TimeoutError" ? "timeout" : "response"));
         }
       writes.push(
         env.REPORT.prepare(
@@ -175,15 +178,19 @@ export async function history(env) {
     (h[r.source] ??= {})[day] = value;
     if (daily) Object.assign((h["daily_" + r.source] ??= {}), daily);
     h.updated[r.source] = r.stamp;
+    if (r.origin === "bridge" && !h.bridge.includes(r.source))
+      h.bridge.push(r.source);
+    if (r.origin === "cloud") h.bridge = h.bridge.filter((k) => k !== r.source);
   }
   if (!state.results.length && !env.GITHUB_TRAFFIC) h.bridge = [...traffic];
   for (const r of state.results) {
     if (
-      r.status === "failed" &&
+      r.status.startsWith("failed") &&
       (!h.updated[r.source] || h.updated[r.source] < r.attempt)
     )
       h.failed.push(r.source);
-    if (r.status === "bridge") h.bridge.push(r.source);
+    if (r.status === "bridge" && !h.bridge.includes(r.source))
+      h.bridge.push(r.source);
   }
   h.attempt =
     state.results
