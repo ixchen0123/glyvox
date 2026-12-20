@@ -423,6 +423,11 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         ChineseScript.applies(toSpeechLanguage: kind == .apple ? effectiveAppleLocale : language) ? chineseScript : .auto
     }
 
+    /// No speech language is selected, so the engine or the recording decides it.
+    var detectsLanguage: Bool {
+        kind != .apple && ["", "auto"].contains(language.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+
     /// The languages refinement writes for this setup, which choose the prompt's
     /// language notes: the selected speech language, or under Auto the user's
     /// first three preferred languages. Captured with the recording's settings,

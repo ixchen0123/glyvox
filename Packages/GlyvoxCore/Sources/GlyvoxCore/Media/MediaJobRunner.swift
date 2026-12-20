@@ -42,11 +42,14 @@ public final class MediaJobRunner {
     public typealias RefinerProvider = @Sendable (LLMConfig) async -> (any Refiner)?
     /// Tests inject a refiner; the app resolves the selected provider through the factory.
     @ObservationIgnored private let refinerProvider: RefinerProvider?
+    /// The script for a new timed transcription whose configuration names none.
+    @ObservationIgnored private let chineseScript: @MainActor () -> ChineseScript?
     public init(history: HistoryStore, directory: URL, factory: EngineFactory,
                 credentialReader: @escaping @Sendable (String) async throws -> String? = { try Keychain.read($0) },
                 windowDecoder: WindowDecoder? = nil, speakerDecoder: SpeakerDecoder? = nil,
                 remoteCleanup: RemoteCleanup? = nil, refinerProvider: RefinerProvider? = nil,
-                windowTimeout: TimeInterval = 180) {
+                windowTimeout: TimeInterval = 180, chineseScript: @escaping @MainActor () -> ChineseScript? = { nil }) {
+        self.chineseScript = chineseScript
         self.refinerProvider = refinerProvider
         self.windowTimeout = windowTimeout
         self.windowDecoder = windowDecoder ?? { samples, offset, config in
@@ -66,13 +69,14 @@ public final class MediaJobRunner {
     public func importFile(_ url: URL, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil) {
         guard !isBusy else { return }
         begin()
+        let script = chineseScript()
         task = Task {
             defer { end() }
             let scratch = directory.appendingPathComponent("MediaStaging", isDirectory: true)
             let normalized = scratch.appendingPathComponent(UUID().uuidString + ".wav")
             do {
                 try Task.checkCancellation()
-                let configuration = try Self.configured(configuration, dictation: dictation)
+                let configuration = try Self.configured(configuration, dictation: dictation, chineseScript: script)
                 try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 defer { try? FileManager.default.removeItem(at: normalized) }
                 let decoding = Task.detached { try await MediaAudioDecoder.normalize(url, to: normalized) }
@@ -89,10 +93,11 @@ public final class MediaJobRunner {
     public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil) {
         guard !isBusy else { return }
         begin()
+        let script = chineseScript()
         task = Task {
             defer { end() }
             do {
-                let configuration = try Self.configured(configuration, dictation: dictation)
+                let configuration = try Self.configured(configuration, dictation: dictation, chineseScript: script)
                 document = try history.createDocument(asset: asset,
                     title: title ?? asset.title ?? MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration)
                 onChange?()
@@ -182,7 +187,7 @@ public final class MediaJobRunner {
     }
 
     private static func configured(_ configuration: MediaConfiguration,
-                                   dictation: MediaDictationRequest?) throws -> MediaConfiguration {
+                                   dictation: MediaDictationRequest?, chineseScript: ChineseScript?) throws -> MediaConfiguration {
         if let dictation {
             var plain = MediaConfiguration(identifySpeakers: false)
             plain.dictation = dictation.selection
@@ -190,7 +195,9 @@ public final class MediaJobRunner {
         }
         guard configuration.dictation == nil else { throw MediaError.unavailable }
         try configuration.validate()
-        return configuration
+        var timed = configuration
+        timed.chineseScript = configuration.chineseScript ?? chineseScript
+        return timed
     }
 
     /// One dictation per recording up to the shortcut's maximum duration. Longer

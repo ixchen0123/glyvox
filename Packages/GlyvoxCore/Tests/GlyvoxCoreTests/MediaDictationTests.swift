@@ -117,6 +117,26 @@ final class MediaDictationTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
     }
 
+    func testTheAppsTimedTranscriptsUseItsChineseScript() async throws {
+        let (root, _, history) = try fixture()
+        var script = ChineseScript.traditional
+        let runner = MediaJobRunner(history: history, directory: root,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil }),
+            credentialReader: { _ in XCTFail(); return nil },
+            windowDecoder: { _, offset, _ in [.init(start: offset, end: offset + 1, text: "这个")] },
+            speakerDecoder: { _, _ in [] }, chineseScript: { script })
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32_000), source: .meeting)
+        runner.transcribeRecording(asset, configuration: .init(identifySpeakers: false), title: "Meeting")
+        // A change after the start belongs to the next transcription.
+        script = .simplified
+        try await waitUntilIdle(runner)
+        XCTAssertNil(runner.issue)
+        let saved = try XCTUnwrap(history.documents().first)
+        XCTAssertEqual(saved.configuration.chineseScript, .traditional)
+        XCTAssertEqual(saved.text, "這個")
+        XCTAssertEqual(saved.originalText, "这个")
+    }
+
     func testMissingAudioLeavesCheckpointIntactAndRestoredFileResumesAtSavedOffset() async throws {
         let (root, _, history) = try fixture()
         let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32_000), source: .meeting)

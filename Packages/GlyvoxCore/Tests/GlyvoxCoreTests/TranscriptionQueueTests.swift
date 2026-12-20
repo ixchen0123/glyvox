@@ -500,7 +500,36 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertFalse(pipeline.allowsQueuedMedia, "Window imports come first")
     }
 
+    func testResumingKeepsTheChineseScriptTheTranscriptionStartedWith() async throws {
+        let f = try fixture()
+        let offsets = Locked<[Double]>([])
+        let script = Locked(ChineseScript.traditional)
+        let queue = queue(f, decode: { _, offset, _ in
+            let seen = offsets.withLock { $0.append(offset); return $0.count }
+            if seen == 2 { try await Task.sleep(for: .seconds(60)) }
+            return [.init(start: offset, end: offset + 1, text: "这个项目")]
+        }, resolve: { _ in
+            MediaRequest(configuration: try MediaConfiguration(
+                timing: ASRConfig(kind: .senseVoiceMultilingual, chineseScript: script.value), identifySpeakers: false))
+        })
+        queue.start()
+        let job = try queue.submit([stage(queue, "Long.wav", seconds: 40)], options: options)
+        try await until("second window") { offsets.value.count >= 2 }
+        f.gate.open = false
+        try await until("pause") { states(queue, job.id) == [.paused] }
+        script.withLock { $0 = .simplified }
+        f.gate.open = true
+        try await until("finish") { queue.job(job.id)?.isFinished == true }
+        let document = try queue.document(jobID: job.id, itemID: job.items[0].id)
+        XCTAssertGreaterThan(document.words.count, 1)
+        XCTAssertFalse(document.text.contains("这"), document.text)
+        XCTAssertFalse(document.originalText.contains("這"), document.originalText)
+        XCTAssertEqual(document.configuration.chineseScript, .traditional)
+    }
+
     func testTimedConfigurationKeepsTheChosenEngineOrRefuses() throws {
+        XCTAssertEqual(try MediaConfiguration(timing: ASRConfig(kind: .soniox, chineseScript: .simplified), identifySpeakers: false).chineseScript,
+                       .simplified)
         for model in MediaConfiguration.LocalModel.allCases {
             let original = MediaConfiguration(identifySpeakers: false, localModel: model).asr
             let timed = try MediaConfiguration(timing: original, identifySpeakers: false)

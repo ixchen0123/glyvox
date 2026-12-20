@@ -41,6 +41,54 @@ final class MediaDocumentTests: XCTestCase {
         XCTAssertEqual(document, snapshot)
     }
 
+    func testTimedTurnsFollowTheChineseScriptAndKeepTheOriginal() throws {
+        func document(_ texts: [String], language: String = "auto", script: ChineseScript?) -> TranscriptDocument {
+            var configuration = MediaConfiguration(identifySpeakers: false, localModel: .senseVoiceMultilingual)
+            configuration.language = language
+            configuration.chineseScript = script
+            var document = TranscriptDocument(recordingID: "fixture", title: "Script", configuration: configuration)
+            document.words = texts.enumerated().map { .init(start: Double($0 * 5), end: Double($0 * 5 + 1), text: $1) }
+            document.rebuildTurns()
+            return document
+        }
+        // Whole turns convert, so a word split across recognized pieces still reads right.
+        let simplified = ["这个项目的数据", "头发很长"]
+        for language in ["auto", "zh", "yue"] {
+            let converted = document(simplified, language: language, script: .traditional)
+            XCTAssertEqual(converted.turns.map(\.text), ["這個項目的數據", "頭髮很長"], language)
+            XCTAssertEqual(converted.turns.map(\.originalText), simplified)
+            XCTAssertEqual(converted.words.map(\.text), simplified)
+            XCTAssertEqual(converted.words.map(\.start), [0, 5])
+            for format in [TranscriptExport.Format.txt, .srt, .vtt] {
+                let edited = String(decoding: try TranscriptExport.data(converted, format: format), as: UTF8.self)
+                let original = String(decoding: try TranscriptExport.data(converted, format: format, original: true), as: UTF8.self)
+                XCTAssertTrue(edited.contains("這個項目的數據"), edited)
+                XCTAssertFalse(edited.contains("这"), edited)
+                XCTAssertTrue(original.contains("这个项目的数据"), original)
+            }
+            XCTAssertTrue(converted.textForCopy(original: false).contains("頭髮"))
+            XCTAssertTrue(converted.textForCopy(original: true).contains("头发"))
+        }
+        XCTAssertEqual(document(["這個項目"], script: .simplified).text, "这个项目")
+        XCTAssertNil(document(["這個項目"], script: .traditional).turns[0].editedText, "Nothing to change is no edit")
+
+        // Auto, an unsaved script (older documents) and other languages keep the recognized text.
+        XCTAssertEqual(document(simplified, script: .auto).turns.compactMap(\.editedText), [])
+        XCTAssertEqual(document(simplified, script: nil).turns.compactMap(\.editedText), [])
+        XCTAssertEqual(document(["国会"], language: "ja", script: .traditional).text, "国会")
+
+        // Japanese stays as it is, its kanji-only replies too, but not a lone Japanese quote.
+        let japanese = ["今日は会議です。", "会議室", "資料を送ります。"]
+        XCTAssertEqual(document(japanese, script: .traditional).turns.map(\.text), japanese)
+        XCTAssertEqual(document(["这个项目我们今天说了很久", "ありがとう国", "数据"], script: .traditional).turns.map(\.text),
+                       ["這個項目我們今天說了很久", "ありがとう国", "數據"])
+
+        // A document saved before the setting decodes without one and encodes none.
+        let old = try JSONEncoder().encode(document(simplified, script: nil).configuration)
+        XCTAssertFalse(String(decoding: old, as: UTF8.self).contains("chineseScript"))
+        XCTAssertNil(try JSONDecoder().decode(MediaConfiguration.self, from: old).chineseScript)
+    }
+
     func testPlainDictationNeverGetsSpeakerPrefixes() throws {
         var document = TranscriptDocument(recordingID: "fixture", title: "Plain", configuration: .init())
         document.configuration.dictation = .init(profileID: UUID(), engineID: "test", model: "test",

@@ -127,6 +127,7 @@ extension MediaConfiguration {
     public init(timing asr: ASRConfig, identifySpeakers: Bool, expectedSpeakerCount: Int? = nil) throws {
         self.init(engine: asr.kind == .soniox ? .soniox : .local, language: asr.language, identifySpeakers: identifySpeakers)
         self.expectedSpeakerCount = expectedSpeakerCount
+        chineseScript = asr.chineseScript
         switch asr.kind {
         case .soniox: return
         case .whisperKit:

@@ -192,7 +192,8 @@ final class AppContainer {
         if let history {
             media = MediaJobRunner(history: history, directory: dir, factory: factory,
                                   credentialReader: mediaCredentialReader,
-                                  remoteCleanup: mediaRemoteCleanup)
+                                  remoteCleanup: mediaRemoteCleanup,
+                                  chineseScript: { [settings] in settings.asr.chineseScript })
         } else { media = nil }
         if let history {
             let runner = MediaJobRunner(history: history, directory: dir, factory: factory,

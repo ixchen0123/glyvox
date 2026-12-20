@@ -145,8 +145,26 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         let taken = Set(speakerNames.filter { $0.key != id }.compactMap { SpeakerNameLibrary.rememberableName($0.value) }.map(SpeakerNameLibrary.key))
         return recent.filter { !taken.contains(SpeakerNameLibrary.key($0)) }
     }
+    /// Groups the words again and writes each turn in the Chinese script this
+    /// transcription captured. A whole turn is converted at once, as its edited
+    /// text; words, times and the original text stay as recognized.
     public mutating func rebuildTurns() {
         turns = TranscriptTurn.group(words)
+        guard configuration.chineseScript != nil else { return }
+        let speech = configuration.asr
+        let script = speech.effectiveChineseScript
+        guard script != .auto, !(speech.detectsLanguage && isMostlyJapanese) else { return }
+        for index in turns.indices {
+            let text = ChineseScriptConverter.convert(turns[index].originalText, to: script)
+            if text != turns[index].originalText { turns[index].editedText = text }
+        }
+    }
+    /// A short reply can be all kanji, which no longer tells Japanese from Chinese.
+    /// When the language was detected, the rest of the recording decides.
+    private var isMostlyJapanese: Bool {
+        let written = turns.map(\.originalText).filter(ChineseScriptConverter.containsHan)
+        let japanese = written.filter(ChineseScriptConverter.containsKana).reduce(0) { $0 + $1.count }
+        return japanese * 2 > written.reduce(0) { $0 + $1.count }
     }
 }
 
@@ -225,6 +243,9 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
     public var coreMLModel: String?
     public var ggufModel: String?
     public var appleLocale: String?
+    /// Captured when a timed transcription starts and kept on resume. nil in older
+    /// documents, whose text stays as recognized.
+    public var chineseScript: ChineseScript?
     public var selectedLocalModel: LocalModel { localModel ?? .whisperTurbo }
     public var usesSegmentTiming: Bool { dictation == nil && engine == .local && selectedLocalModel.kind != .whisperKit }
     public init(engine: Engine = .local, whisperModel: String? = nil, language: String = "", identifySpeakers: Bool = true,
@@ -290,7 +311,8 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
     public var asr: ASRConfig {
         ASRConfig(kind: engine == .local ? selectedLocalModel.kind : .soniox, whisperModel: whisperModel,
                   qwen3Model: selectedLocalModel == .qwenSmall ? "aufklarer/Qwen3-ASR-0.6B-MLX-4bit" : "aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
-                  appleLocale: appleLocale ?? "zh-TW", model: selectedLocalModel == .gguf ? ggufModel ?? "" : selectedLocalModel == .coreML ? coreMLModel ?? "" : "gpt-transcribe", language: language)
+                  appleLocale: appleLocale ?? "zh-TW", model: selectedLocalModel == .gguf ? ggufModel ?? "" : selectedLocalModel == .coreML ? coreMLModel ?? "" : "gpt-transcribe", language: language,
+                  chineseScript: chineseScript ?? .traditional)
     }
     /// Bounded v1 file contract. Diarization clusters the whole session; independent chunks must not reuse speaker IDs.
     public static let maximumDuration: Double = 2 * 60 * 60

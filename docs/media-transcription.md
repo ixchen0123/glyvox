@@ -170,6 +170,18 @@ than four seconds: once longer segments show the recording's language
 (`MediaLanguageLock`), shorter ones use it and the short ones decoded before it
 was known are decoded again, so a short reply is not written in another
 language. Segment texts join without a space after Chinese or Japanese text.
+A new timed transcription also captures the Chinese script setting
+(`MediaConfiguration.chineseScript`), on the Transcribe page and from the command
+line alike. `TranscriptDocument.rebuildTurns` converts each whole turn to
+`ASRConfig.effectiveChineseScript` and stores the result as the turn's edited
+text, so the Edited view, Copy, TXT, SRT, VTT, summaries and commands all use the
+chosen script; Original, `originalWords` and every time stay as recognized.
+Mandarin, Cantonese and Auto are converted, other speech languages are not. Text
+with kana is never converted, and under Auto a recording that is mostly Japanese
+keeps its kanji-only turns too. Resume uses the script saved in the document, so
+one transcript never mixes two settings. Documents without a saved script,
+including unfinished ones from earlier versions, are left as they are.
+
 Core ML (FluidAudio) windows shorter than 0.3 seconds get trailing silence.
 
 These additional engines return **segment timing**, not measured word timing.
@@ -209,7 +221,8 @@ job for Resume; it does not assert that provider-side processing stopped.
 ## Editing, exports and summary
 
 In timed documents, original word text and timestamps remain alongside turns with optional edited
-text and speaker assignments. Completed documents support title edits, speaker
+text and speaker assignments. A turn converted to the chosen Chinese script starts
+with that text as its edited text. Completed documents support title edits, speaker
 renaming, reassignment, adding a speaker and Unknown Speaker. Edited/Original
 selects the displayed text and the version used by Copy and Export. Speaker
 display names are shared between versions. Turns store a speaker ID, so one name
