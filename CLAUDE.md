@@ -2000,7 +2000,9 @@ generated references and stored properties disagree.
 - Deleting needs `--yes`; whole-scope cleanup and Reset end in the app's own
   confirmation. A command transcription never inserts, sends or runs a script.
 - `TranscriptionQueue` runs one file at a time, survives quitting and yields to
-  dictation at a checkpoint. `--profile` never changes the active profile. Timed
+  dictation at a checkpoint. Window transcription starts `container.media` directly
+  and the queue yields by itself. Never offer Resume for a transcript the queue owns
+  (`queueOwns`): that check keeps two runners off one document. `--profile` never changes the active profile. Timed
   output (timestamps, speakers, srt, vtt) uses no refinement.
 - JSON field names, error codes and exit codes are public: add, never rename or
   remove, inside schema 1.

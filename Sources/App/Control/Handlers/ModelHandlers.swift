@@ -46,12 +46,7 @@ enum ModelHandlers {
 
     /// Whether a file that is running or waiting in the queue will use the model.
     static func isQueued(_ choice: SpeechModelResolver.Choice, _ container: AppContainer) -> Bool {
-        (container.mediaQueue?.jobs ?? []).contains { job in
-            guard job.items.contains(where: { !$0.state.isFinished }),
-                  let profile = container.profiles.profiles.first(where: { $0.id == job.options.profileID }) else { return false }
-            let speech = container.settings.speechConfig(for: profile)
-            return selects(choice, job.options.speechModel?.applying(to: speech) ?? speech)
-        }
+        container.queueUses { selects(choice, $0) }
     }
 
     private struct Files { var installed: Bool; var bytes: Int? }
