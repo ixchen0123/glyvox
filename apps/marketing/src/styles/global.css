@@ -249,7 +249,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     --island-inset: 12px;
     --gutter: 48px;
     --header: 72px;
-    --section: 144px;
+    --section: 173px;
 
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     /* Scroll-linked entrances: quick to start, settling softly. */
@@ -2516,7 +2516,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   @media (max-width: 1000px) {
     :root {
       --gutter: 32px;
-      --section: 120px;
+      --section: 144px;
     }
     .bento {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2557,7 +2557,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   @media (max-width: 700px) {
     :root {
       --gutter: 20px;
-      --section: 96px;
+      --section: 115px;
       --header: 64px;
       --island-inset: 6px;
       --radius-island: 18px;

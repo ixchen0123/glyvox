@@ -103,9 +103,9 @@ spacing:
   gutter: "48px"
   gutter-tablet: "32px"
   gutter-mobile: "20px"
-  section: "144px"
-  section-tablet: "120px"
-  section-mobile: "96px"
+  section: "173px"
+  section-tablet: "144px"
+  section-mobile: "115px"
   card: "28px"
   card-mobile: "22px"
 components:
@@ -324,9 +324,9 @@ Subpages (Guides, Support, Changelog) are `main.island.subpage` and open with
 the same title block: `Section level={1} first`, the headline step for the title
 (`.page-title`), and the full content width. An intro is optional; Changelog
 opens with its title alone. No subpage narrows its content. The title sits
-`0.75` of a section gap (`108px`, `90px`, `72px`) below the island's top edge,
+`0.75` of a section gap (`130px`, `108px`, `86px`) below the island's top edge,
 a little further than the later
-sections sit from each other (`0.72` of the gap: `104px` on desktop), which use `entry-title`
+sections sit from each other (`0.72` of the gap: `125px` on desktop), which use `entry-title`
 headings, a step below the page title.
 
 The homepage bento opens with the AI agent tile across the full width (one
@@ -337,8 +337,8 @@ The mixed-language graphic keeps the localized segmented picker.
 
 | Max width | Changes                                                                                                                                                       |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1000px`  | Gutter `32px`, section `120px`; homepage offers stack (max `560px`); the provider board stacks its three columns; the hero waveform drops its 12 oldest bars. |
-| `700px`   | Gutter `20px`, section `96px`, island inset `6px`; sample, bento, footer and changelog stack; the hero waveform shows 15 bars; the HUD shows ten bars.        |
+| `1000px`  | Gutter `32px`, section `144px`; homepage offers stack (max `560px`); the provider board stacks its three columns; the hero waveform drops its 12 oldest bars. |
+| `700px`   | Gutter `20px`, section `115px`, island inset `6px`; sample, bento, footer and changelog stack; the hero waveform shows 15 bars; the HUD shows ten bars.       |
 | `560px`   | The header shows the mark, Get Glyvox and the menu key; the links, GitHub and the language key move into the blur the menu pulls down.                        |
 | `420px`   | Hero and offer keys go full width; the hero waveform shows 12 bars.                                                                                           |
 
