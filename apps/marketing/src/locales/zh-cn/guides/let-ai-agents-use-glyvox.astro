@@ -24,7 +24,7 @@ const guide = guidesFor(locale).find(
     <blockquote class="guide-request">
       <p>
         帮我在 Glyvox
-        里建一个访谈用的模式：保留每个回答，去掉口头语。然后把「Interviews」文件夹里的录音全部转录，给我字幕文件。
+        里建一个访谈用的模式：保留每个回答，去掉口头语。然后把「Interviews」文件夹里的录音全部转录，给我整理好的文字稿，还有字幕文件。
       </p>
     </blockquote>
     <ol class="guide-steps">
@@ -46,20 +46,23 @@ const guide = guidesFor(locale).find(
       <li>
         <h3>转录整个文件夹</h3>
         <p>
-          文件会进入同一个队列，一次处理一个。某个文件失败，其他文件照常完成。新模式只用于这次任务，你平时听写用的模式不变。
+          文件会进入同一个队列，一次处理一个。某个文件失败，其他文件照常完成。新模式只用于这两个任务，你平时听写用的模式不变。
         </p>
+        <p>文字稿会按模式去掉口头语；字幕保留原本说的话，才能和时间对上。</p>
         <Commands
           label="转录整个文件夹的命令"
           lines={[
             "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
-            "  --timestamps --format srt,txt --output-dir ~/Subtitles",
+            "  --format txt --output-dir ~/Transcripts",
+            "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
+            "  --format srt --output-dir ~/Subtitles",
           ]}
         />
       </li>
       <li>
         <h3>拿到文件</h3>
         <p>
-          每段录音的字幕和文本都会放进你指定的文件夹。转录稿也会出现在「转录」页面，可以在那里修改，再重新导出。
+          每段录音的文字稿和字幕会分别放进两个文件夹，也会出现在「转录」页面，可以在那里修改，再重新导出。
         </p>
       </li>
     </ol>

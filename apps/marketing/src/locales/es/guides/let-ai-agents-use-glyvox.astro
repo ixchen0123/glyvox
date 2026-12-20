@@ -28,7 +28,7 @@ const guide = guidesFor(locale).find(
       <p>
         Crea en Glyvox un perfil para entrevistas que conserve todas las
         respuestas y quite las muletillas. Después transcribe todo lo que hay en
-        mi carpeta Interviews y dame los subtítulos.
+        mi carpeta Interviews y dame los textos limpios y los subtítulos.
       </p>
     </blockquote>
     <ol class="guide-steps">
@@ -56,22 +56,28 @@ const guide = guidesFor(locale).find(
         <p>
           Los archivos entran en una cola y se procesan de uno en uno. Si uno
           falla, los demás terminan igualmente. El perfil nuevo solo se aplica a
-          esta tarea; el que usas para dictar no cambia.
+          estas dos tareas; el que usas para dictar no cambia.
+        </p>
+        <p>
+          Los textos siguen el perfil y quedan sin muletillas. Los subtítulos
+          conservan lo que se dijo, para que coincidan con el tiempo.
         </p>
         <Commands
-          label="Comando que transcribe una carpeta"
+          label="Comandos que transcriben una carpeta"
           lines={[
             "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
-            "  --timestamps --format srt,txt --output-dir ~/Subtitles",
+            "  --format txt --output-dir ~/Transcripts",
+            "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
+            "  --format srt --output-dir ~/Subtitles",
           ]}
         />
       </li>
       <li>
         <h3>Recibes los archivos</h3>
         <p>
-          Los subtítulos y el texto de cada grabación quedan en la carpeta que
-          elegiste. Las transcripciones también aparecen en la página
-          Transcribir, donde puedes corregirlas y volver a exportarlas.
+          El texto de cada grabación queda en una carpeta y sus subtítulos en
+          otra. Las transcripciones también aparecen en la página Transcribir,
+          donde puedes corregirlas y volver a exportarlas.
         </p>
       </li>
     </ol>

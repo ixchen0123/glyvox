@@ -25,7 +25,7 @@ const guide = guidesFor(locale).find(
       <p>
         Make a Glyvox profile for interviews that keeps every answer and drops
         the filler words. Then transcribe everything in my Interviews folder and
-        give me subtitles.
+        give me clean transcripts and subtitles.
       </p>
     </blockquote>
     <ol class="guide-steps">
@@ -52,22 +52,28 @@ const guide = guidesFor(locale).find(
         <h3>It transcribes the folder</h3>
         <p>
           The files go into one queue and run one at a time. If one fails, the
-          others still finish. The new profile applies only to this job; the one
-          you dictate with stays as it is.
+          others still finish. The new profile applies only to these two jobs;
+          the one you dictate with stays as it is.
+        </p>
+        <p>
+          The transcripts follow the profile and drop the filler words. The
+          subtitles keep what was said, so they match the timing.
         </p>
         <Commands
-          label="Command that transcribes a folder"
+          label="Commands that transcribe a folder"
           lines={[
             "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
-            "  --timestamps --format srt,txt --output-dir ~/Subtitles",
+            "  --format txt --output-dir ~/Transcripts",
+            "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
+            "  --format srt --output-dir ~/Subtitles",
           ]}
         />
       </li>
       <li>
         <h3>You get the files</h3>
         <p>
-          Each recording has its subtitles and text in the folder you chose. The
-          transcripts are also on the Transcribe page, where you can correct
+          Each recording has a transcript in one folder and subtitles in the
+          other. They are also on the Transcribe page, where you can correct
           them and export again.
         </p>
       </li>

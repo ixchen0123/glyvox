@@ -183,12 +183,17 @@ unchanged.
 
 **Command line and AI agents.** From 0.33.0, the `glyvox` command lets your
 scripts and AI agents use the app. Ask Claude Code or Codex to create a profile,
-transcribe a folder with it and export subtitles:
+transcribe a folder with it and make subtitles:
 
 ```sh
 glyvox transcribe ~/Interviews --recursive --profile Interviews \
-  --timestamps --format srt,txt --output-dir ~/Subtitles
+  --format txt --output-dir ~/Transcripts
+glyvox transcribe ~/Interviews --recursive --profile Interviews \
+  --format srt --output-dir ~/Subtitles
 ```
+
+The text follows the profile's instructions. Subtitles keep the words as spoken,
+so they match the timing.
 
 It is off until you turn on **Settings → Command line and AI agents → Allow
 command-line control**. Text an agent reads may be sent to the AI service behind

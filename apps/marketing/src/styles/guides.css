@@ -514,8 +514,10 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: 0;
   }
+  /* The column may shrink below a long command, which scrolls in its well. */
   .guide-body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     min-width: 0;
   }
@@ -585,6 +587,7 @@
   .guide-steps {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-7);
     padding: 0;
     list-style: none;
@@ -628,6 +631,7 @@
   }
   .guide-steps p {
     margin-top: var(--space-2);
+    overflow-wrap: anywhere;
   }
 
   .guide-steps .guide-commands {
@@ -662,6 +666,9 @@
     box-shadow: var(--edge), var(--raise-card);
     font-size: var(--step-1);
     line-height: 1.6;
+  }
+  .guide-request + .guide-steps {
+    margin-top: 6px;
   }
 
   /* Choices: one raised card each, side by side where they fit. */
@@ -740,6 +747,10 @@
   .guide-table th[scope="row"] {
     width: 22%;
     font-weight: 600;
+  }
+  /* A command and what it does: each command stays on one line. */
+  .guide-table-pair th[scope="row"] {
+    width: 32%;
   }
   /* The comparison table keeps eight readable columns where they fit. In a
      narrower region each product becomes its own block of labelled rows

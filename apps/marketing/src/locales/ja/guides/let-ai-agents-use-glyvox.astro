@@ -26,7 +26,7 @@ const guide = guidesFor(locale).find(
     <blockquote class="guide-request">
       <p>
         Glyvox
-        にインタビュー用のモードを作って。回答はすべて残して、「えーと」などは取り除いて。それから「Interviews」フォルダの録音を全部文字起こしして、字幕ファイルにして。
+        にインタビュー用のモードを作って。回答はすべて残して、「えーと」などは取り除いて。それから「Interviews」フォルダの録音を全部文字起こしして、読みやすく整えたテキストと字幕ファイルをください。
       </p>
     </blockquote>
     <ol class="guide-steps">
@@ -52,20 +52,26 @@ const guide = guidesFor(locale).find(
         <h3>フォルダを文字起こしする</h3>
         <p>
           ファイルはひとつのキューに入り、1
-          件ずつ処理されます。途中で失敗したファイルがあっても、残りは最後まで進みます。新しいモードはこの作業だけに使われ、ふだんの音声入力のモードは変わりません。
+          件ずつ処理されます。途中で失敗したファイルがあっても、残りは最後まで進みます。新しいモードはこの
+          2 つの作業だけに使われ、ふだんの音声入力のモードは変わりません。
+        </p>
+        <p>
+          テキストはモードに沿って「えーと」などを取り除きます。字幕は時間と合うように、話したとおりの言葉を残します。
         </p>
         <Commands
           label="フォルダを文字起こしするコマンド"
           lines={[
             "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
-            "  --timestamps --format srt,txt --output-dir ~/Subtitles",
+            "  --format txt --output-dir ~/Transcripts",
+            "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
+            "  --format srt --output-dir ~/Subtitles",
           ]}
         />
       </li>
       <li>
         <h3>ファイルを受け取る</h3>
         <p>
-          録音ごとの字幕とテキストが、指定したフォルダに入ります。文字起こしは「文字起こし」ページにも表示され、そこで直してから書き出し直せます。
+          録音ごとに、テキストと字幕がそれぞれのフォルダに入ります。文字起こしは「文字起こし」ページにも表示され、そこで直してから書き出し直せます。
         </p>
       </li>
     </ol>

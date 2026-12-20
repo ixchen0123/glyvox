@@ -24,7 +24,7 @@ const guide = guidesFor(locale).find(
     <blockquote class="guide-request">
       <p>
         幫我在 Glyvox
-        建立一個訪談用的模式：保留每個回答，去掉贅字。然後把「Interviews」資料夾裡的錄音全部轉錄，給我字幕檔。
+        建立一個訪談用的模式：保留每個回答，去掉贅字。然後把「Interviews」資料夾裡的錄音全部轉錄，給我整理好的文字稿，還有字幕檔。
       </p>
     </blockquote>
     <ol class="guide-steps">
@@ -46,20 +46,23 @@ const guide = guidesFor(locale).find(
       <li>
         <h3>轉錄整個資料夾</h3>
         <p>
-          檔案會排進同一個佇列，一次處理一個。某個檔案失敗，其他檔案照樣完成。新模式只用在這次工作，你平常聽寫的模式不變。
+          檔案會排進同一個佇列，一次處理一個。某個檔案失敗，其他檔案照樣完成。新模式只用在這兩個工作，你平常聽寫的模式不變。
         </p>
+        <p>文字稿會照模式去掉贅字；字幕保留原本說的話，才對得上時間。</p>
         <Commands
           label="轉錄整個資料夾的指令"
           lines={[
             "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
-            "  --timestamps --format srt,txt --output-dir ~/Subtitles",
+            "  --format txt --output-dir ~/Transcripts",
+            "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
+            "  --format srt --output-dir ~/Subtitles",
           ]}
         />
       </li>
       <li>
         <h3>拿到檔案</h3>
         <p>
-          每段錄音的字幕與文字都會放進你指定的資料夾。逐字稿也會出現在「轉錄」頁，可以在那裡修正，再重新匯出。
+          每段錄音的文字稿與字幕會分別放進兩個資料夾，也會出現在「轉錄」頁，可以在那裡修正，再重新匯出。
         </p>
       </li>
     </ol>
