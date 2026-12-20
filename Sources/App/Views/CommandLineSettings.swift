@@ -1,4 +1,5 @@
 import AppKit
+import GlyvoxControl
 import SwiftUI
 
 /// What Settings > Command line and AI agents can install (AD-211). The file work runs off
@@ -27,6 +28,8 @@ final class CommandLineSetup {
     }
 
     struct Installer: Sendable {
+        /// What this copy can install; the other rows stay hidden.
+        var targets: [Target] = Target.allCases
         var status: @Sendable (Target) -> Status
         var install: @Sendable (Target) throws -> Status
     }
@@ -34,6 +37,7 @@ final class CommandLineSetup {
     private(set) var statuses: [Target: Status] = [:]
     private(set) var failures: [Target: String] = [:]
     private(set) var installing: Target?
+    var targets: [Target] { installer.targets }
     @ObservationIgnored private let installer: Installer
 
     init(installer: Installer, statuses: [Target: Status] = [:], failures: [Target: String] = [:]) {
@@ -44,9 +48,9 @@ final class CommandLineSetup {
 
     func refresh() async {
         guard installing == nil else { return }
-        let status = installer.status
+        let installer = installer
         let found = await Task.detached {
-            Dictionary(uniqueKeysWithValues: Target.allCases.map { ($0, status($0)) })
+            Dictionary(uniqueKeysWithValues: installer.targets.map { ($0, installer.status($0)) })
         }.value
         guard !Task.isCancelled, installing == nil else { return }
         for (target, value) in found where statuses[target] != value {
@@ -69,10 +73,8 @@ final class CommandLineSetup {
 struct CommandLineSettings: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.revealSearchSettings) private var revealSearchSettings
-    /// Nil until this copy has something to install; the rows then stay hidden.
-    @State private var setup: CommandLineSetup?
-
-    init() { _setup = State(initialValue: CommandLineSetup.initial()) }
+    /// Nil while this copy has nothing to install; the rows then stay hidden.
+    @State private var setup = CommandLineSetup.preview()
 
     private var enabled: Bool { container.settings.commandLineEnabled }
     private var offReason: String? { enabled ? nil : String(localized: "Turn on Allow command-line control") }
@@ -97,7 +99,7 @@ struct CommandLineSettings: View {
                             .accessibilityIdentifier("settings.commandLine.recording")
                     }
                     if let setup {
-                        ForEach(CommandLineSetup.Target.allCases) { target in
+                        ForEach(setup.targets) { target in
                             RowDivider()
                             installRow(target, setup: setup)
                         }
@@ -105,7 +107,12 @@ struct CommandLineSettings: View {
                 }
             }
         }
-        .task(id: enabled) { if enabled && !RenderMode.isActive { await setup?.refresh() } }
+        .task(id: enabled) {
+            guard !RenderMode.isActive else { return }
+            // Isolated data never installs into the person's own folders.
+            if setup == nil, !container.isolatedData { setup = await CommandLineSetup.bundled() }
+            if enabled { await setup?.refresh() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // The person may have removed a file that was in the way.
             if enabled && !RenderMode.isActive { Task { await setup?.refresh() } }
@@ -155,6 +162,9 @@ private extension CommandLineSetup.Target {
     func detail(_ status: CommandLineSetup.Status?) -> String {
         switch status {
         case nil: String(localized: "Checking…")
+        case .installed(let path) where path.hasSuffix("/.local/bin/\(CommandInstaller.name)"):
+            // macOS does not search this folder by default, and an app cannot see the shell's PATH.
+            String(localized: "Installed at \(Self.display(path)). If your terminal can't find it, add that folder to your PATH.")
         case .installed(let path): String(localized: "Installed at \(Self.display(path))")
         case .blocked(let path): String(localized: "Another file is at \(Self.display(path)). Move it, then try again.")
         case .outdated:
@@ -173,8 +183,56 @@ private extension CommandLineSetup.Target {
     }
 }
 
+extension CommandLineSetup.Installer {
+    /// Why an install failed, in the interface language; the installers' own messages are
+    /// English and written for the command line.
+    enum Failure: LocalizedError, Equatable {
+        case temporaryCopy, noCommandFolder, skillNotCopied
+
+        var errorDescription: String? {
+            switch self {
+            case .temporaryCopy: String(localized: "Move Glyvox to Applications, then open it again")
+            case .noCommandFolder: String(localized: "No command folder can be changed. Check its permissions, then try again.")
+            case .skillNotCopied: String(localized: "The skill couldn't be copied. Check the folder's permissions, then try again.")
+            }
+        }
+    }
+
+    /// The real command installer. The skill rows follow once the app contains the skill.
+    init(command: CommandInstaller) {
+        self.init(
+            targets: [.command],
+            status: { _ in Self.status(command) },
+            install: { _ in
+                do throws(ControlError) {
+                    return .installed(path: try command.install().path.path)
+                } catch {
+                    if error.code == .invalidArgument, let path = error.details["path"]?.stringValue { return .blocked(path: path) }
+                    throw AppInstallLocation.isTemporary(path: command.tool.path, volumeIsReadOnly: true)
+                        ? Failure.temporaryCopy : .noCommandFolder
+                }
+            })
+    }
+
+    private static func status(_ command: CommandInstaller) -> CommandLineSetup.Status {
+        guard let link = command.installedLink() else { return .notInstalled }
+        let target = try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)
+        return target == command.tool.path ? .installed(path: link.path) : .outdated(path: link.path)
+    }
+}
+
 extension CommandLineSetup {
-    static func initial() -> CommandLineSetup? {
+    /// Installs what this app bundle contains, or nil when it contains no tool.
+    static func bundled(_ bundle: URL = Bundle.main.bundleURL) async -> CommandLineSetup? {
+        let installer = await Task.detached { () -> Installer? in
+            let tool = bundle.appendingPathComponent("Contents/Helpers/\(CommandInstaller.name)")
+            guard let app = try? AppLocation(tool: tool), FileManager.default.isExecutableFile(atPath: app.tool.path) else { return nil }
+            return Installer(command: CommandInstaller(tool: app.tool))
+        }.value
+        return installer.map { CommandLineSetup(installer: $0) }
+    }
+
+    static func preview() -> CommandLineSetup? {
         #if DEBUG
         if let state = RenderMode.value("COMMAND_LINE") { return render(state) }
         #endif
@@ -184,7 +242,7 @@ extension CommandLineSetup {
 
 #if DEBUG
 extension CommandLineSetup {
-    /// `GLYVOX_RENDER_COMMAND_LINE=new|installed|issues` shows one state without reading any folder.
+    /// `GLYVOX_RENDER_COMMAND_LINE=new|installed|issues|failed` shows one state without reading any folder.
     static func render(_ state: String) -> CommandLineSetup {
         let idle = Installer(status: { _ in .notInstalled }, install: { _ in .notInstalled })
         let home = NSHomeDirectory()
@@ -201,6 +259,12 @@ extension CommandLineSetup {
                 .claudeCode: .outdated(path: home + "/.claude/skills/glyvox"),
                 .codex: .notInstalled
             ])
+        case "failed":
+            return CommandLineSetup(installer: idle, statuses: [
+                .command: .installed(path: home + "/.local/bin/glyvox"),
+                .claudeCode: .notInstalled,
+                .codex: .notInstalled
+            ], failures: [.claudeCode: Installer.Failure.skillNotCopied.localizedDescription])
         default:
             return CommandLineSetup(installer: idle, statuses: Dictionary(uniqueKeysWithValues: Target.allCases.map { ($0, .notInstalled) }))
         }

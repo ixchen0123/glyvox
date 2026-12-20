@@ -15371,6 +15371,34 @@
         }
       }
     },
+    "Installed at %@. If your terminal can't find it, add that folder to your PATH." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalado en %@. Si la terminal no lo encuentra, añade esa carpeta a tu PATH."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストール先：%@。ターミナルで見つからない場合は、このフォルダを PATH に追加してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装在 %@。如果终端找不到它，请把该文件夹加入 PATH。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安裝在 %@。如果終端機找不到它，請把該資料夾加入 PATH。"
+          }
+        }
+      }
+    },
     "Installs when you quit" : {
       "localizations" : {
         "es" : {
@@ -18484,6 +18512,34 @@
         }
       }
     },
+    "Move Glyvox to Applications, then open it again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mueve Glyvox a Aplicaciones y ábrelo de nuevo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox を「アプリケーション」に移動してから、もう一度開いてください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请把 Glyvox 移到“应用程序”，然后重新打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請把 Glyvox 移到「應用程式」，再重新打開"
+          }
+        }
+      }
+    },
     "Name" : {
       "localizations" : {
         "es" : {
@@ -18872,6 +18928,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有符合搜尋的雲端模型。"
+          }
+        }
+      }
+    },
+    "No command folder can be changed. Check its permissions, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede modificar ninguna carpeta de comandos. Revisa sus permisos e inténtalo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンド用のフォルダを変更できません。アクセス権を確認してから、やり直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更改任何命令文件夹。请检查权限后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法更改任何指令資料夾。請檢查權限後再試一次。"
           }
         }
       }
@@ -32083,6 +32167,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音會保留在「轉錄」中。"
+          }
+        }
+      }
+    },
+    "The skill couldn't be copied. Check the folder's permissions, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo copiar la skill. Revisa los permisos de la carpeta e inténtalo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキルをコピーできませんでした。フォルダのアクセス権を確認してから、やり直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法复制技能。请检查文件夹权限后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法複製技能。請檢查資料夾權限後再試一次。"
           }
         }
       }
