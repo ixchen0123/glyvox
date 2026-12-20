@@ -266,11 +266,11 @@ Use a shared pnpm workspace and lockfile. Avoid changing the native app's build 
 Deploy to the project's Cloudflare account. `glyvox.com` is public; `dev.glyvox.com`
 must stay behind Cloudflare Access. Keep Worker development and preview URLs disabled.
 
-## No analytics
+## App privacy and website statistics
 
-The website runs no analytics (removed 2026-12-18): no analytics SDK, consent
-notice, tracking script, event or click measurement. The Mac app collects no
-usage data or crash reports either. The privacy page's `#no-analytics` section
-says both; never add visitor or usage tracking back without a new decision.
+The Mac app collects no usage data, analytics or crash reports. The website
+does not implement its own analytics. Cloudflare may add a script to measure
+page views and loading times. The privacy page's `#no-analytics` section
+explains the distinction in every language. Do not add any site tracking.
 The feedback form (`FEEDBACK.md`) is a message the visitor chooses to send, not
 analytics; the privacy page's `#feedback` section describes it.

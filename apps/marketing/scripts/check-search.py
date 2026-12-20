@@ -330,7 +330,10 @@ def check(base_url=None):
                 return None
         opener = build_opener(NoRedirect())
         # Identify this site checker to Cloudflare rather than using the generic urllib signature.
-        opener.addheaders = [("User-Agent", "GlyvoxSearchCheck/1.0 (+https://github.com/ixchen0123/glyvox)")]
+        opener.addheaders = [
+            ("User-Agent", "GlyvoxSearchCheck/1.0 (+https://github.com/ixchen0123/glyvox)"),
+            ("Accept", "*/*"),
+        ]
         def fetch(route):
             try:
                 response = opener.open(Request(base_url.rstrip("/") + route), timeout=15)
@@ -343,8 +346,6 @@ def check(base_url=None):
             require(status == 200 and "text/html" in headers.get("Content-Type", ""), f"HTTP {route}: expected HTML 200, got {status}.")
             require(not re.search(r"noindex|none|nosnippet|max-snippet:\s*0", headers.get("X-Robots-Tag", ""), re.I), f"HTTP {route}: restrictive X-Robots-Tag.")
             require(Page(body.decode()).hrefs("canonical") == [origin + route], f"HTTP {route}: canonical changed.")
-            require("no-transform" in headers.get("Cache-Control", "").lower(), f"HTTP {route}: missing no-transform.")
-            require(b"static.cloudflareinsights.com/beacon" not in body, f"HTTP {route}: unexpected analytics script.")
             require(body == (DIST / route.lstrip("/") / "index.html").read_bytes(), f"HTTP {route}: served HTML differs from the checked build.")
             if route != "/":
                 status, headers, _ = fetch(route.rstrip("/"))
@@ -363,7 +364,6 @@ def check(base_url=None):
             require(status == 200 and mime in headers.get("Content-Type", ""), f"HTTP {route}: expected {mime} 200, got {status} {headers.get('Content-Type')}.")
             require(body == (DIST / route.lstrip("/")).read_bytes(), f"HTTP {route}: served discovery asset differs from the checked build.")
         status, _, body = fetch("/__search-check-missing__/")
-        require(b"static.cloudflareinsights.com/beacon" not in body, "HTTP 404: unexpected analytics script.")
         require(status == 404 and "noindex" in Page(body.decode()).meta.get("robots", ""), "Missing path must return HTTP 404 with noindex.")
     if errors:
         raise AssertionError("\n".join(errors))
