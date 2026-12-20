@@ -383,9 +383,11 @@ and Local releases below.
   `https://dev.glyvox.com` is the development site (`pnpm --filter
   @glyvox/marketing deploy:dev`, Worker environment `dev`, behind Cloudflare
   Access; `glyvox.com` itself is public): `PUBLIC_SITE_ENV=dev` makes every page noindex. The guides say release builds are notarized by Apple.
-  The website has no analytics (AD-174): no analytics or tracking SDK, consent
-  banner, event capture or page-view counting, and its privacy page says so;
-  the Feedback form's rules live in `apps/marketing/FEEDBACK.md`. Never add them back.
+  The site adds no analytics SDK, event capture, page-view counting or
+  tracking code (AD-174). Its privacy page discloses that the host Cloudflare
+  may measure traffic and page performance separately (AD-205). Keep the
+  hosting settings unchanged and do not add tracking to the site.
+  Feedback follows `apps/marketing/FEEDBACK.md`.
 
 - The app icon is code: edit `scripts/render-app-icon.swift` and run it from the
   repo root. It generates waveform-only Pure Wave, Carved Wave and Night Wave
@@ -1568,9 +1570,9 @@ shortcut.
 
 ## No usage analytics
 
-Glyvox collects no usage data (AD-174, the 2026-12-18 decision): no build
-sends product events, analytics or crash reports, and neither the app nor the
-website asks for analytics consent. The PostHog SDK, the consent card, the
+The Glyvox Mac app collects no usage data (AD-174, the 2026-12-18 decision).
+No build sends product events, analytics or crash reports. Website hosting
+statistics are described separately under apps/marketing above. The PostHog SDK, the consent card, the
 Settings switch and the release-time telemetry configuration were removed after
 0.26.1. At launch the app removes what 0.13.0 through 0.26.x may have left: the
 `telemetry.consent` answer (`AppSettings`) and the SDK's `phc_…` queue folder

@@ -1,9 +1,8 @@
 # Feedback form
 
-The website runs no analytics: it loads no analytics SDK, asks for no consent
-and records no visits, clicks or events (removed 2026-12-18). `/feedback/`
-(every language) is not analytics either: it is a message the visitor chooses
-to send. It sets no cookie or storage and works with GPC/DNT or a blocker. The
+The website may include traffic and performance measurement from Cloudflare.
+The feedback form at `/feedback/` in each language sends only a message the
+visitor chooses to submit. It sets no cookie or storage and works with GPC/DNT or a blocker. The
 form posts to the
 site's own Worker, `POST /api/feedback` (`worker/feedback.ts`), which:
 

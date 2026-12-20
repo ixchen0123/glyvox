@@ -153,9 +153,9 @@ python3 apps/marketing/scripts/check-search.py --base-url http://127.0.0.1:PORT
 
 After deployment, repeat the command with `--base-url https://glyvox.com`.
 The checker identifies itself as GlyvoxSearchCheck, compares the published
-HTML, all feeds and social cards byte for byte, and checks for unexpected
-analytics injection. Keep [no-transform](https://developers.cloudflare.com/web-analytics/faq/)
-on HTML responses so Cloudflare cannot insert a browser analytics beacon.
+HTML, all feeds and social cards byte for byte for its explicit `Accept: */*`
+request. Cloudflare may add a [Web Analytics script](https://developers.cloudflare.com/web-analytics/faq/)
+to other responses. Inspect those separately when checking the privacy notice.
 Keep the long immutable cache lifetime limited to hashed assets.
 
 Inspect desktop and mobile pages with JavaScript enabled and disabled. Check

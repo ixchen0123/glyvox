@@ -21,7 +21,7 @@ export default {
     if (pathname.startsWith(imagePathPrefix)) return handleImage(request, env);
     const missing = await env.ASSETS.fetch(request);
     const response = new Response(missing.body, missing);
-    response.headers.set("Cache-Control", "no-store, no-transform");
+    response.headers.set("Cache-Control", "no-store");
     response.headers.set("X-Content-Type-Options", "nosniff");
     response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     response.headers.set(
