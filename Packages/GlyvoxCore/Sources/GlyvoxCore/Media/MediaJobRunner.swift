@@ -329,10 +329,12 @@ public final class MediaJobRunner {
                         try await persist { $0.words = revised; $0.rebuildTurns() }
                     }
                     if let segment {
+                        let pauses = await Task.detached { TranscriptPause.find(in: chunk, offset: offset) }.value
                         words = words.map { word in
                             var value = word
                             value.speaker = segment.speaker == SpeakerInterval.unassigned ? nil : segment.speaker
                             value.overlapping = segment.overlapping; value.timing = .segment
+                            value.pauses = pauses
                             return value
                         }
                     }

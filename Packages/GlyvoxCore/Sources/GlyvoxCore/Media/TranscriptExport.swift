@@ -12,6 +12,8 @@ public enum TranscriptExport {
             document.summary = nil
         }
         if format == .json {
+            // Pauses only help place subtitles; the exported format does not change.
+            for index in document.words.indices { document.words[index].pauses = nil }
             struct Export: Encodable {
                 let title: String
                 let createdAt: Date
@@ -36,16 +38,18 @@ public enum TranscriptExport {
         }
         let separator = format == .srt ? "," : "."
         var result = format == .vtt ? "WEBVTT\n\n" : ""
-        for (index, turn) in document.turns.enumerated() {
-            result += "\(index + 1)\n\(timestamp(turn.start, decimal: separator)) --> \(timestamp(max(turn.end, turn.start + 0.001), decimal: separator))\n"
-            let text = (labels.prefix(turn.speaker) + turn.text.trimmingCharacters(in: .whitespacesAndNewlines)).replacingOccurrences(of: "\r", with: " ").replacingOccurrences(of: "\n", with: " ")
+        for (index, cue) in SubtitleCues.make(document).enumerated() {
+            result += "\(index + 1)\n\(timestamp(cue.start, decimal: separator)) --> \(timestamp(cue.end, decimal: separator))\n"
+            let text = (labels.prefix(cue.speaker) + cue.text).replacingOccurrences(of: "\r", with: " ").replacingOccurrences(of: "\n", with: " ")
             result += (format == .vtt ? text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;") : text) + "\n\n"
         }
         return Data(result.utf8)
     }
     private static func timestamp(_ seconds: Double, decimal: String) -> String {
-        let milliseconds = Int((max(0, seconds.isFinite ? seconds : 0) * 1000).rounded())
-        return String(format: "%02d:%02d:%02d%@%03d", milliseconds / 3_600_000, milliseconds / 60_000 % 60,
+        timestamp(Int((max(0, seconds.isFinite ? seconds : 0) * 1000).rounded()), decimal: decimal)
+    }
+    private static func timestamp(_ milliseconds: Int, decimal: String) -> String {
+        String(format: "%02d:%02d:%02d%@%03d", milliseconds / 3_600_000, milliseconds / 60_000 % 60,
                       milliseconds / 1000 % 60, decimal, milliseconds % 1000)
     }
 }

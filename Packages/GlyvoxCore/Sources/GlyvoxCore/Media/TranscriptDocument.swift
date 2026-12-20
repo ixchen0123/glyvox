@@ -327,9 +327,14 @@ public struct TranscriptWord: Codable, Sendable, Equatable {
     public var text: String
     public var speaker: String?
     public var overlapping: Bool
-    public init(start: Double, end: Double, text: String, speaker: String? = nil, overlapping: Bool = false, timing: Timing? = nil) {
+    /// Quiet stretches inside a `.segment` window, in recording time. Subtitle
+    /// export estimates times around them. nil in documents saved before they were
+    /// measured and for native word timing; empty when the window has none.
+    public var pauses: [TranscriptPause]?
+    public init(start: Double, end: Double, text: String, speaker: String? = nil, overlapping: Bool = false, timing: Timing? = nil,
+                pauses: [TranscriptPause]? = nil) {
         self.start = start; self.end = end; self.text = text; self.speaker = speaker; self.overlapping = overlapping
-        self.timing = timing
+        self.timing = timing; self.pauses = pauses
     }
 }
 
@@ -344,16 +349,21 @@ public struct TranscriptTurn: Codable, Identifiable, Sendable, Equatable {
     public var overlapping: Bool
     public var text: String { editedText ?? originalText }
 
-    public static func group(_ words: [TranscriptWord]) -> [Self] {
-        var turns: [Self] = []
+    public static func group(_ words: [TranscriptWord]) -> [Self] { groupedWords(words).map(\.turn) }
+
+    /// Each turn with the words it was built from.
+    static func groupedWords(_ words: [TranscriptWord]) -> [(turn: Self, words: [TranscriptWord])] {
+        var turns: [(turn: Self, words: [TranscriptWord])] = []
         for word in words where word.start.isFinite && word.end.isFinite && word.end >= word.start {
-            if let last = turns.last, last.speaker == word.speaker, word.start - last.end < 1.5,
+            if let last = turns.last?.turn, last.speaker == word.speaker, word.start - last.end < 1.5,
                word.end - last.start < 30, last.overlapping == word.overlapping {
-                turns[turns.count - 1].end = max(last.end, word.end)
-                turns[turns.count - 1].originalText += word.text
+                turns[turns.count - 1].turn.end = max(last.end, word.end)
+                turns[turns.count - 1].turn.originalText += word.text
+                turns[turns.count - 1].words.append(word)
             } else {
-                turns.append(Self(id: turns.count, start: max(0, word.start), end: max(0, word.end),
-                                  speaker: word.speaker, originalText: word.text, originalSpeaker: word.speaker, overlapping: word.overlapping))
+                turns.append((Self(id: turns.count, start: max(0, word.start), end: max(0, word.end),
+                                   speaker: word.speaker, originalText: word.text, originalSpeaker: word.speaker,
+                                   overlapping: word.overlapping), [word]))
             }
         }
         return turns

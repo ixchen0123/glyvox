@@ -190,6 +190,12 @@ Each decoded segment retains its full text and audio bounds; JSON marks its
 segments are never checkpointed after cancellation. Each completed slice saves
 text plus the next offset atomically; Resume reuses the saved model, language,
 speaker intervals and offset. It neither renumbers speakers nor changes engines.
+The segment also stores the pauses of at least 0.2 seconds found in the same
+decoded samples (`TranscriptWord.pauses`, in recording time). They are measured
+from the audio level only, relative to that segment's own noise floor and speech
+level. Only subtitle export reads them; JSON export leaves them out. Documents
+saved before 0.33.0 have none and stay valid, and Resume adds them only to the
+segments it decodes.
 
 SpeakerKit's whole-session memory preflight requires available free plus inactive
 memory above `duration × 16,000 × 4 × 4 + 1,500,000,000` bytes. Workers are bounded;
@@ -254,9 +260,39 @@ unavailable until its job is complete.
 
 Exports use a native save panel, with SRT and VTT offered only for timed documents. JSON includes original
 words, turns, speaker names and the optional summary; it excludes internal remote
-IDs. Subtitle files preserve turn times and speaker labels. Original export
+IDs. Subtitle files keep the speaker labels and cut each turn into short cues
+(see Subtitle cues below). Original export
 removes per-turn edits and reassignment and omits the summary. Export cannot write
 inside the managed app-data directory.
+
+### Subtitle cues
+
+`SubtitleCues` cuts turns for SRT and VTT only. The editor, Copy, TXT, JSON,
+decode windows and saved turns keep whole turns. The app and the `glyvox` command
+share this export.
+
+- A cue aims for 1 to 7 seconds and at most 84 Latin or 32 Chinese, Japanese or
+  Korean characters (mixed text adds up). It can be shorter when the turn is, and
+  longer only when one word alone exceeds a limit.
+- Cuts prefer the end of a sentence, then a comma, then a space or a pause, then a
+  word boundary in text without spaces. Words, numbers such as 3.5, 1,000 or
+  10:30, combined characters and emoji are never cut, and punctuation stays with
+  the text before it. Text without punctuation is cut too.
+- Cues increase, never overlap and stay inside their turn; each one carries the
+  speaker label. Where turns of two speakers overlap, the earlier cue ends when the
+  next one starts. A turn with only punctuation gets no cue.
+
+Where cue times come from:
+
+| Transcript | Cue times |
+| --- | --- |
+| Whisper and Soniox | The engine's own word times. A cut inside one returned word is estimated |
+| Segment timing with pauses | **Estimated.** The text is spread over the speech between the pauses by its length, and punctuation and word boundaries are matched to the pauses |
+| Segment timing in documents saved before 0.33.0 | **Estimated** from text length alone across the whole segment; later cuts can be off by a second or more |
+| Edited or converted text | Unchanged beginnings and endings and one-for-one script conversion keep the times above; replaced text is **estimated** in proportion |
+
+Estimated times are never stored or labelled as word times: `originalWords` keeps
+the `segment` mark.
 
 Summarize is an explicit menu in the editor footer using the selected
 refinement provider. It offers four built-in `MeetingSummaryTemplate`s: Brief
