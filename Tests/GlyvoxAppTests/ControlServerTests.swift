@@ -121,8 +121,12 @@ final class ControlServerTests: ControlTestCase {
         XCTAssertEqual(unknown?.next, "glyvox profiles list")
 
         _ = try await data("profiles rename", ["profile": "Release notes", "name": "Notes"])
-        let copy = try await data("profiles duplicate", ["profile": "Notes"])["profile"]?.objectValue
-        XCTAssertEqual(copy?["sendTo"], "copy")
+        _ = try await data("profiles edit", ["profile": "Notes", "review": true])
+        for extra: [String: JSONValue] in [[:], ["name": "Notes again"]] {
+            let copy = try await data("profiles duplicate", extra.merging(["profile": "Notes"]) { $1 })["profile"]?.objectValue
+            XCTAssertEqual(copy?["sendTo"], "copy")
+            XCTAssertEqual(copy?["review"], false, "A copy starts without review, as in the app")
+        }
         let builtIn = await error("profiles delete", ["profile": ["Notes", "Clean"], "yes": true])
         XCTAssertEqual(builtIn?.code, .invalidArgument)
         // Nothing was removed, because one name did not fit.

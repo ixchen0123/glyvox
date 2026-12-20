@@ -84,9 +84,7 @@ enum ProfileHandlers {
         if let name = context.arguments.string("name") {
             made = try store.add(copy(source, named: freeName(name, context.container)))
         } else {
-            guard var next = store.duplicate(id: source.id) else { throw ControlError.notFound("profile", source.displayName) }
-            next.reviewBeforePasting = source.reviewBeforePasting
-            store.update(next)
+            guard let next = store.duplicate(id: source.id) else { throw ControlError.notFound("profile", source.displayName) }
             made = next
         }
         try checkSaved(context)
@@ -226,6 +224,8 @@ enum ProfileHandlers {
         copy.name = name
         copy.nameIsCustom = true
         copy.isBuiltIn = false
+        // As in the app, a copy starts without it.
+        copy.reviewBeforePasting = false
         return copy
     }
 
