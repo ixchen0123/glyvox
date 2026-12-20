@@ -1,0 +1,87 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import { guidesFor } from "../../../data/guides";
+import { siteLinks } from "../../../data/site";
+import { href } from "../../../i18n";
+const locale = "en";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "review-dictation-before-pasting",
+)!;
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="setup" title="How do I turn on review?">
+    <p>
+      In Glyvox for Mac, open Settings → Send after pasting and turn on Review
+      before pasting. Choose Insert at Cursor. When Glyvox flags a change, it
+      pauses before writing to the clipboard or pasting. If nothing is flagged,
+      normal delivery continues.
+    </p>
+  </GuideSection>
+  <GuideSection id="examples" title="Which changes can it catch?">
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Examples of changes worth checking"
+    >
+      <table class="guide-table">
+        <caption>Examples of changes worth checking</caption>
+        <thead>
+          <tr>
+            <th scope="col">Transcript</th>
+            <th scope="col">Edited text</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Do not deploy yet.</td>
+            <td>Deploy now.</td>
+          </tr>
+          <tr>
+            <td>The deposit is $200 and the balance is $800.</td>
+            <td>The deposit is $800 and the balance is $200.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      These are examples, not benchmark results. A missing negation or two
+      amounts trading places can change the instruction. Glyvox compares the two
+      texts. A mistake in both can pass through. Some speech engines also report
+      uncertain words or segments.
+    </p>
+  </GuideSection>
+  <GuideSection id="correct" title="How do I correct a draft?">
+    <p>
+      Compare the marked wording. Replay the relevant clip if available. Some
+      playback positions are estimates. Restore the original words or edit the
+      draft. If a word cannot be located safely, check the entire draft.
+    </p>
+    <p>
+      After visiting every change, press Command–Return to paste without
+      sending. If the original field can no longer be confirmed, check the copy
+      fallback. Press Esc during review to keep the draft in History without
+      pasting.
+    </p>
+  </GuideSection>
+  <GuideSection id="limits" title="When does review stay out of the way?">
+    <p>
+      Review is off by default. Practice, selection edits, copy-only, file and
+      script outputs skip it. Sending after a paste is a separate option. A
+      blocked send can leave text in the destination, so check the field before
+      trying again.
+    </p>
+    <ul>
+      <li>
+        <a href={siteLinks.delivery}>Read the delivery rules on GitHub</a>
+      </li>
+      <li>
+        <a href={href("/guides/dictate-to-claude-code-and-terminals/", locale)}>
+          Set up Claude Code and Codex
+        </a>
+      </li>
+    </ul>
+  </GuideSection>
+</GuideLayout>

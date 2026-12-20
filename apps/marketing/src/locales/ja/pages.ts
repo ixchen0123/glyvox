@@ -113,6 +113,12 @@ export const ja: PageCopy = {
     ],
   },
   guides: {
+    "review-dictation-before-pasting": {
+      title: "Mac の音声入力をペースト前に確認する方法",
+      description:
+        "Glyvox で金額や否定表現の変更を確認。整形前後の文章を比較し、該当箇所を聞き直すか、送信せずに下書きとして残せます。",
+      summary: "変更点を確認し、ペーストするか下書きに残すかを選びます。",
+    },
     "offline-dictation-on-mac": {
       title: "Mac でオフライン音声入力を設定する",
       description:
@@ -131,9 +137,8 @@ export const ja: PageCopy = {
       title: "Claude Code、Codex、ターミナルにプロンプトを音声入力する",
       metaTitle: "Claude Code、Codex、ターミナルに音声入力 | Glyvox",
       description:
-        "Claude Code、Codex、ターミナルにプロンプトを話して入力。ペーストの仕組み、契約中のプランでの整形、Mac の外に出るものを確認できます。",
-      summary:
-        "コーディングエージェントやターミナルにプロンプトを話して入力し、契約中のプランで整形します。",
+        "Mac で Claude Code や Codex に音声入力。アプリ別の設定と、ペースト前に変更箇所を確認してから送信する方法を紹介します。",
+      summary: "アプリ別の設定と、ペースト前の確認方法を紹介します。",
     },
     "local-vs-cloud-dictation": {
       title: "ローカルとクラウドの音声入力を選ぶ",
@@ -159,9 +164,8 @@ export const ja: PageCopy = {
       title: "Glyvox と VoiceInk、Handy、Typeless、Apple の音声入力を比較",
       metaTitle: "Glyvox、VoiceInk、Handy、Typeless、Apple を比較",
       description:
-        "Glyvox、VoiceInk、Handy、Typeless、Apple の音声入力を日付つきで比較。価格、ソース、音声の処理場所、それぞれが優れている点。",
-      summary:
-        "価格、データの流れ、録音の文字起こしへの対応を並べて比べます。ほかのアプリが優れている点も含みます。",
+        "Mac の音声入力アプリを料金、ローカル処理、ファイルの文字起こし、ペースト前の確認で比較。",
+      summary: "料金、ローカル処理、それぞれに向く使い方を比較します。",
     },
   },
 };

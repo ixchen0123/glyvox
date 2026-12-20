@@ -29,25 +29,43 @@ export const zhCn: Messages = {
     license: "许可协议",
   },
   home: {
-    title: "Glyvox | 中英混合听写与录音转录的 Mac App",
+    title: "Glyvox｜免费开源的 Mac 听写工具，粘贴前可确认",
     description:
-      "开源的 Mac 听写 App：中文夹着英文术语照样说，说完就粘贴；录音和音视频文件也能转成标出发言人的转录稿。语音和润色可选本机或云端。",
-    // Phrases wrap as wholes (.hero h1 span), so phones break at commas.
-    headline: ["中英混着讲，", "说完就打好。"],
+      "用语音写邮件、输入提示词、整理录音。按 App 切换听写模式，粘贴前可对照原文、回听有疑问的片段。免费开源，识别和润色都能在 Mac 上完成。",
+    headline: ["放心开口，", "写进每个 App。"],
     headlineGap: "",
-    lede: "按住快捷键说话，松开就粘贴到光标处。语音识别和润色都能在 Mac 上完成。",
+    lede: "按住快捷键说话，按 App 整理文字，粘贴前还可以核对有疑问的改动。免费开源，识别和润色都能在 Mac 上完成。",
     get: "免费下载 Mac 版",
     copyLink: "复制 Mac 下载页链接",
     copied: "链接已复制，请在 Mac 上打开",
     moreFeatures: "更多听写功能",
     fewerFeatures: "收起其他功能",
-    source: "查看源代码",
+    source: "在 GitHub 查看源码",
     freeLabel: "免费",
     requirements: "macOS 15 及以上、Apple 芯片 · 已通过 Apple 公证",
     guidesTitle: "设置指南",
     featuresTitle: "Glyvox 帮你处理的事",
     faqTitle: "常见问题",
+    reviewExample: [
+      "万一“先不要部署”变成了“先部署”呢？",
+      "开启粘贴前确认后，如果 Glyvox 标出了这项改动，你可以对照原文，有录音时还能回听。恢复“不要”后，再决定是否粘贴。",
+      "设置粘贴前确认",
+    ],
     faq: {
+      review: [
+        "粘贴前可以核对 AI 改了哪些字吗？",
+        [
+          "可以。在「设置 → 粘贴后发送」中开启粘贴前确认。润色漏掉“不要”或改动金额时，Glyvox 可能会在粘贴前暂停。你可以对照原文，有录音时还可以回听，再决定还原、修改或保留草稿。确认后只粘贴，不自动发送。部分错误可能无法发现。",
+        ],
+      ],
+      profiles: [
+        "不同 App 可以自动切换听写模式吗？",
+        [
+          "可以。在「模式」中开启按 App 选择模式，让邮件自动整理语句，终端保留原话。参阅",
+          { link: "agentGuide", text: "如何向编程助手口述指令" },
+          "。",
+        ],
+      ],
       free: [
         "Glyvox 免费吗？",
         [
@@ -240,6 +258,7 @@ export const zhCn: Messages = {
   },
   guideLinks: {
     labels: {
+      "review-dictation-before-pasting": "粘贴前确认",
       "offline-dictation-on-mac": "离线听写",
       "mixed-chinese-english-dictation": "中英混着说",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code、Codex",

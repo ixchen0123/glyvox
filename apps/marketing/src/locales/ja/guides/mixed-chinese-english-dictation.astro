@@ -223,9 +223,11 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     <p>
       方法の全体、文ごとの結果、再現の手順は
       <a href={study.methodURL}>ソースリポジトリの eval/mixed-asr</a>
-      にあります。ソースのコミット {study.sourceCommit} で計測し、SenseVoice
-      の追加計測には {study.followup.sourceCommit}{" "}
-      をもとにしたビルドを使いました。
+      にあります。ソースのコミット{" "}
+      <a href={study.sourceURL}>{study.sourceCommit}</a> (旧 ID{" "}
+      {study.originalCommit}) で計測し、SenseVoice の追加計測には{" "}
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a> (旧
+      ID {study.followup.originalCommit}) をもとにしたビルドを使いました。
     </p>
   </GuideSection>
 

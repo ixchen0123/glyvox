@@ -68,6 +68,14 @@ const levels = [0.36, 0.66, 1, 0.72, 0.48];
       <span class="gg-row">{places.cloud}</span>
     </span>
   )}
+  {kind === "review" && (
+    <span class="gg-keys">
+      <span class="gg-key">↶</span>
+      <span class="gg-key">
+        <Check />
+      </span>
+    </span>
+  )}
   {kind === "get" && (
     <span class="gg-keys">
       <span class="gg-key">DMG</span>

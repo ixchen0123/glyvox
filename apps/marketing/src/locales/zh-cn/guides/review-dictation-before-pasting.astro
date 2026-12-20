@@ -1,0 +1,78 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import { guidesFor } from "../../../data/guides";
+import { siteLinks } from "../../../data/site";
+import { href } from "../../../i18n";
+const locale = "zh-cn";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "review-dictation-before-pasting",
+)!;
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="setup" title="怎样开启粘贴前确认？">
+    <p>
+      在 Mac 上打开 Glyvox，前往「设置 →
+      粘贴后发送」，开启粘贴前确认，并选择在光标处插入文字。发现疑点时，Glyvox
+      会在写入剪贴板或粘贴前暂停。没有标出疑点时，按原设置处理。
+    </p>
+  </GuideSection>
+  <GuideSection id="examples" title="哪些改动需要检查？">
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="可能改变原意的示例"
+    >
+      <table class="guide-table">
+        <caption>可能改变原意的示例</caption>
+        <thead>
+          <tr>
+            <th scope="col">识别原文</th>
+            <th scope="col">润色结果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>先不要部署。</td>
+            <td>先部署。</td>
+          </tr>
+          <tr>
+            <td>定金两千元，尾款八千元。</td>
+            <td>定金八千元，尾款两千元。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      以上为示例，未用于准确率测试。漏掉“不要”或两笔金额互换都可能改变原意。Glyvox
+      会对比两版文字。原文中的错误如果在润色后仍然存在，就可能漏掉。部分识别引擎还会提供置信度较低的词语或片段。
+    </p>
+  </GuideSection>
+  <GuideSection id="correct" title="如何修正或保留草稿？">
+    <p>
+      对照标记的文字。有录音时可以回听附近的片段，部分播放起点为估算值。你可以还原原话或直接修改。无法准确定位到某个词时，请核对整段草稿。
+    </p>
+    <p>
+      逐项查看后，按 Command–Return
+      只粘贴，不自动发送。无法确认原输入框时，请留意复制提示。在确认窗口按 Esc
+      可将草稿保存在「历史记录」中，不粘贴。
+    </p>
+  </GuideSection>
+  <GuideSection id="limits" title="哪些情况会跳过确认？">
+    <p>
+      此功能默认关闭。练习、编辑选中内容、仅复制、写入文件和脚本输出都会跳过确认。「粘贴后发送」是另一项设置。如果只拦截发送，文字可能已经粘贴，重试前先检查目标输入框。
+    </p>
+    <ul>
+      <li>
+        <a href={siteLinks.delivery}>在 GitHub 查看完整发送规则</a>
+      </li>
+      <li>
+        <a href={href("/guides/dictate-to-claude-code-and-terminals/", locale)}>
+          设置 Claude Code 和 Codex 语音输入
+        </a>
+      </li>
+    </ul>
+  </GuideSection>
+</GuideLayout>

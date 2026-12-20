@@ -1,4 +1,5 @@
 ---
+import { siteLinks } from "../../../data/site";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -11,8 +12,7 @@ import { href, type Locale } from "../../../i18n";
  * Delivery follows TextInserter (selfDrawingEditorBundlePrefixes, read-back
  * confirmation, explicit-retry copy), destination rules follow AppFamily and
  * the app-context setting, and CLI refinement follows CLIRefiner and the root
- * README. Behavior described is 0.11.0's, plus the AD-083 speech
- * recommendation; 0.11.0, 0.10.2 and earlier are named only where they differ.
+ * README. Review and sending follow docs/automation.md.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels in the zh-TW page are the app's
  * zh-Hant catalog values, quoted with 「」; labels without a catalog entry
  * (Verbatim, Claude Code, Codex) stay as the app shows them.
@@ -32,8 +32,10 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
   <GuideSection id="delivery" title="How does text reach a terminal?">
     <ul>
       <li>
-        Glyvox returns to the window you dictated into, pastes the text once and
-        does not press Return.
+        By default Glyvox pastes once and leaves Return to you. Shift to send is
+        optional. Automatic sending for supported AI chats and agents needs a
+        confirmed paste. In terminals that cannot confirm insertion, Shift to
+        send requires a separate opt-in.
       </li>
       <li>
         Terminal and iTerm2 expose their cursor and text, so Glyvox reads the
@@ -57,6 +59,24 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
         nothing could confirm where the text would land.
       </li>
     </ul>
+  </GuideSection>
+  <GuideSection id="review" title="Check a prompt before pasting">
+    <p>
+      In Settings → Send after pasting, turn on review. Dictate at the cursor
+      with cleanup enabled. If a change is flagged, compare the transcript and
+      the draft. Replay the clip when available (some positions are estimates),
+      edit or restore the words and confirm to paste without sending. You can
+      also keep a draft in History. A misheard word that survives cleanup may go
+      undetected.
+    </p>
+    <p>
+      In Profiles, enable Profile by app. Choose Verbatim for Terminal and Clean
+      for Mail. Select the destination app before recording. The app at the
+      start determines the profile.
+    </p>
+    <p>
+      <a href={siteLinks.delivery}>Review and delivery rules on GitHub</a>
+    </p>
   </GuideSection>
 
   <GuideSection

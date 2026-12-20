@@ -68,7 +68,24 @@ export function sourcesOf(pathname, codes) {
   const code = codes.find((entry) => pathname.startsWith(`/${entry}/`)) ?? "en";
   const page = code === "en" ? pathname : pathname.slice(code.length + 1);
   const guide = page.match(/^\/guides\/([a-z0-9-]+)\/$/);
-  if (guide) return [`src/locales/${code}/guides/${guide[1]}.astro`];
+  if (guide) {
+    const files = [
+      `src/locales/${code}/guides/${guide[1]}.astro`,
+      `src/locales/${code}/pages.ts`,
+    ];
+    if (guide[1] === "compare-mac-dictation-apps")
+      files.push("src/data/comparison.ts");
+    if (guide[1] === "mixed-chinese-english-dictation")
+      files.push("src/data/mixed-asr.ts");
+    if (
+      [
+        "offline-dictation-on-mac",
+        "dictate-to-claude-code-and-terminals",
+      ].includes(guide[1])
+    )
+      files.push("src/data/eja-asr.ts");
+    return files;
+  }
   const copy = {
     "/": [`src/i18n/messages/${code}.ts`],
     "/guides/": [`src/locales/${code}/pages.ts`],

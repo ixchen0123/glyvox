@@ -1,0 +1,88 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import { guidesFor } from "../../../data/guides";
+import { siteLinks } from "../../../data/site";
+import { href } from "../../../i18n";
+const locale = "es";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "review-dictation-before-pasting",
+)!;
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="setup" title="¿Cómo activo la revisión?">
+    <p>
+      En Glyvox para Mac, abre Ajustes → Enviar después de pegar y activa la
+      revisión previa. Elige insertar en el cursor. Si Glyvox marca un cambio,
+      se detiene antes de escribir en el portapapeles o pegar. Si no marca nada,
+      sigue el flujo habitual.
+    </p>
+  </GuideSection>
+  <GuideSection id="examples" title="¿Qué cambios conviene comprobar?">
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Ejemplos de cambios de sentido"
+    >
+      <table class="guide-table">
+        <caption>Ejemplos de cambios de sentido</caption>
+        <thead>
+          <tr>
+            <th scope="col">Transcripción</th>
+            <th scope="col">Texto editado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>No lo publiques todavía.</td>
+            <td>Publícalo ya.</td>
+          </tr>
+          <tr>
+            <td>La señal es de 200 € y quedan 800 €.</td>
+            <td>La señal es de 800 € y quedan 200 €.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Son ejemplos ilustrativos. Omitir un «no» o intercambiar dos importes
+      puede cambiar el sentido. Glyvox compara los dos textos. Un error presente
+      en ambos puede pasar inadvertido. Algunos motores también indican palabras
+      o fragmentos con baja confianza.
+    </p>
+  </GuideSection>
+  <GuideSection id="correct" title="¿Cómo corrijo un borrador?">
+    <p>
+      Compara el texto señalado. Escucha el fragmento si hay grabación. Algunos
+      tiempos son aproximados. Restaura las palabras originales o edita el
+      texto. Si no se puede localizar una palabra con precisión, revisa el
+      borrador entero.
+    </p>
+    <p>
+      Tras visitar cada cambio, pulsa Comando–Return para pegar sin enviar. Si
+      no se puede verificar el campo original, comprueba el aviso de copia.
+      Pulsa Esc durante la revisión para guardar el borrador en el Historial sin
+      pegar.
+    </p>
+  </GuideSection>
+  <GuideSection id="limits" title="¿Cuándo se omite la revisión?">
+    <p>
+      Está desactivada de forma predeterminada. No se aplica a la práctica, la
+      edición de una selección, la copia sin pegar ni la salida a archivos o
+      scripts. El envío tras pegar se controla por separado. Si se bloquea solo
+      el envío, comprueba si el texto ya está en el campo antes de repetir.
+    </p>
+    <ul>
+      <li>
+        <a href={siteLinks.delivery}>Consultar las reglas de envío en GitHub</a>
+      </li>
+      <li>
+        <a href={href("/guides/dictate-to-claude-code-and-terminals/", locale)}>
+          Configurar Claude Code y Codex
+        </a>
+      </li>
+    </ul>
+  </GuideSection>
+</GuideLayout>

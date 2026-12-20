@@ -1,4 +1,5 @@
 ---
+import { siteLinks } from "../../../data/site";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -11,8 +12,7 @@ import { href, type Locale } from "../../../i18n";
  * Delivery follows TextInserter (selfDrawingEditorBundlePrefixes, read-back
  * confirmation, explicit-retry copy), destination rules follow AppFamily and
  * the app-context setting, and CLI refinement follows CLIRefiner and the root
- * README. Behavior described is 0.11.0's, plus the AD-083 speech
- * recommendation; 0.11.0, 0.10.2 and earlier are named only where they differ.
+ * README. Review and sending follow docs/automation.md.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels are the app's es catalog values,
  * quoted with «»; labels without a catalog entry (Claude Code, Codex) stay
  * as the app shows them.
@@ -32,8 +32,10 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
   <GuideSection id="delivery" title="¿Cómo llega el texto a una terminal?">
     <ul>
       <li>
-        Glyvox vuelve a la ventana en la que dictaste, pega el texto una vez y
-        no pulsa Return.
+        De forma predeterminada, Glyvox pega una vez y tú pulsas Return. Puedes
+        activar el envío con Mayús. El envío automático en chats y agentes de IA
+        compatibles exige confirmar el pegado. En terminales sin esa
+        confirmación, enviar con Mayús requiere otro permiso en los ajustes.
       </li>
       <li>
         Terminal e iTerm2 exponen su cursor y su texto, así que Glyvox lee el
@@ -59,6 +61,24 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
         porque nada podría confirmar dónde acabaría el texto.
       </li>
     </ul>
+  </GuideSection>
+  <GuideSection id="review" title="Cómo revisar el texto antes de pegar">
+    <p>
+      Activa la revisión en Ajustes → Enviar después de pegar. Dicta en el
+      cursor con el refinamiento activado. Si se marca un cambio, compara el
+      original con el borrador. Escucha el fragmento si hay grabación. Algunos
+      tiempos son aproximados. Edita o restaura las palabras y confirma para
+      pegar sin enviar, o guarda el borrador en el Historial. Si el refinamiento
+      conserva un error de reconocimiento, puede pasar inadvertido.
+    </p>
+    <p>
+      En Perfiles, activa la selección por app. Elige un perfil literal para
+      Terminal y otro que pula los correos para Mail. Cuenta la app activa al
+      iniciar la grabación.
+    </p>
+    <p>
+      <a href={siteLinks.delivery}>Reglas de revisión y envío en GitHub</a>
+    </p>
   </GuideSection>
 
   <GuideSection id="cli-refinement" title="Refina con el plan que ya pagas">

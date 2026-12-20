@@ -12,7 +12,10 @@ import { siteLinks } from "./site";
  */
 export const mixedAsrStudy = {
   date: "2026-10-21",
-  sourceCommit: "9620c26",
+  sourceCommit: "ae493776",
+  originalCommit: "9620c26",
+  sourceURL:
+    siteLinks.source + "/commit/ae4937761dc345c86cc48aa4b236185bce7792ee",
   hardware: "Apple M4 Pro, 48 GB, macOS 27.0.1",
   methodURL: `${siteLinks.source}/tree/main/eval/mixed-asr`,
   // Real code-switching: ASCEND (CAiRE, CC BY-SA 4.0), 100 utterances from
@@ -28,7 +31,10 @@ export const mixedAsrStudy = {
   // guards active.
   followup: {
     date: "2026-10-24",
-    sourceCommit: "967e2ed",
+    sourceCommit: "53882468",
+    originalCommit: "967e2ed",
+    sourceURL:
+      siteLinks.source + "/commit/538824680d47d73b4d7e3e1b00152f01154f0059",
   },
 };
 

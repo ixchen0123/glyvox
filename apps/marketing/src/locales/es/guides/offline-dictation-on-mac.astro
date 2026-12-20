@@ -314,10 +314,12 @@ const mixedGuide = localizedPath(
     <p>
       Método, selección del corpus y scripts:{" "}
       <a href={study.methodURL}>eval/eja-asr en el repositorio del código</a>,
-      medido en el commit {study.sourceCommit}. El SenseVoice original se midió
-      con los mismos clips el {study.followup.date}, con una compilación basada
-      en {study.followup.sourceCommit}, después de que la descarga de la propia
-      app comprobara su tamaño y su SHA-256.
+      medido en el commit <a href={study.sourceURL}>{study.sourceCommit}</a> (ID
+      original {study.originalCommit}). El SenseVoice original se midió con los
+      mismos clips el {study.followup.date}, con una compilación basada en{" "}
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a> (ID
+      original {study.followup.originalCommit}), después de que la descarga de
+      la propia app comprobara su tamaño y su SHA-256.
     </p>
   </GuideSection>
 

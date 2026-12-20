@@ -87,6 +87,25 @@ agent navigation; [Lighthouse](https://developer.chrome.com/docs/lighthouse/agen
 treats the file as optional. Publishing it is an implementation choice, not
 evidence that a particular search engine consumes it.
 
+## Product questions and source verification
+
+The five review guides explain opt-in behavior, compare two illustrative
+edits, describe recovery, and link to the implementation contract. Keep
+that answer consistent with the homepage, terminal guide and both text
+directories. Cross-check the public build, local release data, five feeds
+and homepage SoftwareApplication versions before announcing an update.
+SoftwareSourceCode identifies the same public GitHub repository on each
+homepage. A zero-cost offer does not entitle the app to a rich result.
+Never invent ratings or user reviews.
+
+Check public model-study source links against the rewritten repository
+history. Retain the original IDs next to their public counterparts so
+the dated measurements remain traceable. Use the source list in
+`src/data/comparison.ts` only for facts checked on that date.
+
+An HTTP-only route upgrades requests with 308 before the static site.
+See README.md for its separate deployment and verification.
+
 ## Crawler policy
 
 `src/pages/robots.txt.ts` explicitly allows the search agents below and retains

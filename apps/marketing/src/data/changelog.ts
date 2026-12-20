@@ -8,7 +8,7 @@ export interface ChangelogEntry {
 }
 
 // Newest first, one entry per product version. Rebuilds share an entry.
-// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-19.
+// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-20.
 // Releases up to 0.28.0 are no longer on GitHub: those entries link to the
 // tagged source. Later ones link to their GitHub release ("Release notes").
 // Descriptions: published notes and commits between the corresponding tags.

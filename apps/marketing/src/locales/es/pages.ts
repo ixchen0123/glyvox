@@ -116,6 +116,13 @@ export const es: PageCopy = {
     ],
   },
   guides: {
+    "review-dictation-before-pasting": {
+      title: "Cómo revisar el dictado en Mac antes de pegar",
+      description:
+        "Comprueba cifras y negaciones en Glyvox. Compara la transcripción con el texto editado, escucha un fragmento o guarda un borrador sin enviarlo.",
+      summary:
+        "Compara los cambios y decide si prefieres pegar o guardar el borrador.",
+    },
     "offline-dictation-on-mac": {
       title: "Configura el dictado sin conexión en tu Mac",
       description:
@@ -133,9 +140,9 @@ export const es: PageCopy = {
     "dictate-to-claude-code-and-terminals": {
       title: "Dicta prompts en Claude Code, Codex y terminales",
       description:
-        "Dicta prompts en Claude Code, Codex y terminales en un Mac: cómo se pega en terminales que dibujan su texto, el refinamiento con tu plan y qué sale del Mac.",
+        "Dicta en Claude Code y Codex en Mac. Configura un perfil para Terminal y revisa los cambios antes de pegar y enviar.",
       summary:
-        "Dicta prompts a agentes de programación y terminales, y refínalos con el plan que ya pagas.",
+        "Revisa las instrucciones antes de pegar y elige un perfil para cada app.",
     },
     "local-vs-cloud-dictation": {
       title: "Elige entre dictado local o en la nube",
@@ -163,9 +170,8 @@ export const es: PageCopy = {
         "Compara Glyvox con VoiceInk, Handy, Typeless y el Dictado de Apple",
       metaTitle: "Glyvox vs. VoiceInk, Handy, Typeless y Dictado de Apple",
       description:
-        "Comparación fechada de Glyvox, VoiceInk, Handy, Typeless y el Dictado de Apple: precio, código, dónde se procesa la voz y en qué es mejor cada uno.",
-      summary:
-        "Compara precios, flujo de datos y transcripción de grabaciones, incluido en qué son mejores los demás.",
+        "Compara apps de dictado para Mac por precio, procesamiento local, transcripción de archivos y revisión antes de pegar.",
+      summary: "Compara precios, procesamiento local y usos de cada app.",
     },
   },
 };

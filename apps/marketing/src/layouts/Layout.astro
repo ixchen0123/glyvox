@@ -186,7 +186,9 @@ const bingVerification = import.meta.env.BING_SITE_VERIFICATION?.trim();
           }
         };
         const from = page(
-          window.navigation?.activation?.from?.url ?? document.referrer,
+          ("navigation" in window
+            ? window.navigation?.activation?.from?.url
+            : undefined) ?? document.referrer,
         );
         const to = page(location.href);
         if (from !== to && linked.includes(from) && linked.includes(to)) {

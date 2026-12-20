@@ -1,4 +1,5 @@
 ---
+import { sources } from "../../../data/comparison";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -17,183 +18,38 @@ const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
 
-type Row = {
-  name: string;
-  price: string;
-  /** Whether a visitor can download and try it today. */
-  available: string;
-  source: string;
-  speech: string;
-  cleanup: string;
-  meetings: string;
-  platforms: string;
-};
-
-const rows: Row[] = [
-  {
-    name: "Glyvox",
-    price: "Free and open source, with no paid edition",
-    available:
-      "Yes: a free download, signed and notarized by Apple; or build from source with Xcode",
-    source: "Open source (GPL-3.0)",
-    speech: "On your Mac, or cloud providers on your own key",
-    cleanup:
-      "Local, cloud on your own key, or Claude Code and Codex on your plan",
-    meetings:
-      "Records app audio and microphone; imports files; optional speaker labels; SRT and VTT export",
-    platforms: "Mac (Apple silicon, macOS 15+)",
-  },
-  {
-    name: "VoiceInk",
-    price: "$25, $39 or $49 one-time for 1, 2 or 3 Macs; 14-day refund",
-    available: "Yes: free trial download (trial length not stated)",
-    source: "Open source (GPL-3.0)",
-    speech: "On your Mac, or cloud providers on your own key",
-    cleanup:
-      "Provider of your choice, including local CLI templates for Claude Code and Codex",
-    meetings:
-      "Queues audio and video files for transcription; history saves TXT or Markdown and exports CSV",
-    platforms: "Mac; separate iOS app",
-  },
-  {
-    name: "Handy",
-    price: "Free, with donations",
-    available: "Yes: free download",
-    source: "Open source (MIT)",
-    speech:
-      "On your device, including Qwen3-ASR 0.6B and 1.7B and SenseVoice Small",
-    cleanup: "Optional post-processing, locally or through an API you set",
-    meetings: "Not checked",
-    platforms: "Mac, Windows, Linux",
-  },
-  {
-    name: "Typeless",
-    price: "Free with a weekly word limit; Pro $30 a month or $144 a year",
-    available: "Yes: free plan download",
-    source: "Closed source",
-    speech: "Hosted cloud service",
-    cleanup: "Hosted: personal dictionary, tone and cleanup",
-    meetings: "Not checked",
-    platforms: "Mac, Windows, Linux, iOS, Android",
-  },
-  {
-    name: "Apple Dictation (macOS 27)",
-    price: "Included with macOS",
-    available: "Yes: built into macOS",
-    source: "Closed source",
-    speech:
-      "Built in; on-device or server processing depends on language, settings and hardware",
-    cleanup:
-      "macOS 27 adds polished-text dictation; advanced features need an M3 or later Mac with 12 GB of memory",
-    meetings: "Not checked",
-    platforms: "Built into Apple platforms",
-  },
-];
-
-const columns = [
-  "Product",
-  "Price",
-  "Download and try today",
-  "Source",
-  "Speech recognition",
-  "Text cleanup",
-  "Recording and file transcription",
-  "Platforms",
-];
-
-// Each source with the date its facts were checked.
-// The cells after the product name, in column order.
-const cells = (row: Row) => [
-  row.price,
-  row.available,
-  row.source,
-  row.speech,
-  row.cleanup,
-  row.meetings,
-  row.platforms,
-];
-
-const sources = [
-  {
-    label: "VoiceInk pricing",
-    url: "https://tryvoiceink.com/pricing",
-    checked: "2026-10-21",
-  },
-  {
-    label: "VoiceInk source",
-    url: "https://github.com/Beingpax/VoiceInk",
-    checked: "2026-10-21",
-  },
-  {
-    label: "VoiceInk local CLI documentation",
-    url: "https://tryvoiceink.com/docs/local-cli",
-    checked: "2026-10-21",
-  },
-  {
-    label: "VoiceInk file transcription",
-    url: "https://tryvoiceink.com/docs/transcribe-audio-files",
-    checked: "2026-10-21",
-  },
-  {
-    label: "VoiceInk source: history save",
-    url: "https://github.com/Beingpax/VoiceInk/blob/main/VoiceInk/Features/History/Components/SaveIconButton.swift",
-    checked: "2026-10-21",
-  },
-  {
-    label: "VoiceInk source: CSV export",
-    url: "https://github.com/Beingpax/VoiceInk/blob/main/VoiceInk/Features/History/Export/VoiceInkCSVExportService.swift",
-    checked: "2026-10-21",
-  },
-  {
-    label: "Handy",
-    url: "https://handy.computer/",
-    checked: "2026-10-21",
-  },
-  {
-    label: "Handy post-processing",
-    url: "https://handy.computer/docs/post-processing",
-    checked: "2026-09-26",
-  },
-  {
-    label: "Handy v0.9.8 release",
-    url: "https://github.com/cjpais/Handy/releases/tag/v0.9.8",
-    checked: "2026-10-21",
-  },
-  {
-    label: "Handy source: v0.9.8 model catalog",
-    url: "https://github.com/cjpais/Handy/blob/v0.9.8/src-tauri/src/catalog/catalog.json",
-    checked: "2026-10-24",
-  },
-  {
-    label: "Typeless pricing",
-    url: "https://www.typeless.com/pricing",
-    checked: "2026-10-21",
-  },
-  {
-    label: "Typeless release notes",
-    url: "https://www.typeless.com/help/release-notes",
-    checked: "2026-09-26",
-  },
-  {
-    label: "Traditional Chinese voice input review (Taneverse)",
-    url: "https://taneverse.com/posts/three-traditional-chinese-voice-input-methods/",
-    checked: "2026-10-21",
-  },
-  {
-    label: "Apple Dictation help",
-    url: "https://support.apple.com/guide/mac-help/use-dictation-mh40584/mac",
-    checked: "2026-09-26",
-  },
-  {
-    label: "Macworld: macOS 27",
-    url: "https://www.macworld.com/article/3139330/macos-27-mac-features-siri-apple-intelligence-release-date-compatibility.html",
-    checked: "2026-10-21",
-  },
-  {
-    label: "9to5Mac: macOS 27",
-    url: "https://9to5mac.com/2026/09/14/macos-27-golden-gate-now-available-here-is-everything-new/",
-    checked: "2026-10-21",
-  },
+const columns = ["Product", "Cost", "Speech and workflow", "When to choose it"];
+const rows = [
+  [
+    "Glyvox",
+    "Free, GPL-3.0-only",
+    "Local or cloud speech and cleanup. Record or import a file.",
+    "Use a profile per app and review flagged edits before pasting.",
+  ],
+  [
+    "VoiceInk",
+    "From US$25 for one Mac",
+    "Local models and cloud options",
+    "Queue files or switch modes by website, app or spoken trigger.",
+  ],
+  [
+    "Handy",
+    "Free, MIT",
+    "Offline speech recognition",
+    "Use the same open-source tool on Mac, Windows and Linux.",
+  ],
+  [
+    "Typeless",
+    "Free with limits. Pro US$30 monthly",
+    "Dictation with automatic editing",
+    "Move between a phone and a computer.",
+  ],
+  [
+    "Apple Dictation",
+    "Included with macOS",
+    "Processing depends on your language and settings.",
+    "Start with the built-in keyboard shortcut.",
+  ],
 ];
 ---
 
@@ -207,8 +63,8 @@ const sources = [
     >
       <table class="guide-table guide-table-wide" role="table">
         <caption>
-          Checked October 21, 2026, and Handy’s speech models October 24. “Not
-          checked” does not mean missing.
+          Checked 2026-12-20. Prices are in US dollars. External model fees may
+          apply.
         </caption>
         <thead role="rowgroup">
           <tr role="row">
@@ -220,12 +76,12 @@ const sources = [
           </tr>
         </thead>
         <tbody role="rowgroup">
-          {rows.map((row) => (
+          {rows.map(([name, ...cells]) => (
             <tr role="row">
               <th scope="row" role="rowheader">
-                {row.name}
+                {name}
               </th>
-              {cells(row).map((cell, index) => (
+              {cells.map((cell, index) => (
                 <td role="cell">
                   <span class="cell-label" aria-hidden="true">
                     {columns[index + 1]}
@@ -241,78 +97,29 @@ const sources = [
   </GuideSection>
 
   <GuideSection id="better" title="Where the others are better">
-    <dl class="guide-decisions">
-      <div>
-        <dt>VoiceInk</dt>
-        <dd>
-          It can queue files for batch transcription, where Glyvox handles one
-          file at a time, and it has an iOS app.
-        </dd>
-      </div>
-      <div>
-        <dt>Handy</dt>
-        <dd>
-          It is free, MIT-licensed and runs on Windows and Linux too. Its
-          community is far larger: about 34,200 GitHub stars on October 21,
-          2026. Version 0.9.8 added a Chinese script choice.
-        </dd>
-      </div>
-      <div>
-        <dt>Typeless</dt>
-        <dd>
-          There are no models or keys to set up, and it works on phones and
-          other computers. Taiwanese reviews of Traditional Chinese voice input
-          often recommend it (see Taneverse).
-        </dd>
-      </div>
-      <div>
-        <dt>Apple Dictation</dt>
-        <dd>
-          It is free, needs no installation and is part of the system. macOS 27
-          adds polished-text dictation; we have not verified whether it supports
-          Chinese.
-        </dd>
-      </div>
-    </dl>
+    <p>
+      Choose VoiceInk to queue files, Handy for Linux, Typeless for phone and
+      desktop dictation or Apple Dictation to skip installation.
+    </p>
   </GuideSection>
 
   <GuideSection id="glyvox" title="Where Glyvox is different">
-    <ul>
-      <li>
-        Speech and refinement each run locally or in the cloud, so you can keep
-        audio local and still use a cloud text model.
-      </li>
-      <li>
-        Local Chinese models (Qwen3-ASR, SenseVoice, FireRedASR2), with
-        Traditional or Simplified output. Models recommends Qwen3-ASR 1.7B on a
-        Mac set to Chinese, labelled “Best for mixed Chinese and English” in
-        Models, with SenseVoice as the smaller, faster option; on a Mac with 8
-        GB of memory or less it recommends SenseVoice first and still offers
-        Qwen3-ASR 1.7B. Handy v0.9.8’s model catalog also offers local Qwen3-ASR
-        0.6B and 1.7B and SenseVoice Small. See the{" "}
-        <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
-          mixed-language model measurements
-        </a>
-        .
-      </li>
-      <li>
-        Claude Code or Codex can refine text on the Claude or ChatGPT plan you
-        already pay for, and you can dictate prompts straight into coding agents
-        in a terminal. See{" "}
-        <a href={href("/guides/dictate-to-claude-code-and-terminals/", locale)}>
-          dictating into Claude Code and terminals
-        </a>
-        .
-      </li>
-      <li>
-        The Transcribe page records app audio and the microphone or imports a
-        file, with speaker labels, summaries and subtitle export. See{" "}
-        <a href={href("/guides/private-meeting-transcription/", locale)}>
-          transcribing meetings privately
-        </a>
-        .
-      </li>
-    </ul>
+    <p>
+      Before you send a prompt, try a sentence like “Do not deploy.” Enable
+      review to compare flagged changes, replay available audio and restore
+      words or keep a draft. Review can miss errors, especially when both
+      versions agree.
+    </p>
+    <p>
+      <a
+        href={
+          href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+          "#review"
+        }
+      >
+        Review and per-app setup
+      </a>
+    </p>
   </GuideSection>
 
   <GuideSection id="gaps" title="What Glyvox lacks today">

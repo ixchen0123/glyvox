@@ -107,6 +107,12 @@ export const zhCn: PageCopy = {
     ],
   },
   guides: {
+    "review-dictation-before-pasting": {
+      title: "Mac 听写如何在粘贴前核对 AI 润色？",
+      description:
+        "用 Glyvox 在粘贴前检查否定词和金额的变化。对照原文、回听片段、恢复文字，或将草稿保存在历史记录中。",
+      summary: "核对改动、回听原话，再决定粘贴还是保留草稿。",
+    },
     "offline-dictation-on-mac": {
       title: "在 Mac 上设置离线听写",
       description:
@@ -122,8 +128,8 @@ export const zhCn: PageCopy = {
     "dictate-to-claude-code-and-terminals": {
       title: "用语音给 Claude Code、Codex 和终端输入提示词",
       description:
-        "在 Mac 上用语音给 Claude Code、Codex 和终端输入提示词：自绘文字的终端怎么粘贴，怎样沿用现有套餐润色，以及哪些数据会离开你的 Mac。",
-      summary: "用说的输入提示词，并用你已付费的套餐润色。",
+        "在 Mac 上用语音输入 Claude Code 和 Codex 提示词。按 App 设置模式，粘贴前确认改动，自行决定何时发送。",
+      summary: "口述提示词，粘贴前确认改动，按 App 切换模式。",
     },
     "local-vs-cloud-dictation": {
       title: "听写用本机还是云端",
@@ -147,9 +153,8 @@ export const zhCn: PageCopy = {
       title: "Glyvox 与 VoiceInk、Handy、Typeless、Apple 听写对比",
       metaTitle: "Glyvox 与 VoiceInk、Handy、Typeless、Apple 听写对比",
       description:
-        "附核查日期，对比 Glyvox、VoiceInk、Handy、Typeless 和 macOS 27 的 Apple 听写：价格、源代码、语音在哪里处理、录音和文件转录，以及各自的长处。",
-      summary:
-        "并排比较价格、数据去向和录音转录功能，也列出别人做得更好的地方。",
+        "比较 Mac 听写工具的费用、本地处理、文件转录与粘贴前确认，按自己的工作方式选择。",
+      summary: "比较费用、本地处理和不同听写工具的适用场景。",
     },
   },
 };

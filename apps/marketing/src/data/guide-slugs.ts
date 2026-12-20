@@ -4,6 +4,7 @@
  * site's copy, so Node scripts can read it alone.
  */
 export const guideSlugs = [
+  "review-dictation-before-pasting",
   "offline-dictation-on-mac",
   "mixed-chinese-english-dictation",
   "dictate-to-claude-code-and-terminals",

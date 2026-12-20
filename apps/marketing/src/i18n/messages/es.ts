@@ -28,24 +28,46 @@ export const es: Messages = {
     license: "Licencia",
   },
   home: {
-    title: "Glyvox | Dictado y transcripción en tu Mac",
+    title: "Glyvox | Dictado gratuito y de código abierto para Mac",
     description:
-      "Dictado de código abierto para Mac: habla en cualquier app, mezcla términos en inglés y transcribe grabaciones. En tu Mac o con tu propio proveedor.",
-    headline: ["Habla en cualquier app."],
+      "Dicta en tu Mac, elige un perfil por app y revisa cambios dudosos antes de pegar. Gratis y de código abierto, con modelos locales o en la nube.",
+    headline: ["Dicta a tu manera."],
     headlineGap: " ",
-    lede: "Mantén pulsado el atajo y habla. Al soltarlo, el texto aparece en el cursor. Tu Mac puede transcribir y corregir sin conexión.",
+    lede: "Mantén pulsado el atajo para dictar. Elige un perfil por app y revisa los cambios dudosos antes de pegar. Gratis, de código abierto y con modelos locales para Mac.",
     get: "Descargar gratis para Mac",
     copyLink: "Copiar enlace para Mac",
     copied: "Enlace copiado. Ábrelo en tu Mac.",
     moreFeatures: "Más funciones de dictado",
     fewerFeatures: "Mostrar menos funciones",
-    source: "Ver el código",
+    source: "Ver en GitHub",
     freeLabel: "Gratis",
     requirements: "macOS 15+ con Apple silicon · Notarizada por Apple",
     guidesTitle: "Guías de configuración",
     featuresTitle: "Lo que Glyvox hace por ti",
     faqTitle: "Preguntas",
+    reviewExample: [
+      "¿Y si «no lo publiques» se convierte en «publícalo»?",
+      "Con la revisión activa, Glyvox puede detectar que falta el «no». Compara ambas versiones, escucha el fragmento si hay grabación y recupera el original antes de pegar.",
+      "Configurar la revisión",
+    ],
     faq: {
+      review: [
+        "¿Puedo revisar los cambios antes de pegar?",
+        [
+          "Sí. Activa la revisión en Ajustes → Enviar después de pegar. Si la corrección omite un «no» o cambia un importe, Glyvox puede detenerse antes de pegar. Compara las versiones, escucha el fragmento si hay grabación, restaura el original o guarda un borrador. El texto revisado nunca se envía automáticamente. Algunos errores pueden pasar inadvertidos.",
+        ],
+      ],
+      profiles: [
+        "¿Puedo usar un perfil distinto en cada app?",
+        [
+          "Sí. Activa la selección de perfil por app en Perfiles. Puedes pulir los correos en Mail y mantener las palabras originales en Terminal. Consulta ",
+          {
+            link: "agentGuide",
+            text: "cómo dictar a asistentes de programación",
+          },
+          ".",
+        ],
+      ],
       free: [
         "¿Glyvox es gratis?",
         [
@@ -299,6 +321,7 @@ export const es: Messages = {
   },
   guideLinks: {
     labels: {
+      "review-dictation-before-pasting": "Revisar antes de pegar",
       "offline-dictation-on-mac": "Dictado sin conexión",
       "mixed-chinese-english-dictation": "Chino e inglés mezclados",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code, Codex",

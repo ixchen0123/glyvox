@@ -16,7 +16,7 @@ export const en: PageCopy = {
   hub: {
     title: "Mac dictation setup and model guides | Glyvox",
     description:
-      "Glyvox guides: offline dictation, mixed Chinese and English, coding agents, local or cloud models, private transcription, app comparisons and how to get it.",
+      "Set up Mac dictation, review edits before pasting, dictate to coding agents, choose local or cloud models and transcribe recordings with Glyvox.",
     heading: "Dictation guides",
     help: [
       "Already set up and something is wrong?",
@@ -113,6 +113,12 @@ export const en: PageCopy = {
     ],
   },
   guides: {
+    "review-dictation-before-pasting": {
+      title: "Review Mac dictation before pasting",
+      description:
+        "Check changes to numbers and negations in Glyvox. Compare the transcript with the cleaned text, replay a clip or keep a draft without sending.",
+      summary: "Check an edit, hear the original and decide what to paste.",
+    },
     "offline-dictation-on-mac": {
       title: "Set up offline dictation on your Mac",
       description:
@@ -131,9 +137,9 @@ export const en: PageCopy = {
       title: "Dictate prompts into Claude Code, Codex and terminals",
       metaTitle: "Dictate prompts into Claude Code, Codex and terminals",
       description:
-        "Speak prompts into Claude Code, Codex and terminals on a Mac: how pasting works in self-drawing terminals, refinement on your plan, and what leaves your Mac.",
+        "Dictate to Claude Code and Codex on Mac. Set a profile for Terminal, check changes before pasting and choose when to send.",
       summary:
-        "Speak prompts into coding agents and terminals, and refine them on the plan you already pay for.",
+        "Review a prompt before pasting and choose a profile for each app.",
     },
     "local-vs-cloud-dictation": {
       title: "Choose local or cloud dictation",
@@ -161,9 +167,8 @@ export const en: PageCopy = {
         "Compare Glyvox with VoiceInk, Handy, Typeless and Apple Dictation",
       metaTitle: "Glyvox vs VoiceInk, Handy, Typeless and Apple Dictation",
       description:
-        "A dated comparison of Glyvox, VoiceInk, Handy, Typeless and Apple Dictation: price, source, where speech runs, file transcription and where each is better.",
-      summary:
-        "See prices, data flow and transcription of recordings and files side by side, including where others are better.",
+        "Compare Mac dictation apps by price, local processing, file workflows and control over editing before you paste.",
+      summary: "Compare costs, local processing and when to choose each app.",
     },
   },
 };

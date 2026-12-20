@@ -12,8 +12,8 @@ let repository = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent()
     .deletingLastPathComponent()
 let publicDirectory = repository.appendingPathComponent("apps/marketing/public")
-let width = 1200
-let height = 630
+var width = 1200
+var height = 630
 
 struct Card {
     let file: String
@@ -25,20 +25,20 @@ struct Card {
 // Each card's words match that language's og:image:alt (src/lib/seo.ts).
 let cards = [
     Card(file: "social-card.png",
-         lines: ["Speak into any app.", "Transcribe anything.", "Keep it on your Mac."],
-         tagline: "Open source · Local or cloud models", size: 60),
+         lines: ["Dictate on Mac.", "Check flagged edits.", "Paste when ready."],
+         tagline: "Free and open source · Local or cloud models", size: 60),
     Card(file: "social-card-zh-tw.png",
-         lines: ["在任何 App 裡用說的輸入。", "什麼聲音都能轉成逐字稿。", "資料留在你的 Mac。"],
-         tagline: "開放原始碼 · 本機或雲端模型", size: 52),
+         lines: ["用聲音寫進每個 App。", "有疑慮的改動，", "貼上前先確認。"],
+         tagline: "免費開源 · 本機或雲端模型", size: 52),
     Card(file: "social-card-zh-cn.png",
-         lines: ["在任何 App 里用说的输入。", "什么声音都能转成文字稿。", "数据留在你的 Mac。"],
-         tagline: "开源 · 本机或云端模型", size: 52),
+         lines: ["用语音写进每个 App。", "有疑问的改动，", "粘贴前先确认。"],
+         tagline: "免费开源 · 本地或云端模型", size: 52),
     Card(file: "social-card-es.png",
-         lines: ["Habla en cualquier app.", "Transcribe lo que sea.", "Mantenlo en tu Mac."],
-         tagline: "Código abierto · Modelos locales o en la nube", size: 54),
+         lines: ["Dicta en tu Mac.", "Revisa los cambios.", "Pega cuando quieras."],
+         tagline: "Gratis y de código abierto · En tu Mac o en la nube", size: 54),
     Card(file: "social-card-ja.png",
-         lines: ["どのアプリにも話して入力。", "なんでも文字起こし。", "データは Mac に。"],
-         tagline: "オープンソース · ローカルまたはクラウド", size: 52),
+         lines: ["Mac で音声入力。", "気になる変更は", "ペースト前に確認。"],
+         tagline: "無料・オープンソース · ローカルまたはクラウド", size: 52),
 ]
 
 guard let icon = NSImage(contentsOf: publicDirectory.appendingPathComponent("glyvox-icon.png")) else {
@@ -59,13 +59,21 @@ func text(_ value: String, x: CGFloat, top: CGFloat, width: CGFloat,
         .paragraphStyle: paragraph,
         .kern: size >= 50 ? -1.5 : 0,
     ]
+    precondition((value as NSString).size(withAttributes: attributes).width <= width,
+                 "Sharing image text exceeds the available width: \(value)")
     (value as NSString).draw(
         in: frame(x, top, width, size * 1.45),
         withAttributes: attributes
     )
 }
 
-for card in cards {
+// The repository preview uses GitHub's 2:1 canvas, separately from website cards.
+let repositoryCard = Card(file: "github-preview.png",
+    lines: cards[0].lines, tagline: "Free Mac dictation · Swift · GPL-3.0-only", size: 60)
+for card in cards + [repositoryCard] {
+let isRepository = card.file == repositoryCard.file
+width = isRepository ? 1280 : 1200
+height = isRepository ? 640 : 630
 guard let bitmap = NSBitmapImageRep(
     bitmapDataPlanes: nil,
     pixelsWide: width,
@@ -89,7 +97,7 @@ graphics.imageInterpolation = .high
 NSColor(white: 0.95, alpha: 1).setFill()
 NSRect(x: 0, y: 0, width: width, height: height).fill()
 
-let island = NSBezierPath(roundedRect: frame(18, 18, 1164, 594), xRadius: 28, yRadius: 28)
+let island = NSBezierPath(roundedRect: frame(18, 18, CGFloat(width - 36), CGFloat(height - 36)), xRadius: 28, yRadius: 28)
 NSColor(white: 0.90, alpha: 1).setFill()
 island.fill()
 NSColor(white: 0.78, alpha: 0.5).setStroke()
@@ -103,15 +111,16 @@ for (index, line) in card.lines.enumerated() {
 }
 text(card.tagline, x: 79, top: 430,
      width: 720, size: 25, weight: .regular, gray: 0.36)
-text("glyvox.com", x: 79, top: 527, width: 650, size: 22, weight: .medium, gray: 0.36)
+text(isRepository ? "github.com/ixchen0123/glyvox" : "glyvox.com", x: 79, top: 527, width: 650, size: 22, weight: .medium, gray: 0.36)
 
-icon.draw(in: frame(785, 154, 340, 340))
+icon.draw(in: frame(isRepository ? 849 : 785, 154, 340, 340))
 NSGraphicsContext.restoreGraphicsState()
 
 guard let png = bitmap.representation(using: .png, properties: [:]) else {
     fatalError("Could not encode the sharing image.")
 }
-let output = publicDirectory.appendingPathComponent(card.file)
+let folder = isRepository ? repository.appendingPathComponent("apps/marketing/readme") : publicDirectory
+let output = folder.appendingPathComponent(card.file)
 try png.write(to: output)
 print("Wrote \(output.path) (\(width) x \(height))")
 }

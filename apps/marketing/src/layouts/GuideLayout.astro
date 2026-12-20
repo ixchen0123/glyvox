@@ -6,8 +6,12 @@ import GuideLinks from "../components/GuideLinks.astro";
 import GuideToc from "../components/GuideToc.astro";
 import Section from "../components/ui/Section.astro";
 import type { Guide } from "../data/guides";
-import { localeOf, localizedPath } from "../i18n";
-import { firstCommitted, lastCommitted } from "../lib/source-dates.mjs";
+import { localeOf, localizedPath, locales } from "../i18n";
+import {
+  firstCommitted,
+  lastCommitted,
+  sourcesOf,
+} from "../lib/source-dates.mjs";
 import { pages } from "../locales";
 import "../styles/guides.css";
 
@@ -33,7 +37,7 @@ const breadcrumbs = [
 const source = `src/locales/${locale}/guides/${guide.slug}.astro`;
 const article = {
   published: firstCommitted(source),
-  modified: lastCommitted([source]),
+  modified: lastCommitted(sourcesOf(guide.href, locales)),
 };
 const body = await Astro.slots.render("default");
 ---

@@ -31,25 +31,43 @@ export const zhTw: Messages = {
     license: "授權條款",
   },
   home: {
-    title: "Glyvox｜Mac 中英混合聽寫與錄音逐字稿",
+    title: "Glyvox｜免費開源的 Mac 聽寫工具，貼上前可確認",
     description:
-      "開放原始碼的 Mac 聽寫 App：中英混著講，說完就貼上；錄音和影音檔也能轉成標出講者的逐字稿。語音與潤稿可選本機或雲端。",
-    // Phrases wrap as wholes (.hero h1 span), so phones break at commas.
-    headline: ["中英混著講，", "說完就打好。"],
+      "用聲音寫郵件、下提示詞、整理錄音。依 App 切換聽寫模式，貼上前可對照原文、回聽疑點。免費開源，辨識和潤稿都能在 Mac 上完成。",
+    headline: ["放心開口，", "寫進每個 App。"],
     headlineGap: "",
-    lede: "按住快捷鍵說話，放開就貼到游標位置。語音辨識和潤稿都能在 Mac 上完成。",
+    lede: "按住快捷鍵說話，依 App 整理文字，貼上前還能確認有疑慮的改動。免費開源，辨識與潤稿都能在 Mac 上完成。",
     get: "免費下載 Mac 版",
     copyLink: "複製 Mac 下載頁連結",
     copied: "已複製，在 Mac 上開啟",
     moreFeatures: "更多聽寫功能",
     fewerFeatures: "收合其他功能",
-    source: "查看原始碼",
+    source: "在 GitHub 查看原始碼",
     freeLabel: "免費",
     requirements: "Apple 晶片、macOS 15 以上 · 已通過 Apple 公證",
     guidesTitle: "設定指南",
     featuresTitle: "Glyvox 替你做的事",
     faqTitle: "常見問題",
+    reviewExample: [
+      "萬一「先不要部署」變成「先部署」呢？",
+      "開啟貼上前確認後，如果 Glyvox 標出這項改動，你可以對照原文，有錄音時也能回聽。把「不要」還原，再決定要不要貼上。",
+      "設定貼上前確認",
+    ],
     faq: {
+      review: [
+        "貼上前可以核對 AI 改了哪些字嗎？",
+        [
+          "可以。到「設定 → 貼上後送出」開啟貼上前確認。潤稿漏了「不要」或改到金額時，Glyvox 可能會在貼上前暫停。你可以對照原文，有錄音時還能回聽，再決定要還原、修改或留成草稿。確認後只貼上，不自動送出。部分錯誤仍可能漏掉。",
+        ],
+      ],
+      profiles: [
+        "不同 App 可以自動套用不同的聽寫模式嗎？",
+        [
+          "可以。在「模式」開啟依 App 選擇模式，讓 Mail 自動整理語句，終端機則保留原話。參考",
+          { link: "agentGuide", text: "如何口述指令給程式助理" },
+          "。",
+        ],
+      ],
       free: [
         "Glyvox 免費嗎？",
         [
@@ -238,6 +256,7 @@ export const zhTw: Messages = {
     // The Traditional Chinese homepage lists its four translated guides; the
     // other three labels serve the English-linked tiles elsewhere.
     labels: {
+      "review-dictation-before-pasting": "貼上前確認",
       "offline-dictation-on-mac": "離線聽寫",
       "mixed-chinese-english-dictation": "中英混著講",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code、Codex",
