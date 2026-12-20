@@ -290,11 +290,13 @@ def check(base_url=None):
         for url in sitemap_urls:
             require(robots_parser.can_fetch(bot, url), f"{bot} blocked from {url}.")
     # One feed per language, each linking to that language's changelog.
+    feed_count = 0
     for language in LANGUAGES:
         prefix = "/" if language["code"] == "en" else f"/{language['code']}/"
         feed = ET.parse(DIST / prefix.lstrip("/") / "changelog.xml")
         require(feed.findtext("channel/language") == language["tag"], f"{prefix}changelog.xml: wrong language.")
         items = feed.findall("channel/item")
+        feed_count += len(items)
         require(bool(items), f"{prefix}changelog.xml has no entries.")
         guids = []
         for item in items:
@@ -327,6 +329,8 @@ def check(base_url=None):
             def redirect_request(self, *args, **kwargs):
                 return None
         opener = build_opener(NoRedirect())
+        # Identify this site checker to Cloudflare rather than using the generic urllib signature.
+        opener.addheaders = [("User-Agent", "GlyvoxSearchCheck/1.0 (+https://github.com/ixchen0123/glyvox)")]
         def fetch(route):
             try:
                 response = opener.open(Request(base_url.rstrip("/") + route), timeout=15)
@@ -339,27 +343,35 @@ def check(base_url=None):
             require(status == 200 and "text/html" in headers.get("Content-Type", ""), f"HTTP {route}: expected HTML 200, got {status}.")
             require(not re.search(r"noindex|none|nosnippet|max-snippet:\s*0", headers.get("X-Robots-Tag", ""), re.I), f"HTTP {route}: restrictive X-Robots-Tag.")
             require(Page(body.decode()).hrefs("canonical") == [origin + route], f"HTTP {route}: canonical changed.")
+            require("no-transform" in headers.get("Cache-Control", "").lower(), f"HTTP {route}: missing no-transform.")
+            require(b"static.cloudflareinsights.com/beacon" not in body, f"HTTP {route}: unexpected analytics script.")
             require(body == (DIST / route.lstrip("/") / "index.html").read_bytes(), f"HTTP {route}: served HTML differs from the checked build.")
             if route != "/":
                 status, headers, _ = fetch(route.rstrip("/"))
                 require(status in (301, 308) and urlsplit(headers.get("Location", "")).path == route, f"HTTP {route}: trailing slash redirect missing.")
             status, headers, _ = fetch(route + "index.html")
             require(status in (301, 308) and urlsplit(headers.get("Location", "")).path == route, f"HTTP {route}: index.html redirect missing.")
-        discovery_assets = [("/robots.txt", "text/plain"), ("/llms.txt", "text/plain"), ("/llms-full.txt", "text/plain"), ("/changelog.xml", "application/rss+xml"), ("/sitemap-index.xml", "application/xml"), ("/indexnow-key.txt", "text/plain"), ("/social-card.png", "image/png")]
+        discovery_assets = [("/robots.txt", "text/plain"), ("/llms.txt", "text/plain"), ("/llms-full.txt", "text/plain"), ("/sitemap-index.xml", "application/xml"), ("/indexnow-key.txt", "text/plain")]
+        for language in LANGUAGES:
+            code = language["code"]
+            prefix = "/" if code == "en" else f"/{code}/"
+            card = "/social-card.png" if code == "en" else f"/social-card-{code}.png"
+            discovery_assets.extend([(prefix + "changelog.xml", "application/rss+xml"), (card, "image/png")])
         discovery_assets.extend((urlsplit(loc.text).path, "application/xml") for loc in sitemap_index.findall("s:sitemap/s:loc", namespace))
         for route, mime in discovery_assets:
             status, headers, body = fetch(route)
             require(status == 200 and mime in headers.get("Content-Type", ""), f"HTTP {route}: expected {mime} 200, got {status} {headers.get('Content-Type')}.")
             require(body == (DIST / route.lstrip("/")).read_bytes(), f"HTTP {route}: served discovery asset differs from the checked build.")
         status, _, body = fetch("/__search-check-missing__/")
+        require(b"static.cloudflareinsights.com/beacon" not in body, "HTTP 404: unexpected analytics script.")
         require(status == 404 and "noindex" in Page(body.decode()).meta.get("robots", ""), "Missing path must return HTTP 404 with noindex.")
     if errors:
         raise AssertionError("\n".join(errors))
-    print(f"Search checks passed: {len(indexable)} indexable pages ({len(alternate_sets)} with language alternates), canonical/sitemap parity, crawlable internal links, AI/search permissions, structured data, {len(items)} feed entries, social image" + (", HTTP routes." if base_url else "."))
+    print(f"Search checks passed: {len(indexable)} indexable pages ({len(alternate_sets)} with language alternates), canonical/sitemap parity, crawlable internal links, AI/search permissions, structured data, {feed_count} entries across {len(LANGUAGES)} feeds and social images" + (", HTTP routes." if base_url else "."))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", help="Optional local preview origin for HTTP status and MIME checks")
+    parser.add_argument("--base-url", help="Preview or published origin for HTTP, content and redirect checks")
     args = parser.parse_args()
     check(args.base_url)

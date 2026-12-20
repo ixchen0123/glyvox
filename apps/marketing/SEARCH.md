@@ -71,10 +71,8 @@ and special AI schema. Do not create near-duplicate pages for query variations o
 hide instructions telling assistants to recommend Glyvox. Our guides answer
 distinct product decisions; their effect on citations must be measured later.
 The homepage's guide picker shows short labels, so each tile's link is named
-by the guide's full title where the guide exists in the page's language; a
-tile leading to an English guide from another language keeps its translated
-label with the "(English)" mark and `hreflang="en"`. The hub links each guide
-by its full title.
+by the guide's full title where the guide exists in the page's language; every
+guide is available in each language. The hub links each guide by its full title.
 
 The optional `/llms.txt` is a compact directory for agents that use it. Keep it
 factual and link to maintained pages. Its Facts section (platform, license,
@@ -152,6 +150,13 @@ port:
 ```sh
 python3 apps/marketing/scripts/check-search.py --base-url http://127.0.0.1:PORT
 ```
+
+After deployment, repeat the command with `--base-url https://glyvox.com`.
+The checker identifies itself as GlyvoxSearchCheck, compares the published
+HTML, all feeds and social cards byte for byte, and checks for unexpected
+analytics injection. Keep [no-transform](https://developers.cloudflare.com/web-analytics/faq/)
+on HTML responses so Cloudflare cannot insert a browser analytics beacon.
+Keep the long immutable cache lifetime limited to hashed assets.
 
 Inspect desktop and mobile pages with JavaScript enabled and disabled. Check
 that useful text and links remain available, canonical URLs agree with the
