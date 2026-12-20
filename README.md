@@ -181,6 +181,20 @@ and Orukeet).
 selected local model (Parakeet, SenseVoice or Orukeet). The final transcript is
 unchanged.
 
+**Command line and AI agents.** From 0.33.0, the `glyvox` command lets your
+scripts and AI agents use the app. Ask Claude Code or Codex to create a profile,
+transcribe a folder with it and export subtitles:
+
+```sh
+glyvox transcribe ~/Interviews --recursive --profile Interviews \
+  --timestamps --format srt,txt --output-dir ~/Subtitles
+```
+
+It is off until you turn on **Settings → Command line and AI agents → Allow
+command-line control**. Text an agent reads may be sent to the AI service behind
+it. [Let AI agents use Glyvox](https://glyvox.com/guides/let-ai-agents-use-glyvox/) ·
+[Command reference](docs/cli.md)
+
 **Automation.** Start, stop and cancel dictation from Apple Shortcuts, or send
 the final text to your own script instead of the cursor.
 
@@ -303,6 +317,7 @@ App data lives in `~/Library/Application Support/Glyvox/`.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute, tests and pull requests
 - [docs/development.md](docs/development.md): architecture rules, interface
   conventions and the localization workflow
+- [docs/cli.md](docs/cli.md): the `glyvox` command and its skill for AI agents
 - [SECURITY.md](SECURITY.md): reporting a vulnerability
 - [docs/](docs/): design and implementation notes, for example
   [cloud transcription](docs/transcription-apis.md),
