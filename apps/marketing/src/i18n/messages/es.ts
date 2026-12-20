@@ -35,6 +35,7 @@ export const es: Messages = {
       "Reconocimiento de voz y refinamiento locales o en la nube",
       "Historial con búsqueda y vocabulario personalizable",
       "Transcripción de audio y vídeo con etiquetas de hablantes opcionales",
+      "Control desde la línea de comandos para scripts y agentes de IA",
     ],
     title: "Glyvox | Dictado gratuito y de código abierto para Mac",
     description:
@@ -171,6 +172,10 @@ export const es: Messages = {
       plan: [
         "Tu plan de Claude o ChatGPT",
         "Claude Code o Codex, sin clave de API.",
+      ],
+      agent: [
+        "Tu agente de IA también puede usarlo",
+        "Si lo permites, Claude Code o Codex crea perfiles, transcribe una carpeta y exporta subtítulos.",
       ],
     },
     privacyArt: {
@@ -333,6 +338,7 @@ export const es: Messages = {
       "offline-dictation-on-mac": "Dictado sin conexión",
       "mixed-chinese-english-dictation": "Chino e inglés mezclados",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code, Codex",
+      "let-ai-agents-use-glyvox": "Agentes de IA",
       "local-vs-cloud-dictation": "Local o en la nube",
       "free-source-or-official-app": "Descargar o compilar",
       "private-meeting-transcription": "Reuniones en privado",

@@ -3,7 +3,7 @@ import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
 import { license, siteLinks } from "../../data/site";
-import { localizedPath, type Locale } from "../../i18n";
+import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "zh-cn";
 ---
@@ -99,6 +99,39 @@ const locale: Locale = "zh-cn";
       <p>
         切换页面时下载会继续。Glyvox
         安装前会检查每个文件，绝不使用没下载完的文件：请在「模型」中重新开始下载。
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="command-line" title="命令行与 AI 智能体">
+  <div class="question-list">
+    <Disclosure summary="怎么让智能体使用 Glyvox？">
+      <p>
+        请在「设置」▸「命令行与 AI
+        智能体」中打开「允许命令行控制」，再点按「安装命令」和「安装技能」。
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          AI 智能体指南
+        </a>
+        会示范如何处理一整个文件夹的录音。
+      </p>
+    </Disclosure>
+    <Disclosure summary="终端找不到 glyvox">
+      <p>
+        在同一个设置区点按「安装命令」，再打开一个新的终端窗口。如果装在
+        ~/.local/bin，这个文件夹必须在 shell 的 PATH 里。完整路径始终可用：
+        <code>/Applications/Glyvox.app/Contents/Helpers/glyvox</code>。
+      </p>
+    </Disclosure>
+    <Disclosure summary="提示命令行控制未打开">
+      <p>
+        只有你能在「设置」里打开，命令无法自行打开。开始录音还需要另外打开「允许开始录音」。
+      </p>
+    </Disclosure>
+    <Disclosure summary="智能体能读到什么？">
+      <p>
+        命令返回的内容它都能读到，包括转录稿和听写记录。智能体可能会把这些文字发送到它背后的
+        AI 服务，即使你用的是本机模型。
       </p>
     </Disclosure>
   </div>

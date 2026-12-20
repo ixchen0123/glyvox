@@ -329,8 +329,9 @@ a little further than the later
 sections sit from each other (`0.72` of the gap: `104px` on desktop), which use `entry-title`
 headings, a step below the page title.
 
-The homepage bento shows mixed languages, vocabulary and privacy. A native
-disclosure reveals six more tiles. Both grids use three equal columns with
+The homepage bento shows mixed languages, vocabulary and privacy, then the AI
+agent tile across the full width (one column on phones, its files under the
+command). A native disclosure reveals six more tiles. Both grids use three equal columns with
 24px gaps, two columns at 1150px with privacy spanning both, and one at 700px.
 The mixed-language graphic keeps the localized segmented picker.
 
@@ -725,7 +726,8 @@ the shortcut tile's keycaps, or the visitor's own ⌃⌥ while the pointer or
 focus is on that tile (never VoiceOver's ⌃⌥ commands elsewhere), records in the cursor tile (live meter, timer) and types on release,
 so the shortcut drives the pill as it does in the app. A third key cancels,
 as in the hero. The dictionary's fix rises from the surface (flat, `0.92`,
-shadow growing in); each stop on the privacy path rises from its socket as
+shadow growing in), and so do the agent tile's subtitle files once its command
+is typed; each stop on the privacy path rises from its socket as
 the signal passes. A field's caret blinks while its tile is on screen, except
 while text is typed. A tile leaving the screen jumps to its final frame, so
 no timer runs off screen. With reduced motion nothing plays or loops; choices
@@ -961,9 +963,9 @@ Pictures of the app keep its left-to-right layout: the window render and its
 callouts, the Home waveform (newest bar last), the recording pill and key
 caps (⌃ before ⌥, as macOS prints shortcuts).
 
-Support is troubleshooting disclosures grouped in six sections (installing
+Support is troubleshooting disclosures grouped in seven sections (installing
 and opening it the first time, permissions and shortcuts, dictation, models
-and languages, updates and source code, still stuck?), then what to include in an issue and
+and languages, command line and AI agents, updates and source code, still stuck?), then what to include in an issue and
 the issue link; it asks for no donations. It is a full-length subpage with
 the usual scroll hold and "On this page", never a page that almost fits one
 screen: a short page left an empty band above the footer or a scroll of a
@@ -978,7 +980,9 @@ island, then its body at most `70ch` wide; sections sit `72px` apart (`56px`
 on phones). The content picks its material: steps are raised number keycaps
 on a recessed track; `guide-decisions` is a grid of raised cards (four make
 2 + 2); tables and troubleshooting sit in a raised panel; plain lists use
-recessed dots.
+recessed dots. `Commands` is a recessed well of terminal commands that scrolls
+sideways on its own, the same in every language; `guide-request` is a raised
+card holding what the reader says to an agent.
 
 With at least three sections, `GuideToc` ("On this page", `208px` wide,
 sticky `124px` from the top, hidden at `1000px` or less) lists them, a raised
@@ -1017,15 +1021,15 @@ words at most, Chinese eight characters, kept inside the title where possible
 so voice control finds it). No summary,
 no "Read Guide" key. The graphics are the app's parts (`guideGlyphs`, by
 slug): the 繁｜简 picker under a mixed phrase, a terminal prompt with the ink
-caret, Home's waveform well inside This Mac, the provider board's This Mac /
+caret, the glyvox command over `.txt` and `.srt` chips, Home's waveform well inside This Mac, the provider board's This Mac /
 Cloud rows, a DMG key beside a `</>` source key, Transcribe's speaker chips, and a
 grooved table with one column in the selection well. Hover and keyboard focus
 lift the tile `2px` with a wider shade and give its graphic one move (the
 selection slides, a key sinks, a chip rises, bars grow, the caret blinks);
 pressing sinks the tile like a key. Reduced motion keeps them still; the
 resting frame is complete without JavaScript. Rows stay balanced: up to four
-across, three when that divides evenly, a short last row centred (seven read
-as 4 + 3); two across below `1000px`; below `420px` one per row with the
+across, three when that divides evenly, a short last row centred (nine read
+as three rows of three); two across below `1000px`; below `420px` one per row with the
 graphic beside its label. Guide pages reuse it for related guides; the hub
 passes `detail`, which shows the full title as its heading and the one-line
 summary instead of the label. The Traditional Chinese homepage adds one link,

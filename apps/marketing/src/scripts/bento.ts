@@ -394,6 +394,30 @@ function vocabulary(art: HTMLElement) {
   );
 }
 
+/** The agent tile: the command types in, then its files rise one by one. */
+function agent(art: HTMLElement) {
+  const typed = words(one("[data-typed]", art)!);
+  const files = all(".art-file", art);
+  return sequence(() => {
+    const timeline = gsap
+      .timeline({ onComplete: () => art.classList.remove("is-typing") })
+      .call(() => {
+        art.classList.add("is-typing");
+        files.forEach((file) => file.setAttribute("data-sunk", ""));
+      })
+      .set(typed, { display: "none" })
+      .to(typed, { display: "inline", duration: 0, stagger: 0.16 }, 0.5);
+    files.forEach((file, index) =>
+      timeline.call(
+        () => file.removeAttribute("data-sunk"),
+        [],
+        index ? "+=0.35" : "+=0.5",
+      ),
+    );
+    return timeline.to({}, { duration: 0.5 });
+  }, 6);
+}
+
 function fallback(art: HTMLElement) {
   // The app's status lines in the page's language (HomePage.astro).
   const status = one("[data-status]", art)!;
@@ -517,6 +541,9 @@ function setup(bento: HTMLElement) {
         break;
       case "vocabulary":
         performer = vocabulary(art);
+        break;
+      case "agent":
+        performer = agent(art);
         break;
       case "fallback":
         performer = fallback(art);

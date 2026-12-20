@@ -3,7 +3,7 @@ import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
 import { license, siteLinks } from "../../data/site";
-import { localizedPath, type Locale } from "../../i18n";
+import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "zh-tw";
 ---
@@ -97,6 +97,39 @@ const locale: Locale = "zh-tw";
       <p>
         切換頁面時下載會繼續進行。Glyvox
         安裝前會檢查每個檔案，絕不使用沒下載完的檔案：請在「模型」重新開始下載。
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="command-line" title="命令列與 AI agent">
+  <div class="question-list">
+    <Disclosure summary="怎麼讓 agent 使用 Glyvox？">
+      <p>
+        請在「設定」▸「命令列與 AI
+        代理程式」開啟「允許命令列控制」，再按「安裝指令」與「安裝技能」。
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          AI agent 指南
+        </a>
+        會示範如何處理一整個資料夾的錄音。
+      </p>
+    </Disclosure>
+    <Disclosure summary="終端機找不到 glyvox">
+      <p>
+        在同一個設定區按「安裝指令」，再開一個新的終端機視窗。如果裝在
+        ~/.local/bin，這個資料夾必須在 shell 的 PATH 裡。完整路徑一律可用：
+        <code>/Applications/Glyvox.app/Contents/Helpers/glyvox</code>。
+      </p>
+    </Disclosure>
+    <Disclosure summary="顯示命令列控制未開啟">
+      <p>
+        只有你能在「設定」裡開啟，指令無法自行開啟。開始錄音還需要另外開啟「允許開始錄音」。
+      </p>
+    </Disclosure>
+    <Disclosure summary="agent 讀得到什麼？">
+      <p>
+        指令回傳的內容它都讀得到，包括逐字稿與聽寫記錄。agent
+        可能會把這些文字送到它背後的 AI 服務，即使你使用的是本機模型。
       </p>
     </Disclosure>
   </div>

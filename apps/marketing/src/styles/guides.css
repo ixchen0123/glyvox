@@ -281,6 +281,11 @@
     display: grid;
     gap: var(--space-2);
   }
+  /* AI agents: the files the glyvox command exports. */
+  .gg-files {
+    display: flex;
+    gap: var(--space-2);
+  }
   .gg-turn {
     display: flex;
     align-items: center;
@@ -623,6 +628,40 @@
   }
   .guide-steps p {
     margin-top: var(--space-2);
+  }
+
+  .guide-steps .guide-commands {
+    margin-top: var(--space-4);
+  }
+  /* Terminal commands: a recessed well that scrolls on its own. */
+  .guide-commands {
+    max-width: 100%;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-field);
+    background: var(--well-soft);
+    box-shadow: var(--sink-soft);
+    color: var(--ink);
+    font: 500 var(--step--1) / 1.8 var(--font-mono);
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .guide-commands code {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font: inherit;
+    overflow-wrap: normal;
+  }
+  /* What the reader says to an agent: the app's raised text field. */
+  .guide-request {
+    margin: 0;
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--radius-card);
+    background: var(--fill-card);
+    box-shadow: var(--edge), var(--raise-card);
+    font-size: var(--step-1);
+    line-height: 1.6;
   }
 
   /* Choices: one raised card each, side by side where they fit. */
@@ -1106,7 +1145,8 @@
       background: var(--pressed);
       box-shadow: var(--press-small);
     }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-turn:last-child .gg-chip {
+    .guide-pick-link:is(:hover, :focus-visible) .gg-turn:last-child .gg-chip,
+    .guide-pick-link:is(:hover, :focus-visible) .gg-files .gg-chip:last-child {
       background: var(--fill-control);
       box-shadow: var(--edge), var(--raise-small);
       color: var(--ink);
@@ -1132,6 +1172,8 @@
     .guide-facts > li,
     .guide-decisions > div,
     .guide-table-scroll,
+    .guide-commands,
+    .guide-request,
     .guide-body > .question-list,
     .gg-field,
     .gg-term,
@@ -1194,6 +1236,13 @@
     }
     .guide-table {
       min-width: 520px;
+    }
+    /* Two short columns fit a phone, so they never scroll sideways. */
+    .guide-table-pair {
+      min-width: 0;
+    }
+    .guide-table-pair th[scope="row"] {
+      width: 42%;
     }
     .guide-body > .question-list {
       padding-inline: 18px;

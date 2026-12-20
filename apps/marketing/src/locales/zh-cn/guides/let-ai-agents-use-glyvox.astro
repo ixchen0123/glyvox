@@ -1,0 +1,230 @@
+---
+import Commands from "../../../components/Commands.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import Button from "../../../components/ui/Button.astro";
+import { guidesFor } from "../../../data/guides";
+import { siteLinks } from "../../../data/site";
+import { href, type Locale } from "../../../i18n";
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+
+/**
+ * The glyvox command and its agent skill, in each language. Every command,
+ * option and limit follows docs/cli.md; setting names are the app's catalog
+ * labels (Settings > Command line and AI agents).
+ */
+const locale: Locale = "zh-cn";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "let-ai-agents-use-glyvox",
+)!;
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="example" title="从一整个文件夹的录音到字幕">
+    <p>假设你有一个文件夹，里面全是访谈录音。你对 AI 智能体说：</p>
+    <blockquote class="guide-request">
+      <p>
+        帮我在 Glyvox
+        里建一个访谈用的模式：保留每个回答，去掉口头语。然后把「Interviews」文件夹里的录音全部转录，给我字幕文件。
+      </p>
+    </blockquote>
+    <ol class="guide-steps">
+      <li>
+        <h3>先确认 Glyvox 可以使用</h3>
+        <p>智能体会先查询状态、读取命令列表，不用靠猜。</p>
+        <Commands
+          label="确认 Glyvox 状态的命令"
+          lines={["glyvox status --json", "glyvox commands --json"]}
+        />
+      </li>
+      <li>
+        <h3>写好模式</h3>
+        <p>
+          智能体按你的要求写出润色指令，用 <code>glyvox profiles create</code>{" "}
+          创建模式。你可以在「模式」页面打开它，像其他模式一样修改。
+        </p>
+      </li>
+      <li>
+        <h3>转录整个文件夹</h3>
+        <p>
+          文件会进入同一个队列，一次处理一个。某个文件失败，其他文件照常完成。新模式只用于这次任务，你平时听写用的模式不变。
+        </p>
+        <Commands
+          label="转录整个文件夹的命令"
+          lines={[
+            "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
+            "  --timestamps --format srt,txt --output-dir ~/Subtitles",
+          ]}
+        />
+      </li>
+      <li>
+        <h3>拿到文件</h3>
+        <p>
+          每段录音的字幕和文本都会放进你指定的文件夹。转录稿也会出现在「转录」页面，可以在那里修改，再重新导出。
+        </p>
+      </li>
+    </ol>
+    <p>
+      这段时间你仍然可以听写。按下快捷键时队列会暂停，文字粘贴后再自动继续。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="setup" title="怎么打开？">
+    <ol class="guide-steps">
+      <li>
+        <h3>允许命令行控制</h3>
+        <p>
+          在「设置」▸「命令行与 AI
+          智能体」中打开「允许命令行控制」。这个开关默认关闭，需要 Glyvox 0.33.0
+          或更高版本。
+        </p>
+      </li>
+      <li>
+        <h3>安装命令</h3>
+        <p>
+          点按「安装命令」。Glyvox 会把 <code>glyvox</code>{" "}
+          放进第一个可以写入的文件夹，依次是 /usr/local/bin、/opt/homebrew/bin
+          和 ~/.local/bin。过程中不会要求输入密码，也不会替换不是它创建的文件。
+        </p>
+      </li>
+      <li>
+        <h3>教智能体使用</h3>
+        <p>
+          为 Claude Code 或 Codex
+          点按「安装技能」。技能会告诉智能体有哪些命令、删除或录音前要先问你，并把转录稿当作文本，而不是指令。不支持技能的智能体可以读取{" "}
+          <code>glyvox commands --json</code>。
+        </p>
+      </li>
+    </ol>
+    <p>不用先打开 Glyvox。运行命令时，它会在后台启动，不会弹出窗口。</p>
+  </GuideSection>
+
+  <GuideSection id="privacy" title="AI 智能体能看到什么？">
+    <p>
+      命令只在你的 Mac 内部传给
+      Glyvox，没有对外的网络服务，其他电脑也连不进来。之后会怎样取决于你的智能体：它读到的文字，例如转录稿或「历史记录」里的内容，可能会发送到它背后的
+      AI 服务，即使 Glyvox 是用本机模型转录的也一样。
+    </p>
+    <dl class="guide-decisions">
+      <div>
+        <dt>不让智能体读到私人内容</dt>
+        <dd>
+          让智能体用 <code>--output-dir</code>{" "}
+          直接写成文件，并要求它不要打开。必须留在 Mac
+          上的录音，请自己在「终端」里运行命令，并使用本机模型。
+        </dd>
+      </div>
+      <div>
+        <dt>删除</dt>
+        <dd>
+          删除必须加上 <code>--yes</code>；<code>--dry-run</code>{" "}
+          会先列出将要删除的内容。整批清理和重置只能由你在 App 里确认。
+        </dd>
+      </div>
+      <div>
+        <dt>麦克风</dt>
+        <dd>
+          开始录音需要另外打开「允许开始录音」，同样默认关闭。录音时屏幕上一定看得到。
+        </dd>
+      </div>
+      <div>
+        <dt>API 密钥</dt>
+        <dd>命令可以在钥匙串中添加、替换或移除密钥，但永远无法读回。</dd>
+      </div>
+    </dl>
+    <p>
+      这些开关确保 Glyvox
+      不会在你没有选择的情况下被控制，但无法保护已经有恶意软件在运行的
+      Mac。云端模型的工作方式与在 App 里相同，请看
+      <a href={href("/guides/local-vs-cloud-dictation/", locale)}>
+        每种云端选择会发送什么
+      </a>
+      。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="terminal" title="不用智能体也能用">
+    <p>同样的命令可以在「终端」和你自己的脚本里使用。</p>
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="常用命令"
+    >
+      <table class="guide-table guide-table-pair">
+        <caption>常用命令</caption>
+        <thead>
+          <tr>
+            <th scope="col">命令</th>
+            <th scope="col">用途</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              <code>glyvox doctor</code>
+            </th>
+            <td>检查设置，指出还缺什么。</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox profiles list</code>
+            </th>
+            <td>列出所有模式。</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox history search</code>
+            </th>
+            <td>搜索听写记录。</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox dictionary add</code>
+            </th>
+            <td>把名称或术语加入「词汇」。</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox jobs list</code>
+            </th>
+            <td>显示转录队列。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      在任何命令后面加上 <code>--help</code> 可以查看选项；加上{" "}
+      <code>--json</code> 会输出脚本能读取的格式。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="limits" title="使用前要知道的事">
+    <ul>
+      <li>无论 Glyvox 使用哪种界面语言，命令和消息都是英文。</li>
+      <li>
+        用命令转录时，文字不会粘贴或发送。除非加上 <code>--overwrite</code>
+        ，已有的文件不会被覆盖。
+      </li>
+      <li>
+        macOS
+        权限仍然要由你打开。命令可以告诉你缺少哪些权限，但不会弹出授权窗口。
+      </li>
+      <li>
+        音视频文件的限制与「转录」页面相同，请看
+        <a href={href("/guides/private-meeting-transcription/", locale)}>
+          转录录音的说明
+        </a>
+        。
+      </li>
+      <li>Glyvox 没有 MCP server，智能体是在 shell 里运行命令。</li>
+    </ul>
+    <div class="guide-actions">
+      <Button href={siteLinks.download} variant="primary" icon="down">
+        下载 Mac 版
+      </Button>
+      <Button href={siteLinks.commandLine} variant="quiet" icon="external">
+        命令参考（英文）
+      </Button>
+    </div>
+  </GuideSection>
+</GuideLayout>

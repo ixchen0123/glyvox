@@ -141,6 +141,13 @@ export const ja: PageCopy = {
         "Mac で Claude Code や Codex に音声入力。アプリ別の設定と、ペースト前に変更箇所を確認してから送信する方法を紹介します。",
       summary: "アプリ別の設定と、ペースト前の確認方法を紹介します。",
     },
+    "let-ai-agents-use-glyvox": {
+      title: "AI エージェントから Glyvox を使う",
+      metaTitle: "AI エージェントから Glyvox のコマンドラインを使う",
+      description:
+        "Claude Code や Codex に頼んで、モードの作成、フォルダの文字起こし、字幕の書き出しを行う方法。オンにする手順と、エージェントに見える内容、制限も説明します。",
+      summary: "ひとつの依頼で、モード作成からフォルダの字幕化まで。",
+    },
     "local-vs-cloud-dictation": {
       title: "ローカルとクラウドの音声入力を選ぶ",
       description:

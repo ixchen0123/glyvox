@@ -21,6 +21,8 @@ export function productFacts(): string {
     "- Profile by app is optional. Choose a separate style for Mail and Terminal. Automatic sending is off by default.",
     "- Workflow: https://glyvox.com/guides/review-dictation-before-pasting/ · Rules: " +
       siteLinks.delivery,
+    "- Command line and AI agents (0.33.0 and later, off by default): the glyvox command and its skill for Claude Code and Codex create profiles, transcribe files and folders, and export TXT, JSON, SRT and VTT. Text an agent reads may be sent to the service behind that agent. Guide: https://glyvox.com/guides/let-ai-agents-use-glyvox/ · Reference: " +
+      siteLinks.commandLine,
     "- Interface languages: English, Spanish, Japanese, Simplified Chinese and Traditional Chinese.",
   ].join("\n");
 }

@@ -3,7 +3,7 @@ import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
 import { license, siteLinks } from "../../data/site";
-import { localizedPath, type Locale } from "../../i18n";
+import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "ja";
 ---
@@ -103,6 +103,40 @@ const locale: Locale = "ja";
       <p>
         ページを切り替えてもダウンロードは続きます。Glyvox
         はインストール前にすべてのファイルを確認し、途中までのダウンロードは使いません。「モデル」でもう一度ダウンロードしてください。
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="command-line" title="コマンドラインと AI エージェント">
+  <div class="question-list">
+    <Disclosure summary="エージェントに Glyvox を使わせるには？">
+      <p>
+        「設定」▸「コマンドラインと AI
+        エージェント」で「コマンドラインからの操作を許可」をオンにし、「コマンドをインストール」と「スキルをインストール」を選びます。
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          AI エージェントのガイド
+        </a>
+        では、フォルダいっぱいの録音を処理する流れを紹介しています。
+      </p>
+    </Disclosure>
+    <Disclosure summary="ターミナルで glyvox が見つからない">
+      <p>
+        同じ設定で「コマンドをインストール」を選び、ターミナルの新しいウインドウを開いてください。~/.local/bin
+        に入った場合は、そのフォルダがシェルの PATH
+        に含まれている必要があります。フルパスならいつでも使えます：
+        <code>/Applications/Glyvox.app/Contents/Helpers/glyvox</code>
+      </p>
+    </Disclosure>
+    <Disclosure summary="コマンドライン操作がオフと表示される">
+      <p>
+        オンにできるのは「設定」を開いたあなただけで、コマンドからは変更できません。録音を始めるには「録音の開始を許可」も必要です。
+      </p>
+    </Disclosure>
+    <Disclosure summary="エージェントは何を読めますか？">
+      <p>
+        文字起こしや履歴を含め、コマンドが返した内容をすべて読めます。ローカルモデルを使っていても、エージェントがそのテキストを
+        AI サービスに送信することがあります。
       </p>
     </Disclosure>
   </div>

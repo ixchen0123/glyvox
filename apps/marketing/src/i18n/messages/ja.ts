@@ -36,6 +36,7 @@ export const ja: Messages = {
       "音声認識と整形で個別に選べるローカル処理とクラウド処理",
       "音声入力の履歴検索と単語登録",
       "音声や動画の文字起こしと任意の話者ラベル",
+      "スクリプトや AI エージェントからのコマンドライン操作",
     ],
     title: "Glyvox｜無料で使える Mac 音声入力と文字起こし",
     description:
@@ -169,6 +170,10 @@ export const ja: Messages = {
       plan: [
         "Claude や ChatGPT のプランで",
         "Claude Code か Codex。API キーは不要。",
+      ],
+      agent: [
+        "AI エージェントからも使えます",
+        "許可すると、Claude Code や Codex がモード作成、フォルダの文字起こし、字幕の書き出しを行えます。",
       ],
     },
     privacyArt: {
@@ -318,6 +323,7 @@ export const ja: Messages = {
       "offline-dictation-on-mac": "オフライン音声入力",
       "mixed-chinese-english-dictation": "中国語と英語の混在",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code、Codex",
+      "let-ai-agents-use-glyvox": "AI から操作",
       "local-vs-cloud-dictation": "ローカルかクラウドか",
       "free-source-or-official-app": "ダウンロードかビルドか",
       "private-meeting-transcription": "会議を Mac で文字起こし",

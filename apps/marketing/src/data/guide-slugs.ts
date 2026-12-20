@@ -8,6 +8,7 @@ export const guideSlugs = [
   "offline-dictation-on-mac",
   "mixed-chinese-english-dictation",
   "dictate-to-claude-code-and-terminals",
+  "let-ai-agents-use-glyvox",
   "local-vs-cloud-dictation",
   "free-source-or-official-app",
   "private-meeting-transcription",

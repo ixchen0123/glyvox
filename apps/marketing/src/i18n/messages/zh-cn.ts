@@ -36,6 +36,7 @@ export const zhCn: Messages = {
       "识别和润色可分别使用本机或云端模型",
       "搜索听写记录和自定义词汇",
       "将音视频文件转成文字，可标注说话人",
+      "让脚本和 AI 智能体用命令行操作",
     ],
     title: "Glyvox｜免费开源的 Mac 听写工具，粘贴前可确认",
     description:
@@ -146,6 +147,10 @@ export const zhCn: Messages = {
       ],
       mixed: ["中英混着讲", "用中文说进度，保留英文术语，再选简体或繁体。"],
       plan: ["沿用 Claude 或 ChatGPT 套餐", "用 Claude Code 或 Codex 润色。"],
+      agent: [
+        "AI 智能体也能操作",
+        "你允许后，Claude Code 或 Codex 就能创建模式、转录整个文件夹并导出字幕。",
+      ],
     },
     privacyArt: {
       mac: "这台 Mac",
@@ -270,6 +275,7 @@ export const zhCn: Messages = {
       "offline-dictation-on-mac": "离线听写",
       "mixed-chinese-english-dictation": "中英混着说",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code、Codex",
+      "let-ai-agents-use-glyvox": "让 AI 操作",
       "local-vs-cloud-dictation": "本机还是云端",
       "free-source-or-official-app": "下载或自己编译",
       "private-meeting-transcription": "在本机转录会议",

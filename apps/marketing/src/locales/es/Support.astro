@@ -3,7 +3,7 @@ import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
 import { license, siteLinks } from "../../data/site";
-import { localizedPath, type Locale } from "../../i18n";
+import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "es";
 ---
@@ -109,6 +109,43 @@ const locale: Locale = "es";
         Las descargas siguen aunque cambies de página. Glyvox comprueba cada
         archivo antes de instalarlo y nunca usa una descarga sin terminar:
         vuelve a empezarla en Modelos.
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="command-line" title="Línea de comandos y agentes de IA">
+  <div class="question-list">
+    <Disclosure summary="¿Cómo dejo que un agente use Glyvox?">
+      <p>
+        Activa «Permitir control desde la línea de comandos» en Ajustes ▸ Línea
+        de comandos y agentes de IA y elige «Instalar comando» e «Instalar
+        skill». La{" "}
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          guía de agentes de IA
+        </a>{" "}
+        muestra cómo procesar una carpeta entera de grabaciones.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Terminal no encuentra glyvox">
+      <p>
+        Elige «Instalar comando» en los mismos ajustes y abre una ventana nueva
+        de Terminal. Si se instaló en ~/.local/bin, esa carpeta tiene que estar
+        en el PATH de tu shell. La ruta completa siempre funciona:{" "}
+        <code>/Applications/Glyvox.app/Contents/Helpers/glyvox</code>.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Dice que el control está desactivado">
+      <p>
+        Solo tú puedes activarlo, en Ajustes; un comando no puede. Para iniciar
+        una grabación hace falta además «Permitir iniciar grabaciones».
+      </p>
+    </Disclosure>
+    <Disclosure summary="¿Qué puede leer un agente?">
+      <p>
+        Todo lo que devuelven los comandos, incluidas las transcripciones y el
+        Historial. El agente puede enviar ese texto a su servicio de IA, aunque
+        uses modelos locales.
       </p>
     </Disclosure>
   </div>

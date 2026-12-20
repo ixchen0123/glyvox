@@ -202,18 +202,20 @@ crossing sides only in the space between sections and ending over Get
 Glyvox's title, drawn by the scroll. Held story titles stay while their
 content plays and leave as the visitor moves on to the next section.
 The feature grid moves at regular speed. Show mixed languages, vocabulary and
-local processing first. Keep six other features in a disclosure. Each has one
-graphic and one line.
+local processing first, then one full-width tile for the glyvox command and AI
+agents. Keep six other features in a disclosure. Each has one graphic and one
+line.
 
 ## Search and product guides
 
-The homepage links to a guide hub and seven distinct guides through a picker
+The homepage links to a guide hub and nine distinct guides through a picker
 of tiles, each one app-part graphic and one short label in the page's
 language, with no intro paragraph or Read Guide keys; the hub keeps one
 summary line per guide. The guides: offline setup
 (choosing a model for your language), mixed Chinese and English dictation
 (with the measurement above), dictating prompts into Claude Code, Codex and
-terminals, local/cloud data flow, downloading
+terminals, letting an AI agent run Glyvox through the glyvox command, checking
+flagged changes before pasting, local/cloud data flow, downloading
 the app versus building it from source, private meeting transcription, and a dated
 comparison with VoiceInk, Handy, Typeless and Apple Dictation on macOS 27. The comparison cites each product's own pages
 or source with check dates, says where competitors are better, marks unknown
@@ -225,6 +227,10 @@ answers in static HTML, with descriptive internal links, visible breadcrumbs and
 semantic comparison tables. The first viewport remains the hero alone.
 Cloud refinement can receive enabled app context as well as transcript and
 instructions; some speech providers receive language and vocabulary hints.
+The agent guide and Support's command-line answers follow `docs/cli.md`: command-line
+control is off by default, an agent may send text it reads to the service behind it, and
+no page claims batch transcription, subtitle export or profiles created by an agent as
+unique to Glyvox (Superwhisper and MacWhisper document overlapping features).
 Local processing claims apply to the selected models, not downloads or updates. Guides must retain these boundaries and active-profile overrides.
 
 `SEARCH.md` owns the search implementation contract and console/submission commands.

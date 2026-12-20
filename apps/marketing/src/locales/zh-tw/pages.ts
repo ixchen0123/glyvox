@@ -133,6 +133,13 @@ export const zhTw: PageCopy = {
         "在 Mac 上用語音輸入 Claude Code 和 Codex 提示詞。依 App 設定模式、貼上前確認改動，自己決定何時送出。",
       summary: "用語音寫提示詞，貼上前確認改動，依 App 切換模式。",
     },
+    "let-ai-agents-use-glyvox": {
+      title: "讓 AI agent 使用 Glyvox",
+      metaTitle: "讓 AI agent 用命令列操作 Glyvox 轉錄錄音",
+      description:
+        "請 Claude Code 或 Codex 建立 Glyvox 模式、轉錄整個資料夾並匯出字幕。說明怎麼開啟、agent 看得到什麼，以及使用限制。",
+      summary: "一句話就能建立模式、轉錄整個資料夾並拿到字幕。",
+    },
     "local-vs-cloud-dictation": {
       title: "聽寫該用本機還是雲端？",
       description:

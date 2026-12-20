@@ -142,6 +142,14 @@ export const en: PageCopy = {
       summary:
         "Review a prompt before pasting and choose a profile for each app.",
     },
+    "let-ai-agents-use-glyvox": {
+      title: "Let AI agents use Glyvox",
+      metaTitle: "Let AI agents use Glyvox from the Mac command line",
+      description:
+        "Let Claude Code or Codex create a Glyvox profile, transcribe a folder and export subtitles. How to turn it on, what the agent can see and the limits.",
+      summary:
+        "Ask for a profile, a transcribed folder and subtitles in one message.",
+    },
     "local-vs-cloud-dictation": {
       title: "Choose local or cloud dictation",
       description:

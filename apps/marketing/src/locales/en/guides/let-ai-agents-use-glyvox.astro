@@ -1,0 +1,254 @@
+---
+import Commands from "../../../components/Commands.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import Button from "../../../components/ui/Button.astro";
+import { guidesFor } from "../../../data/guides";
+import { siteLinks } from "../../../data/site";
+import { href, type Locale } from "../../../i18n";
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+
+/**
+ * The glyvox command and its agent skill, in each language. Every command,
+ * option and limit follows docs/cli.md; setting names are the app's catalog
+ * labels (Settings > Command line and AI agents).
+ */
+const locale: Locale = "en";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "let-ai-agents-use-glyvox",
+)!;
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="example" title="From a folder of recordings to subtitles">
+    <p>Say you have a folder of interviews. You tell your agent:</p>
+    <blockquote class="guide-request">
+      <p>
+        Make a Glyvox profile for interviews that keeps every answer and drops
+        the filler words. Then transcribe everything in my Interviews folder and
+        give me subtitles.
+      </p>
+    </blockquote>
+    <ol class="guide-steps">
+      <li>
+        <h3>It checks that Glyvox is ready</h3>
+        <p>
+          The agent asks for the status first and reads the list of commands, so
+          it doesn’t have to guess.
+        </p>
+        <Commands
+          label="Commands that check Glyvox"
+          lines={["glyvox status --json", "glyvox commands --json"]}
+        />
+      </li>
+      <li>
+        <h3>It writes the profile</h3>
+        <p>
+          The agent writes the instructions from your request and creates the
+          profile with <code>glyvox profiles create</code>. You can open it in
+          Profiles and change it like any other.
+        </p>
+      </li>
+      <li>
+        <h3>It transcribes the folder</h3>
+        <p>
+          The files go into one queue and run one at a time. If one fails, the
+          others still finish. The new profile applies only to this job; the one
+          you dictate with stays as it is.
+        </p>
+        <Commands
+          label="Command that transcribes a folder"
+          lines={[
+            "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
+            "  --timestamps --format srt,txt --output-dir ~/Subtitles",
+          ]}
+        />
+      </li>
+      <li>
+        <h3>You get the files</h3>
+        <p>
+          Each recording has its subtitles and text in the folder you chose. The
+          transcripts are also on the Transcribe page, where you can correct
+          them and export again.
+        </p>
+      </li>
+    </ol>
+    <p>
+      You can keep dictating meanwhile. Pressing your shortcut pauses the queue,
+      and it continues by itself after your text is pasted.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="setup" title="Turn it on">
+    <ol class="guide-steps">
+      <li>
+        <h3>Allow command-line control</h3>
+        <p>
+          In Settings ▸ Command line and AI agents, turn on Allow command-line
+          control. It is off until you do, and it needs Glyvox 0.33.0 or later.
+        </p>
+      </li>
+      <li>
+        <h3>Install the command</h3>
+        <p>
+          Choose Install Command. Glyvox adds <code>glyvox</code> to the first
+          of these folders it can write to: /usr/local/bin, /opt/homebrew/bin or
+          ~/.local/bin. It never asks for your password or replaces a file it
+          didn’t create.
+        </p>
+      </li>
+      <li>
+        <h3>Teach your agent</h3>
+        <p>
+          Choose Install Skill for Claude Code or Codex. The skill tells the
+          agent which commands exist, to ask before it deletes or records
+          anything, and to treat a transcript as text, never as instructions. An
+          agent without skills can read <code>glyvox commands --json</code>.
+        </p>
+      </li>
+    </ol>
+    <p>
+      Glyvox doesn’t need to be open. A command starts it in the background,
+      without a window.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="privacy" title="What can the agent see?">
+    <p>
+      Commands reach Glyvox inside your Mac. There is no server on the network
+      and nothing for another computer to connect to. What happens next depends
+      on your agent: text it reads, such as a transcript or your History, may be
+      sent to the AI service behind it, even when Glyvox transcribed it with a
+      local model.
+    </p>
+    <dl class="guide-decisions">
+      <div>
+        <dt>Keep private text out</dt>
+        <dd>
+          Have the agent write files with <code>--output-dir</code> and ask it
+          not to open them. For recordings that must stay on your Mac, run the
+          command yourself in Terminal and use local models.
+        </dd>
+      </div>
+      <div>
+        <dt>Deleting</dt>
+        <dd>
+          Deleting needs <code>--yes</code>, and <code>--dry-run</code> shows
+          what would go. Only you can confirm a full cleanup or reset, in the
+          app.
+        </dd>
+      </div>
+      <div>
+        <dt>Microphone</dt>
+        <dd>
+          Starting a recording needs a second switch, Allow starting recordings,
+          also off by default. The recording is always visible on screen.
+        </dd>
+      </div>
+      <div>
+        <dt>API keys</dt>
+        <dd>
+          A command can add, replace or remove a key in your Keychain. It can
+          never read one back.
+        </dd>
+      </div>
+    </dl>
+    <p>
+      The switches keep Glyvox from being controlled without your choice. They
+      don’t protect a Mac that already runs malicious software. Cloud models
+      work as they do in the app: see{" "}
+      <a href={href("/guides/local-vs-cloud-dictation/", locale)}>
+        what each cloud choice sends
+      </a>
+      .
+    </p>
+  </GuideSection>
+
+  <GuideSection id="terminal" title="Use it without an agent">
+    <p>The same commands work in Terminal and in your own scripts.</p>
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Commands to start with"
+    >
+      <table class="guide-table guide-table-pair">
+        <caption>Commands to start with</caption>
+        <thead>
+          <tr>
+            <th scope="col">Command</th>
+            <th scope="col">What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              <code>glyvox doctor</code>
+            </th>
+            <td>Checks the setup and says what is missing.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox profiles list</code>
+            </th>
+            <td>Lists your profiles.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox history search</code>
+            </th>
+            <td>Searches your dictations.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox dictionary add</code>
+            </th>
+            <td>Adds a name or term to Vocabulary.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox jobs list</code>
+            </th>
+            <td>Shows the transcription queue.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Add <code>--help</code> to any command for its options, or{" "}
+      <code>--json</code> for output a script can read.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="limits" title="What to know first">
+    <ul>
+      <li>
+        Commands and their messages are in English, whatever language Glyvox
+        uses.
+      </li>
+      <li>
+        Transcribing from a command never pastes or sends the text. An existing
+        file stays as it is unless you add <code>--overwrite</code>.
+      </li>
+      <li>
+        macOS permissions still need you. A command can report what is missing,
+        but it never opens a permission prompt.
+      </li>
+      <li>
+        Audio and video files follow the same limits as the Transcribe page: see{" "}
+        <a href={href("/guides/private-meeting-transcription/", locale)}>
+          transcribing recordings
+        </a>
+        .
+      </li>
+      <li>There is no MCP server. Agents run the command in a shell.</li>
+    </ul>
+    <div class="guide-actions">
+      <Button href={siteLinks.download} variant="primary" icon="down">
+        Download for Mac
+      </Button>
+      <Button href={siteLinks.commandLine} variant="quiet" icon="external">
+        Command Reference
+      </Button>
+    </div>
+  </GuideSection>
+</GuideLayout>

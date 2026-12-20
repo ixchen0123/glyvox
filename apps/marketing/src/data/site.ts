@@ -10,6 +10,8 @@ export const siteLinks = {
   delivery:
     repository + "/blob/main/docs/automation.md#sending-after-the-paste-ad-104",
   build: `${repository}#build-from-source`,
+  // The glyvox command's full reference.
+  commandLine: `${repository}/blob/main/docs/cli.md`,
   issues: `${repository}/issues`,
   // The issue form chooser (.github/ISSUE_TEMPLATE): bug report or feature request.
   newIssue: `${repository}/issues/new/choose`,

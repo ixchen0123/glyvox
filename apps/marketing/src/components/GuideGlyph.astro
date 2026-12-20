@@ -8,7 +8,8 @@ import { messages } from "../i18n/messages";
 /**
  * A guide's small graphic in the guide picker (GuideLinks.astro), built from
  * the app's own parts: the 繁｜简 script picker over mixed text, a terminal
- * prompt and caret, the waveform inside This Mac, a settings choice of This
+ * prompt and caret, the glyvox command over the files it exports, the
+ * waveform inside This Mac, a settings choice of This
  * Mac or Cloud, the DMG and source keys, Transcribe's speaker chips, and a
  * comparison table's grooves. Decorative: the tile's link names the guide.
  * Each has one small hover move in guides.css (a selection slides, a key
@@ -45,6 +46,19 @@ const levels = [0.36, 0.66, 1, 0.72, 0.48];
       <span>claude</span>
       <span class="gg-cursor" />
     </span>
+  )}
+  {kind === "agent" && (
+    <>
+      <span class="gg-term">
+        <span class="gg-prompt">%</span>
+        <span>glyvox</span>
+        <span class="gg-cursor" />
+      </span>
+      <span class="gg-files">
+        <span class="gg-chip">.txt</span>
+        <span class="gg-chip">.srt</span>
+      </span>
+    </>
   )}
   {kind === "offline" && (
     <span class="gg-mac">

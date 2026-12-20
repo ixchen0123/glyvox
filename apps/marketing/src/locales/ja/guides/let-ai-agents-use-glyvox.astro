@@ -1,0 +1,246 @@
+---
+import Commands from "../../../components/Commands.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import Button from "../../../components/ui/Button.astro";
+import { guidesFor } from "../../../data/guides";
+import { siteLinks } from "../../../data/site";
+import { href, type Locale } from "../../../i18n";
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+
+/**
+ * The glyvox command and its agent skill, in each language. Every command,
+ * option and limit follows docs/cli.md; setting names are the app's catalog
+ * labels (Settings > Command line and AI agents).
+ */
+const locale: Locale = "ja";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "let-ai-agents-use-glyvox",
+)!;
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="example" title="フォルダいっぱいの録音を字幕にする">
+    <p>
+      インタビューの録音が入ったフォルダがあるとします。エージェントにこう頼みます。
+    </p>
+    <blockquote class="guide-request">
+      <p>
+        Glyvox
+        にインタビュー用のモードを作って。回答はすべて残して、「えーと」などは取り除いて。それから「Interviews」フォルダの録音を全部文字起こしして、字幕ファイルにして。
+      </p>
+    </blockquote>
+    <ol class="guide-steps">
+      <li>
+        <h3>Glyvox が使えるか確かめる</h3>
+        <p>
+          エージェントは最初に状態を確認し、コマンドの一覧を読みます。推測で操作することはありません。
+        </p>
+        <Commands
+          label="Glyvox の状態を確かめるコマンド"
+          lines={["glyvox status --json", "glyvox commands --json"]}
+        />
+      </li>
+      <li>
+        <h3>モードを書く</h3>
+        <p>
+          エージェントが依頼をもとに整形の指示を書き、
+          <code>glyvox profiles create</code>{" "}
+          でモードを作ります。できたモードは「モード」で開いて、ほかのモードと同じように編集できます。
+        </p>
+      </li>
+      <li>
+        <h3>フォルダを文字起こしする</h3>
+        <p>
+          ファイルはひとつのキューに入り、1
+          件ずつ処理されます。途中で失敗したファイルがあっても、残りは最後まで進みます。新しいモードはこの作業だけに使われ、ふだんの音声入力のモードは変わりません。
+        </p>
+        <Commands
+          label="フォルダを文字起こしするコマンド"
+          lines={[
+            "glyvox transcribe ~/Interviews --recursive --profile Interviews \\",
+            "  --timestamps --format srt,txt --output-dir ~/Subtitles",
+          ]}
+        />
+      </li>
+      <li>
+        <h3>ファイルを受け取る</h3>
+        <p>
+          録音ごとの字幕とテキストが、指定したフォルダに入ります。文字起こしは「文字起こし」ページにも表示され、そこで直してから書き出し直せます。
+        </p>
+      </li>
+    </ol>
+    <p>
+      処理中も音声入力は使えます。ショートカットを押すとキューは一時停止し、テキストがペーストされたあと自動で再開します。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="setup" title="オンにする方法">
+    <ol class="guide-steps">
+      <li>
+        <h3>コマンドラインからの操作を許可する</h3>
+        <p>
+          「設定」▸「コマンドラインと AI
+          エージェント」で「コマンドラインからの操作を許可」をオンにします。初期設定はオフで、Glyvox
+          0.33.0 以降が必要です。
+        </p>
+      </li>
+      <li>
+        <h3>コマンドをインストールする</h3>
+        <p>
+          「コマンドをインストール」を選びます。/usr/local/bin、/opt/homebrew/bin、~/.local/bin
+          のうち、最初に書き込めるフォルダに <code>glyvox</code>{" "}
+          が追加されます。パスワードを求めることも、Glyvox
+          が作ったものではないファイルを置き換えることもありません。
+        </p>
+      </li>
+      <li>
+        <h3>エージェントに教える</h3>
+        <p>
+          Claude Code または Codex
+          の「スキルをインストール」を選びます。スキルは、使えるコマンド、削除や録音の前に確認すること、文字起こしを指示ではなくテキストとして扱うことをエージェントに伝えます。スキルに対応していないエージェントは{" "}
+          <code>glyvox commands --json</code> を読めます。
+        </p>
+      </li>
+    </ol>
+    <p>
+      Glyvox
+      を開いておく必要はありません。コマンドを実行すると、ウインドウを出さずにバックグラウンドで起動します。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="privacy" title="エージェントには何が見えますか？">
+    <p>
+      コマンドは Mac の中だけで Glyvox
+      に届きます。ネットワーク上のサーバーはなく、ほかのコンピュータから接続されることもありません。その先はエージェントによって変わります。文字起こしや「履歴」など、エージェントが読み取ったテキストは、Glyvox
+      がローカルモデルで文字起こししたものでも、エージェントの AI
+      サービスに送信されることがあります。
+    </p>
+    <dl class="guide-decisions">
+      <div>
+        <dt>私的な内容を読ませない</dt>
+        <dd>
+          <code>--output-dir</code>{" "}
+          でファイルに書き出し、中身は開かないようエージェントに頼みます。Mac
+          の外に出せない録音は、自分で「ターミナル」からコマンドを実行し、ローカルモデルを使ってください。
+        </dd>
+      </div>
+      <div>
+        <dt>削除</dt>
+        <dd>
+          削除には <code>--yes</code> が必要です。<code>--dry-run</code>{" "}
+          を付けると、削除される内容を先に確認できます。全体の消去とリセットは、アプリの中であなただけが確定できます。
+        </dd>
+      </div>
+      <div>
+        <dt>マイク</dt>
+        <dd>
+          録音を始めるには「録音の開始を許可」もオンにする必要があります。こちらも初期設定はオフです。録音中は必ず画面に表示されます。
+        </dd>
+      </div>
+      <div>
+        <dt>API キー</dt>
+        <dd>
+          コマンドはキーチェーンのキーを追加、置き換え、削除できますが、読み出すことはできません。
+        </dd>
+      </div>
+    </dl>
+    <p>
+      これらの設定は、あなたの意思なしに Glyvox
+      が操作されることを防ぎます。すでに悪意のあるソフトウェアが動いている Mac
+      を守るものではありません。クラウドモデルの動作はアプリと同じです。
+      <a href={href("/guides/local-vs-cloud-dictation/", locale)}>
+        クラウドの選択ごとに送信される内容
+      </a>
+      を確認してください。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="terminal" title="エージェントなしで使う">
+    <p>同じコマンドを「ターミナル」や自分のスクリプトでも使えます。</p>
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="はじめに使うコマンド"
+    >
+      <table class="guide-table guide-table-pair">
+        <caption>はじめに使うコマンド</caption>
+        <thead>
+          <tr>
+            <th scope="col">コマンド</th>
+            <th scope="col">できること</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              <code>glyvox doctor</code>
+            </th>
+            <td>設定を調べ、足りないものを知らせます。</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox profiles list</code>
+            </th>
+            <td>モードの一覧を表示します。</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox history search</code>
+            </th>
+            <td>音声入力の履歴を検索します。</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox dictionary add</code>
+            </th>
+            <td>名前や用語を「語彙」に追加します。</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <code>glyvox jobs list</code>
+            </th>
+            <td>文字起こしのキューを表示します。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      どのコマンドも、<code>--help</code> を付けるとオプションを確認でき、
+      <code>--json</code> を付けるとスクリプトで読める形式で出力されます。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="limits" title="使う前に知っておくこと">
+    <ul>
+      <li>Glyvox の表示言語にかかわらず、コマンドとメッセージは英語です。</li>
+      <li>
+        コマンドで文字起こししたテキストが、ペーストされたり送信されたりすることはありません。
+        <code>--overwrite</code>{" "}
+        を付けない限り、既存のファイルは上書きされません。
+      </li>
+      <li>
+        macOS
+        の権限は自分でオンにする必要があります。コマンドは足りない権限を知らせますが、許可を求める画面は出しません。
+      </li>
+      <li>
+        音声と動画のファイルの制限は「文字起こし」ページと同じです。
+        <a href={href("/guides/private-meeting-transcription/", locale)}>
+          録音を文字起こしする方法
+        </a>
+        を確認してください。
+      </li>
+      <li>
+        MCP サーバーはありません。エージェントはシェルでコマンドを実行します。
+      </li>
+    </ul>
+    <div class="guide-actions">
+      <Button href={siteLinks.download} variant="primary" icon="down">
+        Mac 版をダウンロード
+      </Button>
+      <Button href={siteLinks.commandLine} variant="quiet" icon="external">
+        コマンドリファレンス（英語）
+      </Button>
+    </div>
+  </GuideSection>
+</GuideLayout>

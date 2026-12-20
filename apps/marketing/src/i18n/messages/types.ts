@@ -101,7 +101,8 @@ export interface Messages {
       | "fallback"
       | "privacy"
       | "mixed"
-      | "plan",
+      | "plan"
+      | "agent",
       [string, string]
     >;
     privacyArt: {

@@ -34,6 +34,7 @@ export const en: Messages = {
       "Local or cloud speech recognition and cleanup",
       "Searchable dictation history and custom vocabulary",
       "Audio and video transcription with optional speaker labels",
+      "Command-line control for scripts and AI agents",
     ],
     headline: ["Dictate. Review. Paste."],
     headlineGap: " ",
@@ -159,6 +160,10 @@ export const en: Messages = {
       plan: [
         "Your Claude or ChatGPT plan",
         "Claude Code or Codex, no API key.",
+      ],
+      agent: [
+        "Your AI agent can use it too",
+        "Once you allow it, Claude Code or Codex can create profiles, transcribe a folder and export subtitles.",
       ],
     },
     privacyArt: {
@@ -309,6 +314,7 @@ export const en: Messages = {
       "offline-dictation-on-mac": "Offline dictation",
       "mixed-chinese-english-dictation": "Mixed Chinese and English",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code, Codex",
+      "let-ai-agents-use-glyvox": "AI agents",
       "local-vs-cloud-dictation": "Local or cloud",
       "free-source-or-official-app": "Download or build",
       "private-meeting-transcription": "Transcribe meetings privately",

@@ -3,7 +3,7 @@ import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
 import { license, siteLinks } from "../../data/site";
-import { localizedPath, type Locale } from "../../i18n";
+import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "en";
 ---
@@ -103,6 +103,42 @@ const locale: Locale = "en";
         Downloads keep running when you switch pages. Glyvox checks every file
         before installing it and never uses an unfinished download: start it
         again in Models.
+      </p>
+    </Disclosure>
+  </div>
+</GuideSection>
+
+<GuideSection id="command-line" title="Command line and AI agents">
+  <div class="question-list">
+    <Disclosure summary="How do I let an agent use Glyvox?">
+      <p>
+        Turn on Allow command-line control in Settings ▸ Command line and AI
+        agents, then choose Install Command and Install Skill. The{" "}
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          AI agent guide
+        </a>{" "}
+        walks through a whole folder of recordings.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Terminal can’t find glyvox">
+      <p>
+        Choose Install Command in the same settings, then open a new Terminal
+        window. If it was installed in ~/.local/bin, that folder has to be in
+        your shell’s PATH. The full path always works:{" "}
+        <code>/Applications/Glyvox.app/Contents/Helpers/glyvox</code>.
+      </p>
+    </Disclosure>
+    <Disclosure summary="It says command-line control is off">
+      <p>
+        Only you can turn it on, in Settings; a command can’t. Starting a
+        recording also needs Allow starting recordings.
+      </p>
+    </Disclosure>
+    <Disclosure summary="What can an agent read?">
+      <p>
+        Whatever the commands return, including transcripts and History. The
+        agent may send that text to the AI service behind it, even when your
+        models are local.
       </p>
     </Disclosure>
   </div>

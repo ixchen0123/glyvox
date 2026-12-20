@@ -1,0 +1,24 @@
+---
+/**
+ * Terminal commands in a guide: one recessed well, one command per line, the
+ * same in every language. Long commands scroll inside the well, so the page
+ * never widens. Copying gives the commands alone (no prompt).
+ */
+interface Props {
+  /** The region's name for screen readers, in the page's language. */
+  label: string;
+  lines: string[];
+}
+
+const { label, lines } = Astro.props;
+---
+
+<pre
+  class="guide-commands"
+  tabindex="0"
+  role="region"
+  aria-label={label}
+  lang="en"
+  dir="ltr"
+  translate="no"
+><code>{lines.join("\n")}</code></pre>
