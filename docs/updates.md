@@ -73,6 +73,17 @@ insertion preferences. Missing, failed or stale binary evidence blocks packaging
 publication requires its commit-bound summary in `release.json`. See
 [local verification](local-e2e.md) for the fixture and evidence paths.
 
+## Homebrew tap
+
+[`ixchen0123/homebrew-tap`](https://github.com/ixchen0123/homebrew-tap) installs the
+published DMG with `brew install --cask ixchen0123/tap/glyvox` and links the bundled
+`glyvox` command. Its own workflow checks GitHub Releases every six hours, installs
+a new version on a hosted Mac, verifies the pinned team, notarization and command,
+and only then commits the new version and SHA-256. Releases need no extra step and
+no shared credential; run its **Update cask** workflow to publish sooner. It relies on
+the tag `v<version>-build.<build>`, the asset `Glyvox-<version>-<build>-arm64.dmg`
+and the release team: change the tap in the same task when any of them changes.
+
 ## Version policy
 
 Choose the display version from the product changes before preparing a release.

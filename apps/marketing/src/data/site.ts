@@ -5,6 +5,13 @@ const repository = "https://github.com/ixchen0123/glyvox";
 export const siteEnvironment: "production" | "dev" =
   import.meta.env.PUBLIC_SITE_ENV === "dev" ? "dev" : "production";
 
+// Public ownership tokens of Google Search Console and Bing Webmaster Tools.
+// Both services check them again later, so every production build carries them.
+export const siteVerification = {
+  google: "1Opd87BuxHuk7-KPpeCh8LoUS7mv2tKUM1weFADfhpI",
+  bing: "",
+};
+
 export const siteLinks = {
   source: repository,
   delivery:

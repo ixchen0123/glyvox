@@ -17,7 +17,7 @@ import {
   type Breadcrumb,
 } from "../lib/seo";
 import { changelog } from "../data/changelog";
-import { siteEnvironment } from "../data/site";
+import { siteEnvironment, siteVerification } from "../data/site";
 import {
   alternatesFor,
   direction,
@@ -81,8 +81,8 @@ const structuredData = canonical
       article,
     })
   : undefined;
-const googleVerification = import.meta.env.GOOGLE_SITE_VERIFICATION?.trim();
-const bingVerification = import.meta.env.BING_SITE_VERIFICATION?.trim();
+const verification =
+  siteEnvironment === "production" ? siteVerification : undefined;
 ---
 
 <!doctype html>
@@ -113,11 +113,11 @@ const bingVerification = import.meta.env.BING_SITE_VERIFICATION?.trim();
     {xDefault && (
       <link rel="alternate" hreflang="x-default" href={xDefault.href} />
     )}
-    {googleVerification && (
-      <meta name="google-site-verification" content={googleVerification} />
+    {verification?.google && (
+      <meta name="google-site-verification" content={verification.google} />
     )}
-    {bingVerification && (
-      <meta name="msvalidate.01" content={bingVerification} />
+    {verification?.bing && (
+      <meta name="msvalidate.01" content={verification.bing} />
     )}
     <link rel="icon" type="image/png" href="/favicon.png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/glyvox-icon.png" />

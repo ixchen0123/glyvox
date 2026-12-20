@@ -167,12 +167,11 @@ the delivered implementation, not actual crawling, indexing or AI citations.
 
 ## Verification and launch operations
 
-`GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` are optional build-time
-environment variables. Set the exact ownership token supplied by the relevant
-console to emit its verification meta tag, then rebuild. They do not create
-accounts, verify ownership automatically, submit a sitemap or change indexing.
-Keep unset values absent from the HTML. Domain-level DNS verification is also
-available through the respective console.
+`siteVerification` in `src/data/site.ts` holds the public ownership tokens of
+Google Search Console and Bing Webmaster Tools; production builds emit them as
+verification meta tags and the development site omits them. Both services check
+the tags again after verifying, so removing one ends access to that console. The
+tokens do not submit a sitemap or change indexing.
 
 When the public site is available, the owner can verify it in Google Search
 Console and Bing Webmaster Tools, submit `/sitemap-index.xml`, inspect important

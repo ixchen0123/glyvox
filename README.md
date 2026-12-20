@@ -29,6 +29,7 @@
   &nbsp;·&nbsp; <a href="#build-from-source">Build from source</a>
   &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a>
 </p>
+<p>Or with Homebrew: <code>brew install --cask ixchen0123/tap/glyvox</code></p>
 <p>macOS 15+ · Notarized by Apple · No Glyvox account · No telemetry</p>
 <p>
   <a href="https://glyvox.com/guides/">Setup guides</a> ·
@@ -221,7 +222,8 @@ with no trial, license key or account.
 
 - **Official builds.** The maintainer publishes signed builds on
   [GitHub Releases](https://github.com/ixchen0123/glyvox/releases) that
-  update themselves.
+  update themselves. The [Homebrew tap](https://github.com/ixchen0123/homebrew-tap)
+  installs the same builds.
 - **Built from source.** Change it and build it yourself. Self-built copies
   update from source; they do not install official builds.
 

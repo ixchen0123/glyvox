@@ -1612,6 +1612,9 @@ self-built community editions (the `project.yml` default): official builds get
 Sparkle updates; community editions update from source. Each release from 0.26.0 also publishes a
 byte-identical `Glyvox.dmg`, so the website's download link,
 `releases/latest/download/Glyvox.dmg`, always serves the newest build.
+The Homebrew tap `ixchen0123/homebrew-tap` installs that same official build and
+updates itself from GitHub Releases (`docs/updates.md`, Homebrew tap); never install
+its cask on the maintainer's Mac, where it would replace the app in use.
 
 ## Local releases
 
