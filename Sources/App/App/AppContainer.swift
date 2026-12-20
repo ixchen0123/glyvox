@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import GlyvoxControl
 import GlyvoxCore
 import SwiftUI
 import os
@@ -271,11 +272,16 @@ final class AppContainer {
                 do { try await Task.sleep(for: .seconds(3600)) } catch { return }
             }
         }
-        if cleanup.blocksWork || dataLease == nil { navigation.page = .configuration; showMainWindow() }
+        if cleanup.blocksWork || dataLease == nil {
+            navigation.page = .configuration
+            if !Self.launchedInBackground { showMainWindow() }
+        }
         observeAudioRetention()
         observeLivePreview()
         setupFacts.startRefreshing(self)
         startupCompleted = true
+        // Last, so the first command finds everything it needs.
+        controlServer.start()
     }
 
     /// Shared wiring also lets silent fixtures exercise cancellation during
@@ -336,7 +342,14 @@ final class AppContainer {
     func beginShutdown() {
         shutdownStarted = true
         audioCleanupTask?.cancel()
+        controlServer.stop()
     }
+
+    /// The `glyvox` command started this copy to answer it. Only the launch windows stay
+    /// away; opening Glyvox again shows them as usual.
+    static let launchedInBackground = CommandLine.arguments.contains(ControlTarget.backgroundArgument)
+    /// Answers the `glyvox` command while Settings allows it (AD-211).
+    @ObservationIgnored private(set) lazy var controlServer = ControlServer(container: self)
 
     /// Meetings follow Settings > Live preview with the same source (AD-084).
     /// Display only: the saved meeting transcript comes from the normal job. The
@@ -434,6 +447,7 @@ final class AppContainer {
         guard !presentedLaunchWindow, openWindowAction != nil, !RenderMode.isActive,
               !RenderMode.excludesCredentials || RenderMode.e2eFirstRun else { return }
         presentedLaunchWindow = true
+        guard !Self.launchedInBackground else { return }
         prepareLaunchSetup()
         showMainWindow()
     }

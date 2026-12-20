@@ -1,0 +1,69 @@
+import AVFoundation
+import GlyvoxControl
+import GlyvoxCore
+
+@MainActor
+enum GeneralHandlers {
+    static let handlers: [String: ControlOperation] = ["status": status, "doctor": doctor]
+
+    private static func status(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container
+        await ReadinessChecks.refresh(container)
+        let checks = ReadinessChecks(container: container).all
+        let issues = checks.filter { $0.state == .problem }
+        let speech = container.speechConfig
+        let llm = container.settings.llm
+        let device = container.microphones.selected(container.settings.microphone)
+        let info = Bundle.main.infoDictionary
+        return ControlResult([
+            "version": .optional(info?["CFBundleShortVersionString"] as? String),
+            "build": .optional(info?["CFBundleVersion"] as? String),
+            "ready": .bool(checks.allSatisfy { $0.state == .ok }),
+            "activity": .string(activity(container)),
+            "issues": .array(issues.map(\.json)),
+            "profile": ["id": .string(container.profiles.activeProfile.id.uuidString),
+                        "name": .string(container.profiles.activeProfile.displayName)],
+            "speech": ["id": .string(SpeechModelResolver.id(of: speech)), "name": .string(speech.displayName),
+                       "local": .bool(speech.kind.isLocal)],
+            "refinement": ["provider": .string(llm.kind.rawValue), "name": .string(llm.displayName), "model": .string(llm.model),
+                           "active": .bool(llm.kind != .none && container.effectiveProfile.usesLLM)],
+            "microphone": ["name": .optional(device?.name), "systemDefault": .bool(container.settings.microphone == .systemDefault),
+                           "connected": .bool(device != nil)],
+            "permissions": permissions(container),
+            "recordingAllowed": .bool(container.settings.commandLineMayRecord),
+        ])
+    }
+
+    private static func doctor(_ context: ControlContext) async throws -> ControlResult {
+        await ReadinessChecks.refresh(context.container)
+        let checks = ReadinessChecks(container: context.container).all
+        return ControlResult(["ok": .bool(!checks.contains { $0.state == .problem }), "checks": .array(checks.map(\.json))])
+    }
+
+    static func permissions(_ container: AppContainer) -> JSONValue {
+        let microphone = switch container.permissions.microphone {
+        case .authorized: "granted"
+        case .notDetermined: "not-determined"
+        case .restricted: "restricted"
+        default: "denied"
+        }
+        return ["microphone": .string(microphone),
+                "accessibility": .string(container.permissions.accessibilityGranted ? "granted" : "denied")]
+    }
+
+    static func activity(_ container: AppContainer) -> String {
+        let pipeline = container.pipeline
+        if container.cleanup.blocksWork || pipeline.isMaintainingData { return "maintenance" }
+        switch pipeline.state {
+        case .recording: return "dictating"
+        case .preparingModel: return "loading-model"
+        case .transcribing: return "transcribing"
+        case .refining: return "refining"
+        case .inserting: return "inserting"
+        case .idle, .failed, .notice: break
+        }
+        if pipeline.isCapturingMeeting { return "recording-audio" }
+        if pipeline.isProcessingMedia { return "transcribing-file" }
+        return pipeline.isBusy ? "starting" : "idle"
+    }
+}

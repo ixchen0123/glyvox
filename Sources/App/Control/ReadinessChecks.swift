@@ -1,0 +1,165 @@
+import Foundation
+import GlyvoxControl
+import GlyvoxCore
+
+/// Home's readiness in the command's own words: a stable ID, an English sentence, and
+/// the command or page that fixes it. The decisions are `SetupReadiness`'s, so Home and
+/// the command never disagree.
+@MainActor
+struct ReadinessChecks {
+    enum State: String { case ok, warning, problem }
+
+    struct Check {
+        var id: String
+        var state: State
+        var message: String
+        var next: String?
+
+        var json: JSONValue {
+            ["id": .string(id), "state": .string(state.rawValue), "message": .string(message), "next": .optional(next)]
+        }
+    }
+
+    let container: AppContainer
+    private var readiness: SetupReadiness { container.readiness }
+
+    static let accessibilityPage = "System Settings > Privacy & Security > Accessibility"
+    static let microphonePage = "System Settings > Privacy & Security > Microphone"
+
+    /// Measures what views normally keep current, since no window may be open.
+    static func refresh(_ container: AppContainer) async {
+        container.permissions.refresh()
+        container.microphones.refresh()
+        // Isolated data never consults the user's Keychain.
+        if !container.isolatedData { await container.credentialPresence.refresh(container) }
+        await container.setupFacts.refresh(container.setupFactsInputs)
+    }
+
+    var all: [Check] {
+        [data, shortcut, output, microphone, speech, refinement] + rules + recordings
+    }
+
+    private var data: Check {
+        if container.dataAccessIssue != nil {
+            return Check(id: "data", state: .problem, message: "Another copy of Glyvox holds the data folder, or the folder is unavailable.",
+                         next: "Quit other copies, then reopen Glyvox")
+        }
+        if container.cleanup.blocksWork {
+            return Check(id: "data", state: .problem, message: "A data cleanup has not finished.", next: "Settings > Data & reset")
+        }
+        if container.profiles.persistenceError != nil {
+            return Check(id: "data", state: .problem, message: "Profile changes are not saved to disk.", next: "Check free space and folder access")
+        }
+        return Check(id: "data", state: .ok, message: "Local data is available.")
+    }
+
+    private var shortcut: Check {
+        guard !container.hotkeys.isActive else { return Check(id: "shortcut", state: .ok, message: "The shortcut is active.") }
+        if !container.permissions.accessibilityGranted {
+            return Check(id: "shortcut", state: .problem, message: "The shortcut needs Accessibility permission.", next: Self.accessibilityPage)
+        }
+        return Check(id: "shortcut", state: .problem, message: "The shortcut is not active. Another app may be using it.",
+                     next: "Settings > Keyboard shortcuts")
+    }
+
+    private var output: Check {
+        if container.settings.outputDestination == .script {
+            return switch readiness.scriptTone {
+            case .busy: Check(id: "output", state: .warning, message: "The output script is still being checked.", next: "glyvox doctor")
+            case .ok: Check(id: "output", state: .ok, message: "The output script is usable.")
+            default: Check(id: "output", state: .problem, message: "The output script cannot run.", next: "Settings > Output and automation")
+            }
+        }
+        return readiness.outputReady
+            ? Check(id: "output", state: .ok, message: "Text can be inserted at the cursor.")
+            : Check(id: "output", state: .problem, message: "Inserting text needs Accessibility permission.", next: Self.accessibilityPage)
+    }
+
+    private var microphone: Check {
+        guard container.permissions.microphone == .authorized else {
+            return Check(id: "microphone", state: .problem, message: "Glyvox has no microphone permission.", next: Self.microphonePage)
+        }
+        guard let device = container.microphones.selected(container.settings.microphone) else {
+            return Check(id: "microphone", state: .problem, message: "The chosen microphone is not connected.", next: "glyvox microphones list")
+        }
+        return readiness.microphoneReady
+            ? Check(id: "microphone", state: .ok, message: "\(device.name) is ready.")
+            : Check(id: "microphone", state: .problem, message: "The chosen input channel is not available.", next: "glyvox microphones list")
+    }
+
+    private var speech: Check {
+        let config = container.speechConfig
+        let id = SpeechModelResolver.id(of: config)
+        let name = config.displayName
+        func problem(_ message: String, _ next: String) -> Check { Check(id: "speech", state: .problem, message: message, next: next) }
+        if container.effectiveProfile.speechModel?.unavailableReason != nil {
+            return problem("The active profile's speech model is no longer available.",
+                           "glyvox profiles edit \(Self.quoted(container.effectiveProfile.displayName)) --speech-model default")
+        }
+        if readiness.speechLanguageIssue != nil {
+            return problem("\(name) cannot use the chosen speech language.", "glyvox models show \(id)")
+        }
+        switch readiness.speechTone {
+        case .ok:
+            return Check(id: "speech", state: .ok, message: readiness.speechLoadsOnDemand ? "\(name) is installed and loads when needed." : "\(name) is ready.")
+        case .busy:
+            return Check(id: "speech", state: .warning, message: "\(name) is still being checked or loaded.", next: "glyvox doctor")
+        default:
+            if !config.kind.isLocal { return problem("\(name) has no usable API key.", "glyvox keys set \(config.kind.rawValue)") }
+            if readiness.speechInstalled { return problem("\(name) failed to load.", "glyvox models load \(id)") }
+            if LocalModels.catalogueError(for: config) != nil { return problem("\(name)'s bundled catalogue is damaged.", "Reinstall Glyvox") }
+            return problem("\(name) is not installed.", "glyvox models download \(id)")
+        }
+    }
+
+    private var refinement: Check {
+        let llm = container.settings.llm
+        func problem(_ message: String, _ next: String) -> Check { Check(id: "refinement", state: .problem, message: message, next: next) }
+        guard llm.kind != .none else { return Check(id: "refinement", state: .ok, message: "Refinement is off.") }
+        guard container.effectiveProfile.usesLLM else {
+            return Check(id: "refinement", state: .ok, message: "The active profile keeps exact words.")
+        }
+        switch readiness.refinementTone {
+        case .busy:
+            return Check(id: "refinement", state: .warning, message: "\(llm.displayName) is still being checked.", next: "glyvox refinement test")
+        case .attention:
+            if llm.kind == .appleIntelligence { return problem("Apple Intelligence is not available.", "System Settings > Apple Intelligence & Siri") }
+            if readiness.refinementNeedsKey { return problem("\(llm.displayName) has no usable API key.", "glyvox keys set \(llm.kind.rawValue)") }
+            if llm.kind.isCLI, llm.cliExecutable == nil { return problem("The \(llm.kind.title) command was not found.", "glyvox refinement show") }
+            return problem("\(llm.displayName) does not answer.", "glyvox refinement test")
+        default:
+            return Check(id: "refinement", state: .ok, message: "\(llm.displayName) is ready.")
+        }
+    }
+
+    private var rules: [Check] {
+        guard container.profiles.choosesProfileByApp else { return [] }
+        let issues = readiness.appRuleIssues
+        guard !issues.isEmpty else { return [Check(id: "app-rules", state: .ok, message: "Every profile chosen by app is ready.")] }
+        return issues.map { setup, issue in
+            let profile = setup.profile.displayName
+            let model = SpeechModelResolver.id(of: setup.speech)
+            let (problem, next): (String, String) = switch issue {
+            case .speechModelUnavailable: ("its speech model is no longer available", "glyvox profiles edit \(Self.quoted(profile)) --speech-model default")
+            case .speechCatalogue: ("its speech model's bundled catalogue is damaged", "Reinstall Glyvox")
+            case .speechLanguage: ("its speech model cannot use the chosen language", "glyvox models show \(model)")
+            case .speechModelMissing: ("its speech model is not installed", "glyvox models download \(model)")
+            case .speechEndpoint: ("its speech server address is not valid", "glyvox open models")
+            case .speechKeyMissing: ("its speech provider has no usable API key", "glyvox keys set \(setup.speech.kind.rawValue)")
+            case .refinement: ("its refinement is not ready", "glyvox refinement show")
+            }
+            return Check(id: "app-rules", state: .problem, message: "Profile “\(profile)”, chosen by app: \(problem).", next: next)
+        }
+    }
+
+    private var recordings: [Check] {
+        readiness.recordingsBlocked
+            ? [Check(id: "recordings", state: .problem, message: "Recordings waiting for a retry leave no room for another.", next: "glyvox open home")]
+            : []
+    }
+
+    static func quoted(_ name: String) -> String {
+        name.allSatisfy { $0.isLetter || $0.isNumber || "-_.".contains($0) } ? name
+            : "'" + name.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+}

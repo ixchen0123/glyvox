@@ -169,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !args.contains("--render-window"), !args.contains("--render-hud") {
                 AppContainer.shared.start()
                 // `--e2e-first-run` leaves the launch to guided setup, as in production.
-                if !RenderMode.e2eFirstRun { AppContainer.shared.showMainWindow() }
+                if !RenderMode.e2eFirstRun, !AppContainer.launchedInBackground { AppContainer.shared.showMainWindow() }
                 if args.contains("--e2e-menu") {
                     Task { @MainActor in
                         await Task.yield()
