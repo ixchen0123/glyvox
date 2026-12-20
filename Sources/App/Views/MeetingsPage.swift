@@ -305,7 +305,7 @@ private struct MeetingLibraryCard: View {
         SoftMenuButton(title: "Recording Actions") {
             if let document, resumable {
                 Button("Open Transcript") { open(document) }
-                if document.configuration.identifySpeakers && document.configuration.engine == .local {
+                if container.experiments[.speakerIdentification] && document.configuration.identifySpeakers && document.configuration.engine == .local {
                     Button("Resume Without Speakers") { container.media?.resume(id: document.id, withoutSpeakers: true) }.disabled(busy)
                 }
                 if document.transcriptionComplete && document.remoteFileID == nil {
@@ -403,13 +403,25 @@ private struct MeetingPlaybackRow: View {
     }
 }
 
+extension TranscriptDocument {
+    /// An already submitted Soniox job can only be retrieved, never reconfigured.
+    func resumeWithoutSpeakers(allowSpeakers: Bool) -> Bool {
+        !allowSpeakers && configuration.identifySpeakers && configuration.dictation == nil &&
+            (configuration.engine == .local || remoteJobID == nil)
+    }
+}
+
 /// The editor and library must both re-confirm external processing after a pause.
 struct MediaResumeButton: View {
     @Environment(AppContainer.self) private var container
     let document: TranscriptDocument
     @State private var confirm = false
+    private var withoutSpeakers: Bool {
+        document.resumeWithoutSpeakers(allowSpeakers: container.experiments[.speakerIdentification])
+    }
+
     var body: some View {
-        Button("Resume") {
+        Button(withoutSpeakers ? "Resume Without Speakers" : "Resume") {
             if let saved = document.configuration.dictation, saved.uploadsAudio || saved.refinement != nil {
                 confirm = true
             } else { resume() }
@@ -430,6 +442,6 @@ struct MediaResumeButton: View {
     private func resume() {
         guard !container.pipeline.isBusy else { return }
         let request = document.configuration.dictation.map { container.pipeline.mediaDictation(refine: $0.refinement != nil) }
-        container.media?.resume(id: document.id, dictation: request)
+        container.media?.resume(id: document.id, withoutSpeakers: withoutSpeakers, dictation: request)
     }
 }

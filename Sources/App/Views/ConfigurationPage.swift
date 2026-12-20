@@ -291,6 +291,8 @@ struct ConfigurationPage: View {
                 }
             }
 
+            ExperimentalSettings(features: container.experiments)
+
             DataCleanupSettings()
 
             UpdateSettings(updates: container.updates)
@@ -616,6 +618,27 @@ struct HUDPreview: View {
             let phrase = pow(0.5 + 0.5 * sin(t * 2.8), 2)
             let syllable = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(t * 17.3), 2)
             return Float(0.04 + 0.62 * phrase * syllable)
+        }
+    }
+}
+
+private struct ExperimentalSettings: View {
+    @Bindable var features: ExperimentalFeatures
+
+    var body: some View {
+        if !ExperimentalFeature.allCases.isEmpty {
+            PageSection("Experimental features") {
+                SettingsCard {
+                    ForEach(ExperimentalFeature.allCases) { feature in
+                        if feature != ExperimentalFeature.allCases.first { RowDivider() }
+                        SettingRow(title: feature.title, subtitle: feature.detail) {
+                            Toggle(isOn: $features[feature]) { Text(feature.title) }
+                                .labelsHidden().toggleStyle(.softSwitch)
+                                .accessibilityIdentifier("settings.experiment." + feature.id)
+                        }
+                    }
+                }
+            }
         }
     }
 }

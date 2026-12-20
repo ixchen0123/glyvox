@@ -1568,6 +1568,14 @@ key events, and completes Try It through the real pipeline with fake capture and
 speech (`AppContainer.DictationBoundary`). It never proves a real microphone or
 shortcut.
 
+## Experimental features
+
+Follow `docs/feature-flags.md` for optional, reversible Mac experiments.
+Use the single local, default-off `ExperimentalFeature` catalog in Settings.
+No developer switches, remote configuration or tracking. Gate both controls
+and new requests, preserve existing content, and require executed on/off
+tests in CI and both app release scopes. Review each experiment at release.
+
 ## No usage analytics
 
 The Glyvox Mac app collects no usage data (AD-174, the 2026-12-18 decision).

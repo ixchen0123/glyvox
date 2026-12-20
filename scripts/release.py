@@ -582,6 +582,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
                      "-resultBundlePath", core_results] +
            core_test_selection(source, test_scope), source, output / "build.log", env=test_env)
     verify_resolution(source)
+    local_tests = runpy.run_path(str(source / "scripts/test-local-e2e.py"))
+    local_tests["verify_app_result"](core_results, core_results.parent)
     logged([sys.executable, source / "scripts/verify-insertion-regressions.py", core_results,
             "--report", core_results.parent / "insertion-regressions.json"], source, output / "insertion.log")
     raw = run(*debug_build, '-configuration', 'Debug', '-showBuildSettings', '-json', cwd=source, capture=True)

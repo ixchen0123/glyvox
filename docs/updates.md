@@ -96,6 +96,13 @@ the increasing full Git commit count used by Sparkle. Version 1.0 is a separate
 product-readiness milestone. Version numbers do not change the signing and
 distribution requirements below.
 
+## Experimental features
+
+Follow [the experiment checklist](feature-flags.md) before releasing the Mac app.
+Both test scopes and CI check the executed App test identifiers, including local
+opt-in and the speaker import and resume cases. Review the `experiments` list
+in `app-tests.json` and record each experiment’s release decision.
+
 ## Automatic releases from this Mac
 
 The project-local [`push-and-release` skill](../.agents/skills/push-and-release/SKILL.md)

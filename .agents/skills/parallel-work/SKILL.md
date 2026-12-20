@@ -51,6 +51,8 @@ Glyvox 常同時有多個 session、worktree 與 subagent 在改同一個 reposi
 
    Work 項目的紀錄表也寫上 branch 與路徑。
 
+涉及實驗性功能時，先讀 `docs/feature-flags.md`。交辦時寫明負責人、證據缺口、關閉時的行為、舊資料與續跑方式、轉正或撤回條件。認領功能入口、目錄、測試及發布檢查的相關路徑。
+
 ## 2. 進行中
 
 - 每次 rebase、合併別的 branch，或工作範圍擴大時，用新的路徑清單重跑 `status --paths`，必要時更新 claim。

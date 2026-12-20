@@ -93,7 +93,7 @@ struct MediaDocumentActions: View {
                 MediaResumeButton(document: document)
                     .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
                     .help("Ready to Resume")
-                if document.configuration.identifySpeakers && document.configuration.engine == .local {
+                if container.experiments[.speakerIdentification] && document.configuration.identifySpeakers && document.configuration.engine == .local {
                     Button("Without Speakers") { container.media?.resume(id: document.id, withoutSpeakers: true) }
                         .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
                         .help("Continue transcription without speaker detection")

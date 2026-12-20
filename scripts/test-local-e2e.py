@@ -90,6 +90,10 @@ def credential_free_selection(suites=None, cases=None):
     return [f"-only-testing:GlyvoxCoreTests/{name}" for name in names] + [f"-only-testing:{APP_TEST_TARGET}"]
 
 
+# Match the executed XCTest identifiers, not source files or build success.
+EXPERIMENT_TESTS = ("testLocalOptIn", "testSpeakerImport", "testSpeakerResume")
+
+
 def verify_app_tests(tree):
     """Require that App tests ran and passed, so a scheme or selector change cannot drop them silently."""
     results = []
@@ -111,7 +115,20 @@ def verify_app_tests(tree):
     unsuccessful = sorted(name for name, result in results if result != 'Passed')
     if unsuccessful:
         raise RuntimeError(f"{APP_TEST_TARGET} cases did not pass: {', '.join(unsuccessful)}")
-    return {'target': APP_TEST_TARGET, 'passed': len(results)}
+    required = {f"ExperimentalFeatureTests/{name}" for name in EXPERIMENT_TESTS}
+    executed = {name.removesuffix("()") for name, _ in results}
+    missing = sorted(required - executed)
+    if missing:
+        raise RuntimeError(f"Missing experimental feature coverage: {', '.join(missing)}")
+    return {'target': APP_TEST_TARGET, 'passed': len(results), 'experiments': sorted(required)}
+
+
+def verify_app_result(result, output):
+    tree = subprocess.run(['xcrun', 'xcresulttool', 'get', 'test-results', 'tests', '--path', str(result)],
+                          check=True, text=True, capture_output=True).stdout
+    report = verify_app_tests(json.loads(tree))
+    (output / 'app-tests.json').write_text(json.dumps(report, indent=2) + "\n")
+    print(f"PASS: {report['passed']} {APP_TEST_TARGET} cases executed and passed", flush=True)
 
 
 def main():
@@ -169,15 +186,11 @@ def main():
                                str(result), '--report', str(output / 'insertion-regressions.json')],
                               cwd=root, env=env).returncode
     if code == 0:
-        tree = subprocess.run(['xcrun', 'xcresulttool', 'get', 'test-results', 'tests', '--path', str(result)],
-                              cwd=root, env=env, check=True, text=True, capture_output=True).stdout
         try:
-            report = verify_app_tests(json.loads(tree))
+            verify_app_result(result, output)
         except RuntimeError as error:
             print(f"App test gate failed: {error}", file=sys.stderr)
             return 1
-        (output / 'app-tests.json').write_text(json.dumps(report, indent=2) + "\n")
-        print(f"PASS: {report['passed']} {APP_TEST_TARGET} cases executed and passed", flush=True)
     return code
 
 

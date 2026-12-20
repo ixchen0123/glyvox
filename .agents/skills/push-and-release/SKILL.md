@@ -28,6 +28,8 @@ description: Complete Glyvox's local test, repair, commit, push and release work
 
 依 [驗證細節](references/verification.md) 執行本機 E2E、受影響的原生／UI 檢查，以及適用的 prompt 評測。核心測試、建置與實際 App 操作分別記錄。
 
+Mac 發版前依 `docs/feature-flags.md` 逐項決定保留、轉正或下架，將理由與缺口寫入工作項目。確認設定入口、預設關閉、開關前後行為和舊資料，核對 `app-tests.json` 的 experiments。異動須同步發布說明與相關指南，交代如何開啟和已知限制。
+
 遇到失敗時持續處理：
 
 1. 保留失敗證據，查明是產品問題、測試問題還是環境前提缺失。

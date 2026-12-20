@@ -56,7 +56,7 @@ enum SettingsSearchVerification {
             let frame = NSRect(x: 200, y: 100, width: Theme.windowWidth - Theme.sidebarWidth, height: height)
             if offscreen {
                 host.sizingOptions = []
-                if let failure = checkOffscreen(name, search: search, host: host, frame: frame, appearance: appearance) {
+                if let failure = checkOffscreen(name, search: search, experiments: container.experiments, host: host, frame: frame, appearance: appearance) {
                     print("SETTINGS_SEARCH_OFFSCREEN_FAIL \(name) \(failure)")
                     return
                 }
@@ -87,12 +87,8 @@ enum SettingsSearchVerification {
                     return toggle
                 }
                 func press(_ control: NSObject? = nil) {
-                    let object = control ?? toggle()
-                    let selector = NSSelectorFromString("accessibilityPerformPress")
-                    precondition(object.responds(to: selector))
-                    let action = unsafeBitCast(object.method(for: selector),
-                        to: (@convention(c) (NSObject, Selector) -> Bool).self)
-                    precondition(action(object, selector)); settle()
+                    precondition(performPress(control ?? toggle()))
+                    settle()
                 }
                 // The recording-window picker opens with one row of three.
                 func styleTiles() -> Int {
@@ -249,7 +245,7 @@ enum SettingsSearchVerification {
                 print("SETTINGS_SEARCH_OFFSCREEN_FAIL changed-keys=\(changedKeys.sorted())")
                 return
             }
-            print("SETTINGS_SEARCH_OFFSCREEN_PASS cases=2 queries=6 focus-unchanged settings-unchanged")
+            print("SETTINGS_SEARCH_OFFSCREEN_PASS cases=2 queries=8 focus-unchanged settings-unchanged")
             return
         }
         precondition(changedKeys.isEmpty,
@@ -265,8 +261,8 @@ enum SettingsSearchVerification {
 
     /// Exercises the real index, debounce and scroll view without keyboard input or screen capture.
     /// A missing accessibility hierarchy is a failed check, never evidence of a stable scroll.
-    private static func checkOffscreen(_ name: String, search: SettingsSearchState, host: NSView,
-                                       frame: NSRect, appearance: NSAppearance.Name) -> String? {
+    private static func checkOffscreen(_ name: String, search: SettingsSearchState, experiments: ExperimentalFeatures,
+                                       host: NSView, frame: NSRect, appearance: NSAppearance.Name) -> String? {
         let key = NSApp.keyWindow
         let main = NSApp.mainWindow
         let active = NSApp.isActive
@@ -318,7 +314,8 @@ enum SettingsSearchVerification {
         for (step, query, title) in [
             ("shift", String(localized: "Shift to send"), String(localized: "Shift to send")),
             ("updates", String(localized: "Installs when you quit"), String(localized: "Download updates automatically")),
-            ("appearance", String(localized: "Appearance"), String(localized: "Language"))
+            ("appearance", String(localized: "Appearance"), String(localized: "Language")),
+            ("experiments", String(localized: "Experimental features"), String(localized: "Identify speakers"))
         ] {
             search.query = query
             layout()
@@ -358,7 +355,26 @@ enum SettingsSearchVerification {
                 print("SETTINGS_SEARCH_OFFSCREEN_CHECK \(name) \(state)")
             }
         }
+        // Exercise the actual SwiftUI binding on the disposable in-process panel.
+        let feature = ExperimentalFeature.speakerIdentification
+        guard !experiments[feature] else { return "search changed experiment" }
+        for expected in [true, false] {
+            guard let toggle = descendants(panel).first(where: {
+                value($0, "accessibilityIdentifier") as? String == "settings.experiment." + feature.id
+            }), performPress(toggle) else { return "experiment switch unavailable" }
+            layout()
+            guard focusUnchanged(), experiments[feature] == expected else { return "experiment switch did not apply" }
+        }
+        print("EXPERIMENT_SWITCH_PASS \(name) off-on-off")
         return nil
+    }
+
+    private static func performPress(_ object: NSObject) -> Bool {
+        let selector = NSSelectorFromString("accessibilityPerformPress")
+        guard object.responds(to: selector) else { return false }
+        let action = unsafeBitCast(object.method(for: selector),
+            to: (@convention(c) (NSObject, Selector) -> Bool).self)
+        return action(object, selector)
     }
 
     private static func verifyVisible(_ search: SettingsSearchState, in host: NSView, scroll: NSScrollView) {

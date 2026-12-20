@@ -91,6 +91,14 @@ Each local window, including a language-lock retry, has a 180-second deadline
 including queueing and the existing 120-second model load limit. A timeout leaves
 the last complete checkpoint available for Resume and discards late results.
 
+Settings → Experimental features → Identify speakers is off by default.
+It exposes a separate, initially off choice on timed imports and recordings
+(local and Soniox). Off suppresses speaker downloads and new speaker analysis.
+In-flight work keeps its configuration. A paused speaker job offers Resume
+Without Speakers when the experiment is off. A Soniox job already submitted
+keeps its server-side options when its result is retrieved. Existing labels,
+edits, transcripts and exports remain accessible in both states.
+
 Local speaker identification defaults to Auto. An optional count (1–12)
 belongs to this timed version alone and guides clustering. It cannot guarantee
 that a brief or overlapping voice is recognized. It does not configure Text only

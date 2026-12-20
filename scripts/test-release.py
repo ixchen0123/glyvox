@@ -245,7 +245,11 @@ class ReleaseTests(unittest.TestCase):
                  'nodeIdentifierURL': f'test://com.apple.xcode/glyvox/{target}/Suite/{name}'}
                 for name, result in cases]}]}
 
-        self.assertEqual(verify(tree(('testA', 'Passed'), ('testB', 'Passed')))['passed'], 2)
+        required = [(f"ExperimentalFeatureTests/{name}()", "Passed") for name in runner["EXPERIMENT_TESTS"]]
+        self.assertEqual(verify(tree(*required))['passed'], len(required))
+        for index in range(len(required)):
+            with self.assertRaisesRegex(RuntimeError, 'Missing experimental feature coverage'):
+                verify(tree(('testA', 'Passed'), *required[:index], *required[index + 1:]))
         for bad in [{'testNodes': []}, tree(('testA', 'Passed'), target='GlyvoxCoreTests')]:
             with self.subTest(tree=bad), self.assertRaisesRegex(RuntimeError, 'No GlyvoxAppTests'):
                 verify(bad)

@@ -175,6 +175,9 @@ enum DebugRender {
         if let intensity = env["GLYVOX_RENDER_HUD_DISCO_INTENSITY"].flatMap(Double.init) {
             container.settings.hudDiscoIntensity = intensity
         }
+        if container.isolatedData, env["GLYVOX_RENDER_MEDIA_SPEAKERS"] == "1" {
+            container.experiments[.speakerIdentification] = true
+        }
         // AD-137: a language chosen for the next launch shows Relaunch. Isolated
         // containers keep it in memory, never in the real per-app preference.
         if let code = env["GLYVOX_RENDER_INTERFACE_LANGUAGE"], container.isolatedData {

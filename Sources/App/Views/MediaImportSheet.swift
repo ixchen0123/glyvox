@@ -16,6 +16,16 @@ struct MediaImportRequest: Identifiable {
     }
 }
 
+extension MediaConfiguration {
+    /// Resolve once more at submission, including stale sheet state or a switch to Text only.
+    func forImport(textOnly: Bool, allowSpeakers: Bool) -> Self {
+        var result = self
+        result.identifySpeakers = allowSpeakers && !textOnly && identifySpeakers
+        result.expectedSpeakerCount = result.localSpeakerCount
+        return result
+    }
+}
+
 struct MediaImportSheet: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
@@ -41,7 +51,11 @@ struct MediaImportSheet: View {
         }
         return SpeechLanguagePolicy.languageLabel(code)
     }
-    private var wantsSpeakers: Bool { !textOnly && configuration.identifySpeakers }
+    private var allowSpeakers: Bool { container.experiments[.speakerIdentification] }
+    private var jobConfiguration: MediaConfiguration {
+        configuration.forImport(textOnly: textOnly, allowSpeakers: allowSpeakers)
+    }
+    private var wantsSpeakers: Bool { jobConfiguration.identifySpeakers }
     private var canRefine: Bool { container.effectiveProfile.usesLLM && container.settings.llm.kind != .none }
     private var refining: Bool { textOnly && refine && canRefine }
     private var capabilities: SpeechLanguageCapabilities { SpeechLanguagePolicy.capabilities(for: configuration.asr) }
@@ -50,7 +64,7 @@ struct MediaImportSheet: View {
             if textOnly {
                 if let reason = container.effectiveProfile.speechModel?.unavailableReason { return reason }
                 _ = try SpeechLanguagePolicy.resolve(speech)
-            } else { try configuration.validate() }
+            } else { try jobConfiguration.validate() }
             return nil
         } catch { return error.localizedDescription }
     }
@@ -97,9 +111,11 @@ struct MediaImportSheet: View {
                     }
                     RowDivider()
                     languageRow
-                    RowDivider()
-                    SettingRow(title: "Identify speakers") {
-                        Toggle("Identify Speakers", isOn: $configuration.identifySpeakers).labelsHidden().toggleStyle(.softSwitch)
+                    if allowSpeakers {
+                        RowDivider()
+                        SettingRow(title: "Identify speakers") {
+                            Toggle("Identify Speakers", isOn: $configuration.identifySpeakers).labelsHidden().toggleStyle(.softSwitch)
+                        }
                     }
                     if local && wantsSpeakers {
                         RowDivider()
@@ -118,7 +134,13 @@ struct MediaImportSheet: View {
                 }
             }.disabled(installing)
             VStack(alignment: .leading, spacing: 5) {
-                Text(textOnly ? MediaProcessingCopy.plainHint : MediaProcessingCopy.extra)
+                if textOnly {
+                    Text(MediaProcessingCopy.plainHint)
+                } else if allowSpeakers {
+                    Text(MediaProcessingCopy.extra)
+                } else {
+                    Text("To identify speakers, go to Settings → Experimental features.")
+                }
                 if local && speech.engineID == "transcribe-cpp:cohere-transcribe-2.0-nano" {
                     Text(MediaProcessingCopy.nanoTime)
                 } else if local && speech.kind == .whisperKit && speech.whisperModel == MediaConfiguration.supportedWhisperModel {
@@ -158,6 +180,7 @@ struct MediaImportSheet: View {
                 Button(local ? "Transcribe" : "Upload and Transcribe") {
                     guard !container.pipeline.isBusy else { return }
                     let job = textOnly ? container.pipeline.mediaDictation(refine: refining) : nil
+                    let configuration = jobConfiguration
                     switch request.source {
                     case .recording(let asset): container.media?.transcribeRecording(asset, configuration: configuration, dictation: job)
                     case .file(let url): container.media?.importFile(url, configuration: configuration, dictation: job)

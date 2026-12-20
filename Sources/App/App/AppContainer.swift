@@ -43,6 +43,7 @@ final class AppContainer {
     let cleanup: DataCleanupCoordinator
     let dataLease: DataDirectoryLease?
     let isolatedData: Bool
+    let experiments: ExperimentalFeatures
     var dataAccessIssue: String? { dataLease?.holdsLease != true ? String(localized: "Another app copy may be changing local data, or the data folder is unavailable. Quit other copies, check folder access, then reopen Glyvox.") : nil }
     let settings: AppSettings
     let interfaceLanguage: InterfaceLanguageStore
@@ -122,6 +123,7 @@ final class AppContainer {
         cleanup = DataCleanupCoordinator(directory: readableDirectory)
         let settings = suppliedSettings ?? AppSettings()
         self.settings = settings
+        experiments = ExperimentalFeatures(defaults: isolatedData ? nil : .standard)
         interfaceLanguage = InterfaceLanguageStore(storage: isolatedData ? .memory() : .appDomain)
         engineStatus = EngineStatus()
         #if DEBUG
