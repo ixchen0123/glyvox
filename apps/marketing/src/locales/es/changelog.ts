@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-33-1": {
+    title: "Horas que siempre caben",
+    changes: [
+      {
+        title: "Horas completas en el historial",
+        description:
+          "La línea de tiempo del Historial muestra ahora cada hora completa. Antes, en los Mac con formato de 12 horas, los minutos podían quedar cortados.",
+      },
+      {
+        title: "Un mismo formato en todos los idiomas",
+        description:
+          "Las horas de toda la app usan el formato de 24 horas, como 13:32, sin a. m., p. m. ni otras palabras. Las fechas conservan el formato de tu región.",
+      },
+    ],
+  },
   "0-33-0": {
     title: "Usa Glyvox desde la línea de comandos y con agentes de IA",
     changes: [

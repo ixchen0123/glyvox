@@ -18,6 +18,28 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-33-1",
+    version: "0.33.1",
+    date: "2026-12-21",
+    title: "Times that always fit",
+    changes: [
+      {
+        title: "Complete times in History",
+        description:
+          "The History timeline now shows every time in full. Before, Macs using a 12-hour clock could cut off the minutes.",
+      },
+      {
+        title: "One time format in every language",
+        description:
+          "Times throughout the app use the 24-hour clock, such as 13:32, without AM, PM or other day-period words. Dates keep your region’s format.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.1-build.823",
+    },
+  },
+  {
     id: "0-33-0",
     version: "0.33.0",
     date: "2026-12-21",

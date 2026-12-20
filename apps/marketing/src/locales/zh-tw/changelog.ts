@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-33-1": {
+    title: "時間完整顯示",
+    changes: [
+      {
+        title: "記錄頁的時間不再被截斷",
+        description:
+          "「記錄」左側的時間軸現在會完整顯示每個時間。先前使用 12 小時制的 Mac，分鐘可能會被截掉。",
+      },
+      {
+        title: "各種語言都用同一種時間格式",
+        description:
+          "整個 App 的時間改用 24 小時制，例如 13:32，不再加上「凌晨」「下午」或 AM、PM。日期仍依你的地區格式顯示。",
+      },
+    ],
+  },
   "0-33-0": {
     title: "用命令列與 AI agent 操作 Glyvox",
     changes: [

@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-33-1": {
+    title: "時刻を省略せずに表示",
+    changes: [
+      {
+        title: "履歴の時刻が途切れません",
+        description:
+          "「履歴」のタイムラインに、すべての時刻が省略されずに表示されます。これまでは 12 時間表示の Mac で、分が途切れることがありました。",
+      },
+      {
+        title: "どの言語でも同じ時刻表示",
+        description:
+          "アプリ全体の時刻が 13:32 のような 24 時間表示になり、「午前」「午後」や AM、PM は付きません。日付は地域の形式のままです。",
+      },
+    ],
+  },
   "0-33-0": {
     title: "コマンドラインと AI エージェントから Glyvox を使う",
     changes: [

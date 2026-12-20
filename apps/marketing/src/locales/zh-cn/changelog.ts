@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-33-1": {
+    title: "时间完整显示",
+    changes: [
+      {
+        title: "历史记录中的时间不再被截断",
+        description:
+          "“历史记录”左侧的时间轴现在会完整显示每个时间。以前在使用 12 小时制的 Mac 上，分钟可能会被截掉。",
+      },
+      {
+        title: "所有语言使用同一种时间格式",
+        description:
+          "整个 App 的时间改用 24 小时制，例如 13:32，不再加上“凌晨”“下午”或 AM、PM。日期仍按你所在地区的格式显示。",
+      },
+    ],
+  },
   "0-33-0": {
     title: "用命令行和 AI 智能体操作 Glyvox",
     changes: [
