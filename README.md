@@ -22,7 +22,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/ixchen0123/glyvox/releases/latest/download/Glyvox.dmg"><b>Download for Mac</b></a>
+  <a href="https://glyvox.com/download/readme"><b>Download for Mac</b></a>
   &nbsp;·&nbsp; <a href="https://glyvox.com/#try">Try the interactive example</a>
   &nbsp;·&nbsp; <a href="#first-run">Quick start</a>
   &nbsp;·&nbsp; <a href="#let-your-ai-agent-transcribe-for-you">Use it with AI agents</a>
