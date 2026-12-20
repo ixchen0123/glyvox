@@ -79,6 +79,10 @@ then run the rest.
    one with `profiles show` before you edit it or choose another name. For a result
    that is not a cleaned transcript, such as a list of action items, add `--task`.
 
+   A language model carries out the instructions, so they need a refinement
+   provider. If `glyvox refinement show --json` says `none`, tell the user before
+   you run anything: without one Glyvox can only return the words as recognized.
+
 2. **Add names and terms** the speech model would miss, when you know them:
    `glyvox dictionary add "Kestrel" --misheard "kestral,castrol"`. The dictionary
    applies to the whole app.
@@ -96,15 +100,16 @@ then run the rest.
    others.
 
    ```sh
-   glyvox transcribe ~/Interviews --recursive --profile "Customer interviews" \
-     --format txt --output-dir ~/Transcripts --detach --json
+   glyvox transcribe ~/Interviews --recursive --profile "Customer interviews" --detach --json
+   glyvox jobs wait <id> --timeout 300 --format txt --output-dir ~/Transcripts --json
    ```
 
-   `--detach` returns the job ID at once. Use it for anything longer than your
-   shell's time limit, then check with `glyvox jobs show <id> --json` or wait with
-   `glyvox jobs wait <id> --timeout 300 --output-dir ~/Transcripts --json`. Output
-   files are written by the command that waits, so a detached job needs `jobs wait`
-   or `jobs export` to write them.
+   `--detach` returns the job ID at once, so no shell time limit can interrupt the
+   work. It cannot be combined with `--output-dir`: the files are written by the
+   command that waits, `jobs wait` or `jobs export`. When `--timeout` runs out the
+   job goes on; run `jobs wait` again, or look with `glyvox jobs show <id> --json`.
+   For a few short files, leave out `--detach` and give `transcribe` the
+   `--output-dir` itself.
 
 5. **Report honestly.** Exit code 7 means some files failed: name them with their
    `error`, then offer `glyvox jobs retry <id>`.

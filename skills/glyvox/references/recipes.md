@@ -18,8 +18,8 @@ Video works too; its sound is used.
 glyvox profiles create "Action items" \
   --task "List the action items in the recording." \
   --instructions "One bullet per action with its owner and date if they were said. Write None if there are none." --json
-glyvox transcribe ~/Meetings --profile "Action items" --format txt --output-dir ~/ActionItems --detach --json
-glyvox jobs wait JOB --output-dir ~/ActionItems --json
+glyvox transcribe ~/Meetings --profile "Action items" --detach --json
+glyvox jobs wait JOB --format txt --output-dir ~/ActionItems --json
 ```
 
 For transcripts already in the app, use `glyvox transcripts summarize TITLE
