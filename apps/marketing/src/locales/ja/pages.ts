@@ -98,6 +98,7 @@ export const ja: PageCopy = {
       "Glyvox のリリース履歴。最初のソースビルドから、モードごとの音声モデル、ローカルのインテリジェンス、新しいネイティブのインターフェイスまで。",
     heading: "更新履歴",
     nav: "リリースのバージョン",
+    versions: "バージョン",
     latest: "最新のリリース",
     source: "ソース",
     releaseNotes: "リリースノート",

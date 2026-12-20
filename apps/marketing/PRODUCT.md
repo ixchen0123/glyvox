@@ -144,8 +144,9 @@ price, plan, trial or license key.
   Asia/Taipei and links to the published release or original source. Review the
   commits between tags when release notes omit the user-facing changes.
   The page title and release titles have no summary paragraphs: each release
-  goes straight into change items with their own descriptions. A version navigator
-  follows reading position, and scroll motion respects Reduce Motion.
+  goes straight into change items with their own descriptions. One
+  timeline lists the versions; a closed version menu in the title row jumps to a
+  release family and marks the one being read. Scroll motion respects Reduce Motion.
 - Do not invent prices, discounts, dates, performance measurements, testimonials,
   usage counts, licensing terms or download URLs; the one download is
   `siteLinks.download`.

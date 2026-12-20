@@ -1,7 +1,6 @@
 // "On this page" (components/GuideToc.astro): the section being read takes
-// aria-current and a raised thumb slides to it on the selection curve (CSS),
-// like the changelog's version navigator. Without JavaScript the links work
-// and no thumb shows.
+// aria-current and a raised thumb slides to it on the selection curve (CSS).
+// Without JavaScript the links work and no thumb shows.
 const nav = document.querySelector<HTMLElement>("[data-guide-toc]");
 if (nav) setup(nav);
 

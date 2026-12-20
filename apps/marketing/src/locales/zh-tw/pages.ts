@@ -93,6 +93,7 @@ export const zhTw: PageCopy = {
       "Glyvox 的版本歷史：從第一個原始碼版本，到各模式專屬的語音模型、本機智慧功能與全新的原生介面。",
     heading: "更新紀錄",
     nav: "各版本",
+    versions: "版本",
     latest: "最新版本",
     source: "原始碼",
     releaseNotes: "版本說明",

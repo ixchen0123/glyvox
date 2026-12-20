@@ -85,7 +85,9 @@ export interface PageCopy {
     title: string;
     description: string;
     heading: string;
+    /** The version menu's accessible name, then its key's label. */
     nav: string;
+    versions: string;
     latest: string;
     /** The first entry has no version. */
     source: string;

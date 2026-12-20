@@ -394,7 +394,7 @@
 
   /* "On this page": the section list in a recessed track, sticking below
      the header; a raised thumb follows the section being read
-     (guide-toc.ts), as the changelog's navigator does. */
+     (guide-toc.ts). */
   .guide-toc {
     position: sticky;
     top: 124px;

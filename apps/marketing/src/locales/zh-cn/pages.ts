@@ -93,6 +93,7 @@ export const zhCn: PageCopy = {
       "Glyvox 的版本历史：从第一个源代码版本，到按模式选择语音模型、本机智能和全新的原生界面。",
     heading: "更新日志",
     nav: "发布版本",
+    versions: "版本",
     latest: "最新版本",
     source: "源代码",
     releaseNotes: "发布说明",

@@ -1,5 +1,5 @@
-/** The reading position moves a knob down a recessed rail and slides the
- * version selection. The knob marks the current release: it sits on that
+/** The reading position moves a knob down a recessed rail and marks the
+ * current family in the version menu. The knob marks the current release: it sits on that
  * release's stud and, while the release's version and date stay in view
  * beside a long card (sticky), travels down with them. The rail is filled
  * down to the knob, never past it. The knob and the fill follow on a
@@ -10,15 +10,16 @@
  * disabled. */
 import { settleIsland } from "./island";
 
-const root = document.querySelector<HTMLElement>("[data-changelog]");
+const timeline = document.querySelector<HTMLElement>("[data-changelog]");
 
 // The spring's smoothing time: half way in a quarter second, 87% in half a
 // second, settled in about a second, at any frame rate.
 const SMOOTH_SECONDS = 0.28;
 
-if (root) {
-  const nav = root.querySelector<HTMLElement>(".release-nav")!;
-  const timeline = root.querySelector<HTMLElement>(".release-timeline")!;
+if (timeline) {
+  // The section holds the version menu beside the timeline.
+  const root = timeline.closest<HTMLElement>("section")!;
+  const menu = root.querySelector<HTMLElement>(".release-menu")!;
   const track = timeline.querySelector<HTMLElement>(".release-track")!;
   const entries = [...root.querySelectorAll<HTMLElement>("[data-release]")];
   const studs = entries.map((entry) =>
@@ -132,11 +133,6 @@ if (root) {
       link.setAttribute("aria-current", "location");
       selected = link;
     }
-    nav.style.setProperty("--thumb-x", `${link.offsetLeft}px`);
-    nav.style.setProperty("--thumb-y", `${link.offsetTop}px`);
-    nav.style.setProperty("--thumb-width", `${link.offsetWidth}px`);
-    nav.style.setProperty("--thumb-height", `${link.offsetHeight}px`);
-    nav.dataset.ready = "";
 
     let active = 0;
     for (let i = 1; i < entries.length; i++) {
@@ -159,6 +155,15 @@ if (root) {
   new ResizeObserver(relayout).observe(timeline);
   relayout();
   timeline.dataset.ready = "";
+
+  // The menu opens on the family being read, not at its top.
+  menu.addEventListener("toggle", (event) => {
+    if ((event as ToggleEvent).newState !== "open" || !selected) return;
+    menu.scrollTop +=
+      selected.getBoundingClientRect().top -
+      menu.getBoundingClientRect().top -
+      (menu.clientHeight - selected.offsetHeight) / 2;
+  });
 
   function jump(hash: string, behavior: ScrollBehavior) {
     const target = entries.find((entry) => `#${entry.id}` === hash);
@@ -189,6 +194,8 @@ if (root) {
     );
     if (!link) return;
     event.preventDefault();
+    // Closed first, so the release takes the focus the menu hands back.
+    if (menu.contains(link)) menu.hidePopover();
     if (location.hash !== link.hash) history.pushState(null, "", link.hash);
     jump(link.hash, "smooth");
   });

@@ -1,67 +1,97 @@
-/* Release history inherits the app's raised cards, inset tracks and sliding
-   selection. Content stays visible without script or animation support. */
+/* Release history inherits the app's raised cards and inset tracks. Content stays visible without script or animation support. */
 @layer components {
-  .release-layout {
+  /* The title and the version key share a row. The key's cell runs beside
+     the timeline too, so on wide windows the key stays in view with the
+     version and date, over the part of the cards their text never reaches. */
+  .releases {
     display: grid;
-    grid-template-columns: 160px minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-16);
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  .release-nav {
+  .releases > .section-heading {
+    grid-area: 1 / 1;
+  }
+  .releases > .release-picker {
+    grid-area: 1 / 2 / 3 / 3;
+    margin-top: 0;
+  }
+  .releases > .release-timeline {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-top: var(--space-8);
+  }
+  .release-key {
     position: sticky;
-    top: 124px;
+    top: 118px;
+    z-index: 2;
+    anchor-name: --release-key;
+    padding-inline: var(--space-4);
+  }
+  .release-chevron {
+    flex: none;
+    transition: rotate 180ms var(--ease-out);
+  }
+  .release-picker:has(.release-menu:popover-open) .release-chevron {
+    rotate: 180deg;
+  }
+  /* The version menu, like the header's language menu: a raised panel under
+     its key, the family being read in the recessed well. */
+  .release-menu {
+    position: fixed;
+    inset: auto;
+    inset-block-start: calc(var(--header) + 100px);
+    inset-inline-end: max(var(--gutter), calc((100vw - 1120px) / 2));
+    width: max-content;
+    min-width: 200px;
+    max-width: calc(100vw - 2 * var(--gutter));
+    max-height: min(420px, 60dvh);
+    margin: 0;
     padding: 6px;
-    border-radius: var(--radius-well);
-    background: var(--well-soft);
-    box-shadow: var(--sink-soft);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    color: var(--ink);
   }
-  .release-nav-links {
-    position: relative;
+  @supports (position-area: block-end) {
+    .release-menu {
+      position-anchor: --release-key;
+      position-area: block-end span-inline-start;
+      inset: auto;
+      margin-block-start: 10px;
+    }
+  }
+  .release-menu:not(:popover-open) {
+    display: none;
+  }
+  .release-menu ul {
     display: grid;
-    gap: var(--space-1);
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .release-nav a {
-    position: relative;
-    z-index: 1;
+  .release-option {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: var(--space-2);
-    min-height: 44px;
-    padding: 10px var(--space-3);
-    border-radius: var(--radius-cap);
-    font-size: var(--step--1);
+    gap: var(--space-6);
+    min-height: 40px;
+    padding: 8px var(--space-4);
+    border-radius: var(--radius-well);
+    font-size: var(--step-0);
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
+    transition: background 160ms ease;
+  }
+  .release-option:hover {
+    background: rgb(128 128 128 / 0.1);
+  }
+  .release-option[aria-current] {
+    background: var(--well-soft);
+    box-shadow: var(--sink-chip);
+  }
+  .release-option-date {
     color: var(--muted);
-    transition: color 180ms;
-  }
-  .release-nav a:hover,
-  .release-nav a[aria-current] {
-    color: var(--ink);
-  }
-  .release-nav a[aria-current] > :first-child {
-    font-weight: 600;
-  }
-  .release-nav-date {
-    color: var(--muted);
-  }
-  .release-nav-thumb {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--thumb-width, 100%);
-    height: var(--thumb-height, 44px);
-    transform: translate(var(--thumb-x, 0px), var(--thumb-y, 0px));
-    border-radius: var(--radius-cap);
-    background: var(--fill-control);
-    box-shadow: var(--edge), var(--raise-small);
-    opacity: 0;
-    transition:
-      transform 360ms cubic-bezier(0.65, 0, 0.35, 1),
-      opacity 180ms;
-  }
-  .release-nav[data-ready] .release-nav-thumb {
-    opacity: 1;
+    font-size: var(--step--1);
+    font-weight: 400;
   }
   .release-timeline {
     position: relative;
@@ -204,15 +234,17 @@
     padding-top: var(--space-5);
     box-shadow: var(--groove);
   }
+  /* The lead step, so a 70ch line uses the card's width. */
   .release-changes h3 {
-    font-size: var(--step-0);
+    font-size: var(--step-1);
     line-height: 1.5;
     letter-spacing: 0;
   }
   .release-changes p {
     max-width: 70ch;
     margin-top: var(--space-1);
-    font-size: var(--step-0);
+    font-size: var(--step-1);
+    line-height: 1.6;
     color: var(--muted);
   }
   .release-source {
@@ -227,47 +259,36 @@
   }
 }
 @layer responsive {
+  /* Narrower cards run their text to the edge: the key stays in the title
+     row instead of following. */
+  @media (max-width: 1240px) {
+    .release-key {
+      position: static;
+    }
+  }
   @media (max-width: 1000px) {
-    .release-layout {
-      grid-template-columns: 140px minmax(0, 1fr);
-      gap: var(--space-8);
+    .release-entry {
+      gap: var(--space-6);
+    }
+  }
+  @media (max-width: 700px) {
+    /* Centred on the smaller title (global.css spaces what follows a
+       heading). */
+    .releases > .release-picker {
+      margin-top: -6px;
     }
     /* The version and date move above the card. */
     .release-entry {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-5);
     }
     .release-meta {
       position: static;
       flex-direction: row;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-3) var(--space-5);
     }
     .release-meta .tag {
       margin-top: 0;
-      margin-inline-start: auto;
-    }
-  }
-  @media (max-width: 700px) {
-    .release-layout {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-8);
-    }
-    .release-nav {
-      position: relative;
-      top: auto;
-    }
-    .release-nav-links {
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 2px;
-    }
-    .release-nav a {
-      justify-content: center;
-      padding: var(--space-2) 2px;
-    }
-    .release-nav-date {
-      display: none;
     }
     .release-timeline {
       padding-left: var(--space-6);
@@ -287,9 +308,6 @@
     .release-version {
       font-size: var(--step-2);
     }
-    .release-meta .tag {
-      margin-inline-start: 0;
-    }
     .release-card,
     .is-patch .release-card {
       padding: 22px;
@@ -297,9 +315,18 @@
     .release-title {
       font-size: var(--step-2);
     }
+    .release-changes h3,
+    .release-changes p {
+      font-size: var(--step-0);
+    }
+  }
+  @supports not selector(:popover-open) {
+    .release-picker {
+      display: none;
+    }
   }
   @media (prefers-contrast: more) {
-    .release-nav,
+    .release-menu,
     .release-card {
       outline: 1px solid var(--muted);
     }

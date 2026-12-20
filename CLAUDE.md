@@ -359,8 +359,11 @@ and Local releases below.
   Group rebuilds under their version and verify changes against the tagged sources.
   The page and each feature release use a title followed by described change items,
   without a title summary; a release's title sits above its card, and patch releases
-  show no visible title and stay recessed wells, even when latest. Preserve the version navigator, reduced-motion behavior and
-  readable content without JavaScript.
+  show no visible title and stay recessed wells, even when latest. One timeline lists the
+  versions at full width: never add a second version column beside it. The version
+  menu (a native popover on the key in the title row, closed by default) jumps to
+  older releases. Preserve it, reduced-motion behavior and readable content without
+  JavaScript.
   Search contracts live in `apps/marketing/SEARCH.md`. Mixed-language accuracy
   statements come only from `eval/mixed-asr` through
   `apps/marketing/src/data/mixed-asr.ts`, quoted as Glyvox's dated own measurement

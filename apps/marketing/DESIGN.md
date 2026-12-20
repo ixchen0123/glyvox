@@ -1066,7 +1066,7 @@ app data, price or unverified availability claim. The same renderer also creates
 
 The release timeline has one entry per product version and an initial source
 build. Version, date and the latest-release chip sit in a `112px` column
-beside each card, sticky while a long card is read (above it at `1000px` or
+beside each card, sticky while a long card is read (above it at `700px` or
 less). A feature release (x.y.0) shows its linked title on the island above
 its raised `Surface` card, never inside it; the latest feature release is
 raised with `--raise-hero`. Patch releases (x.y.z with z above 0) show no
@@ -1074,15 +1074,19 @@ title (it stays for screen readers) and are recessed wells, even when one is
 the latest release. The card holds described change items, separated by
 the shared groove, followed by a release or source link. Neither the page title
 nor release titles have summary paragraphs. Cards use the shared card radius,
-padding and neutral materials; descriptions stay within `70ch`.
+padding and neutral materials. Change titles and descriptions use the lead step
+(body on phones), and descriptions stay within `70ch`.
 
-A release-family navigator sits beside the timeline in a recessed track. It is
-`160px` wide with a `64px` column gap, narrowing to `140px` with a `32px` gap
-below `1000px`. On desktop it sticks `124px` from the top. Below `700px` it
-becomes an inline seven-column row above the timeline, with dates hidden. A
-raised thumb follows the current family on the established `360ms`
-`cubic-bezier(0.65, 0, 0.35, 1)` selection curve; links retain visible keyboard
-focus and `aria-current` identifies the selected family.
+The timeline is the only list of versions on the page and takes its full
+width; never put a second version column beside it. A raised key (`Versions`,
+a chevron) ends the title's row and opens the release-family menu: a native
+popover like the language menu, `200px` wide and at most `420px` or `60dvh`
+tall, one row per family with its date. The family being read rests in the
+recessed well with `aria-current`, and the menu opens scrolled to it. Choosing
+a family closes the menu and moves to its first entry. Above `1240px` the key
+sticks `118px` from the top, over the part of the cards that their `70ch`
+lines never reach; below that it stays in the title row. It opens without
+JavaScript, and is hidden where popovers are unsupported.
 
 Each entry has a raised stud on a thin recessed rail. An ink knob, sunk into
 its socket, marks the current release: it sits on that release's stud and
@@ -1099,7 +1103,7 @@ entries, reduced to `24px` and `40px` on phones.
 rises `18px` over `650ms`; its title and change rows rise `8px` and fade from
 `0.35` opacity over `480ms`, staggered by `55ms`, using the existing ease-out
 curve. Resting CSS keeps every entry readable without JavaScript. Reduce Motion
-removes reveals, thumb transitions and smooth scrolling, including animations
+removes reveals and smooth scrolling, including animations
 already running when the preference changes.
 
 ## Do's and Don'ts

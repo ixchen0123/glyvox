@@ -99,6 +99,7 @@ export const en: PageCopy = {
       "Glyvox release history, from the first source build to speech models per profile, local intelligence and a new native interface.",
     heading: "Changelog",
     nav: "Release versions",
+    versions: "Versions",
     latest: "Latest release",
     source: "Source",
     releaseNotes: "Release notes",
