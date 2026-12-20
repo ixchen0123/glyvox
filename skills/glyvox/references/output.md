@@ -16,6 +16,9 @@ With `--json`, stdout holds exactly one object:
   there, for long jobs.
 - `glyvox commands <words> --json` describes each command's `result` fields.
 
+- A `notice` in `data` or in a job's item says the result differs from what was
+  asked, for example the recognized words because refinement failed. Pass it on.
+
 Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` or
 `--output` for long text.
 
@@ -32,7 +35,7 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
 | 6 | `busy` | Dictation, a recording or cleanup is running | Wait, then try again a few times at most |
 | 7 | | Some files of a job failed | Read `items[].error`; offer `jobs retry` |
 | 8 | `confirmation_required`, `confirm_in_app` | A person has to agree | Show what would happen; add `--yes` only after they agree, or let them confirm in the app |
-| 9 | `app_unavailable`, `version_mismatch` | The app could not be reached, or tool and app differ | Check that Glyvox is installed and can open; after an update, reopen it |
+| 9 | `app_unavailable`, `version_mismatch` | The app could not be reached, or tool and app differ | In a sandbox, run the command outside it. Otherwise check that Glyvox is installed and can open; after an update, reopen it. Never switch to another tool |
 | 130 | `cancelled` | Interrupted | |
 
 `details.next` names the command or page that solves the problem, when there is one.

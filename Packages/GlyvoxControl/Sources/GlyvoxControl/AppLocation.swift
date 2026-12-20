@@ -113,6 +113,10 @@ public struct ControlTarget: Sendable {
             throw ControlError(.internal, "Glyvox's data folder has a path too long for a socket.")
         } catch SocketError.foreignPeer {
             throw ControlError(.appUnavailable, "Another user's program answered in place of Glyvox.")
+        } catch SocketError.system("connect", let code) where code == EPERM || code == EACCES {
+            // A sandboxed shell: the app may well be running, so starting it cannot help.
+            throw ControlError(.appUnavailable, "This shell is not allowed to connect to Glyvox. If it runs in a sandbox, run the command outside it.",
+                               next: "Run the command outside the sandbox")
         } catch {
             return nil
         }
@@ -130,6 +134,9 @@ public struct ControlTarget: Sendable {
         }
     }
 
+    private static let notStarted = ControlError(.appUnavailable, "Glyvox could not be started. Open it, then try again. If this shell runs in a sandbox, run the command outside it.",
+                                                 next: "Open Glyvox")
+
     /// Launch Services starts the app, so macOS attributes its permissions to Glyvox and not
     /// to the terminal or agent that ran this tool.
     public func launch() throws(ControlError) {
@@ -140,9 +147,9 @@ public struct ControlTarget: Sendable {
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         do { try process.run() } catch {
-            throw ControlError(.appUnavailable, "Glyvox could not be started.")
+            throw Self.notStarted
         }
         process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw ControlError(.appUnavailable, "Glyvox could not be started.") }
+        guard process.terminationStatus == 0 else { throw Self.notStarted }
     }
 }

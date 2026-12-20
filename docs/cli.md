@@ -126,6 +126,9 @@ written to a temporary sibling and renamed; an existing file is refused unless
   `confirmation_required`, `confirm_in_app`, `unsupported`, `version_mismatch`,
   `app_unavailable`, `cancelled`, `internal`). `details.next` names a command or
   Settings page that resolves it, when one exists.
+- A sandboxed shell, such as Codex's default one, may not connect to the app's
+  socket or start the app. The command then returns `app_unavailable` at once and
+  says to run it outside the sandbox; it never starts a second copy.
 - Names are accepted where IDs are (profiles, models, providers, devices). More
   than one match is `ambiguous` with the candidates, never a guess.
 

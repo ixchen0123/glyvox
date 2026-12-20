@@ -192,6 +192,13 @@ final class TargetTests: XCTestCase {
         _ = try target.connect(timeout: 10, launch: { _ throws(ControlError) in
             listener.withLock { $0 = try? ControlListener(path: path) { _ in } }
         }, isRunning: { _ in false })
+        // A sandboxed shell may not connect: say so at once, and start nothing.
+        XCTAssertEqual(chmod(path, 0), 0)
+        XCTAssertThrowsError(try target.connect(timeout: 10, launch: { _ throws(ControlError) in XCTFail("started without access") },
+                                                isRunning: { _ in false })) {
+            XCTAssertEqual(($0 as? ControlError)?.code, .appUnavailable)
+            XCTAssertTrue(($0 as? ControlError)?.message.contains("not allowed to connect") == true)
+        }
         listener.withLock { $0?.stop() }
         // Already running but not answering: wait, never start a second copy.
         XCTAssertThrowsError(try target.connect(timeout: 0.1, launch: { _ throws(ControlError) in XCTFail("started twice") },

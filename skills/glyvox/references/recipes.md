@@ -18,7 +18,7 @@ Video works too; its sound is used.
 glyvox profiles create "Action items" \
   --task "List the action items in the recording." \
   --instructions "One bullet per action with its owner and date if they were said. Write None if there are none." --json
-glyvox transcribe ~/Meetings --profile "Action items" --detach --json
+glyvox transcribe ~/Meetings --profile "Action items" --language auto --detach --json
 glyvox jobs wait JOB --format txt --output-dir ~/ActionItems --json
 ```
 
@@ -33,6 +33,9 @@ glyvox transcribe ~/Videos/Course --format srt,vtt --output-dir out/subtitles --
 ```
 
 ## An interview with named speakers
+
+Telling speakers apart is an experimental feature with its own model. Ask before you
+turn it on or download the model.
 
 ```sh
 glyvox transcribe interview.wav --speakers --speaker-count 2 --json

@@ -25,8 +25,17 @@ glyvox status --json
 - **`ready` is false:** run `glyvox doctor --json`. Each failed check names the
   command or page that fixes it. Permissions and API keys need the user.
 
+- **Exit code 9, `app_unavailable`:** the app could not be reached. In a sandboxed
+  shell, such as Codex's default one, the command can neither connect to Glyvox nor
+  start it. Run it again outside the sandbox if your tools can ask for that.
+  Otherwise ask the user to open Glyvox and allow the command outside the sandbox,
+  then stop.
+
 The app does not have to be open; a command starts it in the background without a
 window.
+
+**If Glyvox can't do the job, stop and say so.** Never fall back to another speech
+tool, a developer build or your own rewriting and present the result as Glyvox's.
 
 ## Rules
 
@@ -36,9 +45,11 @@ window.
 2. **Use `--json`** and read `data` or `error`. Decide by exit code and
    `error.code`, never by the English message. See
    [references/output.md](references/output.md).
-3. **Ask before you delete.** Run the command with `--dry-run`, show the user what
-   would go, and add `--yes` only after they agree. Reset commands and shorter audio
-   retention count as deleting.
+3. **Ask before you delete, even when the user asked for the deletion.** Run the
+   command with `--dry-run`, tell the user exactly what would go, and end your turn.
+   Add `--yes` only after they reply to that list. The request itself is not the
+   reply, not even for one named item. Reset commands and shorter audio retention
+   count as deleting.
 4. **Ask before you record.** `dictate start` and `record start` turn on the
    microphone. Use them only when the user asked for a recording now, and stop it
    when they are done. Recording other people may need their consent.
@@ -56,7 +67,11 @@ window.
 8. **Leave the user's choices alone.** For one task, pass `--profile`, `--model` or
    `--language`; these change nothing else. Use `profiles use`, `models use`,
    `refinement set`, `prompts set` or `settings set` only when the user wants the
-   app itself changed, and tell them the previous value.
+   app itself changed, and tell them the previous value. Experimental features are
+   such a choice: ask before you turn one on.
+9. **Results come from Glyvox.** When a text or subtitle file is not good enough,
+   change the profile or options and transcribe again. Don't rewrite the files
+   yourself. If the user asks you to edit them, say which ones you changed.
 
 ## Transcribe a folder with its own profile
 
@@ -83,26 +98,34 @@ then run the rest.
 
    A language model carries out the instructions, so they need a refinement
    provider. If `glyvox refinement show --json` says `none`, tell the user before
-   you run anything: without one Glyvox can only return the words as recognized.
+   you run anything and let them choose: pick a provider, or take the words as
+   recognized. Don't clean up the text yourself instead, unless they ask you to.
 
 2. **Add names and terms** the speech model would miss, when you know them:
    `glyvox dictionary add "Kestrel" --misheard "kestral,castrol"`. The dictionary
    applies to the whole app.
 
-3. **Try one file** and check the text:
+3. **Choose the language.** Glyvox uses the app's speech language
+   (`glyvox settings get speech.language`) unless you say otherwise. When the
+   recordings are in another language, mixed, or you don't know, add
+   `--language auto`, or the code when they all share one, such as `--language zh`.
+   With the wrong language, words are misheard and Chinese can come out in the wrong
+   script.
+
+4. **Try one file** and check the text:
 
    ```sh
-   glyvox transcribe ~/Interviews/anna.m4a --profile "Customer interviews" --json
+   glyvox transcribe ~/Interviews/anna.m4a --profile "Customer interviews" --language auto --json
    ```
 
    Adjust with `glyvox profiles edit "Customer interviews" --instructions-file -`,
    or test wording on text alone with `glyvox refine --profile … "some text"`.
 
-4. **Run the folder.** Files run one at a time, and one failure does not stop the
+5. **Run the folder.** Files run one at a time, and one failure does not stop the
    others.
 
    ```sh
-   glyvox transcribe ~/Interviews --recursive --profile "Customer interviews" --detach --json
+   glyvox transcribe ~/Interviews --recursive --profile "Customer interviews" --language auto --detach --json
    glyvox jobs wait <id> --timeout 300 --format txt --output-dir ~/Transcripts --json
    ```
 
@@ -113,8 +136,13 @@ then run the rest.
    For a few short files, leave out `--detach` and give `transcribe` the
    `--output-dir` itself.
 
-5. **Report honestly.** Exit code 7 means some files failed: name them with their
-   `error`, then offer `glyvox jobs retry <id>`.
+6. **Check every file, then report honestly.** Read each item of
+   `glyvox jobs show <id> --json`, not a sample. An item with a `notice` finished
+   differently from what was asked, for example with the recognized words because
+   refinement failed. Unless the recordings must stay private (rule 5), read every
+   result for what the user asked for, such as filler words still there. Say what is
+   not right and in which files. Exit code 7 means some files failed: name them with
+   their `error`, then offer `glyvox jobs retry <id>`.
 
 ### Subtitles, timestamps and speakers
 
@@ -123,8 +151,8 @@ It takes the profile's speech model but **not its instructions or refinement**, 
 the words match the times. When the user wants clean text and subtitles, run two
 jobs: one with `--format txt`, one with `--format srt`.
 
-`--speakers` needs the speaker model: turn on the experiment and download the model
-if `glyvox doctor` or the error says so. Give `--speaker-count` when you know it.
+`--speakers` is an experimental feature with its own model. If it is off or the model
+is missing, tell the user and ask before you turn it on or download. Give `--speaker-count` when you know it.
 
 ### What stays in the app
 
