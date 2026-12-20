@@ -336,6 +336,7 @@ public final class CommandRunner: Sendable {
                     [object["id"], object["name"]].compactMap { $0.map(HumanOutput.scalar) }.joined(separator: "  ")
                 } ?? HumanOutput.scalar(candidate)))
             }
+            if let preview = error.details["preview"]?.objectValue { lines.append(HumanOutput.text(preview)) }
             if let next = error.next { lines.append("Next: \(next)") }
             let prefix = environment.errorIsTerminal ? "\r\u{1B}[K" : ""
             environment.writeError(Data((prefix + lines.joined(separator: "\n") + "\n").utf8))
