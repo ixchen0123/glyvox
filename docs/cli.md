@@ -150,8 +150,13 @@ written to a temporary sibling and renamed; an existing file is refused unless
 - `--profile` applies only to that job and never changes the active profile. It
   resolves the profile's speech binding, instructions and refinement when each
   item starts; a deleted profile fails the remaining items. `--model` and
-  `--language` override that job only. Without `--profile`, the chosen profile
-  applies. The profile's output, send and review settings never apply.
+  `--language` override that job only. Without `--profile`, the job keeps the
+  profile that was active when it was submitted. The profile's output, send and
+  review settings never apply.
+- `--timestamps`, `--speakers` and the `srt` and `vtt` formats use the app's
+  timed transcription, which takes the profile's speech model but not its
+  refinement or instructions, exactly as in the Transcribe page. Ask for both a
+  refined text and subtitles with two jobs.
 - The result equals the app's own transcription of the same file with the same
   profile: same windows, guards, dictionary and refinement.
 - Dictation comes first. Pressing the shortcut while a job runs pauses the item
@@ -164,7 +169,9 @@ written to a temporary sibling and renamed; an existing file is refused unless
   `jobs wait <id> --output-dir …` collects the results later.
 - `--keep` decides what stays in the app afterwards: `all` (default, transcript
   and audio, as in the app), `text`, or `none`. With `none`, results stay with
-  the job until exported or 24 hours pass.
+  the job until exported or 24 hours pass. Staged inputs of failed and cancelled
+  files also stay 24 hours so they can be retried, and the record of a finished
+  job stays 30 days.
 - The transcript appears in Transcribe like any other, and the page shows the
   running queue with Cancel.
 
