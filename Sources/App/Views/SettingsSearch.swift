@@ -18,6 +18,7 @@ final class SettingsSearchState {
     private(set) var selectedID: SettingsSearchDocument.ID?
     private(set) var matchedIDs = Set<SettingsSearchDocument.ID>()
     private(set) var scrollRequest = 0
+    private(set) var scrollTarget: AnyHashable?
     @ObservationIgnored private var documents: [SettingsSearchDocument] = []
     @ObservationIgnored private var index = SettingsSearchIndex([])
     #if DEBUG
@@ -48,7 +49,16 @@ final class SettingsSearchState {
         if query != appliedQuery { applyQuery(); return }
         guard !matches.isEmpty else { return }
         let position = ((selectedIndex ?? 0) + offset + matches.count) % matches.count
-        selectedID = matches[position].id
+        let id = matches[position].id
+        selectedID = id
+        scroll(to: id)
+    }
+
+    /// Brings a part of the page into view without searching for it.
+    func reveal(_ id: some Hashable) { scroll(to: id) }
+
+    private func scroll(to id: some Hashable) {
+        scrollTarget = AnyHashable(id)
         scrollRequest += 1
     }
 
@@ -68,7 +78,7 @@ final class SettingsSearchState {
         matchedIDs = ids
         if next != selectedID || !preservingSelection {
             selectedID = next
-            if next != nil { scrollRequest += 1 }
+            if let next { scroll(to: next) }
         }
     }
 }
@@ -131,7 +141,7 @@ struct SettingsSearchScaffold<Content: View>: View {
                 search.applyQuery()
             }
             .onChange(of: search.scrollRequest) { _, _ in
-                guard let id = search.selectedID else { return }
+                guard let id = search.scrollTarget else { return }
                 // Centering keeps the matched row below the sticky header's blur.
                 // The jump is never animated: after an animated scrollTo, SwiftUI
                 // keeps a stale offset for this scroll view (105 points short at

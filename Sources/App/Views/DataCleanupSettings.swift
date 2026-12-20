@@ -1,8 +1,29 @@
 import GlyvoxCore
 import SwiftUI
 
+extension AppContainer {
+    /// The same conditions for the buttons in Settings and for a request from outside it.
+    var canStartCleanup: Bool {
+        dataAccessIssue == nil && !navigation.isConfirmingCleanup && !cleanup.blocksWork
+            && !pipeline.isBusy && !pipeline.isSavingHistory && !downloads.isBusy
+    }
+
+    /// Opens Settings on the existing cleanup confirmation and deletes nothing itself.
+    /// False when a cleanup cannot start now or another confirmation is open.
+    @discardableResult
+    func requestCleanup(_ scope: DataCleanupScope) -> Bool {
+        guard canStartCleanup, navigation.requestedCleanup == nil else { return false }
+        navigation.requestedCleanup = scope
+        selectPage(.configuration)
+        // Without the menu-bar label's window actions there is no window to open.
+        if openWindowAction != nil { showMainWindow() }
+        return true
+    }
+}
+
 struct DataCleanupSettings: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.settingsSearch) private var search
     @State private var selection: DataCleanupScope?
     @State private var preview: CleanupPreview?
     @State private var loading = false
@@ -17,7 +38,7 @@ struct DataCleanupSettings: View {
                     SettingRow(title: scope == .reset ? "Start fresh" : shortTitle(scope), subtitle: subtitle(scope)) {
                         Button(actionTitle(scope)) { prepare(scope) }
                             .buttonStyle(SoftButtonStyle())
-                            .disabled(loading || container.cleanup.blocksWork || container.pipeline.isBusy || container.pipeline.isSavingHistory || container.downloads.isBusy)
+                            .disabled(loading || !container.canStartCleanup)
                             .accessibilityIdentifier("cleanup.\(scope.rawValue)")
                     }
                 }
@@ -38,6 +59,18 @@ struct DataCleanupSettings: View {
                 }
             }
         }
+        .id(Self.sectionID)
+        .onChange(of: container.navigation.requestedCleanup, initial: true) { _, scope in
+            guard let scope else { return }
+            container.navigation.requestedCleanup = nil
+            guard container.canStartCleanup else { return }
+            search?.reveal(Self.sectionID)
+            prepare(scope)
+        }
+        .onChange(of: confirming) { _, confirming in
+            if !confirming { container.navigation.isConfirmingCleanup = false }
+        }
+        .onDisappear { container.navigation.isConfirmingCleanup = false }
         .alert(confirmationTitle, isPresented: $confirming) {
             Button("Cancel", role: .cancel) { selection = nil }
             Button(selection?.title ?? String(localized: "Remove"), role: .destructive) {
@@ -95,12 +128,15 @@ struct DataCleanupSettings: View {
         parts.append(String(localized: "External original media and exported copies stay. This cannot be undone."))
         return parts.joined(separator: "\n\n")
     }
+    private static let sectionID = "settings.data-cleanup"
+
     private func prepare(_ scope: DataCleanupScope) {
         selection = scope; loading = true; error = nil
+        container.navigation.isConfirmingCleanup = true
         Task {
             defer { loading = false }
             do { preview = try await container.cleanupPreview(allowUnavailable: scope == .reset); confirming = true }
-            catch { self.error = error.localizedDescription }
+            catch { self.error = error.localizedDescription; container.navigation.isConfirmingCleanup = false }
         }
     }
 }

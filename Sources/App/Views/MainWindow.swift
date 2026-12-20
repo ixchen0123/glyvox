@@ -42,6 +42,12 @@ enum WindowID {
 final class Navigation {
     var page: Page = .home
     var sidebarCollapsed = false
+    /// A cleanup asked for outside Settings. Settings takes it and opens its own
+    /// confirmation, which only a person answers.
+    var requestedCleanup: DataCleanupScope?
+    /// A cleanup confirmation is being prepared or is on screen. Its scope must not
+    /// change under the person reading it.
+    var isConfirmingCleanup = false
 }
 
 struct MainWindowView: View {
