@@ -1,0 +1,132 @@
+# Recipes
+
+Replace names, paths and IDs with the user's own. Run `glyvox status --json` first.
+
+## One recording to text
+
+```sh
+glyvox transcribe ~/Desktop/memo.m4a                       # prints the text
+glyvox transcribe memo.m4a --no-refine                     # exact words
+glyvox transcribe entrevista.mp4 --language es             # known language
+```
+
+Video works too; its sound is used.
+
+## Action items from many meetings
+
+```sh
+glyvox profiles create "Action items" \
+  --task "List the action items in the recording." \
+  --instructions "One bullet per action with its owner and date if they were said. Write None if there are none." --json
+glyvox transcribe ~/Meetings --profile "Action items" --format txt --output-dir ~/ActionItems --detach --json
+glyvox jobs wait JOB --output-dir ~/ActionItems --json
+```
+
+For transcripts already in the app, use `glyvox transcripts summarize TITLE
+--template action-items` instead.
+
+## Clean text and subtitles of the same files
+
+```sh
+glyvox transcribe ~/Videos/Course --profile Clean --format txt --output-dir out/text
+glyvox transcribe ~/Videos/Course --format srt,vtt --output-dir out/subtitles --keep none
+```
+
+## An interview with named speakers
+
+```sh
+glyvox transcribe interview.wav --speakers --speaker-count 2 --json
+glyvox transcripts speakers interview --json
+glyvox transcripts speakers interview --rename "Speaker 1=Ana,Speaker 2=Ben"
+glyvox transcripts export interview --timestamps --output-dir .
+```
+
+Check who is who from the text, or ask; never guess names.
+
+## Watch a job that takes hours
+
+```sh
+glyvox jobs list --state queued,running,paused --json
+glyvox jobs show JOB --json
+glyvox jobs cancel JOB      # finished files keep their results
+glyvox jobs resume JOB      # continues where it stopped
+glyvox jobs retry JOB       # failed and cancelled files again
+```
+
+Jobs survive quitting the app. `paused` is normal while the user dictates; the job
+continues by itself.
+
+## Process new files automatically
+
+Run a script on a schedule the user chose. A file that already has output is
+skipped, so nothing is transcribed twice:
+
+```sh
+#!/bin/sh
+in="$HOME/Recordings"; out="$HOME/Transcripts"; mkdir -p "$out"
+for file in "$in"/*.m4a; do
+  [ -e "$file" ] || continue
+  name=$(basename "$file" .m4a)
+  [ -e "$out/$name.txt" ] && continue
+  glyvox transcribe "$file" --profile "Voice memos" --format txt --output-dir "$out" --keep none
+done
+```
+
+## Use Glyvox as one step in a pipeline
+
+```sh
+glyvox transcribe call.m4a --json | jq -r '.data.job.items[0].text' | your-tool
+pbpaste | glyvox refine --profile Concise | pbcopy
+```
+
+## Write a good profile
+
+- Describe the result, not the process: "Short paragraphs, one topic each", "A bullet
+  list of decisions".
+- Say what must survive: numbers, names, questions.
+- Use `--task` only when the result is something other than the cleaned transcript.
+- Use `--no-refine` for exact words.
+- Bind a speech model with `--speech-model` when this material needs a different one;
+  `default` removes it.
+- Where dictated text goes (`--send-to`) and `--send-automatically` affect dictation,
+  never `transcribe`.
+
+Compare two versions on the same text before changing a profile the user relies on:
+
+```sh
+glyvox refine --profile Clean --json < sample.txt
+glyvox refine --profile "Clean draft" --json < sample.txt
+```
+
+## Set up a model
+
+```sh
+glyvox models list --location local --json     # recommended, sizes, languages
+glyvox models download MODEL --use             # tell the user the size first
+glyvox models show MODEL --json
+```
+
+For a cloud model the user saves the key in their own terminal with
+`glyvox keys set PROVIDER`, and `glyvox models test` or `glyvox refinement test`
+checks it. Tell them audio or text then goes to that provider.
+
+## Back up and move profiles and vocabulary
+
+```sh
+glyvox profiles export --output profiles.json
+glyvox dictionary export --output dictionary.json
+glyvox profiles import profiles.json --on-conflict rename
+glyvox dictionary import dictionary.json --on-conflict merge
+```
+
+## Record and transcribe, when the user asks for it
+
+```sh
+glyvox record start --title "Weekly" --json
+glyvox record status --json
+glyvox record stop --transcribe --json
+```
+
+Recording needs the second switch, Allow starting recordings, and a microphone
+permission the user has already given. `record sources` lists apps whose sound can be
+added with `--app`.
