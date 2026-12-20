@@ -30,7 +30,9 @@ struct MeetingsPage: View {
                 if meeting.isBusy { MeetingRecordingStatus(meeting: meeting) }
                 recovery(meeting)
             }
-            if let media = container.media, media.isBusy { MeetingJobStatus(media: media) }
+            if let queue = queueSummary {
+                TranscriptionQueueStatus(summary: queue) {}
+            } else if let media = container.media, media.isBusy { MeetingJobStatus(media: media) }
             if let message = issue ?? container.media?.issue {
                 InlineNotice(message) {
                     Button("Dismiss") { issue = nil; container.media?.clearIssue() }
@@ -102,6 +104,14 @@ struct MeetingsPage: View {
         .onChange(of: container.pipeline.audioRevision) { _, _ in playback.stop(); Task { await reload() } }
         .onChange(of: container.pipeline.isBusy) { _, busy in if busy { playback.stop() } }
         .onDisappear { playback.stop() }
+    }
+
+    private var queueSummary: TranscriptionQueueSummary? {
+        #if DEBUG
+        TranscriptionQueueSummary.render(RenderMode.value("QUEUE"))
+        #else
+        nil
+        #endif
     }
 
     @ViewBuilder private func recovery(_ meeting: MeetingController) -> some View {

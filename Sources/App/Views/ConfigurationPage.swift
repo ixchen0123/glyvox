@@ -132,6 +132,8 @@ struct ConfigurationPage: View {
 
             AutomationSettings()
 
+            CommandLineSettings()
+
             PageSection("Behavior") {
                 SettingsCard {
                     SettingRow(title: "Read app context",
