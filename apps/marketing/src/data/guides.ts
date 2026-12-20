@@ -34,6 +34,7 @@ export const guides = guidesFor("en");
 export type GuideGlyphKind =
   | "mixed"
   | "terminal"
+  | "review"
   | "offline"
   | "dataflow"
   | "get"
@@ -43,6 +44,7 @@ export type GuideGlyphKind =
 export const guideGlyphs: Record<GuideSlug, GuideGlyphKind> = {
   "mixed-chinese-english-dictation": "mixed",
   "dictate-to-claude-code-and-terminals": "terminal",
+  "review-dictation-before-pasting": "review",
   "offline-dictation-on-mac": "offline",
   "local-vs-cloud-dictation": "dataflow",
   "free-source-or-official-app": "get",

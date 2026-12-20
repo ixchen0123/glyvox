@@ -276,9 +276,12 @@ const cells = (row: EjaAsrResult) => [
     <p>
       方法、語料選擇與腳本：
       <a href={study.methodURL}>原始碼儲存庫的 eval/eja-asr</a>
-      ，測量版本為 {study.sourceCommit}。原始 SenseVoice 於{" "}
+      ，測量版本為 <a href={study.sourceURL}>
+        {study.sourceCommit}
+      </a> (原始編號 {study.originalCommit})。原始 SenseVoice 於{" "}
       {study.followup.date} 以同樣的語音測量，使用以{" "}
-      {study.followup.sourceCommit} 為基礎的版本，模型經由 App
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
+      (原始編號 {study.followup.originalCommit}) 為基礎的版本，模型經由 App
       本身的下載功能安裝，並核對大小與 SHA-256。
     </p>
   </GuideSection>

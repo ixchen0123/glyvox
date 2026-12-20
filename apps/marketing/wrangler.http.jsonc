@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "glyvox-http-upgrade",
+  "account_id": "9f4d2a24a5cb90bf0cc79c62e579081f",
+  "compatibility_date": "2026-09-16",
+  "main": "./worker/http-upgrade.ts",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "http://glyvox.com/*", "zone_name": "glyvox.com" }],
+}

@@ -218,8 +218,10 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       完整方法、逐句结果和复现步骤见
       <a href={study.methodURL}>
         源代码仓库中的 eval/mixed-asr
-      </a>，测量版本为 {study.sourceCommit}；SenseVoice 的后续测量基于{" "}
-      {study.followup.sourceCommit}。
+      </a>，测量版本为 <a href={study.sourceURL}>{study.sourceCommit}</a>{" "}
+      (原始编号 {study.originalCommit})；SenseVoice 的后续测量基于{" "}
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
+      (原始编号 {study.followup.originalCommit})。
     </p>
   </GuideSection>
 

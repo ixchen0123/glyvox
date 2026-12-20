@@ -1,4 +1,5 @@
 ---
+import { siteLinks } from "../../../data/site";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -11,8 +12,7 @@ import { href, type Locale } from "../../../i18n";
  * Delivery follows TextInserter (selfDrawingEditorBundlePrefixes, read-back
  * confirmation, explicit-retry copy), destination rules follow AppFamily and
  * the app-context setting, and CLI refinement follows CLIRefiner and the root
- * README. Behavior described is 0.11.0's, plus the AD-083 speech
- * recommendation; 0.11.0, 0.10.2 and earlier are named only where they differ.
+ * README. Review and sending follow docs/automation.md.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels are
  * the app's ja catalog values, quoted with 「」; labels without a catalog entry
  * (Claude Code, Codex) stay as the app shows them.
@@ -35,8 +35,10 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
   >
     <ul>
       <li>
-        Glyvox は音声入力したウインドウに戻り、テキストを 1
-        回だけペーストします。Return は押しません。
+        初期設定では一度だけペーストし、Return は自分で押します。Shift
+        での送信は任意です。対応する AI
+        チャットやエージェントでの自動送信にはペーストの成功確認が必要です。確認できないターミナルで
+        Shift 送信を使うには別途設定が必要です。
       </li>
       <li>
         Terminal と iTerm2 はカーソルとテキストを公開しているので、Glyvox
@@ -59,6 +61,18 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
         はほかの場所にペーストせず、テキストをコピーします。保存された録音を明示的に再試行した場合も、これらのアプリにはペーストせずにコピーします。テキストがどこに入るかを確認する手段がないためです。
       </li>
     </ul>
+  </GuideSection>
+  <GuideSection id="review" title="ペースト前に指示を確認するには">
+    <p>
+      「設定 →
+      ペースト後に送信」でペースト前の確認を有効にします。カーソル位置で文章の整形を使って音声入力し、変更が検出されたら原文と比較します。録音があれば聞き直せます。再生位置は推定の場合があります。編集するか元に戻してから確定すると、自動送信せずにペーストします。「履歴」に下書きを残すこともできます。誤認識がそのまま残ると検出できない場合があります。
+    </p>
+    <p>
+      「プロファイル」でアプリ別の切り替えを有効にし、ターミナルでは話したまま、メールでは文章を整える設定にします。録音開始時のアプリで決まります。
+    </p>
+    <p>
+      <a href={siteLinks.delivery}>GitHub で確認と送信の条件を見る</a>
+    </p>
   </GuideSection>
 
   <GuideSection id="cli-refinement" title="契約中のプランで整形する">

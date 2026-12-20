@@ -231,8 +231,11 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     <p>
       The full method, per-sentence results and steps to reproduce them are in{" "}
       <a href={study.methodURL}>eval/mixed-asr in the source repository</a>,
-      measured at source commit {study.sourceCommit}; the SenseVoice follow-up
-      used a build based on {study.followup.sourceCommit}.
+      measured at source commit{" "}
+      <a href={study.sourceURL}>{study.sourceCommit}</a> (original ID{" "}
+      {study.originalCommit}); the SenseVoice follow-up used a build based on{" "}
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
+      (original ID {study.followup.originalCommit}).
     </p>
   </GuideSection>
 

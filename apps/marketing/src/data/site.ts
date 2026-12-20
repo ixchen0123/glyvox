@@ -7,7 +7,9 @@ export const siteEnvironment: "production" | "dev" =
 
 export const siteLinks = {
   source: repository,
-  build: `${repository}#build`,
+  delivery:
+    repository + "/blob/main/docs/automation.md#sending-after-the-paste-ad-104",
+  build: `${repository}#build-from-source`,
   issues: `${repository}/issues`,
   // The issue form chooser (.github/ISSUE_TEMPLATE): bug report or feature request.
   newIssue: `${repository}/issues/new/choose`,

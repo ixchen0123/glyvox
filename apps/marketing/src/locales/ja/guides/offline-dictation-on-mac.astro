@@ -309,8 +309,11 @@ const cells = (row: EjaAsrResult) => [
     <p>
       方法、コーパスの選び方、スクリプト：
       <a href={study.methodURL}>ソースリポジトリの eval/eja-asr</a>
-      。ソースのコミット {study.sourceCommit} で計測しました。元の SenseVoice は
-      {study.followup.date} に同じクリップで、{study.followup.sourceCommit}
+      。ソースのコミット <a href={study.sourceURL}>{study.sourceCommit}</a> (旧
+      ID {study.originalCommit}) で計測しました。元の SenseVoice は
+      {study.followup.date} に同じクリップで、
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a> (旧
+      ID {study.followup.originalCommit})
       をもとにしたビルドを使い、アプリ自身のダウンロードがサイズと SHA-256
       を確認したあとに計測しました。
     </p>

@@ -1,4 +1,5 @@
 ---
+import { siteLinks } from "../../../data/site";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -11,8 +12,7 @@ import { href, type Locale } from "../../../i18n";
  * Delivery follows TextInserter (selfDrawingEditorBundlePrefixes, read-back
  * confirmation, explicit-retry copy), destination rules follow AppFamily and
  * the app-context setting, and CLI refinement follows CLIRefiner and the root
- * README. Behavior described is 0.11.0's, plus the AD-083 speech
- * recommendation; 0.11.0, 0.10.2 and earlier are named only where they differ.
+ * README. Review and sending follow docs/automation.md.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels in the zh-TW page are the app's
  * zh-Hant catalog values, quoted with 「」; labels without a catalog entry
  * (Verbatim, Claude Code, Codex) stay as the app shows them.
@@ -31,7 +31,12 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
 <GuideLayout guide={guide}>
   <GuideSection id="delivery" title="文字怎麼進到終端機？">
     <ul>
-      <li>Glyvox 回到你開始聽寫的視窗，只貼上一次，不會按 Return。</li>
+      <li>
+        預設只貼上一次，是否按 Return 由你決定。你可以另行開啟按 Shift
+        送出。支援的 AI
+        聊天與程式助理必須確認貼上成功，才能自動送出。無法確認貼上的終端機，需額外允許才能用
+        Shift 送出。
+      </li>
       <li>
         Terminal 與 iTerm2 會提供游標與文字，Glyvox
         和在其他編輯器一樣，讀回剛貼上的內容確認送達。
@@ -53,6 +58,19 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
         也一律改為拷貝，因為無法確認文字會落在哪裡。
       </li>
     </ul>
+  </GuideSection>
+  <GuideSection id="review" title="如何在貼上前確認提示詞？">
+    <p>
+      在「設定 →
+      貼上後送出」開啟貼上前確認。使用潤稿並在游標處聽寫，遇到標示的改動時，對照原文與草稿。有錄音時可以回聽，部分起點為估算。修改或還原後，確認只會貼上，不會自動送出。也可以把草稿留在「記錄」。若辨識時就聽錯，潤稿又保留原文，仍可能漏掉。
+    </p>
+    <p>
+      在「模式」啟用依 App 選擇模式，讓終端機保留原話、Mail
+      自動整理文字。開始錄音時所在的 App 決定本次模式。
+    </p>
+    <p>
+      <a href={siteLinks.delivery}>在 GitHub 查看確認與送出規則</a>
+    </p>
   </GuideSection>
 
   <GuideSection id="cli-refinement" title="用你的訂閱潤稿">

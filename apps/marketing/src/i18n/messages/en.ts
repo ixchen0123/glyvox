@@ -27,21 +27,40 @@ export const en: Messages = {
     license: "License",
   },
   home: {
-    headline: ["Speak into any app."],
+    headline: ["Dictate. Review. Paste."],
     headlineGap: " ",
-    lede: "Hold a shortcut to dictate at your cursor. Speech recognition and cleanup can stay on your Mac.",
+    lede: "Hold a shortcut to dictate on your Mac. Choose a style per app and turn on review for flagged edits. Free, open source and ready to run locally.",
     get: "Download free for Mac",
     copyLink: "Copy Mac download link",
     copied: "Link copied. Open it on your Mac.",
     moreFeatures: "More dictation features",
     fewerFeatures: "Show fewer features",
-    source: "View source",
+    source: "View on GitHub",
     freeLabel: "Free",
     requirements: "macOS 15+ on Apple silicon · Notarized by Apple",
     guidesTitle: "Setup guides",
     featuresTitle: "What Glyvox handles for you",
     faqTitle: "Questions",
+    reviewExample: [
+      "What if “do not deploy” becomes “deploy”?",
+      "With review enabled, Glyvox can flag the missing “not”. Compare both versions, replay the recording if available and restore the original before pasting.",
+      "Set up review",
+    ],
     faq: {
+      review: [
+        "Can I check edits before pasting?",
+        [
+          "Yes. Turn on review in Settings → Send after pasting. If cleanup drops “not” or changes an amount, Glyvox can pause before pasting. Compare both versions, replay the clip when available, edit, restore or keep a draft. Reviewed text is never sent automatically. Some errors can go undetected.",
+        ],
+      ],
+      profiles: [
+        "Can I use a different style in each app?",
+        [
+          "Yes. Enable Profile by app in Profiles. Assign Clean to Mail and Verbatim to Terminal. See ",
+          { link: "agentGuide", text: "how to dictate to coding agents" },
+          ".",
+        ],
+      ],
       free: [
         "Is Glyvox free?",
         [
@@ -278,6 +297,7 @@ export const en: Messages = {
   },
   guideLinks: {
     labels: {
+      "review-dictation-before-pasting": "Review before pasting",
       "offline-dictation-on-mac": "Offline dictation",
       "mixed-chinese-english-dictation": "Mixed Chinese and English",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code, Codex",

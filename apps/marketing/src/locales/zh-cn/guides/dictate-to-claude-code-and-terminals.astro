@@ -1,4 +1,5 @@
 ---
+import { siteLinks } from "../../../data/site";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -11,8 +12,7 @@ import { href, type Locale } from "../../../i18n";
  * Delivery follows TextInserter (selfDrawingEditorBundlePrefixes, read-back
  * confirmation, explicit-retry copy), destination rules follow AppFamily and
  * the app-context setting, and CLI refinement follows CLIRefiner and the root
- * README. Behavior described is 0.11.0's, plus the AD-083 speech
- * recommendation; 0.11.0, 0.10.2 and earlier are named only where they differ.
+ * README. Review and sending follow docs/automation.md.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels in the zh-CN page are the app's
  * zh-Hans catalog values, quoted with 「」; labels without a catalog entry
  * (Verbatim, Claude Code, Codex) stay as the app shows them.
@@ -31,7 +31,12 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
 <GuideLayout guide={guide}>
   <GuideSection id="delivery" title="文字怎么进入终端？">
     <ul>
-      <li>Glyvox 回到你开始听写的窗口，只粘贴一次，不会按 Return。</li>
+      <li>
+        默认只粘贴一次，由你决定是否按 Return。可另行开启按 Shift 发送。受支持的
+        AI
+        聊天和编程助手必须确认粘贴成功才能自动发送。在无法确认粘贴的终端中，需要额外允许才能用
+        Shift 发送。
+      </li>
       <li>
         Terminal 和 iTerm2 会提供光标和文字，Glyvox
         像在其他编辑器里一样，读回刚粘贴的内容来确认送达。
@@ -53,6 +58,20 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
         也一律改为复制，因为无法确认文字会落在哪里。
       </li>
     </ul>
+  </GuideSection>
+  <GuideSection id="review" title="如何在粘贴前确认提示词？">
+    <p>
+      在「设置 →
+      粘贴后发送」中开启粘贴前确认。在光标处听写并使用润色，遇到标记的改动时对照原文和草稿。有录音时可以回听，部分起点为估算。修改或还原后，确认只会粘贴，不会自动发送。也可以在「历史记录」中保留草稿。如果识别时就听错了，润色后也没变，仍可能漏掉。
+    </p>
+    <p>
+      在「模式」中启用按 App
+      选择模式，让终端保留原话、邮件自动整理文字。开始录音时所在的 App
+      决定本次模式。
+    </p>
+    <p>
+      <a href={siteLinks.delivery}>在 GitHub 查看确认和发送规则</a>
+    </p>
   </GuideSection>
 
   <GuideSection id="cli-refinement" title="用你已付费的套餐润色">

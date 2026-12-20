@@ -169,10 +169,10 @@ func banner(dark: Bool) {
     island.stroke()
 
     text("Glyvox", x: 52, top: 50, size: 20, weight: .semibold)
-    for (index, line) in ["Speak into any app.", "Transcribe anything.", "Keep it on your Mac."].enumerated() {
+    for (index, line) in ["Dictate on Mac.", "Check flagged edits.", "Paste when ready."].enumerated() {
         text(line, x: 51, top: 100 + CGFloat(index) * 46, size: 36, weight: .semibold)
     }
-    text("Open source dictation for macOS · Local or cloud models",
+    text("Free and open source · Local or cloud models",
          x: 52, top: 264, size: 15, weight: .regular, secondary: true)
 
     let iconName = dark ? "AppIconNightWave.imageset" : "AppIconCarvedWave.imageset"
@@ -187,5 +187,7 @@ func banner(dark: Bool) {
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 for dark in [false, true] {
     banner(dark: dark)
-    for shot in shots { frame(shot, dark: dark) }
+    if arguments[1] != "--banner-only" {
+        for shot in shots { frame(shot, dark: dark) }
+    }
 }

@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/readme/banner-dark.webp">
-  <img alt="Glyvox: speak into any app, transcribe anything, keep it on your Mac" src="apps/marketing/readme/banner-light.webp" width="880">
+  <img alt="Glyvox · Dictate on Mac. Check flagged edits. Paste when ready." src="apps/marketing/readme/banner-light.webp" width="880">
 </picture>
 
 <p>
@@ -15,26 +15,57 @@
 </p>
 
 <p>
-  <b>Hold a shortcut, speak and release.</b><br>
-  Glyvox transcribes your speech, optionally cleans it up with a language model<br>
-  and inserts the text at the cursor in the app you are using.
+  <b>Free, open-source dictation for Apple silicon Macs.</b><br>
+  Choose how each app handles your words. Check flagged edits before pasting.<br>
+  Run speech recognition and cleanup locally, or bring your own provider.
 </p>
 
 <p>
-  <a href="https://glyvox.com/"><b>glyvox.com</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/ixchen0123/glyvox/releases/latest"><b>Download</b></a>
-  &nbsp;·&nbsp;
-  <a href="#features">Features</a>
-  &nbsp;·&nbsp;
-  <a href="#build-from-source">Build from source</a>
-  &nbsp;·&nbsp;
-  <a href="#documentation">Documentation</a>
-  &nbsp;·&nbsp;
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="https://github.com/ixchen0123/glyvox/releases/latest/download/Glyvox.dmg"><b>Download for Mac</b></a>
+  &nbsp;·&nbsp; <a href="https://glyvox.com/#try">Try the interactive example</a>
+  &nbsp;·&nbsp; <a href="#first-run">Quick start</a>
+  &nbsp;·&nbsp; <a href="#build-from-source">Build from source</a>
+  &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+<p>macOS 15+ · Notarized by Apple · No Glyvox account · No telemetry</p>
+<p>
+  <a href="https://glyvox.com/guides/">Setup guides</a> ·
+  <a href="https://glyvox.com/zh-tw/guides/">繁體中文</a> ·
+  <a href="https://glyvox.com/zh-cn/guides/">简体中文</a> ·
+  <a href="https://glyvox.com/es/guides/">Español</a> ·
+  <a href="https://glyvox.com/ja/guides/">日本語</a>
 </p>
 
-<br>
+</div>
+
+## What happens if AI drops a “not”?
+
+Imagine dictating **“Update staging. Do not deploy.”** and getting **“Update staging. Deploy.”**
+With **Review before pasting** enabled, Glyvox can flag that change and pause before writing to the cursor.
+Compare both versions, replay the relevant clip when available, restore the wording or keep a draft in History.
+Confirming a reviewed draft pastes without pressing Return.
+
+Turn it on in **Settings → Send after pasting**. Review is optional. Some playback positions are estimates.
+An error already present in the transcript can survive cleanup unnoticed.
+[Set up review](https://glyvox.com/guides/review-dictation-before-pasting/) · [See the review and delivery rules](docs/automation.md#sending-after-the-paste-ad-104).
+
+## One shortcut, different apps
+
+| Where you work | What to set up |
+| --- | --- |
+| Mail | Enable **Profile by app** in Profiles and assign Clean to tidy a draft. |
+| Terminal, Claude Code or Codex | Assign Verbatim to the terminal app to skip cleanup. Leave automatic sending off and read the prompt before submitting. |
+| Obsidian | Give a profile its own shortcut, choose Add to File and point it at a daily Markdown file. |
+
+[Terminal setup](https://glyvox.com/guides/dictate-to-claude-code-and-terminals/) ·
+[Local setup](https://glyvox.com/guides/offline-dictation-on-mac/) ·
+[Automation examples](docs/automation.md) ·
+[Local model measurements](eval/eja-asr/) ·
+[Mixed-language measurements](eval/mixed-asr/)
+
+If these workflows help, star this repository to find them again.
+
+<div align="center">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/readme/home-dark.webp">
@@ -46,8 +77,8 @@
 <table>
 <tr>
 <td width="25%" valign="top"><b>Your choice of engine</b><br>Speech recognition and refinement are chosen independently. Each can run on your Mac or use a cloud service with your own API key.</td>
-<td width="25%" valign="top"><b>Never loses a dictation</b><br>If refinement fails or times out, Glyvox inserts the raw transcript instead.</td>
-<td width="25%" valign="top"><b>Private by default</b><br>Data stays on your Mac unless you choose a cloud provider. API keys are stored in the macOS Keychain.</td>
+<td width="25%" valign="top"><b>Recover your words</b><br>If cleanup fails, Glyvox can fall back to the transcript. Copy your last dictation from the menu bar before recording again.</td>
+<td width="25%" valign="top"><b>Private by default</b><br>Use local models for both stages to process speech and text on your Mac. Hosted services and external destinations have their own data policies. API keys are stored in the macOS Keychain.</td>
 <td width="25%" valign="top"><b>Five interface languages</b><br>English, Spanish, Japanese, Simplified Chinese and Traditional Chinese (Taiwan).</td>
 </tr>
 </table>

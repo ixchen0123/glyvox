@@ -84,6 +84,15 @@ Astro uses `https://glyvox.com` for canonical/social URLs, the sitemap, and its
 deployment. This is a build-time setting; changing a runtime Worker variable does
 not update generated pages.
 
+### HTTP upgrade
+
+The separate `wrangler.http.jsonc` route matches only `http://glyvox.com/*`.
+It preserves the path and query with a 308 response. HTTPS goes directly to
+the existing custom domain. No feedback bindings or assets belong on the HTTP
+route. Validate changes with `pnpm exec wrangler deploy --config wrangler.http.jsonc --dry-run`
+in this directory, then omit `--dry-run` for an authorized production rollout.
+Verify the Location header on the root and a translated deep link.
+
 ### Development site
 
 `https://dev.glyvox.com` is the development copy of the website, served by the

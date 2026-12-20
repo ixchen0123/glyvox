@@ -8,21 +8,21 @@ export interface Breadcrumb {
 
 export const siteName = "Glyvox";
 export const defaultTitle =
-  "Glyvox | Mac dictation and transcription, local or cloud";
+  "Glyvox | Free open-source Mac dictation with review";
 export const defaultDescription =
-  "Open-source Mac dictation: speak into any app, mix English terms into your language, and transcribe recordings. Runs on your Mac or your own provider.";
+  "Dictate on your Mac, choose a writing style for each app and review flagged changes before pasting. Free and open source, with local or cloud models.";
 /** Each language's sharing image (scripts/render-social-card.swift). */
 export const socialImagePath = (locale: Locale) =>
   locale === "en" ? "/social-card.png" : `/social-card-${locale}.png`;
 /** The social card's text, described in each page's language. */
 export const socialImageAlt: Record<Locale, string> = {
-  en: "Glyvox: Speak into any app. Transcribe anything. Keep it on your Mac. Open source, with local or cloud models.",
+  en: "Glyvox · Dictate on Mac. Check flagged edits. Paste when ready. Free and open source · Local or cloud models",
   "zh-tw":
-    "Glyvox：在任何 App 裡用說的輸入，什麼聲音都能轉成逐字稿，資料留在你的 Mac。開放原始碼，可用本機或雲端模型。",
+    "Glyvox · 用聲音寫進每個 App。 有疑慮的改動， 貼上前先確認。 免費開源 · 本機或雲端模型",
   "zh-cn":
-    "Glyvox：在任何 App 里用说的输入，什么声音都能转成文字稿，数据留在你的 Mac。开源，可用本机或云端模型。",
-  es: "Glyvox: habla en cualquier app, transcribe lo que sea y mantenlo en tu Mac. Código abierto, con modelos locales o en la nube.",
-  ja: "Glyvox：どのアプリにも話して入力し、なんでも文字起こし。データは Mac に。オープンソースで、ローカルまたはクラウドのモデルを使えます。",
+    "Glyvox · 用语音写进每个 App。 有疑问的改动， 粘贴前先确认。 免费开源 · 本地或云端模型",
+  es: "Glyvox · Dicta en tu Mac. Revisa los cambios. Pega cuando quieras. Gratis y de código abierto · En tu Mac o en la nube",
+  ja: "Glyvox · Mac で音声入力。 気になる変更は ペースト前に確認。 無料・オープンソース · ローカルまたはクラウド",
 };
 
 /** HTML routes use the same trailing slash as Astro's directory output. */
@@ -99,6 +99,16 @@ export function pageStructuredData({
         sameAs: [siteLinks.source],
       },
       {
+        "@type": "SoftwareSourceCode",
+        "@id": new URL("#source", home).href,
+        name: siteName,
+        url: siteLinks.source,
+        codeRepository: siteLinks.source,
+        license: license?.url,
+        programmingLanguage: "Swift",
+        targetProduct: { "@id": applicationID },
+      },
+      {
         "@type": "SoftwareApplication",
         "@id": applicationID,
         name: siteName,
@@ -106,6 +116,10 @@ export function pageStructuredData({
         description,
         inLanguage: languageTag[locale],
         image: new URL("/glyvox-icon.png", home).href,
+        downloadUrl: siteLinks.download,
+        softwareHelp: new URL("support/", canonical).href,
+
+        releaseNotes: new URL("changelog/", canonical).href,
         applicationCategory: "UtilitiesApplication",
         operatingSystem: "macOS 15 or later",
         processorRequirements: "Apple silicon",
@@ -137,7 +151,8 @@ export function pageStructuredData({
         featureList: [
           "Dictation with text insertion at the cursor",
           "Independent local or cloud speech recognition and refinement",
-          "Editable writing profiles and vocabulary corrections",
+          "Optional review before pasting with transcript comparison, replay when available, editing and draft retention",
+          "Per-app writing profiles and vocabulary corrections",
           "Local, searchable dictation history",
           "Audio recording from apps and the microphone, and audio or video file transcription with optional speaker labels and summaries",
           "Dictation in many languages, with English and technical terms mixed in, using the selected speech model",
@@ -156,6 +171,7 @@ export function pageStructuredData({
     inLanguage: languageTag[locale],
     isPartOf: { "@id": websiteID },
     about: { "@id": applicationID },
+    ...(isHome && { mainEntity: { "@id": applicationID } }),
     ...(breadcrumbs.length > 1 && {
       breadcrumb: { "@id": breadcrumbID },
     }),
@@ -171,9 +187,15 @@ export function pageStructuredData({
       inLanguage: languageTag[locale],
       mainEntityOfPage: { "@id": pageID },
       about: { "@id": applicationID },
-      author: { "@id": publisherID },
+      author: {
+        "@type": "Organization",
+        "@id": publisherID,
+        name: siteName,
+        url: home.href,
+      },
       publisher: { "@id": publisherID },
       image: new URL(socialImagePath(locale), home).href,
+      url: canonical.href,
       ...(article.published && { datePublished: article.published }),
       ...(article.modified && { dateModified: article.modified }),
     });

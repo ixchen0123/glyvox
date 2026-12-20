@@ -214,8 +214,11 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     <p>
       完整方法、逐句結果與重現步驟見
       <a href={study.methodURL}>原始碼儲存庫的 eval/mixed-asr</a>
-      ，測量版本為 {study.sourceCommit}；SenseVoice 的後續測量以{" "}
-      {study.followup.sourceCommit} 為基礎。
+      ，測量版本為 <a href={study.sourceURL}>
+        {study.sourceCommit}
+      </a> (原始編號 {study.originalCommit})；SenseVoice 的後續測量以{" "}
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
+      (原始編號 {study.followup.originalCommit}) 為基礎。
     </p>
   </GuideSection>
 

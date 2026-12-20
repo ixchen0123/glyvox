@@ -74,9 +74,12 @@ export interface Messages {
     moreFeatures: string;
     fewerFeatures: string;
     featuresTitle: string;
-    /** The homepage questions, before Get Glyvox (also FAQPage data). */
+    reviewExample: [string, string, string];
     faqTitle: string;
-    faq: Record<"free" | "macs" | "offline" | "data" | "apple", [string, Rich]>;
+    faq: Record<
+      "review" | "profiles" | "free" | "macs" | "offline" | "data" | "apple",
+      [string, Rich]
+    >;
     spoken: string;
     outputs: string[];
     typed: string;

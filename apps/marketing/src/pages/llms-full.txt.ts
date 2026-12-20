@@ -26,7 +26,7 @@ ${productFacts()}
 
 ## Questions
 
-${questions([home.free, home.macs, home.offline, home.data, home.apple])}
+${questions([home.review, home.profiles, home.free, home.macs, home.offline, home.data, home.apple])}
 
 ## Source
 

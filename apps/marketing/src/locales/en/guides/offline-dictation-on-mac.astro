@@ -296,10 +296,13 @@ const cells = (row: EjaAsrResult) => [
     <p>
       Method, corpus selection and scripts:{" "}
       <a href={study.methodURL}>eval/eja-asr in the source repository</a>,
-      measured at source commit {study.sourceCommit}. The original SenseVoice
-      was measured on the same clips on {study.followup.date}, with a build
-      based on {study.followup.sourceCommit}, after the app’s own download
-      checked its size and SHA-256.
+      measured at source commit{" "}
+      <a href={study.sourceURL}>{study.sourceCommit}</a> (original ID{" "}
+      {study.originalCommit}). The original SenseVoice was measured on the same
+      clips on {study.followup.date}, with a build based on{" "}
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
+      (original ID {study.followup.originalCommit}), after the app’s own
+      download checked its size and SHA-256.
     </p>
   </GuideSection>
 

@@ -277,9 +277,12 @@ const cells = (row: EjaAsrResult) => [
     <p>
       方法、语料选择和脚本见
       <a href={study.methodURL}>源代码仓库中的 eval/eja-asr</a>，测量版本为{" "}
-      {study.sourceCommit}。原始 SenseVoice 于 {study.followup.date}{" "}
-      用同样的语音测量，使用基于 {study.followup.sourceCommit} 的版本，并先由
-      App 自带的下载功能核对了大小和 SHA-256。
+      <a href={study.sourceURL}>{study.sourceCommit}</a> (原始编号{" "}
+      {study.originalCommit})。原始 SenseVoice 于 {study.followup.date}{" "}
+      用同样的语音测量，使用基于{" "}
+      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
+      (原始编号 {study.followup.originalCommit}) 的版本，并先由 App
+      自带的下载功能核对了大小和 SHA-256。
     </p>
   </GuideSection>
 

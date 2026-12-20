@@ -11,7 +11,10 @@ import { siteLinks } from "./site";
  */
 export const ejaAsrStudy = {
   date: "2026-10-24",
-  sourceCommit: "04b048a",
+  sourceCommit: "aa7d7f2e",
+  originalCommit: "04b048a",
+  sourceURL:
+    siteLinks.source + "/commit/aa7d7f2e2810b0b807fbf0f534b9e30f27c15b4c",
   hardware: "Apple M4 Pro, 48 GB, macOS 27.0.1",
   methodURL: `${siteLinks.source}/tree/main/eval/eja-asr`,
   // Google FLEURS test split (CC BY 4.0): read Wikipedia sentences, not
@@ -23,7 +26,10 @@ export const ejaAsrStudy = {
   // tree based on 967e2ed.
   followup: {
     date: "2026-10-24",
-    sourceCommit: "967e2ed",
+    sourceCommit: "53882468",
+    originalCommit: "967e2ed",
+    sourceURL:
+      siteLinks.source + "/commit/538824680d47d73b4d7e3e1b00152f01154f0059",
   },
 };
 

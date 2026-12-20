@@ -141,12 +141,19 @@ def check(base_url=None):
     def language_of(route):
         return locale_of(route)["tag"]
     og_locales = {language["tag"]: language["og"] for language in LANGUAGES}
+    readme = (ROOT.parent.parent / "README.md").read_text()
+    repo = "https://github.com/ixchen0123/glyvox"
+    build = repo + "#build-from-source"
+    require("## Build from source" in readme.splitlines(), "README build heading changed.")
+    version = re.search(r'version: "([0-9.]+)"', (ROOT / "src/data/changelog.ts").read_text()).group(1)
     for route, page in pages.items():
         require(page.language == language_of(route), f"{route}: expected lang {language_of(route)}, got {page.language}.")
         require(page.direction == locale_of(route)["dir"], f"{route}: expected dir {locale_of(route)['dir']}, got {page.direction}.")
         require(page.h1_count == 1, f"{route}: expected one H1, got {page.h1_count}.")
         adjacency[route] = set()
         for href in page.anchors:
+            if href.startswith(repo + "#build"):
+                require(href == build, f"{route}: broken GitHub build anchor {href}.")
             link = urlsplit(urljoin(origin + route, href))
             if link.netloc != urlsplit(origin).netloc or link.scheme not in ("http", "https"):
                 continue
@@ -192,7 +199,17 @@ def check(base_url=None):
             for offer in node.get("offers", []) if isinstance(node.get("offers"), list) else [node["offers"]] if "offers" in node else []:
                 require(offer.get("price") == "0" and offer.get("priceCurrency") == "USD", f"{route}: offer must be free (price 0, USD).")
         is_home = route == "/" or route in {f"/{language['code']}/" for language in prefixed}
+        if "/guides/" in route and not route.endswith("/guides/"):
+            article = next((node for node in nodes if node.get("@type") == "TechArticle"), {})
+            require(article.get("author", {}).get("name") == "Glyvox" and article.get("inLanguage") == language_of(route), f"{route}: article author or language missing.")
+            require(article.get("mainEntityOfPage", {}).get("@id") == origin + route + "#webpage", f"{route}: article page mismatch.")
         if is_home:
+            require(any(node.get("@type") == "SoftwareSourceCode" and node.get("codeRepository") == repo for node in nodes), f"{route}: source repository missing.")
+            app = next((node for node in nodes if node.get("@type") == "SoftwareApplication"), {})
+            require(app.get("softwareVersion") == version and app.get("releaseNotes") == origin + route + "changelog/", f"{route}: release metadata mismatch.")
+            require(app.get("downloadUrl") == repo + "/releases/latest/download/Glyvox.dmg", f"{route}: stale download URL.")
+            require(build in page.anchors and repo in page.anchors, f"{route}: GitHub links missing.")
+            require(route + "guides/review-dictation-before-pasting/" in adjacency[route], f"{route}: review guide unreachable.")
             require(any(node.get("@type") == "SoftwareApplication" and node.get("inLanguage") == language_of(route) for node in nodes), f"{route}: homepage SoftwareApplication missing or in the wrong language.")
             require(any(node.get("@type") == "SoftwareApplication" and node.get("offers") for node in nodes), f"{route}: homepage SoftwareApplication has no free offer.")
     root_nodes = [node for schema in home.schemas for node in graph_nodes(schema)]
@@ -289,6 +306,7 @@ def check(base_url=None):
         require(len(guids) == len(set(guids)), f"{prefix}changelog.xml GUIDs must be unique.")
     for name in ("llms.txt", "llms-full.txt"):
         directory = (DIST / name).read_text()
+        require(build in directory and version in directory and "/guides/review-dictation-before-pasting/" in directory, f"{name}: stale release, review or build information.")
         for link in re.findall(r"\]\((https://[^)]+)\)", directory):
             target = urlsplit(link)
             if target.netloc == urlsplit(origin).netloc:

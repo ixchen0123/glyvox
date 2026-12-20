@@ -1,0 +1,78 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import { guidesFor } from "../../../data/guides";
+import { siteLinks } from "../../../data/site";
+import { href } from "../../../i18n";
+const locale = "zh-tw";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "review-dictation-before-pasting",
+)!;
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="setup" title="怎麼開啟貼上前確認？">
+    <p>
+      在 Mac 上開啟 Glyvox，前往「設定 →
+      貼上後送出」，開啟貼上前確認，並選擇在游標處插入文字。若 Glyvox
+      發現疑點，會在寫入剪貼簿或貼上前暫停。沒有標出疑點時，就照原本設定處理。
+    </p>
+  </GuideSection>
+  <GuideSection id="examples" title="哪些改動值得再看一次？">
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="可能影響原意的改動範例"
+    >
+      <table class="guide-table">
+        <caption>可能影響原意的改動範例</caption>
+        <thead>
+          <tr>
+            <th scope="col">辨識原文</th>
+            <th scope="col">潤稿結果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>先不要部署。</td>
+            <td>先部署。</td>
+          </tr>
+          <tr>
+            <td>訂金兩千元，尾款八千元。</td>
+            <td>訂金八千元，尾款兩千元。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      這是示例，沒有拿來計算準確度。少了「不要」，或兩筆金額對調，都可能改變意思。Glyvox
+      會比較原文和潤稿。如果辨識時就聽錯，潤稿又保留這個錯誤，仍可能漏掉。部分辨識引擎也會提供信心較低的字詞或片段。
+    </p>
+  </GuideSection>
+  <GuideSection id="correct" title="如何修正或保留草稿？">
+    <p>
+      對照標示的文字。有錄音時可以回聽附近的片段，部分播放起點是估算的。可以還原原話或直接修改。如果無法準確對應到某個詞，請核對整段草稿。
+    </p>
+    <p>
+      逐一看過改動後，按 Command–Return
+      只貼上，不自動送出。如果無法確認原本的欄位，請留意複製提示。若想晚點處理，在確認視窗按
+      Esc 會把草稿留在「記錄」，不貼上。
+    </p>
+  </GuideSection>
+  <GuideSection id="limits" title="哪些情況不會開啟確認視窗？">
+    <p>
+      此功能預設關閉。練習、修改選取範圍、只複製、寫入檔案或交給腳本都會略過確認。「貼上後送出」是另一項設定。若只攔下送出，文字可能已貼上，重試前請先看目的欄位。
+    </p>
+    <ul>
+      <li>
+        <a href={siteLinks.delivery}>到 GitHub 查看完整送出規則</a>
+      </li>
+      <li>
+        <a href={href("/guides/dictate-to-claude-code-and-terminals/", locale)}>
+          設定 Claude Code 與 Codex 語音輸入
+        </a>
+      </li>
+    </ul>
+  </GuideSection>
+</GuideLayout>

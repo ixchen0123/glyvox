@@ -29,25 +29,43 @@ export const ja: Messages = {
     license: "ライセンス",
   },
   home: {
-    title: "Glyvox | Mac の音声入力と文字起こし",
+    title: "Glyvox｜無料で使える Mac 音声入力と文字起こし",
     description:
-      "オープンソースの Mac 音声入力アプリ。英語の用語まじりでどのアプリにも入力し、録音も文字起こし。Mac 上でも自分のプロバイダでも動きます。",
-    // Phrases wrap as wholes (.hero h1 span).
-    headline: ["声で、\u200bどこでも入力。"],
+      "アプリごとに文章の整え方を変え、気になる変更はペースト前に確認。音声認識も文章の整形も Mac 上で完結できる、無料のオープンソースアプリです。",
+    headline: ["声で書いて、", "確認してから貼る。"],
     headlineGap: "",
-    lede: "ショートカットを押しながら話し、離すとカーソル位置に文字が入ります。音声認識も文章の推敲も Mac 内で完結できます。",
+    lede: "ショートカットを押しながら話すと、アプリに合わせて文章を整えます。音声認識も整形も Mac 内で完結できる、無料のオープンソースアプリです。",
     get: "Mac 版を無料ダウンロード",
     copyLink: "Mac 版のリンクをコピー",
     copied: "コピーしました。Mac で開いてください",
     moreFeatures: "ほかの音声入力機能を見る",
     fewerFeatures: "ほかの機能を閉じる",
-    source: "ソースを見る",
+    source: "GitHub で見る",
     freeLabel: "無料",
     requirements: "macOS 15 以降・Apple シリコン・Apple の公証済み",
     guidesTitle: "設定ガイド",
     featuresTitle: "Glyvox がしてくれること",
     faqTitle: "よくある質問",
+    reviewExample: [
+      "「公開しないで」が「公開して」に変わったら？",
+      "ペースト前の確認を有効にすると、否定表現の抜けを検出できる場合があります。原文と見比べ、録音があれば聞き直してから元の表現に戻せます。",
+      "確認の設定方法",
+    ],
     faq: {
+      review: [
+        "ペースト前に変更箇所を確認できますか？",
+        [
+          "はい。「設定 → ペースト後に送信」でペースト前の確認を有効にします。否定表現が消えたり金額が変わったりした場合に、Glyvox がペーストを一時停止することがあります。原文と比較し、録音があれば該当箇所を聞き直して、元に戻すか下書きに残せます。確認後に自動送信はしません。検出できない誤りもあります。",
+        ],
+      ],
+      profiles: [
+        "アプリごとに文章の整え方を変えられますか？",
+        [
+          "はい。「プロファイル」でアプリ別の切り替えを有効にすると、メールでは文章を整え、ターミナルでは話したまま入力できます。詳しくは",
+          { link: "agentGuide", text: "コーディング支援ツールへの音声入力" },
+          "をご覧ください。",
+        ],
+      ],
       free: [
         "Glyvox は無料ですか？",
         [
@@ -288,6 +306,7 @@ export const ja: Messages = {
   },
   guideLinks: {
     labels: {
+      "review-dictation-before-pasting": "ペースト前の確認",
       "offline-dictation-on-mac": "オフライン音声入力",
       "mixed-chinese-english-dictation": "中国語と英語の混在",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code、Codex",

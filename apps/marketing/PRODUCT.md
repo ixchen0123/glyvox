@@ -12,28 +12,12 @@ This is a marketing surface, separate from the native app's settings UI.
 behind Cloudflare Access, restricted to the owner's Google identity.
 The primary audience values a quiet Mac utility, control over their models and
 their data, and less typing.
-Positioning: Glyvox is a late entrant among dictation apps, so the site does
-not lead with what every dictation app does (cleaning up ums). The hero makes
-one promise (speak into any app) and names the privacy-minded user who wants
-processing that can stay on the Mac; transcription has its own section.
-The site addresses an international audience in the app's interface
-languages: dictate in your own language, mixing in English or technical
-terms, with speech and refinement on the Mac or with your own provider. The
-English headline is "Speak into any app. Transcribe anything.": the two
-jobs (dictation, and transcribing recorded app audio and imported audio or
-video, of which meetings are one use), two
-short lines. Every claim stays true for an English-only user.
-Mixed Chinese and English remains one guide and one homepage example among
-others; dictation into AI coding agents (Claude Code, Codex, terminals) that
-reuses an existing subscription for refinement remains the second job shown.
-The Traditional Chinese positioning:
-中英混著講，說完就貼上；會議也能整理成逐字稿。Its closing promise 一次買斷
-ended when Glyvox became free. The segment decision
-of 2026-10-22 (vault: `Strategy/`) predates this international positioning;
-the vault records the current decision. Transcribe (recording and file
-transcription, formerly named Meetings), mixing English into
-another language, and Claude Code / Codex refinement are shown on the
-homepage, not only in the changelog or guides. Copy never gives Glyvox a
+Lead with control over what reaches the cursor. The hero introduces free,
+open-source Mac dictation. Per-app profiles and review before pasting are
+optional. Show a hypothetical missing negation next to the scripted example
+and explain both recovery and missed errors. Mixed-language recognition is a
+model choice covered by the guides. Transcription has its own section.
+Copy never gives Glyvox a
 price, plan, trial or license key.
 
 ## Product truth
@@ -128,7 +112,7 @@ price, plan, trial or license key.
   limits (read Wikipedia sentences, not dictation; wide intervals; one Mac;
   refinement off). Never generalize it into an accuracy claim, a ranking or a
   comparison with other apps.
-- Coding agents and terminals: Glyvox pastes once and never presses Return.
+- Coding agents and terminals: By default Glyvox pastes once and leaves Return to the user. Opt-in sends follow docs/automation.md. Optional review pauses flagged cursor dictations before pasting. Reviewed text never auto-sends.
   Terminal and iTerm2 are confirmed by read-back. Warp, Zed, Ghostty, kitty,
   Alacritty and WezTerm draw their own text: from 0.11.0 History marks the
   paste "Pasted, unconfirmed" without an error (0.10.2 reported it as
@@ -181,9 +165,7 @@ contrast, a 13px text floor, visible keyboard focus, reduced-motion behavior,
 and useful content without JavaScript. Mac visitors read SF Pro, the app's face.
 The first viewport is the hero alone, at every window size, and it holds four
 layers so the visitor always knows what matters first (AD-156, after a study of
-startup heroes in the vault): one promise ("Speak into any app."; in
-Traditional and Simplified Chinese the audience and the job:
-中英混著講，說完就打好。), a short explanation of the shortcut and on-device
+startup heroes in the vault): one promise about control over dictation in each app, a short explanation of the shortcut and on-device
 processing, a free download or copy key with a quiet source link and legible
 requirements (macOS 15+ on Apple silicon). Then Home's waveform card from the
 app (decorative bars, no metrics, the app's first-run caption for assistive
