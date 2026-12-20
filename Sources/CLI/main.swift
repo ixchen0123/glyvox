@@ -61,7 +61,8 @@ let runner = CommandRunner(environment: CommandEnvironment(
 
 signal(SIGINT, SIG_IGN)
 let interrupts = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
-interrupts.setEventHandler {
+// Dispatch calls this off the main actor, where a top-level closure would otherwise trap.
+interrupts.setEventHandler { @Sendable in
     if !runner.interrupt() { _exit(ControlExitCode.interrupted.rawValue) }
 }
 interrupts.resume()

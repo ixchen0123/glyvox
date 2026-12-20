@@ -27,11 +27,14 @@ import sys
 import tempfile
 import threading
 import time
+import wave
 
 
 SPEECH_FOLDER = "sherpa-onnx/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
 SPEECH_MODEL = "sherpa:senseVoiceMultilingual"
 SENTENCE = "Please send the report to the design team before noon tomorrow."
+# Long enough that a fast model is still working when the app is interrupted.
+LONG_SECONDS = 900
 REFINED = "Refined by the fixture server."
 BACKGROUND = "--background"
 
@@ -419,8 +422,12 @@ def transcription(s, audio, own):
     s.run("jobs", "retry", partly)
     s.raw("jobs", "wait", partly, "--json")
 
-    job = s.run("transcribe", "recordings/second.wav", "--no-refine", "--timestamps", "--detach")["job"]["id"]
-    s.run("jobs", "wait", job, "--timeout", "120")
+    named = folder.parent / "訪談 第一集.wav"
+    shutil.copy(audio, named)
+    job = s.run("transcribe", named, "--no-refine", "--timestamps", "--detach")["job"]["id"]
+    s.run("jobs", "wait", job, "--timeout", "120", "--format", "srt,txt", "--output-dir", s.work / "waited")
+    collected = sorted(p.name for p in (s.work / "waited").iterdir())
+    expect(collected == ["訪談 第一集.srt", "訪談 第一集.txt"], f"jobs wait wrote {collected}")
     s.run("jobs", "export", job, "--format", "srt", "--output-dir", s.work / "job")
     expect(list((s.work / "job").glob("*.srt")), "jobs export wrote nothing")
     stopped = s.run("transcribe", "recordings/second.wav", "recordings/week 1/first.wav", "--no-refine", "--detach")["job"]["id"]
@@ -456,11 +463,67 @@ def transcription(s, audio, own):
     again = s.run("history", "retranscribe", dictation, "--no-refine")
     expect(again["text"], "retranscribe returned no text")
     s.run("models", "delete", SPEECH_MODEL, code=2, error="invalid_argument")
+    interruptions(s, audio)
     s.run("models", "unload", SPEECH_MODEL)
     s.run("models", "use", "apple")
     s.run("models", "delete", SPEECH_MODEL, "--yes")
     expect(not (s.data / "Models" / SPEECH_FOLDER).exists(), "The model's files are still there")
     s.run("models", "cancel", SPEECH_MODEL, code=2, error="invalid_argument")
+
+
+def interruptions(s, audio):
+    """Control-C cancels the job; a killed app picks its job up again."""
+    long = s.work / "long.wav"
+    with wave.open(str(audio)) as source:
+        shape, frames = source.getparams(), source.readframes(source.getnframes())
+    copies = int(LONG_SECONDS * shape.framerate * shape.nchannels * shape.sampwidth / len(frames)) + 1
+    with wave.open(str(long), "wb") as target:
+        target.setparams(shape)
+        target.writeframes(frames * copies)
+    s.run("models", "use", SPEECH_MODEL, "--language", "en")
+
+    def state(job):
+        return s.run("jobs", "show", job)["job"]["state"]
+
+    before = {j["id"] for j in s.run("jobs", "list")["jobs"]}
+    process = subprocess.Popen([s.tool, "transcribe", long, "--no-refine", "--json"], cwd=s.work, env=s.env, text=True,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    started = []
+
+    def running():
+        started[:] = [j for j in s.run("jobs", "list")["jobs"] if j["id"] not in before]
+        return process.poll() is not None or (started and started[0]["state"] == "running")
+
+    try:
+        wait(running, 60, "the job to start")
+        expect(process.poll() is None, "The long file finished before Control-C")
+        process.send_signal(signal.SIGINT)
+        out, err = process.communicate(timeout=30)
+    finally:
+        if process.poll() is None:
+            process.kill()
+    s.printed.append(out + err)
+    expect(process.returncode == 130, f"Control-C exited with {process.returncode}, not 130: {out}{err}")
+    expect(json.loads(out)["error"]["code"] == "cancelled", f"Control-C did not report cancelled: {out}")
+    expect(state(started[0]["id"]) == "cancelled", f"Control-C left the job {state(started[0]['id'])}")
+
+    # The same file without an interruption says what the resumed one must hold.
+    whole = s.run("transcribe", long, "--no-refine", "--model", SPEECH_MODEL)["job"]["items"][0]["text"]
+    expect(len(whole) > len(SENTENCE) * 10, f"The long file has too little text: {whole}")
+    job = s.run("transcribe", long, "--no-refine", "--model", SPEECH_MODEL, "--detach")["job"]["id"]
+    s.run("models", "use", "apple")
+    busy = s.run("models", "delete", SPEECH_MODEL, "--yes", code=6, error="busy")
+    expect((s.data / "Models" / SPEECH_FOLDER).is_dir(), f"A model a job needs was deleted: {busy}")
+    wait(lambda: state(job) != "queued", 60, "the job to run")
+    expect(state(job) == "running", "The long file finished before the app was killed")
+    killed = s.pids()
+    for pid in killed:
+        os.kill(pid, signal.SIGKILL)
+    wait(lambda: not set(killed) & set(s.pids()), 20, "the app to be killed")
+    item = s.run("jobs", "wait", job, "--timeout", "240")["job"]["items"][0]
+    expect(s.pids() and not set(killed) & set(s.pids()), "The next command did not start the app again")
+    expect(item["state"] == "done" and item["text"] == whole,
+           f"The resumed file has {len(item['text'])} of {len(whole)} characters")
 
 
 def windows(s):
