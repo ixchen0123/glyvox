@@ -1,16 +1,42 @@
 # Private growth report
 
-From the repository root, run `python3 -B apps/marketing/scripts/growth/collect.py`
-daily on the maintainer Mac with the existing ixchen0123 GitHub CLI session.
-The script does not sign in. The owner-only directory
-`~/Library/Application Support/Glyvox Growth/` holds history.json and the
-standalone index.html. Keep both private and out of the site and repository.
-Use `--render` for offline rendering. Failures retain the last successful
-source, mark it stale and exit nonzero. A later run backfills available traffic.
-GitHub [traffic](https://docs.github.com/en/rest/metrics/traffic) covers a rolling
-14 days. Do not sum rolling totals or daily uniques. Stars, open issues, pull
-requests, forks, top paths and referrers, and public release asset counts are
-daily UTC snapshots. Repeated runs replace that day's values.
+Only the owner can view https://dash.glyvox.com/. Protect the entire hostname
+with a separate Cloudflare Access policy requiring the owner's exact email and
+Google provider. Never reuse the dev allowlist. The Worker also checks the signed
+Access assertion, issuer, application audience and the private `OWNER` binding.
+Keep workers.dev and previews disabled. The response must never be cached.
+
+Use `apps/marketing` as the working directory for these commands. Initialize
+the private D1 with `pnpm exec wrangler d1 execute glyvox-dashboard --config dash/wrangler.jsonc --remote --file dash/schema.sql`.
+Provision `OWNER` privately at deployment and keep it out of source control.
+Deploy only this Worker with `pnpm exec wrangler deploy --config dash/wrangler.jsonc`.
+Verify anonymous denial and authenticated refresh on the custom domain.
+
+At minute 24 each hour UTC, the Worker snapshots GitHub repository and release
+counts into `glyvox-dashboard`. The first owner visit also starts a sync if none
+has run. Each page load queries the existing website aggregates in
+`glyvox-growth` directly. The visible page refreshes at minute 26.
+The dashboard uses the last snapshot per UTC day and source. A failed sync
+keeps the latest successful value and reports the gap.
+
+GitHub [traffic](https://docs.github.com/en/rest/metrics/traffic) requires
+read access to Administration on this repository. Until a dedicated,
+repository-scoped `GITHUB_TRAFFIC` Worker secret is provisioned, the maintainer
+Mac runs `python3 -B dash/bridge.py` hourly with its existing ixchen0123 CLI
+session for views, clones, paths and referrers. It writes aggregates only,
+skipping sources already synchronized in the cloud. Never copy the local login
+to the Worker. When the Mac is unavailable, private traffic may become stale.
+The next run restores available daily totals within GitHub's rolling 14 days.
+Do not sum rolling totals or daily uniques. Missed hourly snapshots and
+historical top lists cannot be reconstructed.
+
+## Optional local archive
+
+Run `python3 -B scripts/growth/collect.py` for an independent local snapshot
+or add `--render` to render offline. Keep history.json and index.html in the
+owner-only `~/Library/Application Support/Glyvox Growth/` directory outside
+the public site and repository. Use `python3 -B dash/bridge.py --seed` only
+for the initial aggregate import.
 
 ## Counters
 
@@ -25,7 +51,7 @@ Keep update feeds, metadata, CLI, release checks and asset URLs direct.
 Production alone can write. Each request atomically increments a UTC total
 and separate marginal counts in D1. Never add the dimensions together. The
 country of a download is approximate. Country groups below five per day and
-entry type are combined before local export. There are no IDs, IP addresses,
+entry type are combined before display or local export. There are no IDs, IP addresses,
 timestamps of individual events, cookies, sessions or query strings in the
 custom store. No public reads. DNT, GPC, detected bots, prefetch and HEAD
 are excluded. Throttling is keyed by action at each edge. Blocking, outages,

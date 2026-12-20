@@ -1,0 +1,207 @@
+const repository = "ixchen0123/glyvox";
+const api = "https://api.github.com/repos/" + repository;
+export const traffic = ["views", "clones", "paths", "sources"];
+export const sources = ["repo", "assets", ...traffic];
+
+async function github(path, token) {
+  const response = await fetch(api + path, {
+    headers: {
+      "User-Agent": "Glyvox-Growth",
+      Accept: "application/vnd.github+json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw Error("GitHub " + response.status);
+  return {
+    value: await response.json(),
+    link: response.headers.get("Link") || "",
+  };
+}
+const number = (n) => {
+  if (!Number.isSafeInteger(n) || n < 0) throw Error("Invalid count");
+  return n;
+};
+const counts = (r) => ({ count: number(r.count), uniques: number(r.uniques) });
+function pathLabel(path) {
+  const value = path.split("?")[0].replace(/^\/ixchen0123\/glyvox(?=\/|$)/, "");
+  if (
+    ["", "/", "/blob/main/CONTRIBUTING.md", "/blob/main/docs/cli.md"].includes(
+      value,
+    )
+  )
+    return value || "/";
+  const kind = value.split("/")[1];
+  return [
+    "issues",
+    "pulls",
+    "releases",
+    "stargazers",
+    "tree",
+    "blob",
+    "edit",
+  ].includes(kind)
+    ? kind
+    : "其他";
+}
+export async function readSource(source, token) {
+  if (source === "repo") {
+    const { value: r } = await github("", token);
+    const { value, link } = await github("/pulls?state=open&per_page=1", token);
+    const last = link.match(/[?&]page=(\d+)[^>]*>; rel="last"/);
+    const prs = number(last ? Number(last[1]) : value.length);
+    return {
+      stars: number(r.stargazers_count),
+      forks: number(r.forks_count),
+      issues: number(r.open_issues_count - prs),
+      prs,
+    };
+  }
+  if (source === "assets") {
+    const out = [];
+    for (let page = 1; page <= 10; page++) {
+      const { value, link } = await github(
+        "/releases?per_page=100&page=" + page,
+        token,
+      );
+      for (const r of value)
+        if (!r.draft)
+          for (const a of r.assets)
+            if (/\.dmg$/i.test(a.name))
+              out.push({
+                tag: r.tag_name,
+                id: a.id,
+                name: a.name,
+                count: number(a.download_count),
+              });
+      if (!link.includes('rel="next"')) return out;
+    }
+    throw Error("Release pagination limit");
+  }
+  if (!traffic.includes(source) || !token)
+    throw Error("Traffic requires separate permission");
+  const popular = source === "paths" || source === "sources";
+  const { value } = await github(
+    "/traffic/" +
+      (popular
+        ? "popular/" + (source === "paths" ? "paths" : "referrers")
+        : source),
+    token,
+  );
+  if (popular)
+    return value.map((r) => ({
+      ...counts(r),
+      label:
+        source === "paths"
+          ? pathLabel(r.path)
+          : /^[a-z0-9.-]{1,80}$/i.test(r.referrer)
+            ? r.referrer.toLowerCase()
+            : "其他",
+    }));
+  return {
+    ...counts(value),
+    daily: Object.fromEntries(
+      value[source].map((r) => [
+        r.timestamp.slice(0, 10),
+        [number(r.count), number(r.uniques)],
+      ]),
+    ),
+  };
+}
+
+export const insert = `INSERT INTO snapshots(source,hour,stamp,payload,origin)
+ VALUES(?,?,?,?,?) ON CONFLICT(source,hour) DO UPDATE SET
+ stamp=excluded.stamp,payload=excluded.payload,origin=excluded.origin
+ WHERE excluded.stamp>snapshots.stamp`;
+export async function synchronize(env, now = new Date()) {
+  const stamp = now.toISOString(),
+    hour = stamp.slice(0, 13);
+  const failures = [];
+  const results = await Promise.all(
+    sources.map(async (source) => {
+      let status = "ok",
+        writes = [];
+      if (traffic.includes(source) && !env.GITHUB_TRAFFIC) status = "bridge";
+      else
+        try {
+          const payload = await readSource(
+            source,
+            traffic.includes(source) ? env.GITHUB_TRAFFIC : undefined,
+          );
+          writes.push(
+            env.REPORT.prepare(insert).bind(
+              source,
+              hour,
+              stamp,
+              JSON.stringify(payload),
+              "cloud",
+            ),
+          );
+        } catch {
+          failures.push(source);
+          status = "failed";
+        }
+      writes.push(
+        env.REPORT.prepare(
+          `INSERT INTO sync_state(source,attempt,status) VALUES(?,?,?)
+ ON CONFLICT(source) DO UPDATE SET attempt=excluded.attempt,status=excluded.status
+ WHERE excluded.attempt>=sync_state.attempt`,
+        ).bind(source, stamp, status),
+      );
+      return writes;
+    }),
+  );
+  await env.REPORT.batch(results.flat());
+  if (failures.length)
+    throw Error("Synchronization failed: " + failures.join(", "));
+}
+
+export async function history(env) {
+  const h = { failed: [], updated: {}, bridge: [] };
+  const [state, snaps] = await env.REPORT.batch([
+    env.REPORT.prepare("SELECT * FROM sync_state"),
+    env.REPORT.prepare(`WITH recent AS (
+ SELECT source,MAX(hour) hour FROM snapshots WHERE hour>=date('now','-104 days')
+ GROUP BY source,substr(hour,1,10)
+ UNION SELECT source,MAX(hour) hour FROM snapshots GROUP BY source)
+ SELECT s.* FROM snapshots s JOIN recent USING(source,hour) ORDER BY s.hour`),
+  ]);
+  for (const r of snaps.results) {
+    const value = JSON.parse(r.payload);
+    const daily = value.daily;
+    delete value.daily;
+    const day = r.stamp.slice(0, 10);
+    (h[r.source] ??= {})[day] = value;
+    if (daily) Object.assign((h["daily_" + r.source] ??= {}), daily);
+    h.updated[r.source] = r.stamp;
+  }
+  if (!state.results.length && !env.GITHUB_TRAFFIC) h.bridge = [...traffic];
+  for (const r of state.results) {
+    if (
+      r.status === "failed" &&
+      (!h.updated[r.source] || h.updated[r.source] < r.attempt)
+    )
+      h.failed.push(r.source);
+    if (r.status === "bridge") h.bridge.push(r.source);
+  }
+  h.attempt =
+    state.results
+      .map((r) => r.attempt)
+      .sort()
+      .at(-1) ??
+    Object.values(h.updated).sort().at(-1) ??
+    new Date().toISOString();
+  try {
+    const { results } = await env.GROWTH.prepare(
+      `SELECT day,event,dimension,
+ CASE WHEN dimension='country' AND n<5 THEN 'other' ELSE bucket END AS label,
+ SUM(n) AS n FROM growth WHERE day>=date('now','-89 days') GROUP BY 1,2,3,4 ORDER BY day`,
+    ).all();
+    h.site = results;
+    h.updated.site = new Date().toISOString();
+  } catch {
+    h.failed.push("site");
+  }
+  return h;
+}

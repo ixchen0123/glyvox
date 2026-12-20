@@ -659,7 +659,11 @@
         document.documentElement.dataset.mode = value;
         choose("mode", value);
       }
-      theme("system");
+      const online = location.origin === "https://dash.glyvox.com";
+      const previous = online ? (window.history.state ?? {}) : {};
+      theme(
+        ["dark", "light"].includes(previous.mode) ? previous.mode : "system",
+      );
       for (const button of buttons("button[data-mode]"))
         button.onclick = () => theme(button.dataset.mode);
 
@@ -691,14 +695,26 @@
         "site",
       ]
         .map((k) =>
-          row(label(k), data.updated?.[k] ? date(data.updated[k]) : "尚未同步"),
+          row(
+            label(k) + (data.bridge?.includes(k) ? " · Mac 補同步" : ""),
+            data.updated?.[k] ? date(data.updated[k]) : "尚未同步",
+          ),
         )
         .join("");
       const warnings = (data.failed ?? []).map(
         (k) => label(k) + " 同步失敗，保留上次資料",
       );
-      if (Date.now() - Date.parse(data.attempt) > 36 * 3600000)
-        warnings.push("快照已超過 36 小時");
+      const overdue = online ? 2 : 36;
+      if (Date.now() - Date.parse(data.attempt) > overdue * 3600000)
+        warnings.push("快照已超過 " + overdue + " 小時");
+      if (
+        data.bridge?.some(
+          (k) =>
+            !data.updated[k] ||
+            Date.now() - Date.parse(data.updated[k]) > 2 * 3600000,
+        )
+      )
+        warnings.push("GitHub 流量等待 Mac 補同步，請查看各來源時間");
       $("warning").textContent = warnings.join("。");
 
       const repo = latest("repo") ?? {},
@@ -722,8 +738,10 @@
         )
         .join("")}</div></div>`;
 
-      let tab = "repo",
-        days = 14;
+      let tab = ["repo", "website", "files"].includes(previous.tab)
+          ? previous.tab
+          : "repo",
+        days = [7, 14, 30, 90].includes(previous.days) ? previous.days : 14;
       const range = (end, count) =>
         Array.from({ length: count }, (_, i) =>
           new Date(Date.parse(end) - (count - 1 - i) * 86400000)
@@ -794,7 +812,10 @@
           title(
             "專案流量",
             end
-              ? "近 14 天　·　截至 " + short(end) + " UTC"
+              ? "近 14 天　·　截至 " +
+                  short(end) +
+                  " UTC" +
+                  (data.bridge?.length ? "　·　Mac 補同步" : "")
               : "GitHub 最近 14 天快照",
           ) +
           `<div class="metrics">${metric("瀏覽次數", views?.count)}${metric("不重複訪客", views?.uniques)}${metric("Clone 次數", clones?.count)}${metric("不重複 Clone 來源", clones?.uniques)}</div>
@@ -914,6 +935,29 @@
           render();
         };
       render();
+      if (online) {
+        // Reload from Access after the next hourly sync, including on wake.
+        const next = new Date();
+        next.setUTCMinutes(26, 0, 0);
+        if (next.getTime() <= Date.now())
+          next.setUTCHours(next.getUTCHours() + 1);
+        let pending = false;
+        function refresh() {
+          if (!pending && !document.hidden && Date.now() >= next.getTime()) {
+            pending = true;
+            window.history.replaceState(
+              { tab, days, mode: document.documentElement.dataset.mode },
+              "",
+            );
+            location.reload();
+          }
+        }
+        setTimeout(refresh, Math.max(0, next.getTime() - Date.now()) + 500);
+        document.addEventListener("visibilitychange", refresh);
+        window.addEventListener("pageshow", (event) => {
+          if (event.persisted) location.reload();
+        });
+      }
     </script>
   </body>
 </html>

@@ -1,0 +1,163 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { authorized } from "./auth.mjs";
+import { history, synchronize } from "./sync.mjs";
+
+test("only the correct signed Access application and owner can read", async () => {
+  const algorithm = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+  const keys = await crypto.subtle.generateKey(
+    {
+      ...algorithm,
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+    },
+    false,
+    ["sign", "verify"],
+  );
+  const jwk = await crypto.subtle.exportKey("jwk", keys.publicKey);
+  const owner = "owner@example.org";
+  const enc = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const claims = {
+    sub: "fixture",
+    type: "app",
+    email: owner,
+    iss: "https://lstudlo.cloudflareaccess.com",
+    aud: ["4ea6bce0ada252b1f94b2b74031fbd7dadd1f8eb1c220d1877e4d6c606215c6a"],
+    exp: Date.now() / 1000 + 60,
+  };
+  const check = async (change = {}, invalid = false) => {
+    const data =
+      enc({ alg: "RS256", kid: "test" }) + "." + enc({ ...claims, ...change });
+    const sig = await crypto.subtle.sign(
+      algorithm,
+      keys.privateKey,
+      Buffer.from(invalid ? "wrong" : data),
+    );
+    return authorized(
+      new Request("https://dash.glyvox.com/", {
+        headers: {
+          "Cf-Access-Jwt-Assertion":
+            data + "." + Buffer.from(sig).toString("base64url"),
+        },
+      }),
+      owner,
+      async () => [{ ...jwk, kid: "test" }],
+    );
+  };
+  assert.equal(await check(), true);
+  for (const change of [
+    { email: "visitor@example.org" },
+    { type: "service" },
+    { aud: ["dev"] },
+    { exp: 0 },
+    { iss: "https://example.org" },
+    { nbf: Date.now() },
+  ])
+    assert.equal(await check(change), false);
+  assert.equal(await check({}, true), false);
+  assert.equal(
+    await authorized(
+      new Request("https://dash.glyvox.com/", {
+        headers: { "Cf-Access-Authenticated-User-Email": owner },
+      }),
+      owner,
+    ),
+    false,
+  );
+});
+
+function database(path) {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL(path, import.meta.url), "utf8"));
+  return {
+    db,
+    prepare(sql) {
+      const stmt = db.prepare(sql);
+      const run = (...args) => ({ results: stmt.all(...args) });
+      return {
+        bind: (...args) => ({ all: () => run(...args) }),
+        all: () => run(),
+      };
+    },
+    batch: async (queries) => queries.map((q) => q.all()),
+  };
+}
+function fixture(t) {
+  const env = {
+    REPORT: database("./schema.sql"),
+    GROWTH: database("../worker/growth.sql"),
+  };
+  const previous = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = previous;
+    env.REPORT.db.close();
+    env.GROWTH.db.close();
+  });
+  globalThis.fetch = async (url) => {
+    const path = new URL(url).pathname.split("/").at(-1);
+    const values = {
+      glyvox: { stargazers_count: 6, forks_count: 1, open_issues_count: 5 },
+      pulls: [{}],
+      releases: [
+        {
+          tag_name: "v1",
+          assets: [{ name: "Glyvox.dmg", id: 1, download_count: 3 }],
+        },
+      ],
+      views: {
+        count: 7,
+        uniques: 3,
+        views: [{ timestamp: "2026-12-19T00:00:00Z", count: 7, uniques: 3 }],
+      },
+      clones: { count: 0, uniques: 0, clones: [] },
+      paths: [{ path: "/ixchen0123/glyvox/tree/hidden", count: 4, uniques: 2 }],
+      referrers: [
+        { referrer: "https://example.org/hidden", count: 4, uniques: 2 },
+      ],
+    };
+    return Response.json(values[path], {
+      headers:
+        path === "pulls"
+          ? { link: '<https://api.github.com/?page=3>; rel="last"' }
+          : {},
+    });
+  };
+  return env;
+}
+
+test("hourly upsert, privacy threshold and stale snapshots on outage", async (t) => {
+  const env = fixture(t);
+  env.GROWTH.db.exec(
+    "INSERT INTO growth VALUES(date('now'),'download','country','JP',4),(date('now'),'download','country','TW',5)",
+  );
+  const now = new Date(),
+    day = now.toISOString().slice(0, 10);
+  await synchronize(env, now);
+  await synchronize(env, now);
+  assert.equal(
+    env.REPORT.db.prepare("SELECT COUNT(*) n FROM snapshots").get().n,
+    2,
+  );
+  const h = await history(env);
+  assert.equal(h.bridge.length, 4);
+  assert.deepEqual(h.repo[day], { stars: 6, forks: 1, issues: 2, prs: 3 });
+  assert.deepEqual(h.site.map((r) => r.label).sort(), ["TW", "other"]);
+  globalThis.fetch = async () => new Response(null, { status: 403 });
+  await assert.rejects(synchronize(env, new Date(+now + 3600000)));
+  const after = await history(env);
+  assert.deepEqual(after.repo, h.repo);
+  assert.deepEqual(after.failed.sort(), ["assets", "repo"]);
+});
+
+test("private Traffic is aggregated and cloud reads supersede bridge", async (t) => {
+  const env = fixture(t);
+  env.GITHUB_TRAFFIC = "test-only";
+  await synchronize(env);
+  const h = await history(env);
+  assert.deepEqual(h.daily_views["2026-12-19"], [7, 3]);
+  assert.equal(h.bridge.length, 0);
+  assert.ok(!JSON.stringify(h).includes("hidden"));
+  assert.ok(!JSON.stringify(h).includes("test-only"));
+});

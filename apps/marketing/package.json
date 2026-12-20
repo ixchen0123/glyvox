@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "build": "astro build && python3 scripts/check-search.py",
-    "check": "astro check && prettier --check . && node scripts/check-neutral.mjs && node --test scripts/test-feedback.mjs scripts/test-http-upgrade.mjs scripts/test-growth.mjs && python3 -B scripts/growth/test_collect.py",
+    "check": "astro check && prettier --check . && node scripts/check-neutral.mjs && node --test scripts/test-feedback.mjs scripts/test-http-upgrade.mjs scripts/test-growth.mjs dash/test.mjs && python3 -B scripts/growth/test_collect.py",
     "format": "prettier --write .",
     "search:check": "python3 scripts/check-search.py",
     "search:submit": "python3 scripts/check-search.py && node scripts/indexnow.mjs",
