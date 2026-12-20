@@ -34,15 +34,20 @@ public struct TranscriptionItemError: Codable, Sendable, Equatable {
         case failed = "internal"
     }
     public let code: Code
+    /// In the interface language, for the app's own screens.
     public let message: String
+    /// The audio or media problem behind it, for a reader that words it itself.
+    public let media: MediaError?
 
-    public init(code: Code, message: String) { self.code = code; self.message = message }
+    public init(code: Code, message: String) { self.code = code; self.message = message; media = nil }
 
     init(_ error: any Error) {
         message = error.localizedDescription
+        media = error as? MediaError
         switch error {
         case TranscriptionQueueError.profileDeleted, MediaError.unavailable: code = .notFound
-        case TranscriptionQueueError.timingUnavailable, MediaError.unsupportedModel, is SpeechLanguageError: code = .unsupported
+        case TranscriptionQueueError.timingUnavailable, MediaError.unsupportedModel, MediaError.invalidAudio,
+             MediaError.multipleTracks, MediaError.tooLong, MediaError.noSpeakerActivity, is SpeechLanguageError: code = .unsupported
         case is RecordingPrerequisiteError, MediaError.missingSpeakerModel, TranscriberError.modelNotDownloaded: code = .setupRequired
         default: code = .failed
         }

@@ -73,10 +73,12 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     /// Keep the actual speaker ID stable across pages, subtitle cues and summary requests.
     struct OutputSpeakerLabels {
         private let names: [String: String]
+        private let hasSpeakers: Bool
         let hasDuplicates: Bool
 
         init(_ document: TranscriptDocument, original: Bool = false) {
             let ids = Set(document.turns.lazy.map { original ? $0.originalSpeaker : $0.speaker })
+            hasSpeakers = ids.contains { $0 != nil }
             let groups = Dictionary(grouping: ids) { id in
                 let name = document.speakerName(id).split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 return SpeakerNameLibrary.key(name)
@@ -101,6 +103,9 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         subscript(_ id: String?) -> String {
             id.flatMap { names[$0] } ?? TranscriptDocument.unknownSpeakerName
         }
+
+        /// Empty when nobody was told apart, where every line would read "Unknown speaker".
+        func prefix(_ id: String?) -> String { hasSpeakers ? self[id] + ": " : "" }
     }
 
     public func textForCopy(original: Bool) -> String {
@@ -110,7 +115,7 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         if original && !labels.hasDuplicates { return originalText }
         return turns.map { turn in
             let id = original ? turn.originalSpeaker : turn.speaker
-            return "\(labels[id]): \(original ? turn.originalText : turn.text)"
+            return labels.prefix(id) + (original ? turn.originalText : turn.text)
         }.joined(separator: "\n\n")
     }
 
@@ -385,14 +390,15 @@ public enum SpeakerReconciliation {
     }
 }
 
-public enum MediaError: LocalizedError {
-    case invalidAudio, tooLong, unavailable, conflict, busy, missingSpeakerModel, insufficientMemory, unsupportedModel, noSpeakerActivity, emptySummary
+public enum MediaError: String, Codable, LocalizedError {
+    case invalidAudio, multipleTracks, tooLong, unavailable, conflict, busy, missingSpeakerModel, insufficientMemory, unsupportedModel, noSpeakerActivity, emptySummary
     public var errorDescription: String? {
         switch self {
         case .emptySummary: return String(localized: "The refinement provider returned an empty summary. Try again or choose another template.", bundle: .module)
         case .noSpeakerActivity: return String(localized: "No speech regions were identified. Choose Without Speakers to transcribe the full recording.", bundle: .module)
         case .unsupportedModel: return String(localized: "This saved transcription uses an unsupported model. Start a new transcription with a model listed in Transcribe.", bundle: .module)
         case .invalidAudio: return String(localized: "This file has no decodable audio. Try a WAV, M4A, MP3, MP4 or MOV file.", bundle: .module)
+        case .multipleTracks: return String(localized: "This file contains multiple audio tracks. Export the track you want as a separate audio file, then import it.", bundle: .module)
         case .tooLong: return String(localized: "Media files can be up to two hours long. Split this recording before importing it.", bundle: .module)
         case .unavailable: return String(localized: "The recording or document is no longer available.", bundle: .module)
         case .conflict: return String(localized: "This document changed in another operation. Reopen it to load the latest version.", bundle: .module)

@@ -56,6 +56,21 @@ final class MediaDocumentTests: XCTestCase {
         XCTAssertEqual(MeetingSummaryPrompt.sections(for: document).joined(), "Edit\nTwo\n")
     }
 
+    func testATranscriptWithoutSpeakersHasNoSpeakerPrefixes() throws {
+        var document = TranscriptDocument(recordingID: "fixture", title: "Plain", configuration: .init())
+        document.words = [.init(start: 0, end: 1, text: "One "), .init(start: 5, end: 6, text: "Two")]
+        document.rebuildTurns()
+        XCTAssertEqual(document.textForCopy(original: false).filter { $0 == ":" }, "")
+        let srt = String(decoding: try TranscriptExport.data(document, format: .srt), as: UTF8.self)
+        XCTAssertTrue(srt.contains("00:00:01,000\nOne\n\n"), srt)
+        let txt = String(decoding: try TranscriptExport.data(document, format: .txt), as: UTF8.self)
+        XCTAssertTrue(txt.contains("[00:00:00.000] One"), txt)
+        // One known speaker makes the rest worth marking.
+        document.turns[0].speaker = "1"
+        let mixed = String(decoding: try TranscriptExport.data(document, format: .txt), as: UTF8.self)
+        XCTAssertTrue(mixed.contains(TranscriptDocument.unknownSpeakerName + ": Two"), mixed)
+    }
+
     private func directory() throws -> URL {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-MediaTests-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

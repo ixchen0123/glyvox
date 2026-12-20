@@ -7,13 +7,17 @@ public enum MediaAudioDecoder {
         let accessed = source.startAccessingSecurityScopedResource()
         defer { if accessed { source.stopAccessingSecurityScopedResource() } }
         let asset = AVURLAsset(url: source)
-        let duration = try await asset.load(.duration).seconds
+        let duration: Double
+        do { duration = try await asset.load(.duration).seconds } catch let error as CancellationError { throw error } catch {
+            // AVFoundation only says that it cannot open the file.
+            throw MediaError.invalidAudio
+        }
         guard duration.isFinite, duration > 0 else { throw MediaError.invalidAudio }
         guard duration <= MediaConfiguration.maximumDuration else { throw MediaError.tooLong }
         let tracks = try await asset.loadTracks(withMediaType: .audio)
         guard let track = tracks.first else { throw MediaError.invalidAudio }
         // A multi-track video needs an explicit track choice, not a silent arbitrary mix.
-        guard tracks.count == 1 else { throw MediaDecodeError.multipleTracks }
+        guard tracks.count == 1 else { throw MediaError.multipleTracks }
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
             AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16_000,
@@ -55,11 +59,6 @@ public enum MediaAudioDecoder {
             throw error
         }
     }
-}
-
-public enum MediaDecodeError: LocalizedError {
-    case multipleTracks
-    public var errorDescription: String? { String(localized: "This file contains multiple audio tracks. Export the track you want as a separate audio file, then import it.", bundle: .module) }
 }
 
 /// A bounded read that preserves absolute positions across app restarts.

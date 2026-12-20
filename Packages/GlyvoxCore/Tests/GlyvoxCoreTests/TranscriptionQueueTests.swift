@@ -106,6 +106,25 @@ final class TranscriptionQueueTests: XCTestCase {
 
     // MARK: -
 
+    func testAFileWithoutAudioFailsWithItsReason() async throws {
+        let f = try fixture()
+        let queue = queue(f, decode: { _, offset, _ in [.init(start: offset, end: offset + 1, text: "Words")] })
+        queue.start()
+        let input = try stage(queue, "notes.wav")
+        for file in try FileManager.default.subpathsOfDirectory(atPath: f.root.path) where file.hasSuffix(".wav") {
+            try Data("not audio".utf8).write(to: f.root.appendingPathComponent(file))
+        }
+        let job = try queue.submit([input], options: options)
+        try await until("failure") { queue.job(job.id)?.isFinished == true }
+        let error = try XCTUnwrap(queue.job(job.id)?.items[0].error)
+        XCTAssertEqual(error.media, .invalidAudio)
+        XCTAssertEqual(error.code, .unsupported)
+        XCTAssertEqual(try JSONDecoder().decode(TranscriptionItemError.self, from: JSONEncoder().encode(error)), error)
+        // A job saved before the reason was kept still opens.
+        let old = try JSONDecoder().decode(TranscriptionItemError.self, from: Data(#"{"code":"internal","message":"Old"}"#.utf8))
+        XCTAssertNil(old.media)
+    }
+
     func testFilesRunInOrderAndOneFailureLeavesTheOthers() async throws {
         let f = try fixture()
         let running = Locked(0), broken = Locked(true)
