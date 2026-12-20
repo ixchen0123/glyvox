@@ -23,6 +23,7 @@ from release_signing import command, validate_runtime
 
 CONFIG = "~/.config/glyvox/notary.json"
 KEYS = "~/.appstoreconnect/private_keys"
+COMMAND = "Contents/Helpers/glyvox"
 BUNDLES = (".app", ".framework", ".xpc", ".appex")
 MACH_O = {bytes.fromhex(magic) for magic in ("cffaedfe", "cefaedfe", "cafebabe", "cafebabf")}
 
@@ -56,9 +57,13 @@ def nested_code(app):
 
 def sign_app(app, identity):
     """Sign all code with `identity`, Hardened Runtime and a secure timestamp."""
+    tool = Path(app).resolve() / COMMAND
     for code in [*nested_code(app), Path(app)]:
+        # Xcode gives a standalone tool an application identifier, a restricted
+        # entitlement that only a provisioning profile may grant. The command needs none.
+        keep = "identifier" if code == tool else "identifier,entitlements"
         command("codesign", "--force", "--sign", identity, "--options", "runtime", "--timestamp",
-                "--preserve-metadata=identifier,entitlements", code)
+                f"--preserve-metadata={keep}", code)
 
 
 def validate_code_signature(output, team):
@@ -84,7 +89,7 @@ def inspect_code(app, team):
 def inspect_command(app):
     """The bundled `glyvox` must run where it stands, for this app, with no rights of its own."""
     app = Path(app).resolve()
-    tool = app / "Contents/Helpers/glyvox"
+    tool = app / COMMAND
     if not tool.is_file() or not os.access(tool, os.X_OK):
         raise RuntimeError("The app has no command-line tool")
     if not (app / "Contents/Resources/skills/glyvox/SKILL.md").is_file():

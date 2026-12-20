@@ -365,7 +365,9 @@ signed artifact. A matching certificate alone is insufficient.
   inside Sparkle (Autoupdate, Updater.app and two XPC services) ad-hoc signed,
   which Apple rejects. `sign_app` signs every nested program, then the app, with
   the pinned Developer ID, Hardened Runtime and a secure timestamp, keeping each
-  one's identifier and entitlements. `inspect_code` verifies all of them.
+  one's identifier and entitlements. `inspect_code` verifies all of them. The
+  bundled `glyvox` command is the exception: Xcode adds an application identifier
+  to it, which `sign_app` drops and `inspect_command` refuses.
 - **Order.** The app is notarized and stapled before the DMG is built. The DMG is
   then signed, notarized and stapled. Stapling changes the DMG's bytes, so it comes
   before Sparkle signs the feed and before any SHA-256 is recorded.

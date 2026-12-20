@@ -610,6 +610,9 @@ class ReleaseTests(unittest.TestCase):
             for call in command.call_args_list:
                 self.assertIn('--timestamp', call.args)
                 self.assertIn('runtime', call.args)
+                # Xcode's application identifier must not survive on the standalone command.
+                keep = 'identifier' if call.args[-1] == tool else 'identifier,entitlements'
+                self.assertIn(f'--preserve-metadata={keep}', call.args)
 
     def test_bundled_command_must_run_for_this_app_without_entitlements(self):
         dumps = __import__('plistlib').dumps
