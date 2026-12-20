@@ -13,7 +13,7 @@ import OSLog
 public final class TranscriptionQueue {
     public enum Input: Sendable, Equatable {
         /// A file already inside `inputsDirectory`, by name, and the name it had.
-        case staged(String, name: String)
+        case staged(String, name: String, output: String? = nil)
         /// A recording Transcribe owns. Its audio is never removed by `keep`.
         case recording(id: String, name: String)
     }
@@ -149,13 +149,13 @@ public final class TranscriptionQueue {
         var options = options
         let items = try inputs.map { input in
             switch input {
-            case .staged(let staged, let name):
+            case .staged(let staged, let name, let output):
                 _ = try stagedURL(staged)
-                return TranscriptionItem(id: Self.identifier(), name: name, input: staged, recordingID: nil)
+                return TranscriptionItem(id: Self.identifier(), name: name, output: output, input: staged, recordingID: nil)
             case .recording(let id, let name):
                 guard try history.recording(id: id) != nil else { throw TranscriptionQueueError.notFound }
                 options.keep = .all
-                return TranscriptionItem(id: Self.identifier(), name: name, input: nil, recordingID: id)
+                return TranscriptionItem(id: Self.identifier(), name: name, output: nil, input: nil, recordingID: id)
             }
         }
         let job = TranscriptionJob(id: Self.identifier(), createdAt: now(), options: options, items: items)

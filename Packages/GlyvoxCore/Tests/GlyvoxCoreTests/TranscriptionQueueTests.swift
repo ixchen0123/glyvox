@@ -87,7 +87,7 @@ final class TranscriptionQueueTests: XCTestCase {
         let staged = UUID().uuidString + ".wav"
         try WAVEncoder.encode(samples: Array(repeating: 0.125, count: Int(seconds * 16_000)))
             .write(to: queue.inputsDirectory.appendingPathComponent(staged))
-        return .staged(staged, name: name)
+        return .staged(staged, name: name, output: "out/" + (name as NSString).deletingPathExtension)
     }
 
     private func until(_ what: String, _ condition: () -> Bool) async throws {
@@ -205,6 +205,7 @@ final class TranscriptionQueueTests: XCTestCase {
         let second = queue(f, decode: decode)
         second.start()
         XCTAssertEqual(second.job(job.id)?.options, options)
+        XCTAssertEqual(second.job(job.id)?.items.map(\.output), ["out/Long", "out/Next"])
         try await until("restart") { second.job(job.id)?.isFinished == true }
         XCTAssertEqual(states(second, job.id), [.done, .done])
         XCTAssertEqual(offsets.value.count, 4)

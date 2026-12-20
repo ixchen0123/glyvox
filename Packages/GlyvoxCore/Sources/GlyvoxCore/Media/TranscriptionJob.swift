@@ -57,6 +57,9 @@ public struct TranscriptionItem: Codable, Identifiable, Sendable, Equatable {
     public let id: String
     /// The file name the user sees, never a path in the app's storage.
     public let name: String
+    /// The relative name, without an extension, the sender wants results written as.
+    /// Kept so results collected later land where a waiting command would put them.
+    public let output: String?
     /// A file in the private staging folder, until the item is done.
     public internal(set) var input: String?
     /// Set when the item transcribes a recording Transcribe already owns.
