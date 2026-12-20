@@ -13,7 +13,8 @@ final class IsolatedContainer {
     /// Holds the data directory and the preferences file; removed on tear-down.
     let root: URL
 
-    init(microphoneAllowed: Bool = true, accessibilityAllowed: Bool = true) {
+    init(microphoneAllowed: Bool = true, accessibilityAllowed: Bool = true,
+         transcriber: @escaping @Sendable (ASRConfig) -> any Transcriber = { _ in preconditionFailure("App tests never transcribe") }) {
         root = FileManager.default.temporaryDirectory
             .appendingPathComponent("glyvox-app-tests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -28,7 +29,7 @@ final class IsolatedContainer {
                                            checkMicrophone: { microphoneAllowed ? .authorized : .denied },
                                            promptAccessibility: { XCTFail("App tests never prompt for Accessibility") }),
             dictationBoundary: .init(recorder: AudioRecorder(),
-                                     transcriberBuilder: { _ in preconditionFailure("App tests never transcribe") },
+                                     transcriberBuilder: transcriber,
                                      recordingPreflight: { _, _, _, _, _ in throw CancellationError() },
                                      requestMicrophoneAccess: { false }))
         container.microphones.useRenderDevices([

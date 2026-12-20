@@ -17,24 +17,15 @@ struct ControlRouter {
         RefinementHandlers.handlers,
         KeyHandlers.handlers,
         SettingsHandlers.handlers,
+        TranscriptionHandlers.handlers, HistoryHandlers.handlers, TranscriptHandlers.handlers,
+        DictionaryHandlers.handlers, RecordingHandlers.handlers, CleanupHandlers.handlers,
     ].reduce(into: [:]) { all, group in
         all.merge(group) { _, _ in preconditionFailure("Two handlers for one command") }
     }
 
     /// Commands the catalog promises that no handler runs yet. They answer
     /// `unsupported`. Must be empty before 0.33.0 ships (ControlRouterTests).
-    static let pending: Set<String> = [
-        "dictionary list", "dictionary add", "dictionary edit", "dictionary remove", "dictionary export", "dictionary import",
-        "history list", "history search", "history show", "history export", "history retranscribe", "history delete",
-        "history audio",
-        "transcripts list", "transcripts show", "transcripts export", "transcripts transcribe", "transcripts summarize",
-        "transcripts speakers", "transcripts rename", "transcripts edit", "transcripts delete", "transcripts audio",
-        "dictate start", "dictate stop", "dictate cancel", "dictate last",
-        "record start", "record stop", "record status", "record sources",
-        "cleanup preview", "cleanup request",
-        "transcribe",
-        "jobs list", "jobs show", "jobs wait", "jobs cancel", "jobs resume", "jobs retry", "jobs export", "jobs remove",
-    ]
+    static let pending: Set<String> = []
 
     /// They report a problem instead of failing because of it.
     private static let availableDuringMaintenance: Set<String> = ["status", "doctor"]

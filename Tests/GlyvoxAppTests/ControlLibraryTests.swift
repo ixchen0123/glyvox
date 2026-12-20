@@ -1,0 +1,415 @@
+import Foundation
+import GlyvoxControl
+@testable import GlyvoxCore
+import Synchronization
+import XCTest
+
+/// Transcription, library, dictionary, recording and cleanup commands, run through the
+/// router with a fake speech engine and a disposable data directory.
+@MainActor
+final class ControlLibraryTests: XCTestCase {
+    private var fixture: IsolatedContainer!
+    private var container: AppContainer { fixture.container }
+    private var history: HistoryStore { get throws { try XCTUnwrap(container.history) } }
+    private var staging: ControlStaging { ControlStaging(directory: ControlPaths(dataDirectory: container.dataDirectory).staging) }
+
+    /// What the fake engine hears; each test starts with "glide vox".
+    private final class Heard: Sendable {
+        let text = Mutex("glide vox")
+    }
+    private var heard: Heard!
+
+    private struct Speech: Transcriber {
+        let id = "command-speech"
+        let heard: Heard
+        func prepare() async throws {}
+        func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+            Transcript(text: heard.text.withLock { $0 }, engine: id, latencyMs: 1)
+        }
+    }
+
+    override func setUp() async throws {
+        let heard = Heard()
+        self.heard = heard
+        fixture = IsolatedContainer(transcriber: { _ in Speech(heard: heard) })
+        container.settings.commandLineEnabled = true
+        container.settings.asr = ASRConfig(kind: .parakeet, language: "en")
+        container.settings.llm = LLMConfig(kind: .none)
+        container.pipeline.mediaPreflight = { _, _, _ in }
+        try ControlPaths(dataDirectory: container.dataDirectory).prepare()
+        container.mediaQueue?.start()
+    }
+
+    override func tearDown() async throws {
+        await container.mediaQueue?.suspendWork()
+        fixture.tearDown()
+        fixture = nil
+    }
+
+    private func run(_ command: String, _ args: [String: JSONValue] = [:],
+                     report: @escaping @Sendable (ControlEvent) -> Void = { _ in }) async throws -> ControlResult {
+        let reply = await ControlRouter(container: container, staging: staging)
+            .perform(ControlRequest(v: ControlProtocol.version, command: command, args: args), cancellation: ControlCancellation(), report: report)
+        switch reply {
+        case .result(let result): return result
+        case .failure(let error): throw error
+        case .event: throw ControlError(.internal, "An event is not a reply.")
+        }
+    }
+
+    private func error(_ command: String, _ args: [String: JSONValue] = [:]) async -> ControlError? {
+        do { _ = try await run(command, args); return nil } catch { return error as? ControlError }
+    }
+
+    private static let samples = (0..<16_000).map { sinf(Float($0) * 0.09) * 0.3 }
+
+    /// A file the tool would have put in staging.
+    private func staged(_ name: String, output: String? = nil) throws -> JSONValue {
+        let file = fixture.root.appendingPathComponent("\(UUID().uuidString).wav")
+        let asset = try history.saveRecording(samples: Self.samples)
+        try history.exportRecording(id: asset.id, to: file)
+        try history.deleteRecording(id: asset.id)
+        let value = StagedInput(staged: try staging.add(file), name: name, output: output ?? (name as NSString).deletingPathExtension, bytes: 32_044)
+        return try JSONValue(encoding: value)
+    }
+
+    private func text(_ result: ControlResult) -> [String: String] {
+        Dictionary(result.artifacts.map { ($0.name, $0.text ?? "") }, uniquingKeysWith: { $1 })
+    }
+
+    // MARK: Transcribing
+
+    func testTranscribeReturnsFilesAndKeepsTheTranscript() async throws {
+        container.dictionary.add(DictionaryEntry(term: "Glyvox", aliases: ["glide vox"]))
+        let notices = Mutex<[String]>([])
+        let result = try await run("transcribe", ["path": [try staged("a/one.wav", output: "a/one"), try staged("two.wav", output: "two")],
+                                                  "format": ["txt", "json"]]) { event in
+            if event.event == "notice", let job = event.data?["job"]?.stringValue { notices.withLock { $0.append(job) } }
+        }
+        XCTAssertFalse(result.partial)
+        XCTAssertEqual(result.artifacts.map(\.name), ["a/one.txt", "a/one.json", "two.txt", "two.json"])
+        XCTAssertEqual(text(result)["two.txt"], "Glyvox\n", "The dictionary applies as it does in the app")
+        let job = try XCTUnwrap(result.data["job"]?.objectValue)
+        XCTAssertEqual(job["state"], "done")
+        let id = try XCTUnwrap(job["id"]?.stringValue)
+        XCTAssertEqual(notices.withLock { $0 }, [id], "The caller learns the job before it finishes")
+        let item = try XCTUnwrap(job["items"]?.arrayValue?.first?.objectValue)
+        XCTAssertEqual(item["text"], "Glyvox")
+        XCTAssertNil(item["error"])
+
+        // The same transcript is in the library, under the ID the job gave.
+        let transcript = try XCTUnwrap(item["transcript"])
+        let shown = try await run("transcripts show", ["transcript": transcript]).data["transcript"]?.objectValue
+        XCTAssertEqual(shown?["text"], "Glyvox")
+        XCTAssertEqual(shown?["hasAudio"], true)
+        let total = try await run("transcripts list").data["total"]
+        XCTAssertEqual(total, 2)
+        let staging = try FileManager.default.contentsOfDirectory(atPath: staging.directory.path)
+        XCTAssertEqual(staging, [], "Nothing sent by the tool stays behind")
+
+        // Jobs: a prefix finds it, an export repeats it, times it never had are refused.
+        let prefix = JSONValue.string(String(id.prefix(8)))
+        let listed = try await run("jobs list", ["state": ["done"]]).data["jobs"]?.arrayValue
+        XCTAssertEqual(listed?.first?.objectValue?["doneCount"], 2)
+        let failed = try await run("jobs list", ["state": ["failed"]]).data["jobs"]?.arrayValue
+        XCTAssertEqual(failed, [])
+        let exported = try await run("jobs export", ["job": prefix, "format": ["txt"]])
+        XCTAssertEqual(exported.artifacts.map(\.name), ["a/one.txt", "two.txt"])
+        var refusal = await error("jobs export", ["job": prefix, "format": ["srt"]])
+        XCTAssertEqual(refusal?.code, .unsupported)
+        refusal = await error("jobs remove", ["job": prefix])
+        XCTAssertEqual(refusal?.code, .confirmationRequired)
+        XCTAssertEqual(container.mediaQueue?.jobs.count, 1)
+        _ = try await run("jobs remove", ["job": prefix, "yes": true])
+        refusal = await error("jobs show", ["job": .string(id)])
+        XCTAssertEqual(refusal?.code, .notFound)
+    }
+
+    func testAFileWithoutWordsSaysSo() async throws {
+        heard.text.withLock { $0 = "" }
+        let notices = Mutex<[String]>([])
+        let result = try await run("transcribe", ["path": [try staged("quiet.wav")], "format": ["txt"]]) { event in
+            if event.event == "notice", event.data?["item"] != nil { notices.withLock { $0.append(event.message ?? "") } }
+        }
+        let item = try XCTUnwrap(result.data["job"]?.objectValue?["items"]?.arrayValue?.first?.objectValue)
+        XCTAssertEqual(item["state"], "done")
+        XCTAssertEqual(item["notice"], "No speech was recognized.")
+        XCTAssertEqual(notices.withLock { $0 }, ["quiet.wav: No speech was recognized."])
+    }
+
+    func testBatchUsesTheNamedProfileAndModelWithoutChangingTheApp() async throws {
+        let made = container.profiles.add(RefinementProfile(name: "Interviews", instructions: "Tidy."))
+        let active = container.profiles.activeProfile.id
+        let job = try await run("transcribe", ["path": [try staged("a.wav")], "profile": "interviews", "keep": "none", "detach": true])
+            .data["job"]?.objectValue
+        XCTAssertEqual(job?["profile"]?.objectValue?["id"], .string(made.id.uuidString))
+        let id = try XCTUnwrap(job?["id"])
+        let waited = try await run("jobs wait", ["job": id])
+        XCTAssertEqual(waited.artifacts.map(\.name), ["a.txt"])
+        XCTAssertNil(waited.data["job"]?.objectValue?["items"]?.arrayValue?.first?.objectValue?["transcript"], "Nothing was kept in Transcribe")
+        let total = try await run("transcripts list").data["total"]
+        XCTAssertEqual(total, 0)
+        XCTAssertEqual(container.profiles.activeProfile.id, active)
+
+        var refusal = await error("transcribe", ["path": [try staged("b.wav")], "profile": "missing"])
+        XCTAssertEqual(refusal?.code, .notFound)
+        refusal = await error("transcribe", ["path": [try staged("b.wav")], "language": "!!"])
+        XCTAssertEqual(refusal?.code, .invalidArgument)
+        refusal = await error("transcribe", ["path": [try staged("b.wav")], "speakers": true])
+        XCTAssertEqual(refusal?.code, .unsupported)
+        refusal = await error("transcribe", ["path": [try staged("b.wav")], "refine": true])
+        XCTAssertEqual(refusal?.code, .setupRequired, "No refinement provider is chosen")
+        container.pipeline.mediaPreflight = { _, _, _ in throw RecordingPrerequisiteError("The model is not installed.", kind: .modelMissing) }
+        refusal = await error("transcribe", ["path": [try staged("b.wav")]])
+        XCTAssertEqual(refusal?.code, .setupRequired)
+        XCTAssertEqual(container.mediaQueue?.jobs.count, 1, "Nothing is queued when setup is missing")
+    }
+
+    func testJobControlsWhileDictationHoldsTheQueue() async throws {
+        container.pipeline.isCapturingMeeting = true
+        let started = try await run("transcribe", ["path": [try staged("a.wav")], "detach": true])
+        let id = try XCTUnwrap(started.data["job"]?.objectValue?["id"])
+        var refusal = await error("jobs wait", ["job": id, "timeout": 1])
+        XCTAssertEqual(refusal?.code, .busy)
+        XCTAssertEqual(refusal?.details["job"]?.objectValue?["id"], id)
+        refusal = await error("jobs export", ["job": id])
+        XCTAssertEqual(refusal?.code, .busy)
+        refusal = await error("jobs remove", ["job": id, "yes": true])
+        XCTAssertEqual(refusal?.code, .busy)
+        var state = try await run("jobs cancel", ["job": id]).data["job"]?.objectValue?["state"]
+        XCTAssertEqual(state, "cancelled")
+        state = try await run("jobs retry", ["job": id]).data["job"]?.objectValue?["state"]
+        XCTAssertNotEqual(state, "cancelled")
+        container.pipeline.isCapturingMeeting = false
+        let finished = try await run("jobs wait", ["job": id])
+        XCTAssertEqual(finished.data["job"]?.objectValue?["state"], "done")
+    }
+
+    // MARK: History
+
+    func testHistoryReadsExportsRetranscribesAndDeletes() async throws {
+        func add(_ text: String, samples: [Float]? = nil) throws -> JSONValue {
+            let record = DictationRecord(createdAt: Date(), appBundleId: "com.apple.Notes", appName: "Notes", mode: "Clean", family: "other",
+                                         rawTranscript: "raw " + text, refinedText: text, finalText: text, asrEngine: "fixture",
+                                         audioSeconds: 1, asrMs: 1, llmMs: 1, inserted: true)
+            return .string(String(try XCTUnwrap(try history.save(record, samples: samples).id)))
+        }
+        let plain = try add("one, \"two\"")
+        let heard = try add("three", samples: Self.samples)
+
+        let found = try await run("history search", ["query": "two"]).data
+        XCTAssertEqual(found["total"], 1)
+        XCTAssertEqual(found["dictations"]?.arrayValue?.first?.objectValue?["id"], plain)
+        let shown = try await run("history show", ["id": heard]).data["dictation"]?.objectValue
+        XCTAssertEqual(shown?["rawText"], "raw three")
+        XCTAssertEqual(shown?["hasAudio"], true)
+        let csv = try await run("history export", ["format": "csv", "id": [plain]])
+        XCTAssertEqual(csv.artifacts.first?.name, "history.csv")
+        XCTAssertTrue(try XCTUnwrap(csv.artifacts.first?.text).contains("\"one, \"\"two\"\"\""))
+        let everything = try await run("history export").data["count"]
+        XCTAssertEqual(everything, 2)
+        var refusal = await error("history export", ["id": [plain], "app": "Notes"])
+        XCTAssertEqual(refusal?.code, .invalidArgument)
+
+        // Audio whose text was deleted is listed by its recording ID.
+        let bare = JSONValue.string(try history.saveRecording(samples: Self.samples).id)
+        let recordings = try await run("history list", ["recordings": true]).data
+        XCTAssertEqual(recordings["total"], 2)
+        XCTAssertEqual(Set(recordings["dictations"]?.arrayValue?.compactMap { $0.objectValue?["id"]?.stringValue } ?? []),
+                       [heard.stringValue, bare.stringValue])
+        let silent = try await run("history show", ["id": bare]).data["dictation"]?.objectValue
+        XCTAssertEqual(silent?["text"], .null)
+        let spoken = try await run("history retranscribe", ["id": bare]).text
+        XCTAssertEqual(spoken, "glide vox")
+        _ = try await run("history delete", ["id": [bare], "yes": true])
+
+        // A retranscription returns text and changes nothing.
+        let again = try await run("history retranscribe", ["id": heard])
+        XCTAssertEqual(again.text, "glide vox")
+        XCTAssertEqual(try history.dictations(DictationFilter()).total, 2)
+        XCTAssertEqual(try history.dictation(id: 2)?.finalText, "three")
+        refusal = await error("history retranscribe", ["id": plain])
+        XCTAssertEqual(refusal?.code, .notFound)
+
+        let audio = try await run("history audio", ["id": heard])
+        let name = try XCTUnwrap(audio.artifacts.first?.staged)
+        XCTAssertGreaterThan(try Data(contentsOf: staging.directory.appendingPathComponent(name)).count, 32_000)
+
+        // One missing ID leaves everything in place.
+        refusal = await error("history delete", ["id": [heard, "999"], "yes": true])
+        XCTAssertEqual(refusal?.code, .notFound)
+        XCTAssertEqual(try history.dictations(DictationFilter()).total, 2)
+        let preview = try await run("history delete", ["id": [plain, heard], "dry-run": true, "audio-only": true]).data["removed"]?.arrayValue
+        XCTAssertEqual(preview?.count, 1, "Only the dictation with audio")
+        _ = try await run("history delete", ["id": [heard], "audio-only": true, "yes": true])
+        XCTAssertEqual(try history.dictation(id: 2)?.finalText, "three")
+        XCTAssertEqual(try history.recordings().entries.count, 0)
+        _ = try await run("history delete", ["id": [plain, heard], "yes": true])
+        XCTAssertEqual(try history.dictations(DictationFilter()).total, 0)
+    }
+
+    // MARK: Transcripts
+
+    func testTranscriptsEditExportAndDelete() async throws {
+        let asset = try history.saveRecording(samples: Self.samples, source: .imported)
+        var document = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration(identifySpeakers: true))
+        document.words = [.init(start: 0, end: 0.4, text: "Hello", speaker: "1"), .init(start: 0.5, end: 0.9, text: "there", speaker: "2")]
+        document.rebuildTurns()
+        document.stage = .completed
+        document.transcriptionComplete = true
+        document.completedSeconds = 1
+        _ = try history.updateDocument(document)
+
+        let renamed = try await run("transcripts speakers", ["transcript": "weekly", "rename": ["Speaker 1=Ana"]]).data["speakers"]?.arrayValue
+        XCTAssertEqual(renamed?.first?.objectValue?["name"], "Ana")
+        let shown = try await run("transcripts show", ["transcript": .string(asset.id)]).data["transcript"]?.objectValue
+        let passage = try XCTUnwrap(shown?["passages"]?.arrayValue?.first?.objectValue)
+        XCTAssertEqual(passage["speaker"], "Ana")
+        // A refused change saves none of them.
+        var speakerRefusal = await error("transcripts speakers", ["transcript": "Weekly", "add": ["Bo"], "assign": ["99=Ana"]])
+        XCTAssertEqual(speakerRefusal?.code, .notFound)
+        let added = try await run("transcripts speakers", ["transcript": "Weekly", "add": ["Bo"], "merge": ["Speaker 2=Ana"],
+                                                           "assign": [.string("\(passage["id"]?.stringValue ?? "")=Bo")]])
+        let speakers = added.data["speakers"]?.arrayValue?.compactMap(\.objectValue) ?? []
+        XCTAssertEqual(speakers.first { $0["name"] == "Bo" }?["passages"], 1)
+        XCTAssertEqual(speakers.first { $0["name"] == "Ana" }?["passages"], 1)
+        let names = try await run("transcripts speaker-names list").data["names"]?.arrayValue ?? []
+        XCTAssertEqual(Set(names.compactMap(\.stringValue)), ["Ana", "Bo"])
+        speakerRefusal = await error("transcripts speaker-names forget")
+        XCTAssertEqual(speakerRefusal?.code, .confirmationRequired)
+        _ = try await run("transcripts speaker-names forget", ["yes": true])
+        XCTAssertEqual(try history.speakerNameCount(), 0)
+        _ = try await run("transcripts edit", ["transcript": "Weekly", "passage": try XCTUnwrap(passage["id"]), "text": "Hi"])
+        let files = text(try await run("transcripts export", ["transcript": "Weekly", "format": ["txt", "srt"]]))
+        XCTAssertEqual(files["Weekly.txt"]?.contains("Hi"), true)
+        XCTAssertEqual(files["Weekly.txt"]?.contains("00:"), false, "Times only when asked")
+        XCTAssertEqual(files["Weekly.srt"]?.contains("-->"), true)
+        let original = text(try await run("transcripts export", ["transcript": "Weekly", "original": true]))
+        XCTAssertEqual(original["Weekly.txt"]?.contains("Hello"), true)
+
+        let title = try await run("transcripts rename", ["transcript": "Weekly", "title": "Monday"]).data["transcript"]?.objectValue?["title"]
+        XCTAssertEqual(title, "Monday")
+        var refusal = await error("transcripts show", ["transcript": "Weekly"])
+        XCTAssertEqual(refusal?.code, .notFound)
+        refusal = await error("transcripts summarize", ["transcript": "Monday"])
+        XCTAssertEqual(refusal?.code, .setupRequired)
+
+        // A new version comes from the same recording.
+        let job = try await run("transcripts transcribe", ["transcript": "Monday"]).data["job"]?.objectValue
+        XCTAssertEqual(job?["items"]?.arrayValue?.first?.objectValue?["transcript"], .string(asset.id))
+        XCTAssertEqual(try history.transcript(id: asset.id)?.documents.count, 2)
+
+        let removal = try await run("transcripts delete", ["transcript": [.string(asset.id)], "version": .string(document.id), "dry-run": true])
+        XCTAssertEqual(removal.data["removed"]?.arrayValue?.first?.objectValue?["kept"], ["versions": 1, "audio": true])
+        _ = try await run("transcripts delete", ["transcript": [.string(asset.id)], "version": .string(document.id), "yes": true])
+        XCTAssertEqual(try history.transcript(id: asset.id)?.documents.count, 1)
+        _ = try await run("transcripts delete", ["transcript": [.string(asset.id)], "audio-only": true, "yes": true])
+        let remaining = try XCTUnwrap(try history.transcripts().entries.first)
+        XCTAssertFalse(remaining.audioAvailable)
+        _ = try await run("transcripts delete", ["transcript": [.string(remaining.recordID)], "yes": true])
+        XCTAssertEqual(try history.transcripts().total, 0)
+    }
+
+    // MARK: Dictionary
+
+    func testDictionaryEditsAndImportsAreAllOrNothing() async throws {
+        let added = try await run("dictionary add", ["term": "Glyvox", "misheard": ["glide vox"]]).data["entry"]?.objectValue
+        XCTAssertEqual(added?["misheard"], ["glide vox"])
+        var refusal = await error("dictionary add", ["term": "glyvox"])
+        XCTAssertEqual(refusal?.code, .invalidArgument)
+        let edited = try await run("dictionary edit", ["entry": "glyvox", "case-sensitive": true]).data["entry"]?.objectValue
+        XCTAssertEqual(edited?["misheard"], ["glide vox"], "What is not given stays")
+        XCTAssertEqual(edited?["caseSensitive"], true)
+
+        let exported = try await run("dictionary export")
+        let file = try XCTUnwrap(exported.artifacts.first?.text)
+        let more = file.replacingOccurrences(of: "glide vox", with: "gly box")
+        refusal = await error("dictionary import", ["file": .string(more), "on-conflict": "error"])
+        XCTAssertEqual(refusal?.code, .invalidArgument)
+        XCTAssertEqual(container.dictionary.entries.first?.aliases, ["glide vox"])
+        let imported = try await run("dictionary import", ["file": .string(more)]).data["imported"]?.arrayValue
+        XCTAssertEqual(imported?.first?.objectValue?["action"], "merged")
+        XCTAssertEqual(container.dictionary.entries.first?.aliases, ["glide vox", "gly box"])
+        refusal = await error("dictionary import", ["file": "{}"])
+        XCTAssertEqual(refusal?.code, .invalidArgument)
+        _ = try await run("dictionary remove", ["entry": ["Glyvox"], "yes": true])
+        XCTAssertEqual(container.dictionary.entries, [])
+    }
+
+    // MARK: Recording and cleanup
+
+    func testRecordingNeedsTheSecondSwitchAndNeverAsks() async throws {
+        let meeting = try XCTUnwrap(container.meeting)
+        meeting.mayCaptureApps = { false }
+        meeting.sourceProvider = { XCTFail("Listing apps would ask for permission"); return [] }
+        var refusal = await error("record start")
+        XCTAssertEqual(refusal?.code, .recordingDisabled)
+        container.settings.commandLineRecordingEnabled = true
+        refusal = await error("record start")
+        XCTAssertEqual(refusal?.code, .setupRequired)
+        XCTAssertEqual(meeting.state, .idle)
+        let sources = try await run("record sources").data
+        XCTAssertEqual(sources["available"], false)
+        let status = try await run("record status").data
+        XCTAssertEqual(status["state"], "idle")
+        refusal = await error("record stop")
+        XCTAssertEqual(refusal?.code, .notFound)
+        refusal = await error("dictate stop")
+        XCTAssertEqual(refusal?.code, .notFound)
+        refusal = await error("dictate last")
+        XCTAssertEqual(refusal?.code, .notFound)
+    }
+
+    func testKeptDictationsAreRetriedOrDiscarded() async throws {
+        // A file in the fixture's folder, so the retry never touches the clipboard.
+        let notes = fixture.root.appendingPathComponent("notes.txt")
+        let output = DictationPipeline.OutputSnapshot(destination: .cursor, scriptPath: "", insertionMethod: container.settings.insertionMethod,
+                                                      profileOutput: ProfileOutput(kind: .file, filePath: notes.path))
+        let pipeline = container.pipeline
+        for issue in ["First failure", "Second failure"] {
+            pipeline.retain(Self.samples, context: .empty, target: nil, output: output, issue: issue)
+        }
+        let listed = try await run("dictate recordings list").data["recordings"]?.arrayValue
+        XCTAssertEqual(listed?.compactMap { $0.objectValue?["reason"] }, ["Second failure", "First failure"])
+        let oldest = try XCTUnwrap(listed?.last?.objectValue?["id"])
+        var refusal = await error("dictate recordings discard", ["recording": [oldest]])
+        XCTAssertEqual(refusal?.code, .confirmationRequired)
+        XCTAssertEqual(pipeline.pendingRecordings.count, 2)
+        _ = try await run("dictate recordings discard", ["recording": [oldest], "yes": true])
+        XCTAssertEqual(pipeline.pendingRecordings.map(\.issue), ["Second failure"])
+        refusal = await error("dictate recordings retry", ["recording": oldest])
+        XCTAssertEqual(refusal?.code, .notFound)
+        let retried = try await run("dictate recordings retry")
+        XCTAssertEqual(retried.text, "glide vox")
+        XCTAssertEqual(retried.data["delivered"], true)
+        XCTAssertEqual(try String(contentsOf: notes, encoding: .utf8).contains("glide vox"), true)
+        XCTAssertEqual(pipeline.pendingRecordings, [])
+    }
+
+    func testInterruptedRecordingIsSaved() async throws {
+        let meeting = try XCTUnwrap(container.meeting)
+        var drafts = try await run("record drafts").data["drafts"]?.arrayValue
+        XCTAssertEqual(drafts, [])
+        let refusal = await error("record recover")
+        XCTAssertEqual(refusal?.code, .notFound)
+        let writer = try MeetingAudioWriter(directory: meeting.directory, microphone: true)
+        try writer.append(Self.samples, track: .microphone, at: 0)
+        _ = try writer.finish()
+        drafts = try await run("record drafts").data["drafts"]?.arrayValue
+        XCTAssertEqual(drafts?.count, 1)
+        let saved = try await run("record recover").data["transcript"]?.objectValue
+        XCTAssertNotNil(try history.recording(id: try XCTUnwrap(saved?["id"]?.stringValue)))
+        XCTAssertEqual(meeting.drafts.count, 0)
+    }
+
+    func testCleanupOnlyCountsAndAsks() async throws {
+        _ = try history.saveRecording(samples: Self.samples)
+        let items = try await run("cleanup preview", ["scope": "history-and-audio"]).data["items"]?.arrayValue
+        XCTAssertEqual(items?.compactMap { $0.objectValue?["kind"] }, ["history", "audio"])
+        XCTAssertEqual(items?.last?.objectValue?["count"], 1)
+        let requested = try await run("cleanup request", ["scope": "audio"]).data
+        XCTAssertEqual(requested["requested"], true)
+        XCTAssertEqual(container.navigation.requestedCleanup, .audio)
+        XCTAssertEqual(try history.recordings().entries.count, 1, "Only a person deletes")
+    }
+}

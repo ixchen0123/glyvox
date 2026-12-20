@@ -1,0 +1,269 @@
+import Foundation
+import GlyvoxControl
+import GlyvoxCore
+
+/// `transcribe` and `jobs`: the batch queue from the command line. A job belongs
+/// to the app, so it outlives the command that started it.
+@MainActor
+enum TranscriptionHandlers {
+    static let handlers: [String: ControlOperation] = [
+        "transcribe": transcribe, "jobs list": list, "jobs show": show, "jobs wait": wait, "jobs cancel": cancel,
+        "jobs resume": resume, "jobs retry": retry, "jobs export": export, "jobs remove": remove,
+    ]
+
+    // MARK: - transcribe
+
+    private static func transcribe(_ context: ControlContext) async throws -> ControlResult {
+        let queue = try context.queue
+        let files = try context.arguments.files("path")
+        guard !files.isEmpty else { throw ControlError.invalid("There is no audio or video file to transcribe.") }
+        let output = TranscriptOutput.Options(context.arguments)
+        let speakers = context.arguments.flag("speakers")
+        let keep = context.arguments.string("keep").flatMap(TranscriptionJobOptions.Keep.init(rawValue:)) ?? .all
+        let options = try context.jobOptions(timestamps: output.needsTiming || speakers, speakers: speakers, keep: keep)
+        try await checkSetup(options, context)
+        let inputs = try adopt(files, context, into: queue)
+        let job: TranscriptionJob
+        do { job = try queue.submit(inputs.map(\.input), options: options) } catch {
+            for input in inputs { try? FileManager.default.removeItem(at: input.file) }
+            throw failure(error)
+        }
+        announce(job, context)
+        if context.arguments.flag("detach") { return ControlResult(["job": describe(job, in: context)]) }
+        return try await collect(job.id, output: output, context: context, cancelsOnInterrupt: true, timeout: nil)
+    }
+
+    /// Missing models, keys and unsupported languages stop the command before it
+    /// queues anything, instead of failing every file.
+    static func checkSetup(_ options: TranscriptionJobOptions, _ context: ControlContext) async throws {
+        do { _ = try await context.container.pipeline.mediaRequest(for: options) } catch { throw failure(error) }
+    }
+
+    private static func adopt(_ files: [StagedInput], _ context: ControlContext,
+                              into queue: TranscriptionQueue) throws -> [(input: TranscriptionQueue.Input, file: URL)] {
+        var adopted: [(input: TranscriptionQueue.Input, file: URL)] = []
+        do {
+            try queue.prepareInputsDirectory()
+            for file in files {
+                let destination = queue.inputsDirectory.appendingPathComponent(file.staged)
+                try context.staging.adopt(file.staged, to: destination)
+                adopted.append((.staged(file.staged, name: file.name, output: file.output), destination))
+            }
+        } catch {
+            for input in adopted { try? FileManager.default.removeItem(at: input.file) }
+            throw error
+        }
+        return adopted
+    }
+
+    static func announce(_ job: TranscriptionJob, _ context: ControlContext) {
+        context.report(ControlEvent(event: "notice", message: "Job \(job.id)", data: ["job": .string(job.id)]))
+    }
+
+    /// Waits for a job and returns it with its results. Only `transcribe` stops the
+    /// job on Control-C; a lost connection never does.
+    static func collect(_ id: String, output: TranscriptOutput.Options, context: ControlContext,
+                        cancelsOnInterrupt: Bool, timeout: Double?) async throws -> ControlResult {
+        let queue = try context.queue
+        let deadline = timeout.map { ContinuousClock.now + .seconds($0) }
+        var reported: TranscriptionQueue.Activity?
+        do {
+            while let job = queue.job(id), !job.isFinished {
+                if let deadline, ContinuousClock.now >= deadline {
+                    throw ControlError(.busy, "The job is still running and goes on.", next: "glyvox jobs wait \(id)",
+                                       details: ["job": describe(job, in: context)])
+                }
+                if let activity = queue.activity, activity.jobID == id, activity != reported {
+                    report(activity, of: job, context)
+                    reported = activity
+                }
+                try await Task.sleep(for: .milliseconds(200))
+            }
+        } catch is CancellationError {
+            if cancelsOnInterrupt, context.cancellation.reason == .interrupted { try? queue.cancel(jobID: id) }
+            throw CancellationError()
+        }
+        guard let job = queue.job(id) else { throw ControlError.notFound("job", id, next: "glyvox jobs list") }
+        return try await results(of: job, output: output, context: context)
+    }
+
+    private static func report(_ activity: TranscriptionQueue.Activity, of job: TranscriptionJob, _ context: ControlContext) {
+        let finished = job.items.count { $0.state.isFinished }
+        let total = job.items.count
+        let current = activity.progress ?? 0
+        context.progress("\(min(finished + 1, total))/\(total) \(activity.name): \(activity.label)",
+                         fraction: (Double(finished) + current) / Double(max(total, 1)),
+                         data: ["job": .string(job.id), "item": .string(activity.itemID), "name": .string(activity.name),
+                                "finished": .int(finished), "total": .int(total)])
+    }
+
+    /// Files for everything that finished. A result that cannot be written in one
+    /// of the formats is an error: nothing is quietly left out.
+    private static func results(of job: TranscriptionJob, output: TranscriptOutput.Options,
+                                context: ControlContext) async throws -> ControlResult {
+        let queue = try context.queue
+        var artifacts: [ControlArtifact] = []
+        var used: Set<String> = []
+        for item in job.items where item.state == .done {
+            // A transcript deleted in the app since then leaves its place in the list.
+            guard let document = try? queue.document(jobID: job.id, itemID: item.id) else { continue }
+            if isEmpty(document) {
+                context.report(ControlEvent(event: "notice", message: "\(item.name): \(noWords)", data: ["job": .string(job.id), "item": .string(item.id)]))
+            }
+            artifacts += try TranscriptOutput.artifacts(document, name: outputName(item, used: &used), options: output)
+        }
+        for item in job.items where item.state == .failed {
+            guard let error = item.error.map(problem) else { continue }
+            context.report(ControlEvent(event: "notice", message: "\(item.name): \(error.message)",
+                                        data: ["job": .string(job.id), "item": .string(item.id), "code": .string(error.code)]))
+        }
+        let incomplete = job.items.contains { $0.state != .done }
+        return ControlResult(["job": describe(job, in: context, withText: true)], artifacts: artifacts, partial: incomplete)
+    }
+
+    private static func outputName(_ item: TranscriptionItem, used: inout Set<String>) -> String {
+        let base = item.output ?? TranscriptOutput.fileName((item.name as NSString).deletingPathExtension)
+        var name = base
+        var number = 2
+        while !used.insert(name.lowercased()).inserted { name = "\(base)-\(number)"; number += 1 }
+        return name
+    }
+
+    // MARK: - jobs
+
+    private static func list(_ context: ControlContext) async throws -> ControlResult {
+        let states = Set(context.arguments.strings("state"))
+        let jobs = try context.queue.jobs.reversed().filter { states.isEmpty || states.contains(state(of: $0)) }
+            .prefix(context.arguments.int("limit") ?? 50)
+        return ControlResult(["jobs": .array(jobs.map { job in
+            ["id": .string(job.id), "state": .string(state(of: job)), "createdAt": .date(job.createdAt),
+             "itemCount": .int(job.items.count), "doneCount": .int(job.count(.done)), "failedCount": .int(job.count(.failed))]
+        })])
+    }
+
+    private static func show(_ context: ControlContext) async throws -> ControlResult {
+        ControlResult(["job": describe(try job(context), in: context)])
+    }
+
+    private static func wait(_ context: ControlContext) async throws -> ControlResult {
+        let job = try job(context)
+        let output = TranscriptOutput.Options(context.arguments)
+        guard !output.needsTiming || job.options.timestamps else { throw TranscriptOutput.untimed }
+        return try await collect(job.id, output: output, context: context, cancelsOnInterrupt: false,
+                                 timeout: context.arguments.double("timeout") ?? context.arguments.int("timeout").map(Double.init))
+    }
+
+    private static func cancel(_ context: ControlContext) async throws -> ControlResult {
+        let queue = try context.queue
+        let id = try job(context).id
+        _ = try change(context) { try $0.cancel(jobID: $1) }
+        // The file in progress stops at its next checkpoint, normally at once.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while queue.job(id)?.isFinished == false, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(50)) }
+        guard let job = queue.job(id) else { throw ControlError.notFound("job", id, next: "glyvox jobs list") }
+        return ControlResult(["job": describe(job, in: context)])
+    }
+
+    private static func resume(_ context: ControlContext) async throws -> ControlResult {
+        try change(context) { try $0.resume(jobID: $1) }
+    }
+
+    private static func retry(_ context: ControlContext) async throws -> ControlResult {
+        let withoutSpeakers = context.arguments.flag("without-speakers")
+        if withoutSpeakers, try !job(context).options.identifySpeakers {
+            throw ControlError.invalid("This job does not tell speakers apart. Retry it without --without-speakers.")
+        }
+        return try retry(context, withoutSpeakers: withoutSpeakers)
+    }
+
+    private static func retry(_ context: ControlContext, withoutSpeakers: Bool) throws -> ControlResult {
+        try change(context) { queue, id in
+            try queue.retry(jobID: id, withoutSpeakers: withoutSpeakers)
+            try queue.resume(jobID: id)
+        }
+    }
+
+    private static func change(_ context: ControlContext,
+                               _ work: (TranscriptionQueue, String) throws -> Void) throws -> ControlResult {
+        let queue = try context.queue
+        let job = try job(context)
+        do { try work(queue, job.id) } catch { throw failure(error) }
+        return ControlResult(["job": describe(queue.job(job.id) ?? job, in: context)])
+    }
+
+    private static func export(_ context: ControlContext) async throws -> ControlResult {
+        let job = try job(context)
+        guard job.isFinished else {
+            throw ControlError(.busy, "The job is still running.", next: "glyvox jobs wait \(job.id)")
+        }
+        let output = TranscriptOutput.Options(context.arguments)
+        guard !output.needsTiming || job.options.timestamps else { throw TranscriptOutput.untimed }
+        return try await results(of: job, output: output, context: context)
+    }
+
+    private static func remove(_ context: ControlContext) async throws -> ControlResult {
+        let queue = try context.queue
+        let job = try job(context)
+        guard job.isFinished else { throw failure(TranscriptionQueueError.unfinished) }
+        if !context.isDryRun { do { try queue.remove(jobID: job.id) } catch { throw failure(error) } }
+        return ControlResult(["removed": [["id": .string(job.id), "itemCount": .int(job.items.count)]]])
+    }
+
+    /// The job with this ID, or the only one whose ID starts with it.
+    private static func job(_ context: ControlContext) throws -> TranscriptionJob {
+        let query = try context.arguments.required("job").lowercased()
+        let jobs = try context.queue.jobs
+        if let exact = jobs.first(where: { $0.id.lowercased() == query }) { return exact }
+        let found = query.isEmpty ? [] : jobs.filter { $0.id.lowercased().hasPrefix(query) }
+        guard let first = found.first else { throw ControlError.notFound("job", query, next: "glyvox jobs list") }
+        guard found.count == 1 else {
+            throw ControlError.ambiguous("job", query, candidates: found.map { ["id": .string($0.id), "createdAt": .date($0.createdAt)] })
+        }
+        return first
+    }
+
+    // MARK: - Shape
+
+    /// One word for the whole job: what it is doing, or the worst that happened.
+    static func state(of job: TranscriptionJob) -> String {
+        let order: [TranscriptionItem.State] = job.isFinished ? [.failed, .cancelled, .done] : [.running, .paused, .queued]
+        return (order.first { job.count($0) > 0 } ?? .done).rawValue
+    }
+
+    /// `withText` adds each finished file's text, for a caller that asked for results.
+    static func describe(_ job: TranscriptionJob, in context: ControlContext, withText: Bool = false) -> JSONValue {
+        let container = context.container
+        let profile = container.profiles.profiles.first { $0.id == job.options.profileID }
+        return ["id": .string(job.id), "state": .string(state(of: job)), "createdAt": .date(job.createdAt),
+                "profile": ["id": .string(job.options.profileID.uuidString), "name": .optional(profile?.displayName)],
+                "items": .array(job.items.map { describe($0, of: job, in: container, withText: withText) })]
+    }
+
+    private static func describe(_ item: TranscriptionItem, of job: TranscriptionJob, in container: AppContainer, withText: Bool) -> JSONValue {
+        var value: [String: JSONValue] = ["id": .string(item.id), "name": .string(item.name), "state": .string(item.state.rawValue)]
+        if let error = item.error.map(problem) { value["error"] = ["code": .string(error.code), "message": .string(error.message)] }
+        if let notice = item.notice { value["notice"] = .string(notice) }
+        guard item.state == .done, let document = try? container.mediaQueue?.document(jobID: job.id, itemID: item.id) else {
+            return .object(value)
+        }
+        if !item.holdsResult { value["transcript"] = .string(document.recordingID ?? document.id) }
+        value["durationSeconds"] = .number(document.completedSeconds)
+        // A finished file without a word must not pass for a transcript.
+        if isEmpty(document) { value["notice"] = .string(noWords) }
+        if withText { value["text"] = .string(TranscriptOutput.plainText(document, original: false)) }
+        return .object(value)
+    }
+
+    private static let noWords = "No speech was recognized."
+    private static func isEmpty(_ document: TranscriptDocument) -> Bool {
+        document.turns.allSatisfy { ($0.editedText ?? $0.originalText).allSatisfy(\.isWhitespace) }
+    }
+
+    /// A failed file's reason in the command line's own words where it has them.
+    private static func problem(_ error: TranscriptionItemError) -> (code: String, message: String) {
+        guard let known = error.media.flatMap(CommandFailure.error(for:)) else { return (error.code.rawValue, error.message) }
+        return (known.code.rawValue, known.message)
+    }
+
+    static func failure(_ error: any Error) -> any Error { CommandFailure.error(for: error) ?? error }
+}

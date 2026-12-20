@@ -1,5 +1,5 @@
 extension CommandCatalog {
-    private static let dictation = Shared.item("id", "Dictation ID.")
+    private static let dictation = Shared.item("id", "Dictation ID, or the recording ID of an entry without text.")
     private static let transcript = Shared.item("transcript", "Transcript ID or title.")
     private static let filters = [
         ParameterSpec("app", .string, "Only dictations into this app name or bundle ID."),
@@ -9,7 +9,7 @@ extension CommandCatalog {
 
     static let library: [CommandSpec] = [
         CommandSpec("history list", "List dictations, newest first.",
-                    options: filters + [ParameterSpec("recordings", .flag, "Only dictations with saved audio."),
+                    options: filters + [ParameterSpec("recordings", .flag, "Only entries with saved audio, also where the text was deleted."),
                                         Shared.limit, Shared.offset],
                     result: "total, dictations[]: id, createdAt, text, app, profile, durationSeconds, delivered, hasAudio"),
         CommandSpec("history search", "Search dictated text.",
@@ -47,7 +47,8 @@ extension CommandCatalog {
                               Shared.timestamps, Shared.outputFolder, Shared.overwrite],
                     result: "files[]"),
         CommandSpec("transcripts transcribe", "Transcribe a saved recording again as a new version.", arguments: [transcript],
-                    options: [Shared.profile, Shared.model, Shared.language, Shared.refine, Shared.speakers, Shared.detach],
+                    options: [Shared.profile, Shared.model, Shared.language, Shared.refine, Shared.speakers,
+                              Shared.speakerCount, Shared.detach],
                     result: "job", flags: .streams),
         CommandSpec("transcripts summarize", "Summarize a transcript with the refinement provider.", arguments: [transcript],
                     options: [ParameterSpec("template", .choice(["brief", "action-items", "decisions", "minutes"]),
@@ -55,9 +56,16 @@ extension CommandCatalog {
                               ParameterSpec("replace", .flag, "Replace the summary it already has.")],
                     result: "summary: template, text", flags: .streams,
                     notes: "Sends the transcript to the chosen refinement provider."),
-        CommandSpec("transcripts speakers", "List speakers, or name them.", arguments: [transcript],
-                    options: [ParameterSpec("rename", .list([]), "A new name for a speaker, as \"Speaker 1=Ana\".")],
-                    result: "speakers[]: id, name, seconds"),
+        CommandSpec("transcripts speakers", "List speakers, or name, add and reassign them.", arguments: [transcript],
+                    options: [ParameterSpec("rename", .list([]), "A new name for a speaker, as \"Speaker 1=Ana\"."),
+                              ParameterSpec("add", .list([]), "Add a speaker with this name."),
+                              ParameterSpec("assign", .list([]), "Give one passage to a speaker, as \"12=Ana\", or to unknown."),
+                              ParameterSpec("merge", .list([]), "Give all of a speaker's passages to another, as \"Speaker 3=Ana\".")],
+                    result: "speakers[]: id, name, seconds, passages",
+                    notes: "Renames apply first, then additions, merges and single passages. Nothing is saved if one of them is refused."),
+        CommandSpec("transcripts speaker-names list", "List the speaker names used recently.", result: "names[]"),
+        CommandSpec("transcripts speaker-names forget", "Forget the recent speaker names. Transcripts keep theirs.",
+                    result: "count", flags: .destructive),
         CommandSpec("transcripts rename", "Change a transcript's title.",
                     arguments: [transcript, Shared.item("title", "New title.")], result: "transcript"),
         CommandSpec("transcripts edit", "Replace the text of one passage. The original words are kept.",
@@ -69,7 +77,7 @@ extension CommandCatalog {
                     arguments: [Shared.item("transcript", "Transcript IDs or titles.", repeats: true)],
                     options: [ParameterSpec("audio-only", .flag, "Delete the saved audio and keep the text."),
                               ParameterSpec("version", .string, "Delete only this version.")],
-                    result: "removed[]: id, title, audio", flags: .destructive),
+                    result: "removed[]: id, title, audio, versions, kept: versions, audio", flags: .destructive),
         CommandSpec("transcripts audio", "Save a transcript's audio.", arguments: [transcript],
                     options: [ParameterSpec("output", .outputFile, "File to write.", required: true), Shared.overwrite],
                     result: "files[]"),

@@ -1,3 +1,8 @@
+extension Shared {
+    static let speakerCount = ParameterSpec("speaker-count", .integer(1...12), "How many people speak, with --speakers.",
+                                            defaultText: "worked out from the audio")
+}
+
 extension CommandCatalog {
     private static let job = Shared.item("job", "Job ID, or its first characters.")
 
@@ -5,7 +10,7 @@ extension CommandCatalog {
         CommandSpec("transcribe", "Transcribe audio or video files, or every one in a folder.",
                     arguments: [ParameterSpec("path", .inputFiles, "Files or folders.", required: true, repeats: true)],
                     options: [Shared.profile, Shared.model, Shared.language, Shared.refine, Shared.timestamps,
-                              Shared.speakers, Shared.format, Shared.outputFolder,
+                              Shared.speakers, Shared.speakerCount, Shared.format, Shared.outputFolder,
                               ParameterSpec("recursive", .flag, "Include folders inside folders.", clientOnly: true),
                               ParameterSpec("keep", .choice(["all", "text", "none"]),
                                             "What stays in Glyvox afterwards: transcript and audio, the transcript, or nothing.",
@@ -28,7 +33,9 @@ extension CommandCatalog {
                     result: "job; files[]", flags: .streams),
         CommandSpec("jobs cancel", "Stop a job. Finished files keep their results.", arguments: [job], result: "job"),
         CommandSpec("jobs resume", "Continue a paused job.", arguments: [job], result: "job"),
-        CommandSpec("jobs retry", "Queue a job's failed and cancelled files again.", arguments: [job], result: "job"),
+        CommandSpec("jobs retry", "Queue a job's failed and cancelled files again.", arguments: [job],
+                    options: [ParameterSpec("without-speakers", .flag, "Finish files whose speaker identification failed, without speakers.")],
+                    result: "job"),
         CommandSpec("jobs export", "Write a finished job's results again, in any format.", arguments: [job],
                     options: [Shared.format, Shared.timestamps, Shared.outputFolder, Shared.overwrite],
                     result: "job; files[]"),

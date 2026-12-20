@@ -66,6 +66,7 @@ final class AppContainer {
     let models: ModelLifecycle
     let pipeline: DictationPipeline
     let media: MediaJobRunner?
+    let mediaQueue: TranscriptionQueue?
     let meeting: MeetingController?
     let permissions: SystemPermissions
     @ObservationIgnored private(set) lazy var permissionGuide = PermissionGuide(
@@ -194,6 +195,14 @@ final class AppContainer {
                                   remoteCleanup: mediaRemoteCleanup)
         } else { media = nil }
         if let history {
+            let runner = MediaJobRunner(history: history, directory: dir, factory: factory,
+                                        credentialReader: mediaCredentialReader, remoteCleanup: mediaRemoteCleanup)
+            let pipeline = pipeline
+            mediaQueue = TranscriptionQueue(history: history, directory: dir, runner: runner,
+                resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia })
+            mediaQueue?.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
+        } else { mediaQueue = nil }
+        if let history {
             let pipeline = pipeline
             meeting = MeetingController(directory: dir, history: history,
                 canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
@@ -231,7 +240,10 @@ final class AppContainer {
         Self.log.notice("start: accessibilityTrusted=\(AppContextReader.isAccessibilityTrusted, privacy: .public)")
 
         let panel = IndicatorPanelController(pipeline: pipeline,
-            style: { [weak self] in self?.settings.hudStyle ?? .classic },
+            style: { [weak self] in
+                guard let self else { return .classic }
+                return self.settings.hudStyle == .none && self.pipeline.requiresRecordingWindow ? .classic : self.settings.hudStyle
+            },
             flatSurfaces: { [weak self] in self?.settings.effectiveInterfaceStyle == .flat },
             disco: { [weak self] in self?.settings.hudDiscoEnabled ?? false },
             discoIntensity: { [weak self] in self?.settings.hudDiscoIntensity ?? AppSettings.defaultDiscoIntensity },
@@ -265,7 +277,7 @@ final class AppContainer {
             guard let self else { throw CancellationError() }
             return try await self.models.prepareLLMBackend(config: config)
         }
-        if !cleanup.blocksWork && dataLease != nil { models.start() }
+        if !cleanup.blocksWork && dataLease != nil { models.start(); mediaQueue?.start() }
         audioCleanupTask = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.pipeline.pruneSavedAudio()
@@ -298,7 +310,7 @@ final class AppContainer {
             AppContainer.log.notice("pipeline state: \(name, privacy: .public) \(detail, privacy: .private)")
             self.indicator?.update(for: state)
             self.hotkeys.updateDelay(cancelPending: true)
-            self.models.setDictationBusy(self.pipeline.isBusy || self.cleanup.isRunning)
+            self.models.setDictationBusy(self.pipeline.isBusy || self.mediaQueue?.activity != nil || self.cleanup.isRunning)
             self.updateEscapeHotkey()
         }
         // Esc also cancels a pending send during its short window (AD-104).
@@ -308,10 +320,10 @@ final class AppContainer {
         // A recording request is busy before its first state change: between the
         // press and capture the snapshot's speech model (an app rule's, say) loads,
         // and the chosen profile's preload must not replace it meanwhile.
-        observeChanges({ [weak self] in _ = self?.pipeline.isBusy }) { [weak self] in
+        observeChanges({ [weak self] in _ = (self?.pipeline.isBusy, self?.mediaQueue?.activity != nil) }) { [weak self] in
             guard let self else { return }
             self.hotkeys.updateDelay()
-            self.models.setDictationBusy(self.pipeline.isBusy || self.cleanup.isRunning)
+            self.models.setDictationBusy(self.pipeline.isBusy || self.mediaQueue?.activity != nil || self.cleanup.isRunning)
         }
     }
 
