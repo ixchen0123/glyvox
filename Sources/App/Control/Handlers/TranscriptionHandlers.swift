@@ -29,8 +29,20 @@ enum TranscriptionHandlers {
             throw failure(error)
         }
         announce(job, context)
-        if context.arguments.flag("detach") { return ControlResult(["job": describe(job, in: context)]) }
-        return try await collect(job.id, output: output, context: context, cancelsOnInterrupt: true, timeout: nil)
+        return try await noticing(options, context) {
+            if context.arguments.flag("detach") { return ControlResult(["job": describe(job, in: context)]) }
+            return try await collect(job.id, output: output, context: context, cancelsOnInterrupt: true, timeout: nil)
+        }
+    }
+
+    /// Says before the wait, and again in the result, that the text will not be refined.
+    static func noticing(_ options: TranscriptionJobOptions, _ context: ControlContext,
+                         _ work: () async throws -> ControlResult) async throws -> ControlResult {
+        let notice = context.refinementNotice(for: options)
+        if let notice { context.notice(notice) }
+        var result = try await work()
+        if let notice, result.data["notice"] == nil { result.data["notice"] = .string(notice) }
+        return result
     }
 
     /// Missing models, keys and unsupported languages stop the command before it
@@ -107,8 +119,9 @@ enum TranscriptionHandlers {
         for item in job.items where item.state == .done {
             // A transcript deleted in the app since then leaves its place in the list.
             guard let document = try? queue.document(jobID: job.id, itemID: item.id) else { continue }
-            if isEmpty(document) {
-                context.report(ControlEvent(event: "notice", message: "\(item.name): \(noWords)", data: ["job": .string(job.id), "item": .string(item.id)]))
+            // Recognized without a word, or left unrefined because refinement failed.
+            if let notice = isEmpty(document) ? noWords : item.notice {
+                context.report(ControlEvent(event: "notice", message: "\(item.name): \(notice)", data: ["job": .string(job.id), "item": .string(item.id)]))
             }
             artifacts += try TranscriptOutput.artifacts(document, name: outputName(item, used: &used), options: output)
         }

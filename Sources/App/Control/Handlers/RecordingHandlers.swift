@@ -136,8 +136,13 @@ enum RecordingHandlers {
         var data = ["transcript": saved(asset, title: title)]
         if context.arguments.flag("transcribe") {
             do {
-                let job = try await TranscriptHandlers.queue(asset, title: title, options: try context.jobOptions(), context)
+                let options = try context.jobOptions()
+                let job = try await TranscriptHandlers.queue(asset, title: title, options: options, context)
                 data["job"] = TranscriptionHandlers.describe(job, in: context)
+                if let notice = context.refinementNotice(for: options) {
+                    context.notice(notice)
+                    data["notice"] = .string(notice)
+                }
             } catch {
                 // The audio is safe, so the recording is reported along with what stopped the transcription.
                 context.notice("The recording is saved, but it was not queued for transcription: \((error as? ControlError)?.message ?? error.localizedDescription)")

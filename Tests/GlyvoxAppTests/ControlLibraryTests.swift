@@ -140,7 +140,7 @@ final class ControlLibraryTests: XCTestCase {
     func testBatchUsesTheNamedProfileAndModelWithoutChangingTheApp() async throws {
         let made = container.profiles.add(RefinementProfile(name: "Interviews", instructions: "Tidy."))
         let active = container.profiles.activeProfile.id
-        let job = try await run("transcribe", ["path": [try staged("a.wav")], "profile": "interviews", "keep": "none", "detach": true])
+        let job = try await run("transcribe", ["path": [try staged("a.wav")], "profile": "interviews", "refine": false, "keep": "none", "detach": true])
             .data["job"]?.objectValue
         XCTAssertEqual(job?["profile"]?.objectValue?["id"], .string(made.id.uuidString))
         let id = try XCTUnwrap(job?["id"])
@@ -384,6 +384,71 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertThrowsError(try queue.prepareInputsDirectory())
         let after = try FileManager.default.contentsOfDirectory(atPath: container.dataDirectory.path)
         XCTAssertEqual(after.filter { $0.lowercased().contains("transcription") }, [])
+    }
+
+    func testCommandsSayWhenTheTextIsNotRefined() async throws {
+        let profile = container.profiles.add(RefinementProfile(name: "Interviews", instructions: "Tidy."))
+        heard.text.withLock { $0 = "these words are long enough to refine" }
+        let recording = JSONValue.string(try history.saveRecording(samples: Self.samples, source: .imported).id)
+        // Audio whose dictation text is gone; `history` never reads imported files.
+        let dictation = JSONValue.string(try history.saveRecording(samples: Self.samples).id)
+        let file = try staged("a.wav")
+        func noticed(_ command: String, _ args: [String: JSONValue]) async throws -> (shown: [String], result: ControlResult) {
+            let seen = Mutex<[String]>([])
+            let result = try await run(command, args) { event in
+                if event.event == "notice", event.data?["item"] != nil || event.data?["job"] == nil { seen.withLock { $0.append(event.message ?? "") } }
+            }
+            return (seen.withLock { $0 }, result)
+        }
+        let off = "Refinement is off, so the text is as recognized. To choose a provider, see glyvox refinement providers."
+        let timed = "Transcripts with times or speakers keep the recognized words, so refinement is not applied."
+
+        // A named profile that refines is refused before anything is queued.
+        for (command, args) in [("transcribe", ["path": [file]]), ("transcripts transcribe", ["transcript": recording]),
+                                ("history retranscribe", ["id": dictation])] as [(String, [String: JSONValue])] {
+            let refusal = await error(command, args.merging(["profile": "interviews"]) { $1 })
+            XCTAssertEqual(refusal?.code, .setupRequired, command)
+            XCTAssertEqual(refusal?.next, "glyvox refinement providers", command)
+            XCTAssertEqual(refusal?.message.contains("--no-refine"), true, command)
+        }
+        XCTAssertEqual(container.mediaQueue?.jobs.count, 0)
+
+        // Raw text on request says nothing; the active profile says it in both places.
+        var outcome = try await noticed("transcripts transcribe", ["transcript": recording, "profile": "interviews", "refine": false])
+        XCTAssertEqual(outcome.shown, [])
+        XCTAssertNil(outcome.result.data["notice"])
+        for (command, args) in [("transcripts transcribe", ["transcript": recording]),
+                                ("history retranscribe", ["id": dictation])] as [(String, [String: JSONValue])] {
+            outcome = try await noticed(command, args)
+            XCTAssertEqual(outcome.shown, [off], command)
+            XCTAssertEqual(outcome.result.data["notice"], .string(off), command)
+            XCTAssertEqual(outcome.result.text?.trimmingCharacters(in: .newlines), "these words are long enough to refine", command)
+        }
+
+        // Refinement that fails leaves the recognized words and the reason, file by file.
+        container.settings.llm = LLMConfig(kind: .openAICompatible, baseURL: "")
+        outcome = try await noticed("transcribe", ["path": [try staged("b.wav")], "profile": "interviews"])
+        let item = try XCTUnwrap(outcome.result.data["job"]?.objectValue?["items"]?.arrayValue?.first?.objectValue)
+        let reason = try XCTUnwrap(item["notice"]?.stringValue)
+        XCTAssertFalse(reason.isEmpty)
+        XCTAssertEqual(item["state"], "done")
+        XCTAssertEqual(item["text"], "these words are long enough to refine")
+        XCTAssertEqual(outcome.shown, ["b.wav: \(reason)"])
+        outcome = try await noticed("history retranscribe", ["id": dictation, "profile": "interviews"])
+        XCTAssertEqual(outcome.shown, [reason])
+        XCTAssertEqual(outcome.result.data["notice"], .string(reason))
+
+        // Timed output never refines, whatever the provider.
+        container.pipeline.isCapturingMeeting = true
+        defer { container.pipeline.isCapturingMeeting = false }
+        outcome = try await noticed("transcribe", ["path": [try staged("c.wav")], "format": ["txt", "srt"], "detach": true])
+        XCTAssertEqual(outcome.shown, [timed])
+        XCTAssertEqual(outcome.result.data["notice"], .string(timed))
+        container.settings.llm = LLMConfig(kind: .none)
+        outcome = try await noticed("transcribe", ["path": [try staged("d.wav")], "timestamps": true, "profile": .string(profile.name), "detach": true])
+        XCTAssertEqual(outcome.shown, [timed])
+        outcome = try await noticed("transcribe", ["path": [try staged("e.wav")], "timestamps": true, "detach": true])
+        XCTAssertEqual(outcome.shown, [])
     }
 
     func testRecordingNeedsTheSecondSwitchAndNeverAsks() async throws {

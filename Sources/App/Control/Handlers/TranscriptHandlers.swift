@@ -59,15 +59,17 @@ enum TranscriptHandlers {
         let entry = try await find(context).entry
         guard let asset = entry.asset, entry.audioAvailable else { throw noAudio }
         let speakers = context.arguments.flag("speakers")
-        let job = try await queue(asset, title: entry.title,
-                                  options: try context.jobOptions(timestamps: speakers, speakers: speakers), context)
-        if context.arguments.flag("detach") { return ControlResult(["job": TranscriptionHandlers.describe(job, in: context)]) }
-        var result = try await TranscriptionHandlers.collect(job.id, output: TranscriptOutput.Options(context.arguments), context: context,
-                                                             cancelsOnInterrupt: true, timeout: nil)
-        // The job already carries the text in JSON; a person reads just the words.
-        result.text = result.artifacts.first?.text
-        result.artifacts = []
-        return result
+        let options = try context.jobOptions(timestamps: speakers, speakers: speakers)
+        let job = try await queue(asset, title: entry.title, options: options, context)
+        return try await TranscriptionHandlers.noticing(options, context) {
+            if context.arguments.flag("detach") { return ControlResult(["job": TranscriptionHandlers.describe(job, in: context)]) }
+            var result = try await TranscriptionHandlers.collect(job.id, output: TranscriptOutput.Options(context.arguments), context: context,
+                                                                 cancelsOnInterrupt: true, timeout: nil)
+            // The job already carries the text in JSON; a person reads just the words.
+            result.text = result.artifacts.first?.text
+            result.artifacts = []
+            return result
+        }
     }
 
     /// Queues a saved recording as a new transcript version and says which job it is.

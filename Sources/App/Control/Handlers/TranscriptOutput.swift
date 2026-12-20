@@ -154,18 +154,31 @@ extension ControlContext {
         if timestamps, arguments.bool("refine") == true {
             throw ControlError.invalid("Timed transcripts are never refined. Leave out --refine, or the times.")
         }
-        if arguments.bool("refine") == true {
-            guard profile.usesLLM else {
-                throw ControlError.invalid("The profile “\(profile.displayName)” keeps the exact words. Choose a profile that refines.",
-                                           next: "glyvox profiles list")
-            }
-            guard container.settings.llm.kind != .none else {
-                throw ControlError(.setupRequired, "No refinement provider is chosen.", next: "glyvox refinement providers")
-            }
+        if arguments.bool("refine") == true, !profile.usesLLM {
+            throw ControlError.invalid("The profile “\(profile.displayName)” keeps the exact words. Choose a profile that refines.",
+                                       next: "glyvox profiles list")
+        }
+        // A profile asked for by name would silently lose what it is for.
+        let expectsRefinement = arguments.bool("refine") ?? (arguments.has("profile") && profile.usesLLM)
+        if expectsRefinement, !timestamps, container.settings.llm.kind == .none {
+            throw ControlError(.setupRequired, "The profile “\(profile.displayName)” refines its text, but no refinement provider is chosen. Choose one, or add --no-refine.",
+                               next: "glyvox refinement providers")
         }
         return TranscriptionJobOptions(profileID: profile.id, speechModel: model, language: language,
                                        refine: arguments.bool("refine") ?? profile.usesLLM,
                                        timestamps: timestamps, identifySpeakers: speakers,
                                        expectedSpeakerCount: speakerCount, keep: keep)
+    }
+
+    /// Why this run's text stays as recognized although its profile refines, or nil.
+    /// Commands print it and return it as `notice`.
+    func refinementNotice(for options: TranscriptionJobOptions) -> String? {
+        guard options.refine, container.profiles.profiles.first(where: { $0.id == options.profileID })?.usesLLM == true else { return nil }
+        let isOff = container.settings.llm.kind == .none
+        if options.timestamps {
+            return isOff && !arguments.has("profile") ? nil
+                : "Transcripts with times or speakers keep the recognized words, so refinement is not applied."
+        }
+        return isOff ? "Refinement is off, so the text is as recognized. To choose a provider, see glyvox refinement providers." : nil
     }
 }

@@ -64,20 +64,25 @@ enum HistoryHandlers {
         let entry = try await entry(try context.arguments.required("id"), in: history, context)
         if case .dictation(let record) = entry, history.audioURL(for: record) == nil { throw noAudio }
         let options = try context.jobOptions()
-        context.progress("Transcribing")
-        let result: SavedTranscription
-        do {
-            result = try await context.container.pipeline.transcribeSaved(options: options) {
-                switch entry {
-                case .dictation(let record): try history.audioSamples(for: record)
-                case .recording(let asset): try history.audioSamples(for: asset)
+        return try await TranscriptionHandlers.noticing(options, context) {
+            context.progress("Transcribing")
+            let result: SavedTranscription
+            do {
+                result = try await context.container.pipeline.transcribeSaved(options: options) {
+                    switch entry {
+                    case .dictation(let record): try history.audioSamples(for: record)
+                    case .recording(let asset): try history.audioSamples(for: asset)
+                    }
                 }
+            } catch { throw TranscriptionHandlers.failure(error) }
+            var data: [String: JSONValue] = ["text": .string(result.text), "rawText": .string(result.rawText),
+                                             "speechModel": .string(result.speechModel), "refinementModel": .optional(result.refinement)]
+            if let notice = result.notice {
+                context.notice(notice)
+                data["notice"] = .string(notice)
             }
-        } catch { throw TranscriptionHandlers.failure(error) }
-        if let notice = result.notice { context.notice(notice) }
-        return ControlResult(["text": .string(result.text), "rawText": .string(result.rawText),
-                              "speechModel": .string(result.speechModel), "refinementModel": .optional(result.refinement)],
-                             text: result.text)
+            return ControlResult(data, text: result.text)
+        }
     }
 
     private static func delete(_ context: ControlContext) async throws -> ControlResult {
