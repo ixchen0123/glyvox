@@ -82,8 +82,11 @@ price, plan, trial or license key.
   recommends Qwen3-ASR 1.7B on a Mac set to Chinese (SenseVoice on 8 GB or
   less, with Qwen still offered); English gets Parakeet TDT v2 (Qwen3-ASR 1.7B
   as the multilingual alternative); Japanese and Korean get Qwen3-ASR 1.7B
-  (Whisper Large v3 Turbo first on 8 GB or less); other languages get Whisper
-  Large v3 Turbo. The Models page labels Qwen3-ASR 1.7B "Best for mixed Chinese
+  (Whisper Large v3 Turbo first on 8 GB or less); Spanish, French, Portuguese,
+  Russian, Arabic, Hindi and Indonesian get Qwen3-ASR 1.7B (on 8 GB or less
+  Parakeet TDT v3 for Spanish, French and Portuguese, GigaAM v3 for Russian and
+  Whisper Large v3 Turbo for Arabic and Indonesian come first); other languages
+  get Whisper Large v3 Turbo. The Models page labels Qwen3-ASR 1.7B "Best for mixed Chinese
   and English" and describes SenseVoice as "Small and fast. Weaker with English
   terms in Chinese speech." 0.11.0 and earlier recommended SenseVoice
   for English, Japanese and Korean, and 0.10.2 suggested it on a Mac set to
