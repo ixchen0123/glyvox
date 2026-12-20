@@ -185,7 +185,15 @@ public final class TranscriptionQueue {
     /// Continues cancelled files from their last checkpoint.
     public func resume(jobID: String) throws { try requeue(jobID, from: .cancelled) }
     /// Tries failed files again, from their last checkpoint when they have one.
-    public func retry(jobID: String) throws { try requeue(jobID, from: .failed) }
+    /// `withoutSpeakers` finishes a file whose speaker identification failed, from
+    /// its last checkpoint and without telling speakers apart.
+    public func retry(jobID: String, withoutSpeakers: Bool = false) throws {
+        guard let job = job(jobID) else { throw TranscriptionQueueError.notFound }
+        if withoutSpeakers, job.options.identifySpeakers {
+            for item in job.items where item.state == .failed { edit(jobID, item.id) { $0.withoutSpeakers = true } }
+        }
+        try requeue(jobID, from: .failed)
+    }
 
     /// Forgets a finished job, with its held results and staged files.
     /// Transcripts and recordings in Transcribe stay.
@@ -279,7 +287,9 @@ public final class TranscriptionQueue {
         defer { running = nil }
         edit(job.id, item.id) { $0.state = .running; $0.error = nil; $0.notice = nil; $0.startedAt = $0.startedAt ?? now() }
         do {
-            let request = try await resolve(job.options)
+            var options = job.options
+            if item.withoutSpeakers { options.identifySpeakers = false }
+            let request = try await resolve(options)
             if stop == nil, let document = try await begin(job, item, request) {
                 try finish(job, item, document)
                 return
@@ -306,7 +316,9 @@ public final class TranscriptionQueue {
             if saved.stage == .completed { return saved }
             if let recordingID = saved.recordingID, let recording = try history.recording(id: recordingID) {
                 if saved.configuration.dictation == request.dictation?.selection {
-                    runner.resume(id: id, dictation: request.dictation)
+                    // A submitted cloud job can only be collected as it was sent.
+                    let dropsSpeakers = item.withoutSpeakers && (saved.configuration.engine == .local || saved.remoteJobID == nil)
+                    runner.resume(id: id, withoutSpeakers: dropsSpeakers, dictation: request.dictation)
                     return nil
                 }
                 // The profile changed since the checkpoint. One transcript never

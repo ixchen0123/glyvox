@@ -31,4 +31,36 @@ final class HistoryFilterTests: XCTestCase {
         XCTAssertEqual(try history.dictation(id: second)?.finalText, "send 1000 today")
         XCTAssertNil(try history.dictation(id: 999))
     }
+
+    func testFindsTranscriptsByTitleRecordingAndVersion() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-library-\(UUID())")
+        let history = try HistoryStore(directory: root)
+        defer { try? history.close(); try? FileManager.default.removeItem(at: root) }
+        let samples = [Float](repeating: 0.1, count: 1_600)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func recording(_ offset: Double, source: RecordingAsset.Source = .imported) throws -> RecordingAsset {
+            try history.saveRecording(samples: samples, source: source, createdAt: start.addingTimeInterval(offset))
+        }
+        let plain = try recording(0)
+        _ = try recording(1, source: .dictation)
+        let named = try recording(2)
+        let first = try history.createDocument(asset: named, title: "Budget 50%", configuration: MediaConfiguration())
+        let old = try recording(3)
+        _ = try history.createDocument(asset: old, title: "Recording · May 1", configuration: MediaConfiguration())
+
+        let all = try history.transcripts(limit: 2)
+        XCTAssertEqual(all.total, 3, "A dictation's audio is not in the library")
+        XCTAssertEqual(all.entries.map(\.recordID), [old.id, named.id])
+        XCTAssertEqual(try history.transcripts(limit: 2, offset: 2).entries.map(\.recordID), [plain.id])
+        XCTAssertEqual(try history.transcripts(titled: "budget 50%").entries.map(\.recordID), [named.id])
+        XCTAssertEqual(try history.transcripts(titled: "0%x").total, 0)
+        // The query and the card agree on every title.
+        XCTAssertEqual(try history.transcriptReferences().map(\.title), try history.transcripts().entries.map(\.title))
+
+        XCTAssertEqual(try history.transcript(id: named.id)?.documents.map(\.id), [first.id])
+        XCTAssertEqual(try history.transcript(id: first.id)?.recordID, named.id)
+        try history.deleteRecording(id: named.id)
+        XCTAssertEqual(try history.transcript(id: first.id)?.recordID, first.id, "A transcript outlives its audio")
+        XCTAssertNil(try history.transcript(id: "missing"))
+    }
 }

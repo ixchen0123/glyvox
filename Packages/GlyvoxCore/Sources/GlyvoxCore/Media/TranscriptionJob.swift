@@ -67,6 +67,8 @@ public struct TranscriptionItem: Codable, Identifiable, Sendable, Equatable {
     public internal(set) var state: State = .queued
     /// The transcript in Transcribe. Cleared once `keep` removed it.
     public internal(set) var documentID: String?
+    /// Speaker identification failed and the caller chose to finish without it.
+    public internal(set) var withoutSpeakers = false
     /// The transcript is held by the queue because the job keeps nothing.
     public internal(set) var holdsResult = false
     public internal(set) var error: TranscriptionItemError?

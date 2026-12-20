@@ -70,10 +70,11 @@ final class TranscriptionQueueTests: XCTestCase {
     /// The expiry timer asks for an hour and never fires here.
     private func queue(_ f: Fixture, decode: @escaping Decode = { _, _, _ in [] },
                        resolve: (@MainActor (TranscriptionJobOptions) async throws -> MediaRequest)? = nil,
+                       speakers: @escaping MediaJobRunner.SpeakerDecoder = { _, _ in [] },
                        delay: @escaping @Sendable () async -> Void = {}) -> TranscriptionQueue {
         let runner = MediaJobRunner(history: f.history, directory: f.root, factory: f.factory,
                                     credentialReader: { _ in XCTFail("Read a credential"); return nil },
-                                    windowDecoder: decode, speakerDecoder: { _, _ in [] })
+                                    windowDecoder: decode, speakerDecoder: speakers)
         let gate = f.gate, clock = f.clock
         return TranscriptionQueue(history: f.history, directory: f.root, runner: runner,
             resolve: resolve ?? { _ in MediaRequest(configuration: MediaConfiguration(identifySpeakers: false)) },
@@ -252,6 +253,34 @@ final class TranscriptionQueueTests: XCTestCase {
         try await until("finish") { queue.job(job.id)?.isFinished == true }
         XCTAssertEqual(states(queue, job.id), [.done])
         XCTAssertEqual(calls.value, 2)
+    }
+
+    func testAFileWhoseSpeakersFailedFinishesWithoutThem() async throws {
+        let f = try fixture()
+        let decodes = Locked(0)
+        let queue = queue(f, decode: { _, offset, _ in
+            decodes.withLock { $0 += 1 }
+            return [.init(start: offset, end: offset + 1, text: "Words")]
+        }, resolve: { MediaRequest(configuration: MediaConfiguration(identifySpeakers: $0.identifySpeakers)) },
+           speakers: { _, _ in throw MediaError.missingSpeakerModel })
+        queue.start()
+        let job = try queue.submit([stage(queue, "A.wav")], options: .init(profileID: f.profiles.activeProfile.id, timestamps: true, identifySpeakers: true))
+        try await until("the speakers failed") { queue.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, job.id), [.failed])
+        XCTAssertEqual(queue.job(job.id)?.items[0].error?.code, .setupRequired)
+        let decoded = decodes.value
+
+        try queue.retry(jobID: job.id)
+        try await until("a plain retry failed again") { queue.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, job.id), [.failed])
+
+        try queue.retry(jobID: job.id, withoutSpeakers: true)
+        try await until("the file finished") { queue.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, job.id), [.done])
+        let document = try queue.document(jobID: job.id, itemID: job.items[0].id)
+        XCTAssertFalse(document.configuration.identifySpeakers)
+        XCTAssertEqual(document.words.map(\.text), ["Words"])
+        XCTAssertEqual(decodes.value, decoded, "The transcribed audio is not decoded again")
     }
 
     func testKeepTextAndNone() async throws {

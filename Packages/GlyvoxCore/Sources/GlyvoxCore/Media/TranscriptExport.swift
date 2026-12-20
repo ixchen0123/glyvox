@@ -1,7 +1,7 @@
 import Foundation
 
 public enum TranscriptExport {
-    public enum Format: String, CaseIterable { case txt, json, srt, vtt }
+    public enum Format: String, CaseIterable, Sendable { case txt, json, srt, vtt }
     public static func data(_ source: TranscriptDocument, format: Format, original: Bool = false) throws -> Data {
         var document = source
         if original {
