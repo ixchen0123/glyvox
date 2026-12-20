@@ -11,7 +11,7 @@ struct MediaImportRequest: Identifiable {
     var title: String {
         switch source {
         case .file(let url): return url.lastPathComponent
-        case .recording(let asset): return asset.createdAt.formatted(date: .abbreviated, time: .shortened) + " · " + HistoryRecordingControls.time(asset.duration)
+        case .recording(let asset): return ClockTime.dateTime(asset.createdAt) + " · " + HistoryRecordingControls.time(asset.duration)
         }
     }
 }

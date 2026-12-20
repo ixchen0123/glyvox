@@ -768,19 +768,22 @@ private struct HistoryTimelineFollower: View {
     }
 }
 
-private struct HistoryTimelineButton: View {
+struct HistoryTimelineButton: View {
     static let columnWidth: CGFloat = 52
+    /// Room for `ClockTime.time`; ClockTimeTests measures every shipped language.
+    static let timeWidth = columnWidth - tickWidth - spacing
     private static let rowHeight: CGFloat = 24
     private static let tickWidth: CGFloat = 10
+    private static let spacing: CGFloat = 4
     let entry: HistoryEntry
-    let mark: HistoryTimelineMark
+    fileprivate let mark: HistoryTimelineMark
     let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
         let selected = mark.selected
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: Self.spacing) {
                 Text(entry.time)
                     .appFont(.caption2, weight: selected ? .semibold : .regular)
                     .monospacedDigit()
@@ -873,7 +876,7 @@ struct HistoryCard<RecordingControls: View>: View {
 
     private var details: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-            row(String(localized: "When"), record.createdAt.formatted(date: .abbreviated, time: .standard))
+            row(String(localized: "When"), ClockTime.dateTime(record.createdAt, seconds: true))
             row(String(localized: "Audio"), entry.audioAvailable ? String(localized: "Saved locally") : String(localized: "Unavailable"))
             row(String(localized: "App"), [record.appName, record.windowTitle].compactMap { $0 }.joined(separator: " — "))
             if let url = record.url { row("URL", url) }

@@ -35,7 +35,7 @@ struct UpdateSettings: View {
                 if let error = updates.startupError {
                     EmptyNote(error)
                 } else if let checked = updates.lastCheckedAt {
-                    EmptyNote("Last checked \(checked.formatted(date: .abbreviated, time: .shortened))")
+                    EmptyNote("Last checked \(ClockTime.dateTime(checked))")
                 }
                 RowDivider()
                 SettingRow(title: "Acknowledgements", subtitle: "Open-source licenses") {

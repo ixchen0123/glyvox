@@ -239,7 +239,7 @@ struct HomeHero: View {
                         }
                         .buttonStyle(.plain)
                         .focused($focusedPulseID, equals: pulse.id)
-                        .accessibilityLabel("\(pulse.appName ?? String(localized: "Unknown app")), \(pulse.date.formatted(date: .abbreviated, time: .shortened))")
+                        .accessibilityLabel("\(pulse.appName ?? String(localized: "Unknown app")), \(ClockTime.dateTime(pulse.date))")
                         .accessibilityValue("\(pulse.words) words, \(pulse.wordsPerMinute) WPM, \(selected ? String(localized: "expanded") : String(localized: "collapsed"))")
                         .accessibilityHint(selected ? "Hide this dictation's text" : "Show this dictation's text")
                         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -269,7 +269,7 @@ struct HomeHero: View {
             }
             .overlay(alignment: .top) {
                 if let hovered, let pulse = bars[hovered].pulse {
-                    Text(pulse.date, format: .dateTime.month(.abbreviated).day().hour().minute())
+                    Text(ClockTime.dayTime(pulse.date))
                         .appFont(.caption, weight: .medium).monospacedDigit()
                         .foregroundStyle(.secondary)
                         .fixedSize()
@@ -464,7 +464,7 @@ private struct HomeHeroTranscript: View {
                     Text(pulse.appName ?? String(localized: "Unknown app"))
                         .appFont(.body, weight: .medium)
                         .lineLimit(1)
-                    Text(pulse.date, format: .dateTime.month(.abbreviated).day().hour().minute())
+                    Text(ClockTime.dayTime(pulse.date))
                         .supportingText()
                 }
                 Spacer(minLength: Theme.controlSpacing)

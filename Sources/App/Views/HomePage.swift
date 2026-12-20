@@ -493,7 +493,7 @@ struct RecentRow: View {
 
     private var timeLabel: String {
         Calendar.current.isDateInToday(record.createdAt)
-            ? record.createdAt.formatted(date: .omitted, time: .shortened)
+            ? ClockTime.time(record.createdAt)
             : record.createdAt.formatted(.dateTime.month(.abbreviated).day())
     }
 }

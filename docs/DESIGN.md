@@ -503,7 +503,8 @@ dictation audio, including recordings without a saved transcript. Both columns f
 
 A 52-point guide on the left groups compact timestamps and horizontal ticks by
 day. Its dates and times align with the History heading's leading edge. Each 24-point row is a button that jumps to its entry; the active
-row uses a longer, stronger tick and emphasized time. The guide follows the
+row uses a longer, stronger tick and emphasized time. Times use the 24-hour clock
+in every language (`ClockTime`), so no day period widens or truncates them. The guide follows the
 current card without adding a second selection state. When the cards return to
 the top, the guide restores its first day heading as well as its first timestamp. Day labels, search
 results and deletion use the same record list in both columns. Full dates and

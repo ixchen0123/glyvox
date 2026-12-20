@@ -155,7 +155,7 @@ struct MeetingsPage: View {
                 SettingsCard {
                     ForEach(meeting.drafts) { draft in
                         if draft.id != meeting.drafts.first?.id { RowDivider() }
-                        SettingRow(title: .verbatim(draft.createdAt.formatted(date: .abbreviated, time: .shortened))) {
+                        SettingRow(title: .verbatim(ClockTime.dateTime(draft.createdAt))) {
                             Button("Recover Recording") { meeting.recover(draft) }.buttonStyle(SoftButtonStyle())
                                 .disabled(container.pipeline.isBusy)
                         }
@@ -286,7 +286,7 @@ private struct MeetingLibraryCard: View {
     }
 
     private var metadata: String {
-        var parts = [entry.createdAt.formatted(date: .abbreviated, time: .shortened)]
+        var parts = [ClockTime.dateTime(entry.createdAt)]
         if let asset = entry.asset { parts.append(HistoryRecordingControls.time(asset.duration)) }
         if let selection = document?.configuration.dictation { parts.append(selection.model) }
         else if let document { parts.append(document.configuration.engine == .local ? String(localized: "On This Mac") : "Soniox") }
@@ -368,7 +368,7 @@ private struct MeetingLibraryCard: View {
             if entry.documents.count > 1 {
                 Menu("Transcript Versions") {
                     ForEach(Array(entry.documents.enumerated()), id: \.element.id) { index, version in
-                        Button("\(entry.documents.count - index) · \(version.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(version.configuration.engine == .local ? version.configuration.selectedModelTitle : "Soniox")") { open(version) }
+                        Button("\(entry.documents.count - index) · \(ClockTime.dateTime(version.createdAt)) · \(version.configuration.engine == .local ? version.configuration.selectedModelTitle : "Soniox")") { open(version) }
                     }
                 }
             }

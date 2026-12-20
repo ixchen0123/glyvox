@@ -60,7 +60,7 @@ struct HistorySnapshot: Sendable {
             else if day == today { heading = String(localized: "Today") }
             else if day == yesterday { heading = String(localized: "Yesterday") }
             else { heading = item.date.formatted(date: .abbreviated, time: .omitted) }
-            let time = item.date.formatted(date: .omitted, time: .shortened)
+            let time = ClockTime.time(item.date)
             var metadata = [time]
             if let record = item.record {
                 if let app = record.appName { metadata.append(app) }
@@ -75,7 +75,7 @@ struct HistorySnapshot: Sendable {
             indexByID[item.id] = entries.count
             entries.append(HistoryEntry(id: item.id, createdAt: item.date, record: item.record, asset: item.asset, heading: heading,
                 timelineHeading: heading.map { _ in item.date.formatted(.dateTime.month(.abbreviated).day()) },
-                time: time, timestamp: item.date.formatted(date: .abbreviated, time: .standard),
+                time: time, timestamp: ClockTime.dateTime(item.date, seconds: true),
                 metadata: metadata.joined(separator: " · "), finalText: finalText,
                 rawText: item.record?.rawTranscript == item.record?.finalText ? finalText : HistoryTextContent(item.record?.rawTranscript ?? ""), document: item.document))
             previousDay = day

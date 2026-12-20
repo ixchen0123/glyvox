@@ -244,7 +244,8 @@ Standing requirement from Light, reaffirmed 2026-09-21:
   from the top left in both appearances. Raised faces cast down-right shadows;
   recessed tracks shade their inner top-left edge. Verify live and saved renders.
 - History keeps a compact 52-point timeline (wider at larger text sizes) beside the scrolling transcription
-  cards, with a timestamp and horizontal tick for each entry. Clicking a tick
+  cards, with a timestamp and horizontal tick for each entry. Times of day use the
+  24-hour clock in every language throughout the app, without AM, PM or 凌晨. Clicking a tick
   jumps to its card; scrolling updates the active tick, and the timeline moves
   only when that tick reaches its visible edge, not for every entry. Both columns share day
   grouping and search results, and cards continue to load lazily. Returning the

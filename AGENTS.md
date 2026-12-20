@@ -728,7 +728,11 @@ and Local releases below.
   inside each scroll view. Preserve vertical positions on collapse.
   History has a compact 52-point timeline (widened by the Text size scale)
   beside its independently scrolling cards. Timeline day headings always show calendar dates such as Sep 25;
-  reserve Today and Yesterday for the main card column. One time-and-tick button
+  reserve Today and Yesterday for the main card column. Every time of day in the app
+  comes from `ClockTime`: the 24-hour clock in every language and region (13:32,
+  never 下午1:32 or 1:32 PM), since day periods overflow the timeline; dates keep
+  the region's format. `ClockTimeTests` checks each shipped language against the
+  column. One time-and-tick button
   jumps to each entry; the current entry stays
   highlighted as the cards scroll. Returning the cards to the top also restores
   the timeline's first day heading, even when its first entry is already active.

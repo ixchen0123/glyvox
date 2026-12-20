@@ -126,7 +126,7 @@ struct OpenRouterProviderSettings: View {
                 if previewEndpoints != nil {
                     Text("Preview data")
                 } else if let refreshedAt, loadedModel == model {
-                    Text("Updated \(refreshedAt.formatted(date: .omitted, time: .shortened))")
+                    Text("Updated \(ClockTime.time(refreshedAt))")
                 }
             }
             .appFont(.annotation).foregroundStyle(.secondary)
