@@ -10,6 +10,7 @@ struct MeetingsPage: View {
     @State private var loading = false
     @State private var hasMore = false
     @State private var issue: String?
+    @State private var dismissedQueueIssue: String?
     @State private var loadID = UUID()
     @State private var presentation: Presentation?
     @State private var playback = makeHistoryPlayback()
@@ -31,13 +32,24 @@ struct MeetingsPage: View {
                 recovery(meeting)
             }
             let queue = queueSummary
-            if let queue { TranscriptionQueueStatus(summary: queue) {} }
+            let results = queueResults
+            if queue != nil || !results.isEmpty {
+                TranscriptionQueueStatus(summary: queue, results: results, locked: queueLocked,
+                    cancel: { container.mediaQueue?.cancelAll() },
+                    retry: { result in attempt { try $0.retry(jobID: result.id) } },
+                    resume: { result in attempt { try $0.resume(jobID: result.id) } },
+                    remove: { result in attempt { try $0.remove(jobID: result.id) } })
+            }
             // The window's own work keeps its card while the queue waits for it.
             if let media = container.media, media.isBusy, queue?.isRunning != true { MeetingJobStatus(media: media) }
             if let message = issue ?? container.media?.issue {
                 InlineNotice(message) {
                     Button("Dismiss") { issue = nil; container.media?.clearIssue() }
                 }
+            }
+            // Cleanup removes what the queue would save, so it says nothing meanwhile.
+            if let message = container.mediaQueue?.issue, message != dismissedQueueIssue, !container.pipeline.isMaintainingData {
+                InlineNotice(message) { Button("Dismiss") { dismissedQueueIssue = message } }
             }
             PageSection("Recordings") {
                 SearchField(text: $query, placeholder: "Search recordings")
@@ -104,15 +116,32 @@ struct MeetingsPage: View {
         }
         .onChange(of: container.pipeline.audioRevision) { _, _ in playback.stop(); Task { await reload() } }
         .onChange(of: container.pipeline.isBusy) { _, busy in if busy { playback.stop() } }
+        // The same failure is worth telling again after a save in between.
+        .onChange(of: container.mediaQueue?.issue) { _, message in if message == nil { dismissedQueueIssue = nil } }
         .onDisappear { playback.stop() }
     }
 
     private var queueSummary: TranscriptionQueueSummary? {
         #if DEBUG
-        TranscriptionQueueSummary.render(RenderMode.value("QUEUE"))
-        #else
-        nil
+        if let state = RenderMode.value("QUEUE") { return TranscriptionQueuePreview.summary(state) }
         #endif
+        return container.mediaQueue.flatMap(TranscriptionQueueSummary.init)
+    }
+    private var queueLocked: Bool {
+        #if DEBUG
+        if RenderMode.value("QUEUE") == "cleanup" { return true }
+        #endif
+        return container.pipeline.isMaintainingData
+    }
+    private var queueResults: [TranscriptionQueueResult] {
+        #if DEBUG
+        if let state = RenderMode.value("QUEUE") { return TranscriptionQueuePreview.results(state) }
+        #endif
+        return TranscriptionQueueResult.all(container.mediaQueue?.jobs ?? [])
+    }
+    private func attempt(_ action: (TranscriptionQueue) throws -> Void) {
+        guard let queue = container.mediaQueue, !container.pipeline.isMaintainingData else { return }
+        do { try action(queue) } catch { issue = error.localizedDescription }
     }
 
     @ViewBuilder private func recovery(_ meeting: MeetingController) -> some View {
@@ -206,8 +235,10 @@ private struct MeetingLibraryCard: View {
     }
     private var resumable: Bool {
         guard let document else { return false }
-        return document.stage != .completed && !processing && document.recordingID != nil && playableAsset != nil
+        return document.stage != .completed && !processing && !queued && document.recordingID != nil && playableAsset != nil
     }
+    /// The command-line queue goes on with this recording by itself.
+    private var queued: Bool { container.queueOwns(entry) }
 
     var body: some View {
         Card(spacing: Theme.controlSpacing) {
@@ -223,7 +254,7 @@ private struct MeetingLibraryCard: View {
         .accessibilityIdentifier("meeting.entry.\(entry.id)")
         .confirmationDialog("Delete this recording?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Recording", role: .destructive) {
-                guard !container.pipeline.isBusy, let asset = entry.asset, let history = container.history else { return }
+                guard !container.pipeline.isBusy, !queued, let asset = entry.asset, let history = container.history else { return }
                 playback.stop()
                 Task {
                     do {
@@ -265,6 +296,10 @@ private struct MeetingLibraryCard: View {
 
     private var status: (text: String, tone: StatusDot.Tone) {
         if processing { return (container.media?.activity ?? String(localized: "Processing"), .busy) }
+        if queued {
+            if let activity = document.flatMap(container.queueActivity) { return (activity.label, .busy) }
+            return (String(localized: "In queue"), .inactive)
+        }
         if let document {
             return document.stage == .completed ? (String(localized: "Transcribed"), .ok) : (String(localized: "Paused"), .attention)
         }
@@ -280,7 +315,7 @@ private struct MeetingLibraryCard: View {
         } else if document.transcriptionComplete {
             Text(document.noSpeechMessage(audioAvailable: playableAsset != nil)).supportingText()
         }
-        if let issue = document.issue, !processing { Text(issue).supportingText().lineLimit(2).textSelection(.enabled) }
+        if let issue = document.issue, !processing, !queued { Text(issue).supportingText().lineLimit(2).textSelection(.enabled) }
     }
 
     /// The player and the single next step for this recording.
@@ -307,7 +342,7 @@ private struct MeetingLibraryCard: View {
             }
         } else if let asset = playableAsset {
             Button("Transcribe…") { transcribe(asset) }
-                .buttonStyle(SoftButtonStyle()).disabled(busy)
+                .buttonStyle(SoftButtonStyle()).disabled(busy || queued)
                 .accessibilityIdentifier("meeting.transcribe.\(asset.id)")
         }
     }
@@ -327,7 +362,7 @@ private struct MeetingLibraryCard: View {
                 Divider()
             }
             if let asset = playableAsset, document != nil {
-                Button("New Transcription…") { transcribe(asset) }.disabled(busy)
+                Button("New Transcription…") { transcribe(asset) }.disabled(busy || queued)
                     .accessibilityIdentifier("meeting.transcribe.\(asset.id)")
             }
             if entry.documents.count > 1 {
@@ -346,7 +381,7 @@ private struct MeetingLibraryCard: View {
             }
             if entry.asset != nil {
                 Divider()
-                Button("Delete Recording…", role: .destructive) { confirmDelete = true }.disabled(busy)
+                Button("Delete Recording…", role: .destructive) { confirmDelete = true }.disabled(busy || queued)
             }
         } label: {
             Image(systemName: "ellipsis").frame(width: 14)
@@ -451,7 +486,7 @@ struct MediaResumeButton: View {
     }
 
     private func resume() {
-        guard !container.pipeline.isBusy else { return }
+        guard !container.pipeline.isBusy, !container.queueOwns(document) else { return }
         let request = document.configuration.dictation.map { container.pipeline.mediaDictation(refine: $0.refinement != nil) }
         container.media?.resume(id: document.id, withoutSpeakers: withoutSpeakers, dictation: request)
     }

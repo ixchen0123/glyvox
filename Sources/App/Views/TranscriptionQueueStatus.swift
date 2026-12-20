@@ -48,69 +48,231 @@ extension TranscriptionQueueSummary {
     }
 }
 
+/// One job's finished files that still ask for something: the failed and cancelled
+/// ones with their next step, or the transcribed ones until they are a day old.
+struct TranscriptionQueueResult: Identifiable, Equatable {
+    enum Outcome: Equatable { case failed, cancelled, done }
+    let id: String
+    let outcome: Outcome
+    let title: String
+    let status: String
+    /// Each file with its reason, when one status line cannot name them all.
+    var details: [String] = []
+    var canRetry = false
+    var canResume = false
+    /// False while other files of the job are still waiting or running.
+    var canRemove = true
+    /// The job kept nothing in Transcribe and its command has not collected the text.
+    var holdsOnlyCopy = false
+}
+
+@MainActor extension TranscriptionQueueResult {
+    static func all(_ jobs: [TranscriptionJob], now: Date = Date()) -> [TranscriptionQueueResult] {
+        let rows = jobs.reversed().compactMap { TranscriptionQueueResult($0, now: now) }
+        // Files that need a decision first, newest job first.
+        return rows.filter { $0.outcome != .done } + rows.filter { $0.outcome == .done }
+    }
+
+    private init?(_ job: TranscriptionJob, now: Date) {
+        let failed = job.items.filter { $0.state == .failed }, cancelled = job.items.filter { $0.state == .cancelled }
+        // A failure waits for an answer; the rest is news for as long as the queue keeps its files.
+        let recent = job.finishedAt.map { now.timeIntervalSince($0) < TranscriptionQueue.retention } ?? true
+        guard !failed.isEmpty || recent else { return nil }
+        let problems = failed + cancelled
+        if problems.isEmpty, !job.isFinished { return nil }
+        let files = problems.isEmpty ? job.items : problems
+        guard let first = files.first else { return nil }
+
+        id = job.id
+        outcome = !failed.isEmpty ? .failed : !cancelled.isEmpty ? .cancelled : .done
+        title = files.count == 1 ? first.name : String(localized: "\(first.name) and \(files.count - 1) more")
+        let reasons = Set(failed.compactMap(\.error?.message))
+        if outcome == .done {
+            status = String(localized: "Transcribed")
+        } else if problems.count == 1 {
+            status = failed.first?.error?.message ?? (failed.isEmpty ? String(localized: "Cancelled") : String(localized: "Failed"))
+        } else {
+            var parts: [String] = []
+            if !failed.isEmpty { parts.append(String(localized: "\(failed.count) failed")) }
+            if !cancelled.isEmpty { parts.append(String(localized: "\(cancelled.count) cancelled")) }
+            if reasons.count == 1, cancelled.isEmpty, let reason = reasons.first { parts.append(reason) }
+            status = parts.joined(separator: " · ")
+        }
+        if reasons.count > 1 || (reasons.count == 1 && !cancelled.isEmpty) {
+            details = failed.compactMap { item in item.error.map { "\(item.name): \($0.message)" } }
+        }
+        canRetry = failed.contains(where: \.canContinue)
+        canResume = cancelled.contains(where: \.canContinue)
+        canRemove = job.isFinished
+        holdsOnlyCopy = job.items.contains(where: \.holdsResult)
+    }
+}
+
+private extension TranscriptionItem {
+    /// The queue still has audio or a checkpoint to go on with.
+    var canContinue: Bool { input != nil || recordingID != nil || documentID != nil }
+}
+
 extension TranscriptionQueue {
-    /// The card stands for the whole queue, so its button ends every job.
-    /// Finished files keep their transcripts.
+    /// The card's top part stands for every unfinished file, so its button ends
+    /// every job. Finished files keep their transcripts.
     func cancelAll() {
         for job in jobs where !job.isFinished { try? cancel(jobID: job.id) }
     }
 }
 
-/// One card for the whole queue, in the place and shape of a single transcription.
+extension AppContainer {
+    /// The queue is working on this transcript or goes on with it later, so it
+    /// is not resumed, edited or deleted from a window meanwhile.
+    func queueOwns(_ document: TranscriptDocument) -> Bool { mediaQueue?.owns(documentID: document.id) == true }
+    func queueOwns(_ entry: MeetingLibraryEntry) -> Bool {
+        guard let mediaQueue else { return false }
+        if entry.documents.contains(where: { mediaQueue.owns(documentID: $0.id) }) { return true }
+        guard let id = entry.asset?.id else { return false }
+        return mediaQueue.jobs.contains { $0.items.contains { $0.recordingID == id && !$0.state.isFinished } }
+    }
+    /// What the queue is doing with a transcript it owns.
+    func queueActivity(_ document: TranscriptDocument) -> TranscriptionQueue.Activity? {
+        guard let activity = mediaQueue?.activity, activity.documentID == document.id else { return nil }
+        return activity
+    }
+}
+
+/// One card for the whole queue, in the place and shape of a single transcription:
+/// the file in progress first, then what finished files still need.
 struct TranscriptionQueueStatus: View {
-    let summary: TranscriptionQueueSummary
+    let summary: TranscriptionQueueSummary?
+    let results: [TranscriptionQueueResult]
+    /// Cleanup is removing data: the card stays and its buttons wait.
+    var locked = false
     let cancel: () -> Void
+    let retry: (TranscriptionQueueResult) -> Void
+    let resume: (TranscriptionQueueResult) -> Void
+    let remove: (TranscriptionQueueResult) -> Void
+    @State private var showsAll = false
+    @State private var confirming: TranscriptionQueueResult?
+    private static let limit = 3
 
     var body: some View {
         Card(spacing: Theme.controlSpacing) {
-            HStack(spacing: Theme.controlSpacing) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: summary.title).appFont(.body, weight: .semibold)
-                        .lineLimit(1).truncationMode(.middle).help(summary.title)
-                    HStack(spacing: 6) {
-                        Text(verbatim: summary.status).lineLimit(1)
-                        if case .running = summary.phase, let startedAt = summary.startedAt {
-                            Text(startedAt, style: .timer).monospacedDigit().fixedSize()
-                        }
-                    }.supportingText()
-                }
-                Spacer(minLength: 0)
-                if summary.filesAfter > 0 {
-                    Text("\(summary.filesAfter) more in queue", comment: "Files waiting after the one being transcribed").supportingText().monospacedDigit().fixedSize()
-                }
-                Button(summary.filesAfter > 0 ? String(localized: "Cancel All") : String(localized: "Cancel"), action: cancel)
-                    .buttonStyle(SoftButtonStyle())
-                    .accessibilityIdentifier("meetings.queue.cancel")
+            if let summary { current(summary) }
+            ForEach(showsAll ? results : Array(results.prefix(Self.limit))) { result in
+                if summary != nil || result.id != results.first?.id { RowDivider() }
+                row(result)
             }
-            progress
+            if results.count > Self.limit {
+                Button(showsAll ? String(localized: "Show Less") : String(localized: "Show All (\(results.count))")) { showsAll.toggle() }
+                    .buttonStyle(SoftButtonStyle()).frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityIdentifier("meetings.queue.showAll")
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("meetings.queue")
+        .confirmationDialog("Remove this transcript?", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+                            titleVisibility: .visible, presenting: confirming) { result in
+            Button("Remove", role: .destructive) { remove(result) }
+        } message: { _ in
+            Text("The command that asked for it has not collected it yet, and it was not kept in Transcribe.")
+        }
     }
 
-    /// A held file shows no bar unless its progress is known: an indeterminate
-    /// one would suggest work and an empty one lost progress.
-    @ViewBuilder private var progress: some View {
+    @ViewBuilder private func current(_ summary: TranscriptionQueueSummary) -> some View {
+        HStack(spacing: Theme.controlSpacing) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: summary.title).appFont(.body, weight: .semibold)
+                    .lineLimit(1).truncationMode(.middle).help(summary.title)
+                HStack(spacing: 6) {
+                    Text(verbatim: summary.status).lineLimit(1)
+                    if case .running = summary.phase, let startedAt = summary.startedAt {
+                        Text(startedAt, style: .timer).monospacedDigit().fixedSize()
+                    }
+                }.supportingText()
+            }
+            Spacer(minLength: 0)
+            if summary.filesAfter > 0 {
+                Text("\(summary.filesAfter) more in queue", comment: "Files waiting after the one being transcribed").supportingText().monospacedDigit().fixedSize()
+            }
+            Button(summary.filesAfter > 0 ? String(localized: "Cancel All") : String(localized: "Cancel"), action: cancel)
+                .buttonStyle(SoftButtonStyle()).disabled(locked)
+                .accessibilityIdentifier("meetings.queue.cancel")
+        }
+        // A held file shows no bar unless its progress is known: an indeterminate
+        // one would suggest work and an empty one lost progress.
         if summary.isRunning || summary.progress != nil {
             ProgressView(value: summary.progress).controlSize(.small)
                 .accessibilityLabel(Text(verbatim: summary.title))
         }
     }
+
+    private func row(_ result: TranscriptionQueueResult) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: Theme.controlSpacing) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: result.title).appFont(.body, weight: .semibold)
+                        .lineLimit(1).truncationMode(.middle).help(result.title)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        StatusDot(result.outcome == .failed ? .attention : result.outcome == .done ? .ok : .inactive)
+                            .accessibilityHidden(true)
+                        Text(verbatim: result.status).supportingText().textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+                // Apart, so trying a failed file again never restarts one the user cancelled.
+                if result.canRetry {
+                    Button("Retry") { retry(result) }.accessibilityIdentifier("meetings.queue.retry.\(result.id)")
+                }
+                if result.canResume {
+                    Button("Resume") { resume(result) }.accessibilityIdentifier("meetings.queue.resume.\(result.id)")
+                }
+                if result.canRemove {
+                    Button("Remove") { if result.holdsOnlyCopy { confirming = result } else { remove(result) } }
+                        .help("Transcripts and recordings in Transcribe are kept")
+                        .accessibilityIdentifier("meetings.queue.remove.\(result.id)")
+                }
+            }
+            .buttonStyle(SoftButtonStyle()).disabled(locked)
+            if !result.details.isEmpty {
+                DisclosureGroup("Details") {
+                    Text(verbatim: result.details.joined(separator: "\n")).supportingText().textSelection(.enabled)
+                }.settingsDisclosure()
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: result.title))
+    }
 }
 
 #if DEBUG
-extension TranscriptionQueueSummary {
-    /// `GLYVOX_RENDER_QUEUE=running|paused|waiting|last` shows the card without a queue.
-    static func render(_ state: String?) -> TranscriptionQueueSummary? {
-        let title = "Interview with the product team 2026-12-18 (edited final).m4a"
-        switch state {
-        case "running":
-            return .init(title: title, phase: .running(activity: String(localized: "Transcribing…")), startedAt: Date(), progress: 0.42, filesAfter: 11)
-        case "paused": return .init(title: title, phase: .paused, filesAfter: 11)
-        case "waiting": return .init(title: title, phase: .waiting, filesAfter: 1)
-        case "last":
-            return .init(title: "Weekly.m4a", phase: .running(activity: String(localized: "Transcribing…")), startedAt: Date(), progress: 0.8, filesAfter: 0)
-        default: return nil
+/// `GLYVOX_RENDER_QUEUE=running|paused|waiting|last|failed|mixed|done|cleanup` shows the card without a queue.
+enum TranscriptionQueuePreview {
+    private static let long = "Interview with the product team 2026-12-18 (edited final).m4a"
+    private static let failure = MediaError.invalidAudio.localizedDescription
+
+    static func summary(_ state: String?) -> TranscriptionQueueSummary? {
+        let activity = String(localized: "Transcribing…")
+        return switch state {
+        case "running", "mixed": .init(title: long, phase: .running(activity: activity), startedAt: Date(), progress: 0.42, filesAfter: 11)
+        case "paused", "cleanup": .init(title: long, phase: .paused, filesAfter: 11)
+        case "waiting": .init(title: long, phase: .waiting, filesAfter: 1)
+        case "last": .init(title: "Weekly.m4a", phase: .running(activity: activity), startedAt: Date(), progress: 0.8, filesAfter: 0)
+        default: nil
+        }
+    }
+    static func results(_ state: String?) -> [TranscriptionQueueResult] {
+        let all: [TranscriptionQueueResult] = [
+            .init(id: "a", outcome: .failed, title: String(localized: "\(long) and \(3) more"),
+                  status: [String(localized: "\(3) failed"), String(localized: "\(1) cancelled")].joined(separator: " · "),
+                  details: [long + ": " + failure], canRetry: true, canResume: true),
+            .init(id: "b", outcome: .failed, title: "Weekly.mov", status: failure, canRetry: true),
+            .init(id: "c", outcome: .cancelled, title: "Standup.m4a", status: String(localized: "Cancelled"), canResume: true),
+            .init(id: "d", outcome: .done, title: String(localized: "\("Lecture 1.mp3") and \(11) more"), status: String(localized: "Transcribed")),
+        ]
+        return switch state {
+        case "failed", "mixed": all
+        case "done": Array(all.suffix(1))
+        case "cleanup": Array(all.suffix(2))
+        default: []
         }
     }
 }

@@ -46,6 +46,7 @@ struct MediaDocumentStatus: View {
         if container.media?.isBusy == true && container.media?.document?.id == document.id {
             return container.media?.activity ?? String(localized: "Processing")
         }
+        if container.queueOwns(document) { return container.queueActivity(document)?.label ?? String(localized: "In queue") }
         if document.stage == .completed { return String(localized: "Completed") }
         return document.stage == .failed ? document.stage.title : String(localized: "Paused")
     }
@@ -65,6 +66,8 @@ struct MediaDocumentActions: View {
     }
     private var active: Bool { container.media?.isBusy == true && container.media?.document?.id == document.id }
     var body: some View {
+        // Its own card in Transcribe cancels, resumes and retries a queued file.
+        let queued = container.queueOwns(document)
         if active {
             HStack {
                 ProgressView(value: container.media?.progress).controlSize(.small)
@@ -72,7 +75,10 @@ struct MediaDocumentActions: View {
             }
         }
         if let actionIssue { Text(actionIssue).supportingText().textSelection(.enabled) }
-        let needsAudio = document.stage != .completed && !active
+        if queued, let activity = container.queueActivity(document) {
+            ProgressView(value: activity.progress).controlSize(.small).accessibilityLabel(Text(verbatim: activity.label))
+        }
+        let needsAudio = document.stage != .completed && !active && !queued
         let recordingID = needsAudio ? document.recordingID : nil
         if needsAudio && (recordingID == nil || audioAvailable == false) {
             HStack {
@@ -81,7 +87,7 @@ struct MediaDocumentActions: View {
                     Button("Refresh") { refresh += 1 }.buttonStyle(SoftButtonStyle())
                 }
             }
-        } else if let issue = document.issue, !needsAudio || audioAvailable == true {
+        } else if !queued, let issue = document.issue, !needsAudio || audioAvailable == true {
             Text(issue).supportingText().lineLimit(3)
         }
         HStack {
@@ -99,12 +105,13 @@ struct MediaDocumentActions: View {
                         .help("Continue transcription without speaker detection")
                 }
             }
-            if document.transcriptionComplete && document.stage != .completed && !active && document.remoteFileID == nil {
+            if document.transcriptionComplete && document.stage != .completed && !active && !queued && document.remoteFileID == nil {
                 Button("Keep Transcript") {
                     do { try container.media?.keepTranscript(id: document.id) }
                     catch { actionIssue = error.localizedDescription }
                 }.buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
             }
+            if queued, !showsOpen { MediaDocumentStatus(document: document) }
             if showsOpen { Button("Open Transcript", action: open).buttonStyle(SoftButtonStyle()) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in
@@ -237,7 +244,7 @@ struct MediaDocumentEditor: View {
     private var canAssign: Bool {
         editable && !processing && !showOriginal && document.transcriptionComplete && document.configuration.dictation == nil
     }
-    private var editable: Bool { !container.pipeline.isBusy && document.stage == .completed }
+    private var editable: Bool { !container.pipeline.isBusy && document.stage == .completed && !container.queueOwns(document) }
     private var processing: Bool { container.media?.document?.id == document.id && container.media?.isBusy == true }
     private var pageCount: Int { (document.turns.count + Self.pageSize - 1) / Self.pageSize }
 
@@ -302,7 +309,7 @@ struct MediaDocumentEditor: View {
             Button("Delete Transcript", role: .destructive) {
                 Task {
                     do {
-                        guard !container.pipeline.isBusy else { throw MediaError.busy }
+                        guard !container.pipeline.isBusy, !container.queueOwns(document) else { throw MediaError.busy }
                         try await container.media?.cleanRemote(documentID: document.id)
                         try container.history?.deleteDocument(id: document.id)
                         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil); dismiss()
@@ -562,7 +569,7 @@ struct MediaDocumentEditor: View {
     private var footer: some View {
         HStack(spacing: Theme.controlSpacing) {
             Button("Delete Transcript…", role: .destructive) { confirmDelete = true }
-                .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
+                .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy || container.queueOwns(document))
             Spacer(minLength: 0)
             if dirty { Text("Unsaved changes").supportingText() }
             if container.settings.llm.kind != .none {
