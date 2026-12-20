@@ -5,6 +5,36 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-33-0": {
+    title: "用命令列與 AI agent 操作 Glyvox",
+    changes: [
+      {
+        title: "交給 AI agent 處理",
+        description:
+          "請 Claude Code 或 Codex 建立模式、轉錄整個資料夾並匯出字幕。agent 讀到的文字可能會送到它背後的 AI 服務。",
+      },
+      {
+        title: "你允許後才能使用",
+        description:
+          "到「設定」→「命令列與 AI 代理程式」開啟「允許命令列控制」，再從同一處安裝指令與技能。開始錄音需要另外開啟。",
+      },
+      {
+        title: "一次轉錄多個檔案",
+        description:
+          "檔案會排進佇列，一次處理一個。某個檔案失敗，其他檔案照樣完成。聽寫時佇列會暫停。",
+      },
+      {
+        title: "刪除由你決定",
+        description:
+          "指令必須加上 --yes 才會刪除。整批清理與重置只能在 App 裡確認，存好的 API 金鑰也無法讀回。",
+      },
+      {
+        title: "字幕切成短句",
+        description:
+          "不論從 App 匯出或用指令產生，SRT 和 VTT 都會切成每條幾秒的短字幕，依標點和停頓分段。",
+      },
+    ],
+  },
   "0-32-0": {
     title: "在實驗性功能試用講者辨識",
     changes: [

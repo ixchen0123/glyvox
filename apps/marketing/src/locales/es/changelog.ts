@@ -3,6 +3,36 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-33-0": {
+    title: "Usa Glyvox desde la línea de comandos y con agentes de IA",
+    changes: [
+      {
+        title: "Deja el trabajo a un agente de IA",
+        description:
+          "Pide a Claude Code o Codex que cree un perfil, transcriba una carpeta y exporte subtítulos. El texto que lee el agente puede enviarse al servicio de IA que usa.",
+      },
+      {
+        title: "Desactivado hasta que lo permitas",
+        description:
+          "Activa «Permitir control desde la línea de comandos» en Ajustes → Línea de comandos y agentes de IA, e instala ahí el comando y la skill. Iniciar grabaciones requiere otro interruptor.",
+      },
+      {
+        title: "Transcribe muchos archivos de una vez",
+        description:
+          "Los archivos esperan en una cola y se procesan de uno en uno. Si uno falla, los demás continúan. La cola se pausa mientras dictas.",
+      },
+      {
+        title: "Tú decides qué se elimina",
+        description:
+          "Los comandos solo eliminan con --yes. La limpieza completa y el restablecimiento solo se confirman en la app, y las claves de API guardadas no se pueden leer.",
+      },
+      {
+        title: "Subtítulos más cortos",
+        description:
+          "Los archivos SRT y VTT se dividen ahora en subtítulos de pocos segundos, tanto al exportar desde la app como con un comando. Los cortes siguen la puntuación y las pausas.",
+      },
+    ],
+  },
   "0-32-0": {
     title: "Prueba la identificación de hablantes en Funciones experimentales",
     changes: [

@@ -3,6 +3,36 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-33-0": {
+    title: "用命令行和 AI 智能体操作 Glyvox",
+    changes: [
+      {
+        title: "交给 AI 智能体处理",
+        description:
+          "让 Claude Code 或 Codex 创建模式、转录整个文件夹并导出字幕。智能体读到的文字可能会发送到它背后的 AI 服务。",
+      },
+      {
+        title: "你允许后才能使用",
+        description:
+          "在「设置」→「命令行与 AI 智能体」中打开「允许命令行控制」，再从同一处安装命令和技能。开始录音需要另外打开。",
+      },
+      {
+        title: "一次转录多个文件",
+        description:
+          "文件会排入队列，一次处理一个。某个文件失败，其他文件照常完成。听写时队列会暂停。",
+      },
+      {
+        title: "删除由你决定",
+        description:
+          "命令必须加上 --yes 才会删除。整批清理和重置只能在 App 中确认，保存的 API 密钥也无法读回。",
+      },
+      {
+        title: "字幕分成短句",
+        description:
+          "无论在 App 中导出还是用命令生成，SRT 和 VTT 都会分成每条几秒的短字幕，按标点和停顿切分。",
+      },
+    ],
+  },
   "0-32-0": {
     title: "在实验性功能中试用发言人识别",
     changes: [

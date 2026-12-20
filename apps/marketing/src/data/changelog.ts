@@ -18,6 +18,43 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-33-0",
+    version: "0.33.0",
+    date: "2026-12-21",
+    title: "Use Glyvox from the command line and with AI agents",
+    changes: [
+      {
+        title: "Let an AI agent do the work",
+        description:
+          "Ask Claude Code or Codex to create a profile, transcribe a folder and export subtitles. Text the agent reads may be sent to the AI service behind it.",
+      },
+      {
+        title: "Off until you allow it",
+        description:
+          "Turn on Allow command-line control in Settings → Command line and AI agents, then install the command and the skill there. Starting recordings needs a second switch.",
+      },
+      {
+        title: "Transcribe many files in one go",
+        description:
+          "Files wait in a queue and run one at a time. If one fails, the others continue. The queue pauses while you dictate.",
+      },
+      {
+        title: "Deleting stays in your hands",
+        description:
+          "Commands delete only with --yes. Full cleanup and reset can only be confirmed in the app, and saved API keys can’t be read back.",
+      },
+      {
+        title: "Shorter subtitles",
+        description:
+          "SRT and VTT files now come in short cues of a few seconds each, whether you export them in the app or with a command. Cuts follow punctuation and pauses.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.0-build.810",
+    },
+  },
+  {
     id: "0-32-0",
     version: "0.32.0",
     date: "2026-12-20",

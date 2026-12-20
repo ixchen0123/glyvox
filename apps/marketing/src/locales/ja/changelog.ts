@@ -4,6 +4,36 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-33-0": {
+    title: "コマンドラインと AI エージェントから Glyvox を使う",
+    changes: [
+      {
+        title: "AI エージェントに任せる",
+        description:
+          "Claude Code や Codex に、モードの作成、フォルダの文字起こし、字幕の書き出しを頼めます。エージェントが読んだテキストは、その AI サービスに送られることがあります。",
+      },
+      {
+        title: "許可するまでオフ",
+        description:
+          "「設定」→「コマンドラインと AI エージェント」で「コマンドラインからの操作を許可」をオンにし、同じ場所でコマンドとスキルをインストールします。録音の開始には別のスイッチが必要です。",
+      },
+      {
+        title: "複数のファイルをまとめて文字起こし",
+        description:
+          "ファイルはキューに入り、1 件ずつ処理されます。途中で失敗したファイルがあっても、残りは続きます。音声入力中はキューが一時停止します。",
+      },
+      {
+        title: "削除はあなたが決める",
+        description:
+          "コマンドは --yes を付けたときだけ削除します。全体の消去とリセットはアプリの中でのみ確定でき、保存した API キーは読み出せません。",
+      },
+      {
+        title: "字幕を短く分割",
+        description:
+          "SRT と VTT は、アプリから書き出してもコマンドを使っても、数秒ごとの短い字幕に分かれます。区切りは句読点と間に合わせます。",
+      },
+    ],
+  },
   "0-32-0": {
     title: "実験的な機能で話者の識別を試す",
     changes: [
