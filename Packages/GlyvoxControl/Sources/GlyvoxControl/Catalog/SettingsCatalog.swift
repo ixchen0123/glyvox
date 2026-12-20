@@ -34,7 +34,7 @@ public struct SettingSpec: Sendable, Equatable {
             case .boolean: "on or off"
             case .choice(let values): values.joined(separator: ", ")
             case .integer(let range): "\(range.lowerBound) to \(range.upperBound)"
-            case .number(let range): "\(range.lowerBound.formatted()) to \(range.upperBound.formatted())"
+            case .number(let range): "\(SettingSpec.text(.double(range.lowerBound))) to \(SettingSpec.text(.double(range.upperBound)))"
             case .text: "text"
             case .shortcut(let optional): "a shortcut such as control+option+space" + (optional ? ", or none" : "")
             case .profile: "a profile name or ID, or none"
@@ -69,7 +69,7 @@ public struct SettingSpec: Sendable, Equatable {
         case .null: "none"
         case .bool(let on): on ? "on" : "off"
         case .string(let text): text.isEmpty ? "(empty)" : text
-        default: value.doubleValue.map { $0.formatted(.number.grouping(.never)) } ?? ""
+        default: value.doubleValue.map { $0.formatted(.number.grouping(.never).locale(Locale(identifier: "en_US_POSIX"))) } ?? ""
         }
     }
 }

@@ -171,7 +171,7 @@ enum RefinementRun {
                 throw ControlError(.setupRequired, "\(name) has no usable API key.", next: KeyHandlers.setCommand(config.keyRef))
             }
             if !config.kind.isCloud, !RecordingPrerequisites.isValidEndpoint(config.baseURL) {
-                throw ControlError(.setupRequired, "The server address is not valid.", next: "glyvox refinement set --base-url")
+                throw ControlError(.setupRequired, "The server address is not valid.", next: "glyvox refinement set --base-url <address>")
             }
         }
     }

@@ -4,7 +4,8 @@ import Foundation
 public enum HumanOutput {
     private static let first = ["id", "name", "title", "term", "key", "state", "value"]
 
-    public static func text(_ data: [String: JSONValue]) -> String {
+    public static func text(_ raw: [String: JSONValue]) -> String {
+        let data = readable(raw)
         // A single object, such as `{"profile": {…}}`, reads better without its wrapper.
         if data.count == 1, let only = data.first?.value.objectValue { return text(only) }
         let keys = ordered(data.keys)
@@ -27,7 +28,8 @@ public enum HumanOutput {
         return blocks.joined(separator: "\n\n")
     }
 
-    static func table(_ rows: [[String: JSONValue]]) -> String {
+    static func table(_ raw: [[String: JSONValue]]) -> String {
+        let rows = raw.map(readable)
         let keys = ordered(Set(rows.flatMap(\.keys))).filter { key in
             rows.allSatisfy { $0[key].map(isScalar) ?? true } && rows.contains { ($0[key] ?? .null) != .null }
         }
@@ -38,6 +40,20 @@ public enum HumanOutput {
             row.indices.map { $0 == row.count - 1 ? row[$0] : row[$0] + String(repeating: " ", count: widths[$0] - columns(row[$0])) }
                 .joined(separator: "  ").trimmingCharacters(in: CharacterSet(charactersIn: " "))
         }.joined(separator: "\n")
+    }
+
+    /// One size people can read: `sizeBytes` as "528 MB", or the download size of something not on disk.
+    private static func readable(_ object: [String: JSONValue]) -> [String: JSONValue] {
+        var result = object
+        for (key, value) in object where key.hasSuffix("Bytes") {
+            result[key] = nil
+            let bytes: JSONValue = if case .int(let count) = value {
+                .string(Int64(count).formatted(.byteCount(style: .file, spellsOutZero: false).locale(Locale(identifier: "en_US"))))
+            } else { value }
+            result[String(key.dropLast(5))] = bytes
+        }
+        if let download = result.removeValue(forKey: "downloadSize"), (result["size"] ?? .null) == .null { result["size"] = download }
+        return result
     }
 
     private static func ordered(_ keys: some Sequence<String>) -> [String] {
@@ -64,9 +80,11 @@ public enum HumanOutput {
         }
     }
 
-    /// `speechModel` becomes `speech model`.
+    /// `speechModel` becomes `speech model`; `baseURL` becomes `base URL`.
     static func label(_ key: String) -> String {
-        key.reduce(into: "") { $0 += $1.isUppercase ? " " + $1.lowercased() : String($1) }
+        key.replacing(/[A-Z]{2,}(?![a-z])|[A-Z]/) { match in
+            (match.startIndex == key.startIndex ? "" : " ") + (match.output.count > 1 ? String(match.output) : match.output.lowercased())
+        }
     }
 
     private static func clip(_ text: String) -> String {

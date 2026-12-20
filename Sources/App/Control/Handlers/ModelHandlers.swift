@@ -44,6 +44,16 @@ enum ModelHandlers {
         container.speechModelUse { selects(choice, $0) } != nil
     }
 
+    /// Whether a file that is running or waiting in the queue will use the model.
+    static func isQueued(_ choice: SpeechModelResolver.Choice, _ container: AppContainer) -> Bool {
+        (container.mediaQueue?.jobs ?? []).contains { job in
+            guard job.items.contains(where: { !$0.state.isFinished }),
+                  let profile = container.profiles.profiles.first(where: { $0.id == job.options.profileID }) else { return false }
+            let speech = container.settings.speechConfig(for: profile)
+            return selects(choice, job.options.speechModel?.applying(to: speech) ?? speech)
+        }
+    }
+
     private struct Files { var installed: Bool; var bytes: Int? }
 
     /// Installed state and size on disk, read off the main actor.
@@ -198,8 +208,8 @@ enum ModelHandlers {
             cancelling = cancelling || job.cancelling
             guard let progress = job.progress else {
                 guard let problem = job.error else { return }
-                if cancelling { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download \(id)") }
-                throw ControlError(.internal, "The download failed: \(problem)", next: "glyvox models download")
+                if cancelling { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download \(SpeechModelResolver.id(of: config))") }
+                throw ControlError(.internal, "The download failed: \(problem)", next: "glyvox models download \(SpeechModelResolver.id(of: config))")
             }
             context.progress(fraction: progress.fraction)
             try? await Task.sleep(for: .milliseconds(250))
@@ -215,7 +225,7 @@ enum ModelHandlers {
     private static func downloadSpeakers(_ context: ControlContext) async throws -> ControlResult {
         guard context.container.experiments[.speakerIdentification] else {
             throw ControlError(.setupRequired, "Identify speakers is an experiment that is turned off.",
-                               next: "glyvox experiments enable speaker-identification")
+                               next: "glyvox experiments set \(ExperimentalFeature.speakerIdentification.rawValue) on")
         }
         let installed = await Task.detached { LocalSpeakerDiarizer.isInstalled }.value
         if !installed {
@@ -264,14 +274,17 @@ enum ModelHandlers {
         switch container.speechModelUse({ selects(choice, $0) }) {
         case nil: break
         case .appRule(let profile)?:
-            throw ControlError.invalid("“\(name)” is used by the profile “\(profile)”.", next: "glyvox profiles edit \(ReadinessChecks.quoted(profile)) --speech-model app")
-        default: throw ControlError.invalid("“\(name)” is the model dictation uses. Choose another first.", next: "glyvox models use")
+            throw ControlError.invalid("“\(name)” is used by the profile “\(profile)”.", next: "glyvox profiles edit \(ReadinessChecks.quoted(profile)) --speech-model default")
+        default: throw ControlError.invalid("“\(name)” is the model dictation uses. Choose another first.", next: "glyvox models use <model>")
         }
         guard container.downloads.jobs[config.engineID]?.progress == nil else {
             throw ControlError(.busy, "“\(name)” is downloading.", next: "glyvox models cancel \(choice.id)")
         }
         guard !container.pipeline.isBusy, !container.engineStatus.hasPendingLoad(for: config.engineID) else {
             throw ControlError(.busy, "Glyvox is using speech models. Try again when it is done.")
+        }
+        guard !isQueued(choice, container) else {
+            throw ControlError(.busy, "“\(name)” is needed by a transcription job that has not finished.", next: "glyvox jobs list")
         }
         if !context.isDryRun {
             if container.engineStatus.state(for: config.engineID) == .ready { await container.factory.unloadAll() }
@@ -378,7 +391,7 @@ enum ModelHandlers {
         do { _ = try SpeechLanguagePolicy.resolve(config); return nil } catch {
             let capabilities = SpeechLanguagePolicy.capabilities(for: config)
             let language = config.language.isEmpty ? "automatic language detection" : "the speech language “\(config.language)”"
-            return ControlError(.invalidArgument, "\(config.displayName) does not support \(language).", next: "glyvox settings set speech.language",
+            return ControlError(.invalidArgument, "\(config.displayName) does not support \(language).", next: "glyvox settings set speech.language <language>",
                                 details: ["languages": capabilities.supportedLanguages.map(JSONValue.strings) ?? .null])
         }
     }

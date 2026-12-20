@@ -1,6 +1,16 @@
 import Darwin
 import Foundation
 
+/// What is at the place an installer would write to.
+public enum InstallStatus: Equatable, Sendable {
+    case notInstalled
+    case installed(URL)
+    /// Made by Glyvox, but for another copy or an older version.
+    case outdated(URL)
+    /// Not made by Glyvox, so it is never replaced.
+    case blocked(URL)
+}
+
 /// `glyvox install` and Settings' Install Command: a symbolic link to the bundled tool.
 /// It never asks for a password and never touches a file it did not create.
 public struct CommandInstaller: Sendable {
@@ -38,6 +48,22 @@ public struct CommandInstaller: Sendable {
     func isOurs(_ link: URL) -> Bool {
         guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: link.path) else { return false }
         return target == tool.path || target.hasSuffix(".app/Contents/Helpers/\(Self.name)")
+    }
+
+    /// What `install()` would find, without changing anything.
+    public func status() -> InstallStatus {
+        if let link = installedLink() {
+            let target = try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)
+            return target == tool.path ? .installed(link) : .outdated(link)
+        }
+        var blocked: URL?
+        for folder in folders where folder == folders.last || access(folder.path, W_OK) == 0 {
+            let link = folder.appendingPathComponent(Self.name)
+            var info = stat()
+            guard lstat(link.path, &info) == 0 else { return .notInstalled }
+            blocked = blocked ?? link
+        }
+        return blocked.map(InstallStatus.blocked) ?? .notInstalled
     }
 
     public func install(in chosen: URL? = nil) throws(ControlError) -> Outcome {

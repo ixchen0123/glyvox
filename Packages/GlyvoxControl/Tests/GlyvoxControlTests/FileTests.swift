@@ -80,7 +80,9 @@ final class FileTests: XCTestCase {
         installer.folders = [first, second]
         try file("first/glyvox", "another program")
 
+        XCTAssertEqual(installer.status(), .notInstalled)
         var outcome = try installer.install()
+        XCTAssertEqual(installer.status(), .installed(outcome.path))
         XCTAssertEqual(outcome.path, second.appendingPathComponent("glyvox"))
         XCTAssertEqual(outcome.state, .installed)
         XCTAssertTrue(outcome.isOnPath)
@@ -91,6 +93,7 @@ final class FileTests: XCTestCase {
         // A moved app's link is refreshed in place.
         try FileManager.default.removeItem(at: outcome.path)
         try FileManager.default.createSymbolicLink(at: outcome.path, withDestinationURL: old)
+        XCTAssertEqual(installer.status(), .outdated(outcome.path))
         outcome = try installer.install()
         XCTAssertEqual(outcome.state, .installed)
         XCTAssertEqual(AppLocationProbe.resolve(outcome.path), tool.path)
@@ -100,6 +103,8 @@ final class FileTests: XCTestCase {
         XCTAssertEqual(try installer.remove().state, .removed)
         XCTAssertEqual(try installer.remove().state, .notInstalled)
         XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent("glyvox").path))
+        installer.folders = [first]
+        XCTAssertEqual(installer.status(), .blocked(first.appendingPathComponent("glyvox")))
         XCTAssertThrowsError(try CommandInstaller(tool: URL(fileURLWithPath: "/Volumes/Glyvox/Glyvox.app/Contents/Helpers/glyvox")).install())
     }
 
@@ -109,16 +114,20 @@ final class FileTests: XCTestCase {
         let home = folder.appendingPathComponent("home")
         try FileManager.default.createDirectory(at: home.appendingPathComponent(".claude"), withIntermediateDirectories: true)
         var installer = SkillInstaller(source: folder.appendingPathComponent("skill"), version: "1", home: home, environment: [:])
+        XCTAssertEqual(installer.status(agent: "claude"), .notInstalled)
         XCTAssertEqual(try installer.install(agents: [], directory: nil).map(\.state), ["installed"])
         XCTAssertEqual(try installer.install(agents: [], directory: nil).map(\.state), ["unchanged"])
         try file("skill/SKILL.md", "v2")
         installer.version = "2"
+        let copy = home.appendingPathComponent(".claude/skills/glyvox", isDirectory: true)
+        XCTAssertEqual(installer.status(agent: "claude"), .outdated(copy))
         XCTAssertEqual(try installer.install(agents: ["claude"], directory: nil).map(\.state), ["updated"])
-        let copy = home.appendingPathComponent(".claude/skills/glyvox")
+        XCTAssertEqual(installer.status(agent: "claude"), .installed(copy))
         XCTAssertEqual(try String(contentsOf: copy.appendingPathComponent("SKILL.md"), encoding: .utf8), "v2")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copy.deletingLastPathComponent().path), ["glyvox"])
 
         try file("home/.codex/skills/glyvox/SKILL.md", "my own")
+        XCTAssertEqual(installer.status(agent: "codex"), .blocked(home.appendingPathComponent(".codex/skills/glyvox", isDirectory: true)))
         XCTAssertThrowsError(try installer.install(agents: ["codex"], directory: nil))
         XCTAssertEqual(try String(contentsOf: home.appendingPathComponent(".codex/skills/glyvox/SKILL.md"), encoding: .utf8), "my own")
         XCTAssertEqual(installer.references(), ["commands"])

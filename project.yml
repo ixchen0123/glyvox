@@ -40,6 +40,10 @@ targets:
         excludes:
           - "Info.plist"
           - "*.entitlements"
+      # The public agent skill, at Contents/Resources/skills/glyvox.
+      - path: skills
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: GlyvoxCore
         embed: true

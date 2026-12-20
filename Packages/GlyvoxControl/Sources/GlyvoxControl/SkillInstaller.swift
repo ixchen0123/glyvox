@@ -49,27 +49,36 @@ public struct SkillInstaller: Sendable {
         return outcomes
     }
 
+    /// What `install` would find in this agent's folder, without changing anything.
+    public func status(agent: String) -> InstallStatus {
+        status(at: root(agent).appendingPathComponent("skills/\(Self.name)", isDirectory: true))
+    }
+
+    private func status(at target: URL) -> InstallStatus {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: target.path) else { return .notInstalled }
+        // A link or a folder without our marker is the person's own.
+        guard attributes[.type] as? FileAttributeType == .typeDirectory,
+              FileManager.default.fileExists(atPath: target.appendingPathComponent(Self.marker).path) else { return .blocked(target) }
+        return contents(source) == contents(target) ? .installed(target) : .outdated(target)
+    }
+
     private func install(agent: String, in folder: URL) throws(ControlError) -> Outcome {
         let files = FileManager.default
         let target = folder.appendingPathComponent(Self.name, isDirectory: true)
-        let marker = target.appendingPathComponent(Self.marker)
-        let attributes = try? files.attributesOfItem(atPath: target.path)
-        if attributes != nil {
-            // A link or a folder without our marker is the person's own.
-            guard attributes?[.type] as? FileAttributeType == .typeDirectory, files.fileExists(atPath: marker.path) else {
-                throw ControlError(.invalidArgument, "Another skill named glyvox is already there. Move it away or choose a folder with --directory.",
-                                   details: ["path": .string(target.path)])
-            }
-            if contents(source) == contents(target), (try? String(contentsOf: marker, encoding: .utf8)) == version {
-                return Outcome(agent: agent, path: target, state: "unchanged")
-            }
+        let found = status(at: target)
+        switch found {
+        case .blocked:
+            throw ControlError(.invalidArgument, "Another skill named glyvox is already there. Move it away or choose a folder with --directory.",
+                               details: ["path": .string(target.path)])
+        case .installed: return Outcome(agent: agent, path: target, state: "unchanged")
+        case .notInstalled, .outdated: break
         }
         let staged = folder.appendingPathComponent(".glyvox-\(UUID().uuidString)", isDirectory: true)
         do {
             try files.createDirectory(at: folder, withIntermediateDirectories: true)
             try files.copyItem(at: source, to: staged)
             try Data(version.utf8).write(to: staged.appendingPathComponent(Self.marker))
-            if attributes != nil {
+            if found != .notInstalled {
                 _ = try files.replaceItemAt(target, withItemAt: staged)
             } else {
                 try files.moveItem(at: staged, to: target)
@@ -78,7 +87,7 @@ public struct SkillInstaller: Sendable {
             try? files.removeItem(at: staged)
             throw ControlError(.internal, "The skill could not be copied.", details: ["path": .string(target.path)])
         }
-        return Outcome(agent: agent, path: target, state: attributes == nil ? "installed" : "updated")
+        return Outcome(agent: agent, path: target, state: found == .notInstalled ? "installed" : "updated")
     }
 
     private func contents(_ folder: URL) -> [String: Data] {

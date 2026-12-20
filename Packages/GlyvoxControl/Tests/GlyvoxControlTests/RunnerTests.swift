@@ -130,6 +130,11 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(HumanOutput.text(["profiles": [["name": "Clean", "id": "1", "active": true], ["name": "清理", "id": "2", "active": false]]]),
                        "id  name   active\n1   Clean  yes\n2   清理   no")
         XCTAssertEqual(HumanOutput.text(["isReady": true, "items": []]), "is ready: yes\n\nitems: none")
+        XCTAssertEqual(["speechModel", "baseURL", "bundleID", "URLCount"].map(HumanOutput.label), ["speech model", "base URL", "bundle ID", "URL count"])
+        // One size column: what is on disk, or what a download would take.
+        XCTAssertEqual(HumanOutput.text(["models": [["id": "a", "downloadSize": "1.6 GB", "sizeBytes": 528_000_000],
+                                                    ["id": "b", "downloadSize": "240 MB", "sizeBytes": .null]]]),
+                       "id  size\na   528 MB\nb   240 MB")
     }
 }
 
@@ -172,6 +177,11 @@ final class TargetTests: XCTestCase {
         XCTAssertThrowsError(try target.connect(timeout: 0.1, launch: { _ throws(ControlError) in XCTFail("started with the switch off") },
                                                 isRunning: { _ in false })) {
             XCTAssertEqual(($0 as? ControlError)?.code, .cliDisabled)
+        }
+        // Off, unreadable and not stored as the app stores it all mean off.
+        for value: Any in [try JSONEncoder().encode(false), Data("nonsense".utf8), true] {
+            defaults.set(value, forKey: ControlTarget.enabledKey)
+            XCTAssertFalse(target.isEnabled)
         }
         defaults.set(try JSONEncoder().encode(true), forKey: ControlTarget.enabledKey)
         XCTAssertTrue(target.isEnabled)

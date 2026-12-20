@@ -169,6 +169,13 @@ final class ControlLibraryTests: XCTestCase {
         container.pipeline.isCapturingMeeting = true
         let started = try await run("transcribe", ["path": [try staged("a.wav")], "detach": true])
         let id = try XCTUnwrap(started.data["job"]?.objectValue?["id"])
+        let model = try XCTUnwrap(SpeechModelResolver(container).choices.first { $0.config.kind == .parakeet })
+        let other = try XCTUnwrap(SpeechModelResolver(container).choices.first { $0.config.kind == .fireRed })
+        container.settings.asr = ASRConfig(kind: .fireRed)
+        XCTAssertTrue(ModelHandlers.isQueued(other, container), "The job follows its profile's model")
+        XCTAssertFalse(ModelHandlers.isQueued(model, container))
+        container.settings.asr = ASRConfig(kind: .parakeet, language: "en")
+        XCTAssertTrue(ModelHandlers.isQueued(model, container))
         var refusal = await error("jobs wait", ["job": id, "timeout": 1])
         XCTAssertEqual(refusal?.code, .busy)
         XCTAssertEqual(refusal?.details["job"]?.objectValue?["id"], id)
@@ -178,6 +185,7 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(refusal?.code, .busy)
         var state = try await run("jobs cancel", ["job": id]).data["job"]?.objectValue?["state"]
         XCTAssertEqual(state, "cancelled")
+        XCTAssertFalse(ModelHandlers.isQueued(model, container), "A finished job needs no model")
         state = try await run("jobs retry", ["job": id]).data["job"]?.objectValue?["state"]
         XCTAssertNotEqual(state, "cancelled")
         container.pipeline.isCapturingMeeting = false

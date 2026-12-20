@@ -101,7 +101,7 @@ final class CatalogTests: XCTestCase {
     }
 
     /// Splits like a shell, for quoted examples.
-    private static func words(_ line: String) -> [String] {
+    static func words(_ line: String) -> [String] {
         var words: [String] = [], word = "", quote: Character?, started = false
         for character in line {
             if let open = quote {
