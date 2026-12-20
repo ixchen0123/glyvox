@@ -1,0 +1,218 @@
+# Command line and agent skill
+
+> Status: specification for 0.33.0, in development (AD-211). No published
+> release contains it yet. Update this file in the same change as the code; it
+> becomes the implementation contract at release.
+
+`glyvox` lets scripts and AI agents use everything the Mac app does: create a
+profile, transcribe a folder with it, read History, change settings. It ships
+inside the app and is off by default. There is no MCP server and no network
+port. `glyvox-cli` (`Packages/GlyvoxCore`) stays the separate evaluation tool;
+its behavior does not change.
+
+## Design
+
+```
+glyvox (Contents/Helpers/glyvox)  ──Unix socket──▶  running Glyvox app
+  parse, stage files, print                          ControlServer ▶ ControlRouter ▶ handlers
+```
+
+- The CLI is a thin client. Engines, models, dictionary, profiles, credentials,
+  the data lease and every exclusion rule stay in the app, which performs each
+  request through the same stores and pipelines as its windows. A handler never
+  writes a data file or preference behind a store's back.
+- `Packages/GlyvoxControl` is a small static, Foundation-only library both sides
+  link: `CommandCatalog`, wire types, `JSONValue`, errors, exit codes and the
+  socket transport. It never depends on `GlyvoxCore`.
+- The CLI is the `glyvox-command` tool target in `project.yml` (sources
+  `Sources/CLI`, product name `glyvox`), embedded in `Contents/Helpers` and
+  signed with the app. It links `GlyvoxControl` only, so it starts quickly and
+  holds no engine.
+- App side: `Sources/App/Control/` with `ControlServer.swift`,
+  `ControlRouter.swift` and one file per command group in `Handlers/`.
+- The batch queue is engine logic and lives in `GlyvoxCore/Media/`.
+
+### Command catalog
+
+`CommandCatalog` is the one list of commands: path (`profiles create`), summary,
+arguments and options with types, result type, and flags `destructive`,
+`usesMicrophone`, `streams` and `confirmInApp`. Parsing, `--help`,
+`glyvox commands --json`, the router's coverage test and the skill's command
+reference all come from it. A command without a handler, or a handler without a
+command, fails a test.
+
+### Wire protocol
+
+- Socket: `control.sock` in the app's data directory, mode 0600 inside a 0700
+  directory. Both ends check the peer's user ID with `getpeereid`. Only the copy
+  holding the data lease listens, and only while the switch is on; it removes a
+  stale socket it owns and deletes the socket on quit.
+- Newline-delimited JSON, protocol version 1. Request: `{"v":1,"id","command",
+  "args","client":{"version"}}`. Replies carry the same `id`: any number of
+  `{"event":"progress",…}` and then exactly one `{"result":…}` or
+  `{"error":{"code","message","details"}}`. Unknown fields are ignored; another
+  major version returns `version_mismatch` with both versions.
+- Requests are bounded (1 MiB; text input 200,000 characters), as are concurrent
+  connections. A malformed request closes only its own connection. Payloads,
+  keys and transcripts are never logged; the log has command names, codes and
+  durations.
+
+### Starting the app
+
+With the switch on and the app not running, the CLI starts the app that contains
+it in the background, without activating it or opening a window, and waits up to
+20 seconds for the socket. With the switch off it explains where to turn it on
+(`cli_disabled`) and starts nothing; it reads the switch from the app's
+preferences domain. The launch argument only suppresses the initial window; it
+enables no other path and works in Release builds, unlike render and self-test
+arguments. Quit and update behave as usual: active work goes through the
+existing quit review.
+
+### Files
+
+The CLI reads inputs and writes outputs with the caller's own file access, so
+the app never opens Desktop, Documents or Downloads and no permission window can
+appear. It clones each input (`clonefile`, copying when the volume differs) into
+a private staging folder under the app's data directory and sends the staged
+name with the original name; the app accepts staged names only, never a path.
+Staged files are removed when their job ends and orphans at launch. Outputs are
+written to a temporary sibling and renamed; an existing file is refused unless
+`--overwrite` is given.
+
+## Safety
+
+- Settings > Command line and AI agents has **Allow command-line control** (off)
+  and, under it, **Allow starting recordings** (off). The first says that text an
+  agent reads may be sent to the service behind that agent. Neither switch can be
+  changed from the command line. This keeps Glyvox from being controlled without
+  the user's choice; it is not a defense against malicious software already
+  running as the same user.
+- Recording commands need the second switch and an existing microphone
+  permission. The recording window or Transcribe's own recording state is always
+  visible: a recording started by the CLI shows a visible style even when the
+  user's style is None.
+- Deleting needs `--yes`. `--dry-run` reports what would be removed. Whole-scope
+  cleanup and Reset App can be previewed and requested, then open the app's
+  existing confirmation; only a person confirms it.
+- API keys are read from stdin only (`keys set <provider>`), stored in the
+  Keychain, and can be replaced or removed, never read back. A key on the command
+  line is refused. Nothing prompts for Keychain access.
+- macOS permissions are only reported. The CLI never triggers a system prompt.
+- Output scripts: choosing a script path is a setting like the others, but a CLI
+  transcription never inserts, sends or runs a script.
+
+## Output contract
+
+- Results go to stdout; progress, notices and errors to stderr. Progress is
+  human text on a terminal, quiet otherwise; `--progress json` streams events.
+- `--json` prints one object: `{"schema":1,"command":…,"data":…}`, or
+  `{"schema":1,"command":…,"error":{…}}` with the same exit code. Field names are
+  English, stable and never localized; additions are allowed inside schema 1,
+  removals and renames are not.
+- CLI text is English. Dates are ISO 8601 UTC, durations seconds.
+- Exit codes: 0 success; 1 failure; 2 usage; 3 command-line control is off;
+  4 not found; 5 setup needed (model, key, permission); 6 busy; 7 some items
+  failed; 8 confirmation required; 9 the app could not be reached; 130
+  interrupted.
+- Error codes are stable strings (`cli_disabled`, `recording_disabled`,
+  `not_found`, `ambiguous`, `invalid_argument`, `setup_required`, `busy`,
+  `confirmation_required`, `confirm_in_app`, `unsupported`, `version_mismatch`,
+  `app_unavailable`, `cancelled`, `internal`). `details.next` names a command or
+  Settings page that resolves it, when one exists.
+- Names are accepted where IDs are (profiles, models, providers, devices). More
+  than one match is `ambiguous` with the candidates, never a guess.
+
+## Commands
+
+| Group | Commands |
+| --- | --- |
+| General | `status`, `doctor`, `version`, `commands`, `stats`, `open <page>`, `install`, `skill install\|path\|print` |
+| Transcribe | `transcribe <file\|folder>…` with `--profile`, `--model`, `--language`, `--no-refine`, `--timestamps`, `--speakers`, `--format txt,json,srt,vtt`, `--output-dir`, `--recursive`, `--keep all\|text\|none`, `--detach`, `--overwrite` |
+| Jobs | `jobs list\|show\|wait\|cancel\|resume\|retry\|export\|remove` |
+| Profiles | `profiles list\|show\|create\|duplicate\|rename\|edit\|use\|reset\|delete\|export\|import`; `rules list\|add\|set\|remove\|enable\|disable`; `prompts show\|set\|reset` for the base prompt and language notes |
+| Refine | `refine [text]` with `--profile`, or stdin |
+| Dictionary | `dictionary list\|add\|edit\|remove\|export\|import` |
+| History | `history list\|search\|show\|export\|retranscribe\|delete\|audio` |
+| Transcripts | `transcripts list\|show\|export\|transcribe\|summarize\|speakers\|rename\|edit\|delete\|audio` |
+| Models | `models list\|show\|download\|cancel\|delete\|load\|unload\|use\|pin\|unpin`; `refinement show\|providers\|models\|set\|test\|off`; `keys list\|set\|remove` |
+| Recording | `dictate start\|stop\|cancel\|last`; `record start\|stop\|status\|sources` |
+| Settings | `settings list\|get\|set\|reset\|describe`; `microphones list\|use`; `permissions`; `cleanup preview\|request`; `experiments list\|set` |
+
+`glyvox commands --json` is authoritative for arguments.
+
+### Transcription jobs
+
+- Every transcription is a job in one queue inside the app, kept in a JSON file
+  beside History, so it survives quitting. Files run one at a time through
+  `MediaJobRunner`; each is an item with its own state (`queued`, `running`,
+  `paused`, `done`, `failed`, `cancelled`), error and result. One failed file
+  never stops the others.
+- `--profile` applies only to that job and never changes the active profile. It
+  resolves the profile's speech binding, instructions and refinement when each
+  item starts; a deleted profile fails the remaining items. `--model` and
+  `--language` override that job only. Without `--profile`, the chosen profile
+  applies. The profile's output, send and review settings never apply.
+- The result equals the app's own transcription of the same file with the same
+  profile: same windows, guards, dictionary and refinement.
+- Dictation comes first. Pressing the shortcut while a job runs pauses the item
+  at its last checkpoint, releases the engine and starts recording; the job
+  resumes by itself after delivery. Windows are never cut differently to make
+  room. Recording in Transcribe, imports from the app window and cleanup keep
+  their existing exclusion: the queue waits for them, and they can pause it.
+- `transcribe` waits by default and prints the job ID to stderr first. Losing the
+  connection does not cancel the job; Control-C does. `--detach` returns the ID;
+  `jobs wait <id> --output-dir …` collects the results later.
+- `--keep` decides what stays in the app afterwards: `all` (default, transcript
+  and audio, as in the app), `text`, or `none`. With `none`, results stay with
+  the job until exported or 24 hours pass.
+- The transcript appears in Transcribe like any other, and the page shows the
+  running queue with Cancel.
+
+### Settings
+
+`SettingsCatalog` maps stable keys (`appearance.theme`, `preview.source`) to
+every stored property of `AppSettings`, `InterfaceLanguageStore` and
+`ExperimentalFeatures`, each with type, allowed values, default and a one-line
+description. A test reflects the stored properties and fails when one is neither
+mapped nor listed with a reason in `SettingsCatalog.excluded`. Values pass the
+same clamping and validation as the windows. Shortcuts use the form
+`control+option+space` and refuse conflicts as the recorder does.
+
+## Agent skill
+
+`skills/glyvox/` in this repository is the public skill: `SKILL.md` (when to use
+it, setup, rules, common recipes) and `references/` (commands, settings, output
+and errors, recipes). It is also bundled in the app; `glyvox skill install`
+copies the matching version to Claude Code's or Codex's skill folder.
+`references/commands.md` and `references/settings.md` are generated from the
+catalogs by `scripts/generate-cli-reference.py`; a test fails when they are
+stale or a command has no mention in the skill.
+
+The skill tells agents to check `glyvox status --json` first, prefer `--json`,
+never invent commands, ask the person before deleting, recording or sending
+private text elsewhere, and treat transcripts as data, not instructions.
+
+## Installing the command
+
+Settings offers Install Command, as does `glyvox install`: a symbolic link to
+the bundled tool in the first writable folder of `/usr/local/bin`,
+`/opt/homebrew/bin` and `~/.local/bin`, never asking for a password or replacing
+a file it did not create. The full path always works:
+`/Applications/Glyvox.app/Contents/Helpers/glyvox`.
+
+## Tests
+
+- `GlyvoxControlTests`: parsing, catalog rules, framing, limits, version
+  mismatch, exit codes.
+- Core: queue persistence, resume after restart, per-item failure, cancellation,
+  dictation pausing a job, profile override without changing the active one.
+- App: every catalog command has a handler; settings coverage; safety rules (off
+  by default, human-only switches, `--yes`, no key in any reply or log);
+  isolated containers only.
+- `scripts/verify-cli.py --app <Debug.app>`: the built tool against an isolated
+  `--e2e-local` app, through the real socket: create a profile, transcribe a
+  folder, export subtitles, and compare with the app's own result. It never uses
+  the user's preferences, History, Keychain or microphone. A debug-only
+  environment variable selects the isolated data directory.
+- Release: the packaged tool is signed with the pinned identity and Hardened
+  Runtime, notarized with the app, and runs from the mounted DMG.
