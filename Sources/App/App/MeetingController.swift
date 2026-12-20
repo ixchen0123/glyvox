@@ -36,9 +36,9 @@ final class MeetingController {
     @ObservationIgnored private var liveTask: Task<Void, Never>?
     @ObservationIgnored private var liveSession: (any SpeechPreviewSession)?
     @ObservationIgnored private var liveMixer: MeetingPreviewMixer?
-    @ObservationIgnored private let directory: URL
+    @ObservationIgnored let directory: URL
     @ObservationIgnored private let history: HistoryStore
-    @ObservationIgnored private let canStart: () -> Bool
+    @ObservationIgnored let canStart: () -> Bool
     @ObservationIgnored private var session: (any MeetingCapturing)?
     typealias CaptureFactory = (URL, Bool, @escaping @Sendable (MeetingCaptureStatus) -> Void, @escaping @Sendable (String) -> Void) throws -> any MeetingCapturing
     @ObservationIgnored var captureFactory: CaptureFactory = { try MeetingCaptureSession(directory: $0, microphone: $1, onStatus: $2, onFailure: $3) }
@@ -194,6 +194,8 @@ final class MeetingController {
         session = nil; finish(); refreshDrafts()
         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
     }
+    /// Returns once a started recovery has saved its recording or failed.
+    func recovered() async { await task?.value }
     func recover(_ draft: MeetingDraft) {
         guard !isBusy, canStart() else { return }
         state = .finishing; onBusyChanged?(true); saved = nil; issue = nil

@@ -37,6 +37,19 @@ extension DictationPipeline {
         guard isRecording || recordingRequest != nil else { throw DictationCommandError.notRecording }
         let token = generation
         try stopFromAutomation()
+        return try await finished(token)
+    }
+
+    /// Retries a kept recording as Home does, then waits for its text. A failure
+    /// keeps the audio; its original destination and delivery rules stay.
+    public func retryFromAutomation(_ id: UUID) async throws -> FinishedDictation {
+        guard !isBusy else { throw DictationCommandError.busy }
+        retryRecording(id)
+        guard isBusy else { throw DictationCommandError.notRecording }
+        return try await finished(generation)
+    }
+
+    private func finished(_ token: UUID) async throws -> FinishedDictation {
         // A delivered session can finish saving after the next recording began.
         while lastOutcomeGeneration != token, isFinishingDelivery || (generation == token && isBusy) {
             await nextChange { _ = ($0.lastOutcomeGeneration, $0.isFinishingDelivery, $0.generation, $0.isBusy) }
