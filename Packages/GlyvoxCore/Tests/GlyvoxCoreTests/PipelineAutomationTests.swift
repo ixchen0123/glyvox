@@ -867,6 +867,90 @@ final class PipelineAutomationTests: XCTestCase {
         }
     }
 
+    func testCommandStopReturnsTheDictationOfItsProfile() async throws {
+        do { // The delivered text and its saved row, with the requested profile
+            let fixture = try Fixture()
+            defer { fixture.cleanUp() }
+            let profile = fixture.profiles.add(RefinementProfile(name: "Command", instructions: "Keep the words."))
+            let chosen = fixture.profiles.activeProfile.id
+            try await fixture.pipeline.startFromAutomation(RecordingRequest(profileID: profile.id, showsWindow: true))
+            XCTAssertTrue(fixture.pipeline.requiresRecordingWindow)
+            let finished = try await fixture.pipeline.finishFromAutomation()
+            XCTAssertEqual(finished.outcome.final, "Final words")
+            let record = try XCTUnwrap(finished.record)
+            XCTAssertEqual(record.finalText, "Final words")
+            XCTAssertEqual(record.mode, "Command")
+            XCTAssertEqual(fixture.profiles.activeProfile.id, chosen)
+            XCTAssertFalse(fixture.pipeline.requiresRecordingWindow)
+            do {
+                _ = try await fixture.pipeline.finishFromAutomation()
+                XCTFail("Nothing is recording")
+            } catch { XCTAssertEqual(error as? DictationCommandError, .notRecording) }
+        }
+        do { // A shortcut's recording keeps the user's choice of window
+            let fixture = try Fixture()
+            defer { fixture.cleanUp() }
+            try await fixture.pipeline.startFromAutomation()
+            XCTAssertFalse(fixture.pipeline.requiresRecordingWindow)
+            _ = try await fixture.pipeline.finishFromAutomation()
+        }
+        do { // Failed speech reports the pipeline's reason and keeps the audio
+            let fixture = try Fixture(speech: AutomationSpeech([.failure]))
+            defer { fixture.cleanUp() }
+            try await fixture.pipeline.startFromAutomation()
+            do {
+                _ = try await fixture.pipeline.finishFromAutomation()
+                XCTFail("Speech failed")
+            } catch { XCTAssertEqual(error.localizedDescription, fixture.pipeline.lastIssue) }
+            XCTAssertNotNil(fixture.pipeline.lastIssue)
+        }
+        do { // A cancel while the command waits is not a result
+            let refiner = GatedRefiner()
+            let fixture = try Fixture(refiner: refiner)
+            defer { refiner.release = true; fixture.cleanUp() }
+            fixture.settings.llm = LLMConfig(kind: .openAICompatible, minWordsForLLM: 0)
+            try await fixture.pipeline.startFromAutomation()
+            let waiting = Task { try await fixture.pipeline.finishFromAutomation() }
+            try await waitUntil("Refinement starts") { refiner.started }
+            fixture.pipeline.cancel()
+            do { _ = try await waiting.value; XCTFail("Cancelled") } catch { XCTAssertTrue(error is CancellationError) }
+        }
+    }
+
+    func testSavedAudioReturnsTextOnlyAndStopsForADictation() async throws {
+        let engine = InterruptibleSpeech()
+        let fixture = try Fixture(engine: engine)
+        defer { fixture.cleanUp() }
+        fixture.pipeline.mediaPreflight = { _, _, _ in }
+        let profile = fixture.profiles.add(RefinementProfile(name: "Command", instructions: "Keep the words."))
+        let record = try fixture.saveOriginal()
+        let history = fixture.history
+        let options = TranscriptionJobOptions(profileID: profile.id, refine: false)
+
+        let saved = Task {
+            try await fixture.pipeline.transcribeSaved(options: options) { try history.audioSamples(for: record) }
+        }
+        try await waitUntil("Saved audio reaches the engine") { await engine.calls == 1 }
+        try await fixture.pipeline.startFromAutomation()
+        do { _ = try await saved.value; XCTFail("A dictation comes first") }
+        catch { XCTAssertEqual(error as? DictationCommandError, .busy) }
+        do {
+            _ = try await fixture.pipeline.transcribeSaved(options: options) { XCTFail("No audio is read"); return [] }
+            XCTFail("Busy")
+        } catch { XCTAssertEqual(error as? DictationCommandError, .busy) }
+        _ = try await fixture.pipeline.finishFromAutomation()
+        XCTAssertEqual(try history.count(), 2)
+
+        let result = try await fixture.pipeline.transcribeSaved(options: options) { try history.audioSamples(for: record) }
+        XCTAssertEqual(result.text, "Engine words")
+        XCTAssertEqual(result.rawText, "Engine words")
+        XCTAssertEqual(result.profileID, profile.id)
+        XCTAssertNil(result.refinement)
+        XCTAssertEqual(try history.count(), 2, "Nothing is added to History")
+        XCTAssertEqual(fixture.probe.scripts.count, 1, "Only the dictation was delivered")
+        XCTAssertNil(fixture.pipeline.reviewOutcome)
+    }
+
     private func finished(_ fixture: Fixture) async throws {
         try await waitUntil("Dictation delivery and history finish") { fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
     }
@@ -1056,6 +1140,18 @@ private actor PinnedSpeech: Transcriber {
     func unload() async { ready = false; unloads += 1 }
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         Transcript(text: "Pinned words", engine: id, latencyMs: 1)
+    }
+}
+
+/// Its first transcription runs until cancelled.
+private actor InterruptibleSpeech: Transcriber {
+    nonisolated let id = "automation-interruptible-speech"
+    private(set) var calls = 0
+    func prepare() async throws {}
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        calls += 1
+        if calls == 1 { while true { try await Task.sleep(for: .milliseconds(5)) } }
+        return Transcript(text: "Engine words", engine: id, latencyMs: 1)
     }
 }
 

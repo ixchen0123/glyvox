@@ -1,0 +1,87 @@
+#if os(macOS)
+import Foundation
+import Observation
+
+/// Why a command could not return a dictation. Each has its own exit code, so
+/// the command words them; failures the pipeline explained keep its message.
+public enum DictationCommandError: Error, Equatable {
+    case notRecording
+    case noSpeech
+    /// Other work has the engine, or a dictation started meanwhile.
+    case busy
+}
+
+public struct FinishedDictation: Sendable, Equatable {
+    public let outcome: DictationOutcome
+    /// Nil when History is off or could not save.
+    public let record: DictationRecord?
+}
+
+/// Text from saved audio. Nothing is inserted, copied, sent or added to History.
+public struct SavedTranscription: Sendable, Equatable {
+    public let rawText: String
+    public let text: String
+    public let profileID: UUID
+    public let speechModel: String
+    public let refinement: String?
+    public let notice: String?
+}
+
+/// What the `glyvox` command needs beyond the shortcuts and App Intents.
+extension DictationPipeline {
+    /// The current session must stay visible whatever the recording window setting.
+    public var requiresRecordingWindow: Bool { activeRequest.showsWindow && state.isBusy }
+
+    /// Stops the current recording, then waits for its delivery and History save.
+    public func finishFromAutomation() async throws -> FinishedDictation {
+        guard isRecording || recordingRequest != nil else { throw DictationCommandError.notRecording }
+        let token = generation
+        try stopFromAutomation()
+        // A delivered session can finish saving after the next recording began.
+        while lastOutcomeGeneration != token, isFinishingDelivery || (generation == token && isBusy) {
+            await nextChange { _ = ($0.lastOutcomeGeneration, $0.isFinishingDelivery, $0.generation, $0.isBusy) }
+            try Task.checkCancellation()
+        }
+        guard lastOutcomeGeneration == token, let outcome = lastOutcome else {
+            guard generation == token else { throw CancellationError() }
+            if let lastIssue { throw RecordingPrerequisiteError(lastIssue) }
+            throw DictationCommandError.noSpeech
+        }
+        let id = lastOutcomeRecordID
+        return FinishedDictation(outcome: outcome, record: try id.flatMap { try history?.dictation(id: $0) })
+    }
+
+    /// Transcribes saved audio with `options`' profile, model and language. It
+    /// stops for a dictation like a queued file, but has no checkpoint to keep.
+    public func transcribeSaved(options: TranscriptionJobOptions,
+                                loadSamples: @escaping @Sendable () throws -> [Float]) async throws -> SavedTranscription {
+        guard allowsQueuedMedia else { throw DictationCommandError.busy }
+        let work = Task { () throws -> SavedTranscription in
+            guard let dictation = try await mediaRequest(for: options).dictation else { throw DictationCommandError.busy }
+            let samples = try await Task.detached(operation: loadSamples).value
+            try Task.checkCancellation()
+            let result = try await dictation.process(samples) {}
+            return SavedTranscription(rawText: result.raw, text: result.final, profileID: dictation.selection.profileID,
+                                      speechModel: dictation.selection.model, refinement: dictation.selection.refinement,
+                                      notice: result.notice)
+        }
+        let watch = Task {
+            while allowsQueuedMedia, !Task.isCancelled { await nextChange { _ = $0.allowsQueuedMedia } }
+            if !Task.isCancelled { work.cancel() }
+        }
+        defer { watch.cancel() }
+        do {
+            return try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
+        } catch is CancellationError {
+            try Task.checkCancellation()
+            throw DictationCommandError.busy
+        }
+    }
+
+    private func nextChange(_ read: @MainActor (DictationPipeline) -> Void) async {
+        let (changes, continuation) = AsyncStream.makeStream(of: Void.self)
+        withObservationTracking { read(self) } onChange: { continuation.finish() }
+        for await _ in changes {}
+    }
+}
+#endif

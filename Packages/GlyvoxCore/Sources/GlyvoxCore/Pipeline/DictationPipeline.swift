@@ -219,6 +219,8 @@ public final class DictationPipeline {
     public internal(set) var historyStore: HistoryStore?
     public internal(set) var lastOutcome: DictationOutcome?
     var lastOutcomeGeneration: UUID?
+    /// The saved row of `lastOutcome`; nil when it was not saved.
+    var lastOutcomeRecordID: Int64?
     var lastSavedRecordID: Int64?
     /// Most recent input levels (0...1), oldest first. Drives the HUD waveform.
     public internal(set) var levelHistory: [Float] = []

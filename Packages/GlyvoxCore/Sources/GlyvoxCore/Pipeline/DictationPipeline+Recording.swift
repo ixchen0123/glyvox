@@ -51,18 +51,18 @@ extension DictationPipeline {
     }
 
     /// App Intents use the same startup task and only report success once capture begins.
-    public func startFromAutomation() async throws {
+    public func startFromAutomation(_ request: RecordingRequest = RecordingRequest()) async throws {
         if isRecording { return }
         guard !isBusy else { throw RecordingPrerequisiteError(String(localized: "Glyvox is already starting or processing a recording.", bundle: .module)) }
         guard canKeepAnotherRecording else { throw RecordingPrerequisiteError(String(localized: "Retry or discard the saved recording in Glyvox first.", bundle: .module)) }
         try Task.checkCancellation()
-        startRecording()
+        startRecording(request)
         let token = recordingRequestID
-        guard let request = recordingRequest else {
+        guard let starting = recordingRequest else {
             throw RecordingPrerequisiteError(lastIssue ?? String(localized: "Recording could not start.", bundle: .module))
         }
         do {
-            try await OperationDeadline.run(seconds: 15) { await request.value }
+            try await OperationDeadline.run(seconds: 15) { await starting.value }
             try Task.checkCancellation()
         } catch {
             if recordingRequestID == token, generation == token { cancel() }

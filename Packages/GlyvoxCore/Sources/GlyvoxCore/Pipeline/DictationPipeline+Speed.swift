@@ -19,11 +19,16 @@ public struct RecordingRequest: Sendable, Equatable {
     public var profileID: UUID?
     /// The shortcut itself contains Shift, so Shift cannot lock a send.
     public var triggerUsesShift: Bool
+    /// Started by another program, so the recording window shows even when the
+    /// user chose None.
+    public var showsWindow: Bool
 
-    public init(intent: DictationIntent = .dictate, profileID: UUID? = nil, triggerUsesShift: Bool = false) {
+    public init(intent: DictationIntent = .dictate, profileID: UUID? = nil, triggerUsesShift: Bool = false,
+                showsWindow: Bool = false) {
         self.intent = intent
         self.profileID = profileID
         self.triggerUsesShift = triggerUsesShift
+        self.showsWindow = showsWindow
     }
 }
 
