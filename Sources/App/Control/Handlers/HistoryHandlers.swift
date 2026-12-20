@@ -107,11 +107,12 @@ enum HistoryHandlers {
                 }
                 if !audioOnly { pipeline.didDeleteDictation(id) }
             }
-            removed.append(["id": .string(String(id)), "createdAt": .date(record.createdAt), "audio": .bool(hasAudio)])
+            removed.append(["id": .string(String(id)), "createdAt": .date(record.createdAt), "audio": .bool(hasAudio),
+                            "kept": ["text": .bool(audioOnly)]])
         }
         for asset in bare {
             if !context.isDryRun { try await context.offMain { try history.deleteRecording(id: asset.id) } }
-            removed.append(["id": .string(asset.id), "createdAt": .date(asset.createdAt), "audio": true])
+            removed.append(["id": .string(asset.id), "createdAt": .date(asset.createdAt), "audio": true, "kept": ["text": false]])
         }
         if !context.isDryRun, !removed.isEmpty { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         return ControlResult(["removed": .array(removed)])

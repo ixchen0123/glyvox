@@ -249,6 +249,7 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(try history.dictations(DictationFilter()).total, 2)
         let preview = try await run("history delete", ["id": [plain, heard], "dry-run": true, "audio-only": true]).data["removed"]?.arrayValue
         XCTAssertEqual(preview?.count, 1, "Only the dictation with audio")
+        XCTAssertEqual(preview?.first?.objectValue?["kept"], ["text": true])
         _ = try await run("history delete", ["id": [heard], "audio-only": true, "yes": true])
         XCTAssertEqual(try history.dictation(id: 2)?.finalText, "three")
         XCTAssertEqual(try history.recordings().entries.count, 0)

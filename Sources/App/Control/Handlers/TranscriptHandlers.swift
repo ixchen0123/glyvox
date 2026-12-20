@@ -98,11 +98,13 @@ enum TranscriptHandlers {
         guard llm.kind != .none else {
             throw ControlError(.setupRequired, "No refinement provider is chosen.", next: "glyvox refinement providers")
         }
-        guard let media = context.container.media, !media.isBusy, context.container.pipeline.allowsQueuedMedia else {
-            throw CommandFailure.busyDictating
+        guard let media = context.container.media else { throw CommandFailure.busyDictating }
+        // A batch makes room for the summary and continues afterwards.
+        let began = await (try context.queue).runFirst {
+            context.progress("Summarizing with \(llm.displayName)")
+            media.summarize(id: document.id, configuration: llm, template: template)
         }
-        context.progress("Summarizing with \(llm.displayName)")
-        media.summarize(id: document.id, configuration: llm, template: template)
+        guard began else { throw CommandFailure.busyDictating }
         // Closing the connection stops a summary too: nobody would see it finish.
         await withTaskCancellationHandler { await media.finished() } onCancel: { Task { @MainActor in media.cancel() } }
         switch media.outcome {
