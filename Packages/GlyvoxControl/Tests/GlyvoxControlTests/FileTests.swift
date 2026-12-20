@@ -123,6 +123,8 @@ final class FileTests: XCTestCase {
         XCTAssertEqual(installer.status(agent: "claude"), .outdated(copy))
         XCTAssertEqual(try installer.install(agents: ["claude"], directory: nil).map(\.state), ["updated"])
         XCTAssertEqual(installer.status(agent: "claude"), .installed(copy))
+        try file("home/.claude/skills/glyvox/.DS_Store", "Finder was here")
+        XCTAssertEqual(installer.status(agent: "claude"), .installed(copy))
         XCTAssertEqual(try String(contentsOf: copy.appendingPathComponent("SKILL.md"), encoding: .utf8), "v2")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copy.deletingLastPathComponent().path), ["glyvox"])
 

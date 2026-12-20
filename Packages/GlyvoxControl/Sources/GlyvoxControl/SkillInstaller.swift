@@ -90,11 +90,12 @@ public struct SkillInstaller: Sendable {
         return Outcome(agent: agent, path: target, state: found == .notInstalled ? "installed" : "updated")
     }
 
+    /// Hidden files are not part of the skill: our marker, and what Finder leaves in a folder it opened.
     private func contents(_ folder: URL) -> [String: Data] {
-        guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else { return [:] }
+        guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) else { return [:] }
         let root = folder.resolvingSymlinksInPath().pathComponents.count
         var found: [String: Data] = [:]
-        for case let file as URL in files where file.lastPathComponent != Self.marker {
+        for case let file as URL in files {
             guard let data = try? Data(contentsOf: file) else { continue }
             found[file.resolvingSymlinksInPath().pathComponents.dropFirst(root).joined(separator: "/")] = data
         }
