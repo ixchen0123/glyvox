@@ -150,6 +150,9 @@ then run the rest.
    and in which files. Exit code 7 means some files failed: name them with
    their `error`, then offer `glyvox jobs retry <id>`.
 
+   Before you finish, tell the user what is still not right in each file, any model
+   you switched to, and which trial transcripts are still in the app.
+
 ### Subtitles, timestamps and speakers
 
 `--format srt` or `vtt`, `--timestamps` and `--speakers` use timed transcription.
