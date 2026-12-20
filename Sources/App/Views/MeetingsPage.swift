@@ -30,9 +30,10 @@ struct MeetingsPage: View {
                 if meeting.isBusy { MeetingRecordingStatus(meeting: meeting) }
                 recovery(meeting)
             }
-            if let queue = queueSummary {
-                TranscriptionQueueStatus(summary: queue) {}
-            } else if let media = container.media, media.isBusy { MeetingJobStatus(media: media) }
+            let queue = queueSummary
+            if let queue { TranscriptionQueueStatus(summary: queue) {} }
+            // The window's own work keeps its card while the queue waits for it.
+            if let media = container.media, media.isBusy, queue?.isRunning != true { MeetingJobStatus(media: media) }
             if let message = issue ?? container.media?.issue {
                 InlineNotice(message) {
                     Button("Dismiss") { issue = nil; container.media?.clearIssue() }

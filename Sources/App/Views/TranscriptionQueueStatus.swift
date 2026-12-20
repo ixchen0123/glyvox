@@ -25,6 +25,35 @@ struct TranscriptionQueueSummary: Equatable {
         case .waiting: String(localized: "Waiting for other work to finish")
         }
     }
+    var isRunning: Bool {
+        if case .running = phase { true } else { false }
+    }
+}
+
+extension TranscriptionQueueSummary {
+    /// Nil with nothing left to transcribe, so Transcribe looks as it does without a queue.
+    @MainActor init?(_ queue: TranscriptionQueue) {
+        let items = queue.jobs.flatMap(\.items).filter { !$0.state.isFinished }
+        guard !items.isEmpty else { return nil }
+        if let activity = queue.activity {
+            let others = items.count { $0.id != activity.itemID }
+            self.init(title: activity.name, phase: .running(activity: activity.label),
+                      startedAt: items.first { $0.id == activity.itemID }?.startedAt,
+                      progress: activity.progress, filesAfter: others)
+        } else {
+            // The file the queue continues with: a started one before new ones.
+            let next = items.first { $0.state == .paused } ?? items[0]
+            self.init(title: next.name, phase: next.state == .paused ? .paused : .waiting, filesAfter: items.count - 1)
+        }
+    }
+}
+
+extension TranscriptionQueue {
+    /// The card stands for the whole queue, so its button ends every job.
+    /// Finished files keep their transcripts.
+    func cancelAll() {
+        for job in jobs where !job.isFinished { try? cancel(jobID: job.id) }
+    }
 }
 
 /// One card for the whole queue, in the place and shape of a single transcription.
@@ -59,13 +88,11 @@ struct TranscriptionQueueStatus: View {
         .accessibilityIdentifier("meetings.queue")
     }
 
+    /// A held file shows no bar unless its progress is known: an indeterminate
+    /// one would suggest work and an empty one lost progress.
     @ViewBuilder private var progress: some View {
-        if case .running = summary.phase {
+        if summary.isRunning || summary.progress != nil {
             ProgressView(value: summary.progress).controlSize(.small)
-                .accessibilityLabel(Text(verbatim: summary.title))
-        } else {
-            // A held file keeps its place; an indeterminate bar would suggest work.
-            ProgressView(value: summary.progress ?? 0).controlSize(.small)
                 .accessibilityLabel(Text(verbatim: summary.title))
         }
     }
@@ -79,7 +106,7 @@ extension TranscriptionQueueSummary {
         switch state {
         case "running":
             return .init(title: title, phase: .running(activity: String(localized: "Transcribing…")), startedAt: Date(), progress: 0.42, filesAfter: 11)
-        case "paused": return .init(title: title, phase: .paused, progress: 0.42, filesAfter: 11)
+        case "paused": return .init(title: title, phase: .paused, filesAfter: 11)
         case "waiting": return .init(title: title, phase: .waiting, filesAfter: 1)
         case "last":
             return .init(title: "Weekly.m4a", phase: .running(activity: String(localized: "Transcribing…")), startedAt: Date(), progress: 0.8, filesAfter: 0)
