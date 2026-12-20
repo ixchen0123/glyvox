@@ -53,6 +53,7 @@ export interface Messages {
     license: string;
   };
   home: {
+    featureList: string[];
     title?: string;
     description?: string;
     /** One promise; lines only where a sentence breaks (zh). */

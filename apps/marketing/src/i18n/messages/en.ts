@@ -27,6 +27,14 @@ export const en: Messages = {
     license: "License",
   },
   home: {
+    featureList: [
+      "Dictation at the cursor",
+      "Optional review of flagged edits before pasting",
+      "Per-app writing profiles",
+      "Local or cloud speech recognition and cleanup",
+      "Searchable dictation history and custom vocabulary",
+      "Audio and video transcription with optional speaker labels",
+    ],
     headline: ["Dictate. Review. Paste."],
     headlineGap: " ",
     lede: "Hold a shortcut to dictate on your Mac. Choose a style per app and turn on review for flagged edits. Free, open source and ready to run locally.",
@@ -64,7 +72,7 @@ export const en: Messages = {
       free: [
         "Is Glyvox free?",
         [
-          "Yes. Glyvox is free and open source under GPL-3.0, with no paid edition and no account. Local models cost nothing to use. If you choose a cloud provider, it bills your own API key for what you send it. See ",
+          "Yes. Glyvox is free and open source (GPL-3.0-only). There is no paid edition or Glyvox account. Local dictation has no usage fee. Optional cloud services may charge you separately. See ",
           {
             link: "downloadGuide",
             text: "how the download and a source build differ",
@@ -81,7 +89,7 @@ export const en: Messages = {
       offline: [
         "Does it work offline?",
         [
-          "Yes. With a local speech model, and Apple Intelligence or LM Studio for cleanup, dictation runs entirely on your Mac. See ",
+          "Yes. Download a local speech model first. You can dictate offline with cleanup off, or use a local model for cleanup too. See ",
           { link: "offlineGuide", text: "which model fits your language" },
           ".",
         ],
@@ -89,7 +97,7 @@ export const en: Messages = {
       data: [
         "What leaves my Mac?",
         [
-          "With local models, your audio and text stay on it. If you choose a cloud provider for speech or cleanup, that step’s audio or text goes to it on your own API key, which stays in the Keychain. See ",
+          "Local speech recognition and cleanup run on your Mac. Cloud recognition sends audio to your provider. Cloud cleanup sends text and any context you enable. The app you paste into may sync the result. See ",
           { link: "localGuide", text: "local or cloud dictation" },
           ".",
         ],

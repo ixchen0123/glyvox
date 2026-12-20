@@ -28,6 +28,14 @@ export const es: Messages = {
     license: "Licencia",
   },
   home: {
+    featureList: [
+      "Dictado en el cursor",
+      "Revisión opcional de cambios antes de pegar",
+      "Perfiles de escritura por aplicación",
+      "Reconocimiento de voz y refinamiento locales o en la nube",
+      "Historial con búsqueda y vocabulario personalizable",
+      "Transcripción de audio y vídeo con etiquetas de hablantes opcionales",
+    ],
     title: "Glyvox | Dictado gratuito y de código abierto para Mac",
     description:
       "Dicta en tu Mac, elige un perfil por app y revisa cambios dudosos antes de pegar. Gratis y de código abierto, con modelos locales o en la nube.",
@@ -71,7 +79,7 @@ export const es: Messages = {
       free: [
         "¿Glyvox es gratis?",
         [
-          "Sí. Glyvox es gratis y de código abierto con licencia GPL-3.0, sin edición de pago ni cuenta. Los modelos locales no cuestan nada. Si eliges un proveedor en la nube, cobra a tu propia clave de API lo que le envíes. Consulta ",
+          "Sí. Glyvox es gratis y de código abierto (GPL-3.0-only). No hay edición de pago ni necesitas una cuenta de Glyvox. El dictado local es gratuito. Los servicios en la nube que elijas pueden cobrarte por separado. Consulta ",
           {
             link: "downloadGuide",
             text: "en qué se diferencian la descarga y la versión compilada",
@@ -88,7 +96,7 @@ export const es: Messages = {
       offline: [
         "¿Funciona sin conexión?",
         [
-          "Sí. Con un modelo de voz local, y Apple Intelligence o LM Studio para el refinamiento, el dictado funciona por completo en tu Mac. Mira ",
+          "Sí. Descarga primero un modelo de voz local. Para dictar sin conexión, desactiva el refinamiento o usa también un modelo local para ese paso. Mira ",
           { link: "offlineGuide", text: "qué modelo va mejor con tu idioma" },
           ".",
         ],
@@ -96,7 +104,7 @@ export const es: Messages = {
       data: [
         "¿Qué sale de mi Mac?",
         [
-          "Con modelos locales, tu audio y tu texto se quedan en él. Si eliges un proveedor en la nube para la voz o el refinamiento, el audio o el texto de ese paso va a ese proveedor con tu propia clave de API, que queda en el Llavero. Consulta ",
+          "Los modelos locales procesan el dictado en tu Mac. El reconocimiento en la nube envía audio al proveedor y el refinamiento en la nube envía texto y el contexto que actives. La app donde pegues el texto podría sincronizarlo. Consulta ",
           { link: "localGuide", text: "dictado local o en la nube" },
           ".",
         ],

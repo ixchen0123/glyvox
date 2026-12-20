@@ -1,22 +1,28 @@
 import type { APIRoute } from "astro";
+import { languageName, locales, localizedPath } from "../i18n";
 import { siteLinks } from "../data/site";
 import { productFacts, richText } from "../lib/llms";
 import { messages } from "../i18n/messages";
 
 // The long companion to /llms.txt: the product facts plus the homepage
-// questions with their answers, as plain Markdown in English. The
+// questions with their answers, as localized Markdown. The
 // HTML pages stay authoritative.
 export const GET: APIRoute = ({ site }) => {
   if (!site) throw new Error("The site directory requires Astro.site.");
   const copy = messages.en;
-  const home = copy.home.faq;
-  const questions = (list: [string, Parameters<typeof richText>[0]][]) =>
-    list
-      .map(
-        ([question, answer]) =>
-          `### ${question}\n\n${richText(answer, "en", site)}`,
-      )
-      .join("\n\n");
+  const questions = locales
+    .map((locale) => {
+      const home = messages[locale].home;
+      const source = new URL(localizedPath("/", locale) + "#questions", site);
+      return [
+        `## [${home.faqTitle} · ${languageName[locale]}](${source.href})`,
+        ...Object.values(home.faq).map(
+          ([question, answer]) =>
+            `### ${question}\n\n${richText(answer, locale, site)}`,
+        ),
+      ].join("\n\n");
+    })
+    .join("\n\n");
   return new Response(
     `# Glyvox
 
@@ -24,9 +30,7 @@ export const GET: APIRoute = ({ site }) => {
 
 ${productFacts()}
 
-## Questions
-
-${questions([home.review, home.profiles, home.free, home.macs, home.offline, home.data, home.apple])}
+${questions}
 
 ## Source
 

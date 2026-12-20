@@ -54,15 +54,7 @@ const { locale } = Astro.props;
 const app = appLabels[locale];
 
 const copy = messages[locale].home;
-const questions = [
-  copy.faq.review,
-  copy.faq.profiles,
-  copy.faq.free,
-  copy.faq.macs,
-  copy.faq.offline,
-  copy.faq.data,
-  copy.faq.apple,
-];
+const questions = Object.values(copy.faq);
 
 const outputs = [...copy.outputs, copy.spoken];
 // The app's built-in profile names, as it shows them in this language.
