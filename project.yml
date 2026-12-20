@@ -25,6 +25,9 @@ settings:
 packages:
   GlyvoxCore:
     path: Packages/GlyvoxCore
+  # The glyvox command's half of the control protocol. It never depends on GlyvoxCore.
+  GlyvoxControl:
+    path: Packages/GlyvoxControl
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.10.0
@@ -40,7 +43,16 @@ targets:
     dependencies:
       - package: GlyvoxCore
         embed: true
+      - package: GlyvoxControl
       - package: Sparkle
+      # The `glyvox` command, signed with the app (docs/cli.md).
+      - target: glyvox-command
+        link: false
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     preBuildScripts:
       # Debug builds warn when this folder is off main or behind origin/main.
       # Local refs only; it never fails or slows the build.
@@ -95,6 +107,28 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.debug
           PRODUCT_NAME: Glyvox Debug
           GLYVOX_DISPLAY_NAME: Glyvox Debug
+  # The `glyvox` command: a small client of the running app, without GlyvoxCore.
+  glyvox-command:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/CLI
+    dependencies:
+      - package: GlyvoxControl
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.command
+        PRODUCT_NAME: glyvox
+        # The Release app already owns the module name `glyvox`.
+        PRODUCT_MODULE_NAME: GlyvoxCommand
+        # The command speaks English only; the app target owns string extraction.
+        SWIFT_EMIT_LOC_STRINGS: NO
+        SKIP_INSTALL: YES
+      configs:
+        Release:
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.ixchen.glyvox.debug.command
   # Logic tests for App-only code. The bundle compiles the App sources itself
   # instead of loading the app as a test host, so no test launches Glyvox,
   # reads its preferences or history, or starts hotkeys, the menu or the updater.
@@ -113,6 +147,7 @@ targets:
     dependencies:
       - package: GlyvoxCore
         embed: true
+      - package: GlyvoxControl
       - package: Sparkle
     settings:
       base:
@@ -139,6 +174,8 @@ schemes:
       # Both bundles run in parallel test clones: every test owns its fixtures.
       targets:
         - package: GlyvoxCore/GlyvoxCoreTests
+          parallelizable: true
+        - package: GlyvoxControl/GlyvoxControlTests
           parallelizable: true
         - name: GlyvoxAppTests
           parallelizable: true

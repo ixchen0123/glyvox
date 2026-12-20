@@ -1,0 +1,345 @@
+import Foundation
+import Synchronization
+
+/// Everything the tool touches outside its own logic, so tests can stand in for it.
+public struct CommandEnvironment: Sendable {
+    public var currentDirectory: URL
+    public var version: String
+    public var writeOutput: @Sendable (Data) -> Void
+    public var writeError: @Sendable (Data) -> Void
+    public var readInput: @Sendable () throws -> Data
+    public var readSecret: @Sendable () throws -> String
+    public var inputIsTerminal: Bool
+    public var errorIsTerminal: Bool
+    /// Connects, starting the app when the switch is on and it is not running.
+    public var connect: @Sendable () throws(ControlError) -> ControlConnection
+    public var staging: ControlStaging
+    /// Commands that never reach the app.
+    public var runLocally: @Sendable (ParsedCommand) throws(ControlError) -> ControlResult
+    /// What only the tool knows, added to `doctor`.
+    public var describeClient: @Sendable () -> JSONValue
+
+    public init(currentDirectory: URL, version: String, writeOutput: @escaping @Sendable (Data) -> Void,
+                writeError: @escaping @Sendable (Data) -> Void, readInput: @escaping @Sendable () throws -> Data,
+                readSecret: @escaping @Sendable () throws -> String, inputIsTerminal: Bool, errorIsTerminal: Bool,
+                connect: @escaping @Sendable () throws(ControlError) -> ControlConnection, staging: ControlStaging,
+                runLocally: @escaping @Sendable (ParsedCommand) throws(ControlError) -> ControlResult,
+                describeClient: @escaping @Sendable () -> JSONValue) {
+        self.currentDirectory = currentDirectory
+        self.version = version
+        self.writeOutput = writeOutput
+        self.writeError = writeError
+        self.readInput = readInput
+        self.readSecret = readSecret
+        self.inputIsTerminal = inputIsTerminal
+        self.errorIsTerminal = errorIsTerminal
+        self.connect = connect
+        self.staging = staging
+        self.runLocally = runLocally
+        self.describeClient = describeClient
+    }
+}
+
+/// One run of the tool: parse, stage, ask the app, write files, print.
+public final class CommandRunner: Sendable {
+    private struct State {
+        var client: ControlClient?
+        var interrupted = false
+        var staged: [String] = []
+    }
+
+    private let environment: CommandEnvironment
+    private let state = Mutex(State())
+
+    public init(environment: CommandEnvironment) { self.environment = environment }
+
+    public func run(_ words: [String]) -> ControlExitCode {
+        let invocation: ParsedInvocation
+        do throws(UsageError) {
+            invocation = try CommandLineParser.parse(words)
+        } catch {
+            return report(error.error, command: error.command, global: error.global)
+        }
+        switch invocation {
+        case .help(let path, let global):
+            if global.json {
+                let commands = CommandCatalog.commands(under: path).map(CommandCatalog.json)
+                print(envelope("commands", data: ["commands": .array(commands)]))
+            } else {
+                print(HelpText.text(for: path))
+            }
+            return .success
+        case .command(let command):
+            do throws(ControlError) {
+                return try run(command)
+            } catch {
+                let interrupted = state.withLock { $0.interrupted }
+                return report(interrupted ? ControlError(.cancelled, "Interrupted.", details: error.code == .cancelled ? error.details : [:]) : error,
+                              command: command.spec.id, global: command.global)
+            }
+        }
+    }
+
+    /// Control-C. Returns false when there is nothing to stop, so the caller may exit at once.
+    public func interrupt() -> Bool {
+        let client = state.withLock { state -> ControlClient? in
+            // A second Control-C does not wait.
+            guard !state.interrupted else { return nil }
+            state.interrupted = true
+            return state.client
+        }
+        guard let client else {
+            removeStaged()
+            return false
+        }
+        DispatchQueue.global().async {
+            client.cancel()
+            DispatchQueue.global().asyncAfter(deadline: .now() + ControlProtocol.cancelTimeoutSeconds) { client.close() }
+        }
+        return true
+    }
+
+    private func run(_ command: ParsedCommand) throws(ControlError) -> ControlExitCode {
+        let spec = command.spec
+        if spec.flags.contains(.local) {
+            return try finish(environment.runLocally(command), command: command)
+        }
+        let inputs = try preflight(command)
+        var args = try textArguments(command)
+        let connection = try environment.connect()
+        defer { removeStaged() }
+        for (name, items) in inputs { args[name] = .array(try stage(items)) }
+        let client = ControlClient(connection: connection)
+        let stopped = state.withLock { state in
+            state.client = client
+            return state.interrupted
+        }
+        guard !stopped else { throw ControlError(.cancelled, "Interrupted.") }
+        defer { client.close() }
+        var result = try client.perform(command: spec.id, args: args, version: environment.version) { event in
+            show(event, style: command.global.progress)
+        }
+        if spec.id == "doctor" { result.data["client"] = environment.describeClient() }
+        return try finish(result, command: command)
+    }
+
+    /// Finds the inputs and refuses outputs that exist, before any work starts.
+    private func preflight(_ command: ParsedCommand) throws(ControlError) -> [String: [InputExpansion.Item]] {
+        let spec = command.spec
+        let writer = OutputWriter(overwrite: command.flag("overwrite"))
+        var inputs: [String: [InputExpansion.Item]] = [:]
+        for parameter in spec.parameters where parameter.kind == .inputFiles {
+            let paths = command.strings(parameter.name)
+            guard !paths.isEmpty else { continue }
+            inputs[parameter.key] = try InputExpansion.expand(paths, recursive: command.flag("recursive"),
+                                                              currentDirectory: environment.currentDirectory)
+        }
+        if let file = outputFile(command) { try writer.check(file) }
+        if let folder = outputFolder(command) {
+            if command.flag("detach") {
+                throw .invalid("--detach returns before there are results. Collect them with “jobs wait <job> --output-dir”.")
+            }
+            let formats = command.strings("format").isEmpty ? ["txt"] : command.strings("format")
+            for item in inputs.values.joined() {
+                for format in formats { try writer.check(OutputWriter.destination("\(item.output).\(format)", in: folder)) }
+            }
+        }
+        return inputs
+    }
+
+    private func outputFile(_ command: ParsedCommand) -> URL? {
+        location(command) { $0 == .outputFile }
+    }
+
+    private func outputFolder(_ command: ParsedCommand) -> URL? {
+        location(command) { $0 == .outputFolder }
+    }
+
+    private func location(_ command: ParsedCommand, _ matches: (ParameterKind) -> Bool) -> URL? {
+        guard let parameter = command.spec.parameters.first(where: { matches($0.kind) }),
+              let path = command.values[parameter.name]?.stringValue else { return nil }
+        return InputExpansion.resolve(path, in: environment.currentDirectory)
+    }
+
+    private func textArguments(_ command: ParsedCommand) throws(ControlError) -> [String: JSONValue] {
+        let spec = command.spec
+        var args: [String: JSONValue] = [:]
+        for parameter in spec.parameters where !parameter.clientOnly {
+            guard let value = command.values[parameter.name] else { continue }
+            switch parameter.kind {
+            case .inputFiles: break
+            case .textFile:
+                let text = try readText(value.stringValue ?? "")
+                // The text must also fit the argument it stands for.
+                if let target = spec.parameters.first(where: { $0.key == parameter.key }) {
+                    args[parameter.key] = try CommandValidator.check(.string(text), parameter: target, label: "--\(parameter.name)")
+                }
+            case .path:
+                args[parameter.key] = .string(InputExpansion.resolve(value.stringValue ?? "", in: environment.currentDirectory).path)
+            default: args[parameter.key] = value
+            }
+        }
+        for parameter in spec.parameters where parameter.readsStdin && args[parameter.key] == nil {
+            guard !environment.inputIsTerminal else {
+                throw .invalid("“\(spec.id)” needs <\(parameter.name)>, or text on stdin.", next: "glyvox help \(spec.id)")
+            }
+            args[parameter.key] = try CommandValidator.check(.string(readText("-")), parameter: parameter, label: "stdin")
+        }
+        if spec.flags.contains(.readsSecret) {
+            let secret = (try? environment.readSecret())?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            args[CommandValidator.secretKey] = try CommandValidator.checkSecret(.string(secret))
+        }
+        return args
+    }
+
+    private func readText(_ path: String) throws(ControlError) -> String {
+        let data: Data
+        if path == "-" {
+            guard let input = try? environment.readInput() else { throw ControlError(.internal, "stdin could not be read.") }
+            data = input
+        } else {
+            let file = InputExpansion.resolve(path, in: environment.currentDirectory)
+            let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            guard size <= ControlProtocol.maximumRequestBytes else { throw .invalid("“\(file.lastPathComponent)” is larger than 1 MB.") }
+            guard let contents = try? Data(contentsOf: file) else { throw .notFound("readable file", path) }
+            data = contents
+        }
+        guard data.count <= ControlProtocol.maximumRequestBytes else { throw .invalid("The text is larger than 1 MB.") }
+        guard let text = String(data: data, encoding: .utf8) else { throw .invalid("The text is not UTF-8.") }
+        // An agent's empty stdin must not pass for an intentional empty text.
+        if path == "-", text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { throw .invalid("No text arrived on stdin.") }
+        return text
+    }
+
+    private func stage(_ items: [InputExpansion.Item]) throws(ControlError) -> [JSONValue] {
+        var staged: [JSONValue] = []
+        for item in items {
+            do {
+                let name = try environment.staging.add(item.file)
+                state.withLock { $0.staged.append(name) }
+                let bytes = (try? item.file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                staged.append(try JSONValue(encoding: StagedInput(staged: name, name: item.file.lastPathComponent,
+                                                                  output: item.output, bytes: bytes)))
+            } catch {
+                throw ControlError(.notFound, "“\(item.file.lastPathComponent)” could not be read.",
+                                   details: ["path": .string(item.file.path)])
+            }
+        }
+        return staged
+    }
+
+    /// Inputs the app accepted have already moved out of staging; this clears refused ones.
+    private func removeStaged() {
+        let names = state.withLock { state in
+            defer { state.staged = [] }
+            return state.staged
+        }
+        for name in names { environment.staging.remove(name) }
+    }
+
+    private func finish(_ result: ControlResult, command: ParsedCommand) throws(ControlError) -> ControlExitCode {
+        var data = result.data
+        var text = result.text
+        if !result.artifacts.isEmpty {
+            defer { for name in result.artifacts.compactMap(\.staged) { environment.staging.remove(name) } }
+            let written = try write(result.artifacts, command: command)
+            if let written {
+                data["files"] = .array(written.map { ["path": .string($0.path)] })
+                text = written.map(\.path).joined(separator: "\n")
+            } else {
+                data["files"] = .array(result.artifacts.map { ["name": .string($0.name), "text": .optional($0.text)] })
+                text = text ?? inline(result.artifacts)
+            }
+        }
+        if command.global.json {
+            print(envelope(command.spec.id, data: data))
+        } else {
+            print(text ?? HumanOutput.text(data))
+        }
+        return result.partial ? .partialFailure : .success
+    }
+
+    /// Nil when the caller named no place, so texts go to stdout.
+    private func write(_ artifacts: [ControlArtifact], command: ParsedCommand) throws(ControlError) -> [URL]? {
+        let writer = OutputWriter(overwrite: command.flag("overwrite"))
+        let targets: [(ControlArtifact, URL)]
+        if let file = outputFile(command) {
+            targets = artifacts.prefix(1).map { ($0, file) }
+        } else if let folder = outputFolder(command) {
+            var list: [(ControlArtifact, URL)] = []
+            for artifact in artifacts { list.append((artifact, try OutputWriter.destination(artifact.name, in: folder))) }
+            targets = list
+        } else {
+            return nil
+        }
+        var written: [URL] = []
+        var failure: ControlError?
+        for (artifact, file) in targets {
+            do throws(ControlError) {
+                if let staged = artifact.staged {
+                    try writer.copy(environment.staging.url(for: staged), to: file)
+                } else {
+                    try writer.write(artifact.text ?? "", to: file)
+                }
+                written.append(file)
+            } catch {
+                failure = failure ?? error
+            }
+        }
+        if var failure {
+            failure.details["written"] = .strings(written.map(\.path))
+            throw failure
+        }
+        return written
+    }
+
+    private func inline(_ artifacts: [ControlArtifact]) -> String {
+        let texts = artifacts.compactMap { artifact in artifact.text.map { (artifact.name, $0) } }
+        guard texts.count > 1 else { return texts.first?.1 ?? "" }
+        return texts.map { "==> \($0.0) <==\n\($0.1)" }.joined(separator: "\n\n")
+    }
+
+    private func show(_ event: ControlEvent, style: ProgressStyle) {
+        if style == .json {
+            if let line = try? ControlLine.encode(event) { environment.writeError(line) }
+            return
+        }
+        let isNotice = event.event != "progress"
+        let showsProgress = style == .text || style == .auto && environment.errorIsTerminal
+        guard isNotice || showsProgress, let message = event.message else { return }
+        let percent = event.fraction.map { " \(Int(($0 * 100).rounded(.down)))%" } ?? ""
+        // Progress rewrites its own line on a terminal; notices stay.
+        let live = environment.errorIsTerminal
+        let line = (live ? "\r\u{1B}[K" : "") + message + percent + (live && !isNotice ? "" : "\n")
+        environment.writeError(Data(line.utf8))
+    }
+
+    private func envelope(_ command: String, data: [String: JSONValue]) -> String {
+        JSONValue.object(["schema": .int(ControlProtocol.outputSchema), "command": .string(command), "data": .object(data)])
+            .text(pretty: true)
+    }
+
+    private func print(_ text: String) {
+        if environment.errorIsTerminal { environment.writeError(Data("\r\u{1B}[K".utf8)) }
+        environment.writeOutput(Data((text.hasSuffix("\n") ? text : text + "\n").utf8))
+    }
+
+    private func report(_ error: ControlError, command: String, global: GlobalOptions) -> ControlExitCode {
+        if global.json {
+            let value = (try? JSONValue(encoding: error)) ?? .null
+            print(JSONValue.object(["schema": .int(ControlProtocol.outputSchema), "command": .string(command), "error": value])
+                .text(pretty: true))
+        } else {
+            var lines = ["glyvox: \(error.message)"]
+            for candidate in error.details["candidates"]?.arrayValue ?? [] {
+                lines.append("  " + (candidate.objectValue.map { object in
+                    [object["id"], object["name"]].compactMap { $0.map(HumanOutput.scalar) }.joined(separator: "  ")
+                } ?? HumanOutput.scalar(candidate)))
+            }
+            if let next = error.next { lines.append("Next: \(next)") }
+            let prefix = environment.errorIsTerminal ? "\r\u{1B}[K" : ""
+            environment.writeError(Data((prefix + lines.joined(separator: "\n") + "\n").utf8))
+        }
+        return error.code.exitCode
+    }
+}

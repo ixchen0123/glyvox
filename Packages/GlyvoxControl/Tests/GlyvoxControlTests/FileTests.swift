@@ -1,0 +1,133 @@
+import Foundation
+import XCTest
+@testable import GlyvoxControl
+
+final class FileTests: XCTestCase {
+    private var folder: URL!
+    override func setUpWithError() throws { folder = try temporaryFolder() }
+    override func tearDownWithError() throws { try FileManager.default.removeItem(at: folder) }
+
+    @discardableResult private func file(_ path: String, _ text: String = "x") throws -> URL {
+        let url = folder.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+        return url
+    }
+
+    func testStagingAcceptsOnlyItsOwnPlainFiles() throws {
+        let paths = ControlPaths(dataDirectory: folder)
+        try paths.prepare()
+        let staging = ControlStaging(directory: paths.staging)
+        let source = try file("Talk.MP3", "sound")
+        let name = try staging.add(source)
+        XCTAssertTrue(name.hasSuffix(".mp3"))
+        XCTAssertEqual(try Data(contentsOf: staging.url(for: name)), Data("sound".utf8))
+        for wrong in ["../Talk.MP3", source.path, "", "Talk.MP3", "\(UUID().uuidString)/a.mp3", UUID().uuidString] {
+            XCTAssertThrowsError(try staging.url(for: wrong), wrong)
+        }
+        let link = UUID().uuidString + ".mp3"
+        try FileManager.default.createSymbolicLink(at: paths.staging.appendingPathComponent(link), withDestinationURL: source)
+        XCTAssertThrowsError(try staging.url(for: link), "a link could point anywhere")
+        XCTAssertThrowsError(try staging.add(folder))
+
+        let adopted = folder.appendingPathComponent("adopted.mp3")
+        try staging.adopt(name, to: adopted)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: adopted.path))
+        staging.removeAll()
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: paths.staging.path), [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    func testOutputsNeverReplaceWithoutOverwriteOrLeaveTheFolder() throws {
+        let target = folder.appendingPathComponent("new/out.txt")
+        try OutputWriter(overwrite: false).write("one", to: target)
+        XCTAssertThrowsError(try OutputWriter(overwrite: false).write("two", to: target)) {
+            XCTAssertEqual(($0 as? ControlError)?.code, .invalidArgument)
+        }
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "one")
+        try OutputWriter(overwrite: true).write("two", to: target)
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "two")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: target.deletingLastPathComponent().path), ["out.txt"])
+        XCTAssertThrowsError(try OutputWriter(overwrite: true).write("x", to: folder))
+        for wrong in ["../a.txt", "/etc/a", "a//b", "a/../b", "", "."] {
+            XCTAssertThrowsError(try OutputWriter.destination(wrong, in: folder), wrong)
+        }
+        XCTAssertEqual(try OutputWriter.destination("a/b.txt", in: folder).path, folder.path + "/a/b.txt")
+    }
+
+    func testFoldersExpandToMediaWithUniqueResultNames() throws {
+        for name in ["in/b.mp3", "in/a.wav", "in/a.mp3", "in/notes.txt", "in/.hidden.mp3", "in/deep/c.m4a", "odd.xyz"] { try file(name) }
+        func names(_ paths: [String], recursive: Bool = false) throws -> [String] {
+            try InputExpansion.expand(paths, recursive: recursive, currentDirectory: folder).map(\.output)
+        }
+        XCTAssertEqual(try names(["in"]), ["a.mp3", "a.wav", "b"])
+        XCTAssertEqual(try names(["in"], recursive: true), ["a.mp3", "a.wav", "b", "deep/c"])
+        // A file named directly is sent whatever its extension, and only once.
+        XCTAssertEqual(try names(["odd.xyz", "./odd.xyz", "in/b.mp3"]), ["odd", "b"])
+        try file("other/B.mp3")
+        XCTAssertEqual(try names(["in/b.mp3", "other/B.mp3"]), ["b.mp3", "B.mp3 2"])
+        XCTAssertThrowsError(try names(["missing.mp3"])) { XCTAssertEqual(($0 as? ControlError)?.code, .notFound) }
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("empty"), withIntermediateDirectories: true)
+        XCTAssertThrowsError(try names(["empty"]))
+    }
+
+    func testInstallLinksUpdatesAndLeavesOtherProgramsAlone() throws {
+        let tool = try file("A/Glyvox.app/Contents/Helpers/glyvox")
+        let old = try file("B/Glyvox.app/Contents/Helpers/glyvox")
+        let first = folder.appendingPathComponent("first"), second = folder.appendingPathComponent("second")
+        try FileManager.default.createDirectory(at: first, withIntermediateDirectories: true)
+        var installer = CommandInstaller(tool: tool, searchPath: [second.path])
+        installer.folders = [first, second]
+        try file("first/glyvox", "another program")
+
+        var outcome = try installer.install()
+        XCTAssertEqual(outcome.path, second.appendingPathComponent("glyvox"))
+        XCTAssertEqual(outcome.state, .installed)
+        XCTAssertTrue(outcome.isOnPath)
+        XCTAssertEqual(try String(contentsOf: first.appendingPathComponent("glyvox"), encoding: .utf8), "another program")
+        XCTAssertEqual(try installer.install().state, .unchanged)
+        XCTAssertEqual(AppLocationProbe.resolve(outcome.path), tool.path)
+
+        // A moved app's link is refreshed in place.
+        try FileManager.default.removeItem(at: outcome.path)
+        try FileManager.default.createSymbolicLink(at: outcome.path, withDestinationURL: old)
+        outcome = try installer.install()
+        XCTAssertEqual(outcome.state, .installed)
+        XCTAssertEqual(AppLocationProbe.resolve(outcome.path), tool.path)
+
+        XCTAssertThrowsError(try installer.install(in: first))
+        XCTAssertEqual(try installer.remove(from: first).state, .notInstalled)
+        XCTAssertEqual(try installer.remove().state, .removed)
+        XCTAssertEqual(try installer.remove().state, .notInstalled)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent("glyvox").path))
+        XCTAssertThrowsError(try CommandInstaller(tool: URL(fileURLWithPath: "/Volumes/Glyvox/Glyvox.app/Contents/Helpers/glyvox")).install())
+    }
+
+    func testSkillCopiesUpdateOnlyTheirOwnFolder() throws {
+        try file("skill/SKILL.md", "v1")
+        try file("skill/references/commands.md", "commands")
+        let home = folder.appendingPathComponent("home")
+        try FileManager.default.createDirectory(at: home.appendingPathComponent(".claude"), withIntermediateDirectories: true)
+        var installer = SkillInstaller(source: folder.appendingPathComponent("skill"), version: "1", home: home, environment: [:])
+        XCTAssertEqual(try installer.install(agents: [], directory: nil).map(\.state), ["installed"])
+        XCTAssertEqual(try installer.install(agents: [], directory: nil).map(\.state), ["unchanged"])
+        try file("skill/SKILL.md", "v2")
+        installer.version = "2"
+        XCTAssertEqual(try installer.install(agents: ["claude"], directory: nil).map(\.state), ["updated"])
+        let copy = home.appendingPathComponent(".claude/skills/glyvox")
+        XCTAssertEqual(try String(contentsOf: copy.appendingPathComponent("SKILL.md"), encoding: .utf8), "v2")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copy.deletingLastPathComponent().path), ["glyvox"])
+
+        try file("home/.codex/skills/glyvox/SKILL.md", "my own")
+        XCTAssertThrowsError(try installer.install(agents: ["codex"], directory: nil))
+        XCTAssertEqual(try String(contentsOf: home.appendingPathComponent(".codex/skills/glyvox/SKILL.md"), encoding: .utf8), "my own")
+        XCTAssertEqual(installer.references(), ["commands"])
+        XCTAssertEqual(try installer.text("commands"), "commands")
+        XCTAssertEqual(try installer.text(nil), "v2")
+        XCTAssertThrowsError(try installer.text("../SKILL"))
+    }
+}
+
+enum AppLocationProbe {
+    static func resolve(_ link: URL) -> String { (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) ?? "" }
+}
