@@ -77,7 +77,9 @@ then run the rest.
 
    The result holds the profile's `id`. If the name is taken, look at the existing
    one with `profiles show` before you edit it or choose another name. For a result
-   that is not a cleaned transcript, such as a list of action items, add `--task`.
+   that is not a cleaned transcript, such as bullet points or action items, put the
+   request in `--task`: small models, Apple Intelligence included, often ignore a new
+   format given only in the instructions.
 
    A language model carries out the instructions, so they need a refinement
    provider. If `glyvox refinement show --json` says `none`, tell the user before
