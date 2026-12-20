@@ -42,7 +42,7 @@ export const es: Messages = {
       "Dicta en tu Mac, elige un perfil por app y revisa cambios dudosos antes de pegar. Gratis y de código abierto, con modelos locales o en la nube.",
     headline: ["Dicta a tu manera."],
     headlineGap: " ",
-    lede: "Mantén pulsado el atajo para dictar. Elige un perfil por app y revisa los cambios dudosos antes de pegar. Gratis, de código abierto y con modelos locales para Mac.",
+    lede: "Mantén pulsado el atajo para dictar, con un perfil por app y revisión opcional antes de pegar. Tu agente de IA puede usarlo para transcribir archivos. Gratis, de código abierto y con modelos locales para Mac.",
     get: "Descargar gratis para Mac",
     copyLink: "Copiar enlace para Mac",
     copied: "Enlace copiado. Ábrelo en tu Mac.",
@@ -74,6 +74,14 @@ export const es: Messages = {
             link: "agentGuide",
             text: "cómo dictar a asistentes de programación",
           },
+          ".",
+        ],
+      ],
+      agents: [
+        "¿Claude Code o Codex pueden usar Glyvox?",
+        [
+          "Sí, desde la versión 0.33.0. En Ajustes → Línea de comandos y agentes de IA, permite el control desde la línea de comandos e instala el comando y la skill. Tu agente podrá crear un perfil, transcribir una carpeta entera y exportar texto o subtítulos. Está desactivado de forma predeterminada, y el texto que lee el agente puede enviarse a su servicio de IA. Consulta ",
+          { link: "aiAgentsGuide", text: "cómo configurar tu agente de IA" },
           ".",
         ],
       ],
@@ -178,6 +186,7 @@ export const es: Messages = {
         "Si lo permites, Claude Code o Codex crea perfiles, transcribe una carpeta y exporta subtítulos.",
       ],
     },
+    agentMore: "Mira cómo funciona",
     privacyArt: {
       mac: "Este Mac",
       speech: "Voz",

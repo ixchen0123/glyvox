@@ -201,9 +201,10 @@ grains, and a thin silver thread carries on from it beside the content,
 crossing sides only in the space between sections and ending over Get
 Glyvox's title, drawn by the scroll. Held story titles stay while their
 content plays and leave as the visitor moves on to the next section.
-The feature grid moves at regular speed. Show mixed languages, vocabulary and
-local processing first, then one full-width tile for the glyvox command and AI
-agents. Keep six other features in a disclosure. Each has one graphic and one
+The feature grid moves at regular speed. Open with one full-width tile for the
+glyvox command and AI agents, linked to its guide, then mixed languages,
+vocabulary and local processing. The hero's sentence and one question name the
+same feature. Keep six other features in a disclosure. Each has one graphic and one
 line.
 
 ## Search and product guides

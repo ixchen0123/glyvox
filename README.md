@@ -17,13 +17,15 @@
 <p>
   <b>Free, open-source dictation for Apple silicon Macs.</b><br>
   Choose how each app handles your words. Check flagged edits before pasting.<br>
-  Run speech recognition and cleanup locally, or bring your own provider.
+  Run speech recognition and cleanup locally, or bring your own provider.<br>
+  Let Claude Code, Codex or your scripts transcribe files with it.
 </p>
 
 <p>
   <a href="https://github.com/ixchen0123/glyvox/releases/latest/download/Glyvox.dmg"><b>Download for Mac</b></a>
   &nbsp;·&nbsp; <a href="https://glyvox.com/#try">Try the interactive example</a>
   &nbsp;·&nbsp; <a href="#first-run">Quick start</a>
+  &nbsp;·&nbsp; <a href="#let-your-ai-agent-transcribe-for-you">Use it with AI agents</a>
   &nbsp;·&nbsp; <a href="#build-from-source">Build from source</a>
   &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -48,6 +50,33 @@ Confirming a reviewed draft pastes without pressing Return.
 Turn it on in **Settings → Send after pasting**. Review is optional. Some playback positions are estimates.
 An error already present in the transcript can survive cleanup unnoticed.
 [Set up review](https://glyvox.com/guides/review-dictation-before-pasting/) · [See the review and delivery rules](docs/automation.md#sending-after-the-paste-ad-104).
+
+## Let your AI agent transcribe for you
+
+Give Claude Code or Codex a folder of recordings and say what you want back:
+
+> Make a Glyvox profile for interviews that keeps every answer and drops the filler
+> words. Then transcribe my Interviews folder and give me transcripts and subtitles.
+
+The agent creates the profile and runs the `glyvox` command (0.33.0 or later):
+
+```sh
+glyvox transcribe ~/Interviews --recursive --profile Interviews \
+  --format txt --output-dir ~/Transcripts
+glyvox transcribe ~/Interviews --recursive --profile Interviews \
+  --format srt --output-dir ~/Subtitles
+```
+
+1. In **Settings → Command line and AI agents**, turn on **Allow command-line control**. It is off by default.
+2. Choose **Install Command**, then **Install Skill** for Claude Code or Codex. The [skill](skills/glyvox/SKILL.md) teaches the agent the commands.
+
+Choose a refinement provider in **Models** first: the text follows the profile's
+instructions, and without a provider the command stops and says so. Subtitles keep
+the words as spoken, so they match the timing. The same command works in your own
+scripts. Text an agent reads may be sent to the AI service behind it.
+
+[Let AI agents use Glyvox](https://glyvox.com/guides/let-ai-agents-use-glyvox/) ·
+[Command reference](docs/cli.md)
 
 ## One shortcut, different apps
 
@@ -180,26 +209,6 @@ and Orukeet).
 **Live text.** Optionally see words while you speak, from Apple Speech or the
 selected local model (Parakeet, SenseVoice or Orukeet). The final transcript is
 unchanged.
-
-**Command line and AI agents.** From 0.33.0, the `glyvox` command lets your
-scripts and AI agents use the app. Ask Claude Code or Codex to create a profile,
-transcribe a folder with it and make subtitles:
-
-```sh
-glyvox transcribe ~/Interviews --recursive --profile Interviews \
-  --format txt --output-dir ~/Transcripts
-glyvox transcribe ~/Interviews --recursive --profile Interviews \
-  --format srt --output-dir ~/Subtitles
-```
-
-The text follows the profile's instructions, so choose a refinement provider in
-**Models** first; without one the command stops and says so. Subtitles keep the
-words as spoken, so they match the timing.
-
-It is off until you turn on **Settings → Command line and AI agents → Allow
-command-line control**. Text an agent reads may be sent to the AI service behind
-it. [Let AI agents use Glyvox](https://glyvox.com/guides/let-ai-agents-use-glyvox/) ·
-[Command reference](docs/cli.md)
 
 **Automation.** Start, stop and cancel dictation from Apple Shortcuts, or send
 the final text to your own script instead of the cursor.

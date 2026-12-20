@@ -38,7 +38,7 @@ export const en: Messages = {
     ],
     headline: ["Dictate. Review. Paste."],
     headlineGap: " ",
-    lede: "Hold a shortcut to dictate on your Mac. Choose a style per app and turn on review for flagged edits. Free, open source and ready to run locally.",
+    lede: "Hold a shortcut to dictate on your Mac, with a style per app and optional review before pasting. Your AI agent can use it to transcribe files. Free, open source and ready to run locally.",
     get: "Download free for Mac",
     copyLink: "Copy Mac download link",
     copied: "Link copied. Open it on your Mac.",
@@ -67,6 +67,14 @@ export const en: Messages = {
         [
           "Yes. Enable Profile by app in Profiles. Assign Clean to Mail and Verbatim to Terminal. See ",
           { link: "agentGuide", text: "how to dictate to coding agents" },
+          ".",
+        ],
+      ],
+      agents: [
+        "Can Claude Code or Codex use Glyvox?",
+        [
+          "Yes, from 0.33.0. In Settings → Command line and AI agents, allow command-line control, then install the command and the skill. Your agent can then create a profile, transcribe a whole folder and export text or subtitles. It is off by default, and text the agent reads may be sent to its AI service. See ",
+          { link: "aiAgentsGuide", text: "how to set up your AI agent" },
           ".",
         ],
       ],
@@ -166,6 +174,7 @@ export const en: Messages = {
         "Once you allow it, Claude Code or Codex can create profiles, transcribe a folder and export subtitles.",
       ],
     },
+    agentMore: "See how it works",
     privacyArt: {
       mac: "This Mac",
       speech: "Speech",

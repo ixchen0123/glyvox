@@ -329,9 +329,9 @@ a little further than the later
 sections sit from each other (`0.72` of the gap: `104px` on desktop), which use `entry-title`
 headings, a step below the page title.
 
-The homepage bento shows mixed languages, vocabulary and privacy, then the AI
-agent tile across the full width (one column on phones, its files under the
-command). A native disclosure reveals six more tiles. Both grids use three equal columns with
+The homepage bento opens with the AI agent tile across the full width (one
+column on phones, its files under the command), whose line ends in a link to
+its guide, then shows mixed languages, vocabulary and privacy. A native disclosure reveals six more tiles. Both grids use three equal columns with
 24px gaps, two columns at 1150px with privacy spanning both, and one at 700px.
 The mixed-language graphic keeps the localized segmented picker.
 

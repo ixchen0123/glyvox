@@ -14,6 +14,7 @@ export type LinkTarget =
   | "meetingGuide"
   | "mixedGuide"
   | "agentGuide"
+  | "aiAgentsGuide"
   | "offlineGuide"
   | "localGuide"
   | "comparison";
@@ -78,7 +79,14 @@ export interface Messages {
     reviewExample: [string, string, string];
     faqTitle: string;
     faq: Record<
-      "review" | "profiles" | "free" | "macs" | "offline" | "data" | "apple",
+      | "review"
+      | "profiles"
+      | "agents"
+      | "free"
+      | "macs"
+      | "offline"
+      | "data"
+      | "apple",
       [string, Rich]
     >;
     spoken: string;
@@ -105,6 +113,8 @@ export interface Messages {
       | "agent",
       [string, string]
     >;
+    /** The agent tile's link to its guide. */
+    agentMore: string;
     privacyArt: {
       mac: string;
       speech: string;

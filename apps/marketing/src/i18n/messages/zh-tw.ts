@@ -45,7 +45,7 @@ export const zhTw: Messages = {
       "用聲音寫郵件、下提示詞、整理錄音。依 App 切換聽寫模式，貼上前可對照原文、回聽疑點。免費開源，辨識和潤稿都能在 Mac 上完成。",
     headline: ["放心開口，", "寫進每個 App。"],
     headlineGap: "",
-    lede: "按住快捷鍵說話，依 App 整理文字，貼上前還能確認有疑慮的改動。免費開源，辨識與潤稿都能在 Mac 上完成。",
+    lede: "按住快捷鍵說話，依 App 整理文字，貼上前還能確認有疑慮的改動。整批錄音也能交給 AI agent 轉錄。免費開源，辨識與潤稿都能在 Mac 上完成。",
     get: "免費下載 Mac 版",
     copyLink: "複製 Mac 下載頁連結",
     copied: "已複製，在 Mac 上開啟",
@@ -74,6 +74,14 @@ export const zhTw: Messages = {
         [
           "可以。在「模式」開啟依 App 選擇模式，讓 Mail 自動整理語句，終端機則保留原話。參考",
           { link: "agentGuide", text: "如何口述指令給程式助理" },
+          "。",
+        ],
+      ],
+      agents: [
+        "Claude Code 或 Codex 可以操作 Glyvox 嗎？",
+        [
+          "可以，需要 0.33.0 以上版本。到「設定 → 命令列與 AI 代理程式」允許命令列控制，再安裝指令與技能。之後 AI agent 就能建立模式、轉錄整個資料夾，並匯出文字或字幕。這項功能預設關閉，agent 讀到的文字可能會送到它背後的 AI 服務。詳見",
+          { link: "aiAgentsGuide", text: "如何讓 AI agent 使用 Glyvox" },
           "。",
         ],
       ],
@@ -148,6 +156,7 @@ export const zhTw: Messages = {
         "你允許後，Claude Code 或 Codex 就能建立模式、轉錄整個資料夾並匯出字幕。",
       ],
     },
+    agentMore: "看看怎麼用",
     privacyArt: {
       mac: "這台 Mac",
       speech: "語音辨識",

@@ -21,7 +21,13 @@
   "r2_buckets": [
     { "binding": "FEEDBACK_IMAGES", "bucket_name": "glyvox-feedback" },
   ],
-  // GROWTH binding goes here after the private D1 is provisioned.
+  "d1_databases": [
+    {
+      "binding": "GROWTH",
+      "database_name": "glyvox-growth",
+      "database_id": "34fff4c1-a394-476c-815a-2a0619414a24",
+    },
+  ],
   "ratelimits": [
     {
       "name": "GROWTH_LIMIT",

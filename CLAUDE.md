@@ -297,8 +297,8 @@ and Local releases below.
   microphone. AppearancePreview demonstrates five recording animations,
   interface style and the timer independently of native settings. Link to
   the real light/dark window at #interface. The bento scrolls normally and
-  shows mixed languages, vocabulary and privacy first, then one full-width AI agent
-  tile. Six other tiles live
+  shows one full-width AI agent tile first, linked to its guide, then mixed
+  languages, vocabulary and privacy. Six other tiles live
   in one native disclosure. Transcribe and the provider board use Section
   sticky. The title holds
   48 px below the site header (40 px on phones) and, only while held (`.is-held`), over a
@@ -388,10 +388,14 @@ and Local releases below.
   `https://dev.glyvox.com` is the development site (`pnpm --filter
   @glyvox/marketing deploy:dev`, Worker environment `dev`, behind Cloudflare
   Access; `glyvox.com` itself is public): `PUBLIC_SITE_ENV=dev` makes every page noindex. The guides say release builds are notarized by Apple.
-  The site adds no analytics SDK, event capture, page-view counting or
-  tracking code (AD-174). Its privacy page discloses that the host Cloudflare
-  may measure traffic and page performance separately (AD-205). Keep the
-  hosting settings unchanged and do not add tracking to the site.
+  The production site counts page views, listed actions and download requests as
+  separate daily totals in a private D1 database (AD-212, `GROWTH.md`): no cookies,
+  identifiers, IP addresses or analytics SDK, and nothing from visitors sending
+  DNT or GPC. Never add an identifier, a joined dimension or a third-party tracker,
+  and never bind the dev site. `/download/` redirects must work without the
+  database. Keep the privacy page in every language matching what is counted; it
+  also discloses that the host Cloudflare may measure traffic and page performance
+  separately (AD-205). Keep the hosting settings unchanged.
   Feedback follows `apps/marketing/FEEDBACK.md`.
 
 - The app icon is code: edit `scripts/render-app-icon.swift` and run it from the
@@ -1585,13 +1589,15 @@ tests in CI and both app release scopes. Review each experiment at release.
 
 The Glyvox Mac app collects no usage data (AD-174, the 2026-12-18 decision).
 No build sends product events, analytics or crash reports. Website hosting
-statistics are described separately under apps/marketing above. The PostHog SDK, the consent card, the
+statistics and the website's anonymous daily totals are described separately under
+apps/marketing above. The PostHog SDK, the consent card, the
 Settings switch and the release-time telemetry configuration were removed after
 0.26.1. At launch the app removes what 0.13.0 through 0.26.x may have left: the
 `telemetry.consent` answer (`AppSettings`) and the SDK's `phc_…` queue folder
 and pending crash report (`RetiredTelemetryData`, never in isolated
 containers). Never add an analytics, tracking or crash-reporting SDK, a
-telemetry setting or a usage-data request to the app or the website; local
+telemetry setting or a usage-data request to the app; the website keeps only the
+anonymous totals above. Local
 statistics (Home, `SpeedMetricsStore`) stay on the Mac. `NoTelemetryTests` in
 `scripts/test-release.py` checks the build configuration.
 

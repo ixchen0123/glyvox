@@ -13,9 +13,11 @@ interface Props {
   art: string;
   wide?: boolean;
   id?: string;
+  /** A link to the feature's guide, after the line. */
+  more?: { href: string; text: string };
 }
 
-const { title, caption, art, wide = false, id } = Astro.props;
+const { title, caption, art, wide = false, id, more } = Astro.props;
 ---
 
 <article class:list={["tile", "panel", wide && "tile-wide"]} id={id}>
@@ -23,7 +25,10 @@ const { title, caption, art, wide = false, id } = Astro.props;
     <slot />
   </div>
   <h3>{title}</h3>
-  <p>{caption}</p>
+  <p>
+    {caption}
+    {more && <a href={more.href}>{more.text}</a>}
+  </p>
 </article>
 
 <script>

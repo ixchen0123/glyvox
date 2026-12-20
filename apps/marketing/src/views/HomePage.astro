@@ -23,7 +23,7 @@ import Keys from "../components/ui/Keys.astro";
 import Section from "../components/ui/Section.astro";
 import { appLabels } from "../data/app";
 import { siteLinks } from "../data/site";
-import type { Locale } from "../i18n";
+import { href, type Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 
 // Language names for the mixed-language tile, each in itself.
@@ -53,7 +53,7 @@ interface Props {
 const { locale } = Astro.props;
 const app = appLabels[locale];
 
-const copy = messages[locale].home;
+const { home: copy, gap } = messages[locale];
 const questions = Object.values(copy.faq);
 
 const outputs = [...copy.outputs, copy.spoken];
@@ -126,6 +126,33 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
 
     <Section id="features" title={copy.featuresTitle}>
       <div class="bento highlights">
+        <BentoTile
+          art="agent"
+          id="ai-agents"
+          title={copy.tiles.agent[0]}
+          caption={`${copy.tiles.agent[1]}${gap}`}
+          more={{
+            href: href("/guides/let-ai-agents-use-glyvox/", locale),
+            text: copy.agentMore,
+          }}
+        >
+          <div class="art-agent" lang="en" dir="ltr">
+            <div class="art-field">
+              <p data-typed>
+                glyvox transcribe Interviews --format srt --output-dir .
+                <span class="caret"></span>
+              </p>
+            </div>
+            <Arrow />
+            <ul class="art-files">
+              {["anna.srt", "ben.srt", "chris.srt"].map((file) => (
+                <Chip as="li" tone="strong" class="art-file">
+                  {file}
+                </Chip>
+              ))}
+            </ul>
+          </div>
+        </BentoTile>
         <BentoTile
           art="script"
           id="mixed-language"
@@ -221,29 +248,6 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
               <span class="art-cloud-link"></span>
               <Chip>{copy.privacyArt.cloud}</Chip>
             </div>
-          </div>
-        </BentoTile>
-        <BentoTile
-          art="agent"
-          id="ai-agents"
-          title={copy.tiles.agent[0]}
-          caption={copy.tiles.agent[1]}
-        >
-          <div class="art-agent" lang="en" dir="ltr">
-            <div class="art-field">
-              <p data-typed>
-                glyvox transcribe Interviews --format srt --output-dir .
-                <span class="caret"></span>
-              </p>
-            </div>
-            <Arrow />
-            <ul class="art-files">
-              {["anna.srt", "ben.srt", "chris.srt"].map((file) => (
-                <Chip as="li" tone="strong" class="art-file">
-                  {file}
-                </Chip>
-              ))}
-            </ul>
           </div>
         </BentoTile>
       </div>

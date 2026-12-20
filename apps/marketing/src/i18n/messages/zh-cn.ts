@@ -43,7 +43,7 @@ export const zhCn: Messages = {
       "用语音写邮件、输入提示词、整理录音。按 App 切换听写模式，粘贴前可对照原文、回听有疑问的片段。免费开源，识别和润色都能在 Mac 上完成。",
     headline: ["放心开口，", "写进每个 App。"],
     headlineGap: "",
-    lede: "按住快捷键说话，按 App 整理文字，粘贴前还可以核对有疑问的改动。免费开源，识别和润色都能在 Mac 上完成。",
+    lede: "按住快捷键说话，按 App 整理文字，粘贴前还可以核对有疑问的改动。整批录音也能交给 AI 智能体转录。免费开源，识别和润色都能在 Mac 上完成。",
     get: "免费下载 Mac 版",
     copyLink: "复制 Mac 下载页链接",
     copied: "链接已复制，请在 Mac 上打开",
@@ -72,6 +72,14 @@ export const zhCn: Messages = {
         [
           "可以。在「模式」中开启按 App 选择模式，让邮件自动整理语句，终端保留原话。参阅",
           { link: "agentGuide", text: "如何向编程助手口述指令" },
+          "。",
+        ],
+      ],
+      agents: [
+        "Claude Code 或 Codex 可以操作 Glyvox 吗？",
+        [
+          "可以，需要 0.33.0 或更高版本。在「设置 → 命令行与 AI 智能体」中允许命令行控制，再安装命令和技能。之后 AI 智能体就能创建模式、转录整个文件夹，并导出文本或字幕。此功能默认关闭，智能体读到的文字可能会发送到它背后的 AI 服务。详见",
+          { link: "aiAgentsGuide", text: "如何让 AI 智能体使用 Glyvox" },
           "。",
         ],
       ],
@@ -152,6 +160,7 @@ export const zhCn: Messages = {
         "你允许后，Claude Code 或 Codex 就能创建模式、转录整个文件夹并导出字幕。",
       ],
     },
+    agentMore: "看看怎么用",
     privacyArt: {
       mac: "这台 Mac",
       speech: "语音识别",

@@ -33,23 +33,19 @@ undetected bots, retries, shared links and opt-outs bias the totals. GitHub
 attachment counts may include verification and updates. None of these are
 installs, user journeys, motives or attributable stars.
 
-## Activation
+## Production
 
-Only after explicit authorization for provisioning, deployment and push,
-use the existing Cloudflare account from this directory. Keep the hosting
-analytics settings unchanged. Do not add a binding to dev.
+Authorized by the maintainer and enabled on 2026-12-21. The production Worker
+binds the private D1 `glyvox-growth` as `GROWTH` (`wrangler.jsonc`), with the one
+table in `worker/growth.sql`. Without that binding the Worker stores nothing and
+the download redirects still work. Never bind dev, and keep the hosting analytics
+settings unchanged.
 
-1. Create the dedicated D1 with `pnpm exec wrangler d1 create glyvox-growth`
-   and apply `worker/growth.sql` with `pnpm exec wrangler d1 execute glyvox-growth --remote --file worker/growth.sql`.
-2. Run `python3 -B scripts/growth/prepare.py --database-id ID` using the
-   returned UUID. This stages the production binding and enables collection
-   by the private report. Without that binding the Worker stores nothing.
-3. Check and build the site, verify the preview and follow the repository
-   merge and deployment process. Check the published site with
-   `python3 -B scripts/check-search.py --base-url https://glyvox.com`.
-   The probes never follow the download redirect and opt out of counting.
-4. Only then run `python3 -B scripts/growth/prepare.py --readme` in the
-   working branch. It verifies the live redirect before switching the link.
-   Merge the README through the normal checks before pushing. Keep the
-   redirect working independently of the database. Verify the first real
-   aggregates privately. No public test traffic should be counted.
+After a deployment run `python3 -B scripts/check-search.py --base-url https://glyvox.com`.
+The probes never follow the download redirect and opt out of counting. No public
+test traffic should be counted: send `DNT: 1` with any manual request. Verify
+aggregates privately through the report.
+
+`scripts/growth/prepare.py` did the setup: `--database-id ID` writes the binding
+and `--readme` verifies the live redirect, then switches the README's download
+link to it. Use it again only if the database is recreated.
