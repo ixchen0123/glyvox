@@ -12,7 +12,7 @@ let cached;
 async function keys() {
   if (!cached || cached.until < Date.now()) {
     const r = await fetch(issuer + "/cdn-cgi/access/certs", {
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(5000),
     });
     if (!r.ok) throw new Error("Access key lookup failed");
@@ -20,7 +20,7 @@ async function keys() {
   }
   return cached.keys;
 }
-export async function authorized(request, owner, getKeys = keys) {
+export async function authorized(request, owner) {
   try {
     const token = request.headers.get("Cf-Access-Jwt-Assertion");
     if (!owner || !token || token.length > 16384) return false;
@@ -45,7 +45,7 @@ export async function authorized(request, owner, getKeys = keys) {
       claims.email?.toLowerCase() !== owner.toLowerCase()
     )
       return false;
-    const jwk = (await getKeys()).find((k) => k.kid === kid && k.kty === "RSA");
+    const jwk = (await keys()).find((k) => k.kid === kid && k.kty === "RSA");
     if (!jwk) return false;
     const key = await crypto.subtle.importKey("jwk", jwk, algorithm, false, [
       "verify",

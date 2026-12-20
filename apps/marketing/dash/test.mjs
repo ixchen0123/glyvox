@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { authorized } from "./auth.mjs";
 import { history, synchronize } from "./sync.mjs";
 
-test("only the correct signed Access application and owner can read", async () => {
+test("only the correct signed Access application and owner can read", async (t) => {
   const algorithm = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
   const keys = await crypto.subtle.generateKey(
     {
@@ -17,6 +17,14 @@ test("only the correct signed Access application and owner can read", async () =
     ["sign", "verify"],
   );
   const jwk = await crypto.subtle.exportKey("jwk", keys.publicKey);
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(
+      url,
+      "https://lstudlo.cloudflareaccess.com/cdn-cgi/access/certs",
+    );
+    assert.equal(options.redirect, "manual");
+    return Response.json({ keys: [{ ...jwk, kid: "test" }] });
+  });
   const owner = "owner@example.org";
   const enc = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
   const claims = {
@@ -43,7 +51,6 @@ test("only the correct signed Access application and owner can read", async () =
         },
       }),
       owner,
-      async () => [{ ...jwk, kid: "test" }],
     );
   };
   assert.equal(await check(), true);
@@ -95,7 +102,8 @@ function fixture(t) {
     env.REPORT.db.close();
     env.GROWTH.db.close();
   });
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, options) => {
+    assert.equal(options.redirect, "manual");
     const path = new URL(url).pathname.split("/").at(-1);
     const values = {
       glyvox: { stargazers_count: 6, forks_count: 1, open_issues_count: 5 },

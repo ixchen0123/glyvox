@@ -10,7 +10,7 @@ async function github(path, token) {
       Accept: "application/vnd.github+json",
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw Error("GitHub " + response.status);
