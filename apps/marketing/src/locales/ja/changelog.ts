@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-32-0": {
+    title: "実験的な機能で話者の識別を試す",
+    changes: [
+      {
+        title: "録音ごとに話者の識別を選択",
+        description:
+          "「設定」→「実験的な機能」で「話者を識別」をオンにします。文字起こしで「タイムスタンプ付き」を選び、録音ごとに「話者を識別」をオンにします。人数や発言者を誤る場合があるため、初期設定ではオフです。",
+      },
+      {
+        title: "既存の文字起こしを保持",
+        description:
+          "オフにしても話者名や修正内容は残り、引き続き編集や書き出しができます。",
+      },
+    ],
+  },
   "0-31-0": {
     title: "モードごとの確認と会議の話者の一括修正",
     changes: [

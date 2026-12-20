@@ -5,6 +5,20 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-32-0": {
+    title: "在實驗性功能試用講者辨識",
+    changes: [
+      {
+        title: "逐筆選擇是否辨識講者",
+        description:
+          "在「設定」→「實驗性功能」開啟「辨識講者」。轉錄時選「加上時間戳記」，再為這筆錄音開啟「辨識講者」。講者人數和發言歸屬可能有誤，這項功能預設關閉。",
+      },
+      {
+        title: "保留既有逐字稿",
+        description: "關閉功能後，仍可查看講者姓名、修正發言歸屬及匯出逐字稿。",
+      },
+    ],
+  },
   "0-31-0": {
     title: "依模式選用確認，批次修正會議講者",
     changes: [

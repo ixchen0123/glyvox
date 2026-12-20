@@ -3,6 +3,20 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-32-0": {
+    title: "在实验性功能中试用发言人识别",
+    changes: [
+      {
+        title: "逐条选择是否识别发言人",
+        description:
+          "在「设置」→「实验性功能」中开启「识别发言人」。转录时选择「带时间戳」，再为这条录音开启「识别发言人」。人数和发言人标注可能有误，因此这项功能默认关闭。",
+      },
+      {
+        title: "保留已有转录",
+        description: "关闭后，仍可查看发言人姓名、修正发言归属并导出转录。",
+      },
+    ],
+  },
   "0-31-0": {
     title: "按模式选择确认，批量修正会议发言人",
     changes: [

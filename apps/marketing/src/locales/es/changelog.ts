@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-32-0": {
+    title: "Prueba la identificación de hablantes en Funciones experimentales",
+    changes: [
+      {
+        title: "Elige en qué grabaciones identificar a los hablantes",
+        description:
+          "En Ajustes → Funciones experimentales, activa «Identificar hablantes». Al transcribir, elige «Con marcas de tiempo» y activa la opción para esa grabación. El número de hablantes y sus etiquetas pueden ser incorrectos, por eso está desactivada de forma predeterminada.",
+      },
+      {
+        title: "Conserva las transcripciones",
+        description:
+          "Si desactivas la función, podrás seguir viendo los nombres, corrigiendo las intervenciones y exportando las transcripciones.",
+      },
+    ],
+  },
   "0-31-0": {
     title: "Revisión por perfil y corrección de hablantes en reuniones",
     changes: [

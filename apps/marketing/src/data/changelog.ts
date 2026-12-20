@@ -18,6 +18,28 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-32-0",
+    version: "0.32.0",
+    date: "2026-12-20",
+    title: "Try speaker identification in Experimental features",
+    changes: [
+      {
+        title: "Choose when to identify speakers",
+        description:
+          "In Settings → Experimental features, turn on Identify speakers. Then choose With timestamps and select it for each recording. Speaker counts and labels can be wrong, so the feature starts off.",
+      },
+      {
+        title: "Keep your transcripts",
+        description:
+          "Turning the feature off keeps existing speaker names, corrections and exports available.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.32.0-build.753",
+    },
+  },
+  {
     id: "0-31-0",
     version: "0.31.0",
     date: "2026-12-20",
