@@ -1,0 +1,139 @@
+import Foundation
+
+/// What every file in one job shares. Nothing here changes the app's settings,
+/// and prompts, vocabulary and credentials stay out of the saved queue.
+public struct TranscriptionJobOptions: Codable, Sendable, Equatable {
+    /// What stays in Transcribe after a file finishes.
+    public enum Keep: String, Codable, Sendable, CaseIterable { case all, text, none }
+
+    /// The profile chosen when the job was submitted, so switching profiles
+    /// meanwhile never splits a batch. Its contents are read as each file starts.
+    public var profileID: UUID
+    public var speechModel: ProfileSpeechModel?
+    public var language: String?
+    public var refine: Bool
+    public var timestamps: Bool
+    public var identifySpeakers: Bool
+    public var expectedSpeakerCount: Int?
+    public var keep: Keep
+
+    public init(profileID: UUID, speechModel: ProfileSpeechModel? = nil, language: String? = nil, refine: Bool = true,
+                timestamps: Bool = false, identifySpeakers: Bool = false, expectedSpeakerCount: Int? = nil, keep: Keep = .all) {
+        self.profileID = profileID; self.speechModel = speechModel; self.language = language; self.refine = refine
+        self.timestamps = timestamps; self.identifySpeakers = timestamps && identifySpeakers
+        self.expectedSpeakerCount = expectedSpeakerCount; self.keep = keep
+    }
+}
+
+public struct TranscriptionItemError: Codable, Sendable, Equatable {
+    /// Stable, unlocalized codes from the command's output contract.
+    public enum Code: String, Codable, Sendable {
+        case setupRequired = "setup_required"
+        case notFound = "not_found"
+        case unsupported
+        case failed = "internal"
+    }
+    public let code: Code
+    public let message: String
+
+    public init(code: Code, message: String) { self.code = code; self.message = message }
+
+    init(_ error: any Error) {
+        message = error.localizedDescription
+        switch error {
+        case TranscriptionQueueError.profileDeleted, MediaError.unavailable: code = .notFound
+        case TranscriptionQueueError.timingUnavailable, MediaError.unsupportedModel, is SpeechLanguageError: code = .unsupported
+        case is RecordingPrerequisiteError, MediaError.missingSpeakerModel, TranscriberError.modelNotDownloaded: code = .setupRequired
+        default: code = .failed
+        }
+    }
+}
+
+public struct TranscriptionItem: Codable, Identifiable, Sendable, Equatable {
+    public enum State: String, Codable, Sendable, CaseIterable {
+        case queued, running, paused, done, failed, cancelled
+        public var isFinished: Bool { self == .done || self == .failed || self == .cancelled }
+    }
+    public let id: String
+    /// The file name the user sees, never a path in the app's storage.
+    public let name: String
+    /// A file in the private staging folder, until the item is done.
+    public internal(set) var input: String?
+    /// Set when the item transcribes a recording Transcribe already owns.
+    public let recordingID: String?
+    public internal(set) var state: State = .queued
+    /// The transcript in Transcribe. Cleared once `keep` removed it.
+    public internal(set) var documentID: String?
+    /// The transcript is held by the queue because the job keeps nothing.
+    public internal(set) var holdsResult = false
+    public internal(set) var error: TranscriptionItemError?
+    /// Something to know about a finished file, such as a refinement fallback.
+    public internal(set) var notice: String?
+    public internal(set) var startedAt: Date?
+    public internal(set) var finishedAt: Date?
+
+    var title: String {
+        let title = ((name as NSString).lastPathComponent as NSString).deletingPathExtension
+        return title.isEmpty ? name : title
+    }
+}
+
+public struct TranscriptionJob: Codable, Identifiable, Sendable, Equatable {
+    public let id: String
+    public let createdAt: Date
+    public let options: TranscriptionJobOptions
+    public internal(set) var items: [TranscriptionItem]
+
+    public var isFinished: Bool { items.allSatisfy(\.state.isFinished) }
+    public var finishedAt: Date? { isFinished ? items.compactMap(\.finishedAt).max() ?? createdAt : nil }
+    public func count(_ state: TranscriptionItem.State) -> Int { items.count { $0.state == state } }
+}
+
+/// One file's resolved setup: a text-only request, or a timed configuration.
+public struct MediaRequest: Sendable {
+    public let configuration: MediaConfiguration
+    public let dictation: MediaDictationRequest?
+    public init(configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil) {
+        self.configuration = configuration; self.dictation = dictation
+    }
+}
+
+public enum TranscriptionQueueError: LocalizedError, Equatable {
+    case profileDeleted, timingUnavailable, invalidInput, notFound, unfinished, unavailable
+    public var errorDescription: String? {
+        switch self {
+        case .profileDeleted: String(localized: "This job's profile was deleted.", bundle: .module)
+        case .timingUnavailable: String(localized: "Timestamps need a model on this Mac or Soniox.", bundle: .module)
+        case .invalidInput, .notFound, .unavailable: MediaError.unavailable.localizedDescription
+        case .unfinished: MediaError.busy.localizedDescription
+        }
+    }
+}
+
+extension MediaConfiguration {
+    /// The timed configuration for a dictation speech setup. Timing exists for
+    /// every local model and Soniox; other providers are refused, never replaced.
+    public init(timing asr: ASRConfig, identifySpeakers: Bool, expectedSpeakerCount: Int? = nil) throws {
+        self.init(engine: asr.kind == .soniox ? .soniox : .local, language: asr.language, identifySpeakers: identifySpeakers)
+        self.expectedSpeakerCount = expectedSpeakerCount
+        switch asr.kind {
+        case .soniox: return
+        case .whisperKit:
+            guard let model = LocalModel.allCases.first(where: { Self.whisperVariant(for: $0)?.rawValue == asr.whisperModel }) else {
+                throw MediaError.unsupportedModel
+            }
+            selectLocalModel(model)
+        case .qwen3: selectLocalModel(asr.qwen3Model.contains("0.6B") ? .qwenSmall : .qwenLarge)
+        case .transcribeCpp: selectLocalModel(.gguf); ggufModel = asr.model
+        case .fluidAudio: selectLocalModel(.coreML); coreMLModel = asr.model
+        case .apple: localModel = .apple; appleLocale = asr.effectiveAppleLocale; language = ""
+        default:
+            guard let model = LocalModel.allCases.first(where: { $0.kind == asr.kind }) else {
+                throw TranscriptionQueueError.timingUnavailable
+            }
+            selectLocalModel(model)
+        }
+        // An unlisted variant would otherwise be replaced by a different model.
+        guard self.asr.engineID == asr.engineID else { throw MediaError.unsupportedModel }
+    }
+}

@@ -25,6 +25,9 @@ public final class MediaJobRunner {
     public var onChange: (() -> Void)?
     public var onBusyChanged: ((Bool) -> Void)?
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// How the last job ended, for callers that wait on `finished()`.
+    public enum Outcome: Sendable { case completed, cancelled, failed(any Error) }
+    @ObservationIgnored public private(set) var outcome: Outcome?
     public typealias WindowDecoder = @Sendable ([Float], Double, ASRConfig) async throws -> [TranscriptWord]
     public typealias SpeakerDecoder = @Sendable (URL, Double) async throws -> [SpeakerInterval]
     public typealias RemoteCleanup = @Sendable (TranscriptDocument) async throws -> Void
@@ -57,8 +60,10 @@ public final class MediaJobRunner {
         }
     }
     public func cancel() { task?.cancel() }
+    /// Returns once the running job has saved its last checkpoint and ended.
+    public func finished() async { await task?.value }
     public func clearIssue() { issue = nil }
-    public func importFile(_ url: URL, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil) {
+    public func importFile(_ url: URL, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil) {
         guard !isBusy else { return }
         begin()
         task = Task {
@@ -75,13 +80,13 @@ public final class MediaJobRunner {
                 try Task.checkCancellation()
                 let history = history
                 let asset = try await Task.detached { try history.importRecording(from: normalized) }.value
-                document = try history.createDocument(asset: asset, title: url.deletingPathExtension().lastPathComponent, configuration: configuration)
+                document = try history.createDocument(asset: asset, title: title ?? url.deletingPathExtension().lastPathComponent, configuration: configuration)
                 onChange?()
                 try await run(dictation: dictation)
             } catch { await failed(error) }
         }
     }
-    public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil) {
+    public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil) {
         guard !isBusy else { return }
         begin()
         task = Task {
@@ -89,7 +94,7 @@ public final class MediaJobRunner {
             do {
                 let configuration = try Self.configured(configuration, dictation: dictation)
                 document = try history.createDocument(asset: asset,
-                    title: MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration)
+                    title: title ?? MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration)
                 onChange?()
                 try await run(dictation: dictation)
             } catch { await failed(error) }
@@ -109,6 +114,7 @@ public final class MediaJobRunner {
                 guard var saved = try history.document(id: id) else { throw MediaError.unavailable }
                 guard saved.configuration.dictation == dictation?.selection else {
                     issue = MediaProcessingCopy.changed
+                    outcome = .failed(MediaError.conflict)
                     return
                 }
                 // Commit the choice with the next normal checkpoint, never before loading audio.
@@ -143,6 +149,7 @@ public final class MediaJobRunner {
                 try Task.checkCancellation()
                 try await persist { $0.summary = MeetingSummaryPrompt.combine(parts); $0.summaryTemplate = template; $0.issue = nil }
             } catch {
+                outcome = error is CancellationError || Task.isCancelled ? .cancelled : .failed(error)
                 issue = error is CancellationError ? String(localized: "Summary cancelled. The transcript is unchanged.", bundle: .module) : String(localized: "Summary failed:", bundle: .module) + " " + error.localizedDescription
             }
         }
@@ -152,10 +159,10 @@ public final class MediaJobRunner {
         startedAt = Date()
         activityLabel = String(localized: "Preparing Media", bundle: .module)
         isSummarizing = false; isRefining = false
-        document = nil; issue = nil; progress = nil
+        document = nil; issue = nil; progress = nil; outcome = nil
         isBusy = true; onBusyChanged?(true)
     }
-    private func end() { isRefining = false; isBusy = false; progress = nil; task = nil; onBusyChanged?(false); onChange?() }
+    private func end() { if outcome == nil { outcome = .completed }; isRefining = false; isBusy = false; progress = nil; task = nil; onBusyChanged?(false); onChange?() }
     private func persist(_ edit: (inout TranscriptDocument) -> Void) async throws {
         guard var current = document else { throw MediaError.unavailable }
         edit(&current)
@@ -372,6 +379,7 @@ public final class MediaJobRunner {
     }
     private func failed(_ error: Error) async {
         let cancelled = error is CancellationError || Task.isCancelled
+        outcome = cancelled ? .cancelled : .failed(error)
         // Cancelling preparation has no saved job to pause or resume.
         guard document != nil else {
             issue = cancelled ? nil : error.localizedDescription

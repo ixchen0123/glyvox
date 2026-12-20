@@ -41,6 +41,11 @@ public enum RecordingPrerequisites {
             self.readCredential = readCredential
             self.installed = installed
         }
+        /// For `checkEngines`: nothing about inputs or permissions is read.
+        public static var engines: Environment {
+            .init(microphoneAuthorized: false, accessibilityAuthorized: false, devices: [], defaultDeviceID: nil,
+                  readCredential: { try Keychain.read($0) }, installed: LocalModels.isInstalled)
+        }
         #if os(macOS)
         public static var live: Environment {
             .init(microphoneAuthorized: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
@@ -79,6 +84,17 @@ public enum RecordingPrerequisites {
         let channel = microphone.channelIndex ?? 0
         guard channel >= 0, channel < device.inputChannelCount else {
             try reject(String(localized: "Input channel unavailable. Choose one in Settings.", bundle: .module), .microphone); return
+        }
+        try checkEngines(asr: asr, llm: llm, refinementEnabled: refinementEnabled, environment: environment)
+    }
+
+    /// The speech and refinement part alone, for audio that is already recorded.
+    /// It never looks at the microphone or Accessibility.
+    public static func checkEngines(asr: ASRConfig, llm: LLMConfig, refinementEnabled: Bool,
+                                    environment: Environment = .engines) throws {
+        _ = try SpeechLanguagePolicy.resolve(asr)
+        func reject(_ message: String, _ kind: RecordingPrerequisiteError.Kind = .setup) throws {
+            throw RecordingPrerequisiteError(message, kind: kind)
         }
         if asr.kind.isLocal {
             if let error = LocalModels.catalogueError(for: asr) { try reject(error.localizedDescription, .modelMissing); return }

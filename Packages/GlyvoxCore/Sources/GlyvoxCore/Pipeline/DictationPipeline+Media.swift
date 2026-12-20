@@ -28,17 +28,22 @@ extension DictationPipeline {
     /// Capture the active profile once, with no destination or context from another app.
     /// The review worker uses the same factory (including its loaded model) but has
     /// its own generation, recovery state and preparation tasks, and no history store.
-    public func mediaDictation(refine: Bool) -> MediaDictationRequest {
-        let current = recordingSnapshot()
+    ///
+    /// `profileID`, `speechModel` and `language` apply to this request only; the
+    /// chosen profile and the app's speech setup never change.
+    public func mediaDictation(refine: Bool, profileID: UUID? = nil, speechModel: ProfileSpeechModel? = nil,
+                               language: String? = nil) -> MediaDictationRequest {
+        let current = recordingSnapshot(request: RecordingRequest(profileID: profileID))
+        let asr = Self.mediaSpeech(current.asr, speechModel: speechModel, language: language)
         var profile = current.profile
         profile.usesLLM = refine && profile.usesLLM && current.llm.kind != .none
-        let snapshot = RecordingSnapshot(asr: current.asr, profile: profile, llm: current.llm,
+        let snapshot = RecordingSnapshot(asr: asr, profile: profile, llm: current.llm,
             microphone: current.microphone, output: current.output, baseRules: current.baseRules,
             dictionary: current.dictionary, useAppContext: false, languageNotes: current.languageNotes,
             vocabularyBiasesOnDeviceSpeech: current.vocabularyBiasesOnDeviceSpeech)
-        let selection = MediaDictationSelection(profileID: profile.id, engineID: current.asr.engineID,
-            model: current.asr.modelDisplayName, language: current.asr.language,
-            chineseScript: current.asr.effectiveChineseScript, uploadsAudio: !current.asr.runsOnThisMac,
+        let selection = MediaDictationSelection(profileID: profile.id, engineID: asr.engineID,
+            model: asr.modelDisplayName, language: asr.language,
+            chineseScript: asr.effectiveChineseScript, uploadsAudio: !asr.runsOnThisMac,
             refinement: profile.usesLLM ? current.llm.kind.rawValue + "/" + current.llm.model : nil)
         return MediaDictationRequest(selection: selection) { [settings, dictionary, profiles, factory, prepareRefinement] samples, onRefining in
             try Task.checkCancellation()
@@ -64,6 +69,45 @@ extension DictationPipeline {
             // Quiet audio and empty recognizer results follow dictation's silence policy.
             return .init(raw: "", final: "", notice: nil)
         }
+    }
+
+    private static func mediaSpeech(_ current: ASRConfig, speechModel: ProfileSpeechModel?, language: String?) -> ASRConfig {
+        var asr = speechModel?.applying(to: current) ?? current
+        if let language { asr.language = language }
+        return asr
+    }
+
+    /// What one queued file runs with, resolved as it starts so that edits to the
+    /// job's profile apply to the files that follow. The profile's output, send and
+    /// review settings never apply: the worker only returns text.
+    public func mediaRequest(for options: TranscriptionJobOptions) async throws -> MediaRequest {
+        guard let profile = profiles.profiles.first(where: { $0.id == options.profileID }) else {
+            throw TranscriptionQueueError.profileDeleted
+        }
+        let speech = Self.mediaSpeech(settings.speechConfig(for: profile), speechModel: options.speechModel, language: options.language)
+        if let reason = (options.speechModel ?? profile.speechModel)?.unavailableReason {
+            throw RecordingPrerequisiteError(reason, kind: .modelMissing)
+        }
+        let request: MediaRequest
+        if options.timestamps {
+            let configuration = try MediaConfiguration(timing: speech, identifySpeakers: options.identifySpeakers,
+                                                       expectedSpeakerCount: options.expectedSpeakerCount)
+            try configuration.validate()
+            request = MediaRequest(configuration: configuration)
+        } else {
+            request = MediaRequest(configuration: MediaConfiguration(identifySpeakers: false),
+                                   dictation: mediaDictation(refine: options.refine, profileID: options.profileID,
+                                                             speechModel: options.speechModel, language: options.language))
+        }
+        // The engine that will run: timing keeps only the settings it uses.
+        let asr = options.timestamps ? request.configuration.asr : speech
+        let refines = request.dictation?.selection.refinement != nil
+        if let mediaPreflight { try await mediaPreflight(asr, settings.llm, refines) }
+        else { try RecordingPrerequisites.checkEngines(asr: asr, llm: settings.llm, refinementEnabled: refines) }
+        if asr.kind == .apple, !(await factory.transcriber(for: asr).isReady()) {
+            throw RecordingPrerequisiteError(TranscriberError.modelNotDownloaded.localizedDescription, kind: .modelMissing)
+        }
+        return request
     }
 }
 

@@ -387,6 +387,9 @@ public final class DictationPipeline {
     var recordingRequest: Task<Void, Never>?
     var recordingRequestID = UUID()
     let recordingPreflight: (@MainActor (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)?
+    /// Replaces the engine checks for queued files: fixtures and isolated data
+    /// never read real credentials or model folders.
+    @ObservationIgnored public var mediaPreflight: (@MainActor (ASRConfig, LLMConfig, Bool) async throws -> Void)?
     public var speechConfig: ASRConfig { settings.speechConfig(for: profiles.activeProfile) }
     let requestMicrophoneAccess: @Sendable () async -> Bool
 
@@ -448,6 +451,12 @@ public final class DictationPipeline {
         if isCapturingMeeting { return String(localized: "Stop the audio recording in Transcribe before dictating.", bundle: .module) }
         if isProcessingMedia { return String(localized: "Wait for the media transcription to finish before dictating.", bundle: .module) }
         return nil
+    }
+    /// Whether queued files may run. Everything the user starts comes first, and a
+    /// delivered dictation finishes saving before the queue takes the engine back.
+    /// Practice temporarily changes shared settings, so no batch runs through it.
+    public var allowsQueuedMedia: Bool {
+        !isBusy && !isFinishingDelivery && !isSavingHistory && !settings.isOnboardingPractice
     }
     public var isBusy: Bool { isMaintainingData || isProcessingMedia || isCapturingMeeting || state.isBusy || recordingRequest != nil }
 
