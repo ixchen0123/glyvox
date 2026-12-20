@@ -113,7 +113,7 @@ extension DictationPipeline {
                                  dictionary: dictionary.entries, useAppContext: settings.useAppContext,
                                  languageNotes: profiles.languageNotes, profileApp: app,
                                  vocabularyBiasesOnDeviceSpeech: settings.vocabularyBiasesOnDeviceSpeech,
-                                 request: request, speed: speedOptions())
+                                 request: request, speed: speedOptions(for: profile))
     }
 
     func beginRecording(token: UUID) async {
@@ -246,8 +246,18 @@ extension DictationPipeline {
         captureLatency?.engineID = asr.engineID
         // Practice's own editor is inside Glyvox, which is never a paste target.
         let practice = needsInsertion && settings.isOnboardingPractice && practiceTarget?.acceptsDictation == true
-        let forReview = snapshot.speed.reviewBeforePasting && request.intent == .dictate && snapshot.output.target == .cursor
-        let insertionTarget = needsInsertion && !practice ? await inserter.captureTarget(forReview: forReview) : nil
+        var insertionTarget: InsertionTarget?
+        if needsInsertion && !practice {
+            insertionTarget = await inserter.captureTarget { captured in
+                guard isCurrent(token) else { return false }
+                if request.profileID == nil, request.intent == .dictate,
+                   let followed = followCapturedApp(captured, from: profileApp, snapshot: snapshot) {
+                    profileApp = followed.profileApp
+                    snapshot = followed
+                }
+                return snapshot.speed.reviewBeforePasting && request.intent == .dictate && snapshot.output.target == .cursor
+            }
+        }
         // A cancelled or replaced session already stopped this capture.
         guard isCurrent(token) else { return }
         var context = snapshot.useAppContext ? contextReader.read() : (editContext ?? .empty)
@@ -255,11 +265,6 @@ extension DictationPipeline {
         if let recentFinals, context.recentDictations.isEmpty {
             context.recentDictations = await recentFinals.finals(for: context.bundleId)
             guard isCurrent(token) else { return }
-        }
-        if request.profileID == nil, request.intent == .dictate,
-           let followed = followCapturedApp(insertionTarget?.bundleID, from: profileApp, snapshot: snapshot) {
-            profileApp = followed.profileApp
-            snapshot = followed
         }
         guard recordingSnapshot(app: profileApp, request: request) == snapshot else {
             abandonStartingCapture()

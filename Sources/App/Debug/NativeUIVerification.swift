@@ -62,7 +62,7 @@ enum NativeUIVerification {
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")
         settings.llm.select(.none)
         settings.useAppContext = false
-        verifyBeforePaste(settings)
+        verifyBeforePaste(settings, directory: directory)
         let gate = AccessGate()
         let recorder = PracticeRecorder()
         let container = AppContainer(settings: settings,
@@ -79,6 +79,11 @@ enum NativeUIVerification {
                        transportType: kAudioDeviceTransportTypeContinuityCaptureWireless)
         ], systemDefaultID: 100)
         settings.microphone = MicrophonePreference(uid: "fixture-main", name: "Fixture Main", channelIndex: 1)
+        if RenderMode.value("REVIEW_ONLY") == "1" {
+            verifyProfileHeading(container, directory: directory)
+            verifyReviewMenu(container)
+            return
+        }
         if RenderMode.value("PROFILE_ONLY") == "1" {
             verifyProfileHeading(container, directory: directory)
             return
@@ -121,6 +126,15 @@ enum NativeUIVerification {
             pump()
         }
         precondition(profiles.activeProfileID == active)
+        precondition(press(id: "profiles.reviewBeforePasting", in: window))
+        precondition(profiles.profiles.first { $0.id == other.id }?.reviewBeforePasting == true)
+        precondition(profiles.activeProfileID == active && !profiles.activeProfile.reviewBeforePasting)
+        precondition(press(id: "profiles.reviewBeforePasting", in: window))
+        precondition(profiles.profiles.first { $0.id == other.id }?.reviewBeforePasting == false)
+        if RenderMode.value("REVIEW_ONLY") == "1" {
+            print("NATIVE_UI_PASS inactive profile review toggled independently")
+            return
+        }
         capture(window, to: directory.appendingPathComponent("profile-inactive.png"))
         precondition(press(id: "profiles.rename", in: window))
         capture(window, to: directory.appendingPathComponent("profile-editing.png"))
@@ -614,7 +628,34 @@ enum NativeUIVerification {
         precondition(finished, "Cleanup UI fixture timed out")
     }
 
-    private static func verifyBeforePaste(_ settings: AppSettings) {
+    private static func verifyReviewMenu(_ container: AppContainer) {
+        let profiles = container.profiles
+        let active = profiles.activeProfileID
+        let other = RefinementProfile.summaryID
+        profiles.setChoosesProfileByApp(true)
+        _ = profiles.addAppRule(.app(bundleID: "fixture.review"), profileID: other)
+        container.frontmostApp.override(.init(bundleID: "fixture.review", name: "Editor"))
+        let menu = NSHostingMenu(rootView: MenuView().environment(container))
+        menu.update()
+        let selection = container.upcomingProfile
+        precondition(selection.profile.id == other)
+        let title = MenuTitle.profile(selection.profile.displayName, app: "Editor")
+        let submenu = menu.items.first { $0.title == title }?.submenu
+        submenu?.update()
+        let prefix = String(localized: "Review before pasting")
+        guard let submenu, let i = submenu.items.firstIndex(where: { $0.title.hasPrefix(prefix) }) else {
+            preconditionFailure("Missing profile review menu control")
+        }
+        precondition(submenu.items[i].title == MenuTitle.fit(prefix + " · " + selection.profile.displayName))
+        precondition(submenu.items.contains { $0.title == profiles.activeProfile.displayName })
+        submenu.performActionForItem(at: i)
+        pump()
+        precondition(profiles.activeProfileID == active && !profiles.activeProfile.reviewBeforePasting)
+        precondition(profiles.profiles.first { $0.id == other }?.reviewBeforePasting == true)
+        print("NATIVE_UI_PASS review menu follows the displayed automatic profile")
+    }
+
+    private static func verifyBeforePaste(_ settings: AppSettings, directory: URL) {
         var pasted: String?
         var draft: String?
         var played: Int?
@@ -622,13 +663,21 @@ enum NativeUIVerification {
             items: [.init(original: "15", proposed: "50", context: "50 to 15", range: NSRange(location: 0, length: 2), isApproximate: false),
                     .init(original: "50", proposed: "15", context: "50 to 15", range: NSRange(location: 6, length: 2), isApproximate: true)],
             playing: nil, onPlay: { played = $0 }, onPaste: { pasted = $0 }, onDraft: { draft = $0 })
-        let window = show(view.windowAppearance(from: settings), width: 520, height: 420)
+        let size = DictationReviewPanel.initialSize(full: false, scale: 1)
+        let window = show(view.windowAppearance(from: settings), width: size.width, height: size.height)
         defer { close(window) }
-        precondition(!enabled(find(label: String(localized: "Confirm and Paste"), in: window)))
+        precondition(!descendants(window).contains {
+            value($0, "accessibilityLabel") as? String == String(localized: "Confirm and Paste")
+        })
         precondition(press(label: String(localized: "Play Clip"), in: window) && played == 0)
+        precondition(press(label: String(localized: "Edit"), in: window))
+        capture(window, to: directory.appendingPathComponent("review-edit.png"))
+        precondition(press(label: String(localized: "Done"), in: window))
         precondition(press(label: String(localized: "Use Original"), in: window))
         precondition(press(label: String(localized: "Next Change"), in: window))
         precondition(press(label: String(localized: "Use Original"), in: window))
+        precondition(press(label: String(localized: "Previous Change"), in: window))
+        precondition(press(label: String(localized: "Next Change"), in: window))
         precondition(press(label: String(localized: "Keep Draft"), in: window) && draft == "15 to 50" && pasted == nil)
         precondition(press(label: String(localized: "Confirm and Paste"), in: window) && pasted == "15 to 50")
         print("PASS: Before-paste review gates delivery, routes silent clip requests, restores both amounts and preserves drafts")
@@ -636,15 +685,24 @@ enum NativeUIVerification {
 
     private static func show<V: View>(_ root: V, appearance: NSAppearance.Name = .aqua,
                                       width: CGFloat, height: CGFloat) -> NSWindow {
-        let window = SilentWindow(contentRect: NSRect(x: 150, y: 70, width: width, height: height),
+        let window: NSWindow
+        if RenderMode.value("REVIEW_ONLY") == "1" {
+            window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            window.alphaValue = 0
+            window.ignoresMouseEvents = true
+        } else {
+            window = SilentWindow(contentRect: NSRect(x: 150, y: 70, width: width, height: height),
                                   styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        }
         window.title = "Glyvox silent UI verification"
         window.appearance = NSAppearance(named: appearance)
         // Keep intrinsic hosting-size negotiation from enlarging measurement
         // fixtures, and include the native window background in bitmap evidence.
         window.contentView = NSHostingView(rootView: root.frame(width: width, height: height)
             .background(Color(nsColor: .windowBackgroundColor)))
-        window.makeKeyAndOrderFront(nil)
+        if RenderMode.value("REVIEW_ONLY") == "1" { window.orderBack(nil) }
+        else { window.makeKeyAndOrderFront(nil) }
         pump()
         return window
     }

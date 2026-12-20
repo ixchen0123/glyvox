@@ -7,12 +7,41 @@ import XCTest
 /// reads and the posted key event are replaced by a disposable editor.
 @MainActor
 final class TextDeliveryRegressionTests: XCTestCase {
+    private func enableReview(_ pipeline: DictationPipeline) {
+        var profile = pipeline.profiles.activeProfile
+        profile.reviewBeforePasting = true
+        pipeline.profiles.update(profile)
+    }
+
+    func testReviewEvidenceUsesTheSettledDestinationProfile() async throws {
+        for reviewAtDestination in [false, true] {
+            let fixture = try DeliveryPipelineFixture(texts: ["Use user_service"])
+            defer { fixture.close() }
+            let pipeline = fixture.pipeline
+            pipeline.frontmostBundleID = { "test.startingApp" }
+            let store = pipeline.profiles
+            var destination = try XCTUnwrap(store.profiles.first { $0.id == RefinementProfile.conciseID })
+            destination.reviewBeforePasting = reviewAtDestination
+            store.update(destination)
+            if !reviewAtDestination { enableReview(pipeline) }
+            store.setChoosesProfileByApp(true)
+            _ = store.addAppRule(.app(bundleID: fixture.editor.bundleID), profileID: destination.id)
+            fixture.editor.range = CFRange(location: 0, length: 0)
+            pipeline.startRecording()
+            for _ in 0..<200 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertTrue(pipeline.isRecording)
+            XCTAssertEqual(pipeline.recordingAtStart?.profile.id, destination.id)
+            XCTAssertEqual(fixture.editor.countReads > 0, reviewAtDestination)
+            pipeline.cancel()
+        }
+    }
+
     func testReviewedDictationKeepsEditedHistoryAndNewClipboardWhenTargetIsLost() async throws {
         for dropped in [false, true] {
             let fixture = try DeliveryPipelineFixture(texts: ["Use user_service"])
             defer { fixture.close() }
             let editor = fixture.editor
-            fixture.pipeline.settings.reviewBeforePasting = true
+            enableReview(fixture.pipeline)
             fixture.pipeline.reviewBeforePaste = { _, _ in
                 editor.clipboard.clearContents()
                 editor.clipboard.setString("Copied during review", forType: .string)
@@ -41,7 +70,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         defer { fixture.close() }
         let editor = fixture.editor
         let change = editor.clipboard.changeCount
-        fixture.pipeline.settings.reviewBeforePasting = true
+        enableReview(fixture.pipeline)
         fixture.pipeline.reviewBeforePaste = { _, _ in
             XCTAssertEqual(editor.value, "cat")
             editor.value = "dog" // Same field and selection (0, 3).
@@ -114,7 +143,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         let editor = fixture.editor
         editor.range = CFRange(location: 3, length: 0)
         let change = editor.clipboard.changeCount
-        fixture.pipeline.settings.reviewBeforePasting = true
+        enableReview(fixture.pipeline)
         fixture.pipeline.reviewBeforePaste = { _, _ in
             XCTAssertEqual(editor.value, "cat")
             editor.value = "dog" // Same window, field, UTF-16 length and empty selection.
@@ -975,7 +1004,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         let fixture = try RetryDeliveryFixture(caretless: false, bundleID: "test.editor",
                                                speech: [.failure, .text("Use user_service")])
         defer { fixture.close() }
-        fixture.pipeline.settings.reviewBeforePasting = true
+        enableReview(fixture.pipeline)
         try await fixture.recordFailure()
         fixture.pipeline.reviewBeforePaste = { [editor = fixture.editor] _, _ in
             editor.currentField = editor.otherField

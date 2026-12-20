@@ -360,9 +360,11 @@ final class ProfileOutputTests: XCTestCase {
         let profile = try JSONDecoder().decode(RefinementProfile.self, from: Data(json.utf8))
         XCTAssertNil(profile.output)
         XCTAssertFalse(profile.sendsAutomatically)
+        XCTAssertFalse(profile.reviewBeforePasting)
         var updated = profile
         updated.output = ProfileOutput(kind: .file, filePath: "~/Notes/{date}.md")
         updated.sendsAutomatically = true
+        updated.reviewBeforePasting = true
         let roundTrip = try JSONDecoder().decode(RefinementProfile.self, from: JSONEncoder().encode(updated))
         XCTAssertEqual(roundTrip, updated)
 
@@ -533,10 +535,38 @@ final class SpeedMetricsStoreTests: XCTestCase {
 /// Each phase builds its own `SpeedFixture`, so phases share no pipeline, history or settings.
 @MainActor
 final class SpeedPipelineTests: XCTestCase {
+    func testReviewBelongsToTheResolvedProfileAndIsCapturedForThisRecording() throws {
+        let f = try SpeedFixture(speech: "test")
+        defer { f.cleanUp() }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: f.suite))
+        defaults.set(Data("true".utf8), forKey: "settings.reviewBeforePasting")
+        let clean = f.profiles.activeProfileID
+        XCTAssertFalse(f.pipeline.recordingSnapshot().speed.reviewBeforePasting)
+        XCTAssertTrue(f.profiles.profiles.allSatisfy { !$0.reviewBeforePasting })
+        f.setReview(true)
+        let app = "example.editor"
+        f.profiles.setChoosesProfileByApp(true)
+        _ = f.profiles.addAppRule(.app(bundleID: app), profileID: RefinementProfile.conciseID)
+        XCTAssertFalse(f.pipeline.recordingSnapshot(app: app).speed.reviewBeforePasting)
+        let forced = f.pipeline.recordingSnapshot(app: app, request: .init(profileID: clean))
+        XCTAssertTrue(forced.speed.reviewBeforePasting)
+        XCTAssertFalse(f.pipeline.recordingSnapshot(request: .init(intent: .editSelection)).speed.reviewBeforePasting)
+        f.settings.beginOnboardingPractice()
+        XCTAssertFalse(f.pipeline.recordingSnapshot().speed.reviewBeforePasting)
+        f.settings.endOnboardingPractice()
+        let copy = try XCTUnwrap(f.profiles.duplicate(id: clean))
+        XCTAssertFalse(copy.reviewBeforePasting)
+        XCTAssertFalse(f.profiles.addNew().reviewBeforePasting)
+        XCTAssertTrue(ProfileStore(directory: f.directory).activeProfile.reviewBeforePasting)
+        f.profiles.resetProfile(id: clean)
+        XCTAssertFalse(f.pipeline.recordingSnapshot().speed.reviewBeforePasting)
+        XCTAssertTrue(forced.speed.reviewBeforePasting)
+    }
+
     func testUncertainRepeatedWordUsesItsOwnAudioOrMarksAmbiguity() throws {
         let f = try SpeedFixture(speech: "🎙 Friday then Friday")
         defer { f.cleanUp() }
-        f.settings.reviewBeforePasting = true
+        f.setReview(true)
         var transcript = Transcript(text: "🎙 Friday then Friday", engine: "test", latencyMs: 1)
         transcript.cues = [.init(text: "Friday", start: 1, end: 1.4),
                            .init(text: "Friday", start: 12, end: 12.6, uncertain: true)]
@@ -564,7 +594,7 @@ final class SpeedPipelineTests: XCTestCase {
     func testReviewUsesFullTextOnlyWhenMoreEvidenceExistsBeyondTheLimit() throws {
         let f = try SpeedFixture(speech: "hello")
         defer { f.cleanUp() }
-        f.settings.reviewBeforePasting = true
+        f.setReview(true)
         for count in [19, 20, 21] {
             let words = (1...count).map { "file_\($0)" }.joined(separator: " ") + " hello"
             var transcript = Transcript(text: words, engine: "test", latencyMs: 1)
@@ -595,7 +625,7 @@ final class SpeedPipelineTests: XCTestCase {
                 snapshot: f.pipeline.recordingSnapshot(), delivery: .normal, token: UUID(), sampleCount: count)
         }
         XCTAssertTrue(try XCTUnwrap(plan().flags).isEmpty)
-        f.settings.reviewBeforePasting = true
+        f.setReview(true)
         let checked = plan()
         let flags = try XCTUnwrap(checked.flags)
         XCTAssertEqual(flags.map(\.text), ["Thank you."])
@@ -627,7 +657,7 @@ final class SpeedPipelineTests: XCTestCase {
         var transcript = Transcript(text: "meet Friday", engine: "test", latencyMs: 1)
         transcript.cues = [.init(text: "Friday", start: 2, end: 2.6, uncertain: true)]
         for enabled in [false, true] {
-            f.settings.reviewBeforePasting = enabled
+            f.setReview(enabled)
             let plan = f.pipeline.speedPlan(transcript: transcript, final: transcript.text,
                 snapshot: f.pipeline.recordingSnapshot(), delivery: .normal, token: UUID())
             XCTAssertEqual(plan.flags?.map(\.text), enabled ? ["Friday"] : [])
@@ -638,7 +668,7 @@ final class SpeedPipelineTests: XCTestCase {
         for quit in [false, true] {
             let f = try SpeedFixture(speech: "Use user_service")
             defer { f.cleanUp() }
-            f.settings.reviewBeforePasting = true
+            f.setReview(true)
             f.setActiveProfile(output: nil, sendsAutomatically: true)
             XCTAssertNil(f.pipeline.keepPendingReview())
             f.pipeline.reviewBeforePaste = { [weak pipeline = f.pipeline] _, _ in
@@ -678,7 +708,7 @@ final class SpeedPipelineTests: XCTestCase {
     func testReviewedRetryCancelledDuringEarlierClipboardWaitKeepsEditsOnce() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }
-        f.settings.reviewBeforePasting = true
+        f.setReview(true)
         f.pipeline.reviewBeforePaste = { _, _ in .paste("Use my_last_edit") }
         f.pipeline.inserter.unverifiedRestoreDelay = 1.5
         f.clipboard.clearContents()
@@ -704,7 +734,7 @@ final class SpeedPipelineTests: XCTestCase {
     func testCancelledReviewCannotWriteAfterAnAnswerArrives() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }
-        f.settings.reviewBeforePasting = true
+        f.setReview(true)
         var answered = false
         f.pipeline.reviewBeforePaste = { [weak pipeline = f.pipeline] _, _ in
             pipeline?.cancel()
@@ -724,8 +754,8 @@ final class SpeedPipelineTests: XCTestCase {
     func testReviewPrecedesAnyWriteThenPastesOnlyEditedTextWithoutReturn() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }
-        f.settings.reviewBeforePasting = true
-        XCTAssertTrue(AppSettings(defaults: UserDefaults(suiteName: f.suite)!).reviewBeforePasting)
+        f.setReview(true)
+        XCTAssertTrue(ProfileStore(directory: f.directory).activeProfile.reviewBeforePasting)
         f.setActiveProfile(output: nil, sendsAutomatically: true)
         f.pipeline.reviewBeforePaste = { [probe = f.probe] review, samples in
             XCTAssertEqual(probe.insertedTexts, [])
@@ -747,7 +777,7 @@ final class SpeedPipelineTests: XCTestCase {
     func testFailedDraftSaveDoesNotClaimSuccessAndQuitRetriesExactlyOnce() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }
-        f.settings.reviewBeforePasting = true
+        f.setReview(true)
         f.settings.audioRetention = .week
         f.pipeline.reviewBeforePaste = { _, _ in .draft("My edited draft") }
         let blocker = f.directory.appendingPathComponent("Recordings")
@@ -777,7 +807,7 @@ final class SpeedPipelineTests: XCTestCase {
         for available in [false, true] {
             let f = try SpeedFixture(speech: "Use user_service")
             defer { f.cleanUp() }
-            f.settings.reviewBeforePasting = true
+            f.setReview(true)
             f.settings.audioRetention = .off
             f.setActiveProfile(output: nil, sendsAutomatically: true)
             let before = f.clipboard.changeCount
@@ -804,8 +834,8 @@ final class SpeedPipelineTests: XCTestCase {
         for copy in [false, true] {
             let f = try SpeedFixture(speech: copy ? "Use user_service" : "Ordinary text")
             defer { f.cleanUp() }
-            XCTAssertFalse(f.settings.reviewBeforePasting)
-            f.settings.reviewBeforePasting = true
+            XCTAssertFalse(f.profiles.activeProfile.reviewBeforePasting)
+            f.setReview(true)
             if copy { f.setActiveProfile(output: .copy, sendsAutomatically: true) }
             f.pipeline.reviewBeforePaste = { _, _ in XCTFail("Unexpected review"); return .draft("") }
             try await f.dictate()
@@ -1107,6 +1137,12 @@ private struct SpeedFixture {
         pipeline.metrics = metrics
         pipeline.frontmostBundleID = { "com.openai.chat" }
         pipeline.onRecordingBlocked = { probe.block() }
+    }
+
+    func setReview(_ enabled: Bool) {
+        var profile = profiles.activeProfile
+        profile.reviewBeforePasting = enabled
+        profiles.update(profile)
     }
 
     func setActiveProfile(output: ProfileOutput?, sendsAutomatically: Bool) {

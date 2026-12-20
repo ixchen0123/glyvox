@@ -17,8 +17,25 @@ final class DictationReviewViewTests: XCTestCase {
         }
         XCTAssertFalse(reasons.contains(""))
         XCTAssertEqual(Set(reasons).count, DictationFlag.Kind.allCases.count)
-        XCTAssertEqual(word.options.map { $0.0 }, [.keep, .edit])
-        XCTAssertEqual(item("15", "50", at: 0).options.map { $0.0 }, [.keep, .restore, .edit])
+        XCTAssertFalse(word.hasDifferentWording)
+        XCTAssertTrue(item("15", "50", at: 0).hasDifferentWording)
+        XCTAssertEqual(Set(DictationFlag.Kind.allCases.map { kind in
+            word.kind = kind
+            return word.heading
+        }).count, reasons.count)
+    }
+
+    func testExpandedSentenceFollowsTheDraftWithoutMovingTheHighlight() throws {
+        let prefix = String(repeating: "語音 ", count: 10)
+        let suffix = String(repeating: " test", count: 10)
+        let amount = item("15", "50", at: prefix.utf16.count)
+        var draft = DictationReviewDraft(proposed: prefix + "50" + suffix, items: [amount])
+        draft.apply(.choose(0, .restore), onChangeDraft: nil)
+        let full = try XCTUnwrap(draft.context(at: 0, expanded: true))
+        XCTAssertEqual(full.before, prefix)
+        XCTAssertEqual(full.word, "15")
+        XCTAssertEqual(full.after, suffix)
+        XCTAssertNotEqual(full, draft.context(at: 0))
     }
 
     func testRecoveringAClearedWordPreservesItsCurrentEditAndRange() {

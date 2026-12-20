@@ -26,10 +26,12 @@ public struct RefinementProfile: Codable, Sendable, Identifiable, Equatable, Has
     /// Press Return after a confirmed paste with nothing flagged: for prompts to
     /// AI chats and agents. Never in browsers, email or chat apps (AD-104).
     public var sendsAutomatically = false
+    /// Suspends flagged cursor dictation before any delivery, only for this profile.
+    public var reviewBeforePasting = false
 
     private enum CodingKeys: String, CodingKey {
         case id, name, symbol, usesLLM, task, instructions, isBuiltIn, speechModel, nameIsCustom
-        case output, sendsAutomatically
+        case output, sendsAutomatically, reviewBeforePasting
     }
 
     public init(
@@ -65,6 +67,7 @@ public struct RefinementProfile: Codable, Sendable, Identifiable, Equatable, Has
         nameIsCustom = try container.decodeIfPresent(Bool.self, forKey: .nameIsCustom) ?? false
         // Older files omit both; an unreadable output follows the app setting.
         output = (try? container.decodeIfPresent(ProfileOutput.self, forKey: .output)) ?? nil
+        reviewBeforePasting = try container.decodeIfPresent(Bool.self, forKey: .reviewBeforePasting) ?? false
         sendsAutomatically = try container.decodeIfPresent(Bool.self, forKey: .sendsAutomatically) ?? false
     }
 

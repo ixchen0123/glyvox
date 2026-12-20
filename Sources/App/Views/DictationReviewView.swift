@@ -12,12 +12,14 @@ struct DictationReviewItem: Equatable {
 
     var hasDifferentWording: Bool { original != proposed }
 
-    var options: [(DictationReviewDraft.Choice, String)] {
-        let edit = (DictationReviewDraft.Choice.edit, String(localized: "Edit"))
-        if !hasDifferentWording {
-            return [(.keep, String(localized: "Keep as Is")), edit]
+    var heading: String {
+        switch kind {
+        case .number: String(localized: "Check number")
+        case .negation: String(localized: "Check negation")
+        case .newTerm: String(localized: "Check name or term")
+        case .identifier: String(localized: "Check spelling")
+        case .recognition: String(localized: "Check wording")
         }
-        return [(.keep, String(localized: "Keep Suggestion")), (.restore, String(localized: "Use Original")), edit]
     }
 
     var reason: String {
@@ -152,10 +154,10 @@ struct DictationReviewDraft {
         return items[index].context
     }
 
-    func context(at index: Int) -> Context? {
+    func context(at index: Int, expanded: Bool = false) -> Context? {
         guard let span = ranges[index], let range = Range(span, in: text) else { return nil }
-        let start = text.index(range.lowerBound, offsetBy: -16, limitedBy: text.startIndex) ?? text.startIndex
-        let end = text.index(range.upperBound, offsetBy: 16, limitedBy: text.endIndex) ?? text.endIndex
+        let start = expanded ? text.startIndex : text.index(range.lowerBound, offsetBy: -16, limitedBy: text.startIndex) ?? text.startIndex
+        let end = expanded ? text.endIndex : text.index(range.upperBound, offsetBy: 16, limitedBy: text.endIndex) ?? text.endIndex
         return Context(before: (start == text.startIndex ? "" : "…") + String(text[start..<range.lowerBound]),
                        word: String(text[range]),
                        after: String(text[range.upperBound..<end]) + (end == text.endIndex ? "" : "…"))
@@ -218,8 +220,6 @@ struct DictationReviewView: View {
     private let onChangeDraft: ((String) -> Void)?
 
     @State private var index = 0
-    @State private var seenThrough = 0
-    @State private var showsOriginal = false
     @State private var draft: DictationReviewDraft
     @Environment(\.textScale) private var scale
 
@@ -239,298 +239,256 @@ struct DictationReviewView: View {
 
     private var canReplace: Bool { draft.canReplace(at: index) }
 
+    @State private var showAll = false
+    @State private var editorIndex: Int?
+    @FocusState private var editing: Int?
+
+    private var item: DictationReviewItem? { items.indices.contains(index) ? items[index] : nil }
+
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
             header
-            if canReplace {
-                comparisonScroll
+            if let item, canReplace, let context = draft.context(at: index) {
+                localReview(item, context: context, position: index)
             } else {
                 fullReview
             }
             actions
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
         .background { PageSurface(fallback: Theme.islandBackground) }
-        .focusEffectDisabled()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("dictationReview")
     }
 
-    private var comparisonScroll: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
-                if items.indices.contains(index) {
-                    comparison(items[index])
-                }
-                DisclosureGroup("Text to paste") {
-                    transcript(draft.text).padding(.top, Theme.controlSpacing)
-                }
-                .settingsDisclosure()
-            }
-            .padding(.horizontal, Theme.pagePadding)
-            .padding(.vertical, Theme.cardPadding)
-        }
-        .id(index)
-    }
-
-    // Give short references their natural height before the editor expands.
-    // Long references scroll independently of the explanation and insertion point.
-    private var fullReview: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .vertical) {
-                reference.fixedSize(horizontal: false, vertical: true)
-                ScrollView { reference }
-                    .padding(.bottom, Theme.sectionTitleSpacing)
-            }
-            .id(index)
-            .layoutPriority(1)
-            HStack(alignment: .firstTextBaseline, spacing: Theme.controlSpacing) {
-                Text("Text to paste").appFont(.body, weight: .medium).fixedSize()
-                if exceedsItemLimit {
-                    Text("Too many changes to list. Check the full text below.").supportingText()
-                } else {
-                    Text("The exact change is unclear. Edit the full text below.").supportingText()
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Theme.pagePadding)
-            .padding(.bottom, Theme.sectionTitleSpacing)
-            GeometryReader { proxy in
-                fullEditor(height: proxy.size.height)
-            }
-            .frame(minHeight: 60 * scale)
-            .padding(.horizontal, Theme.pagePadding)
-            .padding(.bottom, Theme.cardPadding)
-        }
-    }
-
-    private var reference: some View {
-        VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
-            if items.indices.contains(index) {
-                comparison(items[index])
-            }
-            if !original.isEmpty && !showOriginalInline {
-                // Preserve expansion when the longer reference switches to scrolling.
-                DisclosureGroup("Full original transcript", isExpanded: $showsOriginal) {
-                    transcript(original).padding(.top, Theme.controlSpacing)
-                }
-                .settingsDisclosure()
-            }
-        }
-        .padding(.horizontal, Theme.pagePadding)
-        .padding(.vertical, Theme.sectionTitleSpacing)
-    }
-
-    private var showOriginalInline: Bool {
-        !canReplace && !items.isEmpty && !original.isEmpty && original.utf16.count <= 160
-    }
-
     private var header: some View {
-        HStack(spacing: Theme.controlSpacing) {
-            Text("Review before pasting")
-                .appFont(.headline)
+        HStack(spacing: 8) {
+            Text(verbatim: item?.heading ?? String(localized: "Review before pasting"))
+                .appFont(.heading)
                 .accessibilityAddTraits(.isHeader)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+                .accessibilityIdentifier("dictationReview.reason")
+                .help(item?.reason ?? "")
             if items.count > 1 {
-                step(-1, title: "Previous Change", symbol: "chevron.backward")
-                    .keyboardShortcut("[", modifiers: .command)
                 Text("\(index + 1) of \(items.count)")
                     .appFont(.detail, weight: .medium)
+                    .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .fixedSize()
-                step(1, title: "Next Change", symbol: "chevron.forward")
-                    .keyboardShortcut("]", modifiers: .command)
             }
-        }
-        .frame(minHeight: Theme.sectionTitleMinHeight)
-        .padding(.horizontal, Theme.pagePadding)
-        .padding(.top, Theme.cardPadding)
-    }
-
-    private func step(_ delta: Int, title: LocalizedStringResource, symbol: String) -> some View {
-        Button {
-            let next = index + delta
-            guard items.indices.contains(next) else { return }
-            if let playing { onPlay(playing) }
-            index = next
-            seenThrough = max(seenThrough, next)
-        } label: {
-            Image(systemName: symbol)
-                .appFont(.detail, weight: .semibold)
-                .frame(width: SoftControl.height, height: SoftControl.height)
-        }
-        .buttonStyle(SoftIconButtonStyle())
-        .disabled(!items.indices.contains(index + delta))
-        .accessibilityLabel(Text(title))
-        .help(Text(title))
-    }
-
-    private func comparison(_ item: DictationReviewItem) -> some View {
-        let snippet = draft.unlocatedContext(at: index)
-        return SettingsCard {
-            Text(verbatim: item.reason)
-                .supportingText()
-                .accessibilityIdentifier("dictationReview.reason")
-            HStack(spacing: Theme.controlSpacing) {
-                if let context = draft.context(at: index) {
-                    Text(context.highlighted)
-                        .appFont(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("dictationReview.context")
-                } else if showOriginalInline {
-                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
-                        if item.original.isEmpty {
-                            excerpt("Proposed text", item.proposed)
-                        } else {
-                            excerpt("Dictated text", item.original)
-                        }
-                        GridRow(alignment: .firstTextBaseline) {
-                            Text("Full original transcript").supportingText()
-                            transcript(original)
-                        }
-                    }
-                } else if let snippet {
-                    Text(verbatim: snippet)
-                        .appFont(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                } else {
-                    // Identify the clip without presenting old surrounding text as current.
-                    VStack(alignment: .leading, spacing: 4) {
-                        if item.original.isEmpty {
-                            Text("Proposed text").supportingText()
-                            transcript(item.proposed)
-                        } else {
-                            Text("Dictated text").supportingText()
-                            transcript(item.original)
-                        }
+            Spacer(minLength: 0)
+            if let item {
+                Button { onPlay(index) } label: {
+                    if playing == index {
+                        Label("Pause", systemImage: "pause.fill")
+                    } else if item.isApproximate {
+                        Label("Play nearby audio", systemImage: "waveform")
+                    } else {
+                        Label("Play Clip", systemImage: "waveform")
                     }
                 }
-                Spacer(minLength: 0)
-                playback(item)
-            }
-            if item.hasDifferentWording && (canReplace || (!showOriginalInline && snippet != nil)) {
-                RowDivider()
-                Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: 8) {
-                    excerpt("Dictated text", item.original)
-                    excerpt("Proposed text", item.proposed)
-                }
-            }
-            if canReplace {
-                if !item.hasDifferentWording && draft.choice(at: index) == .edit {
-                    Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding) {
-                        excerpt("Dictated text", item.original)
-                    }
-                }
-                choiceControls(at: index)
+                .appFont(.control, weight: .medium)
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help(item.isApproximate ? Text("Approximate clip") : Text("Play Clip"))
+                .keyboardShortcut("l", modifiers: .command)
+                .accessibilityIdentifier("dictationReview.play")
             }
         }
+        .frame(minHeight: 22)
     }
 
-    private func playback(_ item: DictationReviewItem) -> some View {
-        let active = playing == index
-        return VStack(alignment: .trailing, spacing: 4) {
-            Button { onPlay(index) } label: {
-                if active {
-                    Label("Pause", systemImage: "pause.fill")
-                } else {
-                    Label("Play Clip", systemImage: "play.fill")
+    private func localReview(_ item: DictationReviewItem, context: DictationReviewDraft.Context,
+                             position: Int) -> some View {
+        let choice = draft.choice(at: position)
+        let canExpand = context.before + context.word + context.after != draft.text
+        return VStack(alignment: .leading, spacing: 8) {
+            if editorIndex == position && choice == .edit {
+                HStack {
+                    TextField("Replacement text", text: Binding(
+                        get: { draft.replacement(at: position) },
+                        set: { draft.apply(.replace(position, $0), onChangeDraft: onChangeDraft) }))
+                        .softField()
+                        .focused($editing, equals: position)
+                        .accessibilityIdentifier("dictationReview.edit")
+                        .onAppear { editing = position }
+                        .onSubmit { finishEditing() }
+                    Button("Done") { finishEditing() }
+                        .buttonStyle(.plain)
+                        .appFont(.control, weight: .medium)
+                        .fixedSize()
                 }
-            }
-            .buttonStyle(SoftButtonStyle())
-            .keyboardShortcut("l", modifiers: .command)
-            .accessibilityIdentifier("dictationReview.play")
-            if item.isApproximate {
-                Text("Approximate clip").supportingText()
-            }
-        }
-    }
-
-    private func excerpt(_ title: LocalizedStringResource, _ text: String) -> some View {
-        GridRow(alignment: .firstTextBaseline) {
-            Text(title).appFont(.detail, weight: .medium).foregroundStyle(.secondary)
-            if text.isEmpty {
-                Text("No text").appFont(.transcript).foregroundStyle(.secondary)
+                .frame(maxHeight: .infinity)
+                .id(position)
             } else {
-                Text(verbatim: text)
-                    .appFont(.emphasis, weight: .semibold)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                ScrollView {
+                    Text((showAll ? draft.context(at: position, expanded: true) : nil)?.highlighted ?? context.highlighted)
+                        .appFont(.headline, weight: .regular)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("dictationReview.context")
+                }
+                .defaultScrollAnchor(.center, for: .alignment)
+                .scrollBounceBehavior(.basedOnSize)
+                .id(position)
+            }
+            if !draft.canRecover {
+                HStack(spacing: 12) {
+                    if choice != .keep {
+                        alternative(.keep, item.proposed, at: position)
+                    }
+                    if item.hasDifferentWording && choice != .restore {
+                        alternative(.restore, item.original, at: position)
+                    }
+                    if editorIndex != position {
+                        Button {
+                            draft.apply(.choose(position, .edit), onChangeDraft: onChangeDraft)
+                            editorIndex = position
+                        } label: {
+                            Label("Edit", systemImage: "pencil")
+                        }
+                        .accessibilityIdentifier("dictationReview.beginEdit")
+                        .fixedSize()
+                    }
+                    Spacer(minLength: 0)
+                    if editorIndex == nil && (canExpand || showAll) {
+                        Button { showAll.toggle() } label: {
+                            Image(systemName: showAll ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                                .frame(width: 24, height: 24)
+                        }
+                        .accessibilityLabel(showAll ? Text("Show excerpt") : Text("Text to paste"))
+                        .help(showAll ? Text("Show excerpt") : Text("Text to paste"))
+                    }
+                }
+                .appFont(.control, weight: .medium)
+                .foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+                .frame(minHeight: 24)
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
-    private func transcript(_ text: String) -> some View {
-        Text(verbatim: text)
-            .appFont(.transcript)
-            .lineSpacing(3)
-            .fixedSize(horizontal: false, vertical: true)
-            .textSelection(.enabled)
+    private func alternative(_ choice: DictationReviewDraft.Choice, _ value: String, at position: Int) -> some View {
+        let label = choice == .restore ? String(localized: "Use Original") : String(localized: "Keep Suggestion")
+        let word = value.isEmpty ? String(localized: "No text") : value
+        return Button {
+            finishEditing()
+            draft.apply(.choose(position, choice), onChangeDraft: onChangeDraft)
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: choice == .restore ? "arrow.uturn.backward" : "arrow.uturn.forward")
+                Text(verbatim: label).fixedSize()
+                Text(verbatim: word).foregroundStyle(.primary).lineLimit(1).truncationMode(.middle)
+            }
+        }
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityValue(Text(verbatim: word))
+        .help(Text(verbatim: word))
     }
 
-    @ViewBuilder
-    private func choiceControls(at position: Int) -> some View {
-        // Capture this item's index, even for a final editor write during navigation.
-        let choice = Binding<DictationReviewDraft.Choice>(
-            get: { draft.choice(at: position) },
-            set: { draft.apply(.choose(position, $0), onChangeDraft: onChangeDraft) }
-        )
-        SoftSegmentedPicker("Text to use", selection: choice, options: items[position].options)
-        if choice.wrappedValue == .edit {
-            ProfileTextEditor(title: String(localized: "Replacement text"),
-                              text: Binding(get: { draft.replacement(at: position) },
-                                            set: { draft.apply(.replace(position, $0), onChangeDraft: onChangeDraft) }),
-                              height: 72 * scale, showsTitle: false, placeholder: "")
+    private var fullReview: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !original.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text("Dictated text").supportingText().fixedSize()
+                            if let item, !item.original.isEmpty {
+                                Text(verbatim: "· " + item.original)
+                                    .appFont(.detail, weight: .semibold)
+                                    .lineLimit(1).truncationMode(.middle)
+                            }
+                        }
+                        Text(verbatim: original)
+                            .appFont(.transcript)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 60 * scale)
+                .id(index)
+            }
+            if exceedsItemLimit {
+                Text("Too many changes to list. Check the full text below.").supportingText()
+            } else {
+                Text("Text to paste").appFont(.body, weight: .medium)
+            }
+            GeometryReader { proxy in
+                ProfileTextEditor(title: String(localized: "Text to paste"),
+                    text: Binding(get: { draft.text },
+                                  set: { draft.apply(.fullText($0), onChangeDraft: onChangeDraft) }),
+                    height: proxy.size.height, showsTitle: false, placeholder: "")
+            }
+            .frame(minHeight: 54 * scale)
         }
     }
 
-    private func fullEditor(height: CGFloat) -> some View {
-        ProfileTextEditor(title: String(localized: "Text to paste"),
-                          text: Binding(get: { draft.text },
-                                        set: { draft.apply(.fullText($0), onChangeDraft: onChangeDraft) }),
-                          height: height, showsTitle: false, placeholder: "")
+    private func finishEditing() {
+        editing = nil
+        editorIndex = nil
+    }
+
+    private func move(_ delta: Int) {
+        let next = index + delta
+        guard items.indices.contains(next) else { return }
+        if let playing { onPlay(playing) }
+        finishEditing()
+        showAll = false
+        index = next
     }
 
     private var actions: some View {
-        let pending = seenThrough + 1 < items.count
-        return VStack(alignment: .leading, spacing: Theme.controlSpacing) {
+        VStack(alignment: .leading, spacing: 10) {
             if draft.canRecover {
-                HStack(spacing: Theme.controlSpacing) {
-                    Button(String(localized: "Restore Previous Draft")) {
+                HStack {
+                    Button("Restore Previous Draft") {
+                        finishEditing()
                         draft.apply(.recover, onChangeDraft: onChangeDraft)
                     }
-                    .buttonStyle(SoftButtonStyle())
-                    .fixedSize()
-                    .accessibilityIdentifier("dictationReview.restoreDraft")
+                        .buttonStyle(.plain).appFont(.control, weight: .medium)
+                        .accessibilityIdentifier("dictationReview.restoreDraft")
                     Text(verbatim: draft.textToKeep.trimmingCharacters(in: .whitespacesAndNewlines))
-                        .appFont(.detail)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                        .appFont(.detail).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                         .accessibilityIdentifier("dictationReview.previousDraft")
                 }
-            } else if pending {
-                Text("Review the next change before pasting.").supportingText()
             }
-            HStack(spacing: Theme.controlSpacing) {
-                Button {
-                    onDraft(draft.textToKeep)
-                } label: {
+            RowDivider()
+            HStack(spacing: 10) {
+                Button { onDraft(draft.textToKeep) } label: {
                     if draft.isBlank { Text("Keep Previous Draft") }
                     else { Text("Keep Draft") }
                 }
-                    .buttonStyle(SoftButtonStyle())
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("dictationReview.draft")
+                .buttonStyle(.plain)
+                .appFont(.control)
+                .foregroundStyle(.secondary)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("dictationReview.draft")
                 Spacer(minLength: 0)
-                Button("Confirm and Paste") { onPaste(draft.text) }
-                    .primaryButtonStyle()
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(pending || draft.isBlank)
-                    .accessibilityIdentifier("dictationReview.paste")
+                if index > 0 {
+                    Button { move(-1) } label: {
+                        Image(systemName: "chevron.backward").frame(width: 26, height: 26)
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut("[", modifiers: .command)
+                    .accessibilityLabel("Previous Change")
+                    .help("Previous Change")
+                }
+                if index + 1 < items.count {
+                    Button("Next Change") { move(1) }
+                        .primaryButtonStyle()
+                        .keyboardShortcut("]", modifiers: .command)
+                        .accessibilityIdentifier("dictationReview.next")
+                } else {
+                    Button("Confirm and Paste") { onPaste(draft.text) }
+                        .primaryButtonStyle()
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .disabled(draft.isBlank)
+                        .accessibilityIdentifier("dictationReview.paste")
+                }
             }
         }
-        .padding(.horizontal, Theme.pagePadding)
-        .padding(.bottom, Theme.cardPadding)
     }
 }

@@ -316,7 +316,7 @@ enum SettingsSearchVerification {
         print("SETTINGS_SEARCH_OFFSCREEN_BEGIN \(name) size=\(host.bounds.size) ordered=\(panel.isVisible)")
         var previous = scroll.contentView.bounds.origin.y
         for (step, query, title) in [
-            ("review", String(localized: "Review before pasting"), String(localized: "Review before pasting")),
+            ("shift", String(localized: "Shift to send"), String(localized: "Shift to send")),
             ("updates", String(localized: "Installs when you quit"), String(localized: "Download updates automatically")),
             ("appearance", String(localized: "Appearance"), String(localized: "Language"))
         ] {

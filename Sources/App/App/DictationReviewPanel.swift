@@ -76,10 +76,15 @@ final class DictationReviewPanel: NSPanel {
     private let playback = ReviewPlayback()
     private var latestDraft = ""
 
+    static func initialSize(full: Bool, scale: CGFloat) -> NSSize {
+        NSSize(width: (full ? 500 : 452) + (scale - 1) * 200, height: (full ? 316 : 198) * scale)
+    }
+
     static func present(_ review: DictationReview, samples: [Float], settings: AppSettings,
                         pipeline: DictationPipeline) async -> DictationReview.Decision {
-        let height: CGFloat = review.exceedsItemLimit || review.items.contains { $0.range == nil } ? 520 : 420
-        let panel = DictationReviewPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: height),
+        let full = review.exceedsItemLimit || review.items.isEmpty || review.items.contains { $0.range == nil }
+        let size = initialSize(full: full, scale: settings.textSize.scale)
+        let panel = DictationReviewPanel(contentRect: NSRect(origin: .zero, size: size),
                                         styleMask: [.titled, .nonactivatingPanel, .fullSizeContentView, .resizable],
                                         backing: .buffered, defer: false)
         panel.title = String(localized: "Review before pasting")
@@ -91,7 +96,7 @@ final class DictationReviewPanel: NSPanel {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.level = .floating
-        panel.contentMinSize = NSSize(width: 500, height: 360)
+        panel.contentMinSize = size
         panel.latestDraft = review.proposed
         let view = ReviewContent(review: review, samples: samples, playback: panel.playback,
                                  changeDraft: { [weak panel] in panel?.latestDraft = $0 }) { [weak panel] in

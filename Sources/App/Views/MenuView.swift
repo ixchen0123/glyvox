@@ -65,14 +65,7 @@ struct MenuView: View {
 
         MicrophonePicker(title: MenuTitle.fit(String(localized: "Microphone: \(microphoneLabel)")), fitsMenu: true)
 
-        Picker(MenuTitle.profile(upcoming.profile.displayName, app: autoProfileApp), selection: Binding(
-            get: { container.profiles.activeProfileID },
-            set: { container.profiles.setActive($0) }
-        )) {
-            ForEach(container.profiles.profiles) { profile in
-                Text(MenuTitle.fit(profile.displayName)).help(profile.displayName).tag(profile.id)
-            }
-        }
+        profileMenu(for: upcoming.profile)
         .help(profileHelp)
 
         Menu(MenuTitle.fit(String(localized: "Refinement: \(refinementLabel)"))) {
@@ -152,6 +145,34 @@ struct MenuView: View {
     /// The app an automatic profile follows; nil when the chosen profile applies.
     private var autoProfileApp: String? {
         upcoming.isAutomatic ? container.frontmostApp.current?.name : nil
+    }
+
+    private func profileMenu(for profile: RefinementProfile) -> some View {
+        Menu(MenuTitle.profile(profile.displayName, app: autoProfileApp)) {
+            Picker("Profile", selection: Binding(
+                get: { container.profiles.activeProfileID },
+                set: { container.profiles.setActive($0) }
+            )) {
+                ForEach(container.profiles.profiles) { item in
+                    Text(MenuTitle.fit(item.displayName)).help(item.displayName).tag(item.id)
+                }
+            }
+            .pickerStyle(.inline)
+            if profile.deliversToCursor(appDefault: container.settings.outputDestination) {
+                Divider()
+                // Bind the ID displayed when this menu opened, including automatic app rules.
+                Toggle(isOn: Binding(get: {
+                    container.profiles.profiles.first { $0.id == profile.id }?.reviewBeforePasting ?? false
+                }, set: { enabled in
+                    guard var current = container.profiles.profiles.first(where: { $0.id == profile.id }) else { return }
+                    current.reviewBeforePasting = enabled
+                    container.profiles.update(current)
+                })) {
+                    Text(MenuTitle.fit(String(localized: "Review before pasting") + " · " + profile.displayName))
+                }
+                .help(profile.displayName)
+            }
+        }
     }
 
     private var profileHelp: String {

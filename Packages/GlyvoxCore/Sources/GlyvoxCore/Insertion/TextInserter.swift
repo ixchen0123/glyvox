@@ -396,6 +396,13 @@ public final class TextInserter {
 
     /// Read selection evidence only for sessions that opted into review.
     public func captureTarget(timeout: Duration = .milliseconds(1500), forReview: Bool = false) async -> InsertionTarget? {
+        await captureTarget(timeout: timeout) { _ in forReview }
+    }
+
+    /// Decide once focus has settled. The destination can have a different
+    /// profile from the app that was frontmost when the shortcut was pressed.
+    func captureTarget(timeout: Duration = .milliseconds(1500),
+                       reviewForApp: (String?) -> Bool) async -> InsertionTarget? {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
         // Recording has not begun yet. Follow an in-flight app switch instead
@@ -418,7 +425,7 @@ public final class TextInserter {
                     })
                 if var target {
                     // Only sample once after focus has settled, never in the polling loop.
-                    if forReview, let field = target.element, let range = target.selection,
+                    if reviewForApp(target.bundleID), let field = target.element, let range = target.selection,
                        environment.isTrusted(), let focused = environment.systemFocus(), CFEqual(focused, field),
                        Self.selectionMatches(range, selection(field)) {
                         target.reviewEvidence = reviewEvidence(field, range: range, deadline: deadline)

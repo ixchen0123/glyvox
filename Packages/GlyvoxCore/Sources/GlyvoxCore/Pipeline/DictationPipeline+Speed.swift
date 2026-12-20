@@ -79,12 +79,12 @@ extension DictationPipeline {
         return browserBundlePrefixes.contains { bundleID.hasPrefix($0) }
     }
 
-    func speedOptions() -> SpeedOptions {
+    func speedOptions(for profile: RefinementProfile) -> SpeedOptions {
         SpeedOptions(sendWithShift: settings.sendWithShift, flagHandling: settings.flagHandling,
                      identifiersHoldSend: settings.identifiersHoldSend,
                      sendsWhenUnconfirmed: settings.sendsWhenUnconfirmed,
                      showsFlagsAfterDictation: settings.showsFlagsAfterDictation,
-                     reviewBeforePasting: settings.reviewBeforePasting)
+                     reviewBeforePasting: profile.reviewBeforePasting)
     }
 
     /// The Edit shortcut always refines: a profile that skips refinement edits
@@ -99,6 +99,7 @@ extension DictationPipeline {
         }
         edit.output = nil
         edit.sendsAutomatically = false
+        edit.reviewBeforePasting = false
         return edit
     }
 
