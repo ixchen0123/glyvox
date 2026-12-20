@@ -131,6 +131,15 @@ extension AppContainer {
         guard let id = entry.asset?.id else { return false }
         return mediaQueue.jobs.contains { $0.items.contains { $0.recordingID == id && !$0.state.isFinished } }
     }
+    /// Whether an unfinished file will be transcribed with a speech model `matches`
+    /// selects, resolved the way the queue does when that file starts.
+    func queueUses(_ matches: (ASRConfig) -> Bool) -> Bool {
+        (mediaQueue?.jobs ?? []).contains { job in
+            guard !job.isFinished, let profile = profiles.profiles.first(where: { $0.id == job.options.profileID }) else { return false }
+            let speech = settings.speechConfig(for: profile)
+            return matches(job.options.speechModel?.applying(to: speech) ?? speech)
+        }
+    }
     /// What the queue is doing with a transcript it owns.
     func queueActivity(_ document: TranscriptDocument) -> TranscriptionQueue.Activity? {
         guard let activity = mediaQueue?.activity, activity.documentID == document.id else { return nil }

@@ -2513,6 +2513,34 @@
         }
       }
     },
+    "A file waiting to be transcribed needs this model. Let it finish or cancel it in Transcribe first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un archivo pendiente de transcribir necesita este modelo. Espera a que termine o cancélalo antes en Transcribir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こし待ちのファイルがこのモデルを使います。完了を待つか、先に「文字起こし」でキャンセルしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有文件正在等待转录，需要这个模型。请等它完成，或先在“转录”中取消。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有檔案正在等待轉錄，需要這個模型。請等它完成，或先在「轉錄」中取消。"
+          }
+        }
+      }
+    },
     "AI apps confirmed: %lld of %lld" : {
       "localizations" : {
         "en" : {

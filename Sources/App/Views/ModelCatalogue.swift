@@ -842,9 +842,13 @@ struct ModelRow: View {
     /// Why dictation may use this model now, which protects its files.
     private var use: SpeechModelUse? { container.speechModelUse(entry.isSelected) }
     private var isSelectedForUse: Bool { use != nil }
+    /// An unfinished file in Transcribe's queue still needs the files.
+    private var isQueued: Bool { container.queueUses(entry.isSelected) }
 
     private var deleteHelp: String {
         switch use {
+        case nil where isQueued:
+            String(localized: "A file waiting to be transcribed needs this model. Let it finish or cancel it in Transcribe first.")
         case nil: String(localized: "Delete downloaded files")
         case .appRule(let profile)?:
             String(localized: "An app rule chooses the \(profile) profile, which uses this model. Choose another model in Profiles before deleting it.")
@@ -1036,7 +1040,7 @@ struct ModelRow: View {
             .foregroundStyle(.secondary)
             .help(deleteHelp)
             .accessibilityLabel("Delete \(entry.title)")
-            .disabled(isSelectedForUse || container.pipeline.isBusy || container.engineStatus.hasPendingLoad(for: entryConfig.engineID))
+            .disabled(isSelectedForUse || isQueued || container.pipeline.isBusy || container.engineStatus.hasPendingLoad(for: entryConfig.engineID))
             .confirmationDialog("Delete \(entry.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { deleteFiles() }
             } message: {
@@ -1053,7 +1057,7 @@ struct ModelRow: View {
     }
 
     private func deleteFiles() {
-        guard !isSelectedForUse, !container.pipeline.isBusy,
+        guard !isSelectedForUse, !isQueued, !container.pipeline.isBusy,
               !container.engineStatus.hasPendingLoad(for: entryConfig.engineID) else { return }
         do {
             try LocalModels.remove(entryConfig)
