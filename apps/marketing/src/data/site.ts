@@ -9,7 +9,7 @@ export const siteEnvironment: "production" | "dev" =
 // Both services check them again later, so every production build carries them.
 export const siteVerification = {
   google: "1Opd87BuxHuk7-KPpeCh8LoUS7mv2tKUM1weFADfhpI",
-  bing: "",
+  bing: "C49BD412FCEA600566733014E1695A03",
 };
 
 export const siteLinks = {
