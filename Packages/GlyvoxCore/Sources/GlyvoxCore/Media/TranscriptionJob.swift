@@ -76,6 +76,7 @@ public struct TranscriptionItem: Codable, Identifiable, Sendable, Equatable {
     public internal(set) var finishedAt: Date?
 
     var title: String {
+        guard recordingID == nil else { return name }
         let title = ((name as NSString).lastPathComponent as NSString).deletingPathExtension
         return title.isEmpty ? name : title
     }

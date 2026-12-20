@@ -298,6 +298,9 @@ public final class HistoryStore: Sendable {
                 t.add(column: "refinementOnDevice", .boolean)
             }
         }
+        migrator.registerMigration("v11-recording-title") { db in
+            try db.alter(table: RecordingAsset.databaseTableName) { t in t.add(column: "title", .text) }
+        }
         try migrator.migrate(dbQueue)
         // Rows an older version inserted after the migration have no count yet.
         try dbQueue.write { db in try Self.backfillWordCounts(db) }
@@ -551,6 +554,8 @@ public final class HistoryStore: Sendable {
                 try db.execute(sql: "DELETE FROM mediaDocument")
                 // Speaker names come from transcripts, so text cleanup removes them too.
                 try db.execute(sql: "DELETE FROM speakerName")
+                // A title is text someone wrote, like the transcript titles above.
+                try db.execute(sql: "UPDATE recordingAsset SET title = NULL")
             }
             try dbQueue.vacuum()
         }

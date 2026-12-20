@@ -16,6 +16,8 @@ public struct RecordingAsset: Codable, Sendable, Identifiable, Hashable, Fetchab
     public let duration: Double
     public let source: Source
     public var captureIssue: String? = nil
+    /// Set by the person who named it; nil shows the library's default name.
+    public var title: String? = nil
 
     init(filename: String, createdAt: Date, duration: Double, source: Source = .dictation, captureIssue: String? = nil) {
         self.id = String(filename.dropLast(4))

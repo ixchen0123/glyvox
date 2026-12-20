@@ -715,6 +715,24 @@ final class MeetingWorkflowTests: XCTestCase {
             _ = try history.createDocument(asset: imported, title: "Weekly sync", configuration: .init())
             XCTAssertEqual(try title(imported), "Weekly sync")
         }
+
+        do { // NamedRecordingKeepsItsTitleUntilTextIsRemoved
+            let root = try directory()
+            let history = try HistoryStore(directory: root)
+            let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: 16_000), source: .meeting)
+            XCTAssertNil(try history.renameRecording(id: asset.id, title: "  ").title)
+            let named = try history.renameRecording(id: asset.id, title: " Design v1.5 / notes ")
+            XCTAssertEqual(named.title, "Design v1.5 / notes")
+            XCTAssertEqual(try history.meetings(query: "v1.5").first?.title, "Design v1.5 / notes")
+            XCTAssertThrowsError(try history.renameRecording(id: UUID().uuidString, title: "Lost"))
+            let runner = MediaJobRunner(history: history, directory: root, factory: factory(SegmentSpeech()), credentialReader: { _ in nil },
+                speakerDecoder: { _, _ in [.init(start: 0, end: 1, speaker: "1")] })
+            runner.transcribeRecording(named, configuration: .init(language: "en", localModel: .qwenSmall))
+            try await wait(runner)
+            XCTAssertEqual(runner.document?.title, "Design v1.5 / notes")
+            try history.deleteHistoryKeepingAudio()
+            XCTAssertEqual(try history.meetings().first?.title, "Recording")
+        }
     }
 
     /// Read-only existing model files + recorded fixture; no playback, capture, downloads or provider calls.

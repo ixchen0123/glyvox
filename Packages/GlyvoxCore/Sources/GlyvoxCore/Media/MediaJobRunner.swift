@@ -94,7 +94,7 @@ public final class MediaJobRunner {
             do {
                 let configuration = try Self.configured(configuration, dictation: dictation)
                 document = try history.createDocument(asset: asset,
-                    title: title ?? MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration)
+                    title: title ?? asset.title ?? MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration)
                 onChange?()
                 try await run(dictation: dictation)
             } catch { await failed(error) }

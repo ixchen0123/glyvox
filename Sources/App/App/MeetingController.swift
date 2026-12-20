@@ -15,6 +15,9 @@ final class MeetingController {
     private(set) var systemReceived = false
     private(set) var microphoneEnabled = true
     private(set) var sourceName = String(localized: "All Apps")
+    /// The name the recording is saved under; empty uses the library's default.
+    private(set) var title = ""
+    private(set) var startedAt: Date?
     @ObservationIgnored private var lastStatusAt = Date()
     @ObservationIgnored private var lastAudioAt = Date()
     private(set) var saved: RecordingAsset?
@@ -40,6 +43,9 @@ final class MeetingController {
     typealias CaptureFactory = (URL, Bool, @escaping @Sendable (MeetingCaptureStatus) -> Void, @escaping @Sendable (String) -> Void) throws -> any MeetingCapturing
     @ObservationIgnored var captureFactory: CaptureFactory = { try MeetingCaptureSession(directory: $0, microphone: $1, onStatus: $2, onFailure: $3) }
     @ObservationIgnored var sourceProvider: @Sendable () async throws -> [MeetingAudioSource] = { try await MeetingCaptureSession.sources() }
+    /// Reads the permission without asking for it. Listing or capturing apps
+    /// without it makes macOS ask, which a command must never cause.
+    @ObservationIgnored var mayCaptureApps: () -> Bool = { CGPreflightScreenCaptureAccess() }
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var generation = UUID()
@@ -59,8 +65,9 @@ final class MeetingController {
             recoveryIssue = scan.unreadable > 0 ? String(localized: "\(scan.unreadable) unfinished recording(s) could not be read. Check folder access. Other recordings can still be recovered; Remove Audio Files in Settings clears unreadable drafts too.") : nil
         } catch { recoveryIssue = error.localizedDescription }
     }
-    func start(applicationID: Int32?, microphoneID: String?, microphone: Bool, microphoneChannel: Int? = nil, sourceName: String = String(localized: "All Apps")) {
+    func start(applicationID: Int32?, microphoneID: String?, microphone: Bool, microphoneChannel: Int? = nil, sourceName: String = String(localized: "All Apps"), title: String = "") {
         guard !isBusy, canStart() else { return }
+        self.title = title.trimmingCharacters(in: .whitespacesAndNewlines); startedAt = nil
         state = .starting; onBusyChanged?(true); saved = nil; issue = nil; elapsed = 0
         microphoneReceived = false; systemReceived = false; microphoneLevel = 0; systemLevel = 0
         microphoneEnabled = microphone; self.sourceName = sourceName; lastStatusAt = Date(); lastAudioAt = Date()
@@ -89,6 +96,7 @@ final class MeetingController {
                 startLiveTranscript(capture: capture, token: token)
                 activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Recording audio for transcription")
                 let started = Date()
+                startedAt = started
                 timer = Task { [weak self] in
                     while !Task.isCancelled {
                         do { try await Task.sleep(for: .seconds(1)) } catch { return }
@@ -115,6 +123,17 @@ final class MeetingController {
         }
     }
     func cancelStart() { task?.cancel() }
+
+    /// Waits for a recording just started, so its command reports real capture.
+    /// A caller that stops waiting cancels the start.
+    func started() async throws {
+        await withTaskCancellationHandler { await task?.value } onCancel: { Task { @MainActor in self.cancelStart() } }
+        try Task.checkCancellation()
+        guard state == .recording else {
+            if let issue { throw RecordingPrerequisiteError(issue) }
+            throw MediaError.busy
+        }
+    }
 
     private func startLiveTranscript(capture: any MeetingCapturing, token: UUID) {
         guard let starter = livePreviewStarter else { return }
@@ -166,6 +185,7 @@ final class MeetingController {
             let draft = try await capture.stop(reason: reason)
             let directory = directory; let history = history
             saved = try await Task.detached { try MeetingAudioStore.recover(draft, directory: directory, history: history, interrupted: reason != nil) }.value
+            if !title.isEmpty, let id = saved?.id { saved = try history.renameRecording(id: id, title: title) }
             issue = reason ?? saved?.captureIssue
         } catch {
             issue = error.localizedDescription + " " + String(localized: "Any captured audio remains available for recovery in Transcribe.")
