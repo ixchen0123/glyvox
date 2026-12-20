@@ -1,0 +1,234 @@
+import Foundation
+@testable import GlyvoxCore
+import Synchronization
+import XCTest
+
+/// Cleanup of a data folder whose transcription queue is at work, on disposable
+/// directories with a fake speech engine. Nothing reads real data or credentials.
+@MainActor
+final class QueueCleanupTests: XCTestCase {
+    private var fixture: IsolatedContainer!
+    private var container: AppContainer { fixture.container }
+    private var queue: TranscriptionQueue { get throws { try XCTUnwrap(container.mediaQueue) } }
+    private let engine = Engine()
+    private static let options = TranscriptionJobOptions(profileID: RefinementProfile.cleanID, refine: false)
+
+    /// Holds every file in recognition until it is released or cancelled.
+    private final class Engine: Sendable {
+        let held = Mutex(false)
+        let calls = Mutex(0)
+    }
+    private struct Speech: Transcriber {
+        let id = "queue-cleanup-speech"
+        let engine: Engine
+        func prepare() async throws {}
+        func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+            engine.calls.withLock { $0 += 1 }
+            while engine.held.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
+            return Transcript(text: "Words", engine: id, latencyMs: 1)
+        }
+    }
+
+    private func open(seed: (URL) throws -> Void = { _ in }, remoteCleanup: MediaJobRunner.RemoteCleanup? = nil) {
+        let engine = engine
+        fixture = IsolatedContainer(seed: seed, remoteCleanup: remoteCleanup, transcriber: { _ in Speech(engine: engine) })
+        // A cleanup restarts model upkeep, which has nothing to load for a cloud model.
+        container.settings.asr = ASRConfig(kind: .openAI, language: "en")
+        container.settings.llm = LLMConfig(kind: .none)
+        container.pipeline.mediaPreflight = { _, _, _ in }
+    }
+
+    override func tearDown() async throws {
+        engine.held.withLock { $0 = false }
+        await container.mediaQueue?.suspendWork()
+        fixture.tearDown()
+        fixture = nil
+    }
+
+    @discardableResult
+    private static func submit(_ names: [String], to queue: TranscriptionQueue) throws -> TranscriptionJob {
+        try queue.prepareInputsDirectory()
+        return try queue.submit(names.map { name in
+            let staged = UUID().uuidString + ".wav"
+            try WAVEncoder.encode(samples: (0..<16_000).map { sinf(Float($0) * 0.09) * 0.3 })
+                .write(to: queue.inputsDirectory.appendingPathComponent(staged))
+            return .staged(staged, name: name)
+        }, options: options)
+    }
+
+    private func until(_ what: String, _ condition: () throws -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(15)
+        while try !condition() {
+            guard Date() < deadline else { XCTFail("Timeout: \(what)"); throw MediaError.busy }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
+    private func states(_ id: String) throws -> [TranscriptionItem.State] { try queue.job(id)?.items.map(\.state) ?? [] }
+    private func exists(_ name: String) -> Bool {
+        FileManager.default.fileExists(atPath: container.dataDirectory.appendingPathComponent(name).path)
+    }
+
+    /// Two files, the first in recognition and the second waiting.
+    private func startBatch() async throws -> TranscriptionJob {
+        engine.held.withLock { $0 = true }
+        try queue.start()
+        let job = try Self.submit(["one.wav", "two.wav"], to: queue)
+        let before = engine.calls.withLock { $0 }
+        try await until("recognition") { engine.calls.withLock { $0 } > before }
+        XCTAssertNotNil(try queue.activity)
+        return job
+    }
+
+    func testARunningBatchNeverRefusesACleanupAndContinuesAfterIt() async throws {
+        open()
+        let job = try await startBatch()
+        await container.performCleanup(.history)
+        XCTAssertEqual(container.cleanup.finishedScope, .history, container.cleanup.error ?? "")
+        XCTAssertFalse(try states(job.id).contains(.cancelled), "Files still to be transcribed stay")
+        engine.held.withLock { $0 = false }
+        try await until("batch") { try states(job.id) == [.done, .done] }
+        XCTAssertEqual(try container.history?.documents().count, 2)
+    }
+
+    func testRemovingAudioEndsWaitingFilesAndKeepsTheJobAndItsText() async throws {
+        open()
+        try queue.start()
+        let done = try Self.submit(["done.wav"], to: queue)
+        try await until("first job") { try states(done.id) == [.done] }
+        let job = try await startBatch()
+        await container.performCleanup(.audio)
+        XCTAssertEqual(container.cleanup.finishedScope, .audio, container.cleanup.error ?? "")
+        XCTAssertEqual(try states(job.id), [.cancelled, .cancelled])
+        XCTAssertFalse(exists("TranscriptionInputs"))
+        XCTAssertEqual(try queue.document(jobID: done.id, itemID: done.items[0].id).text, "Words")
+
+        // The queue accepts new work at once.
+        engine.held.withLock { $0 = false }
+        let next = try Self.submit(["next.wav"], to: queue)
+        try await until("next job") { try states(next.id) == [.done] }
+    }
+
+    func testRemovingHistoryAndAudioEmptiesTheQueue() async throws {
+        open()
+        _ = try await startBatch()
+        await container.performCleanup(.historyAndAudio)
+        XCTAssertEqual(container.cleanup.finishedScope, .historyAndAudio, container.cleanup.error ?? "")
+        XCTAssertTrue(try queue.jobs.isEmpty)
+        XCTAssertFalse(exists("TranscriptionInputs"))
+        XCTAssertFalse(exists("TranscriptionResults"))
+        XCTAssertFalse(exists("transcription-queue.json"))
+        XCTAssertEqual(try container.cleanupPreviewSync().audioBytes, 0)
+    }
+
+    func testAFailedPreparationLetsTheBatchContinue() async throws {
+        struct Refused: Error {}
+        open(remoteCleanup: { _ in throw Refused() })
+        let history = try XCTUnwrap(container.history)
+        let asset = try history.saveRecording(samples: [0.1, -0.1], source: .imported)
+        var document = try history.createDocument(asset: asset, title: "Cloud", configuration: .init(engine: .soniox))
+        document.remoteJobID = "fixture-job"
+        _ = try history.updateDocument(document)
+        let job = try await startBatch()
+        await container.performCleanup(.historyAndAudio)
+        XCTAssertNotNil(container.cleanup.error)
+        XCTAssertFalse(container.cleanup.blocksWork, "Nothing was deleted, so nothing is pending")
+        engine.held.withLock { $0 = false }
+        try await until("batch") { try states(job.id) == [.done, .done] }
+    }
+
+    func testAFailedStepHoldsTheBatchUntilTheRetrySucceeds() async throws {
+        open()
+        let job = try await startBatch()
+        // A folder that cannot be emptied stops the queue's own step.
+        let inputs = try queue.inputsDirectory
+        let mode = { (value: Int) in try FileManager.default.setAttributes([.posixPermissions: value], ofItemAtPath: inputs.path) }
+        try mode(0o500)
+        await container.performCleanup(.audio)
+        XCTAssertNotNil(container.cleanup.error)
+        XCTAssertEqual(container.cleanup.pendingScope, .audio)
+        XCTAssertFalse(container.cleanup.completedSteps.contains("transcriptionQueue"))
+        engine.held.withLock { $0 = false }
+        let calls = engine.calls.withLock { $0 }
+        XCTAssertNil(try queue.activity)
+        XCTAssertThrowsError(try queue.submit([.staged("a.wav", name: "a.wav")], options: Self.options), "Still fenced")
+
+        try mode(0o700)
+        await container.performCleanup(.audio)
+        XCTAssertEqual(container.cleanup.finishedScope, .audio, container.cleanup.error ?? "")
+        XCTAssertEqual(engine.calls.withLock { $0 }, calls, "Nothing ran between the two attempts")
+        XCTAssertEqual(try states(job.id), [.cancelled, .cancelled])
+        let next = try Self.submit(["next.wav"], to: queue)
+        try await until("next job") { try states(next.id) == [.done] }
+    }
+
+    /// The app quit after History was cleaned and before the queue was.
+    func testAnInterruptedCleanupLoadsTheSavedJobsAndStartsTheQueue() async throws {
+        for scope in [DataCleanupScope.audio, .history] {
+            var saved: TranscriptionJob?
+            open(seed: { directory in
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let history = try HistoryStore(directory: directory)
+                let runner = MediaJobRunner(history: history, directory: directory, factory: EngineFactory(status: EngineStatus()),
+                                            credentialReader: { _ in nil })
+                let queue = TranscriptionQueue(history: history, directory: directory, runner: runner,
+                                               resolve: { _ in throw MediaError.busy }, allowed: { false })
+                queue.start()
+                saved = try Self.submit(["one.wav"], to: queue)
+                try history.close()
+                try JSONSerialization.data(withJSONObject: ["version": 1, "scope": scope.rawValue, "completed": ["pending", "history"]])
+                    .write(to: directory.appendingPathComponent("cleanup.json"))
+            })
+            let id = try XCTUnwrap(saved?.id)
+            XCTAssertEqual(container.cleanup.pendingScope, scope)
+            XCTAssertTrue(try queue.jobs.isEmpty, "Launch held the queue back")
+            await container.performCleanup(scope)
+            XCTAssertEqual(container.cleanup.finishedScope, scope, container.cleanup.error ?? "")
+            if scope == .audio {
+                XCTAssertEqual(try states(id), [.cancelled], "The list outlives its audio")
+            } else {
+                try await until("saved job") { try states(id) == [.done] }
+            }
+            let next = try Self.submit(["next.wav"], to: queue)
+            try await until("next job") { try states(next.id) == [.done] }
+            if scope == .audio { await container.mediaQueue?.suspendWork(); fixture.tearDown() }
+        }
+    }
+
+    func testThePreviewCountsTheAudioTheQueueHolds() async throws {
+        open()
+        container.pipeline.isCapturingMeeting = true
+        defer { container.pipeline.isCapturingMeeting = false }
+        let before = try await container.cleanupPreview()
+        try queue.start()
+        let job = try Self.submit(["one.wav", "two.wav"], to: queue)
+        let inputs = try ManagedDataFiles.bytes(in: queue.inputsDirectory)
+        XCTAssertGreaterThan(inputs, 64_000)
+        let after = try await container.cleanupPreview()
+        XCTAssertEqual(after.audioBytes - before.audioBytes, inputs)
+        XCTAssertEqual(try ManagedDataFiles.audioBytes(in: container.dataDirectory), after.audioBytes,
+                       "The count without a readable History is the same")
+        try queue.cancel(jobID: job.id)
+    }
+
+    /// The window's runner and a recording end while a batch file still runs.
+    func testModelsStayBusyWhileABatchFileRuns() async throws {
+        open()
+        _ = try await startBatch()
+        for report in [container.meeting?.onBusyChanged, container.media?.onBusyChanged] {
+            let report = try XCTUnwrap(report)
+            report(false)
+            XCTAssertTrue(container.models.dictationBusy)
+        }
+        try queue.cancel(jobID: try XCTUnwrap(queue.jobs.first).id)
+        try await until("stop") { try queue.activity == nil }
+        container.media?.onBusyChanged?(false)
+        XCTAssertFalse(container.models.dictationBusy)
+    }
+}
+
+private extension AppContainer {
+    func cleanupPreviewSync() throws -> CleanupPreview {
+        try XCTUnwrap(history).cleanupPreview()
+    }
+}

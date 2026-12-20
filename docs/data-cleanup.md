@@ -4,12 +4,16 @@ Settings has four independent actions with a native confirmation. A preview
 shows record counts and estimated managed bytes before confirmation. A failed
 preview retries the preview, never the deletion. Cancel is the default action.
 Shortening dictation retention also asks before removing older audio.
+The audio size is everything audio cleanup deletes: saved recordings, unfinished
+imports and recordings, and the transcription queue's copies
+(`ManagedDataFiles.audioBytes`). The command line's `cleanup preview` shows the
+same numbers.
 
 | Action | Deletes | Preserves |
 |---|---|---|
-| Remove History | Text, context, statistics, pending text saves and remembered meeting speaker names | Independent recording assets, settings and models |
-| Remove Audio Files | Managed audio and in-memory recovery samples | Saved and pending text, settings and models |
-| Remove History and Audio Files | Both preceding scopes | Settings, profiles, vocabulary, keys, models and permissions |
+| Remove History | Text, context, statistics, pending text saves, remembered meeting speaker names, and the transcription queue's finished jobs and held results | Independent recording assets, files still waiting in the queue, settings and models |
+| Remove Audio Files | Managed audio, in-memory recovery samples and the queue's copies of its files; unfinished files become cancelled | Saved and pending text, the job list with its results, settings and models |
+| Remove History and Audio Files | Both preceding scopes, with every queued job | Settings, profiles, vocabulary, keys, models and permissions |
 | Reset App | Both scopes, app files/models/caches, preferences, profiles, vocabulary, every Keychain item under the app's services and current app permission decisions | Installed app, external originals and exported copies |
 
 Reset targets the shared Glyvox app-data directory. It clears preferences for
@@ -26,6 +30,18 @@ Retry skips completed steps, including after relaunch. Malformed journals fail
 closed. SQLite, files, Keychain and TCC are separate effects, not one rollbackable
 transaction. Errors name the remaining work and preserve the journal.
 
+A transcription batch never refuses a cleanup. Preparation first lets a delivered
+dictation finish saving, then stops the queue at its last checkpoint
+(`TranscriptionQueue.beginDataMaintenance`), and only then checks for other work,
+sibling copies and the data lease. The queue's own content goes in the journaled
+`transcriptionQueue` step, after History. It can be repeated, and it reads the saved
+jobs first, because a cleanup interrupted by quitting continues before the queue has
+started. Every path ends the pause: a failed preparation, a retry that succeeds and
+a finished cleanup all call `endDataMaintenance`, which also starts a queue that
+launch held back. While a failed cleanup is pending, the queue stays stopped. After
+Reset it stays stopped until the app quits and writes no queue file into the emptied
+folder.
+
 Before deleting data, media preparation clears remote jobs and uploads while their
 recovery IDs still exist, then removes staging files. It runs again on a journaled
 retry while History is open: older journals do not prove that preparation completed.
@@ -37,7 +53,7 @@ editor for their saved references; it does not reopen general data editing.
 Resources whose recovery IDs were already deleted by an older completed cleanup
 cannot be reconstructed by this recovery path.
 
-Recording, processing, downloads and pending history writes must finish first. A
+Recording, the window's own media work, downloads and pending history writes must finish first. A
 main-actor pipeline fence blocks all new entry points, save retry and retention.
 History-only cleanup turns pending retained audio into detached assets before
 forgetting its text; audio-only cleanup strips samples from pending text saves.

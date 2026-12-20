@@ -379,6 +379,72 @@ final class TranscriptionQueueTests: XCTestCase {
         queue.resumeWork()
     }
 
+    /// An interrupted cleanup continues at launch before the queue has started.
+    func testCleanupBeforeTheQueueStartsKeepsTheSavedJobs() async throws {
+        let f = try fixture()
+        let offsets = Locked<[Double]>([])
+        let decode: Decode = { _, offset, _ in
+            let seen = offsets.withLock { $0.append(offset); return $0.count }
+            if seen == 2 { try await Task.sleep(for: .seconds(60)) }
+            return [.init(start: offset, end: offset + 1, text: " w")]
+        }
+        let first = queue(f, decode: decode)
+        first.start()
+        let job = try first.submit([stage(first, "Long.wav", seconds: 40)], options: options)
+        try await until("second window") { offsets.value.count == 2 }
+        await first.beginDataMaintenance()
+        XCTAssertNil(first.activity)
+        XCTAssertThrowsError(try first.submit([stage(first, "Late.wav")], options: options), "Nothing joins during a cleanup")
+
+        let second = queue(f, decode: decode)
+        await second.beginDataMaintenance()
+        await second.beginDataMaintenance()   // A retried cleanup prepares again.
+        try f.history.deleteHistoryKeepingAudio()
+        try second.removeContent(history: true, audio: false)
+        XCTAssertEqual(states(second, job.id), [.paused], "An unfinished file outlives its deleted checkpoint")
+        XCTAssertEqual(offsets.value.count, 2)
+        second.endDataMaintenance()
+        try await until("finish") { states(second, job.id) == [.done] }
+        XCTAssertEqual(offsets.value.dropFirst(2).first, 0, "The file starts over: its partial text was deleted")
+        XCTAssertEqual(try second.document(jobID: job.id, itemID: job.items[0].id).words.count, 2)
+    }
+
+    func testAPersonsMediaWorkRunsBeforeTheBatchAndTheBatchContinues() async throws {
+        let f = try fixture()
+        let offsets = Locked<[Double]>([])
+        let delay = ManualDelay()
+        let queue = queue(f, decode: { _, offset, _ in
+            let seen = offsets.withLock { $0.append(offset); return $0.count }
+            if seen == 2 { try await Task.sleep(for: .seconds(60)) }
+            return [.init(start: offset, end: offset + 1, text: " w")]
+        }, delay: { await delay.wait() })
+        queue.start()
+        let job = try queue.submit([stage(queue, "Long.wav", seconds: 40)], options: options)
+        try await until("second window") { offsets.value.count == 2 }
+
+        var ran = await queue.runFirst {
+            XCTAssertNil(queue.activity, "The current file has stopped")
+            XCTAssertEqual(states(queue, job.id), [.paused])
+            f.gate.open = false   // What starting a job on the window's runner does.
+        }
+        XCTAssertTrue(ran)
+        ran = await queue.runFirst { XCTFail("Other work holds the engines") }
+        XCTAssertFalse(ran)
+        XCTAssertEqual(offsets.value.count, 2, "The batch waits for that work")
+        f.gate.open = true
+        try await until("resume delay") { delay.count == 1 }
+        delay.fire()
+        try await until("finish") { states(queue, job.id) == [.done] }
+        XCTAssertEqual(offsets.value.count, 3, "Only the interrupted window runs again")
+
+        ran = await queue.runFirst {}
+        XCTAssertTrue(ran, "Without a batch the work starts at once")
+        await queue.beginDataMaintenance()
+        ran = await queue.runFirst { XCTFail("A cleanup is running") }
+        XCTAssertFalse(ran)
+        queue.endDataMaintenance()
+    }
+
     func testProfileAndOverridesApplyToTheJobOnly() async throws {
         let f = try fixture()
         f.settings.llm = LLMConfig(kind: .openAI)

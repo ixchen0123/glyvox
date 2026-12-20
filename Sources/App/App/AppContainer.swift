@@ -211,13 +211,13 @@ final class AppContainer {
             guard let self else { return nil }
             return await self.startMeetingLivePreview(onText: onText, onIssue: onIssue)
         }
-        meeting?.onBusyChanged = { [weak pipeline, weak models, weak cleanup] busy in
-            pipeline?.isCapturingMeeting = busy
-            models?.setDictationBusy(pipeline?.isBusy == true || cleanup?.isRunning == true)
+        meeting?.onBusyChanged = { [weak self] busy in
+            self?.pipeline.isCapturingMeeting = busy
+            self?.refreshModelBusyState()
         }
-        media?.onBusyChanged = { [weak pipeline, weak models, weak cleanup] busy in
-            pipeline?.isProcessingMedia = busy
-            models?.setDictationBusy(pipeline?.isBusy == true || cleanup?.isRunning == true)
+        media?.onBusyChanged = { [weak self] busy in
+            self?.pipeline.isProcessingMedia = busy
+            self?.refreshModelBusyState()
         }
         media?.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         // A copy without the data lease names that cause, not a cleanup in progress.
@@ -296,6 +296,11 @@ final class AppContainer {
         controlServer.start()
     }
 
+    /// Models stay loaded and unchanged while dictation, a batch or a cleanup works.
+    func refreshModelBusyState() {
+        models.setDictationBusy(pipeline.isBusy || mediaQueue?.activity != nil || cleanup.isRunning)
+    }
+
     /// Shared wiring also lets silent fixtures exercise cancellation during
     /// maintenance without starting panels, permission monitoring or capture.
     func wirePipelineStateChanges() {
@@ -310,7 +315,7 @@ final class AppContainer {
             AppContainer.log.notice("pipeline state: \(name, privacy: .public) \(detail, privacy: .private)")
             self.indicator?.update(for: state)
             self.hotkeys.updateDelay(cancelPending: true)
-            self.models.setDictationBusy(self.pipeline.isBusy || self.mediaQueue?.activity != nil || self.cleanup.isRunning)
+            self.refreshModelBusyState()
             self.updateEscapeHotkey()
         }
         // Esc also cancels a pending send during its short window (AD-104).
@@ -323,7 +328,7 @@ final class AppContainer {
         observeChanges({ [weak self] in _ = (self?.pipeline.isBusy, self?.mediaQueue?.activity != nil) }) { [weak self] in
             guard let self else { return }
             self.hotkeys.updateDelay()
-            self.models.setDictationBusy(self.pipeline.isBusy || self.mediaQueue?.activity != nil || self.cleanup.isRunning)
+            self.refreshModelBusyState()
         }
     }
 

@@ -13,18 +13,23 @@ final class IsolatedContainer {
     /// Holds the data directory and the preferences file; removed on tear-down.
     let root: URL
 
+    /// `seed` fills the data directory before the container opens it.
     init(microphoneAllowed: Bool = true, accessibilityAllowed: Bool = true,
+         seed: (URL) throws -> Void = { _ in }, remoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
          transcriber: @escaping @Sendable (ASRConfig) -> any Transcriber = { _ in preconditionFailure("App tests never transcribe") }) {
         root = FileManager.default.temporaryDirectory
             .appendingPathComponent("glyvox-app-tests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let data = root.appendingPathComponent("data", isDirectory: true)
+        XCTAssertNoThrow(try seed(data))
         // An absolute suite name keeps the settings file inside `root`, never
         // in ~/Library/Preferences.
         let defaults = UserDefaults(suiteName: root.appendingPathComponent("preferences").path)!
         let settings = AppSettings(defaults: defaults)
         container = AppContainer(
             settings: settings,
-            dataDirectory: root.appendingPathComponent("data", isDirectory: true),
+            dataDirectory: data,
+            mediaRemoteCleanup: remoteCleanup,
             permissions: SystemPermissions(checkAccessibility: { accessibilityAllowed },
                                            checkMicrophone: { microphoneAllowed ? .authorized : .denied },
                                            promptAccessibility: { XCTFail("App tests never prompt for Accessibility") }),

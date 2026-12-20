@@ -73,8 +73,9 @@ enum CommandFailure {
             case .invalidInput: ControlError(.invalidArgument, "Glyvox could not read the file it was sent.")
             case .notFound: ControlError(.notFound, "The result is no longer in Glyvox.", next: "glyvox jobs list")
             case .unfinished: ControlError(.busy, "The job is still running. Cancel it first.", next: "glyvox jobs cancel <job>")
-            case .unavailable: ControlError(.internal, "The transcription queue could not be saved. Check free space and folder access.",
-                                            next: "glyvox doctor")
+            // A cleanup began after this command passed the router's check.
+            case .unavailable: ControlError(.busy, "Glyvox is cleaning up its data. Finish it in the Glyvox window, then try again.",
+                                            next: "Settings")
             }
         case let error as MediaError:
             switch error {

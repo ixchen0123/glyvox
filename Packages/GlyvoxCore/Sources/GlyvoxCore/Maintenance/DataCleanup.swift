@@ -163,6 +163,12 @@ public enum ManagedDataFiles {
         }
         return total
     }
+    /// Everything audio cleanup deletes: saved recordings, unfinished imports and
+    /// recordings, and the copies a transcription queue keeps of its files.
+    public static func audioBytes(in root: URL) throws -> Int64 {
+        try ["Recordings", "MediaStaging", "MeetingStaging", "TranscriptionInputs"]
+            .reduce(0) { try $0 + bytes(in: root.appendingPathComponent($1)) }
+    }
     /// The entire designated app-data root belongs to the app. Never follows
     /// symlink children; deleting a link leaves its external target untouched.
     public static func resetContents(in directory: URL) throws {

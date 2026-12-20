@@ -402,9 +402,7 @@ public final class HistoryStore: Sendable {
             try dbQueue.read { db in
                 CleanupPreview(historyCount: try DictationRecord.fetchCount(db) + Int.fetchOne(db, sql: "SELECT COUNT(*) FROM mediaDocument")!,
                                recordingCount: try RecordingAsset.fetchCount(db),
-                               audioBytes: try audioDirectory.map { folder in
-                                   try [folder, folder.deletingLastPathComponent().appendingPathComponent("MediaStaging"), folder.deletingLastPathComponent().appendingPathComponent("MeetingStaging")].reduce(Int64(0)) { try $0 + ManagedDataFiles.bytes(in: $1) }
-                               } ?? 0,
+                               audioBytes: try audioDirectory.map { try ManagedDataFiles.audioBytes(in: $0.deletingLastPathComponent()) } ?? 0,
                                managedBytes: try audioDirectory.map { try ManagedDataFiles.bytes(in: $0.deletingLastPathComponent()) } ?? 0)
             }
         }

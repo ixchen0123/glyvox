@@ -346,6 +346,45 @@ final class ControlLibraryTests: XCTestCase {
 
     // MARK: Recording and cleanup
 
+    func testCleanupStopsTheBatchAndClearsWhatItHolds() async throws {
+        // A cleanup restarts model upkeep, which has nothing to load for a cloud model.
+        container.settings.asr = ASRConfig(kind: .openAI, language: "en")
+        let queue = try XCTUnwrap(container.mediaQueue)
+        _ = try await run("transcribe", ["path": [try staged("done.wav")], "keep": "none"])
+        container.pipeline.isCapturingMeeting = true
+        let waiting = try await run("transcribe", ["path": [try staged("waiting.wav")], "detach": true])
+        let id = try XCTUnwrap(waiting.data["job"]?.objectValue?["id"]?.stringValue)
+        await container.performCleanup(.history)
+        XCTAssertNotNil(container.cleanup.error, "A recording refuses the cleanup")
+        XCTAssertFalse(container.cleanup.blocksWork)
+        XCTAssertEqual(queue.jobs.count, 2)
+        let results = container.dataDirectory.appendingPathComponent("TranscriptionResults")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: results.path))
+
+        container.pipeline.isCapturingMeeting = false
+        await container.performCleanup(.history)
+        XCTAssertEqual(container.cleanup.finishedScope, .history, container.cleanup.error ?? "")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: results.path), "Text the queue held goes with History")
+        XCTAssertEqual(queue.jobs.map(\.id), [id], "A file still to be transcribed stays")
+        let finished = try await run("jobs wait", ["job": .string(id)])
+        XCTAssertEqual(finished.data["job"]?.objectValue?["state"], "done", "The batch continues after the cleanup")
+
+        await container.performCleanup(.reset)
+        XCTAssertEqual(container.cleanup.finishedScope, .reset, container.cleanup.error ?? "")
+        XCTAssertTrue(queue.jobs.isEmpty)
+        let left = try FileManager.default.contentsOfDirectory(atPath: container.dataDirectory.path)
+        XCTAssertEqual(left.filter { $0.lowercased().contains("transcription") }, [])
+        XCTAssertThrowsError(try queue.submit([.staged("a.wav", name: "a.wav")], options: .init(profileID: RefinementProfile.cleanID)),
+                             "Nothing starts after a reset")
+        // What still runs until the person quits writes no queue file back.
+        queue.purgeExpired()
+        try queue.removeContent(history: true, audio: true)
+        await queue.suspendWork()
+        XCTAssertThrowsError(try queue.prepareInputsDirectory())
+        let after = try FileManager.default.contentsOfDirectory(atPath: container.dataDirectory.path)
+        XCTAssertEqual(after.filter { $0.lowercased().contains("transcription") }, [])
+    }
+
     func testRecordingNeedsTheSecondSwitchAndNeverAsks() async throws {
         let meeting = try XCTUnwrap(container.meeting)
         meeting.mayCaptureApps = { false }

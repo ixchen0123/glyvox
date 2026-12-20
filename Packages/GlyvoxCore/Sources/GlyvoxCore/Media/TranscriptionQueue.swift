@@ -54,7 +54,9 @@ public final class TranscriptionQueue {
     private enum Stop { case user, yield }
     @ObservationIgnored private var stop: Stop?
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var loaded = false
     @ObservationIgnored private var suspensions = 0
+    @ObservationIgnored private var isMaintainingData = false
     /// The engine ended a file nobody stopped, so the next attempt waits.
     @ObservationIgnored private var backsOff = false
     @ObservationIgnored private var pump: Task<Void, Never>?
@@ -107,7 +109,7 @@ public final class TranscriptionQueue {
     }
 
     /// Stops at the last checkpoint and starts nothing until `resumeWork()`.
-    /// Quit, cleanup and reset wait for this before touching shared data.
+    /// Quitting waits for this before models unload and History closes.
     public func suspendWork() async {
         suspensions += 1
         yield()
@@ -118,12 +120,46 @@ public final class TranscriptionQueue {
         kick()
     }
 
+    /// Runs a person's own media work before the rest of the batch. The current
+    /// file stops at its last checkpoint and `activity` is nil when `work` starts
+    /// a job on the window's runner; the batch continues once that job ends.
+    /// Returns false, without calling `work`, when dictation, a recording or a
+    /// cleanup took over in the meantime.
+    @discardableResult
+    public func runFirst(_ work: @MainActor () -> Void) async -> Bool {
+        await suspendWork()
+        // `allowed` closes as soon as `work` starts a job, so this cannot overlap it.
+        defer { resumeWork() }
+        guard !isMaintainingData, allowed() else { return false }
+        work()
+        return true
+    }
+
+    /// Stops at the last checkpoint for a cleanup or reset. Unlike `suspendWork`
+    /// this does not nest: an interrupted cleanup prepares again before it resumes.
+    public func beginDataMaintenance() async {
+        isMaintainingData = true
+        yield()
+        await pump?.value
+    }
+
+    /// The cleanup is over, or never began. Also starts a queue that launch held
+    /// back for an interrupted cleanup.
+    public func endDataMaintenance() {
+        isMaintainingData = false
+        if started { kick() } else { start() }
+    }
+
     /// Cleanup's part of the queue, repeatable after an interruption and called
-    /// while suspended. Removing history drops finished jobs and held results;
-    /// removing audio ends unfinished files, whose audio is what remains to be done.
+    /// between `beginDataMaintenance` and `endDataMaintenance`, also before
+    /// `start()`. Removing history drops finished jobs and held results; removing
+    /// audio ends unfinished files, whose audio is what remains to be done.
     public func removeContent(history removesHistory: Bool, audio removesAudio: Bool) throws {
+        load()
         if removesHistory {
             try remove(resultsDirectory)
+            // An unreadable list kept for inspection names files too.
+            try remove(unreadableFile)
             jobs.removeAll(where: \.isFinished)
         }
         if removesAudio {
@@ -137,14 +173,15 @@ public final class TranscriptionQueue {
         }
         // Deleted documents restart their unfinished files from the staged copy.
         if removesHistory { edit { $0.documentID = nil; $0.holdsResult = false } }
-        try save()
+        // A repeated reset step leaves no new file in an emptied data folder.
+        if jobs.isEmpty { try remove(file) } else { try save() }
     }
 
     // MARK: - Jobs
 
     @discardableResult
     public func submit(_ inputs: [Input], options: TranscriptionJobOptions) throws -> TranscriptionJob {
-        guard started else { throw TranscriptionQueueError.unavailable }
+        guard started, !isMaintainingData else { throw TranscriptionQueueError.unavailable }
         guard !inputs.isEmpty else { throw TranscriptionQueueError.invalidInput }
         var options = options
         let items = try inputs.map { input in
@@ -229,7 +266,7 @@ public final class TranscriptionQueue {
 
     // MARK: - Running
 
-    private var canRun: Bool { started && suspensions == 0 && allowed() }
+    private var canRun: Bool { started && !isMaintainingData && suspensions == 0 && allowed() }
 
     private func kick() {
         guard pump == nil, canRun, next != nil else { return }
@@ -415,15 +452,18 @@ public final class TranscriptionQueue {
 
     private struct Saved: Codable { var version = 1; var jobs: [TranscriptionJob] }
 
+    private var unreadableFile: URL { file.deletingPathExtension().appendingPathExtension("unreadable.json") }
+
     private func load() {
+        guard !loaded else { return }
+        loaded = true
         guard FileManager.default.fileExists(atPath: file.path) else { return }
         do {
             jobs = try JSONDecoder().decode(Saved.self, from: Data(contentsOf: file)).jobs
         } catch {
             // Keep the unreadable file for inspection; transcripts are in History.
-            let aside = file.deletingPathExtension().appendingPathExtension("unreadable.json")
-            try? FileManager.default.removeItem(at: aside)
-            try? FileManager.default.moveItem(at: file, to: aside)
+            try? FileManager.default.removeItem(at: unreadableFile)
+            try? FileManager.default.moveItem(at: file, to: unreadableFile)
             issue = error.localizedDescription
             return
         }
@@ -453,7 +493,10 @@ public final class TranscriptionQueue {
     }
 
     /// Creates the private folder callers clone files into.
-    public func prepareInputsDirectory() throws { try createPrivateDirectory(inputsDirectory) }
+    public func prepareInputsDirectory() throws {
+        guard !isMaintainingData else { throw TranscriptionQueueError.unavailable }
+        try createPrivateDirectory(inputsDirectory)
+    }
     private func createPrivateDirectory(_ url: URL) throws {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     }

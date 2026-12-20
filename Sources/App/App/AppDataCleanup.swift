@@ -14,7 +14,7 @@ extension AppContainer {
             let directory = dataDirectory
             return try await Task.detached {
                 CleanupPreview(historyCount: 0, recordingCount: 0,
-                               audioBytes: try ManagedDataFiles.bytes(in: directory.appendingPathComponent("Recordings")),
+                               audioBytes: try ManagedDataFiles.audioBytes(in: directory),
                                managedBytes: try ManagedDataFiles.bytes(in: directory), countsAvailable: false)
             }.value
         }
@@ -41,6 +41,10 @@ extension AppContainer {
                 }.value
                 // AD-104 counts name the apps dictated into; they go with History.
                 if scope != .audio { await self.pipeline.metrics?.clear() }
+            },
+            // After History, whose audio and transcripts waiting files point to.
+            .init("transcriptionQueue", title: String(localized: "Clearing recovery data")) {
+                try self.mediaQueue?.removeContent(history: scope.removesHistory, audio: scope.removesAudio)
             }
         ]
         if scope != .history {
@@ -79,6 +83,9 @@ extension AppContainer {
         await cleanup.execute(scope, prepare: {
             // Let a delivered dictation finish saving before checking for work.
             await self.pipeline.finishPendingDelivery()
+            // A batch never blocks a cleanup: it stops at its last checkpoint
+            // before anything looks for work in progress or removes staging files.
+            await self.mediaQueue?.beginDataMaintenance()
             guard !self.downloads.isBusy, (!self.pipeline.isBusy || self.pipeline.isMaintainingData), !self.pipeline.isSavingHistory, !self.pipeline.isFinishingDelivery else { throw CleanupError.busy }
             if !self.isolatedData {
                 let siblings = NSWorkspace.shared.runningApplications.filter {
@@ -100,8 +107,9 @@ extension AppContainer {
                 if self.dataLease?.holdsLease == true {
                     self.pipeline.endDataMaintenance()
                     self.hotkeys.suspended = false
-                    self.models.setDictationBusy(self.pipeline.isBusy)
+                    self.refreshModelBusyState()
                     self.models.start()
+                    self.mediaQueue?.endDataMaintenance()
                 }
             }
         })
