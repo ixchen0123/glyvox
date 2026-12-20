@@ -245,6 +245,15 @@ public final class AppSettings {
     /// Style, lines and text size of the recording window's live text (AD-108).
     public var liveText: LiveTextOptions { didSet { persist("liveText", liveText) } }
     public var audioRetention: AudioRetention { didSet { persist("audioRetention", audioRetention) } }
+    /// AD-211: lets the `glyvox` command, and any AI agent running it, control the
+    /// app. Off by default; only a person changes it, in Settings.
+    public var commandLineEnabled: Bool { didSet { persist("commandLineEnabled", commandLineEnabled) } }
+    /// AD-211: the command may also start recordings. Turning command-line control
+    /// off keeps this choice; `commandLineMayRecord` is the permission to check.
+    public var commandLineRecordingEnabled: Bool {
+        didSet { persist("commandLineRecordingEnabled", commandLineRecordingEnabled) }
+    }
+    public var commandLineMayRecord: Bool { commandLineEnabled && commandLineRecordingEnabled }
     public var microphone: MicrophonePreference { didSet { persist("microphone", microphone) } }
     /// The last template chosen from a meeting transcript's Summarize menu.
     public var meetingSummaryTemplate: MeetingSummaryTemplate { didSet { persist("meetingSummaryTemplate", meetingSummaryTemplate) } }
@@ -322,6 +331,8 @@ public final class AppSettings {
         livePreviewSource = Self.load("livePreviewSource", from: defaults) ?? .appleSpeech
         liveText = Self.load("liveText", from: defaults) ?? LiveTextOptions()
         audioRetention = Self.load("audioRetention", from: defaults) ?? .off
+        commandLineEnabled = Self.load("commandLineEnabled", from: defaults) ?? false
+        commandLineRecordingEnabled = Self.load("commandLineRecordingEnabled", from: defaults) ?? false
         microphone = Self.load("microphone", from: defaults) ?? .systemDefault
         meetingSummaryTemplate = Self.load("meetingSummaryTemplate", from: defaults) ?? .default
         showsAllLocalModels = defaults.bool(forKey: Self.showsAllLocalModelsKey)

@@ -3,6 +3,31 @@ import XCTest
 
 @MainActor
 final class AppSettingsTests: XCTestCase {
+    /// Command-line control is opt-in, recording needs both switches, and unreadable values stay off.
+    func testCommandLineControlIsOffByDefaultAndRecordingNeedsBothSwitches() throws {
+        try withDefaults { defaults in
+            let settings = AppSettings(defaults: defaults)
+            XCTAssertFalse(settings.commandLineEnabled)
+            XCTAssertFalse(settings.commandLineRecordingEnabled)
+            for (enabled, recording) in [(true, false), (false, true), (true, true)] {
+                settings.commandLineEnabled = enabled
+                settings.commandLineRecordingEnabled = recording
+                let reloaded = AppSettings(defaults: defaults)
+                XCTAssertEqual(reloaded.commandLineEnabled, enabled)
+                XCTAssertEqual(reloaded.commandLineRecordingEnabled, recording)
+                XCTAssertEqual(reloaded.commandLineMayRecord, enabled && recording)
+            }
+            // The command reads the switch from the preferences domain under this key.
+            let stored = try XCTUnwrap(defaults.data(forKey: "settings.commandLineEnabled"))
+            XCTAssertTrue(try JSONDecoder().decode(Bool.self, from: stored))
+            for key in ["commandLineEnabled", "commandLineRecordingEnabled"] {
+                defaults.set(Data("\"invalid\"".utf8), forKey: "settings.\(key)")
+            }
+            XCTAssertFalse(AppSettings(defaults: defaults).commandLineEnabled)
+            XCTAssertFalse(AppSettings(defaults: defaults).commandLineMayRecord)
+        }
+    }
+
     /// Disco and timer default off and persist across presets; Mini migrates to Classic; unreadable values fall back independently.
     func testHUDStyleTimerAndDiscoDefaultsMigrationPersistenceAndFallbacks() throws {
         // DiscoDefaultsOffAndSurvivesPresetChangesAndRestart
