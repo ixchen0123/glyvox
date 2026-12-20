@@ -22,7 +22,10 @@ failed sources after five minutes. The Mac can also fill a failed public source
 until the Worker succeeds again.
 
 GitHub [traffic](https://docs.github.com/en/rest/metrics/traffic) requires
-read access to Administration on this repository. Until a dedicated,
+read access to Administration on this repository. The same credential
+authenticates the project and release requests to avoid shared anonymous
+rate limits. Restrict it to this repository and grant only read access to
+Administration, Metadata, Pull requests and Contents. Until a dedicated,
 repository-scoped `GITHUB_TRAFFIC` Worker secret is provisioned, the maintainer
 Mac runs `python3 -B dash/bridge.py` hourly with its existing ixchen0123 CLI
 session for views, clones, paths and referrers. It writes aggregates only,

@@ -22,7 +22,10 @@ def statement(source, stamp, value, origin):
             f"('{source}','{iso[:13]}','{iso}','{payload}','{origin}') "
             "ON CONFLICT(source,hour) DO UPDATE SET stamp=excluded.stamp,"
             "payload=excluded.payload,origin=excluded.origin "
-            "WHERE excluded.stamp>snapshots.stamp AND snapshots.origin!='cloud';")
+            "WHERE excluded.stamp>snapshots.stamp AND (snapshots.origin!='cloud' "
+            "OR (excluded.origin='bridge' AND EXISTS (SELECT 1 FROM sync_state "
+            "WHERE source=excluded.source AND status LIKE 'failed%' "
+            "AND attempt>snapshots.stamp AND attempt<excluded.stamp)));")
 
 
 def execute(sql):

@@ -125,10 +125,7 @@ export async function synchronize(env, now = new Date(), selected = sources) {
       if (traffic.includes(source) && !env.GITHUB_TRAFFIC) status = "bridge";
       else
         try {
-          const payload = await readSource(
-            source,
-            traffic.includes(source) ? env.GITHUB_TRAFFIC : undefined,
-          );
+          const payload = await readSource(source, env.GITHUB_TRAFFIC);
           writes.push(
             env.REPORT.prepare(insert).bind(
               source,
