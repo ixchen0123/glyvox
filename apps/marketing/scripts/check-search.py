@@ -140,6 +140,7 @@ def check(base_url=None):
         return next((language for language in prefixed if route.startswith(f"/{language['code']}/")), LANGUAGES[0])
     def language_of(route):
         return locale_of(route)["tag"]
+    feature_sets = set()
     og_locales = {language["tag"]: language["og"] for language in LANGUAGES}
     readme = (ROOT.parent.parent / "README.md").read_text()
     repo = "https://github.com/ixchen0123/glyvox"
@@ -206,6 +207,10 @@ def check(base_url=None):
         if is_home:
             require(any(node.get("@type") == "SoftwareSourceCode" and node.get("codeRepository") == repo for node in nodes), f"{route}: source repository missing.")
             app = next((node for node in nodes if node.get("@type") == "SoftwareApplication"), {})
+            features = app.get("featureList", [])
+            require(isinstance(features, list) and len(features) >= 5 and all(isinstance(f, str) and f.strip() for f in features), f"{route}: missing application features.")
+            require(tuple(features) not in feature_sets, f"{route}: duplicate feature list across languages.")
+            feature_sets.add(tuple(features))
             require(app.get("softwareVersion") == version and app.get("releaseNotes") == origin + route + "changelog/", f"{route}: release metadata mismatch.")
             require(app.get("downloadUrl") == repo + "/releases/latest/download/Glyvox.dmg", f"{route}: stale download URL.")
             require(build in page.anchors and repo in page.anchors, f"{route}: GitHub links missing.")
@@ -309,10 +314,21 @@ def check(base_url=None):
     for name in ("llms.txt", "llms-full.txt"):
         directory = (DIST / name).read_text()
         require(build in directory and version in directory and "/guides/review-dictation-before-pasting/" in directory, f"{name}: stale release, review or build information.")
+        linked_pages = set()
         for link in re.findall(r"\]\((https://[^)]+)\)", directory):
             target = urlsplit(link)
             if target.netloc == urlsplit(origin).netloc:
+                linked_pages.add(target.path)
                 require(target.path in indexable, f"{name} links to non-indexable page {link}.")
+                if target.fragment and target.path in pages:
+                    require(target.fragment in pages[target.path].ids, f"{name}: broken fragment {link}.")
+        if name == "llms.txt":
+            require(linked_pages == set(indexable), f"{name}: missing pages {set(indexable) - linked_pages}")
+        else:
+            for language in LANGUAGES:
+                prefix = "/" if language["code"] == "en" else f"/{language['code']}/"
+                require(f"({origin}{prefix}#questions)" in directory, f"{name}: missing answer source {prefix}.")
+            require(directory.count("\n### ") == 7 * len(LANGUAGES), f"{name}: incomplete localized questions.")
     for language in LANGUAGES:
         name = "social-card.png" if language["code"] == "en" else f"social-card-{language['code']}.png"
         image = (DIST / name).read_bytes()

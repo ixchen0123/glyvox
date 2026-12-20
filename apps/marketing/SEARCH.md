@@ -78,7 +78,7 @@ The optional `/llms.txt` is a compact directory for agents that use it. Keep it
 factual and link to maintained pages. Its Facts section (platform, license,
 price and availability, latest release, where speech and text go) and the
 longer `/llms-full.txt` (the facts plus the homepage questions with their
-answers, in English) are generated from `src/data` and the
+answers and source links in all five languages) are generated from `src/data` and the
 messages through `src/lib/llms.ts`, so they never drift from the pages. It is not a sitemap, an access control, or
 a promise of inclusion. The [llms.txt proposal](https://llmstxt.org/) describes
 agent navigation; [Lighthouse](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt)
@@ -92,6 +92,7 @@ edits, describe recovery, and link to the implementation contract. Keep
 that answer consistent with the homepage, terminal guide and both text
 directories. Cross-check the public build, local release data, five feeds
 and homepage SoftwareApplication versions before announcing an update.
+The app's feature list and offer names use the homepage language.
 SoftwareSourceCode identifies the same public GitHub repository on each
 homepage. A zero-cost offer does not entitle the app to a rich result.
 Never invent ratings or user reviews.

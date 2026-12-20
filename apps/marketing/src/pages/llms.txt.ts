@@ -47,10 +47,13 @@ The linked pages contain current product facts and availability. A longer plain-
 
 - [Glyvox](${url("/")}): Features and an illustrative dictation sample.
 - [Support](${url("/support/")}): Permissions, setup, and troubleshooting.
+- [Privacy](${url("/privacy/")}): ${pages.en.privacy.description}
 - [Feedback](${url("/feedback/")}): Report a problem or suggest an idea privately, or on GitHub.
 - [Changelog](${url("/changelog/")}): Product changes with original release links.
 
 ## Guides
+
+- [Setup guides](${url("/guides/")}): ${pages.en.hub.description}
 
 ${guides.map((guide) => `- [${guide.title}](${url(guide.href)}): ${guide.description}`).join("\n")}
 

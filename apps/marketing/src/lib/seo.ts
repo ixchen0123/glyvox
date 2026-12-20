@@ -1,3 +1,4 @@
+import { messages } from "../i18n/messages";
 import { license, siteLinks } from "../data/site";
 import { languageTag, locales, type Locale } from "../i18n";
 
@@ -133,7 +134,7 @@ export function pageStructuredData({
         offers: [
           {
             "@type": "Offer",
-            name: "Download",
+            name: messages[locale].home.get,
             price: "0",
             priceCurrency: "USD",
             url: siteLinks.download,
@@ -141,23 +142,14 @@ export function pageStructuredData({
           },
           {
             "@type": "Offer",
-            name: "Source build",
+            name: messages[locale].footer.build,
             price: "0",
             priceCurrency: "USD",
             url: siteLinks.build,
             availability: "https://schema.org/InStock",
           },
         ],
-        featureList: [
-          "Dictation with text insertion at the cursor",
-          "Independent local or cloud speech recognition and refinement",
-          "Optional review before pasting with transcript comparison, replay when available, editing and draft retention",
-          "Per-app writing profiles and vocabulary corrections",
-          "Local, searchable dictation history",
-          "Audio recording from apps and the microphone, and audio or video file transcription with optional speaker labels and summaries",
-          "Dictation in many languages, with English and technical terms mixed in, using the selected speech model",
-          "Traditional or Simplified Chinese output, including mixed Chinese and English speech with supported models",
-        ],
+        featureList: messages[locale].home.featureList,
       },
     );
   }
