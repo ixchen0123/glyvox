@@ -6,6 +6,7 @@ final class CatalogTests: XCTestCase {
     /// docs/cli.md's Commands table. A command leaves or joins the public contract only here.
     private static let documented: [String: [String]] = [
         "": ["status", "doctor", "version", "commands", "stats", "open", "install", "transcribe", "refine", "permissions"],
+        "updates": ["status", "check", "set"],
         "skill": ["install", "path", "print"],
         "jobs": ["list", "show", "wait", "cancel", "resume", "retry", "export", "remove"],
         "profiles": ["list", "show", "create", "duplicate", "rename", "edit", "use", "reset", "delete", "export", "import"],
@@ -14,8 +15,8 @@ final class CatalogTests: XCTestCase {
         "dictionary": ["list", "add", "edit", "remove", "export", "import"],
         "history": ["list", "search", "show", "export", "retranscribe", "delete", "audio"],
         "transcripts": ["list", "show", "export", "transcribe", "summarize", "speakers", "rename", "edit", "delete", "audio"],
-        "models": ["list", "show", "download", "cancel", "delete", "load", "unload", "use", "pin", "unpin"],
-        "refinement": ["show", "providers", "models", "set", "test", "off"],
+        "models": ["list", "show", "download", "cancel", "delete", "load", "unload", "use", "pin", "unpin", "test"],
+        "refinement": ["show", "providers", "models", "set", "test", "off", "load", "unload"],
         "keys": ["list", "set", "remove"],
         "dictate": ["start", "stop", "cancel", "last"],
         "record": ["start", "stop", "status", "sources"],
@@ -54,7 +55,9 @@ final class CatalogTests: XCTestCase {
             for argument in spec.arguments.dropLast() { XCTAssertFalse(argument.repeats, "\(id) \(argument.name)") }
             let optional = spec.arguments.drop { $0.required }
             XCTAssertTrue(optional.allSatisfy { !$0.required }, "\(id) has a required argument after an optional one")
-            XCTAssertEqual(spec.flags.contains(.destructive), names.contains("yes") && names.contains("dry-run"), id)
+            // Settings decide by value: only a shorter audio retention deletes anything.
+            XCTAssertEqual(spec.flags.contains(.destructive) || ["settings set", "settings reset"].contains(id),
+                           names.contains("yes") && names.contains("dry-run"), id)
             XCTAssertLessThanOrEqual(spec.parameters.filter(\.readsStdin).count, 1, id)
             let folder = spec.parameters.contains { $0.kind == .outputFolder || $0.kind == .outputFile }
             XCTAssertEqual(folder, names.contains("overwrite"), "\(id) writes files without --overwrite")
@@ -111,5 +114,25 @@ final class CatalogTests: XCTestCase {
             } else { word.append(character) }
         }
         return started || !word.isEmpty ? words + [word] : words
+    }
+
+    func testSettingsFollowTheRules() {
+        let keys = SettingsCatalog.all.map(\.key)
+        XCTAssertEqual(Set(keys).count, keys.count)
+        for spec in SettingsCatalog.all {
+            XCTAssertNotNil(spec.key.wholeMatch(of: /[a-z]+(-[a-z]+)*\.[a-z]+(-[a-z]+)*/), spec.key)
+            XCTAssertTrue(spec.summary.hasSuffix("."), spec.key)
+            guard let standard = spec.defaultValue else { continue }
+            switch spec.kind {
+            case .boolean: XCTAssertNotNil(standard.boolValue, spec.key)
+            case .choice(let values): XCTAssertTrue(values.contains(standard.stringValue ?? ""), spec.key)
+            case .integer(let range): XCTAssertTrue(range.contains(standard.intValue ?? .min), spec.key)
+            case .number(let range): XCTAssertTrue(range.contains(standard.doubleValue ?? -1), spec.key)
+            case .shortcut(let optional): XCTAssertEqual(standard == .null, optional, spec.key)
+            case .profile: XCTAssertEqual(standard, .null, spec.key)
+            case .text, .language: XCTAssertNotNil(standard.stringValue, spec.key)
+            }
+        }
+        XCTAssertEqual(SettingsCatalog.all.filter { !$0.writable }.map(\.key), ["command-line.enabled", "command-line.recording"])
     }
 }

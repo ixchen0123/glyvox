@@ -350,6 +350,8 @@ final class AppContainer {
     static let launchedInBackground = CommandLine.arguments.contains(ControlTarget.backgroundArgument)
     /// Answers the `glyvox` command while Settings allows it (AD-211).
     @ObservationIgnored private(set) lazy var controlServer = ControlServer(container: self)
+    /// Saved keys as commands see them. Isolated data never reaches the user's Keychain.
+    @ObservationIgnored lazy var controlKeychain: ControlKeychain = isolatedData ? .memory() : .system
 
     /// Meetings follow Settings > Live preview with the same source (AD-084).
     /// Display only: the saved meeting transcript comes from the normal job. The

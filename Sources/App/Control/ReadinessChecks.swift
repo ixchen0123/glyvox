@@ -47,8 +47,10 @@ struct ReadinessChecks {
         if container.cleanup.blocksWork {
             return Check(id: "data", state: .problem, message: "A data cleanup has not finished.", next: "Settings > Data & reset")
         }
-        if container.profiles.persistenceError != nil {
-            return Check(id: "data", state: .problem, message: "Profile changes are not saved to disk.", next: "Check free space and folder access")
+        let unsaved = GeneralHandlers.unsaved(container)
+        if !unsaved.isEmpty {
+            return Check(id: "data", state: .problem, message: "Not saved to disk: \(unsaved.joined(separator: ", ")). Check free space and folder access.",
+                         next: "glyvox doctor --retry")
         }
         return Check(id: "data", state: .ok, message: "Local data is available.")
     }
@@ -105,7 +107,7 @@ struct ReadinessChecks {
         case .busy:
             return Check(id: "speech", state: .warning, message: "\(name) is still being checked or loaded.", next: "glyvox doctor")
         default:
-            if !config.kind.isLocal { return problem("\(name) has no usable API key.", "glyvox keys set \(config.kind.rawValue)") }
+            if !config.kind.isLocal { return problem("\(name) has no usable API key.", KeyHandlers.setCommand(config.keyRef)) }
             if readiness.speechInstalled { return problem("\(name) failed to load.", "glyvox models load \(id)") }
             if LocalModels.catalogueError(for: config) != nil { return problem("\(name)'s bundled catalogue is damaged.", "Reinstall Glyvox") }
             return problem("\(name) is not installed.", "glyvox models download \(id)")
@@ -124,7 +126,7 @@ struct ReadinessChecks {
             return Check(id: "refinement", state: .warning, message: "\(llm.displayName) is still being checked.", next: "glyvox refinement test")
         case .attention:
             if llm.kind == .appleIntelligence { return problem("Apple Intelligence is not available.", "System Settings > Apple Intelligence & Siri") }
-            if readiness.refinementNeedsKey { return problem("\(llm.displayName) has no usable API key.", "glyvox keys set \(llm.kind.rawValue)") }
+            if readiness.refinementNeedsKey { return problem("\(llm.displayName) has no usable API key.", KeyHandlers.setCommand(llm.keyRef)) }
             if llm.kind.isCLI, llm.cliExecutable == nil { return problem("The \(llm.kind.title) command was not found.", "glyvox refinement show") }
             return problem("\(llm.displayName) does not answer.", "glyvox refinement test")
         default:
@@ -145,7 +147,7 @@ struct ReadinessChecks {
             case .speechLanguage: ("its speech model cannot use the chosen language", "glyvox models show \(model)")
             case .speechModelMissing: ("its speech model is not installed", "glyvox models download \(model)")
             case .speechEndpoint: ("its speech server address is not valid", "glyvox open models")
-            case .speechKeyMissing: ("its speech provider has no usable API key", "glyvox keys set \(setup.speech.kind.rawValue)")
+            case .speechKeyMissing: ("its speech provider has no usable API key", KeyHandlers.setCommand(setup.speech.keyRef))
             case .refinement: ("its refinement is not ready", "glyvox refinement show")
             }
             return Check(id: "app-rules", state: .problem, message: "Profile “\(profile)”, chosen by app: \(problem).", next: next)

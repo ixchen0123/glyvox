@@ -9,6 +9,14 @@ struct ControlRouter {
     static let handlers: [String: ControlOperation] = [
         GeneralHandlers.handlers,
         ProfileHandlers.handlers,
+        RuleHandlers.handlers,
+        PromptHandlers.handlers,
+        DeviceHandlers.handlers,
+        StatsHandlers.handlers,
+        ModelHandlers.handlers,
+        RefinementHandlers.handlers,
+        KeyHandlers.handlers,
+        SettingsHandlers.handlers,
     ].reduce(into: [:]) { all, group in
         all.merge(group) { _, _ in preconditionFailure("Two handlers for one command") }
     }
@@ -17,26 +25,13 @@ struct ControlRouter {
     /// `unsupported`. Must be empty before 0.33.0 ships (ControlRouterTests).
     static let pending: Set<String> = [
         "dictionary list", "dictionary add", "dictionary edit", "dictionary remove", "dictionary export", "dictionary import",
-        "stats",
-        "open",
         "history list", "history search", "history show", "history export", "history retranscribe", "history delete",
         "history audio",
         "transcripts list", "transcripts show", "transcripts export", "transcripts transcribe", "transcripts summarize",
         "transcripts speakers", "transcripts rename", "transcripts edit", "transcripts delete", "transcripts audio",
-        "models list", "models show", "models download", "models cancel", "models delete", "models load", "models unload",
-        "models use", "models pin", "models unpin",
-        "refinement show", "refinement providers", "refinement models", "refinement set", "refinement test", "refinement off",
-        "keys list", "keys set", "keys remove",
-        "rules list", "rules add", "rules set", "rules remove", "rules enable", "rules disable",
-        "prompts show", "prompts set", "prompts reset",
-        "refine",
         "dictate start", "dictate stop", "dictate cancel", "dictate last",
         "record start", "record stop", "record status", "record sources",
-        "settings list", "settings get", "settings set", "settings reset", "settings describe",
-        "microphones list", "microphones use",
-        "permissions",
         "cleanup preview", "cleanup request",
-        "experiments list", "experiments set",
         "transcribe",
         "jobs list", "jobs show", "jobs wait", "jobs cancel", "jobs resume", "jobs retry", "jobs export", "jobs remove",
     ]

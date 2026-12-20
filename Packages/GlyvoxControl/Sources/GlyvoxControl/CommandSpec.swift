@@ -142,10 +142,7 @@ public struct CommandSpec: Sendable, Equatable, Identifiable {
         self.notes = notes
         self.examples = examples
         if flags.contains(.destructive) {
-            self.options += [
-                ParameterSpec("yes", .flag, "Confirm the removal."),
-                ParameterSpec("dry-run", .flag, "Report what would be removed and change nothing."),
-            ]
+            self.options += Shared.confirmation
         }
     }
 

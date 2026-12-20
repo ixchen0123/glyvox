@@ -1,0 +1,208 @@
+import Foundation
+import GlyvoxControl
+import GlyvoxCore
+
+/// The prompt every refining profile shares, and refinement of a given text.
+@MainActor
+enum PromptHandlers {
+    static let handlers: [String: ControlOperation] = [
+        "prompts show": show, "prompts set": set, "prompts reset": reset, "refine": refine,
+    ]
+
+    private static let base = "base"
+    private static var allIDs: [String] { [base] + PromptBuilder.languageNoteIDs }
+
+    private static func title(_ id: String) -> String {
+        id == base ? "Base system prompt"
+            : Locale(identifier: "en").localizedString(forLanguageCode: id).map { "\($0) note" } ?? id
+    }
+
+    private static func prompt(_ query: String) throws(ControlError) -> String {
+        try ControlMatch.one(query, in: allIDs, kind: "prompt", next: "glyvox prompts show", id: { $0 },
+                             names: { id in
+                                 MainActor.assumeIsolated { [title(id), title(id).replacingOccurrences(of: " note", with: "")] }
+                             }, describe: { .string($0) })
+    }
+
+    private static func describe(_ id: String, _ store: ProfileStore) -> JSONValue {
+        let isBase = id == base
+        return ["id": .string(id), "title": .string(title(id)),
+                "customized": .bool(isCustomized(id, store)),
+                "text": .string(isBase ? store.baseRules : store.languageNote(id))]
+    }
+
+    private static func isCustomized(_ id: String, _ store: ProfileStore) -> Bool {
+        id == base ? !store.baseRulesAreDefault : store.languageNote(id) != (PromptBuilder.defaultLanguageNote(id) ?? "")
+    }
+
+    private static func show(_ context: ControlContext) async throws -> ControlResult {
+        let store = context.container.profiles
+        if let name = context.arguments.string("profile") {
+            guard !context.arguments.has("prompt") else { throw ControlError.invalid("Give either a prompt or --profile.") }
+            let profile = try ProfileHandlers.find(name, in: context.container)
+            guard profile.usesLLM else {
+                throw ControlError.invalid("“\(profile.displayName)” keeps exact words and sends no prompt.")
+            }
+            let text = PromptBuilder.systemPrompt(for: RefinementRun.request("", profile: profile, context.container))
+            return ControlResult(["profile": .string(profile.displayName), "text": .string(text)], text: text)
+        }
+        let query = context.arguments.string("prompt") ?? "all"
+        let ids = query == "all" ? allIDs : [try prompt(query)]
+        return ControlResult(["prompts": .array(ids.map { describe($0, store) })])
+    }
+
+    private static func set(_ context: ControlContext) async throws -> ControlResult {
+        let store = context.container.profiles
+        let id = try prompt(context.arguments.required("prompt"))
+        guard let text = context.arguments.string("text") else {
+            throw ControlError.invalid("Give the new text, --text-file or stdin.", next: "glyvox help prompts set")
+        }
+        if id == base {
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw ControlError.invalid("The base prompt cannot be empty.", next: "glyvox prompts reset base")
+            }
+            store.setBaseRules(text)
+        } else {
+            var notes = currentNotes(store)
+            notes[id] = text
+            store.setLanguageNotes(notes)
+        }
+        try ProfileHandlers.checkSaved(context)
+        return ControlResult(["prompt": describe(id, store)])
+    }
+
+    /// Every note as the editor holds them; the store keeps only those that differ.
+    private static func currentNotes(_ store: ProfileStore) -> [String: String] {
+        Dictionary(uniqueKeysWithValues: PromptBuilder.languageNoteIDs.map { ($0, store.languageNote($0)) })
+    }
+
+    private static func reset(_ context: ControlContext) async throws -> ControlResult {
+        let store = context.container.profiles
+        let query = try context.arguments.required("prompt")
+        let ids = query == "all" ? allIDs : [try prompt(query)]
+        let changed = ids.map { isCustomized($0, store) }
+        if !context.isDryRun, changed.contains(true) {
+            if ids.contains(base) { store.resetBaseRules() }
+            var notes = currentNotes(store)
+            for id in ids where id != base { notes[id] = PromptBuilder.defaultLanguageNote(id) ?? "" }
+            store.setLanguageNotes(notes)
+            try ProfileHandlers.checkSaved(context)
+        }
+        return ControlResult(["prompts": .array(zip(ids, changed).map { ["id": .string($0), "changed": .bool($1)] })])
+    }
+
+    private static func refine(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container
+        let profile = try context.arguments.string("profile").map { try ProfileHandlers.find($0, in: container) }
+            ?? container.profiles.activeProfile
+        guard profile.usesLLM else {
+            throw ControlError.invalid("“\(profile.displayName)” keeps exact words. Choose a profile that refines.",
+                                       next: "glyvox profiles list")
+        }
+        let outcome = try await RefinementRun.run(context.arguments.required("text"), profile: profile, container)
+        return ControlResult([
+            "text": .string(outcome.text), "profile": .string(profile.displayName),
+            "provider": .string(outcome.config.kind.rawValue), "model": .string(outcome.config.model),
+            "seconds": .number(outcome.seconds),
+        ], text: outcome.text)
+    }
+}
+
+/// One refinement outside a dictation: the pipeline's request, deadline, fidelity check,
+/// script conversion and dictionary, without insertion or History.
+@MainActor
+enum RefinementRun {
+    struct Outcome {
+        var text: String
+        var config: LLMConfig
+        var seconds: Double
+    }
+
+    static func request(_ text: String, profile: RefinementProfile, _ container: AppContainer) -> RefineRequest {
+        var speech = container.settings.asr
+        if let binding = profile.speechModel { speech = binding.applying(to: speech) }
+        return RefineRequest(transcript: text, profile: profile, baseRules: container.profiles.baseRules,
+                             context: .empty, family: .general, dictionary: container.dictionary.entries,
+                             chineseScript: speech.effectiveChineseScript, speechLanguages: speech.refinementLanguages(),
+                             languageNoteOverrides: container.profiles.languageNotes)
+    }
+
+    static func run(_ text: String, profile: RefinementProfile, _ container: AppContainer) async throws -> Outcome {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ControlError.invalid("There is no text to refine.") }
+        let config = container.settings.llm
+        try checkUsable(config, container)
+        let request = request(text, profile: profile, container)
+        let factory = container.factory
+        let started = ContinuousClock.now
+        let result: RefineResult
+        do {
+            result = try await OperationDeadline.run(seconds: config.kind.isCLI ? max(60, config.timeoutSeconds) : config.timeoutSeconds) {
+                guard let refiner = await factory.refiner(for: config) else { throw RefinerError.invalidResponse }
+                return try await refiner.refine(request)
+            }
+        } catch { throw failure(error, config) }
+        if let served = result.servedBy { container.pipeline.onLLMUsed?(served, config) }
+        let mayTranslate = !profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard RefinementFidelity.violation(output: result.text, transcript: text, recentDictations: [],
+                                           allowsLanguageChange: mayTranslate) == nil else {
+            throw ControlError(.internal, "\(RefinementNames.name(config.kind)) changed the language of the text, so the result was discarded.")
+        }
+        let converted = ChineseScriptConverter.convert(result.text, to: request.chineseScript)
+        return Outcome(text: DictionaryPostProcessor.apply(converted, entries: request.dictionary), config: config,
+                       seconds: (ContinuousClock.now - started) / .seconds(1))
+    }
+
+    /// What can be said before a request is made. Never asks for Keychain access.
+    static func checkUsable(_ config: LLMConfig, _ container: AppContainer) throws(ControlError) {
+        let name = RefinementNames.name(config.kind)
+        switch config.kind {
+        case .none:
+            throw ControlError(.setupRequired, "Refinement is off. Choose a provider first.", next: "glyvox refinement providers")
+        case .appleIntelligence:
+            if AppleIntelligenceRefiner.unavailableReason != nil {
+                throw ControlError(.setupRequired, "Apple Intelligence is not available on this Mac.", next: "System Settings > Apple Intelligence & Siri")
+            }
+        case .claudeCode, .codex:
+            if config.cliExecutable == nil {
+                throw ControlError(.setupRequired, "The \(name) command was not found.", next: "glyvox refinement set --locate")
+            }
+        default:
+            if config.kind.requiresKey, container.isolatedData || Keychain.presence(config.keyRef) != .saved {
+                throw ControlError(.setupRequired, "\(name) has no usable API key.", next: KeyHandlers.setCommand(config.keyRef))
+            }
+            if !config.kind.isCloud, !RecordingPrerequisites.isValidEndpoint(config.baseURL) {
+                throw ControlError(.setupRequired, "The server address is not valid.", next: "glyvox refinement set --base-url")
+            }
+        }
+    }
+
+    /// The provider's failure in English, without any text that was sent.
+    static func failure(_ error: any Error, _ config: LLMConfig) -> any Error {
+        let name = RefinementNames.name(config.kind)
+        func problem(_ message: String) -> ControlError { ControlError(.internal, message, next: "glyvox refinement test") }
+        switch error {
+        case is CancellationError, is ControlError: return error
+        case RefinerError.http(let status, _) where status == 401 || status == 403:
+            return ControlError(.setupRequired, "\(name) refused the API key (HTTP \(status)).", next: KeyHandlers.setCommand(config.keyRef))
+        case RefinerError.http(let status, _): return problem("\(name) returned HTTP \(status).")
+        case RefinerError.timeout: return problem("\(name) did not answer in time.")
+        case RefinerError.incompleteOutput: return problem("\(name)'s answer was incomplete.")
+        case RefinerError.emptyOutput: return problem("\(name) returned no text.")
+        case RefinerError.invalidResponse: return problem("\(name) returned an unexpected answer.")
+        case let error as URLError where error.code == .timedOut: return problem("\(name) did not answer in time.")
+        case is URLError: return problem("\(name) could not be reached.")
+        default: return problem("\(name) failed: \(error.localizedDescription)")
+        }
+    }
+}
+
+/// English names, since the app's own follow the interface language.
+enum RefinementNames {
+    static func name(_ kind: LLMProviderKind) -> String {
+        switch kind {
+        case .none: "Off"
+        case .openAICompatible: "Local / self-hosted"
+        default: kind.title
+        }
+    }
+}

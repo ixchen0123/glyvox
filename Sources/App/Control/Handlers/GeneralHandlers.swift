@@ -15,6 +15,7 @@ enum GeneralHandlers {
         let llm = container.settings.llm
         let device = container.microphones.selected(container.settings.microphone)
         let info = Bundle.main.infoDictionary
+        let permissions = permissionStates(container)
         return ControlResult([
             "version": .optional(info?["CFBundleShortVersionString"] as? String),
             "build": .optional(info?["CFBundleVersion"] as? String),
@@ -29,26 +30,40 @@ enum GeneralHandlers {
                            "active": .bool(llm.kind != .none && container.effectiveProfile.usesLLM)],
             "microphone": ["name": .optional(device?.name), "systemDefault": .bool(container.settings.microphone == .systemDefault),
                            "connected": .bool(device != nil)],
-            "permissions": permissions(container),
+            "permissions": ["microphone": .string(permissions.microphone), "accessibility": .string(permissions.accessibility)],
             "recordingAllowed": .bool(container.settings.commandLineMayRecord),
+            "unsaved": .strings(unsaved(container)),
         ])
     }
 
+    /// What is in use but not on disk.
+    static func unsaved(_ container: AppContainer) -> [String] {
+        var names: [String] = []
+        if container.profiles.persistenceError != nil { names.append("profiles") }
+        if container.dictionary.persistenceError != nil { names.append("dictionary") }
+        if container.pipeline.hasUnsavedDictations || container.pipeline.historyStorageError != nil { names.append("history") }
+        return names
+    }
+
     private static func doctor(_ context: ControlContext) async throws -> ControlResult {
+        if context.arguments.flag("retry") {
+            let container = context.container
+            if container.profiles.persistenceError != nil { container.profiles.retrySave() }
+            if container.dictionary.persistenceError != nil { container.dictionary.retrySave() }
+            await container.pipeline.retryHistorySave()
+        }
         await ReadinessChecks.refresh(context.container)
         let checks = ReadinessChecks(container: context.container).all
         return ControlResult(["ok": .bool(!checks.contains { $0.state == .problem }), "checks": .array(checks.map(\.json))])
     }
 
-    static func permissions(_ container: AppContainer) -> JSONValue {
+    static func permissionStates(_ container: AppContainer) -> (microphone: String, accessibility: String) {
         let microphone = switch container.permissions.microphone {
         case .authorized: "granted"
-        case .notDetermined: "not-determined"
-        case .restricted: "restricted"
+        case .notDetermined: "notDetermined"
         default: "denied"
         }
-        return ["microphone": .string(microphone),
-                "accessibility": .string(container.permissions.accessibilityGranted ? "granted" : "denied")]
+        return (microphone, container.permissions.accessibilityGranted ? "granted" : "denied")
     }
 
     static func activity(_ container: AppContainer) -> String {

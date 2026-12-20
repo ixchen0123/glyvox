@@ -1,0 +1,437 @@
+import Foundation
+import GlyvoxControl
+import GlyvoxCore
+
+/// `models`: the speech models on this Mac and online.
+@MainActor
+enum ModelHandlers {
+    static let handlers: [String: ControlOperation] = [
+        "models list": list,
+        "models show": show,
+        "models download": download,
+        "models cancel": cancel,
+        "models delete": delete,
+        "models load": load,
+        "models unload": unload,
+        "models use": use,
+        "models test": test,
+        "models pin": { try await pin($0, true) },
+        "models unpin": { try await pin($0, false) },
+    ]
+
+    private typealias Choice = SpeechModelResolver.Choice
+
+    /// What Apple Speech is called on the command line; its catalogue ID says less.
+    private static let appleSpeech = "apple-speech", speakers = "speakers"
+
+    // MARK: Reading
+
+    private static func find(_ context: ControlContext) throws -> Choice {
+        try resolve(context.arguments.required("model"), context.container)
+    }
+
+    private static func resolve(_ query: String, _ container: AppContainer) throws(ControlError) -> Choice {
+        let resolver = SpeechModelResolver(container)
+        if ControlMatch.key(query) == appleSpeech, let apple = resolver.choices.first(where: { $0.config.kind == .apple }) { return apple }
+        return try resolver.resolve(query)
+    }
+
+    private static func selects(_ choice: Choice, _ config: ASRConfig) -> Bool {
+        choice.entry?.isSelected(config) ?? (choice.config.kind == config.kind && choice.config.model == config.model)
+    }
+
+    private static func isUsed(_ choice: Choice, _ container: AppContainer) -> Bool {
+        container.speechModelUse { selects(choice, $0) } != nil
+    }
+
+    private struct Files { var installed: Bool; var bytes: Int? }
+
+    /// Installed state and size on disk, read off the main actor.
+    private static func files(_ choices: [Choice]) async -> [Files] {
+        let configs = choices.map { $0.config.kind.isLocal ? $0.config : nil }
+        return await Task.detached {
+            configs.map { config in
+                guard let config, LocalModels.isInstalled(config) else { return Files(installed: false, bytes: nil) }
+                return Files(installed: true, bytes: LocalModels.folder(for: config).map(size))
+            }
+        }.value
+    }
+
+    private nonisolated static func size(of folder: URL) -> Int {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
+        guard let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys)) else { return 0 }
+        return walk.reduce(0) { total, item in
+            guard let values = try? (item as? URL)?.resourceValues(forKeys: keys), values.isRegularFile == true else { return total }
+            return total + (values.fileSize ?? 0)
+        }
+    }
+
+    private static func describe(_ choice: Choice, _ files: Files, _ container: AppContainer) -> JSONValue {
+        let config = choice.config, local = config.kind.isLocal
+        let languages = SpeechLanguagePolicy.capabilities(for: config)
+        let downloadSize: String? = if case .download(let label) = choice.entry?.storage { label } else { nil }
+        let tier: String? = switch choice.entry?.tier {
+        case .verified: "verified"
+        case .experimental: "experimental"
+        case nil: nil
+        }
+        return [
+            "id": .string(choice.id), "name": .string(config.displayName),
+            "location": .string(local ? "local" : "cloud"), "provider": .string(config.kind.rawValue),
+            "installed": local ? .bool(files.installed) : .null,
+            "loaded": local ? .bool(container.engineStatus.state(for: config.engineID) == .ready) : .null,
+            "downloading": .bool(container.downloads.jobs[config.engineID]?.progress != nil),
+            "inUse": .bool(isUsed(choice, container)), "pinned": .bool(container.settings.pinnedSpeechModels.contains(choice.id)),
+            "downloadSize": .optional(downloadSize), "sizeBytes": .optional(files.bytes),
+            "languages": languages.supportedLanguages.map(JSONValue.strings) ?? .null,
+            "detectsLanguage": .optional(languages.supportsAutomatic), "tier": .optional(tier),
+        ]
+    }
+
+    private static func result(_ choice: Choice, _ context: ControlContext) async -> ControlResult {
+        let files = await files([choice])[0]
+        return ControlResult(["model": describe(choice, files, context.container)])
+    }
+
+    private static func list(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container, arguments = context.arguments
+        var choices = SpeechModelResolver(container).choices
+        if let location = arguments.string("location") { choices = choices.filter { $0.config.kind.isLocal == (location == "local") } }
+        if let provider = arguments.string("provider").map(ControlMatch.key) {
+            choices = choices.filter { providerNames($0).contains(provider) }
+            guard !choices.isEmpty else { throw ControlError.notFound("provider", arguments.string("provider") ?? "", next: "glyvox models list") }
+        }
+        if let search = arguments.string("search").map(ControlMatch.key) {
+            choices = choices.filter { searchText($0).contains(search) }
+        }
+        let measured = await files(choices)
+        let rows = zip(choices, measured).filter { choice, files in
+            if arguments.flag("installed") { return files.installed }
+            guard let entry = choice.entry, !arguments.flag("all") else { return true }
+            let plain = !entry.retired && entry.tier != .experimental
+            return plain || files.installed || isUsed(choice, container) || container.settings.pinnedSpeechModels.contains(choice.id)
+        }
+        return ControlResult([
+            "default": .string(SpeechModelResolver.id(of: container.settings.asr)),
+            "active": .string(SpeechModelResolver.id(of: container.speechConfig)),
+            "recommended": .string(ModelCatalogue.recommendation.model.catalogueID),
+            "models": .array(rows.map { describe($0, $1, container) }),
+        ])
+    }
+
+    private static func providerNames(_ choice: Choice) -> [String] {
+        [choice.config.kind.rawValue, choice.config.kind.preset?.name, choice.entry?.vendor, choice.entry?.provider]
+            .compactMap { $0 }.map(ControlMatch.key)
+    }
+
+    private static func searchText(_ choice: Choice) -> String {
+        let codes = SpeechLanguagePolicy.capabilities(for: choice.config).supportedLanguages ?? []
+        let english = Locale(identifier: "en")
+        let languages = codes.flatMap { [english.localizedString(forLanguageCode: $0), SpeechLanguagePolicy.languageName($0)] }.compactMap { $0 }
+        return ControlMatch.key(([choice.id, choice.config.displayName] + languages).joined(separator: "\n")) + "\n" + providerNames(choice).joined(separator: "\n")
+    }
+
+    private static func show(_ context: ControlContext) async throws -> ControlResult {
+        try await result(find(context), context)
+    }
+
+    private static func pin(_ context: ControlContext, _ pinned: Bool) async throws -> ControlResult {
+        let choice = try find(context)
+        context.container.settings.setSpeechModel(choice.id, pinned: pinned)
+        return await result(choice, context)
+    }
+
+    // MARK: Files
+
+    private static func download(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container, arguments = context.arguments
+        let query = try arguments.required("model")
+        if ControlMatch.key(query) == speakers {
+            guard !arguments.has("language"), !arguments.flag("use") else { throw ControlError.invalid("speakers takes neither --use nor --language.") }
+            return try await downloadSpeakers(context)
+        }
+        var choice = try resolve(query, container)
+        guard choice.config.kind.isLocal else {
+            throw ControlError.invalid("“\(choice.config.displayName)” runs online and has nothing to download.", next: "glyvox models use \(choice.id)")
+        }
+        if let language = arguments.string("language") {
+            guard choice.config.kind == .apple else { throw ControlError.invalid("Only apple-speech is downloaded per language.") }
+            var config = choice.config
+            config.appleLocale = try await appleLocale(language)
+            choice = Choice(id: choice.id, config: config, entry: choice.entry)
+        }
+        if arguments.flag("use") { try RefinementHandlers.checkNotPractising(container) }
+        // Apple Speech counts as installed wherever macOS has it; its language may still be missing.
+        let isApple = choice.config.kind == .apple
+        if isApple, !LocalModels.isInstalled(choice.config) {
+            throw ControlError(.unsupported, "Apple Speech needs macOS 26 or later.")
+        }
+        let installed = await files([choice])[0].installed
+        if isApple || !installed {
+            let config = choice.config
+            let selected = container.settings.asr
+            container.downloads.start(config)
+            let follow = Task { @MainActor in
+                try await wait(for: config, in: container, report: context)
+                finish(choice, use: arguments.flag("use"), replacing: selected, container)
+            }
+            if !arguments.flag("detach") {
+                do {
+                    try await withTaskCancellationHandler { try await follow.value } onCancel: { [cancellation = context.cancellation] in
+                        // A closed connection leaves the download running in the app.
+                        if cancellation.reason != .disconnected { Task { @MainActor in container.downloads.cancel(config) } }
+                    }
+                }
+                await container.setupFacts.refresh(container.setupFactsInputs)
+            }
+        } else {
+            finish(choice, use: arguments.flag("use"), replacing: container.settings.asr, container)
+        }
+        return await result(choice, context)
+    }
+
+    /// Follows one download in the app's own list until it ends.
+    private static func wait(for config: ASRConfig, in container: AppContainer, report context: ControlContext) async throws {
+        let id = config.engineID
+        var cancelling = false
+        while let job = container.downloads.jobs[id] {
+            cancelling = cancelling || job.cancelling
+            guard let progress = job.progress else {
+                guard let problem = job.error else { return }
+                if cancelling { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download \(id)") }
+                throw ControlError(.internal, "The download failed: \(problem)", next: "glyvox models download")
+            }
+            context.progress(fraction: progress.fraction)
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+    }
+
+    /// Makes a finished download the default, unless another model was chosen meanwhile.
+    private static func finish(_ choice: Choice, use: Bool, replacing selected: ASRConfig, _ container: AppContainer) {
+        if use, container.settings.asr == selected { apply(choice, container) }
+        if container.speechConfig.engineID == choice.config.engineID { container.models.loadSpeechModel() }
+    }
+
+    private static func downloadSpeakers(_ context: ControlContext) async throws -> ControlResult {
+        guard context.container.experiments[.speakerIdentification] else {
+            throw ControlError(.setupRequired, "Identify speakers is an experiment that is turned off.",
+                               next: "glyvox experiments enable speaker-identification")
+        }
+        let installed = await Task.detached { LocalSpeakerDiarizer.isInstalled }.value
+        if !installed {
+            let work = Task {
+                try await ModelDownloader.shared.downloadSpeakerModel { [report = context.report] in
+                    report(.progress(nil, fraction: $0.fraction, data: nil))
+                }
+            }
+            if !context.arguments.flag("detach") {
+                do {
+                    try await withTaskCancellationHandler { try await work.value } onCancel: { [cancellation = context.cancellation] in
+                        if cancellation.reason != .disconnected { work.cancel() }
+                    }
+                } catch let error where !(error is CancellationError) && (error as? URLError)?.code != .cancelled {
+                    throw ControlError(.internal, "The download failed: \(error.localizedDescription)", next: "glyvox models download speakers")
+                } catch { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download speakers") }
+            }
+        }
+        let ready = await Task.detached { LocalSpeakerDiarizer.isInstalled }.value
+        return ControlResult(["model": ["id": .string(speakers), "name": "Speaker identification", "location": "local",
+                                        "installed": .bool(ready), "downloading": .bool(!ready)]])
+    }
+
+    private static func cancel(_ context: ControlContext) async throws -> ControlResult {
+        let choice = try find(context)
+        guard context.container.downloads.jobs[choice.config.engineID]?.progress != nil else {
+            throw ControlError.invalid("“\(choice.config.displayName)” is not downloading.", next: "glyvox models list")
+        }
+        context.container.downloads.cancel(choice.config)
+        for _ in 0..<40 where context.container.downloads.jobs[choice.config.engineID]?.progress != nil {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        return await result(choice, context)
+    }
+
+    private static func delete(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container
+        let choice = try find(context)
+        let config = choice.config, name = config.displayName
+        guard config.kind.isLocal, LocalModels.folder(for: config) != nil else {
+            throw ControlError.invalid("“\(name)” has no downloaded files.", next: "glyvox models list --installed")
+        }
+        let files = await files([choice])[0]
+        let partial = await Task.detached { LocalModels.folder(for: config).map { FileManager.default.fileExists(atPath: $0.path) } ?? false }.value
+        guard files.installed || partial else { throw ControlError.invalid("“\(name)” is not installed.", next: "glyvox models list --installed") }
+        switch container.speechModelUse({ selects(choice, $0) }) {
+        case nil: break
+        case .appRule(let profile)?:
+            throw ControlError.invalid("“\(name)” is used by the profile “\(profile)”.", next: "glyvox profiles edit \(ReadinessChecks.quoted(profile)) --speech-model app")
+        default: throw ControlError.invalid("“\(name)” is the model dictation uses. Choose another first.", next: "glyvox models use")
+        }
+        guard container.downloads.jobs[config.engineID]?.progress == nil else {
+            throw ControlError(.busy, "“\(name)” is downloading.", next: "glyvox models cancel \(choice.id)")
+        }
+        guard !container.pipeline.isBusy, !container.engineStatus.hasPendingLoad(for: config.engineID) else {
+            throw ControlError(.busy, "Glyvox is using speech models. Try again when it is done.")
+        }
+        if !context.isDryRun {
+            if container.engineStatus.state(for: config.engineID) == .ready { await container.factory.unloadAll() }
+            do { try await Task.detached { try LocalModels.remove(config) }.value } catch {
+                throw ControlError(.internal, "The files could not be deleted: \(error.localizedDescription)")
+            }
+            await container.setupFacts.refresh(container.setupFactsInputs)
+        }
+        return ControlResult(["removed": [["id": .string(choice.id), "name": .string(name), "sizeBytes": .optional(files.bytes)]]])
+    }
+
+    // MARK: Memory
+
+    private static func load(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container
+        let choice = try find(context)
+        try await checkInstalled(choice)
+        guard !container.models.dictationBusy else { throw ControlError(.busy, "Glyvox is transcribing. Try again when it is done.") }
+        context.progress("Loading \(choice.config.displayName)")
+        do { try await container.factory.prepare(choice.config) } catch is CancellationError { throw CancellationError() } catch {
+            throw ControlError(.internal, "The model did not load: \(error.localizedDescription)", next: "glyvox doctor")
+        }
+        return await result(choice, context)
+    }
+
+    private static func unload(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container
+        func isLoaded(_ choice: Choice) -> Bool {
+            choice.config.kind.isLocal && container.engineStatus.state(for: choice.config.engineID) == .ready
+        }
+        let loaded = if context.arguments.has("model") { try [find(context)].filter(isLoaded) } else {
+            SpeechModelResolver(container).choices.filter(isLoaded)
+        }
+        guard !container.models.dictationBusy else { throw ControlError(.busy, "Glyvox is transcribing. Try again when it is done.") }
+        // The engine factory keeps one speech model in memory, so this frees exactly that one.
+        if !loaded.isEmpty { await container.factory.unloadAll() }
+        return ControlResult(["unloaded": .array(loaded.filter { !isLoaded($0) }.map(\.summary))])
+    }
+
+    private static func checkInstalled(_ choice: Choice) async throws {
+        guard choice.config.kind.isLocal else {
+            throw ControlError.invalid("“\(choice.config.displayName)” runs online and is never loaded.", next: "glyvox models list --location local")
+        }
+        guard await files([choice])[0].installed else {
+            throw ControlError(.setupRequired, "“\(choice.config.displayName)” is not installed.", next: "glyvox models download \(choice.id)")
+        }
+    }
+
+    // MARK: Choosing
+
+    private static func use(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container, arguments = context.arguments
+        try RefinementHandlers.checkNotPractising(container)
+        let choice = try find(context)
+        if choice.config.kind.isLocal { try await checkInstalled(choice) }
+        var config = container.settings.asr
+        select(choice, &config)
+        if let address = arguments.string("base-url") {
+            guard config.kind == .openAICompatible else {
+                throw ControlError.invalid("--base-url is for your own server.", next: "glyvox models use custom/<model> --base-url \(address)")
+            }
+            guard RecordingPrerequisites.isValidEndpoint(address) else { throw ControlError.invalid("“\(address)” is not an http or https address.") }
+            config.baseURL = address
+        }
+        if let language = arguments.string("language") { config.language = try speechLanguage(language) }
+        if let locale = arguments.string("apple-locale") { config.appleLocale = try await appleLocale(locale) }
+        if let script = arguments.string("chinese-script").flatMap(ChineseScript.init(rawValue:)) { config.chineseScript = script }
+        if let problem = languageProblem(config) {
+            // The window lets the two disagree and says so; only a language given here is refused.
+            if arguments.has("language") { throw problem }
+            context.notice(problem.message)
+        }
+        container.settings.asr = config
+        var outcome = await result(choice, context)
+        outcome.data["language"] = .string(config.language.isEmpty ? "auto" : config.language)
+        outcome.data["appleLocale"] = .string(config.appleLocale)
+        outcome.data["chineseScript"] = .string(config.chineseScript.rawValue)
+        let profile = container.profiles.activeProfile
+        outcome.data["overriddenByProfile"] = .optional(profile.speechModel == nil ? nil : profile.displayName)
+        return outcome
+    }
+
+    private static func apply(_ choice: Choice, _ container: AppContainer) {
+        var config = container.settings.asr
+        select(choice, &config)
+        if choice.config.kind == .apple { config.appleLocale = choice.config.appleLocale }
+        container.settings.asr = config
+    }
+
+    private static func select(_ choice: Choice, _ config: inout ASRConfig) {
+        if let entry = choice.entry { return entry.select(&config) }
+        config.select(choice.config.kind)
+        if choice.config.kind == .openAICompatible { config.model = choice.config.model } else { config.selectModel(choice.config.model) }
+    }
+
+    /// The stored form of a language: its canonical code, or empty for automatic detection.
+    static func speechLanguage(_ text: String) throws(ControlError) -> String {
+        do { return try SpeechLanguagePolicy.canonicalLanguage(text) ?? "" } catch {
+            throw .invalid("“\(text)” is not a language code. Use a code such as en, ja or zh, or auto.")
+        }
+    }
+
+    static func languageProblem(_ config: ASRConfig) -> ControlError? {
+        do { _ = try SpeechLanguagePolicy.resolve(config); return nil } catch {
+            let capabilities = SpeechLanguagePolicy.capabilities(for: config)
+            let language = config.language.isEmpty ? "automatic language detection" : "the speech language “\(config.language)”"
+            return ControlError(.invalidArgument, "\(config.displayName) does not support \(language).", next: "glyvox settings set speech.language",
+                                details: ["languages": capabilities.supportedLanguages.map(JSONValue.strings) ?? .null])
+        }
+    }
+
+    /// The supported Apple Speech locale equal to `text`, as macOS writes it.
+    static func appleLocale(_ text: String) async throws(ControlError) -> String {
+        func key(_ value: String) -> String { ControlMatch.key(value).replacingOccurrences(of: "_", with: "-") }
+        let supported = await AppleSpeechTranscriber.supportedLocaleIdentifiers()
+        guard let found = supported.first(where: { key($0) == key(text) }) else {
+            throw ControlError(.invalidArgument, supported.isEmpty ? "Apple Speech is not available on this Mac."
+                               : "Apple Speech has no language “\(text)”.",
+                               details: ["languages": .strings(supported.map { $0.replacingOccurrences(of: "_", with: "-") })])
+        }
+        return found.replacingOccurrences(of: "_", with: "-")
+    }
+
+    // MARK: Connection
+
+    private static func test(_ context: ControlContext) async throws -> ControlResult {
+        let container = context.container
+        let choice = try context.arguments.has("model") ? find(context)
+            : Choice(id: SpeechModelResolver.id(of: container.speechConfig), config: container.speechConfig, entry: nil)
+        let config = choice.config, name = config.displayName
+        guard !config.kind.isLocal else { throw ControlError.invalid("“\(name)” runs on this Mac and needs no connection.", next: "glyvox models list --location cloud") }
+        guard config.kind.preset != nil else { throw ControlError(.unsupported, "Glyvox cannot test your own speech server without sending audio.") }
+        let keychain = container.controlKeychain, account = config.keyRef, isolated = container.isolatedData
+        let setKey = KeyHandlers.setCommand(account)
+        let key = try await Task.detached { try keychain.read(account) }.valueOr(ControlError(.setupRequired, "The \(name) key is locked.", next: "Settings > Models"))
+        guard let key, !key.isEmpty, !isolated else { throw ControlError(.setupRequired, "\(name) has no usable API key.", next: setKey) }
+        let started = ContinuousClock.now
+        do { _ = try await SpeechConnectionChecker().check(config: config, apiKey: key) } catch let error as SpeechConnectionError {
+            throw switch error {
+            case .missingKey, .invalidKey: ControlError(.setupRequired, "The provider rejected the API key.", next: setKey)
+            case .permissionDenied: ControlError(.setupRequired, "The key may not run this check. Look at its permissions in the provider's console.", next: setKey)
+            case .unsupportedProvider: ControlError(.unsupported, "Glyvox cannot test this provider.")
+            case .invalidResponse: ControlError(.internal, "The provider returned an unexpected answer.")
+            case .rateLimited: ControlError(.internal, "The provider's rate or quota limit was reached.")
+            case .timedOut: ControlError(.internal, "The provider did not answer in time.")
+            case .network: ControlError(.internal, "The provider could not be reached.")
+            case .modelUnavailable, .openRouterModelUnlisted: ControlError(.notFound, "The key works, but the provider does not list this model.", next: "glyvox models list --location cloud")
+            case .server(let status): ControlError(.internal, "The provider returned HTTP \(status).")
+            }
+        }
+        return ControlResult(["ok": true, "model": .string(choice.id), "seconds": .number((ContinuousClock.now - started) / .seconds(1))])
+    }
+}
+
+private extension Task {
+    /// The value, or `replacement` for any failure, so no system message reaches a person in another language.
+    func valueOr(_ replacement: ControlError) async throws(ControlError) -> Success {
+        switch await result {
+        case .success(let value): return value
+        case .failure: throw replacement
+        }
+    }
+}

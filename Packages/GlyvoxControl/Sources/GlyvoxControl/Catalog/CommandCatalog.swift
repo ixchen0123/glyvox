@@ -79,6 +79,10 @@ public enum CommandCatalog {
 /// Parameters several commands share, so they read and behave the same everywhere.
 enum Shared {
     static let formats = ["txt", "json", "srt", "vtt"]
+    static let confirmation = [
+        ParameterSpec("yes", .flag, "Confirm the removal."),
+        ParameterSpec("dry-run", .flag, "Report what would be removed and change nothing."),
+    ]
 
     static let profile = ParameterSpec("profile", .string, "Profile name or ID. The active profile is left alone.",
                                        defaultText: "the active profile")

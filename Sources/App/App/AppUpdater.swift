@@ -22,6 +22,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     @ObservationIgnored private var controller: SPUStandardUpdaterController!
     @ObservationIgnored private var observations = Set<AnyCancellable>()
     @ObservationIgnored private var pendingRelaunch: Task<Void, Never>?
+    @ObservationIgnored private var lookup: CheckedContinuation<Lookup, Never>?
     @ObservationIgnored private let isDictating: @MainActor () -> Bool
 
     init(isDictating: @escaping @MainActor () -> Bool) {
@@ -71,6 +72,33 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     func checkForUpdates() {
         guard canCheckForUpdates else { return }
         controller.checkForUpdates(nil)
+    }
+
+    enum Lookup: Sendable { case found(version: String), none, busy, failed }
+
+    /// Looks for a newer version without showing Sparkle's window.
+    func lookForUpdate() async -> Lookup {
+        guard canCheckForUpdates, lookup == nil else { return .busy }
+        return await withCheckedContinuation { continuation in
+            lookup = continuation
+            controller.updater.checkForUpdateInformation()
+        }
+    }
+
+    private func finishLookup(_ result: Lookup) {
+        lookup?.resume(returning: result)
+        lookup = nil
+    }
+
+    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        finishLookup(.found(version: item.displayVersionString))
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) { finishLookup(.none) }
+
+    /// Every cycle ends here, so a failed lookup never waits forever.
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
+        finishLookup(error == nil ? .none : .failed)
     }
 
     func setAutomaticChecks(_ enabled: Bool) {

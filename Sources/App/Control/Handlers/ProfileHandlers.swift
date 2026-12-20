@@ -124,8 +124,12 @@ enum ProfileHandlers {
     }
 
     private static func reset(_ context: ControlContext) async throws -> ControlResult {
+        if context.arguments.flag("all") { return try resetAll(context) }
         let store = context.container.profiles
-        let profile = try find(context.arguments.required("profile"), in: context.container)
+        guard let name = context.arguments.string("profile") else {
+            throw ControlError.invalid("Name a profile, or use --all.", next: "glyvox help profiles reset")
+        }
+        let profile = try find(name, in: context.container)
         guard profile.isBuiltIn else { throw ControlError.invalid("Only a built-in profile has an original to restore.") }
         let changed = !store.isDefault(profile)
         if changed, !context.isDryRun {
@@ -135,6 +139,29 @@ enum ProfileHandlers {
         var outcome = try result(find(profile.id.uuidString, in: context.container), context)
         outcome.data["changed"] = .bool(changed)
         return outcome
+    }
+
+    private static func resetAll(_ context: ControlContext) throws -> ControlResult {
+        guard !context.arguments.has("profile") else { throw ControlError.invalid("Give either a profile or --all.") }
+        let store = context.container.profiles
+        let custom = store.profiles.filter { !$0.isBuiltIn }
+        let result = ControlResult([
+            "changed": .bool(!custom.isEmpty || !store.appRules.isEmpty || store.profiles.contains { $0.isBuiltIn && !store.isDefault($0) }
+                || !store.baseRulesAreDefault || !store.languageNotesAreDefault || store.choosesProfileByApp
+                || store.activeProfileID != RefinementProfile.cleanID),
+            "reset": .strings(store.profiles.filter { $0.isBuiltIn && !store.isDefault($0) }.map(\.displayName)),
+            "removed": .array(custom.map { profile in
+                ["id": .string(profile.id.uuidString), "name": .string(profile.displayName),
+                 "rules": .int(store.appRules.filter { $0.profileID == profile.id }.count)]
+            }),
+            "rules": .int(store.appRules.count),
+            "prompts": .strings((store.baseRulesAreDefault ? [] : ["base"]) + store.languageNotes.keys.sorted()),
+        ])
+        if !context.isDryRun {
+            store.resetAll()
+            try checkSaved(context)
+        }
+        return result
     }
 
     private static func delete(_ context: ControlContext) async throws -> ControlResult {
