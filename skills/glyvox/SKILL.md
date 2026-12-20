@@ -84,17 +84,20 @@ then run the rest.
    them.
 
    ```sh
-   glyvox profiles create "Customer interviews" --instructions-file - --json <<'TEXT'
+   glyvox profiles create "Customer interviews" \
+     --task "Remove every filler word. Keep all other words, numbers and dates." \
+     --instructions-file - --json <<'TEXT'
    Keep every question and answer in the speaker's words. Remove filler words and
    false starts. Start a new paragraph when the topic changes. Never summarize.
    TEXT
    ```
 
    The result holds the profile's `id`. If the name is taken, look at the existing
-   one with `profiles show` before you edit it or choose another name. For a result
-   that is not a cleaned transcript, such as bullet points or action items, put the
-   request in `--task`: small models, Apple Intelligence included, often ignore a new
-   format given only in the instructions.
+   one with `profiles show` before you edit it or choose another name.
+
+   Put the one thing that matters most in `--task`, and always a new format such as
+   bullet points or action items: small models, Apple Intelligence included, often
+   skip a request given only in the instructions.
 
    A language model carries out the instructions, so they need a refinement
    provider. If `glyvox refinement show --json` says `none`, tell the user before
@@ -120,6 +123,8 @@ then run the rest.
 
    Adjust with `glyvox profiles edit "Customer interviews" --instructions-file -`,
    or test wording on text alone with `glyvox refine --profile … "some text"`.
+   Each trial is also kept in the app as a transcript: say so, or use `--keep none`,
+   which removes it after 24 hours.
 
 5. **Run the folder.** Files run one at a time, and one failure does not stop the
    others.
@@ -140,8 +145,9 @@ then run the rest.
    `glyvox jobs show <id> --json`, not a sample. An item with a `notice` finished
    differently from what was asked, for example with the recognized words because
    refinement failed. Unless the recordings must stay private (rule 5), read every
-   result for what the user asked for, such as filler words still there. Say what is
-   not right and in which files. Exit code 7 means some files failed: name them with
+   result for what the user asked for, such as filler words still there, and for
+   sentences that make no sense, which were probably misheard. Say what is not right
+   and in which files. Exit code 7 means some files failed: name them with
    their `error`, then offer `glyvox jobs retry <id>`.
 
 ### Subtitles, timestamps and speakers
