@@ -97,7 +97,11 @@ written to a temporary sibling and renamed; an existing file is refused unless
 - API keys are read from stdin only (`keys set <provider>`), stored in the
   Keychain, and can be replaced or removed, never read back. A key on the command
   line is refused. Nothing prompts for Keychain access.
-- macOS permissions are only reported. The CLI never triggers a system prompt.
+- macOS permissions are only reported. The CLI never triggers a system prompt:
+  recording commands check microphone and screen-recording access with the
+  non-prompting status calls first and return `setup_required` without it.
+- A setting change that removes data (a shorter audio retention) counts as
+  deleting: it needs `--yes` and supports `--dry-run`, as does resetting it.
 - Output scripts: choosing a script path is a setting like the others, but a CLI
   transcription never inserts, sends or runs a script.
 
@@ -126,19 +130,53 @@ written to a temporary sibling and renamed; an existing file is refused unless
 
 | Group | Commands |
 | --- | --- |
-| General | `status`, `doctor`, `version`, `commands`, `stats`, `open <page>`, `install`, `skill install\|path\|print` |
-| Transcribe | `transcribe <file\|folder>…` with `--profile`, `--model`, `--language`, `--no-refine`, `--timestamps`, `--speakers`, `--format txt,json,srt,vtt`, `--output-dir`, `--recursive`, `--keep all\|text\|none`, `--detach`, `--overwrite` |
+| General | `status`, `doctor`, `version`, `commands`, `stats`, `open <page>`, `updates status\|check\|set`, `install`, `skill install\|path\|print` |
+| Transcribe | `transcribe <file\|folder>…` with `--profile`, `--model`, `--language`, `--no-refine`, `--timestamps`, `--speakers [--speaker-count N]`, `--format txt,json,srt,vtt`, `--output-dir`, `--recursive`, `--keep all\|text\|none`, `--detach`, `--overwrite` |
 | Jobs | `jobs list\|show\|wait\|cancel\|resume\|retry\|export\|remove` |
 | Profiles | `profiles list\|show\|create\|duplicate\|rename\|edit\|use\|reset\|delete\|export\|import`; `rules list\|add\|set\|remove\|enable\|disable`; `prompts show\|set\|reset` for the base prompt and language notes |
 | Refine | `refine [text]` with `--profile`, or stdin |
 | Dictionary | `dictionary list\|add\|edit\|remove\|export\|import` |
 | History | `history list\|search\|show\|export\|retranscribe\|delete\|audio` |
 | Transcripts | `transcripts list\|show\|export\|transcribe\|summarize\|speakers\|rename\|edit\|delete\|audio` |
-| Models | `models list\|show\|download\|cancel\|delete\|load\|unload\|use\|pin\|unpin`; `refinement show\|providers\|models\|set\|test\|off`; `keys list\|set\|remove` |
-| Recording | `dictate start\|stop\|cancel\|last`; `record start\|stop\|status\|sources` |
+| Models | `models list\|show\|download\|cancel\|delete\|load\|unload\|use\|pin\|unpin\|test`; `refinement show\|providers\|models\|set\|test\|off\|load\|unload`; `keys list\|set\|remove` |
+| Recording | `dictate start\|stop\|cancel\|last`; `dictate recordings list\|retry\|discard`; `record start\|stop\|status\|sources\|drafts\|recover` |
 | Settings | `settings list\|get\|set\|reset\|describe`; `microphones list\|use`; `permissions`; `cleanup preview\|request`; `experiments list\|set` |
 
-`glyvox commands --json` is authoritative for arguments.
+`glyvox commands --json` is authoritative for arguments. Details the table leaves out:
+
+- `dictate recordings` covers the dictations kept after a failure; discarding one
+  needs `--yes`. `record drafts` and `record recover` save an interrupted
+  Transcribe recording.
+- `jobs cancel` keeps the last checkpoint and `jobs resume` continues from it, so
+  there is no separate pause. `jobs retry --without-speakers` finishes a file
+  whose speaker identification failed.
+- `models download` also takes `speakers` (while that experiment is on) and
+  `apple-speech --language <code>`. `models test` checks a cloud speech provider's
+  connection. `refinement load` and `unload` act on LM Studio models.
+- `models` and `refinement set` reach every stored speech and refinement option:
+  custom servers, base URLs, OpenRouter routing, temperature, timeout, speech
+  language, Apple locale and Chinese script.
+- `microphones use --channel` chooses the input channel.
+- `profiles reset --all --yes` is the app's Reset All, with custom profiles and
+  rules in its preview. `prompts show --profile <name>` prints the whole prompt
+  that profile sends.
+- `transcripts delete` removes a transcript, `--version` only one version and
+  `--audio-only` only the audio; the preview names what stays. `transcripts
+  speakers` renames, adds and reassigns speakers; `transcripts speaker-names
+  list|forget` covers the recent names. `transcripts summarize` takes every
+  template and stops with Control-C.
+- `history list --recordings` includes recordings whose text was deleted.
+- `stats --period` reports totals, dictation timing, per-model speeds and the
+  measurements Settings shows.
+- `updates check` looks without opening a window; `updates set` changes automatic
+  checks and downloads. Installing an update stays in the app.
+- `status` reports anything that could not be saved and `doctor --retry` tries
+  again. A setting that applies at the next launch says `restartRequired`.
+
+Left out on purpose: the two switches and confirmations a person must give,
+requesting permissions or Keychain access, Edit and Review before pasting (they
+need a cursor, a selection or a person's judgment), playback and meters, guided
+setup, quitting and relaunching, and buttons that only open another window.
 
 ### Transcription jobs
 
@@ -169,7 +207,8 @@ written to a temporary sibling and renamed; an existing file is refused unless
   `jobs wait <id> --output-dir …` collects the results later.
 - `--keep` decides what stays in the app afterwards: `all` (default, transcript
   and audio, as in the app), `text`, or `none`. With `none`, results stay with
-  the job until exported or 24 hours pass. Staged inputs of failed and cancelled
+  the job for 24 hours or until `jobs remove`, so a failed write loses nothing.
+  Staged inputs of failed and cancelled
   files also stay 24 hours so they can be retried, and the record of a finished
   job stays 30 days.
 - The transcript appears in Transcribe like any other, and the page shows the
@@ -181,7 +220,9 @@ written to a temporary sibling and renamed; an existing file is refused unless
 every stored property of `AppSettings`, `InterfaceLanguageStore` and
 `ExperimentalFeatures`, each with type, allowed values, default and a one-line
 description. A test reflects the stored properties and fails when one is neither
-mapped nor listed with a reason in `SettingsCatalog.excluded`. Values pass the
+mapped nor listed with a reason in `SettingsCatalog.excluded`. It expands
+`ASRConfig`, `LLMConfig` and other nested values, so a new inner field fails too,
+and lists the updater's preferences by hand because Sparkle stores them. Values pass the
 same clamping and validation as the windows. Shortcuts use the form
 `control+option+space` and refuse conflicts as the recorder does.
 
