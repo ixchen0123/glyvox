@@ -16,11 +16,12 @@ At minute 34 each hour UTC, the Worker snapshots GitHub repository and release
 counts into `glyvox-dashboard`, and the running total of each website action into
 its `site_hours` table. The first owner visit also starts a sync if none has run.
 Each page load queries the website aggregates in `glyvox-growth` directly, which
-also gives the hour in progress. The visible page refreshes at minute 36.
+also gives the hour in progress. The visible page refreshes at minute 41,
+after the Mac's fill.
 
 The 24-hour and 7-day ranges read every snapshot of the last eight days: a bar is
 what was added between two snapshots, labelled with their Taipei times, so a
-missed sync shows as one wider bar at its hourly average and is never split.
+missed sync shows as one wider, lighter bar at its hourly average and is never split.
 Longer ranges, GitHub traffic and every breakdown use UTC days, with the last
 snapshot per day and source. Hourly website rows hold totals per action only,
 never by page, language or country, which could single out one visit, and are
