@@ -4,6 +4,31 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-31-0": {
+    title: "モードごとの確認と会議の話者の一括修正",
+    changes: [
+      {
+        title: "確認するモードを選ぶ",
+        description:
+          "「モード」で必要なモードだけ「ペースト前に確認」をオンにできます。以前の全体設定にかかわらず、最初はすべてオフです。メニューバーからも切り替えられます。",
+      },
+      {
+        title: "気になる箇所を一つずつ確認",
+        description:
+          "小さなウインドウで文中の該当箇所を強調表示します。録音があれば聞き直せます。元の表現に戻す、編集する、下書きに残すこともできます。ペースト先が変わった場合はテキストを保留します。",
+      },
+      {
+        title: "複数ページの話者をまとめて修正",
+        description:
+          "発言した人数がわかる場合は、ローカルでの文字起こし時に指定できます。ページをまたいで複数の発言を選び、正しい話者に変更できます。取り消しも可能です。",
+      },
+      {
+        title: "ほかのアプリでの入力とクリック",
+        description:
+          "ショートカットの監視がタイムアウトした場合は、応答を確認してから監視を再開します。画面に表示されていないプレビューの更新も一時停止します。",
+      },
+    ],
+  },
   "0-30-0": {
     title: "ペースト前に内容を確認",
     changes: [

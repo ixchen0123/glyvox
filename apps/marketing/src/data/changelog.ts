@@ -18,6 +18,38 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-31-0",
+    version: "0.31.0",
+    date: "2026-12-20",
+    title: "Review by profile and correct meeting speakers",
+    changes: [
+      {
+        title: "Choose when to review",
+        description:
+          "In Profiles, turn on Review before pasting for the profiles where you want it. All profiles start with review off, even if you used the old global setting. You can also switch it on from the menu bar.",
+      },
+      {
+        title: "Check one change at a time",
+        description:
+          "A smaller window highlights the words in context. Listen to the clip when available, restore the original wording, edit it or keep a draft. If the destination has changed, Glyvox holds the text for you.",
+      },
+      {
+        title: "Correct speaker labels across pages",
+        description:
+          "If you know how many people spoke, you can give local transcription a speaker count. Select multiple turns, assign them to the correct speaker and undo the change if needed.",
+      },
+      {
+        title: "Typing and clicking in other apps",
+        description:
+          "Glyvox waits for the shortcut listener to respond before reactivating it after a timeout. Hidden previews also pause while idle.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.31.0-build.749",
+    },
+  },
+  {
     id: "0-30-0",
     version: "0.30.0",
     date: "2026-12-20",

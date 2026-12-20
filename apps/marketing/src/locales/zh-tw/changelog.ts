@@ -5,6 +5,31 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-31-0": {
+    title: "依模式選用確認，批次修正會議講者",
+    changes: [
+      {
+        title: "選擇哪些模式需要確認",
+        description:
+          "到「模式」為個別模式開啟「貼上前確認」，也能從選單列切換。所有模式預設關閉，曾開啟舊版全域設定的使用者也能重新選擇。",
+      },
+      {
+        title: "一次確認一處",
+        description:
+          "小視窗直接在句子中標出有疑慮的字。有錄音時可以回聽，也能還原、修改或保留草稿。若貼上目標已改變，Glyvox 會先保留文字。",
+      },
+      {
+        title: "跨頁修正講者",
+        description:
+          "如果知道會議有幾人發言，可以在本機轉錄時指定人數。你也可以跨頁選取多段發言，一次改成正確的講者，改錯了還能復原。",
+      },
+      {
+        title: "減少對打字與點選的干擾",
+        description:
+          "快捷鍵監聽逾時後，Glyvox 會等監聽執行緒恢復回應再啟用。看不到的預覽也會暫停更新。",
+      },
+    ],
+  },
   "0-30-0": {
     title: "貼上前先確認",
     changes: [

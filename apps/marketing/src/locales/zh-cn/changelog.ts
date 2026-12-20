@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-31-0": {
+    title: "按模式选择确认，批量修正会议发言人",
+    changes: [
+      {
+        title: "选择哪些模式需要确认",
+        description:
+          "在“模式”中为单个模式开启“粘贴前确认”，也可以从菜单栏切换。所有模式默认关闭此功能，即使之前开启了全局设置。",
+      },
+      {
+        title: "一次确认一处",
+        description:
+          "小窗口直接在句子中标出有疑问的字。有录音时可以回听，也可以还原、修改或保留草稿。如果粘贴目标已改变，Glyvox 会先保留文字。",
+      },
+      {
+        title: "跨页修正发言人",
+        description:
+          "如果知道有几个人发言，可以在本地转录时指定人数。跨页选中多段发言后，可以一次改为正确的发言人，也可以撤销。",
+      },
+      {
+        title: "减少对打字和点击的干扰",
+        description:
+          "快捷键监听超时后，Glyvox 会等监听线程恢复响应再启用。不可见的预览也会暂停更新。",
+      },
+    ],
+  },
   "0-30-0": {
     title: "粘贴前先确认",
     changes: [

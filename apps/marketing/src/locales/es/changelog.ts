@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-31-0": {
+    title: "Revisión por perfil y corrección de hablantes en reuniones",
+    changes: [
+      {
+        title: "Elige cuándo revisar",
+        description:
+          "En Perfiles, activa Revisar antes de pegar solo en los perfiles que prefieras. Todos empiezan con la revisión desactivada, aunque antes usaras la opción global. También puedes activarla desde la barra de menús.",
+      },
+      {
+        title: "Revisa un cambio a la vez",
+        description:
+          "Una ventana más pequeña resalta las palabras en contexto. Puedes escuchar el fragmento si hay una grabación, recuperar el original, editarlo o guardar un borrador. Si cambia el destino, Glyvox conserva el texto.",
+      },
+      {
+        title: "Corrige hablantes en varias páginas",
+        description:
+          "Si sabes cuántas personas hablaron, puedes indicar el número al transcribir en local. Selecciona varias intervenciones, asígnalas al hablante correcto y deshaz el cambio si hace falta.",
+      },
+      {
+        title: "Escritura y clics en otras apps",
+        description:
+          "Si la escucha de atajos agota el tiempo de espera, Glyvox comprueba que responda antes de reactivarla. Las vistas previas ocultas también se pausan.",
+      },
+    ],
+  },
   "0-30-0": {
     title: "Revisión antes de pegar",
     changes: [
