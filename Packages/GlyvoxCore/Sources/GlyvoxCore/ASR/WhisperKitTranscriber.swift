@@ -85,17 +85,25 @@ public actor WhisperKitTranscriber: Transcriber {
     /// probabilities the decode already returns (AD-190). Word timestamps stay
     /// off: aligning them changes WhisperKit's seeking, and with it the text
     /// (eval/asr-confidence), so every word carries its segment's time.
+    /// A segment that is a known subtitle phrase stays one cue with its exact
+    /// time: review checks the last cue for a caption decoded from padding.
     static func cues(of segment: TranscriptionSegment, tokenizer: (any WhisperTokenizer)?, offset: Double) -> [Transcript.Cue] {
         let start = offset + Double(segment.start), end = offset + Double(segment.end)
-        guard let tokenizer, segment.tokens.count == segment.tokenLogProbs.count else {
-            return [.init(text: segment.text, start: start, end: end, isApproximate: true,
-                          confidence: exp(Double(segment.avgLogprob)))]
-        }
         var probability: [Int: Double] = [:]
-        for (index, token) in segment.tokens.enumerated() {
+        for (index, token) in segment.tokens.enumerated() where index < segment.tokenLogProbs.count {
             if let logProb = segment.tokenLogProbs[index][token] {
                 probability[index] = exp(Double(logProb))
             }
+        }
+        if KnownHallucination.matches(segment.text) {
+            let special = tokenizer?.specialTokens.specialTokenBegin ?? .max
+            let lowest = segment.tokens.indices.filter { segment.tokens[$0] < special }.compactMap { probability[$0] }.min()
+            return [.init(text: segment.text, start: start, end: end,
+                          confidence: lowest ?? exp(Double(segment.avgLogprob)))]
+        }
+        guard let tokenizer, segment.tokens.count == segment.tokenLogProbs.count else {
+            return [.init(text: segment.text, start: start, end: end, isApproximate: true,
+                          confidence: exp(Double(segment.avgLogprob)))]
         }
         let textTokens = segment.tokens.enumerated().filter { $0.element < tokenizer.specialTokens.specialTokenBegin }
         let (words, wordTokens) = tokenizer.splitToWordTokens(tokenIds: textTokens.map(\.element))

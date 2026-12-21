@@ -256,52 +256,52 @@
       "dump": "whisperkit__large-v3-v20240930_turbo.jsonl",
       "recordings": 300,
       "failedRecordings": 0,
-      "rightWords": 5730,
-      "wrongWords": 647,
+      "rightWords": 5721,
+      "wrongWords": 567,
       "wordsWithoutConfidence": 0,
       "unscoredCues": 4,
       "recordingsWhoseCuesDifferFromText": 0,
       "cuesTheReviewCannotPlace": 0,
-      "auc": 0.7736,
+      "auc": 0.8056,
       "latencyMsMedian": 568,
       "cuts": {
         "0.01": {
-          "threshold": 0.1115,
-          "falseFlagRate": 0.0091,
-          "errorRecall": 0.0742,
-          "flagged": 100,
-          "flaggedWrong": 48
+          "threshold": 0.1216,
+          "falseFlagRate": 0.0094,
+          "errorRecall": 0.0952,
+          "flagged": 108,
+          "flaggedWrong": 54
         },
         "0.02": {
-          "threshold": 0.2066,
+          "threshold": 0.2152,
           "falseFlagRate": 0.0199,
-          "errorRecall": 0.1376,
-          "flagged": 203,
-          "flaggedWrong": 89
+          "errorRecall": 0.164,
+          "flagged": 207,
+          "flaggedWrong": 93
         },
         "0.05": {
-          "threshold": 0.3377,
-          "falseFlagRate": 0.0497,
-          "errorRecall": 0.2504,
-          "flagged": 447,
+          "threshold": 0.3487,
+          "falseFlagRate": 0.0488,
+          "errorRecall": 0.2857,
+          "flagged": 441,
           "flaggedWrong": 162
         }
       },
       "byCorpus": {
         "ascend": {
-          "right": 1472,
-          "wrong": 188,
-          "auc": 0.6886
+          "right": 1463,
+          "wrong": 179,
+          "auc": 0.7345
         },
         "cmn_hans_cn": {
           "right": 2243,
-          "wrong": 251,
-          "auc": 0.8359
+          "wrong": 184,
+          "auc": 0.8348
         },
         "en_us": {
           "right": 1285,
-          "wrong": 61,
-          "auc": 0.8213
+          "wrong": 57,
+          "auc": 0.8726
         },
         "tw-tts": {
           "right": 331,
@@ -315,22 +315,21 @@
         }
       },
       "chosen": {
-        "threshold": 0.2066,
+        "threshold": 0.2152,
         "falseFlagRate": 0.0199,
-        "errorRecall": 0.1376,
-        "flagged": 203,
-        "flaggedWrong": 89,
+        "errorRecall": 0.164,
+        "flagged": 207,
+        "flaggedWrong": 93,
         "falseFlagRate95": [
-          0.0121,
-          0.0312
+          0.0118,
+          0.0302
         ],
         "errorRecall95": [
-          0.0974,
-          0.1843
+          0.1199,
+          0.2136
         ]
       },
-      "adopted": false,
-      "reason": "catches 14% of wrong words (need 15%)"
+      "adopted": true
     }
   },
   "textUnchanged": {
@@ -359,7 +358,7 @@
   "runToRun": {
     "whisperkit:large-v3-v20240930_turbo": {
       "compared": 300,
-      "identical": 277,
+      "identical": 280,
       "differ": [
         "ascend-tes-00953",
         "ascend-tes-01153",
@@ -369,18 +368,18 @@
         "ascend-val-00929",
         "zh-1670",
         "zh-1699",
-        "zh-1713",
-        "zh-1721",
         "zh-1731",
         "zh-1732",
         "zh-1776",
         "zh-1784",
         "zh-1797",
         "zh-1801",
-        "zh-1808",
-        "zh-1813",
+        "zh-1834",
+        "zh-1869",
         "zh-1872",
-        "zh-1894"
+        "zh-1894",
+        "zh-1929",
+        "zh-1961"
       ],
       "latencyMsMedianWithout": 565,
       "latencyMsMedianWith": 568

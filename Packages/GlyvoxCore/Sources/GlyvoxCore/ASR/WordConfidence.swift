@@ -23,14 +23,15 @@ enum WordConfidence {
     /// The thresholds measured in eval/asr-confidence/results (README there),
     /// keyed by engine ID. A word whose confidence is below its engine's value
     /// is uncertain. Chosen so that few correctly recognised words are marked.
-    /// Each marks at most 2% of right words on the English FLEURS set while
-    /// catching about a third of the wrong ones. Other engines report confidence
-    /// without a cut: they were not measured, or no cut both spared right words
-    /// and caught enough wrong ones (WhisperKit).
+    /// Each marks at most 2% of right words on eval/asr-confidence's real
+    /// recordings: Parakeet catches 40-50% of the wrong ones on FLEURS
+    /// English, WhisperKit 16% across English, Mandarin and code-switching.
+    /// Other engines report confidence without a cut: they were not measured.
     static let thresholds: [String: Double] = [
         "fluidaudio:parakeet-v2": 0.8687,
         "fluidaudio:parakeet-v3": 0.7607,
         "sherpa-onnx:parakeet": 0.7052,
+        "whisperkit:large-v3-v20240930_turbo": 0.2152,
     ]
 
     static func threshold(for engine: String) -> Double? { thresholds[engine] }

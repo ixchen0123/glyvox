@@ -56,7 +56,7 @@ branch. `results/summary.json` holds every number.
 | `fluidaudio:parakeet-v2` (Core ML) | en_us 60 | 1,290 / 40 | 0.878 | 0.8687 | 1.9% (1.2–3.0%) | 50% (31–68%) | yes |
 | `fluidaudio:parakeet-v3` (Core ML) | en_us 60 | 1,274 / 52 | 0.909 | 0.7607 | 2.0% (1.2–2.8%) | 44% (32–56%) | yes |
 | `sherpa-onnx:parakeet` | en_us 60 | 1,269 / 67 | 0.916 | 0.7052 | 2.0% (1.2–3.1%) | 40% (22–56%) | yes |
-| `whisperkit:large-v3-v20240930_turbo` | all 300 | 5,730 / 647 | 0.774 | (0.2066) | 2.0% (1.2–3.1%) | 14% (10–18%) | no |
+| `whisperkit:large-v3-v20240930_turbo` | all 300 | 5,721 / 567 | 0.806 | 0.2152 | 2.0% (1.2–3.0%) | 16% (12–21%) | yes |
 | `sherpa-onnx:senseVoiceMultilingual` | all 300 | no confidence | | | | | no |
 | `transcribe-cpp:cohere-transcribe-2.0-nano` | all 300 | no confidence | | | | | no |
 | `transcribe-cpp:fun-asr-nano-2512` | all 300 | no confidence | | | | | no |
@@ -67,10 +67,14 @@ also recognises other European languages, where the cut is unmeasured. Every
 Parakeet cue is found in its transcript in order (0 unplaced cues), and its
 words and the transcript tokenize identically in all 60 recordings.
 
-WhisperKit separates right from wrong words less well (AUC 0.69 on ASCEND
-code-switching, 0.84 on FLEURS Mandarin, 0.82 on English). At 2% of right words
-marked it catches 14% of wrong ones, under the 15% bar, so it reports
-confidence and marks nothing. At 5% it would catch 25%.
+WhisperKit separates right from wrong words less well (AUC 0.73 on ASCEND
+code-switching, 0.83 on FLEURS Mandarin, 0.87 on English). At 2% of right
+words marked it catches 16% of wrong ones, just over the 15% bar, and the
+interval reaches below it; at 5% it would catch 29%. Only the
+`large-v3-v20240930_turbo` variant is measured; other Whisper variants report
+confidence and mark nothing. A segment that is a known subtitle phrase stays
+one cue (review checks the last cue for a caption decoded from padding), and is
+scored as one item.
 
 ### Text unchanged
 
@@ -80,8 +84,8 @@ confidence and marks nothing. At 5% it would catch 25%.
 - WhisperKit: confidence comes from the token log probabilities every decode
   already returns, with no decoding option changed. Turning on
   `wordTimestamps` instead changed the text of 49 of 300 recordings, so it is
-  not used. Two runs of the same build agree on 277 of 300 recordings
-  (`runToRun`): WhisperKit's own text varies by that much between runs.
+  not used. Two runs agree on 280 of 300 recordings (`runToRun`):
+  WhisperKit's own text varies by that much between runs.
 - transcribe.cpp (GGUF): its token probabilities are NaN for all three installed
   models; enabling timestamps to read them left the text identical (300/300,
   300/300, 232/232). Dictation keeps timestamps off

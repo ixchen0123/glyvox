@@ -1,6 +1,9 @@
 import Foundation
 @testable import GlyvoxCore
 import XCTest
+#if canImport(WhisperKit)
+import WhisperKit
+#endif
 
 final class WordConfidenceTests: XCTestCase {
     /// Measurement harness for eval/asr-confidence (AD-190), skipped unless
@@ -108,6 +111,24 @@ final class WordConfidenceTests: XCTestCase {
 
     /// Only a measured threshold marks words; an engine without one reports its
     /// confidences and marks nothing.
+#if canImport(WhisperKit) && os(macOS)
+    /// Review checks the last cue for a caption decoded from padding, so a
+    /// known subtitle phrase stays one cue while other segments split into words.
+    func testWhisperKitKeepsAKnownSubtitlePhraseWhole() {
+        let caption = TranscriptionSegment(start: 0.2, end: 0.7, text: " Thank you for watching.", tokens: [7, 8],
+                                           tokenLogProbs: [[7: log(0.5)], [8: log(0.9)]], avgLogprob: -0.4)
+        let cue = WhisperKitTranscriber.cues(of: caption, tokenizer: nil, offset: 0.8)
+        XCTAssertEqual(cue.map(\.text), [" Thank you for watching."])
+        XCTAssertEqual(cue.first?.start ?? 0, 1.0, accuracy: 1e-6)
+        XCTAssertEqual(cue.first?.isApproximate, false)
+        XCTAssertEqual(cue.first?.confidence ?? 0, 0.5, accuracy: 1e-6)
+
+        var transcript = Transcript(text: "Hello there. Thank you for watching.", engine: "whisperkit:test", latencyMs: 1)
+        transcript.cues = [.init(text: "Hello", start: 0, end: 0.9), .init(text: "there.", start: 0, end: 0.9)] + cue
+        XCTAssertEqual(DictationReview.unsupportedEnding(in: transcript, sampleCount: 16_000), 2)
+    }
+#endif
+
     func testOnlyAMeasuredThresholdMarksWords() {
         let cues = WordConfidence.words([token("▁sure", 0, 0.9), token("▁maybe", 0.5, 0.2), token("▁unknown", 1, nil)])
         XCTAssertEqual(WordConfidence.marked(cues, threshold: 0.5).map(\.uncertain), [false, true, false])
