@@ -30,6 +30,10 @@ export function changelogFeed(locale: Locale, site: URL): Response {
       ...entry.changes.map(
         (change) => `${change.title}: ${change.description}`,
       ),
+      ...(entry.thanks ?? []).map(
+        (person) =>
+          `${copy.thanks}: ${person.name} ${copy.thanked(person.for)}`,
+      ),
       copy.availability[0].trim(),
       `${label}: ${entry.source.url}`,
     ].join("\n\n");

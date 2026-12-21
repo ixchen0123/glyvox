@@ -107,6 +107,9 @@ export const ja: PageCopy = {
     sourceFor: (label, version) =>
       /^\d/.test(version) ? `${version} の${label}` : `${label}（${version}）`,
     firstBuild: "最初のソースビルド",
+    thanks: "謝辞",
+    profile: (name) => `GitHub の ${name}`,
+    thanked: (words) => words,
     availability: [
       "0.29.0 以降のインストーラは Developer ID で署名され、Apple の公証を受けています。詳しくは",
       "インストールの案内",

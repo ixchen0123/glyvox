@@ -107,6 +107,9 @@ export const en: PageCopy = {
     initialSource: "Initial source",
     sourceFor: (label, version) => `${label} for ${version}`,
     firstBuild: "the first source build",
+    thanks: "Thanks",
+    profile: (name) => `${name} on GitHub`,
+    thanked: (words) => `for ${words}.`,
     availability: [
       "Installers from 0.29.0 on are signed with a Developer ID and notarized by Apple. See ",
       "installation guidance",

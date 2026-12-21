@@ -102,6 +102,9 @@ export const zhTw: PageCopy = {
     sourceFor: (label, version) =>
       `${version}${/[0-9A-Za-z]$/.test(version) ? " " : ""}的${label}`,
     firstBuild: "第一個原始碼版本",
+    thanks: "感謝",
+    profile: (name) => `${name} 的 GitHub 個人頁面`,
+    thanked: (words) => words,
     availability: [
       "0.29.0 起的安裝檔都以 Developer ID 簽署，並已通過 Apple 公證。請參閱",
       "安裝說明",

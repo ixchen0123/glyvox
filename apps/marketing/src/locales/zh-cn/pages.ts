@@ -101,6 +101,9 @@ export const zhCn: PageCopy = {
     initialSource: "初始源代码",
     sourceFor: (label, version) => `${version} 的${label}`,
     firstBuild: "第一个源代码版本",
+    thanks: "致谢",
+    profile: (name) => `${name} 的 GitHub 主页`,
+    thanked: (words) => words,
     availability: [
       "0.29.0 起的安装包都以 Developer ID 签名，并已通过 Apple 公证。请参阅",
       "安装说明",

@@ -202,6 +202,7 @@ export const changelog: ChangelogText = {
           "新增一款在 Mac 上執行的實驗性英文語音模型，下載大小為 2.2 GB。其授權僅允許非商業用途。",
       },
     ],
+    thanks: ["新增了 Oruk Fourier 2B 語音模型。"],
   },
   "0-27-1": {
     title: "更小的 App",

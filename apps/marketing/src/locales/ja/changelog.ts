@@ -203,6 +203,7 @@ export const changelog: ChangelogText = {
           "Mac 上で動作する、英語用の新しい「試験的」音声モデルです。ダウンロードは 2.2 GB で、ライセンスにより非商用でのみ利用できます。",
       },
     ],
+    thanks: ["さんが Oruk Fourier 2B 音声モデルを追加しました。"],
   },
   "0-27-1": {
     title: "より小さなアプリ",

@@ -1,9 +1,31 @@
+/** What a change is: release notes group their items under these. */
+export type ChangeKind = "new" | "improved" | "fixed";
+
+export interface ChangelogChange {
+  title: string;
+  description: string;
+  /** Required from 0.33.1: scripts/release.py refuses a release without it. */
+  kind?: ChangeKind;
+}
+
+/**
+ * Someone outside the project whose work shipped in this release. `for`
+ * completes "Thanks to <name> for …" in English; each language words its own.
+ */
+export interface ChangelogThanks {
+  name: string;
+  login: string;
+  for: string;
+  pr?: number;
+}
+
 export interface ChangelogEntry {
   id: string;
   date: string;
   version?: string;
   title: string;
-  changes: { title: string; description: string }[];
+  changes: ChangelogChange[];
+  thanks?: ChangelogThanks[];
   source: { label: string; url: string };
 }
 
@@ -16,6 +38,10 @@ export interface ChangelogEntry {
 // not notarized; from 0.29.0 they use Developer ID and are notarized by Apple.
 // 0.28.1 was withdrawn the day it appeared; its changes are listed under 0.29.0.
 // Keep summaries out of this schema: release title, then described change items.
+// This file is the one source of release notes: scripts/release.py writes the
+// GitHub release and the in-app update notes from the released version's entry
+// and refuses to prepare a release that has none. Give every change a kind
+// (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
     id: "0-33-3",
@@ -27,11 +53,13 @@ export const changelog: ChangelogEntry[] = [
         title: "No more work in the background",
         description:
           "With the Glyvox window open, a hidden setup window kept redrawing and used about 15% of one CPU core. It is no longer built, so Glyvox stays idle when you are not dictating.",
+        kind: "fixed",
       },
       {
         title: "Pastes into busy apps are confirmed",
         description:
           "Glyvox now waits up to 2 seconds for a slow app to show the pasted text, and accepts chat boxes such as Claude, ChatGPT and Codex that merge blank lines. Fewer dictations end with Dictation copied when the text was in fact pasted.",
+        kind: "fixed",
       },
     ],
     source: {
@@ -49,6 +77,7 @@ export const changelog: ChangelogEntry[] = [
         title: "New Profile and Use Profile stand out",
         description:
           "On the Profiles page, New Profile and Use Profile are now blue. Choosing a profile only opens it for editing; press Use Profile to make it the one dictation uses.",
+        kind: "improved",
       },
     ],
     source: {
@@ -66,11 +95,13 @@ export const changelog: ChangelogEntry[] = [
         title: "Complete times in History",
         description:
           "The History timeline now shows every time in full. Before, Macs using a 12-hour clock could cut off the minutes.",
+        kind: "fixed",
       },
       {
         title: "One time format in every language",
         description:
           "Times throughout the app use the 24-hour clock, such as 13:32, without AM, PM or other day-period words. Dates keep your region’s format.",
+        kind: "improved",
       },
     ],
     source: {
@@ -273,6 +304,13 @@ export const changelog: ChangelogEntry[] = [
         title: "Oruk Fourier 2B",
         description:
           "A new Experimental English speech model that runs on your Mac, a 2.2 GB download. Its license allows noncommercial use only.",
+      },
+    ],
+    thanks: [
+      {
+        name: "Nathan Roll",
+        login: "Nathan-Roll1",
+        for: "adding the Oruk Fourier 2B speech model",
       },
     ],
     source: {
@@ -1918,5 +1956,10 @@ export const changelog: ChangelogEntry[] = [
  */
 export type ChangelogText = Record<
   string,
-  { title: string; changes: { title: string; description: string }[] }
+  {
+    title: string;
+    changes: { title: string; description: string }[];
+    /** One per English `thanks` item, in order: what follows the name. */
+    thanks?: string[];
+  }
 >;

@@ -161,6 +161,22 @@ const milestones = changelog.filter(
                       <p>{change.description}</p>
                     </li>
                   ))}
+                  {entry.thanks?.length ? (
+                    <li class="release-thanks">
+                      <h3>{copy.thanks}</h3>
+                      {entry.thanks.map((person) => (
+                        <p>
+                          <a
+                            href={`https://github.com/${person.login}`}
+                            aria-label={copy.profile(person.name)}
+                          >
+                            {person.name}
+                          </a>{" "}
+                          {copy.thanked(person.for)}
+                        </p>
+                      ))}
+                    </li>
+                  ) : null}
                 </ul>
                 <a
                   class="text-link release-source"

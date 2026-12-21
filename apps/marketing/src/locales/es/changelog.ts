@@ -202,6 +202,7 @@ export const changelog: ChangelogText = {
           "Un nuevo modelo de voz en inglés, marcado como Experimental, que funciona en tu Mac; la descarga ocupa 2,2 GB. Su licencia solo permite el uso no comercial.",
       },
     ],
+    thanks: ["por añadir el modelo de voz Oruk Fourier 2B."],
   },
   "0-27-1": {
     title: "Una app más ligera",

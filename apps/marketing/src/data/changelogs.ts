@@ -36,7 +36,23 @@ export function changelogFor(locale: Locale): ChangelogEntry[] {
       throw new Error(
         `${locale} changelog: ${entry.id} is missing or has a different number of changes.`,
       );
-    return { ...entry, title: words.title, changes: words.changes };
+    if ((words.thanks?.length ?? 0) !== (entry.thanks?.length ?? 0))
+      throw new Error(
+        `${locale} changelog: ${entry.id} needs one thanks line per contributor.`,
+      );
+    return {
+      ...entry,
+      title: words.title,
+      // Kinds belong to the change, not its words: keep the English ones.
+      changes: words.changes.map((change, index) => ({
+        ...change,
+        kind: entry.changes[index].kind,
+      })),
+      thanks: entry.thanks?.map((person, index) => ({
+        ...person,
+        for: words.thanks![index],
+      })),
+    };
   });
 }
 

@@ -110,6 +110,9 @@ export const es: PageCopy = {
     sourceFor: (label, version) =>
       /^\d/.test(version) ? `${label} ${version}` : `${label} de ${version}`,
     firstBuild: "la primera versión",
+    thanks: "Agradecimientos",
+    profile: (name) => `${name} en GitHub`,
+    thanked: (words) => words,
     availability: [
       "Los instaladores a partir de la 0.29.0 están firmados con un Developer ID y notarizados por Apple. Consulta las ",
       "instrucciones de instalación",

@@ -247,6 +247,13 @@
     line-height: 1.6;
     color: var(--muted);
   }
+  /* A name inside the sentence: underlined prose, not a 44 px key. */
+  .release-thanks a {
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .release-source {
     margin-top: var(--space-6);
     min-height: 44px;

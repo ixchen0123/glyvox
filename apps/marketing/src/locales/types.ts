@@ -98,6 +98,12 @@ export interface PageCopy {
     /** The source link's accessible name, e.g. "Release notes for 0.14.0". */
     sourceFor: (label: string, version: string) => string;
     firstBuild: string;
+    /** Heading over the people outside the project a release credits. */
+    thanks: string;
+    /** A contributor's GitHub profile link, e.g. "Nathan Roll on GitHub". */
+    profile: (name: string) => string;
+    /** The words after a contributor's name, from the entry's `thanks` text. */
+    thanked: (words: string) => string;
     /** Before and after the link to Support. */
     availability: [string, string, string];
   };
