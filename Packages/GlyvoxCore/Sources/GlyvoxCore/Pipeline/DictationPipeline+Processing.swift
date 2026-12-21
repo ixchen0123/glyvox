@@ -204,7 +204,8 @@ extension DictationPipeline {
            let flags = speed.flags,
            case let review = DictationReview(transcript: transcript, final: final, flags: flags,
                                              sampleCount: samples.count, cueIndices: speed.cueIndices,
-                                             dictionary: snapshot.dictionary),
+                                             dictionary: snapshot.dictionary,
+                                             recentTerms: PromptBuilder.recentTerms(context.recentDictations)),
            !review.items.isEmpty {
             // Do not expose even a clipboard write while the proposal is pending.
             let choice = await reviewBeforePaste?(review, samples) ?? .draft(final)

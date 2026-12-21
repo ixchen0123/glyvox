@@ -458,7 +458,7 @@ private struct ReviewRowView: View {
             HStack(spacing: 6) {
                 // Kept in every row so answers never shift as focus moves.
                 KeyCap(text: "\(option)").environment(\.layoutDirection, .leftToRight)
-                    .opacity(isFocused ? 1 : 0)
+                    .opacity(isFocused ? 1 : 0.35)
                     .accessibilityHidden(true)
                 Text(verbatim: words)
                     .lineLimit(1)

@@ -61,15 +61,19 @@ public enum ReviewMarks {
     /// `uncertain` lists ranges of `raw` the speech model was unsure of.
     /// `identifiers` are identifier words from `HighRiskFlags` to mark even when
     /// unchanged; `recognition` marks the start of the text when a speech guard
-    /// cut a loop or decoded the audio again.
+    /// cut a loop or decoded the audio again. `recentTerms` are the names and
+    /// terms refinement received from recent dictations (`<recent_terms>`): the
+    /// speaker already used them, so a name refinement brings from there is no
+    /// surprise to check, like a Vocabulary spelling.
     public static func compare(raw: String, final: String, uncertain: [NSRange] = [],
                                identifiers: [String] = [], recognition: Bool = false,
-                               dictionary: [DictionaryEntry] = []) -> Result {
+                               dictionary: [DictionaryEntry] = [], recentTerms: [String] = []) -> Result {
         let rawText = raw as NSString, finalText = final as NSString
         let old = tokens(in: raw), new = tokens(in: final)
         let vocabulary = Set(DictionaryPostProcessor.vocabulary(dictionary).flatMap { term in
             [fold(term)] + tokens(in: term).map(\.key)
         })
+        let recent = Set(recentTerms.flatMap { term in [fold(term)] + tokens(in: term).map(\.key) })
         let names = nameRanges(in: final), spokenNames = nameRanges(in: raw)
         let rawKeys = Set(old.map(\.key))
         // German capitalizes every noun, so capitals say nothing about names there.
@@ -159,7 +163,7 @@ public enum ReviewMarks {
             for token in newTokens where !vocabulary.contains(token.key) {
                 let word = finalText.substring(with: token.range)
                 if token.kind == .identifier, HighRiskFlags.isIdentifier(word) { reasons.insert(.identifier) }
-                if !rawKeys.contains(token.key), token.kind == .word,
+                if !rawKeys.contains(token.key), !recent.contains(token.key), token.kind == .word,
                    names.contains(where: { NSIntersectionRange($0, token.range).length > 0 })
                     || (capitalsMarkNames && HighRiskFlags.isNameLike(word, sentenceStart: startsSentence(token.range, in: finalText))) {
                     reasons.insert(.name)

@@ -2113,7 +2113,8 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   something to check in a cursor dictation (`HighRiskFlags`, words the speech
   model was unsure of, speech-guard corrections; spoken numbers compared by value,
   never punctuation, case, spacing, fillers, Vocabulary replacements or ordinary
-  rewording, and removed words only when they held a number, negation or name);
+  rewording, nor a name refinement takes from Vocabulary or `<recent_terms>`, and
+  removed words only when they held a number, negation or name);
   otherwise it pastes as before. The panel lists at most 20 places, each with two
   lines of context and its answers: Now or Original (1 and 2), an editable field
   for doubtful words, a clip played only on request from the current recording.

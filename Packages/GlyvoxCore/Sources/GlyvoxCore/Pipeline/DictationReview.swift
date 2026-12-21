@@ -121,7 +121,7 @@ public struct DictationReview: Sendable {
     }
 
     public init(transcript: Transcript, final: String, flags: [DictationFlag] = [], sampleCount: Int,
-                cueIndices: [Int: Int] = [:], dictionary: [DictionaryEntry] = []) {
+                cueIndices: [Int: Int] = [:], dictionary: [DictionaryEntry] = [], recentTerms: [String] = []) {
         original = transcript.text
         proposed = final
         let raw = transcript.text as NSString, output = final as NSString
@@ -138,7 +138,7 @@ public struct DictationReview: Sendable {
             raw: transcript.text, final: final, uncertain: uncertain,
             identifiers: flags.filter { $0.kind == .identifier }.map(\.text),
             recognition: flags.indices.contains { flags[$0].kind == .recognition && !cueFlags.contains($0) },
-            dictionary: dictionary)
+            dictionary: dictionary, recentTerms: recentTerms)
         unlisted = result.hiddenChecks
 
         let timed: [(NSRange, Transcript.Cue)] = transcript.cues.enumerated().compactMap { index, cue in

@@ -155,6 +155,21 @@ final class ReviewMarksTests: XCTestCase {
         XCTAssertEqual(ReviewMarks.compare(raw: "open glyvocks settings", final: "Open Glyvox settings.").marks.count, 1)
     }
 
+    func testNamesTheSpeakerAlreadyUsedAreNotChecked() {
+        let raw = "the xbox build passed", final = "The Glyvox build passed."
+        let isCheck: (ReviewMark) -> Bool = { $0.level == .check }
+        XCTAssertEqual(ReviewMarks.compare(raw: raw, final: final).marks.filter(isCheck).count, 1)
+        // A preferred Vocabulary spelling with no alias, as `<recent_terms>` would carry it.
+        XCTAssertEqual(ReviewMarks.compare(raw: raw, final: final, dictionary: [DictionaryEntry(term: "Glyvox")])
+            .marks.filter(isCheck), [])
+        let recent = PromptBuilder.recentTerms(["Shipped the new Glyvox menu today."])
+        XCTAssertEqual(recent, ["Glyvox"])
+        XCTAssertEqual(ReviewMarks.compare(raw: raw, final: final, recentTerms: recent).marks.filter(isCheck), [])
+        // Only the names refinement brings from there: another new name still asks.
+        XCTAssertEqual(ReviewMarks.compare(raw: "the xbox build passed", final: "The Zephyr build passed.",
+                                           recentTerms: recent).marks.filter(isCheck).count, 1)
+    }
+
     func testUnsureWordsAndIdentifiersAreMarkedEvenWhenUnchanged() throws {
         let raw = "meet at the cafe on friday", final = "Meet at the café on Friday."
         let friday = (raw as NSString).range(of: "friday")
