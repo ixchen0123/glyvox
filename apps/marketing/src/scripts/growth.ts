@@ -1,6 +1,13 @@
 import { classify, actions } from "../lib/growth";
 
 const current = classify(location.pathname);
+function referrerHost() {
+  try {
+    return document.referrer ? new URL(document.referrer).hostname : "none";
+  } catch {
+    return "none";
+  }
+}
 function send(action: string, target?: string) {
   if (
     !current ||
@@ -20,9 +27,19 @@ function send(action: string, target?: string) {
     current.page,
     ...(target ? [target] : []),
   ].join("/");
+  // A page view also names the referrer's host, never its path, and whether the
+  // screen takes touch (iPadOS asks for pages as a Mac). The server reduces both
+  // to fixed categories and stores neither.
+  const context: Record<string, string> =
+    action === "visit"
+      ? {
+          "X-Glyvox-Source": referrerHost(),
+          ...(navigator.maxTouchPoints > 1 ? { "X-Glyvox-Touch": "1" } : {}),
+        }
+      : {};
   void fetch("/api/growth", {
     method: "POST",
-    headers: { "X-Glyvox-Action": value },
+    headers: { "X-Glyvox-Action": value, ...context },
     credentials: "omit",
     keepalive: true,
     referrerPolicy: "no-referrer",

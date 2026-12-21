@@ -393,8 +393,11 @@ and Local releases below.
   dashboard also keeps hourly totals per action, never by page, language or country,
   for 90 days (AD-217): no cookies,
   identifiers, IP addresses or analytics SDK, and nothing from visitors sending
-  DNT or GPC. Never add an identifier, a joined dimension or a third-party tracker,
-  and never bind the dev site. `/download/` redirects must work without the
+  DNT or GPC. Page views and downloads also count country, device, operating system
+  and browser, and page views their traffic source and browser language, each
+  reduced on the request to a fixed label in `worker/growth-classify.ts` (AD-224);
+  the referrer host, user agent and language header are never stored. Never add an
+  identifier, a joined dimension or a third-party tracker, and never bind the dev site. `/download/` redirects must work without the
   database. Keep the privacy page in every language matching what is counted; it
   also discloses that the host Cloudflare may measure traffic and page performance
   separately (AD-205). Keep the hosting settings unchanged.

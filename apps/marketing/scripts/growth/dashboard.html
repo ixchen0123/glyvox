@@ -668,6 +668,43 @@
         changelog: "更新紀錄",
         privacy: "隱私",
         other: "其他（各少於 5）",
+        unlisted: "清單外",
+        internal: "站內換頁",
+        direct: "直接進入",
+        web: "其他網站",
+        google: "Google",
+        bing: "Bing",
+        duckduckgo: "DuckDuckGo",
+        brave: "Brave 搜尋",
+        ai: "AI 助理",
+        "github-source": "GitHub",
+        hackernews: "Hacker News",
+        reddit: "Reddit",
+        x: "X",
+        search: "其他搜尋",
+        desktop: "桌機",
+        mobile: "手機",
+        tablet: "平板",
+        macos: "macOS",
+        windows: "Windows",
+        ios: "iOS／iPadOS",
+        android: "Android",
+        linux: "Linux",
+        chrome: "Chrome",
+        safari: "Safari",
+        firefox: "Firefox",
+        edge: "Edge",
+        opera: "Opera",
+        samsung: "Samsung Internet",
+        inapp: "App 內瀏覽器",
+        "zh-hant": "繁體中文",
+        "zh-hans": "簡體中文",
+        ko: "韓文",
+        pt: "葡萄牙文",
+        fr: "法文",
+        de: "德文",
+        it: "義大利文",
+        ru: "俄文",
         unknown: "未知",
         en: "英文",
         "zh-tw": "繁體中文",
@@ -1462,6 +1499,34 @@
           ),
           ...body,
         );
+      // Ratios of separate daily totals; nothing here follows one visitor.
+      function siteRates(rows) {
+        const sum = (event, dimension, bucket) =>
+          rows
+            .filter(
+              (r) =>
+                r.event === event &&
+                r.dimension === dimension &&
+                (bucket === undefined || r.label === bucket),
+            )
+            .reduce((t, r) => t + r.n, 0);
+        const visits = sum("visit", "total");
+        const known = sum("visit", "os");
+        const out = [];
+        if (known)
+          out.push(
+            "Mac 瀏覽占 " +
+              Math.round((100 * sum("visit", "os", "macos")) / known) +
+              "%",
+          );
+        if (visits)
+          out.push(
+            "每 100 次瀏覽下載 " +
+              Math.round((1000 * sum("download", "total")) / visits) / 10 +
+              " 次",
+          );
+        return out;
+      }
       function groups() {
         // Pages, languages and places are counted by UTC day, never by hour.
         const days = dayList(Math.max(2, ranges[state.range]));
@@ -1473,7 +1538,13 @@
           const totals = new Map();
           for (const r of rows) {
             if (r.dimension !== dimension || !events(r.event)) continue;
-            const key = dimension === "total" ? r.event : r.label;
+            // A source named like an action (GitHub) keeps its own label.
+            const key =
+              dimension === "total"
+                ? r.event
+                : dimension === "source" && r.label === "github"
+                  ? "github-source"
+                  : r.label;
             totals.set(key, (totals.get(key) ?? 0) + r.n);
           }
           const all = [...totals.values()].reduce((a, b) => a + b, 0);
@@ -1559,12 +1630,18 @@
         $("groups").replaceChildren(
           group(
             "官網",
-            period,
+            [period, ...siteRates(rows)],
             el(
               "div",
               { class: "cols" },
               list("瀏覽頁面", split(is("visit"), "page")),
+              list("瀏覽國家與地區", split(is("visit"), "country")),
+              list("流量來源", split(is("visit"), "source")),
               list("瀏覽語言", split(is("visit"), "language")),
+              list("瀏覽器語言", split(is("visit"), "locale")),
+              list("瀏覽裝置", split(is("visit"), "device")),
+              list("瀏覽作業系統", split(is("visit"), "os")),
+              list("瀏覽器", split(is("visit"), "browser")),
               list("互動", split(actions, "total")),
               list("下載位置", split(is("download"), "page")),
               list("下載語言", split(is("download"), "language")),
@@ -1572,6 +1649,7 @@
                 "下載國家與地區",
                 split(is("download", "readme"), "country"),
               ),
+              list("下載作業系統", split(is("download", "readme"), "os")),
               list("開啟的指南", split(is("guide"), "target")),
               list("前往 GitHub 的頁面", split(is("github"), "page")),
               list(

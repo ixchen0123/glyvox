@@ -220,3 +220,38 @@ test("hourly changes: totals only, published files, the hour in progress", async
     1,
   );
 });
+
+test("visitor categories under five merge into other before they leave D1", async (t) => {
+  const env = fixture(t);
+  const add = (event, dimension, bucket, n) =>
+    env.GROWTH.db
+      .prepare("INSERT INTO growth VALUES(date('now'),?,?,?,?)")
+      .run(event, dimension, bucket, n);
+  add("visit", "total", "all", 40);
+  add("visit", "page", "privacy", 1);
+  for (const [dimension, big, small] of [
+    ["country", "TW", "LI"],
+    ["source", "google", "reddit"],
+    ["device", "desktop", "tablet"],
+    ["os", "macos", "linux"],
+    ["browser", "safari", "opera"],
+    ["locale", "zh-hant", "ko"],
+  ]) {
+    add("visit", dimension, big, 9);
+    add("visit", dimension, small, 2);
+  }
+  const { site } = await history(env);
+  const labels = site.map((r) => r.label);
+  for (const kept of [
+    "TW",
+    "google",
+    "desktop",
+    "macos",
+    "safari",
+    "zh-hant",
+    "privacy",
+  ])
+    assert.ok(labels.includes(kept), kept);
+  for (const hidden of ["LI", "reddit", "tablet", "linux", "opera", "ko"])
+    assert.ok(!labels.includes(hidden), hidden);
+});

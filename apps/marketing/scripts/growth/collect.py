@@ -60,7 +60,7 @@ def top(kind):
 def website():
     # Fetch only aggregates. Omit small country names even from the local archive.
     sql = """SELECT day,event,dimension,
-      CASE WHEN dimension='country' AND n<5 THEN 'other' ELSE bucket END AS label,
+      CASE WHEN dimension IN ('country','source','device','os','browser','locale') AND n<5 THEN 'other' ELSE bucket END AS label,
       SUM(n) AS n FROM growth GROUP BY 1,2,3,4 ORDER BY day"""
     data = run(str(ROOT / "node_modules/.bin/wrangler"), "d1", "execute", "glyvox-growth",
                "--remote", "--command", sql, "--json")

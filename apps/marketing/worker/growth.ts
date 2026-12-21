@@ -1,4 +1,12 @@
 import { actions, languages, pages, placements } from "../src/lib/growth.ts";
+import {
+  browserOf,
+  countryOf,
+  deviceOf,
+  localeOf,
+  osOf,
+  sourceOf,
+} from "./growth-classify.ts";
 
 export interface GrowthEnv {
   GROWTH?: {
@@ -42,6 +50,18 @@ function eligible(req: EdgeRequest, url: URL) {
     )
   );
 }
+
+// Each reduced to a fixed label; the user agent itself is never stored.
+function client(req: Request, touch = false) {
+  const ua = req.headers.get("user-agent") ?? "";
+  return {
+    device: deviceOf(ua, touch, req.headers.get("Sec-CH-UA-Mobile")),
+    os: osOf(ua, touch),
+    browser: browserOf(ua),
+  };
+}
+const optional = (key: string, value: string | undefined) =>
+  value ? { [key]: value } : {};
 
 async function count(
   env: GrowthEnv,
@@ -87,12 +107,10 @@ export async function growth(
       return empty(404);
     if (!["GET", "HEAD"].includes(req.method)) return empty(405);
     if (req.method === "GET") {
-      const country = req.cf?.country ?? "";
-      const area =
-        /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : "unknown";
+      const where = { country: countryOf(req.cf?.country), ...client(req) };
       submit(
         readme ? "readme" : "download",
-        readme ? { country: area } : { country: area, language, page },
+        readme ? where : { ...where, language, page },
       );
     }
     return new Response(null, {
@@ -121,6 +139,16 @@ export async function growth(
       : target !== undefined)
   )
     return empty(400);
-  submit(event, { language, page, ...(target ? { target } : {}) });
+  // Only a page view carries where it came from and on what kind of device.
+  const visit =
+    event === "visit"
+      ? {
+          country: countryOf(req.cf?.country),
+          ...client(req, req.headers.get("X-Glyvox-Touch") === "1"),
+          locale: localeOf(req.headers.get("Accept-Language")),
+          ...optional("source", sourceOf(req.headers.get("X-Glyvox-Source"))),
+        }
+      : {};
+  submit(event, { language, page, ...(target ? { target } : {}), ...visit });
   return empty();
 }

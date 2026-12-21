@@ -55,7 +55,10 @@ for the initial aggregate import.
 ## Counters
 
 The site sends only enumerated event, language, page and optional guide target
-in one header on an empty same-origin POST. It omits credentials and referrer.
+in one header on an empty same-origin POST. It omits credentials and the
+referrer header. A page view alone adds two more headers: the referrer's host
+name (`X-Glyvox-Source`, `none` without one, never a path or query) and whether
+the screen takes touch (`X-Glyvox-Touch`, which tells iPadOS from a Mac).
 The feedback page is excluded. Views count visible loads. Copy, play, profile,
 pipeline, disclosure and navigation counts describe controls, not outcomes.
 Download routes redirect to one public DMG, including without JavaScript.
@@ -64,8 +67,32 @@ Keep update feeds, metadata, CLI, release checks and asset URLs direct.
 
 Production alone can write. Each request atomically increments a UTC total
 and separate marginal counts in D1. Never add the dimensions together. The
-country of a download is approximate. Country groups below five per day and
-entry type are combined before display or local export. There are no IDs, IP addresses,
+dimensions are fixed lists in `worker/growth-classify.ts`, reduced on the
+request from what it already carries, and the inputs themselves are never
+stored (2026-12-21 decision):
+
+| Dimension          | Counted for                    | From                                  | Labels                                                                                            |
+| ------------------ | ------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `page`, `language` | views, actions, site downloads | the page                              | site pages, five languages                                                                        |
+| `target`           | guide opens                    | the link                              | guide slugs                                                                                       |
+| `country`          | views, downloads, README       | `request.cf.country`                  | ISO codes, `unknown`                                                                              |
+| `source`           | views                          | referrer host                         | google, bing, duckduckgo, brave, ai, github, hackernews, reddit, x, search, internal, web, direct |
+| `device`           | views, downloads, README       | user agent, touch, `Sec-CH-UA-Mobile` | desktop, mobile, tablet                                                                           |
+| `os`               | views, downloads, README       | user agent, touch                     | macos, windows, ios, android, linux, unlisted                                                     |
+| `browser`          | views, downloads, README       | user agent                            | inapp, edge, opera, samsung, firefox, chrome, safari, unlisted                                    |
+| `locale`           | views                          | first `Accept-Language` entry         | en, zh-hant, zh-hans, ja, ko, es, pt, fr, de, it, ru, unlisted                                    |
+
+`unlisted` is a category outside the list; `other` is only the merge of small
+groups. Countries are approximate. Groups below five per day, entry type and dimension
+in `country`, `source`, `device`, `os`, `browser` and `locale` are combined
+before display or local export. A new dimension rebuilds the table's CHECK
+list with a migration like `worker/growth-v2.sql`, applied before the Worker that
+writes it: `pnpm exec wrangler d1 execute glyvox-growth --remote --file worker/growth-v2.sql`.
+Deliberately not counted: time on page, bounce, entry and exit pages, paths
+through the site, new or returning visitors and conversion per visitor (each
+needs a session or identifier), city or region (too fine), screen size beyond
+the device class, referrer paths or search terms, campaign query parameters
+(requests with a query are not counted), and any pairing of two dimensions. There are no IDs, IP addresses,
 timestamps of individual events, cookies, sessions or query strings in the
 custom store. No public reads. DNT, GPC, detected bots, prefetch and HEAD
 are excluded. Throttling is keyed by action at each edge. Blocking, outages,

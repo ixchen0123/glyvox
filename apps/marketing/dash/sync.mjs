@@ -253,7 +253,7 @@ export async function history(env) {
   try {
     const { results } = await env.GROWTH.prepare(
       `SELECT day,event,dimension,
- CASE WHEN dimension='country' AND n<5 THEN 'other' ELSE bucket END AS label,
+ CASE WHEN dimension IN ('country','source','device','os','browser','locale') AND n<5 THEN 'other' ELSE bucket END AS label,
  SUM(n) AS n FROM growth
  WHERE day>=date('now',CASE dimension WHEN 'total' THEN '-179 days' ELSE '-89 days' END)
  GROUP BY 1,2,3,4 ORDER BY day`,
