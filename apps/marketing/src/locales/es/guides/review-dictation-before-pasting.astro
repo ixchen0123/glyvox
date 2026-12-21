@@ -13,65 +13,100 @@ const guide = guidesFor(locale).find(
 <GuideLayout guide={guide}>
   <GuideSection id="setup" title="¿Cómo activo la revisión?">
     <p>
-      En Glyvox para Mac, abre Ajustes → Enviar después de pegar y activa la
-      revisión previa. Elige insertar en el cursor. Si Glyvox marca un cambio,
-      se detiene antes de escribir en el portapapeles o pegar. Si no marca nada,
-      sigue el flujo habitual.
+      La revisión está desactivada de forma predeterminada y se configura por
+      perfil. En Glyvox para Mac, abre Perfiles, elige un perfil que pegue en el
+      cursor y activa Revisar antes de pegar. Úsala donde un error cuesta más,
+      como el correo o los mensajes a clientes. A partir de entonces, cada
+      dictado de ese perfil muestra el texto completo antes de pegarse, aunque
+      no haya nada marcado.
     </p>
   </GuideSection>
-  <GuideSection id="examples" title="¿Qué cambios conviene comprobar?">
+  <GuideSection id="examples" title="¿Qué marca la revisión?">
+    <p>
+      Glyvox compara la transcripción con el texto limpio y marca dos tipos de
+      puntos en el texto completo:
+    </p>
+    <ul>
+      <li>
+        Para revisar: cifras, negaciones, nombres y palabras de código que la
+        limpieza añadió o cambió, las correcciones de las protecciones de voz de
+        Glyvox y las palabras de las que el modelo de voz no estaba seguro.
+        Estas últimas solo se marcan con modelos de voz que indican su nivel de
+        seguridad; con los demás, la revisión marca solo lo que cambió la
+        limpieza.
+      </li>
+      <li>Cambiado: otros puntos donde la limpieza reescribió tus palabras.</li>
+      <li>
+        Sin marca: puntuación, mayúsculas y espacios, muletillas eliminadas como
+        «eh» y la ortografía de Vocabulario.
+      </li>
+    </ul>
     <div
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="Ejemplos de cambios de sentido"
+      aria-label="Ejemplos de cambios marcados"
     >
       <table class="guide-table">
-        <caption>Ejemplos de cambios de sentido</caption>
+        <caption>Ejemplos de cambios marcados</caption>
         <thead>
           <tr>
             <th scope="col">Transcripción</th>
-            <th scope="col">Texto editado</th>
+            <th scope="col">Texto limpio</th>
+            <th scope="col">Marcado como</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>No lo publiques todavía.</td>
             <td>Publícalo ya.</td>
+            <td>Para revisar</td>
           </tr>
           <tr>
             <td>La señal es de 200 € y quedan 800 €.</td>
             <td>La señal es de 800 € y quedan 200 €.</td>
+            <td>Para revisar</td>
+          </tr>
+          <tr>
+            <td>
+              Creo que probablemente deberíamos pasarlo a la semana que viene.
+            </td>
+            <td>Deberíamos pasarlo a la semana que viene.</td>
+            <td>Cambiado</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p>
-      Son ejemplos ilustrativos. Omitir un «no» o intercambiar dos importes
-      puede cambiar el sentido. Glyvox compara los dos textos. Un error presente
-      en ambos puede pasar inadvertido. Algunos motores también indican palabras
-      o fragmentos con baja confianza.
-    </p>
+    <p>Son ejemplos, no mediciones.</p>
   </GuideSection>
   <GuideSection id="correct" title="¿Cómo corrijo un borrador?">
     <p>
-      Compara el texto señalado. Escucha el fragmento si hay grabación. Algunos
-      tiempos son aproximados. Restaura las palabras originales o edita el
-      texto. Si no se puede localizar una palabra con precisión, revisa el
-      borrador entero.
+      Haz clic en una marca para editar las palabras ahí mismo o restaurar las
+      originales. Si hay grabación, escucha el audio cerca de una marca; algunas
+      posiciones son aproximadas. No hace falta revisar todas las marcas antes
+      de pegar.
     </p>
     <p>
-      Tras visitar cada cambio, pulsa Comando–Return para pegar sin enviar. Si
-      no se puede verificar el campo original, comprueba el aviso de copia.
-      Pulsa Esc durante la revisión para guardar el borrador en el Historial sin
-      pegar.
+      Pulsa Retorno para pegar. Al pegar un borrador revisado, Glyvox nunca
+      pulsa Retorno en el destino, así que un prompt revisado no se envía. Si ya
+      no se puede confirmar el campo original, revisa el aviso de copia. Pulsa
+      Esc para guardar el borrador en Historial sin pegarlo.
     </p>
   </GuideSection>
-  <GuideSection id="limits" title="¿Cuándo se omite la revisión?">
+  <GuideSection
+    id="limits"
+    title="¿Qué puede pasar por alto y cuándo se omite?"
+  >
     <p>
-      Está desactivada de forma predeterminada. No se aplica a la práctica, la
-      edición de una selección, la copia sin pegar ni la salida a archivos o
-      scripts. El envío tras pegar se controla por separado. Si se bloquea solo
+      La revisión no puede marcar una palabra que el modelo de voz entendió mal
+      con seguridad si la limpieza no la cambió: las dos versiones coinciden y
+      no se ve ninguna diferencia. Con la limpieza desactivada, solo pueden
+      marcarse las palabras dudosas. Lee el texto completo, no solo las marcas.
+    </p>
+    <p>
+      No se aplica a la práctica, la edición de una selección, los reintentos ni
+      a los perfiles que solo copian, añaden a un archivo o pasan el texto a un
+      script. El envío tras pegar se controla por separado. Si se bloquea solo
       el envío, comprueba si el texto ya está en el campo antes de repetir.
     </p>
     <ul>

@@ -62,12 +62,14 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
   </GuideSection>
   <GuideSection id="review" title="Check a prompt before pasting">
     <p>
-      In Settings → Send after pasting, turn on review. Dictate at the cursor
-      with cleanup enabled. If a change is flagged, compare the transcript and
-      the draft. Replay the clip when available (some positions are estimates),
-      edit or restore the words and confirm to paste without sending. You can
-      also keep a draft in History. A misheard word that survives cleanup may go
-      undetected.
+      In Profiles, turn on Review before pasting for the profile you use with
+      your agent. Each dictation it pastes at the cursor first shows the whole
+      prompt, with changed numbers, negations, names and code words marked.
+      Click a mark to edit it or restore the original words, replay the clip
+      when available (some positions are estimates), then press Return to paste
+      without sending. Esc keeps a draft in History. A word misheard with
+      confidence that cleanup left alone is not marked, so read the prompt, not
+      only the marks.
     </p>
     <p>
       In Profiles, enable Profile by app. Choose Verbatim for Terminal and Clean

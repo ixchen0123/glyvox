@@ -120,8 +120,8 @@ export const ja: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Mac の音声入力をペースト前に確認する方法",
       description:
-        "Glyvox で金額や否定表現の変更を確認。整形前後の文章を比較し、該当箇所を聞き直すか、送信せずに下書きとして残せます。",
-      summary: "変更点を確認し、ペーストするか下書きに残すかを選びます。",
+        "Glyvox でモードごとにペースト前の確認をオンにすると、変わった数字・否定表現・名前をマークした全文を確認し、直してからペーストできます。",
+      summary: "変更箇所がマークされた全文を確認し、直してからペーストします。",
     },
     "offline-dictation-on-mac": {
       title: "Mac でオフライン音声入力を設定する",

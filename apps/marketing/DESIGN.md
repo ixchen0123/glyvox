@@ -785,7 +785,9 @@ language's `get` messages.
 
 The sample has no review disclosure: review before pasting is the full-width
 tile that opens the features disclosure (`#review`), showing a spoken line, the
-cleanup that lost its negation and the flag, linked to the localized review guide.
+whole cleaned text that lost its negation with the changed words marked (`.art-mark`:
+an underline and faint wash in the attention tone, never `--accent`) and the
+panel's summary chip, linked to the localized review guide.
 
 ### Questions (homepage)
 

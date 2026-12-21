@@ -2200,6 +2200,16 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   .art-review .art-field p {
     font-size: var(--step-0);
   }
+  /* A place worth checking, as the review panel marks it: an underline in the
+     attention tone and a faint wash of it, never the progress accent. */
+  .art-mark {
+    color: inherit;
+    background: color-mix(in srgb, var(--status-attention) 18%, transparent);
+    border-radius: 3px;
+    padding-inline: 1px;
+    text-decoration: underline 1.5px var(--status-attention);
+    text-underline-offset: 3px;
+  }
   .art-files {
     display: grid;
     gap: var(--space-3);

@@ -100,19 +100,21 @@ If these workflows help, star this repository to find them again.
 - **On your Mac or in the cloud.** Speech recognition and cleanup are chosen separately; each can run locally or use a service with your own API key.
 - **More than 30 local speech models**, from Whisper and Parakeet to Qwen3-ASR and SenseVoice, downloaded only when you choose one.
 - **Cleanup rules for 13 languages**, including mixed Chinese and English.
-- **Optional review before pasting** for edits that change a “not”, a number or a name.
+- **Optional review before pasting**: see the whole text first, with changed numbers, negations and names marked.
 - **Transcribe** recordings, meetings and video files, with speaker labels, subtitles and summaries.
 - **Free, open source, no tracking.** GPL-3.0, no Glyvox account, no usage data.
 
-## What happens if AI drops a “not”?
+## Check the whole text before it pastes
 
 Imagine dictating **“Update staging. Do not deploy.”** and getting **“Update staging. Deploy.”**
-With **Review before pasting** enabled, Glyvox can flag that change and pause before writing to the cursor.
-Compare both versions, replay the relevant clip when available, restore the wording or keep a draft in History.
-Confirming a reviewed draft pastes without pressing Return.
+Turn on **Review before pasting** for a profile, and each dictation it pastes at the cursor first shows you the whole text.
+The dropped “not” is marked for a closer look, as are numbers, names and code words that cleanup changed,
+and words the speech model was unsure of when the model reports that. Other rewrites are marked as changed.
+Click a mark to edit it in place or restore the original words, then press Return to paste.
+Pasting a reviewed draft never presses Return in the destination, and Esc keeps the draft in History instead.
 
-Turn it on in **Settings → Send after pasting**. Review is optional. Some playback positions are estimates.
-An error already present in the transcript can survive cleanup unnoticed.
+Review is off by default; turn it on per profile in **Profiles**. Some playback positions are estimates.
+It cannot mark a word the speech model misheard with confidence when cleanup left it unchanged, so read the text, not only the marks.
 [Set up review](https://glyvox.com/guides/review-dictation-before-pasting/) · [See the review and delivery rules](docs/automation.md#sending-after-the-paste-ad-104).
 
 <div align="center">

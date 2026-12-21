@@ -13,63 +13,92 @@ const guide = guidesFor(locale).find(
 <GuideLayout guide={guide}>
   <GuideSection id="setup" title="How do I turn on review?">
     <p>
-      In Glyvox for Mac, open Settings → Send after pasting and turn on Review
-      before pasting. Choose Insert at Cursor. When Glyvox flags a change, it
-      pauses before writing to the clipboard or pasting. If nothing is flagged,
-      normal delivery continues.
+      Review is off by default and set per profile. In Glyvox for Mac, open
+      Profiles, choose a profile that pastes at the cursor and turn on Review
+      before pasting. Use it where a mistake costs more, such as email or
+      messages to clients. From then on, every dictation from that profile shows
+      its whole text before it pastes, even when nothing is marked.
     </p>
   </GuideSection>
-  <GuideSection id="examples" title="Which changes can it catch?">
+  <GuideSection id="examples" title="What does review mark?">
+    <p>
+      Glyvox compares the transcript with the cleaned text and marks two kinds
+      of places in the full text:
+    </p>
+    <ul>
+      <li>
+        Worth checking: numbers, negations, names and code words that cleanup
+        added or changed, corrections from Glyvox’s own speech checks, and words
+        the speech model was unsure of. Uncertain words are marked only with
+        speech models that report how sure they are; with other models, review
+        marks only what cleanup changed.
+      </li>
+      <li>Changed: other places where cleanup rewrote your words.</li>
+      <li>
+        Not marked: punctuation, capital letters and spacing, removed filler
+        words such as “um”, and spellings from Vocabulary.
+      </li>
+    </ul>
     <div
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="Examples of changes worth checking"
+      aria-label="Examples of marked changes"
     >
       <table class="guide-table">
-        <caption>Examples of changes worth checking</caption>
+        <caption>Examples of marked changes</caption>
         <thead>
           <tr>
             <th scope="col">Transcript</th>
-            <th scope="col">Edited text</th>
+            <th scope="col">Cleaned text</th>
+            <th scope="col">Marked as</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>Do not deploy yet.</td>
             <td>Deploy now.</td>
+            <td>Worth checking</td>
           </tr>
           <tr>
             <td>The deposit is $200 and the balance is $800.</td>
             <td>The deposit is $800 and the balance is $200.</td>
+            <td>Worth checking</td>
+          </tr>
+          <tr>
+            <td>I think we should probably move it to next week.</td>
+            <td>We should move it to next week.</td>
+            <td>Changed</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p>
-      These are examples, not benchmark results. A missing negation or two
-      amounts trading places can change the instruction. Glyvox compares the two
-      texts. A mistake in both can pass through. Some speech engines also report
-      uncertain words or segments.
-    </p>
+    <p>These are examples, not measurements.</p>
   </GuideSection>
   <GuideSection id="correct" title="How do I correct a draft?">
     <p>
-      Compare the marked wording. Replay the relevant clip if available. Some
-      playback positions are estimates. Restore the original words or edit the
-      draft. If a word cannot be located safely, check the entire draft.
-    </p>
-    <p>
-      After visiting every change, press Command–Return to paste without
-      sending. If the original field can no longer be confirmed, check the copy
-      fallback. Press Esc during review to keep the draft in History without
+      Click a mark to edit the words in place, or restore the original words.
+      Replay the recording near a mark when audio is available; some playback
+      positions are estimates. You do not have to visit every mark before
       pasting.
     </p>
-  </GuideSection>
-  <GuideSection id="limits" title="When does review stay out of the way?">
     <p>
-      Review is off by default. Practice, selection edits, copy-only, file and
-      script outputs skip it. Sending after a paste is a separate option. A
+      Press Return to paste. Pasting a reviewed draft never presses Return in
+      the destination, so a reviewed prompt is not sent. If the original field
+      can no longer be confirmed, check the copy fallback. Press Esc to keep the
+      draft in History without pasting.
+    </p>
+  </GuideSection>
+  <GuideSection id="limits" title="What can it miss, and when is it skipped?">
+    <p>
+      Review cannot mark a word the speech model misheard with confidence when
+      cleanup left it unchanged: both versions agree, so nothing looks
+      different. With cleanup off, only uncertain words can be marked. Read the
+      whole text, not only the marks.
+    </p>
+    <p>
+      Practice, selection edits, retries and profiles that copy, add to a file
+      or run a script skip review. Sending after a paste is a separate option. A
       blocked send can leave text in the destination, so check the field before
       trying again.
     </p>

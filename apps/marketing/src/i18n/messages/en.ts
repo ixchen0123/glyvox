@@ -34,7 +34,7 @@ export const en: Messages = {
       "Local or cloud speech recognition and cleanup",
       "Searchable dictation history and custom vocabulary",
       "Audio and video transcription with optional speaker labels",
-      "Optional review of flagged edits before pasting",
+      "Optional full-text review before pasting, with changes marked",
     ],
     headline: ["Dictation for you", "and your AI\u00a0agents."],
     headlineGap: " ",
@@ -68,9 +68,9 @@ export const en: Messages = {
         ],
       ],
       review: [
-        "Can I check edits before pasting?",
+        "Can I check the text before it pastes?",
         [
-          "Yes. Turn on review in Settings → Send after pasting. If cleanup drops “not” or changes an amount, Glyvox can pause before pasting. Compare both versions, replay the clip when available, edit, restore or keep a draft. Reviewed text is never sent automatically. Some errors can go undetected.",
+          "Yes. In Profiles, turn on Review before pasting for the profiles you choose. Each time one of them pastes at the cursor, Glyvox shows the whole text first. Changed numbers, negations, names and code words are marked for a closer look, as are words the speech model was unsure of when the model reports that; other rewrites are marked as changed. Click a mark to edit it or restore the original words, then press Return to paste. Reviewed text is never sent automatically. A word misheard with confidence that cleanup left alone is not marked.",
         ],
       ],
       free: [
@@ -170,14 +170,14 @@ export const en: Messages = {
       ],
       review: [
         "Check before pasting",
-        "Optional. When cleanup changes a “not” or a number, Glyvox can stop and show you first.",
+        "Optional, per profile. See the whole text before it pastes, with the places worth checking marked.",
       ],
     },
     agentMore: "See how it works",
     reviewArt: {
       spoken: "Update staging. Do not deploy.",
-      refined: "Update staging. Deploy.",
-      flag: "“not” was dropped",
+      refined: ["Update staging. ", "Deploy.", ""],
+      flag: "1 place to check",
     },
     privacyArt: {
       mac: "This Mac",

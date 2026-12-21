@@ -35,7 +35,7 @@ export const es: Messages = {
       "Reconocimiento de voz y refinamiento locales o en la nube",
       "Historial con búsqueda y vocabulario personalizable",
       "Transcripción de audio y vídeo con etiquetas de hablantes opcionales",
-      "Revisión opcional de cambios antes de pegar",
+      "Revisión opcional del texto completo antes de pegar, con los cambios marcados",
     ],
     title: "Glyvox | Dictado para ti y tus agentes de IA en Mac",
     description:
@@ -75,9 +75,9 @@ export const es: Messages = {
         ],
       ],
       review: [
-        "¿Puedo revisar los cambios antes de pegar?",
+        "¿Puedo revisar el texto antes de pegarlo?",
         [
-          "Sí. Activa la revisión en Ajustes → Enviar después de pegar. Si la corrección omite un «no» o cambia un importe, Glyvox puede detenerse antes de pegar. Compara las versiones, escucha el fragmento si hay grabación, restaura el original o guarda un borrador. El texto revisado nunca se envía automáticamente. Algunos errores pueden pasar inadvertidos.",
+          "Sí. En Perfiles, activa Revisar antes de pegar en los perfiles que elijas. Cada vez que uno de ellos pegue en el cursor, Glyvox te muestra primero el texto completo. Se marcan para revisar las cifras, negaciones, nombres y palabras de código que cambió la limpieza, y también las palabras de las que el modelo de voz no estaba seguro, si el modelo lo indica; el resto de reescrituras se marca como cambiado. Haz clic en una marca para editarla o restaurar las palabras originales y pulsa Retorno para pegar. El texto revisado nunca se envía automáticamente. Una palabra mal reconocida con seguridad que la limpieza no tocó no se marca.",
         ],
       ],
       free: [
@@ -182,14 +182,14 @@ export const es: Messages = {
       ],
       review: [
         "Revisar antes de pegar",
-        "Opcional. Si la limpieza cambia un «no» o una cifra, Glyvox puede pararse y enseñártelo antes.",
+        "Opcional, por perfil. Ve el texto completo antes de pegar, con lo que conviene revisar ya marcado.",
       ],
     },
     agentMore: "Mira cómo funciona",
     reviewArt: {
       spoken: "Actualiza staging y no lo publiques.",
-      refined: "Actualiza staging y publícalo.",
-      flag: "Falta el «no»",
+      refined: ["Actualiza staging y ", "publícalo.", ""],
+      flag: "1 punto que revisar",
     },
     privacyArt: {
       mac: "Este Mac",

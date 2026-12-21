@@ -115,8 +115,16 @@ export interface Messages {
     >;
     /** The agent tile's link to its guide. */
     agentMore: string;
-    /** The review tile: spoken words, a cleanup that drops the negation, and the flag. */
-    reviewArt: { spoken: string; refined: string; flag: string };
+    /**
+     * The review tile: spoken words, then the whole cleaned text as the review
+     * shows it (text before the mark, the marked words, text after) and the
+     * panel's summary of places worth checking.
+     */
+    reviewArt: {
+      spoken: string;
+      refined: [before: string, marked: string, after: string];
+      flag: string;
+    };
     privacyArt: {
       mac: string;
       speech: string;

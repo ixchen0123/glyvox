@@ -120,8 +120,9 @@ export const en: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Review Mac dictation before pasting",
       description:
-        "Check changes to numbers and negations in Glyvox. Compare the transcript with the cleaned text, replay a clip or keep a draft without sending.",
-      summary: "Check an edit, hear the original and decide what to paste.",
+        "Turn on review per profile in Glyvox to see the whole dictation before it pastes, with changed numbers, negations and names marked, then edit or restore.",
+      summary:
+        "See the whole text with changes marked, fix what is wrong, then paste.",
     },
     "offline-dictation-on-mac": {
       title: "Set up offline dictation on your Mac",
