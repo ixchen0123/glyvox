@@ -44,6 +44,36 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-33-4",
+    version: "0.33.4",
+    date: "2026-12-22",
+    title: "Only the cleaned text, from every provider",
+    changes: [
+      {
+        title: "A model's reasoning is never pasted",
+        description:
+          "Some models occasionally wrote their reasoning, a label or a second draft along with the cleaned text. Glyvox now recognizes these in many languages and from every provider, and pastes your raw transcript instead. Transcript summaries get the same check and keep the earlier summary.",
+        kind: "fixed",
+      },
+      {
+        title: "Claude Code and Codex see only your dictation",
+        description:
+          "Codex no longer reads your own AGENTS.md, settings, skills or memories when it refines a dictation, so it cannot change your text by those rules. Claude Code is told to ignore the identity and environment text it adds, and both send less usage and analytics data.",
+        kind: "improved",
+      },
+      {
+        title: "No long wait when a subscription hits its limit",
+        description:
+          "When Claude Code or Codex reports a rate or usage limit, Glyvox pastes your words right away instead of waiting up to 90 seconds.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.4",
+    },
+  },
+  {
     id: "0-33-3",
     version: "0.33.3",
     date: "2026-12-21",

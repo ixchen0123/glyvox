@@ -5,6 +5,26 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-33-4": {
+    title: "只貼上整理好的文字",
+    changes: [
+      {
+        title: "不再貼上模型的思考過程",
+        description:
+          "少數模型偶爾會把思考過程、標籤或第二版答案一起寫進整理好的文字。Glyvox 現在能在多種語言、所有服務中辨認這些內容，並改貼上原始轉錄。轉錄的摘要也有同樣的檢查，會保留原本的摘要。",
+      },
+      {
+        title: "Claude Code 與 Codex 只看到你的聽寫",
+        description:
+          "Codex 整理聽寫時不再讀取你自己的 AGENTS.md、設定、技能或記憶，不會照這些規則改動你的文字。Claude Code 會被要求忽略它自行加入的身分與環境說明，兩者送出的使用與分析資料也更少。",
+      },
+      {
+        title: "訂閱額度用完時不再久等",
+        description:
+          "Claude Code 或 Codex 回報速率或用量上限時，Glyvox 會立刻貼上你說的原話，不再等上 90 秒。",
+      },
+    ],
+  },
   "0-33-3": {
     title: "更省電，貼上更穩定",
     changes: [

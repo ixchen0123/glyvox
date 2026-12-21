@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-33-4": {
+    title: "Solo el texto pulido, con cualquier proveedor",
+    changes: [
+      {
+        title: "El razonamiento del modelo nunca se pega",
+        description:
+          "Algunos modelos escribían a veces su razonamiento, una etiqueta o un segundo borrador junto al texto pulido. Glyvox ahora los reconoce en muchos idiomas y con cualquier proveedor, y pega tu transcripción original. Los resúmenes de transcripciones pasan la misma comprobación y conservan el resumen anterior.",
+      },
+      {
+        title: "Claude Code y Codex solo ven tu dictado",
+        description:
+          "Codex ya no lee tu propio AGENTS.md, ajustes, habilidades ni memorias al pulir un dictado, así que no puede cambiar tu texto según esas reglas. A Claude Code se le indica que ignore el texto de identidad y entorno que añade, y ambos envían menos datos de uso y análisis.",
+      },
+      {
+        title: "Sin esperas largas cuando una suscripción llega a su límite",
+        description:
+          "Cuando Claude Code o Codex informan de un límite de frecuencia o de uso, Glyvox pega tus palabras al instante en lugar de esperar hasta 90 segundos.",
+      },
+    ],
+  },
   "0-33-3": {
     title: "Más ligero y pegado más fiable",
     changes: [

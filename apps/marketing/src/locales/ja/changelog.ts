@@ -4,6 +4,26 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-33-4": {
+    title: "どのプロバイダでも、整えた文章だけ",
+    changes: [
+      {
+        title: "モデルの思考過程を貼り付けない",
+        description:
+          "一部のモデルが、整えた文章と一緒に思考過程やラベル、2つ目の案を書くことがありました。Glyvox は多くの言語とすべてのプロバイダでこれらを見分け、代わりに元の文字起こしを貼り付けます。文字起こしの要約にも同じ確認を行い、以前の要約を残します。",
+      },
+      {
+        title: "Claude Code と Codex にはあなたの音声入力だけを渡す",
+        description:
+          "Codex は音声入力を整えるときに、あなた自身の AGENTS.md、設定、スキル、メモリを読まなくなり、それらのルールで文章を変えることはありません。Claude Code には、自ら加える身元と環境の説明を無視するよう指示し、両方とも送信する使用状況と分析のデータが減ります。",
+      },
+      {
+        title: "サブスクリプションの上限で長く待たない",
+        description:
+          "Claude Code や Codex がレート制限や使用量の上限を報告すると、Glyvox は最大 90 秒待たずに、話した言葉をすぐ貼り付けます。",
+      },
+    ],
+  },
   "0-33-3": {
     title: "Mac への負荷を減らし、貼り付けを安定化",
     changes: [

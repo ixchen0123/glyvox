@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-33-4": {
+    title: "只粘贴整理好的文字",
+    changes: [
+      {
+        title: "不再粘贴模型的思考过程",
+        description:
+          "少数模型偶尔会把思考过程、标签或第二版答案一起写进整理好的文字。Glyvox 现在能在多种语言、所有服务中识别这些内容，并改为粘贴原始转写。转写的摘要也有同样的检查，会保留原来的摘要。",
+      },
+      {
+        title: "Claude Code 和 Codex 只看到你的听写",
+        description:
+          "Codex 润色听写时不再读取你自己的 AGENTS.md、设置、技能或记忆，不会按这些规则改动你的文字。Claude Code 会被要求忽略它自行加入的身份与环境说明，两者发送的使用和分析数据也更少。",
+      },
+      {
+        title: "订阅额度用完时不再久等",
+        description:
+          "Claude Code 或 Codex 报告速率或用量上限时，Glyvox 会立即粘贴你说的原话，不再等待最多 90 秒。",
+      },
+    ],
+  },
   "0-33-3": {
     title: "更省电，粘贴更稳定",
     changes: [
