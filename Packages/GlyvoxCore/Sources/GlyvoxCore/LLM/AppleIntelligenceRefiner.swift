@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import NaturalLanguage
 
 /// Apple's system model runs entirely on this Mac. Each dictation gets a new
 /// session so one app's context can never carry into another dictation.
@@ -76,7 +77,7 @@ public struct AppleIntelligenceRefiner: Refiner {
     public func refine(_ request: RefineRequest) async throws -> RefineResult {
         if let message = availability() { throw RecordingPrerequisiteError(message) }
         let started = Date()
-        let instructions = PromptBuilder.systemPrompt(for: request)
+        let instructions = Self.languageDirective(for: request) + PromptBuilder.systemPrompt(for: request)
         let prompt = PromptBuilder.userMessage(for: request)
         let text = try await OperationDeadline.run(seconds: timeout) {
             try await generate(instructions, prompt)
@@ -86,7 +87,47 @@ public struct AppleIntelligenceRefiner: Refiner {
         guard !cleaned.isEmpty else { throw RefinerError.emptyOutput }
         return RefineResult(text: cleaned, engine: id,
                             latencyMs: Int(Date().timeIntervalSince(started) * 1000),
-                            promptVersion: PromptBuilder.version)
+                            promptVersion: PromptBuilder.version + Self.promptRevision)
+    }
+
+    /// History tells these requests apart from the shared prompt's: the system
+    /// model gets the language directive below in front of it.
+    static let promptRevision = "+ai1"
+
+    /// The system model translated non-English dictation into English even with
+    /// the language notes and the closing OUTPUT LANGUAGE rule (AD-228: 10 of 64
+    /// short sentences with the speech language selected, 23 under Auto). Apple
+    /// advises naming the language at the start of the instructions; with this
+    /// line no sentence was answered in English. English speech needs none, and a
+    /// TASK or selected text may ask for another language.
+    static func languageDirective(for request: RefineRequest) -> String {
+        guard request.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !request.context.hasSelection,
+              let code = spokenLanguage(request.transcript, among: request.speechLanguages),
+              code != "en" else { return "" }
+        let name = Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code
+        return "LANGUAGE: the speaker is speaking \(name). Write the result in \(name). "
+            + "Never translate it into English or any other language; words spoken in another language stay as spoken.\n\n"
+    }
+
+    /// The language of the transcript among the recording's speech languages.
+    /// Chinese, Japanese and Korean show in their characters; Latin-script
+    /// languages are told apart by the recognizer when there are several.
+    static func spokenLanguage(_ transcript: String, among languages: [String]) -> String? {
+        let codes = languages.map { String($0.lowercased().split(separator: "-")[0]) }
+        let counts = RefinementFidelity.scriptCounts(transcript)
+        if counts.cjk > 0, counts.cjk >= counts.other {
+            let marks = RefinementFidelity.scriptMarks(transcript)
+            let code = marks.kana > 0 ? "ja" : marks.hangul > 0 ? "ko" : "zh"
+            // Cantonese is written in Chinese characters too.
+            return code == "zh" && codes.contains("yue") && !codes.contains("zh") ? "yue" : code
+        }
+        let candidates = codes.filter { !["zh", "ja", "ko", "yue"].contains($0) }
+        guard candidates.count > 1 else { return candidates.first }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = candidates.map { NLLanguage($0) }
+        recognizer.processString(transcript)
+        return recognizer.dominantLanguage.map { String($0.rawValue.split(separator: "-")[0]) }
     }
 
     /// A one-item "list": the system model started 3 of 24 QA-set refinements of

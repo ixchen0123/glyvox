@@ -42,7 +42,7 @@ final class AppleIntelligenceTests: XCTestCase {
             }
             let result = try await engine.refine(request)
             XCTAssertEqual(result.text, "Meet tomorrow.")
-            XCTAssertEqual(result.promptVersion, PromptBuilder.version)
+            XCTAssertEqual(result.promptVersion, PromptBuilder.version + "+ai1")
             let empty = AppleIntelligenceRefiner(timeout: 2, availability: { nil }) { _, _ in " " }
             do { _ = try await empty.refine(request); XCTFail("Empty output must fall back") }
             catch RefinerError.emptyOutput {}
@@ -65,4 +65,42 @@ final class AppleIntelligenceTests: XCTestCase {
         }
     }
 
+    /// AD-228: the system model translated short non-English dictation into
+    /// English, so a request in another language opens with a line naming it.
+    func testLanguageDirectiveNamesTheSpokenLanguage() async throws {
+        func request(_ transcript: String, _ languages: [String], task: String = "",
+                     selection: String? = nil) -> RefineRequest {
+            var profile = RefinementProfile.defaults[0]
+            profile.task = task
+            let context = selection.map { AppContext(selectedText: $0) } ?? .empty
+            return RefineRequest(transcript: transcript, profile: profile, context: context,
+                                 family: .general, dictionary: [], speechLanguages: languages)
+        }
+        let directive = { (r: RefineRequest) in AppleIntelligenceRefiner.languageDirective(for: r) }
+        // SelectedLanguage
+        XCTAssertTrue(directive(request("meinst du das passt so", ["de"])).hasPrefix("LANGUAGE: the speaker is speaking German."))
+        XCTAssertTrue(directive(request("我們明天開會", ["zh"])).contains("speaking Chinese"))
+        XCTAssertTrue(directive(request("明日の会議は十時からです", ["ja"])).contains("speaking Japanese"))
+        XCTAssertTrue(directive(request("내일 회의는 열 시예요", ["ko"])).contains("speaking Korean"))
+        // AutoPicksTheLanguageOfTheTranscript
+        XCTAssertTrue(directive(request("tu penses que c'est bon comme ça", ["fr", "en"])).contains("speaking French"))
+        XCTAssertTrue(directive(request("我們今天要把 branch push 到 main", ["zh-Hant", "en"])).contains("speaking Chinese"))
+        XCTAssertTrue(directive(request("この feature は次の sprint でやりましょう", ["ja", "en"])).contains("speaking Japanese"))
+        XCTAssertTrue(directive(request("我哋聽日開會", ["yue"])).contains("Cantonese"))
+        // NoDirectiveForEnglishTaskOrSelection
+        XCTAssertEqual(directive(request("can you write this down", ["en", "fr"])), "")
+        XCTAssertEqual(directive(request("um meet tomorrow", [])), "")
+        XCTAssertEqual(directive(request("la reunión es mañana", ["es"], task: "Translate into English.")), "")
+        XCTAssertEqual(directive(request("tradúcelo", ["es"], selection: "Hello there")), "")
+        // TheDirectiveLeadsTheSharedInstructions
+        let spanish = request("la reunión de mañana es a las cuatro", ["es"])
+        let expected = directive(spanish) + PromptBuilder.systemPrompt(for: spanish)
+        let engine = AppleIntelligenceRefiner(timeout: 2, availability: { nil }) { instructions, prompt in
+            XCTAssertEqual(instructions, expected)
+            XCTAssertEqual(prompt, PromptBuilder.userMessage(for: spanish))
+            return "La reunión de mañana es a las cuatro."
+        }
+        let result = try await engine.refine(spanish)
+        XCTAssertEqual(result.text, "La reunión de mañana es a las cuatro.")
+    }
 }

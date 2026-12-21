@@ -147,14 +147,50 @@ public enum RefinementFidelity {
     }
 
     /// Languages that share the Latin alphabet (Spanish returned in English) differ
-    /// only by words. The on-device recognizer decides, and only when it is
-    /// confident about both texts: mixed speech and short phrases never count.
+    /// only by words. The on-device recognizer decides when it is confident about
+    /// both texts; otherwise, and on short phrases where it rarely is, a translation
+    /// shows as an answer that keeps almost none of the transcript's words.
     static func latinLanguageChanged(from transcript: String, to output: String,
                                      heard: ScriptProfile, produced: ScriptProfile) -> Bool {
-        guard heard.letters >= 30, produced.letters >= 30,
-              heard.fraction(.latin) >= 0.9, produced.fraction(.latin) >= 0.9,
-              let from = dominantLanguage(transcript), let to = dominantLanguage(output), from != to else { return false }
-        return !closelyRelatedLanguages.contains { $0.contains(from) && $0.contains(to) }
+        guard heard.fraction(.latin) >= 0.9, produced.fraction(.latin) >= 0.9 else { return false }
+        if heard.letters >= 30, produced.letters >= 30,
+           let from = dominantLanguage(transcript), let to = dominantLanguage(output) {
+            return from != to && !closelyRelated(from, to)
+        }
+        return translatedWords(from: transcript, to: output)
+    }
+
+    /// Mixed speech keeps its other-language words, and cleanup keeps most of the
+    /// speaker's words; a translation keeps under a third of them (names, numbers,
+    /// borrowed terms) and reads as another language.
+    static func translatedWords(from transcript: String, to output: String) -> Bool {
+        let heard = foldedWords(transcript), produced = foldedWords(output)
+        guard heard.count >= 3, produced.count >= 3 else { return false }
+        let spoken = Set(heard)
+        let kept = produced.filter(spoken.contains).count
+        guard Double(kept) / Double(produced.count) < 1.0 / 3.0,
+              let from = likelyLanguage(transcript), let to = likelyLanguage(output), from != to else { return false }
+        return !closelyRelated(from, to)
+    }
+
+    static func closelyRelated(_ a: String, _ b: String) -> Bool {
+        closelyRelatedLanguages.contains { $0.contains(a) && $0.contains(b) }
+    }
+
+    /// Lowercased words without accents, so "está" and "esta" match.
+    static func foldedWords(_ text: String) -> [String] {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split { !$0.isLetter && !$0.isNumber && $0 != "'" }
+            .map(String.init)
+    }
+
+    /// The recognizer's best guess without the confidence `dominantLanguage` needs.
+    static func likelyLanguage(_ text: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        guard let (language, probability) = recognizer.languageHypotheses(withMaximum: 1).first,
+              probability >= 0.5 else { return nil }
+        return language.rawValue.split(separator: "-").first.map(String.init)
     }
 
     /// The recognizer confuses these with each other on short text.

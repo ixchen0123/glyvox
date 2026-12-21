@@ -1117,6 +1117,11 @@ and Local releases below.
   on-device session per dictation. Check system availability before recording;
   never read a key or contact an endpoint for it. Keep the shared prompts and
   raw-transcript fallback for unavailable, refused, oversized or timed-out requests.
+  Its instructions open with a LANGUAGE line naming the transcript's language
+  (`AppleIntelligenceRefiner.languageDirective`, none for English, a TASK or
+  selected text): without it the system model translated short dictation into
+  English despite the shared OUTPUT LANGUAGE rule (AD-228). Its history rows
+  record the prompt version with `+ai1`.
 - Every provider speaks a different contract; the differences that have bitten us are:
   OpenAI-compatible (`Authorization: Bearer`, system as `messages[0]`, `reasoning_effort`),
   Anthropic (`x-api-key` + `anthropic-version`, top-level `system`, required `max_tokens`,
@@ -1295,7 +1300,9 @@ and Local releases below.
   every kana or Hangul character, or gaining them from Chinese speech, losing or
   gaining another non-Latin script such as Cyrillic, Arabic or Devanagari, or a
   confident `NLLanguageRecognizer` change between Latin-script languages on 30 or
-  more letters, closely related pairs exempt, counts), is discarded for the raw transcript and recorded as a refinement error. Prompts get
+  more letters, closely related pairs exempt, counts; shorter Latin-script text
+  counts when the output keeps under a third of the spoken words and the
+  recognizer's best guesses differ, AD-228), is discarded for the raw transcript and recorded as a refinement error. Prompts get
   recent dictations only as `<recent_terms>` (names and technical terms), never
   sentences: small models returned them instead of the new speech, and each copy
   fed the next prompt. Recent dictations include delivered ones the delivery tail

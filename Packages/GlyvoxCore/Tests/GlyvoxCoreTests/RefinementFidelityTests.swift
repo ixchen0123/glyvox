@@ -107,6 +107,44 @@ final class RefinementFidelityTests: XCTestCase {
         }
     }
 
+    /// AD-228: short Latin-script dictation under 30 letters that came back translated. The
+    /// recognizer is rarely confident on so few letters; a translation keeps almost none of the
+    /// words, while cleanup and mixed speech keep most of them.
+    func testRejectsShortTranslationsAndKeepsShortCleanup() {
+        let translated: [(transcript: String, output: String)] = [
+            ("meinst du das passt so", "Do you mean that this fits so?"),
+            ("la reunión de mañana es a las cuatro", "The meeting tomorrow is at four."),
+            ("tu penses que c'est bon comme ça", "Do you think that is good like this?"),
+            ("bon alors on fait comme ça", "Well, then we do it like this."),
+            ("me puedes escribir un script en Python", "Can you write a script in Python?"),
+            ("tu peux me traduire ça en espagnol", "¿Puedes traducirme esto al español?"),
+        ]
+        for (transcript, output) in translated {
+            XCTAssertEqual(RefinementFidelity.violation(output: output, transcript: transcript,
+                                                        recentDictations: [], allowsLanguageChange: false),
+                           .changesLanguage, transcript)
+        }
+        let kept: [(transcript: String, output: String)] = [
+            ("meinst du das passt so", "Meinst du, das passt so?"),
+            ("la reunión de mañana es a las cuatro", "La reunión de mañana es a las cuatro."),
+            ("bon alors on fait comme ça", "Bon, alors on fait comme ça."),
+            ("eh este el deadline es el friday no", "El deadline es el Friday, ¿no?"),
+            ("creo que el spacing de la UI está muy apretado", "Creo que el spacing de la UI está muy apretado."),
+            ("um so basically we ship it friday", "So basically, we ship it Friday."),
+            ("just say merci beaucoup", "Just say merci beaucoup."),
+            ("the store is on calle mayor", "The store is on Calle Mayor."),
+            ("ok", "OK."),
+            ("fix teh bug in parsr", "Fix the bug in parser."),
+        ]
+        for (transcript, output) in kept {
+            XCTAssertNil(RefinementFidelity.violation(output: output, transcript: transcript,
+                                                      recentDictations: [], allowsLanguageChange: false), transcript)
+        }
+        XCTAssertNil(RefinementFidelity.violation(output: "Do you mean that this fits so?",
+                                                  transcript: "meinst du das passt so",
+                                                  recentDictations: [], allowsLanguageChange: true))
+    }
+
     /// Accepts cleanup that keeps mixed language or another language with English, and a language
     /// change a TASK or selected text asks for.
     func testAcceptsSameLanguageCleanupAndRequestedLanguageChange() {
