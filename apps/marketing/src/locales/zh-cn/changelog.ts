@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-34-0": {
+    title: "粘贴前确认直接告诉你要看哪里",
+    changes: [
+      {
+        title: "有地方要看才停下来",
+        description:
+          "开启“粘贴前确认”后，Glyvox 只在润色改动了数字、否定词或名字，出现陌生的代码词，或语音模型对某些字没把握时才停下来，其他情况直接粘贴。中文和日文也会检查，说出来的数字按数值比对，“三百”和 300 视为相同。",
+      },
+      {
+        title: "答案已经摆好",
+        description:
+          "每个疑点都显示所在的句子并标出那个词，两个答案并排：润色后的文字和你原本说的。按 1 或 2 选定，并跳到下一个。语音模型没把握的字会先选中，直接打字就能改，也可以播放那一小段录音。按 Return 粘贴，按 Esc 把草稿留在“历史记录”。",
+      },
+      {
+        title: "语音模型会标出没把握的字",
+        description:
+          "Parakeet、Whisper Large v3 Turbo、Qwen3-ASR 1.7B、Soniox、ElevenLabs、AssemblyAI、OpenRouter 和 Deepgram 现在会报告最没把握的字，阈值是用真实录音测出来的。你的文字不会因此改变，只有确认时会用到。",
+      },
+    ],
+  },
   "0-33-5": {
     title: "润色保留你说的语言",
     changes: [

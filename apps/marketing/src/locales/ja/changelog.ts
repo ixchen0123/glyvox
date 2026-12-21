@@ -4,6 +4,26 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-34-0": {
+    title: "ペースト前に確認で見るべき箇所がすぐわかる",
+    changes: [
+      {
+        title: "確認が必要なときだけ止まる",
+        description:
+          "「ペースト前に確認」をオンにすると、整形で数字・否定・名前が変わったとき、見慣れないコードの語があるとき、音声モデルが自信のない語があるときだけ止まり、それ以外はそのままペーストします。中国語と日本語も確認し、話した数字は値で比べるので「三百」と 300 は同じとみなします。",
+      },
+      {
+        title: "答えは最初から並んでいる",
+        description:
+          "各箇所はその文と該当する語を示し、整形後の文と話したとおりの文の 2 つの答えを並べます。1 か 2 を押して選ぶと次の箇所へ進みます。音声モデルが自信のない語は選択された状態で開くので、そのまま入力して直せます。その部分の録音も再生できます。Return でペースト、Esc で下書きを履歴に残します。",
+      },
+      {
+        title: "音声モデルが自信のない語を示す",
+        description:
+          "Parakeet、Whisper Large v3 Turbo、Qwen3-ASR 1.7B、Soniox、ElevenLabs、AssemblyAI、OpenRouter、Deepgram が、実際の録音で測ったしきい値をもとに、最も自信のない語を報告するようになりました。テキストは変わらず、確認にだけ使われます。",
+      },
+    ],
+  },
   "0-33-5": {
     title: "話した言語のまま整える",
     changes: [

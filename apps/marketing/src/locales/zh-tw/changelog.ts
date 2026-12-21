@@ -5,6 +5,26 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-34-0": {
+    title: "貼上前確認直接告訴你要看哪裡",
+    changes: [
+      {
+        title: "有地方要看才停下來",
+        description:
+          "開啟「貼上前確認」後，Glyvox 只在潤稿改動了數字、否定詞或名字，出現陌生的程式碼詞，或語音模型對某些字沒把握時才停下來，其他情況直接貼上。中文和日文也會檢查，說出來的數字依數值比對，「三百」和 300 視為相同。",
+      },
+      {
+        title: "答案已經擺好",
+        description:
+          "每個疑點都顯示所在的句子並標出那個詞，兩個答案並排：潤稿後的文字和你原本說的。按 1 或 2 選定，並跳到下一個。語音模型沒把握的字會先選取起來，直接打字就能改，也可以播放那一小段錄音。按 Return 貼上，按 Esc 把草稿留在「記錄」。",
+      },
+      {
+        title: "語音模型會標出沒把握的字",
+        description:
+          "Parakeet、Whisper Large v3 Turbo、Qwen3-ASR 1.7B、Soniox、ElevenLabs、AssemblyAI、OpenRouter 和 Deepgram 現在會回報最沒把握的字，門檻是用真實錄音量出來的。你的文字不會因此改變，只有確認時會用到。",
+      },
+    ],
+  },
   "0-33-5": {
     title: "潤稿保留你說的語言",
     changes: [

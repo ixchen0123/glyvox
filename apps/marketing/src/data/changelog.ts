@@ -44,6 +44,36 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-34-0",
+    version: "0.34.0",
+    date: "2026-12-21",
+    title: "Review before pasting shows you what to check",
+    changes: [
+      {
+        title: "Review stops only when something needs a look",
+        description:
+          'With Review before pasting on, Glyvox now pauses only for a number, a "not" or a name that refinement changed, an unfamiliar code word, or words the speech model was unsure of. Everything else pastes straight away. Chinese and Japanese are checked too, and spoken numbers are compared by value, so 三百 and 300 match.',
+        kind: "improved",
+      },
+      {
+        title: "The answers are already there",
+        description:
+          "Each place shows its sentence with the word marked and two answers side by side: the refined text and what you said. Press 1 or 2 to choose and move to the next one. Words the speech model was unsure of open selected, so you can type the fix, and you can play that moment of the recording. Return pastes; Escape keeps the draft in History.",
+        kind: "new",
+      },
+      {
+        title: "Speech models flag words they were unsure of",
+        description:
+          "Parakeet, Whisper Large v3 Turbo, Qwen3-ASR 1.7B, Soniox, ElevenLabs, AssemblyAI, OpenRouter and Deepgram now report which words they were least sure of, using limits measured on real recordings. Your text is unchanged; only review uses them.",
+        kind: "new",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.34.0",
+    },
+  },
+  {
     id: "0-33-5",
     version: "0.33.5",
     date: "2026-12-21",

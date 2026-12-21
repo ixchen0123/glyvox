@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-34-0": {
+    title: "Revisar antes de pegar te muestra qué comprobar",
+    changes: [
+      {
+        title: "La revisión solo se detiene cuando hay algo que mirar",
+        description:
+          'Con Revisar antes de pegar activado, Glyvox solo se detiene si el pulido cambió un número, un "no" o un nombre, si aparece una palabra de código desconocida o si el modelo de voz no estaba seguro de alguna palabra. Todo lo demás se pega directamente. También revisa chino y japonés, y compara los números dichos por su valor, así que 三百 y 300 coinciden.',
+      },
+      {
+        title: "Las respuestas ya están ahí",
+        description:
+          "Cada punto muestra su frase con la palabra marcada y dos respuestas lado a lado: el texto pulido y lo que dijiste. Pulsa 1 o 2 para elegir y pasar al siguiente. Las palabras de las que el modelo no estaba seguro se abren seleccionadas para que escribas la corrección, y puedes reproducir ese momento de la grabación. Return pega; Escape guarda el borrador en el Historial.",
+      },
+      {
+        title: "Los modelos de voz señalan las palabras dudosas",
+        description:
+          "Parakeet, Whisper Large v3 Turbo, Qwen3-ASR 1.7B, Soniox, ElevenLabs, AssemblyAI, OpenRouter y Deepgram ahora indican de qué palabras estaban menos seguros, con límites medidos en grabaciones reales. Tu texto no cambia; solo lo usa la revisión.",
+      },
+    ],
+  },
   "0-33-5": {
     title: "El pulido mantiene el idioma en que hablas",
     changes: [
