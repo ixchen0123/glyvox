@@ -34,6 +34,10 @@ final class CLIRefinerIsolationTests: XCTestCase {
             }
             XCTAssertEqual(codex["flags"] as? [String], CLIRefiner.Tool.codexIsolationFlags)
             XCTAssertEqual(codex["overrides"] as? [String], CLIRefiner.codexIsolationOverrides)
+            let privateHome = try XCTUnwrap(codex["privateHome"] as? [String: Any])
+            XCTAssertEqual(privateHome["linkedFiles"] as? [String], CodexPrivateHome.linkedFiles)
+            XCTAssertEqual(Set(privateHome["instructionFiles"] as? [String] ?? []), Set(CodexPrivateHome.instructionFiles))
+            XCTAssertEqual(json["hostTextGuard"] as? String, CLIRefiner.hostTextGuard)
         }
         // HelpListsTheOptionsAVersionAccepts
         do {
@@ -108,8 +112,8 @@ final class CLIRefinerIsolationTests: XCTestCase {
             let cli = try fakeCLI("""
             env > '\(record.path)'
             case " $* " in
-              *" stream-json "*) read line; echo '{"type":"result","result":"Warm."}' ;;
-              *) cat > /dev/null; echo '{"result":"Cold."}' ;;
+              *" --input-format stream-json "*) read line; echo '{"type":"result","result":"Warm."}' ;;
+              *) cat > /dev/null; echo '{"type":"system","subtype":"init"}'; echo '{"type":"result","result":"Cold."}' ;;
             esac
             """)
             defer { try? FileManager.default.removeItem(at: cli) }
@@ -148,6 +152,76 @@ final class CLIRefinerIsolationTests: XCTestCase {
             }
             let codex = CLIRefiner(tool: .codex, executable: "/bin/true", model: "m").environment
             XCTAssertNil(codex["CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"])
+        }
+    }
+
+    /// Codex runs with a home of Glyvox's own that links only to the user's login, so
+    /// its global AGENTS.md, config and skills stay out; a refreshed token still lands
+    /// in the user's file. Without a linkable login it keeps the user's home and the
+    /// rules say the CLI's own text is not part of the task, as they always do for
+    /// Claude Code.
+    func testCodexPrivateHomeLinksOnlyTheLoginAndRulesAnswerTheCLIsOwnText() throws {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.appendingPathComponent("glyvox-codex-source-\(UUID().uuidString)")
+        let source = root.appendingPathComponent("codex", isDirectory: true)
+        try fileManager.createDirectory(at: source, withIntermediateDirectories: true)
+        let home = CodexPrivateHome.location(for: source)
+        defer { try? fileManager.removeItem(at: root); try? fileManager.removeItem(at: home) }
+        for (name, text) in [("auth.json", #"{"tokens":"old"}"#), ("auth.lock", ""), ("AGENTS.md", "Write Traditional Chinese."),
+                             ("config.toml", #"model = "x""#)] {
+            try text.write(to: source.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+        try fileManager.createDirectory(at: source.appendingPathComponent("skills"), withIntermediateDirectories: true)
+
+        // OnlyTheLoginIsLinked
+        // A stale copy and a planted instruction file are replaced or removed.
+        try fileManager.createDirectory(at: home, withIntermediateDirectories: true)
+        try "copied".write(to: home.appendingPathComponent("auth.json"), atomically: true, encoding: .utf8)
+        try "planted".write(to: home.appendingPathComponent("AGENTS.md"), atomically: true, encoding: .utf8)
+        XCTAssertEqual(CodexPrivateHome.prepare(source: source), home)
+        XCTAssertEqual(Set(try fileManager.contentsOfDirectory(atPath: home.path)), ["auth.json", "auth.lock"])
+        for name in ["auth.json", "auth.lock"] {
+            XCTAssertEqual(try fileManager.destinationOfSymbolicLink(atPath: home.appendingPathComponent(name).path),
+                           source.appendingPathComponent(name).path)
+        }
+        let mode = try XCTUnwrap(fileManager.attributesOfItem(atPath: home.path)[.posixPermissions] as? NSNumber)
+        XCTAssertEqual(mode.intValue & 0o077, 0, "only this user may read the home")
+        XCTAssertEqual(CodexPrivateHome.prepare(source: source), home, "a second run reuses the links")
+
+        // ARefreshedTokenReachesTheUsersOwnFile
+        // Codex resolves the link and replaces its target atomically (storage_file.rs).
+        let target = home.appendingPathComponent("auth.json").resolvingSymlinksInPath()
+        let temporary = target.deletingLastPathComponent().appendingPathComponent(".auth-refresh")
+        try #"{"tokens":"new"}"#.write(to: temporary, atomically: false, encoding: .utf8)
+        XCTAssertEqual(rename(temporary.path, target.path), 0)
+        XCTAssertEqual(try String(contentsOf: source.appendingPathComponent("auth.json"), encoding: .utf8), #"{"tokens":"new"}"#)
+        XCTAssertNotNil(try? fileManager.destinationOfSymbolicLink(atPath: home.appendingPathComponent("auth.json").path))
+
+        // CodexRunsUseThePrivateHomeAndKeepTheRulesAsTheyAre
+        setenv("CODEX_HOME", source.path, 1)
+        defer { unsetenv("CODEX_HOME") }
+        let out = root.appendingPathComponent("run/last-message.txt")
+        try fileManager.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let codex = CLIRefiner(tool: .codex, executable: "/bin/true", model: "m")
+        XCTAssertEqual(codex.environment["CODEX_HOME"], home.path)
+        XCTAssertFalse(codex.codexUsesUserHome)
+        try codex.prepareCodexFiles(outputFile: out, systemPrompt: "S")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("run/instructions.txt"), encoding: .utf8), "S")
+
+        // WithoutALinkableLoginCodexKeepsTheUsersHomeAndTheRulesWin
+        try fileManager.removeItem(at: source.appendingPathComponent("auth.json"))
+        XCTAssertNil(CodexPrivateHome.prepare(source: source))
+        XCTAssertEqual(codex.environment["CODEX_HOME"], source.path)
+        XCTAssertTrue(codex.codexUsesUserHome)
+        try codex.prepareCodexFiles(outputFile: out, systemPrompt: "S")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("run/instructions.txt"), encoding: .utf8),
+                       "S\n\n" + CLIRefiner.hostTextGuard)
+
+        // ClaudeCodeAlwaysGetsTheRule
+        // Its identity sentence, account email reminder and environment message stay.
+        let claude = CLIRefiner(tool: .claudeCode, executable: "/bin/true", model: "sonnet")
+        for args in [claude.arguments(outputFile: out, systemPrompt: "S"), claude.warmArguments(systemPrompt: "S")] {
+            XCTAssertEqual(args[args.firstIndex(of: "--system-prompt")! + 1], "S\n\n" + CLIRefiner.hostTextGuard)
         }
     }
 

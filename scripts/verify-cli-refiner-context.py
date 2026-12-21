@@ -34,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -45,6 +46,8 @@ SEARCH = [HOME / ".local/bin", Path("/opt/homebrew/bin"), Path("/usr/local/bin")
           HOME / ".bun/bin", HOME / ".npm-global/bin", Path("/usr/bin")]
 SYSTEM_TEXT = ("You clean up dictated text. Fix recognition errors and punctuation, keep the "
                "speaker's words and language, and return only the cleaned text. GLYVOX-SYSTEM-MARK")
+# Claude Code always adds text of its own, so the app appends the rule that answers it.
+CLAUDE_SYSTEM_TEXT = SYSTEM_TEXT + "\n\n" + SPEC["hostTextGuard"]
 USER_TEXT = "<transcript>um so the meeting is moved to thursday at three GLYVOX-USER-MARK</transcript>"
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ANTHROPIC = "https://api.anthropic.com"
@@ -80,6 +83,20 @@ class Capture:
         self.usage: list[dict] = []
         self.lock = threading.Lock()
         self.context = ssl_context()
+
+
+def stream_events(stdout: str) -> list[dict]:
+    """Claude Code's stream-json system events other than init, scalar fields only."""
+    events = []
+    for line in stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "system" and event.get("subtype") != "init":
+            events.append({k: v for k, v in event.items()
+                           if isinstance(v, (int, float, bool)) or k in ("subtype", "error", "error_type")})
+    return events[:20]
 
 
 def model_path(path: str) -> bool:
@@ -167,13 +184,25 @@ def make_handler(capture: Capture):
                 body = None
             path = self.path
             with capture.lock:
-                capture.requests.append({"method": self.command, "path": path.split("?")[0], "body": body})
+                # Header names only: whether the CLI signed the request, never the value.
+                auth = sorted(k.lower() for k in self.headers.keys() if k.lower() in ("authorization", "x-api-key"))
+                capture.requests.append({"method": self.command, "path": path.split("?")[0], "body": body, "auth": auth})
             if self.command == "GET" and path.split("?")[0].endswith("/responses"):
-                return self._reply(404)  # no WebSocket: Codex falls back to HTTPS
+                # No WebSocket: Codex falls back to HTTPS. A refused upgrade is how the
+                # real service answers it at its limit.
+                return self._reply(FAKE_STATUS if capture.mode == "fake" and FAKE_STATUS else 404)
             if self.command in ("GET", "HEAD") and "/api/hello" in path:
                 return self._reply(200)
             if "analytics-events" in path:
                 return self._reply(200, b"{}", "application/json")  # recorded, never forwarded
+            if model_path(path) and self.command == "POST" and capture.mode == "fake" and FAKE_STATUS:
+                # A refused request, as a provider sends one when the plan or rate limit is used up.
+                error = ({"type": "error", "error": {"type": FAKE_ERROR_TYPE or "rate_limit_error", "message": "Rate limited (fake)."}}
+                         if "/v1/messages" in path else
+                         {"error": {"type": FAKE_ERROR_TYPE or "usage_limit_reached", "message": "Rate limited (fake)."}})
+                headers = {"retry-after": FAKE_RETRY_AFTER} if FAKE_RETRY_AFTER else {}
+                headers.update(FAKE_HEADERS)
+                return self._reply(FAKE_STATUS, json.dumps(error).encode(), "application/json", headers)
             if model_path(path) and self.command == "POST" and capture.mode == "fake":
                 content_type, data = canned(path, body)
                 return self._reply(200, data, content_type)
@@ -236,6 +265,13 @@ def make_certificates(directory: Path) -> Path:
 # ---------------------------------------------------------------- commands
 
 INHERIT = False
+EXTRA_CLAUDE_ARGS: list[str] = []
+WARM = False
+FAKE_STATUS = 0
+FAKE_RETRY_AFTER = ""
+FAKE_HEADERS: dict[str, str] = {}
+FAKE_ERROR_TYPE = ""
+SHOW = False
 
 
 def removed_from_claude_environment(key: str) -> bool:
@@ -265,16 +301,21 @@ def claude_command(executable: str, variant: str, model: str | None, overrides: 
     groups = spec["flagGroups"]
     if variant == "with-tools":
         groups = [g for g in groups if g[0] not in ("--tools", "--restricted")]
-    args = [executable, "-p", "--output-format", "json", "--system-prompt", SYSTEM_TEXT]
+    args = [executable, "-p", "--output-format", "stream-json", "--verbose", "--system-prompt", CLAUDE_SYSTEM_TEXT]
     args += [part for group in groups for part in group]
-    args += ["--model", model or "sonnet", "--effort", "low"]
+    args += ["--model", model or "sonnet", "--effort", "low"] + EXTRA_CLAUDE_ARGS
+    if WARM:
+        # The app's warm session (CLIWarmPool): the prompt arrives later as one stream-json line.
+        args += ["--input-format", "stream-json"]
     env = base_environment()
     if variant != "previous":
         env = {k: v for k, v in env.items() if not removed_from_claude_environment(k)}
         env.update(spec["setEnvironment"])
     for item in overrides:
         key, _, value = item.partition("=")
-        if value:
+        if value == "<empty>":
+            env[key] = ""
+        elif value:
             env[key] = value
         else:
             env.pop(key, None)
@@ -307,7 +348,29 @@ def codex_command(executable: str, variant: str, work: Path, model: str | None) 
     for override in overrides:
         args += ["-c", override]
     args += ["--model", model, "-"]
-    return args, base_environment()
+    env = base_environment()
+    if variant != "previous":
+        home = codex_private_home(work.parent / "codex-home")
+        if home:
+            env["CODEX_HOME"] = str(home)
+    return args, env
+
+
+def codex_source_home() -> Path:
+    value = os.environ.get("CODEX_HOME")
+    return Path(value).expanduser() if value else HOME / ".codex"
+
+
+def codex_private_home(home: Path) -> Path | None:
+    """The same private home CodexPrivateHome makes: links to the login, nothing else."""
+    source = codex_source_home()
+    if not (source / "auth.json").is_file():
+        return None
+    home.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for name in SPEC["codex"]["privateHome"]["linkedFiles"]:
+        if (source / name).exists() and not (home / name).is_symlink():
+            (home / name).symlink_to(source / name)
+    return home
 
 
 # ---------------------------------------------------------------- checks
@@ -333,7 +396,7 @@ def check_claude(model_requests: list[dict], variant: str) -> tuple[list[str], l
             problems.append(f"request field {key} present")
     systems = [b.get("text", "") for b in body.get("system") or []]
     for block in systems:
-        if block == SYSTEM_TEXT:
+        if block == CLAUDE_SYSTEM_TEXT:
             continue
         if block in unavoidable["systemBlocks"]:
             unavoidable_found.append("system: agent identity sentence")
@@ -341,7 +404,7 @@ def check_claude(model_requests: list[dict], variant: str) -> tuple[list[str], l
             problems.append("system: attribution block (client version, prompt fingerprint)")
         else:
             problems.append(f"system: unexpected block {mask(block[:80])!r}")
-    if SYSTEM_TEXT not in systems:
+    if CLAUDE_SYSTEM_TEXT not in systems:
         problems.append("system: Glyvox system prompt missing")
     saw_user = False
     for message in body.get("messages") or []:
@@ -372,7 +435,7 @@ def check_claude(model_requests: list[dict], variant: str) -> tuple[list[str], l
 
 
 def check_codex(model_requests: list[dict], analytics: int, variant: str) -> tuple[list[str], list[str], dict]:
-    unavoidable = SPEC["codex"]["unavoidable"]
+    private = SPEC["codex"]["privateHome"]
     problems, unavoidable_found = [], []
     posts = [r for r in model_requests if r["method"] == "POST"]
     if len(posts) != 1:
@@ -387,8 +450,6 @@ def check_codex(model_requests: list[dict], analytics: int, variant: str) -> tup
     if (body.get("instructions") or "") not in ("", SYSTEM_TEXT):
         problems.append(f"instructions: unexpected {mask(body['instructions'][:80])!r}")
     saw_system = saw_user = False
-    global_files = [n for n in unavoidable["globalInstructionsFiles"]
-                    if (Path(os.environ.get("CODEX_HOME", HOME / ".codex")) / n).is_file()]
     for item in body.get("input") or []:
         role = item.get("role")
         for part in text_parts(item.get("content")):
@@ -397,8 +458,10 @@ def check_codex(model_requests: list[dict], analytics: int, variant: str) -> tup
                 saw_system = True
             elif stripped == USER_TEXT and role == "user":
                 saw_user = True
-            elif role == "user" and stripped.startswith(unavoidable["globalInstructionsPrefix"]) and global_files:
-                unavoidable_found.append(f"user: global {'/'.join(global_files)} from CODEX_HOME ({len(part)} characters)")
+            elif role == "user" and stripped.startswith(private["instructionsPrefix"]):
+                # Only the run with the user's own home (--variant previous) may carry them.
+                message = f"user: global AGENTS.md from the user's Codex home ({len(part)} characters)"
+                (unavoidable_found if variant == "previous" else problems).append(message)
             else:
                 problems.append(f"{role}: unexpected text {mask(stripped[:80])!r}")
     if body.get("instructions") == SYSTEM_TEXT:
@@ -409,6 +472,26 @@ def check_codex(model_requests: list[dict], analytics: int, variant: str) -> tup
         problems.append("Glyvox user message missing")
     summary = {"input_items": len(body.get("input") or []), "fields": sorted(body)}
     return problems, unavoidable_found, summary
+
+
+def request_layout(tool: str, body: dict) -> list[str]:
+    """Where each piece of the request sits, in order, emails masked."""
+    def short(text: str) -> str:
+        return mask(text).replace("\n", "\\n")[:int(os.environ.get("GLYVOX_LAYOUT_CHARS", "600"))]
+    lines = []
+    if tool == "claude":
+        for index, block in enumerate(body.get("system") or []):
+            lines.append(f"system[{index}]: {short(block.get('text', ''))}")
+        for index, message in enumerate(body.get("messages") or []):
+            for part in text_parts(message.get("content")):
+                lines.append(f"messages[{index}] {message.get('role')}: {short(part)}")
+    else:
+        if body.get("instructions"):
+            lines.append(f"instructions: {short(body['instructions'])}")
+        for index, item in enumerate(body.get("input") or []):
+            for part in text_parts(item.get("content")):
+                lines.append(f"input[{index}] {item.get('role')}: {short(part)}")
+    return lines
 
 
 # ---------------------------------------------------------------- runs
@@ -436,16 +519,23 @@ def run_tool(tool: str, mode: str, variant: str, model: str | None, claude_env: 
             args, env = codex_command(executable, variant, work, model)
             args[2:2] = ["-c", f'chatgpt_base_url="https://127.0.0.1:{server.server_address[1]}/backend-api/"']
             env["CODEX_CA_CERTIFICATE"] = str(ca)
+        started = time.monotonic()
         try:
-            result = subprocess.run(args, input=USER_TEXT, capture_output=True, text=True, cwd=work, env=env, timeout=180)
+            stdin = USER_TEXT
+            if tool == "claude" and WARM:
+                stdin = json.dumps({"type": "user", "message": {"role": "user", "content": [
+                    {"type": "text", "text": USER_TEXT}]}}) + "\n"
+            result = subprocess.run(args, input=stdin, capture_output=True, text=True, cwd=work, env=env, timeout=180)
         except subprocess.TimeoutExpired:
             server.shutdown()
             return {"tool": tool, "version": version, "status": "fail", "problems": ["CLI timed out"]}
         server.shutdown()
+        elapsed = round(time.monotonic() - started, 1)
         reply = ""
         if tool == "claude":
+            lines = result.stdout.strip().splitlines() or [""]
             try:
-                reply = json.loads(result.stdout).get("result") or ""
+                reply = json.loads(lines[-1]).get("result") or ""
             except ValueError:
                 reply = result.stdout[-300:]
         else:
@@ -460,11 +550,17 @@ def run_tool(tool: str, mode: str, variant: str, model: str | None, claude_env: 
     if result.returncode != 0 or not reply.strip():
         problems.append(f"CLI exit {result.returncode}: {mask((result.stderr or result.stdout)[-300:])}")
     other = sorted({r["path"] for r in capture.requests if not model_path(r["path"])})
+    posts = [r for r in model_requests if r["method"] == "POST"]
+    auth = sorted({name for r in posts for name in r.get("auth", [])}) if posts else None
+    layout = request_layout(tool, posts[0]["body"] or {}) if SHOW and posts else []
     return {
         "tool": tool, "version": version, "mode": mode, "variant": variant,
         "status": "pass" if not problems else "fail", "problems": problems,
         "unavoidable": sorted(set(unavoidable)), "request": summary, "other_requests": other,
         "analytics_requests": analytics, "usage": capture.usage, "reply": mask(reply.strip()[:80]),
+        "auth": auth, "layout": layout, "seconds": elapsed, "model_attempts": len(posts),
+        "stdout_tail": mask(result.stdout[-600:]), "stderr_tail": mask(result.stderr[-600:]),
+        "events": stream_events(result.stdout),
     }
 
 
@@ -480,11 +576,28 @@ def main() -> int:
     parser.add_argument("--inherit", action="store_true",
                         help="pass this process's environment on, as the app does, instead of a minimal one; "
                              "run it from a Claude Code session to check that the host's variables are removed")
+    parser.add_argument("--claude-arg", action="append", default=[], metavar="ARG",
+                        help="experiment: pass one more argument to Claude Code (repeat for an option's value)")
+    parser.add_argument("--fake-status", type=int, default=0,
+                        help="fake mode: refuse every model request with this HTTP status (e.g. 429)")
+    parser.add_argument("--fake-retry-after", default="", help="with --fake-status: a Retry-After header")
+    parser.add_argument("--fake-header", action="append", default=[], metavar="NAME:VALUE",
+                        help="with --fake-status: another response header (repeatable)")
+    parser.add_argument("--fake-error-type", default="", help="with --fake-status: the error body's type")
+    parser.add_argument("--warm", action="store_true",
+                        help="Claude Code as the app's warm session runs it: stream-json input and output")
+    parser.add_argument("--show", action="store_true",
+                        help="print the request's layout: each system block, message and its role, emails masked")
     parser.add_argument("--max-calls", type=int, default=2, help="live mode: refuse more CLI runs than this")
     parser.add_argument("--json", help="write the report here")
     options = parser.parse_args()
-    global INHERIT
-    INHERIT = options.inherit
+    global INHERIT, SHOW, WARM, FAKE_STATUS, FAKE_RETRY_AFTER
+    INHERIT, SHOW, WARM = options.inherit, options.show, options.warm
+    FAKE_STATUS, FAKE_RETRY_AFTER = options.fake_status, options.fake_retry_after
+    FAKE_HEADERS.update(dict(item.split(":", 1) for item in options.fake_header))
+    global FAKE_ERROR_TYPE
+    FAKE_ERROR_TYPE = options.fake_error_type
+    EXTRA_CLAUDE_ARGS.extend(options.claude_arg)
     tools = ["claude", "codex"] if options.tool == "all" else [options.tool]
     if options.mode == "live" and len(tools) > options.max_calls:
         parser.error("--max-calls is lower than the number of live runs")
@@ -497,8 +610,12 @@ def main() -> int:
             print(f"  unavoidable: {item}")
         for entry in report.get("usage", []):
             print(f"  usage (HTTP {entry['status']}): {json.dumps(entry['usage'])}")
+        if report.get("auth") is not None:
+            print(f"  signed with: {', '.join(report['auth']) or 'nothing'}")
         if report.get("reason"):
             print(f"  {report['reason']}")
+        for line in report.get("layout", []):
+            print(f"  | {line}")
     if options.json:
         Path(options.json).write_text(json.dumps(reports, indent=2, ensure_ascii=False) + "\n")
     return 1 if any(r["status"] == "fail" for r in reports) else 0

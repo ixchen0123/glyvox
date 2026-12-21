@@ -73,9 +73,8 @@ public struct CLIRefiner: Refiner {
     /// Arguments for a session that receives its prompt on stdin later.
     func warmArguments(systemPrompt: String) -> [String] {
         var args = arguments(outputFile: URL(fileURLWithPath: "/dev/null"), systemPrompt: systemPrompt)
-        args += ["--input-format", "stream-json", "--verbose"]
-        // Streaming input needs streaming output.
-        if let index = args.firstIndex(of: "--output-format") { args[index + 1] = "stream-json" }
+        // Cold runs already stream their output (`--verbose` included).
+        args += ["--input-format", "stream-json"]
         return args
     }
 
@@ -125,9 +124,11 @@ public struct CLIRefiner: Refiner {
         case .claudeCode:
             var args = [
                 "-p",
-                "--output-format", "json",
+                // Streamed events show a refused request as it is retried
+                // (`limitFailure`); stream-json output requires --verbose.
+                "--output-format", "stream-json", "--verbose",
                 // Replaces Claude Code's coding-agent prompt with the dictation rules.
-                "--system-prompt", systemPrompt,
+                "--system-prompt", cliSystemPrompt(systemPrompt),
             ] + Tool.claudeIsolationFlagGroups.filter { supports($0[0]) }.flatMap { $0 }
             if !model.isEmpty { args += ["--model", model] }
             if let effectiveEffort { args += ["--effort", effectiveEffort.levelName] }
@@ -193,12 +194,7 @@ public struct CLIRefiner: Refiner {
         let raw: String
         switch tool {
         case .claudeCode:
-            struct Reply: Decodable { let result: String?; let is_error: Bool? }
-            guard let reply = try? JSONDecoder().decode(Reply.self, from: Data(output.utf8)), reply.is_error != true,
-                  let result = reply.result else {
-                throw RefinerError.http(status: 0, body: Self.claudeFailureMessage(Data(output.utf8), fallback: output))
-            }
-            raw = result
+            raw = try Self.claudeResult(fromOutput: output)
         case .codex:
             raw = (try? String(contentsOf: outputFile, encoding: .utf8)) ?? ""
         }
@@ -212,16 +208,29 @@ public struct CLIRefiner: Refiner {
     }
 
     /// A GUI app's environment has no usable PATH; the CLIs need one plus HOME for their login.
-    /// HOME and the CLIs' config directories stay the user's own: the login lives there.
+    /// HOME and `CLAUDE_CONFIG_DIR` stay the user's own: the login lives there. Codex
+    /// gets a home of Glyvox's own that links to the user's login (`CodexPrivateHome`).
     var environment: [String: String] {
         var env = Tool.environment
-        if tool == .claudeCode {
+        switch tool {
+        case .claudeCode:
             // Inherited Claude variables would override the app's effort and fast
             // mode, describe another session to the model or break the login.
             env = env.filter { !Tool.removesFromClaudeEnvironment($0.key) }
             env.merge(Tool.claudeIsolationEnvironment) { _, new in new }
+        case .codex:
+            if let home = CodexPrivateHome.prepare(source: CodexPrivateHome.sourceHome(environment: env)) {
+                env["CODEX_HOME"] = home.path
+            }
         }
         return env
+    }
+
+    /// Whether Codex runs with the user's own home, and so may read its global
+    /// `AGENTS.md`: only when the login is not a file Glyvox can link to.
+    var codexUsesUserHome: Bool {
+        guard tool == .codex, let home = environment["CODEX_HOME"] else { return tool == .codex }
+        return !URL(fileURLWithPath: home).lastPathComponent.hasPrefix("glyvox-codex-home-")
     }
 
     private func run(arguments: [String], input: String, workDir: URL) async throws -> String {
@@ -230,16 +239,104 @@ public struct CLIRefiner: Refiner {
         process.arguments = arguments
         process.currentDirectoryURL = workDir
         process.environment = environment
-        let output = try await CLIProcess.run(process, input: input, timeout: timeout)
+        let tool = self.tool
+        let output = try await CLIProcess.run(process, input: input, timeout: timeout) { line, fromStderr in
+            if let failure = Self.limitFailure(in: line, fromStderr: fromStderr, tool: tool) { throw failure }
+        }
         guard output.status == 0 else {
-            let fallback = output.stderr + output.stdout
-            let details = tool == .claudeCode
-                ? Self.claudeFailureMessage(Data(output.stdout.utf8), fallback: fallback)
-                : String(fallback.prefix(400))
-            throw RefinerError.http(status: Int(output.status), body: details)
+            // Claude Code's own error result says more than its exit status.
+            if tool == .claudeCode, let event = Self.claudeResultEvent(in: output.stdout) {
+                throw RefinerError.http(
+                    status: event.object["api_error_status"] as? Int ?? Int(output.status),
+                    body: Self.claudeFailureMessage(event.line, fallback: Self.lastLine(of: output.stdout)))
+            }
+            let fallback = tool == .claudeCode && output.stderr.isEmpty
+                ? Self.lastLine(of: output.stdout) : output.stderr + output.stdout
+            throw RefinerError.http(status: Int(output.status), body: String(fallback.prefix(400)))
         }
         guard !output.stdoutTruncated else { throw RefinerError.invalidResponse }
         return output.stdout
+    }
+
+    /// The answer in Claude Code's output: the `result` event of a stream (the last
+    /// line that has one), or a single JSON reply.
+    static func claudeResult(fromOutput output: String) throws -> String {
+        guard let event = claudeResultEvent(in: output) else {
+            throw RefinerError.http(status: 0, body: String(lastLine(of: output).prefix(400)))
+        }
+        return try claudeResult(from: event.object, line: event.line)
+    }
+
+    static func claudeResultEvent(in output: String) -> (object: [String: Any], line: Data)? {
+        for line in output.split(whereSeparator: \.isNewline).reversed() {
+            let data = Data(line.utf8)
+            if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               object["type"] as? String == "result" || (object["type"] == nil && object["result"] != nil) {
+                return (object, data)
+            }
+        }
+        return nil
+    }
+
+    private static func lastLine(of output: String) -> String {
+        output.split(whereSeparator: \.isNewline).last.map(String.init) ?? output
+    }
+
+    /// One `result` event: its text, or the failure it reports (with the HTTP
+    /// status Claude Code got, such as 429, when it names one).
+    static func claudeResult(from object: [String: Any], line: Data) throws -> String {
+        guard object["is_error"] as? Bool != true, let text = object["result"] as? String else {
+            throw RefinerError.http(status: object["api_error_status"] as? Int ?? 0,
+                                    body: claudeFailureMessage(line, fallback: String(decoding: line, as: UTF8.self)))
+        }
+        return text
+    }
+
+    /// AD-227: a CLI whose request is refused for a used-up rate or usage limit
+    /// retries on its own for minutes (Claude Code: 11 attempts over 178 seconds;
+    /// Codex: until Glyvox's deadline). Refinement is best effort, so the first sign
+    /// ends the run and the raw transcript is delivered. A used-up subscription plan
+    /// already ends Claude Code's run at once with an error result.
+    /// - Claude Code: a stream-json `api_retry` event for HTTP 429.
+    /// - Codex: an `ERROR` or `Reconnecting...` line on stderr naming 429, a usage
+    ///   limit or a rate limit (only those lines count: Codex also echoes the prompt
+    ///   on stderr), or the same message as a JSON `error` event on stdout.
+    static func limitFailure(in line: Data, fromStderr: Bool, tool: Tool) -> RefinerError? {
+        switch tool {
+        case .claudeCode:
+            guard !fromStderr, line.first == UInt8(ascii: "{"),
+                  let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                  object["type"] as? String == "system", object["subtype"] as? String == "api_retry",
+                  object["error_status"] as? Int == 429 else { return nil }
+            let reason = (object["error"] as? String).map { " (\($0))" } ?? ""
+            return .http(status: 429, body: "Claude Code was refused with HTTP 429\(reason) and is retrying.")
+        case .codex:
+            guard line.count < 4_096 else { return nil }
+            let text: String
+            if fromStderr {
+                text = String(decoding: line, as: UTF8.self)
+                    .replacingOccurrences(of: "\u{1B}\\[[0-9;]*m", with: "", options: .regularExpression)
+                    .trimmingCharacters(in: .whitespaces)
+                // `ERROR: …` messages, `<timestamp> ERROR <target>: …` log lines and the
+                // stream's `Reconnecting... 1/5 (…)` notices.
+                guard text.hasPrefix("ERROR:") || text.hasPrefix("Reconnecting...")
+                        || text.range(of: #"^\S+Z\s+ERROR\s"#, options: .regularExpression) != nil
+                else { return nil }
+            } else {
+                // `--json` puts the same messages on stdout as `error` and `turn.failed` events.
+                guard line.first == UInt8(ascii: "{"),
+                      let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                      ["error", "turn.failed"].contains(object["type"] as? String ?? ""),
+                      let message = object["message"] as? String
+                        ?? (object["error"] as? [String: Any])?["message"] as? String
+                else { return nil }
+                text = message
+            }
+            let lower = text.lowercased()
+            guard ["429", "too many requests", "usage limit", "rate limit", "insufficient_quota", "quota exceeded"]
+                .contains(where: lower.contains) else { return nil }
+            return .http(status: 429, body: String(text.prefix(400)))
+        }
     }
 
     /// Structured errors can put hundreds of characters of usage metadata before

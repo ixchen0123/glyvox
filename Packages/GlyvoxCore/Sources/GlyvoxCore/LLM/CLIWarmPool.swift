@@ -43,14 +43,12 @@ final class CLISession: Sendable {
         try CLIProcess.exchange(process, stdin: stdin.fileHandleForWriting,
                                 stdout: stdout.fileHandleForReading, input: line,
                                 timeout: timeout, control: control) { lineData in
+            if let failure = CLIRefiner.limitFailure(in: lineData, fromStderr: false, tool: .claudeCode) {
+                throw failure
+            }
             guard let object = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any],
                   object["type"] as? String == "result" else { return false }
-            guard object["is_error"] as? Bool != true,
-                  let text = object["result"] as? String else {
-                throw RefinerError.http(status: 0, body: CLIRefiner.claudeFailureMessage(
-                    lineData, fallback: String(describing: object)))
-            }
-            result = text
+            result = try CLIRefiner.claudeResult(from: object, line: lineData)
             return true
         }
         guard let result else { throw RefinerError.invalidResponse }

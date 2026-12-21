@@ -45,8 +45,12 @@ enum CLIProcess {
     }
 
     /// Runs `process` to completion with `input` on stdin. Cancelling the calling
-    /// task, or reaching `timeout`, stops the process and throws.
-    static func run(_ process: Process, input: String, timeout: TimeInterval) async throws -> Output {
+    /// task, or reaching `timeout`, stops the process and throws. `watchLine` sees
+    /// every complete stdout and stderr line as it arrives (with whether it came from
+    /// stderr); an error it throws stops the process at once, since a CLI retrying a
+    /// refused request would otherwise hold the dictation until the deadline.
+    static func run(_ process: Process, input: String, timeout: TimeInterval,
+                    watchLine: (@Sendable (_ line: Data, _ fromStderr: Bool) throws -> Void)? = nil) async throws -> Output {
         try Task.checkCancellation()
         guard timeout.isFinite, timeout > 0 else { throw RefinerError.timeout }
         let deadline = ProcessInfo.processInfo.systemUptime + timeout
@@ -84,7 +88,7 @@ enum CLIProcess {
                 do {
                     return try pump(process, stdin: stdin.fileHandleForWriting,
                                     stdout: outputFD, stderr: errorFD, input: Data(input.utf8),
-                                    deadline: deadline, control: control)
+                                    deadline: deadline, control: control, watchLine: watchLine)
                 } catch {
                     stop(process)
                     throw error
@@ -122,12 +126,14 @@ enum CLIProcess {
     /// threads when an exited child leaves its pipes open in a descendant.
     private static func pump(_ process: Process, stdin: FileHandle, stdout: Int32, stderr: Int32,
                              input: Data, deadline: TimeInterval, control: RunCancellation,
-                             consumeLine: ((Data) throws -> Bool)? = nil) throws -> Output {
+                             consumeLine: ((Data) throws -> Bool)? = nil,
+                             watchLine: ((Data, Bool) throws -> Void)? = nil) throws -> Output {
         var inputOpen = true, outputOpen = true, errorOpen = stderr >= 0
         var sent = 0
         var lineStart = 0
         var lineScan = 0
         var out = BoundedOutput(), err = BoundedOutput()
+        var outWatch = LineScanner(), errWatch = LineScanner()
         while true {
             try checkDeadline(deadline, control: control)
             let running = process.isRunning
@@ -158,6 +164,10 @@ enum CLIProcess {
             try checkDeadline(deadline, control: control)
             if descriptors[0].revents != 0 { outputOpen = try drain(stdout, into: &out) }
             if descriptors[1].revents != 0 { errorOpen = try drain(stderr, into: &err) }
+            if let watchLine {
+                while let line = outWatch.next(in: out.data) { try watchLine(line, false) }
+                while let line = errWatch.next(in: err.data) { try watchLine(line, true) }
+            }
             if inputOpen && descriptors[2].revents != 0 {
                 let count = input.withUnsafeBytes { bytes in
                     Darwin.write(stdin.fileDescriptor, bytes.baseAddress!.advanced(by: sent), min(16_384, input.count - sent))
@@ -227,6 +237,23 @@ final class RunCancellation: Sendable {
             if cancelled { throw CancellationError() }
             try process.run()
         }
+    }
+}
+
+/// Complete lines of a growing buffer, each returned once.
+private struct LineScanner {
+    private var start = 0, scan = 0
+
+    mutating func next(in data: Data) -> Data? {
+        while scan < data.count {
+            let index = scan
+            scan += 1
+            if data[data.startIndex + index] == 0x0A {
+                defer { start = scan }
+                return data.subdata(in: (data.startIndex + start)..<(data.startIndex + index))
+            }
+        }
+        return nil
     }
 }
 

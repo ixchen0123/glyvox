@@ -1160,17 +1160,27 @@ and Local releases below.
   `CLAUDE_CODE_ATTRIBUTION_HEADER=0`, `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` (without them
   it ships tool schemas, skills, settings and a cache write: 15k tokens instead of about 690),
   and Codex's `--ephemeral --ignore-user-config --ignore-rules` with the `-c` overrides,
-  including `analytics.enabled=false`. `scripts/cli-refiner-isolation.json` lists them and
-  what cannot be removed (Claude Code's identity sentence, account email and environment
-  message; Codex's global `AGENTS.md`); `CLIRefinerIsolationTests` keeps Swift equal to it,
-  and `scripts/verify-cli-refiner-context.py` checks the real requests through a local proxy
-  after either CLI updates. `CLIFlagSupport` leaves out options and `-c` keys an installed
-  version does not accept. Claude Code never inherits `CLAUDE*` variables (a Glyvox started from
-  a Claude session would describe that session's folders and scratchpad to the model) except the
-  login, certificate and provider ones the spec keeps. `--bare` and `CLAUDE_CODE_SIMPLE` disable
-  OAuth, which is the whole point; never move `HOME`, `CLAUDE_CONFIG_DIR` or `CODEX_HOME` or copy
-  their login files. Only the final answer is read: Claude Code's `result`, Codex's `-o` file,
-  never thinking blocks or event streams (`CLIRefinerOutputTests`).
+  including `analytics.enabled=false`. Codex runs in a home of Glyvox's own
+  (`CodexPrivateHome`: `$TMPDIR/glyvox-codex-home-<hash>`, 0700) holding only symbolic links to
+  the user's `auth.json` and `auth.lock`, so their global `AGENTS.md`, `config.toml`, skills and
+  memories stay out while token refreshes land in their own file; it falls back to their home
+  only when `auth.json` is not a readable file. Claude Code's identity sentence, account email
+  and environment message cannot be removed: Glyvox's rules end with
+  `CLIRefiner.hostTextGuard`, which tells the model to ignore them (and Codex's global file in
+  that fallback). `scripts/cli-refiner-isolation.json` lists all of this;
+  `CLIRefinerIsolationTests` keeps Swift equal to it, and `scripts/verify-cli-refiner-context.py`
+  checks the real requests through a local proxy after either CLI updates. `CLIFlagSupport`
+  leaves out options and `-c` keys an installed version does not accept. Claude Code never
+  inherits `CLAUDE*` variables (a Glyvox started from a Claude session would describe that
+  session's folders and scratchpad to the model) except the login, certificate and provider ones
+  the spec keeps. `--bare` and `CLAUDE_CODE_SIMPLE` disable OAuth, which is the whole point; never
+  move `HOME` or `CLAUDE_CONFIG_DIR`, move `CODEX_HOME` other than through `CodexPrivateHome`, or
+  copy a login file (a copied Codex login rotates the real refresh token away). A request refused
+  for a rate or usage limit ends the run at once (`CLIRefiner.limitFailure`: Claude Code's
+  `api_retry` event for HTTP 429, Codex's `ERROR` or `Reconnecting...` line naming 429 or a
+  limit) instead of waiting out the CLI's own retries, and the raw transcript is delivered. Only the final answer is read:
+  Claude Code's `result` event (cold and warm runs both stream JSON), Codex's `-o` file, never
+  thinking blocks or event streams (`CLIRefinerOutputTests`).
   Claude Code is started while the user is still speaking (`CLIWarmPool`, streaming stdin), which
   hides its ~1.3 s session setup behind recording and ASR. Codex `exec` has no streaming input and
   always runs cold. Launch and read CLI processes only through `CLIProcess` / `PipeLineReader`

@@ -197,14 +197,18 @@ final class CLIRefinerTests: XCTestCase {
             let args = refiner.arguments(outputFile: out, systemPrompt: "SYSTEM")
 
             XCTAssertEqual(args.first, "-p")
-            XCTAssertEqual(args[args.firstIndex(of: "--system-prompt")! + 1], "SYSTEM")
+            // Claude Code adds text of its own that cannot be removed; the rules answer it (AD-227).
+            XCTAssertEqual(args[args.firstIndex(of: "--system-prompt")! + 1], "SYSTEM\n\n" + CLIRefiner.hostTextGuard)
             XCTAssertEqual(args[args.firstIndex(of: "--model")! + 1], "sonnet")
             // Without an empty tool set the CLI ships ~15k tokens of schemas per call.
             XCTAssertEqual(args[args.firstIndex(of: "--tools")! + 1], "")
             for flag in ["--restricted", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--safe-mode"] {
                 XCTAssertTrue(args.contains(flag), flag)
             }
-            XCTAssertEqual(args[args.firstIndex(of: "--output-format")! + 1], "json")
+            // Streamed, so a refused request shows while Claude Code retries it (AD-227).
+            XCTAssertEqual(args[args.firstIndex(of: "--output-format")! + 1], "stream-json")
+            XCTAssertTrue(args.contains("--verbose"))
+            XCTAssertFalse(args.contains("--input-format"))
         }
         do {
             let refiner = CLIRefiner(tool: .codex, executable: "/usr/local/bin/codex", model: "gpt-6-astra")
@@ -226,7 +230,7 @@ final class CLIRefinerTests: XCTestCase {
             // as a stream and answer as a stream.
             XCTAssertEqual(args[args.firstIndex(of: "--input-format")! + 1], "stream-json")
             XCTAssertEqual(args[args.firstIndex(of: "--output-format")! + 1], "stream-json")
-            XCTAssertTrue(args.contains("--verbose"))  // required with streaming output
+            XCTAssertEqual(args.filter { $0 == "--verbose" }.count, 1)  // required with streaming output
             XCTAssertEqual(args[args.firstIndex(of: "--effort")! + 1], "low")
             XCTAssertTrue(refiner.supportsWarmStart)
             XCTAssertFalse(CLIRefiner(tool: .codex, executable: "/usr/local/bin/codex", model: "").supportsWarmStart)
