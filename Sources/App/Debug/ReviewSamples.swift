@@ -66,7 +66,7 @@ enum ReviewSamples {
         } else if code.hasPrefix("ja") {
             switch state {
             case .number: return ("えーと 見積書は三百部に変更してください", "見積書は三千部に変更してください。")
-            case .removal: return ("このメールはまだチーム全員に転送しないでください", "このメールはチーム全員に転送してください。")
+            case .removal: return ("三部だけ印刷して", "印刷して。")
             default: return ("見積書は三百部に変更して 五日より前には送らないでください",
                              "見積書は三千部に変更して、十五日より前に送ってください。")
             }

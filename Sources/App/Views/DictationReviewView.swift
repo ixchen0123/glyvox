@@ -169,7 +169,12 @@ final class ReviewSession {
     func label(for row: ReviewDraft.Row, option: Int) -> String {
         let words = option == 1 ? row.item.proposed : row.item.original
         if !words.isEmpty { return words }
-        return option == 1 ? String(localized: "Removed") : String(localized: "Not added")
+        // Answers are things to do, paired as verbs ("刪掉" with "不加"), not states.
+        return option == 1
+            ? String(localized: "ReviewOptionRemove", defaultValue: "Remove",
+                     comment: "Review before pasting: the answer that leaves out words refinement removed")
+            : String(localized: "ReviewOptionDontAdd", defaultValue: "Don't Add",
+                     comment: "Review before pasting: the answer that leaves out words refinement added")
     }
 
     /// The row in focus as VoiceOver reads it on arrival.
@@ -328,7 +333,8 @@ struct DictationReviewView: View {
         let font = TextStyle.body.nsFont(scale: textScale)
         let markFont = NSFont.systemFont(ofSize: font.pointSize, weight: .semibold)
         return ReviewExcerpt.make(text: composed.text, range: composed.ranges[index], ghost: ghost,
-                                  width: width - Theme.cardPadding * 2 - 24, font: font, markFont: markFont)
+                                  // Two points spare: SwiftUI wraps a hair sooner than the measurement.
+                                  width: width - Theme.cardPadding * 2 - 24 - 2, font: font, markFont: markFont)
     }
 }
 
@@ -339,8 +345,13 @@ private struct ReviewRowView: View {
     let canPlay: Bool
     let width: CGFloat
 
+    @State private var hovering = false
+
     private var row: ReviewDraft.Row { session.rows[index] }
     private var isFocused: Bool { session.focused == index }
+    /// Edit and play show on the row in focus or under the pointer; elsewhere they
+    /// stay in place (and for VoiceOver) at a near-zero opacity, never 0.
+    private var toolOpacity: Double { isFocused || hovering ? 1 : 0.001 }
     private var playable: Bool { canPlay && !row.item.samples.isEmpty }
 
     var body: some View {
@@ -357,6 +368,7 @@ private struct ReviewRowView: View {
             }
         }
         .contentShape(Rectangle())
+        .onHover { hovering = $0 }
         .onTapGesture { session.focus(index, announce: false) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: excerpt.plain))
@@ -398,9 +410,11 @@ private struct ReviewRowView: View {
                     .frame(maxWidth: .infinity)
             } else {
                 let available = width - 24 - (SoftControl.height + 8) - (playable ? SoftControl.height + 8 : 0)
-                let widest = max(64, (available - 8) / 2)
-                answer(1, widest: widest)
-                if row.item.answer == .choose { answer(2, widest: widest) }
+                ReviewAnswersLayout(spacing: 8, minimum: 64) {
+                    answer(1)
+                    if row.item.answer == .choose { answer(2) }
+                }
+                .frame(maxWidth: available, alignment: .leading)
                 Spacer(minLength: 0)
                 Button { session.beginEditing(index) } label: {
                     Image(systemName: "pencil")
@@ -408,6 +422,7 @@ private struct ReviewRowView: View {
                         .frame(width: SoftControl.height, height: SoftControl.height)
                 }
                 .buttonStyle(SoftIconButtonStyle())
+                .opacity(toolOpacity)
                 .help(String(localized: "Edit"))
                 .accessibilityLabel(Text("Edit"))
                 .accessibilityIdentifier("dictationReview.row\(index).edit")
@@ -420,6 +435,7 @@ private struct ReviewRowView: View {
                         .frame(width: SoftControl.height, height: SoftControl.height)
                 }
                 .buttonStyle(SoftIconButtonStyle())
+                .opacity(toolOpacity)
                 .help(playLabel(playing))
                 .accessibilityLabel(Text(verbatim: playLabel(playing)))
                 .accessibilityIdentifier("dictationReview.row\(index).play")
@@ -433,16 +449,17 @@ private struct ReviewRowView: View {
         return row.item.isApproximate ? String(localized: "Play Nearby Audio") : String(localized: "Play Clip")
     }
 
-    private func answer(_ option: Int, widest: CGFloat) -> some View {
+    private func answer(_ option: Int) -> some View {
         let selected = option == 1 ? row.choice == .proposed : row.choice == .original
         let words = session.label(for: row, option: option)
         let placeholder = (option == 1 ? row.item.proposed : row.item.original).isEmpty
         let suffix = option == 2 && !placeholder
         return Button { session.choose(option, row: index) } label: {
             HStack(spacing: 6) {
-                if isFocused {
-                    KeyCap(text: "\(option)").environment(\.layoutDirection, .leftToRight)
-                }
+                // Kept in every row so answers never shift as focus moves.
+                KeyCap(text: "\(option)").environment(\.layoutDirection, .leftToRight)
+                    .opacity(isFocused ? 1 : 0)
+                    .accessibilityHidden(true)
                 Text(verbatim: words)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -455,14 +472,59 @@ private struct ReviewRowView: View {
                 }
             }
             .frame(minWidth: 64 - 20)
-            .frame(maxWidth: widest - 20)
-            .fixedSize(horizontal: true, vertical: false)
         }
         .buttonStyle(ReviewAnswerStyle(selected: selected))
         .help(words)
         .accessibilityLabel(Text(verbatim: suffix ? "\(words), \(ReviewSession.originalLabel)" : words))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("dictationReview.row\(index).option\(option)")
+    }
+}
+
+/// The answers share the width they are given: each keeps its natural width
+/// while both fit; otherwise the longer gives way first, neither below `minimum`.
+struct ReviewAnswersLayout: Layout {
+    var spacing: CGFloat
+    var minimum: CGFloat
+
+    static func widths(natural: [CGFloat], available: CGFloat, spacing: CGFloat, minimum: CGFloat) -> [CGFloat] {
+        var widths = natural
+        let room = available - spacing * CGFloat(max(0, natural.count - 1))
+        var excess = widths.reduce(0, +) - room
+        guard excess > 0 else { return widths }
+        if widths.count == 2 {
+            let long = widths[0] >= widths[1] ? 0 : 1
+            let floor = max(minimum, widths[1 - long])
+            let cut = min(excess, max(0, widths[long] - floor))
+            widths[long] -= cut
+            excess -= cut
+        }
+        if excess > 0 {
+            let each = excess / CGFloat(widths.count)
+            widths = widths.map { max(minimum, $0 - each) }
+        }
+        return widths
+    }
+
+    private func allocate(_ proposal: ProposedViewSize, _ subviews: Subviews) -> [CGFloat] {
+        let natural = subviews.map { max(minimum, $0.sizeThatFits(.unspecified).width) }
+        return Self.widths(natural: natural, available: proposal.width ?? .infinity, spacing: spacing, minimum: minimum)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let widths = allocate(proposal, subviews)
+        let height = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        return CGSize(width: widths.reduce(0, +) + spacing * CGFloat(max(0, widths.count - 1)), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = allocate(proposal, subviews)
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths) {
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading,
+                          proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width + spacing
+        }
     }
 }
 
@@ -515,6 +577,39 @@ final class ReviewKeyView: NSView {
     }
 }
 
+/// The panel never activates Glyvox, so AppKit would draw the field's selection in
+/// the inactive gray and the selected word would not read as selected. The field
+/// edits in its own field editor, whose layout manager fills the selection with the
+/// active selection color, resolved for the field's light or dark appearance.
+final class ReviewTextField: NSTextField {
+    override class var cellClass: AnyClass? {
+        get { ReviewTextFieldCell.self }
+        set {}
+    }
+}
+
+final class ReviewTextFieldCell: NSTextFieldCell {
+    private lazy var editor: NSTextView = {
+        let view = NSTextView(usingTextLayoutManager: false)
+        view.isFieldEditor = true
+        view.textContainer?.replaceLayoutManager(ActiveSelectionLayoutManager())
+        return view
+    }()
+
+    override func fieldEditor(for controlView: NSView) -> NSTextView? { editor }
+}
+
+final class ActiveSelectionLayoutManager: NSLayoutManager {
+    override func fillBackgroundRectArray(_ rectArray: UnsafePointer<NSRect>, count rectCount: Int,
+                                          forCharacterRange charRange: NSRange, color: NSColor) {
+        // The fill uses the current color; a field has no background but its selection.
+        if let view = firstTextView, NSIntersectionRange(view.selectedRange(), charRange).length > 0 {
+            NSColor.selectedTextBackgroundColor.setFill()
+        }
+        super.fillBackgroundRectArray(rectArray, count: rectCount, forCharacterRange: charRange, color: color)
+    }
+}
+
 /// The words to type for a row: selected as it opens, so typing replaces them.
 /// Return pastes, Tab and the arrows move on, Escape keeps the draft.
 private struct ReviewField: NSViewRepresentable {
@@ -526,7 +621,7 @@ private struct ReviewField: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(session: session, index: index) }
 
     func makeNSView(context: Context) -> NSTextField {
-        let field = NSTextField(string: session.fieldWords(index))
+        let field = ReviewTextField(string: session.fieldWords(index))
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none

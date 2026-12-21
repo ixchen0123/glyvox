@@ -137,14 +137,12 @@ public enum ReviewMarks {
             if oldTokens.filter({ $0.kind == .number }).map(\.key).sorted()
                 != newTokens.filter({ $0.kind == .number }).map(\.key).sorted() { reasons.insert(.number) }
             var negations = negationMarkers(in: before)
-            // "Tuesday, no, Wednesday": a no after the words it corrects is a
-            // self-correction, which refinement removes with those words.
-            let corrects = newTokens.isEmpty && oldTokens.dropFirst().contains { correctionCues.contains($0.key) }
-            if corrects {
-                for token in oldTokens.dropFirst() where correctionCues.contains(token.key) {
-                    if let index = negations.firstIndex(of: token.key) { negations.remove(at: index) }
-                }
-            }
+            // "Tuesday, no, Wednesday" or "Tom, I mean, Mara": a correction word
+            // within six words after what it takes back is a self-correction, which
+            // refinement removes with those words while the words after it stay.
+            let corrects = newTokens.isEmpty && pairs[hunk.old.upperBound] != nil
+                && correctsItself(Array(old[hunk.old].prefix(8)))
+            if corrects { negations = negationMarkers(in: withoutCorrectionWords(fold(before))) }
             if negations != negationMarkers(in: after) { reasons.insert(.negation) }
             // Removed names and identifiers matter as much as added ones.
             if newTokens.isEmpty, !corrects {
@@ -711,7 +709,41 @@ public enum ReviewMarks {
     /// writing note. Only counted after other removed words, never on their own.
     private static let correctionCues: Set<String> = [
         "no", "non", "nein", "nao", "não", "нет", "لا", "नहीं", "bukan", "아니", "아니요", "いや", "不是", "不对",
+        "sorry", "actually", "perdón", "perdon", "digo",
     ]
+
+    /// Phrases that do the same, matched across tokens (folded: simplified Chinese).
+    private static let correctionPhrases: [String] = [
+        "i mean", "mejor dicho", "quiero decir", "我是说", "应该是", "不对", "不是", "じゃなくて", "いや", "아니",
+    ]
+
+    /// Folded text with its correction words taken out: their "no" or "不" negates nothing.
+    private static func withoutCorrectionWords(_ text: String) -> String {
+        var result = " " + text + " "
+        for cue in correctionPhrases + correctionCues.sorted(by: { $0.count > $1.count }) {
+            if cue.unicodeScalars.contains(where: { $0.properties.isIdeographic || (0x3040...0x30FF).contains($0.value)
+                || (0xAC00...0xD7AF).contains($0.value) }) {
+                result = result.replacingOccurrences(of: cue, with: " ")
+            } else {
+                result = result.replacingOccurrences(of: "\\b\(NSRegularExpression.escapedPattern(for: cue))\\b", with: " ",
+                                                     options: .regularExpression)
+            }
+        }
+        return result
+    }
+
+    /// A correction word or phrase after the first removed word and within six
+    /// words of it.
+    private static func correctsItself(_ tokens: [Token]) -> Bool {
+        guard tokens.count > 1 else { return false }
+        let rest = tokens.dropFirst().prefix(7)
+        if rest.prefix(6).contains(where: { correctionCues.contains($0.key) }) { return true }
+        let spaced = " " + rest.map(\.key).joined(separator: " ") + " "
+        let joined = rest.map(\.key).joined()
+        return correctionPhrases.contains { phrase in
+            phrase.contains(" ") || phrase.allSatisfy(\.isASCII) ? spaced.contains(" \(phrase) ") : joined.contains(phrase)
+        }
+    }
 
     static func numberValues(in text: String) -> [String] {
         numberTokens(in: text).map(\.value).sorted()

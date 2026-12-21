@@ -126,4 +126,17 @@ final class ReviewDraftTests: XCTestCase {
             XCTAssertEqual(rows(.removal).count, 1, "removal \(language)")
         }
     }
+
+    /// Answers keep their natural widths while both fit; otherwise the longer gives
+    /// way first, and neither goes below the minimum.
+    func testAnswersShareTheWidthLongerGivesWayFirst() {
+        func widths(_ natural: [CGFloat], _ available: CGFloat) -> [CGFloat] {
+            ReviewAnswersLayout.widths(natural: natural, available: available, spacing: 8, minimum: 64)
+        }
+        XCTAssertEqual(widths([90, 150], 260), [90, 150])
+        XCTAssertEqual(widths([90, 200], 260), [90, 162])
+        XCTAssertEqual(widths([180, 200], 260), [126, 126])
+        XCTAssertEqual(widths([100, 100], 100), [64, 64])
+        XCTAssertEqual(widths([300], 200), [200])
+    }
 }

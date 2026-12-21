@@ -202,10 +202,19 @@ final class ReviewMarksTests: XCTestCase {
             ("我觉得礼物风格的按钮比较好", "我覺得擬物風格的按鈕比較好。"),
             ("لدينا عشرة أيام", "لدينا 10 أيام"),
             ("у нас пять дней", "У нас 5 дней."),
+            // A name taken back within six words, with the later name kept.
+            ("send it to Tom I mean Mara", "Send it to Mara."),
+            ("send it to Tom actually Mara please", "Send it to Mara, please."),
+            ("寄給王小明 不對 陳大文", "寄給陳大文。"),
+            ("寄給王小明 我是說陳大文", "寄給陳大文。"),
+            ("田中さんじゃなくて佐藤さんに送って", "佐藤さんに送って。"),
+            ("envíalo a Tomás mejor dicho a Mara", "Envíalo a Mara."),
         ] {
             XCTAssertEqual(checks(raw, final), [], raw)
         }
         XCTAssertEqual(checks("Ask John and Mary to review it.", "Ask John to review it."), [[.name]])
+        XCTAssertEqual(checks("send it to Tom", "Send it."), [[.name]], "Nothing corrects Tom")
+        XCTAssertEqual(checks("三部だけ印刷して", "印刷して。"), [[.number]])
         XCTAssertEqual(checks("we have no time today", "We have time today."), [[.negation]])
         XCTAssertEqual(checks("el servidor no funciona", "El servidor funciona."), [[.negation]])
         XCTAssertEqual(checks("لدينا عشرة أيام", "لدينا 12 يوما").count, 1)

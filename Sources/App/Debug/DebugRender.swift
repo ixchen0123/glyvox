@@ -331,10 +331,12 @@ enum DebugRender {
                         ProfilePromptPreview(profile: container.profiles.activeProfile).ignoresSafeArea()
                     } else if pageName.hasPrefix("review") {
                         // AD-190: review before pasting, in the interface language:
-                        // review-<number|misheard|three|overflow|removal>; `three` focuses its second row.
+                        // review-<number|misheard|three|overflow|removal>; `three` focuses its second
+                        // row, GLYVOX_RENDER_REVIEW_FOCUS=<row> another (overflow scrolls to it).
                         let name = String(pageName.dropFirst("review".count).drop { $0 == "-" })
                         let state = ReviewSamples.State(rawValue: name) ?? .number
-                        ReviewRender(review: ReviewSamples.review(state), focus: state == .three ? 1 : nil)
+                        let focus = env["GLYVOX_RENDER_REVIEW_FOCUS"].flatMap(Int.init) ?? (state == .three ? 1 : nil)
+                        ReviewRender(review: ReviewSamples.review(state), focus: focus)
                             .fixedSize()
                     } else if pageName == "history-review" {
                         HistoryTranscriptionReview().ignoresSafeArea()
