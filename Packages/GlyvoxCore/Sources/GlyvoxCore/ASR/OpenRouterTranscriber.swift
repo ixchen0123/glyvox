@@ -51,11 +51,21 @@ public struct OpenRouterTranscriber: Transcriber {
 
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         let started = Date()
-        struct Reply: Decodable { let text: String }
+        struct Reply: Decodable {
+            struct Word: Decodable { let word: String?; let start, end, confidence: Double? }
+            let text: String
+            let words: WordConfidence.Lenient<Word>?
+        }
         let prepared = try preparedRequest(samples: samples, hints: hints)
         let reply = try await http.decode(Reply.self, from: prepared.request)
-        return Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
-                          language: prepared.language, engine: id,
-                          latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        var transcript = Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
+                                    language: prepared.language, engine: id,
+                                    latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        // Words come back only when the upstream model reports them (AD-190).
+        transcript.cues = WordConfidence.marked(WordConfidence.spokenWords((reply.words?.items ?? []).compactMap { word in
+            guard let text = word.word, let start = word.start, let end = word.end else { return nil }
+            return .init(text: text, start: start, end: end, probability: word.confidence)
+        }), engine: id)
+        return transcript
     }
 }

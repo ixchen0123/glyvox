@@ -39,9 +39,21 @@ public struct ElevenLabsTranscriber: Transcriber {
 
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         let started = Date()
-        struct Reply: Decodable { let text: String; let language_code: String? }
+        struct Reply: Decodable {
+            struct Word: Decodable { let text: String?; let start, end, logprob: Double?; let type: String? }
+            let text: String
+            let language_code: String?
+            let words: WordConfidence.Lenient<Word>?
+        }
         let reply = try await http.decode(Reply.self, from: makeRequest(samples: samples, hints: hints))
         let ms = Int(Date().timeIntervalSince(started) * 1000)
-        return Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines), language: reply.language_code ?? hints.language, engine: id, latencyMs: ms)
+        var transcript = Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines), language: reply.language_code ?? hints.language, engine: id, latencyMs: ms)
+        // Word entries carry the log probability of the word (AD-190); spacing
+        // and audio-event entries are not words.
+        transcript.cues = WordConfidence.marked(WordConfidence.spokenWords((reply.words?.items ?? []).compactMap { word in
+            guard word.type == nil || word.type == "word", let text = word.text, let start = word.start, let end = word.end else { return nil }
+            return .init(text: text, start: start, end: end, probability: word.logprob.map { exp(min(0, $0)) })
+        }), engine: id)
+        return transcript
     }
 }

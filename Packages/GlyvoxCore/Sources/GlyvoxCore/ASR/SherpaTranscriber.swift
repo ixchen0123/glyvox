@@ -100,9 +100,22 @@ public actor SherpaTranscriber: Transcriber {
         let started = Date()
         // These are offline (whole-utterance) decoders; long recordings
         // are split at silences so memory and latency stay bounded.
-        var text = try AudioChunker.transcribe(samples, maxSeconds: Self.chunkSeconds) {
-            Self.decode($0, with: recognizer.pointer, hotwords: hotwords)
-        }
+        // Each window's tokens wait here until the chunker accepts its text,
+        // then move to recording time (AD-190 word confidence).
+        var pending: [WordConfidence.Token] = []
+        var tokens: [WordConfidence.Token] = []
+        var text = try AudioChunker.transcribeChunks(samples, maxSeconds: Self.chunkSeconds, decode: {
+            let decoded = Self.decode($0, with: recognizer.pointer, hotwords: hotwords)
+            pending = decoded.tokens
+            return decoded.text
+        }, onPart: { chunk, _, _ in
+            tokens += pending.map { token in
+                var token = token
+                token.start += chunk.startSeconds
+                token.end += chunk.startSeconds
+                return token
+            }
+        })
         var adjustments: [TranscriptAdjustment] = []
         if model.isSenseVoice || model == .fireRed {
             // AD-082: these decoders write English in capitals and never punctuate.
@@ -111,18 +124,37 @@ public actor SherpaTranscriber: Transcriber {
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         // Joint-language decoders return no detected language through this API.
         // Do not report an ignored language hint as recognition metadata.
-        return Transcript(text: text, language: configuration.language, engine: id, latencyMs: ms, adjustments: adjustments)
+        var transcript = Transcript(text: text, language: configuration.language, engine: id, latencyMs: ms, adjustments: adjustments)
+        transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
+        return transcript
     }
 
-    private static func decode(_ samples: [Float], with recognizer: OpaquePointer, hotwords: String?) -> String {
+    private static func decode(_ samples: [Float], with recognizer: OpaquePointer, hotwords: String?)
+        -> (text: String, tokens: [WordConfidence.Token]) {
         let created = hotwords.map { SherpaOnnxCreateOfflineStreamWithHotwords(recognizer, $0) } ?? SherpaOnnxCreateOfflineStream(recognizer)
-        guard let stream = created else { return "" }
+        guard let stream = created else { return ("", []) }
         defer { SherpaOnnxDestroyOfflineStream(stream) }
         SherpaOnnxAcceptWaveformOffline(stream, 16_000, samples, Int32(samples.count))
         SherpaOnnxDecodeOfflineStream(recognizer, stream)
-        guard let result = SherpaOnnxGetOfflineStreamResult(stream) else { return "" }
+        guard let result = SherpaOnnxGetOfflineStreamResult(stream) else { return ("", []) }
         defer { SherpaOnnxDestroyOfflineRecognizerResult(result) }
-        return result.pointee.text.map { String(cString: $0) } ?? ""
+        let text = result.pointee.text.map { String(cString: $0) } ?? ""
+        return (text, tokens(of: result.pointee, seconds: Double(samples.count) / 16_000))
+    }
+
+    /// The result's tokens with their times and probabilities, where the model
+    /// reports them. Without timestamps there is no word to point at.
+    static func tokens(of result: SherpaOnnxOfflineRecognizerResult, seconds: Double) -> [WordConfidence.Token] {
+        let count = Int(result.count)
+        guard count > 0, let pieces = result.tokens_arr, let times = result.timestamps else { return [] }
+        return (0..<count).compactMap { index in
+            guard let piece = pieces[index] else { return nil }
+            let start = Double(times[index])
+            let next = index + 1 < count ? Double(times[index + 1]) : seconds
+            let end = result.durations.map { start + Double($0[index]) } ?? next
+            let probability = result.ys_log_probs.map { exp(Double($0[index])) }
+            return .init(text: String(cString: piece), start: start, end: max(start, min(end, seconds)), probability: probability)
+        }
     }
 
     private func loadedRecognizer(configuration requested: RecognizerConfiguration) throws -> Recognizer {

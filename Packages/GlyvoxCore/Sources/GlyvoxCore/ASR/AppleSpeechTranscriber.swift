@@ -8,8 +8,19 @@ public actor AppleSpeechTranscriber: Transcriber {
     public nonisolated let id: String
     private let localeIdentifier: String
 
+    private let readsConfidence: Bool
+
     public init(locale: String) {
+        self.init(locale: locale, readsConfidence: false)
+    }
+
+    /// `readsConfidence: true` adds each run's confidence and audio time to the
+    /// `.transcription` preset (AD-190). It stays off in dictation until
+    /// eval/asr-confidence measures it on a Mac with the language installed:
+    /// that measurement also checks the text is unchanged.
+    init(locale: String, readsConfidence: Bool) {
         self.localeIdentifier = locale
+        self.readsConfidence = readsConfidence
         self.id = "apple-speech:\(locale)"
     }
 
@@ -70,7 +81,13 @@ public actor AppleSpeechTranscriber: Transcriber {
         guard #available(macOS 26, *) else { throw TranscriberError.appleUnavailable }
         let started = Date()
         let locale = try await supportedLocale()
-        let transcriber = SpeechTranscriber(locale: locale, preset: .transcription)
+        // The `.transcription` preset with each run's confidence and audio time
+        // added (AD-190). Attributes annotate the same text; they do not change it.
+        let preset = SpeechTranscriber.Preset.transcription
+        let transcriber = SpeechTranscriber(locale: locale, transcriptionOptions: preset.transcriptionOptions,
+                                            reportingOptions: preset.reportingOptions,
+                                            attributeOptions: readsConfidence ? preset.attributeOptions.union([.transcriptionConfidence, .audioTimeRange])
+                                                                : preset.attributeOptions)
         guard await AssetInventory.status(forModules: [transcriber]) == .installed else {
             throw TranscriberError.providerFailure("Apple Speech", String(localized: "Language assets are not installed. Open Models and load Apple Speech before retrying.", bundle: .module))
         }
@@ -89,18 +106,20 @@ public actor AppleSpeechTranscriber: Transcriber {
         try Task.checkCancellation()
         let buffer = try Self.convert(sourceBuffer, to: targetFormat)
 
-        let collector = Task<String, Error> {
+        let collector = Task<(String, [WordConfidence.Token]), Error> {
             var text = ""
+            var tokens: [WordConfidence.Token] = []
             for try await result in transcriber.results {
                 text += String(result.text.characters)
+                tokens += Self.tokens(of: result.text)
             }
-            return text
+            return (text, tokens)
         }
         let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
         continuation.yield(AnalyzerInput(buffer: buffer))
         continuation.finish()
         defer { collector.cancel() }
-        let text = try await withTaskCancellationHandler {
+        let (text, tokens) = try await withTaskCancellationHandler {
             do {
                 try Task.checkCancellation()
                 _ = try await analyzer.analyzeSequence(stream)
@@ -109,9 +128,9 @@ public actor AppleSpeechTranscriber: Transcriber {
                 try Task.checkCancellation()
                 try await analyzer.finalizeAndFinishThroughEndOfInput()
                 try Task.checkCancellation()
-                let result = try await collector.value
+                let (result, tokens) = try await collector.value
                 try Task.checkCancellation()
-                return result.trimmingCharacters(in: .whitespacesAndNewlines)
+                return (result.trimmingCharacters(in: .whitespacesAndNewlines), tokens)
             } catch {
                 collector.cancel()
                 await analyzer.cancelAndFinishNow()
@@ -123,7 +142,23 @@ public actor AppleSpeechTranscriber: Transcriber {
             Task { await analyzer.cancelAndFinishNow() }
         }
         let ms = Int(Date().timeIntervalSince(started) * 1000)
-        return Transcript(text: text, language: locale.identifier, engine: id, latencyMs: ms)
+        var transcript = Transcript(text: text, language: locale.identifier, engine: id, latencyMs: ms)
+        transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
+        return transcript
+    }
+
+    /// One token per attributed run: SpeechTranscriber gives each recognized
+    /// word (each character in unspaced scripts) its confidence and audio range.
+    @available(macOS 26, *)
+    static func tokens(of text: AttributedString) -> [WordConfidence.Token] {
+        text.runs.map { run in
+            // A run without audio (the spaces between words) still ends a word.
+            guard let range = run.audioTimeRange, range.start.isNumeric, range.end.isNumeric else {
+                return .init(text: " ", start: 0, end: 0, probability: nil)
+            }
+            return .init(text: String(text[run.range].characters), start: range.start.seconds,
+                         end: range.end.seconds, probability: run.transcriptionConfidence)
+        }
     }
 
     /// The Apple Speech locale for a selected speech language. A bare language

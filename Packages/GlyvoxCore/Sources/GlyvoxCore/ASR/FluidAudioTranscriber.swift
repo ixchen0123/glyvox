@@ -41,14 +41,15 @@ public actor FluidAudioTranscriber: Transcriber {
             guard chunk.contains(where: { $0 != 0 }) else { return "" }
             var state = try TdtDecoderState(decoderLayers: await manager.decoderLayerCount)
             let result = try await manager.transcribe(Self.decodable(chunk), decoderState: &state)
-            for word in buildWordTimings(from: result.tokenTimings ?? []) {
-                cues.append(.init(text: word.word, start: start + word.startTime, end: start + word.endTime))
-            }
+            // Each token carries the TDT joint's probability for it (AD-190).
+            cues += WordConfidence.words((result.tokenTimings ?? []).map {
+                .init(text: $0.token, start: start + $0.startTime, end: start + $0.endTime, probability: Double($0.confidence))
+            })
             return result.text
         }
         var transcript = Transcript(text: text, language: entry.languages.count == 1 ? entry.languages[0] : nil,
                                     engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
-        transcript.cues = cues
+        transcript.cues = WordConfidence.marked(cues, engine: id)
         return transcript
     }
 

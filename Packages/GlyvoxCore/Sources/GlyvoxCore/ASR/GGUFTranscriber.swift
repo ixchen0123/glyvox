@@ -11,9 +11,21 @@ public actor GGUFTranscriber: Transcriber {
     private var model: NativeModel?
     private var loading: Task<NativeModel, Error>?
     private var generation = 0
+    private let readsWords: Bool
+
+    /// Models whose text was measured unchanged when the run also returns
+    /// word rows (eval/asr-confidence). Other families keep the plain run:
+    /// asking a decoder for alignment can change what it decodes.
+    static let wordConfidenceModels: Set<String> = []
 
     public init(modelID: String) {
+        self.init(modelID: modelID, readsWords: Self.wordConfidenceModels.contains(modelID))
+    }
+
+    /// `readsWords` overrides the measured list, for the evaluation only.
+    init(modelID: String, readsWords: Bool) {
         self.modelID = modelID
+        self.readsWords = readsWords
         id = "transcribe-cpp:\(modelID)"
     }
     public func isReady() async -> Bool { model != nil }
@@ -35,14 +47,19 @@ public actor GGUFTranscriber: Transcriber {
         let native = try await loadedModel()
         let started = Date()
         var detected: String?
+        var tokens: [WordConfidence.Token] = []
+        var offset = 0
+        let readsWords = readsWords
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: native.windowSeconds) { chunk in
+            let start = Double(offset) / 16_000
+            defer { offset += chunk.count }
             // Exact digital silence has no speech. Do not invent text on it.
             guard chunk.contains(where: { $0 != 0 }) else { return "" }
             let cancellation = NativeCancellation()
             let result = try await withTaskCancellationHandler {
                 try Task.checkCancellation()
                 let worker = Task.detached(priority: .userInitiated) {
-                    try native.decode(chunk, language: language, cancellation: cancellation)
+                    try native.decode(chunk, language: language, readsWords: readsWords, cancellation: cancellation)
                 }
                 let result = try await worker.value
                 try Task.checkCancellation()
@@ -50,11 +67,21 @@ public actor GGUFTranscriber: Transcriber {
             } onCancel: { cancellation.cancel() }
             // Copy session-owned strings before the native session is destroyed.
             if detected == nil { detected = result.language }
+            if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                tokens += result.tokens.map { token in
+                    var token = token
+                    token.start += start
+                    token.end += start
+                    return token
+                }
+            }
             return result.text
         }
         let fixedLanguage = entry.supportedLanguages.count == 1 ? entry.supportedLanguages[0] : nil
-        return Transcript(text: text, language: detected ?? language ?? fixedLanguage, engine: id,
-                          latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        var transcript = Transcript(text: text, language: detected ?? language ?? fixedLanguage, engine: id,
+                                    latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
+        return transcript
     }
 
     private func loadedModel() async throws -> NativeModel {
@@ -129,8 +156,8 @@ private final class NativeModel: Sendable {
     }
     deinit { transcribe_model_free(pointer) }
 
-    struct Result: Sendable { let text: String; let language: String? }
-    func decode(_ samples: [Float], language: String?, cancellation: NativeCancellation) throws -> Result {
+    struct Result: Sendable { let text: String; let language: String?; var tokens: [WordConfidence.Token] = [] }
+    func decode(_ samples: [Float], language: String?, readsWords: Bool, cancellation: NativeCancellation) throws -> Result {
         // The C API permits only one in-flight compute operation per model.
         runLock.lock()
         defer { runLock.unlock() }
@@ -148,7 +175,8 @@ private final class NativeModel: Sendable {
         var params = transcribe_run_params()
         transcribe_run_params_init(&params)
         params.task = TRANSCRIBE_TASK_TRANSCRIBE
-        params.timestamps = TRANSCRIBE_TIMESTAMPS_NONE
+        // AUTO resolves to the finest alignment the family produces (AD-190).
+        params.timestamps = readsWords ? TRANSCRIBE_TIMESTAMPS_AUTO : TRANSCRIBE_TIMESTAMPS_NONE
         params.diarize = TRANSCRIBE_DIARIZE_MODE_OFF
         params.keep_special_tags = false
         func run(_ languagePointer: UnsafePointer<CChar>?) -> transcribe_status {
@@ -163,7 +191,40 @@ private final class NativeModel: Sendable {
         }
         let text = transcribe_full_text(session).map { String(cString: $0) } ?? ""
         let detected = transcribe_detected_language(session).map { String(cString: $0) }
-        return Result(text: text, language: detected?.isEmpty == false ? detected : nil)
+        var result = Result(text: text, language: detected?.isEmpty == false ? detected : nil)
+        if readsWords { result.tokens = Self.tokens(of: session) }
+        return result
+    }
+
+    /// Token rows with their probability (NaN where the family has none) and
+    /// times. Without token times the word rows stand in, at their lowest
+    /// token probability. Text is copied before the session is freed.
+    private static func tokens(of session: OpaquePointer) -> [WordConfidence.Token] {
+        func probability(_ p: Float) -> Double? { p.isFinite ? Double(p) : nil }
+        var rows: [transcribe_token] = []
+        for index in 0..<Int(max(0, transcribe_n_tokens(session))) {
+            var token = transcribe_token()
+            transcribe_token_init(&token)
+            guard transcribe_get_token(session, Int32(index), &token) == TRANSCRIBE_OK, token.text != nil else { continue }
+            rows.append(token)
+        }
+        let kind = transcribe_returned_timestamp_kind(session)
+        if kind == TRANSCRIBE_TIMESTAMPS_TOKEN {
+            return rows.map { .init(text: String(cString: $0.text), start: Double($0.t0_ms) / 1000,
+                                    end: Double($0.t1_ms) / 1000, probability: probability($0.p)) }
+        }
+        guard kind == TRANSCRIBE_TIMESTAMPS_WORD else { return [] }
+        var words: [WordConfidence.Token] = []
+        for index in 0..<Int(max(0, transcribe_n_words(session))) {
+            var word = transcribe_word()
+            transcribe_word_init(&word)
+            guard transcribe_get_word(session, Int32(index), &word) == TRANSCRIBE_OK, let text = word.text else { continue }
+            let own = rows.filter { Int($0.word_index) == index }.compactMap { probability($0.p) }
+            // Each word row is a word: the leading space keeps it separate.
+            words.append(.init(text: " " + String(cString: text), start: Double(word.t0_ms) / 1000,
+                               end: Double(word.t1_ms) / 1000, probability: own.min()))
+        }
+        return words
     }
 
     private static func check(_ status: transcribe_status) throws {

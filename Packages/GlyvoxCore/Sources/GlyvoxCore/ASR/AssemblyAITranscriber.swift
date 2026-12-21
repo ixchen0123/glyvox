@@ -58,6 +58,8 @@ public struct AssemblyAITranscriber: Transcriber {
                 let language_code: String?
                 let speech_model_used: String?
                 let error: String?
+                struct Word: Decodable { let text: String?; let start, end: Double?; let confidence: Double? }
+                let words: WordConfidence.Lenient<Word>?
             }
             var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("transcript"), method: "POST", key: key, prefix: "", deadline: deadline)
             create.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -82,8 +84,14 @@ public struct AssemblyAITranscriber: Transcriber {
             await cleanup(jobID, key: key)
             jobID = nil
             try Task.checkCancellation()
-            return Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), language: job.language_code ?? hints.isoLanguage,
-                              engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+            var transcript = Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), language: job.language_code ?? hints.isoLanguage,
+                                        engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+            // Word times are milliseconds (AD-190).
+            transcript.cues = WordConfidence.marked(WordConfidence.spokenWords((job.words?.items ?? []).compactMap { word in
+                guard let text = word.text, let start = word.start, let end = word.end else { return nil }
+                return .init(text: text, start: start / 1000, end: end / 1000, probability: word.confidence)
+            }), engine: id)
+            return transcript
         } catch {
             await cleanup(jobID, key: key)
             throw error

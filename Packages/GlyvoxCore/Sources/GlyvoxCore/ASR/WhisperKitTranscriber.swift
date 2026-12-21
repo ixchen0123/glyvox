@@ -70,16 +70,48 @@ public actor WhisperKitTranscriber: Transcriber {
             if detectedLanguage == nil { detectedLanguage = results.first?.language }
             for result in results {
                 for segment in result.segments {
-                    cues.append(.init(text: segment.text, start: start + Double(segment.start),
-                                      end: start + Double(segment.end), uncertain: segment.avgLogprob < -1))
+                    cues += Self.cues(of: segment, tokenizer: pipe.tokenizer, offset: start)
                 }
             }
             return results.map(\.text).joined(separator: " ")
         }
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         var transcript = Transcript(text: text, language: detectedLanguage, engine: id, latencyMs: ms)
-        transcript.cues = cues
+        transcript.cues = WordConfidence.marked(cues, engine: id)
         return transcript
+    }
+
+    /// One cue per word, at the lowest probability among its tokens, from the
+    /// probabilities the decode already returns (AD-190). Word timestamps stay
+    /// off: aligning them changes WhisperKit's seeking, and with it the text
+    /// (eval/asr-confidence), so every word carries its segment's time.
+    static func cues(of segment: TranscriptionSegment, tokenizer: (any WhisperTokenizer)?, offset: Double) -> [Transcript.Cue] {
+        let start = offset + Double(segment.start), end = offset + Double(segment.end)
+        guard let tokenizer, segment.tokens.count == segment.tokenLogProbs.count else {
+            return [.init(text: segment.text, start: start, end: end, isApproximate: true,
+                          confidence: exp(Double(segment.avgLogprob)))]
+        }
+        var probability: [Int: Double] = [:]
+        for (index, token) in segment.tokens.enumerated() {
+            if let logProb = segment.tokenLogProbs[index][token] {
+                probability[index] = exp(Double(logProb))
+            }
+        }
+        let textTokens = segment.tokens.enumerated().filter { $0.element < tokenizer.specialTokens.specialTokenBegin }
+        let (words, wordTokens) = tokenizer.splitToWordTokens(tokenIds: textTokens.map(\.element))
+        var next = 0
+        var pieces: [WordConfidence.Token] = []
+        for (word, ids) in zip(words, wordTokens) {
+            let indices = textTokens[next..<min(textTokens.count, next + ids.count)].map(\.offset)
+            next += ids.count
+            let lowest = indices.compactMap { probability[$0] }.min()
+            pieces.append(.init(text: word, start: start, end: end, probability: lowest))
+        }
+        return WordConfidence.words(pieces).map {
+            var cue = $0
+            cue.isApproximate = true
+            return cue
+        }
     }
 
     /// File jobs call this on bounded windows and checkpoint only complete windows.

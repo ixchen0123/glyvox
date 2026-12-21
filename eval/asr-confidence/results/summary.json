@@ -1,0 +1,389 @@
+{
+  "falseRateTarget": 0.02,
+  "minErrors": 30,
+  "minRecall": 0.15,
+  "engines": {
+    "fluidaudio:parakeet-v2": {
+      "dump": "coreml__parakeet-v2.jsonl",
+      "recordings": 60,
+      "failedRecordings": 0,
+      "rightWords": 1290,
+      "wrongWords": 40,
+      "wordsWithoutConfidence": 0,
+      "unscoredCues": 0,
+      "recordingsWhoseCuesDifferFromText": 0,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": 0.8783,
+      "latencyMsMedian": 54,
+      "cuts": {
+        "0.01": {
+          "threshold": 0.6787,
+          "falseFlagRate": 0.0093,
+          "errorRecall": 0.25,
+          "flagged": 22,
+          "flaggedWrong": 10
+        },
+        "0.02": {
+          "threshold": 0.8687,
+          "falseFlagRate": 0.0194,
+          "errorRecall": 0.5,
+          "flagged": 45,
+          "flaggedWrong": 20
+        },
+        "0.05": {
+          "threshold": 0.981,
+          "falseFlagRate": 0.0496,
+          "errorRecall": 0.675,
+          "flagged": 91,
+          "flaggedWrong": 27
+        }
+      },
+      "byCorpus": {
+        "en_us": {
+          "right": 1290,
+          "wrong": 40,
+          "auc": 0.8783
+        }
+      },
+      "chosen": {
+        "threshold": 0.8687,
+        "falseFlagRate": 0.0194,
+        "errorRecall": 0.5,
+        "flagged": 45,
+        "flaggedWrong": 20,
+        "falseFlagRate95": [
+          0.0115,
+          0.0304
+        ],
+        "errorRecall95": [
+          0.3077,
+          0.6774
+        ]
+      },
+      "adopted": true
+    },
+    "fluidaudio:parakeet-v3": {
+      "dump": "coreml__parakeet-v3.jsonl",
+      "recordings": 60,
+      "failedRecordings": 0,
+      "rightWords": 1274,
+      "wrongWords": 52,
+      "wordsWithoutConfidence": 0,
+      "unscoredCues": 0,
+      "recordingsWhoseCuesDifferFromText": 0,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": 0.9089,
+      "latencyMsMedian": 59,
+      "cuts": {
+        "0.01": {
+          "threshold": 0.6309,
+          "falseFlagRate": 0.0094,
+          "errorRecall": 0.2692,
+          "flagged": 26,
+          "flaggedWrong": 14
+        },
+        "0.02": {
+          "threshold": 0.7607,
+          "falseFlagRate": 0.0196,
+          "errorRecall": 0.4423,
+          "flagged": 48,
+          "flaggedWrong": 23
+        },
+        "0.05": {
+          "threshold": 0.9346,
+          "falseFlagRate": 0.0495,
+          "errorRecall": 0.5769,
+          "flagged": 93,
+          "flaggedWrong": 30
+        }
+      },
+      "byCorpus": {
+        "en_us": {
+          "right": 1274,
+          "wrong": 52,
+          "auc": 0.9089
+        }
+      },
+      "chosen": {
+        "threshold": 0.7607,
+        "falseFlagRate": 0.0196,
+        "errorRecall": 0.4423,
+        "flagged": 48,
+        "flaggedWrong": 23,
+        "falseFlagRate95": [
+          0.0118,
+          0.0283
+        ],
+        "errorRecall95": [
+          0.3191,
+          0.5577
+        ]
+      },
+      "adopted": true
+    },
+    "transcribe-cpp:cohere-transcribe-2.0-nano": {
+      "dump": "gguf__cohere-transcribe-2.0-nano.jsonl",
+      "recordings": 300,
+      "failedRecordings": 0,
+      "rightWords": 0,
+      "wrongWords": 0,
+      "wordsWithoutConfidence": 6290,
+      "unscoredCues": 27,
+      "recordingsWhoseCuesDifferFromText": 139,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": null,
+      "latencyMsMedian": 47,
+      "cuts": {},
+      "byCorpus": {},
+      "chosen": null,
+      "adopted": false,
+      "reason": "no word confidence"
+    },
+    "transcribe-cpp:fun-asr-nano-2512": {
+      "dump": "gguf__fun-asr-nano-2512.jsonl",
+      "recordings": 300,
+      "failedRecordings": 0,
+      "rightWords": 0,
+      "wrongWords": 0,
+      "wordsWithoutConfidence": 0,
+      "unscoredCues": 0,
+      "recordingsWhoseCuesDifferFromText": 300,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": null,
+      "latencyMsMedian": 129,
+      "cuts": {},
+      "byCorpus": {},
+      "chosen": null,
+      "adopted": false,
+      "reason": "no word confidence"
+    },
+    "transcribe-cpp:moonshine-tiny-zh": {
+      "dump": "gguf__moonshine-tiny-zh.jsonl",
+      "recordings": 240,
+      "failedRecordings": 8,
+      "rightWords": 0,
+      "wrongWords": 0,
+      "wordsWithoutConfidence": 0,
+      "unscoredCues": 0,
+      "recordingsWhoseCuesDifferFromText": 232,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": null,
+      "latencyMsMedian": 57,
+      "cuts": {},
+      "byCorpus": {},
+      "chosen": null,
+      "adopted": false,
+      "reason": "no word confidence"
+    },
+    "sherpa-onnx:parakeet": {
+      "dump": "sherpa__parakeet.jsonl",
+      "recordings": 60,
+      "failedRecordings": 0,
+      "rightWords": 1269,
+      "wrongWords": 67,
+      "wordsWithoutConfidence": 0,
+      "unscoredCues": 0,
+      "recordingsWhoseCuesDifferFromText": 0,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": 0.9163,
+      "latencyMsMedian": 202,
+      "cuts": {
+        "0.01": {
+          "threshold": 0.5939,
+          "falseFlagRate": 0.0095,
+          "errorRecall": 0.2687,
+          "flagged": 30,
+          "flaggedWrong": 18
+        },
+        "0.02": {
+          "threshold": 0.7052,
+          "falseFlagRate": 0.0197,
+          "errorRecall": 0.403,
+          "flagged": 52,
+          "flaggedWrong": 27
+        },
+        "0.05": {
+          "threshold": 0.852,
+          "falseFlagRate": 0.0496,
+          "errorRecall": 0.5821,
+          "flagged": 102,
+          "flaggedWrong": 39
+        }
+      },
+      "byCorpus": {
+        "en_us": {
+          "right": 1269,
+          "wrong": 67,
+          "auc": 0.9163
+        }
+      },
+      "chosen": {
+        "threshold": 0.7052,
+        "falseFlagRate": 0.0197,
+        "errorRecall": 0.403,
+        "flagged": 52,
+        "flaggedWrong": 27,
+        "falseFlagRate95": [
+          0.0119,
+          0.0307
+        ],
+        "errorRecall95": [
+          0.2206,
+          0.5641
+        ]
+      },
+      "adopted": true
+    },
+    "sherpa-onnx:senseVoiceMultilingual": {
+      "dump": "sherpa__senseVoiceMultilingual.jsonl",
+      "recordings": 300,
+      "failedRecordings": 0,
+      "rightWords": 0,
+      "wrongWords": 0,
+      "wordsWithoutConfidence": 6347,
+      "unscoredCues": 23,
+      "recordingsWhoseCuesDifferFromText": 0,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": null,
+      "latencyMsMedian": 55,
+      "cuts": {},
+      "byCorpus": {},
+      "chosen": null,
+      "adopted": false,
+      "reason": "no word confidence"
+    },
+    "whisperkit:large-v3-v20240930_turbo": {
+      "dump": "whisperkit__large-v3-v20240930_turbo.jsonl",
+      "recordings": 300,
+      "failedRecordings": 0,
+      "rightWords": 5730,
+      "wrongWords": 647,
+      "wordsWithoutConfidence": 0,
+      "unscoredCues": 4,
+      "recordingsWhoseCuesDifferFromText": 0,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": 0.7736,
+      "latencyMsMedian": 568,
+      "cuts": {
+        "0.01": {
+          "threshold": 0.1115,
+          "falseFlagRate": 0.0091,
+          "errorRecall": 0.0742,
+          "flagged": 100,
+          "flaggedWrong": 48
+        },
+        "0.02": {
+          "threshold": 0.2066,
+          "falseFlagRate": 0.0199,
+          "errorRecall": 0.1376,
+          "flagged": 203,
+          "flaggedWrong": 89
+        },
+        "0.05": {
+          "threshold": 0.3377,
+          "falseFlagRate": 0.0497,
+          "errorRecall": 0.2504,
+          "flagged": 447,
+          "flaggedWrong": 162
+        }
+      },
+      "byCorpus": {
+        "ascend": {
+          "right": 1472,
+          "wrong": 188,
+          "auc": 0.6886
+        },
+        "cmn_hans_cn": {
+          "right": 2243,
+          "wrong": 251,
+          "auc": 0.8359
+        },
+        "en_us": {
+          "right": 1285,
+          "wrong": 61,
+          "auc": 0.8213
+        },
+        "tw-tts": {
+          "right": 331,
+          "wrong": 124,
+          "auc": 0.7471
+        },
+        "tw-tts-meijia": {
+          "right": 399,
+          "wrong": 23,
+          "auc": 0.8072
+        }
+      },
+      "chosen": {
+        "threshold": 0.2066,
+        "falseFlagRate": 0.0199,
+        "errorRecall": 0.1376,
+        "flagged": 203,
+        "flaggedWrong": 89,
+        "falseFlagRate95": [
+          0.0121,
+          0.0312
+        ],
+        "errorRecall95": [
+          0.0974,
+          0.1843
+        ]
+      },
+      "adopted": false,
+      "reason": "catches 14% of wrong words (need 15%)"
+    }
+  },
+  "textUnchanged": {
+    "gguf:cohere-transcribe-2.0-nano": {
+      "compared": 300,
+      "identical": 300,
+      "differ": [],
+      "latencyMsMedianWithout": 44,
+      "latencyMsMedianWith": 47
+    },
+    "gguf:fun-asr-nano-2512": {
+      "compared": 300,
+      "identical": 300,
+      "differ": [],
+      "latencyMsMedianWithout": 129,
+      "latencyMsMedianWith": 129
+    },
+    "gguf:moonshine-tiny-zh": {
+      "compared": 232,
+      "identical": 232,
+      "differ": [],
+      "latencyMsMedianWithout": 55,
+      "latencyMsMedianWith": 54
+    }
+  },
+  "runToRun": {
+    "whisperkit:large-v3-v20240930_turbo": {
+      "compared": 300,
+      "identical": 277,
+      "differ": [
+        "ascend-tes-00953",
+        "ascend-tes-01153",
+        "ascend-val-00015",
+        "ascend-val-00021",
+        "ascend-val-00575",
+        "ascend-val-00929",
+        "zh-1670",
+        "zh-1699",
+        "zh-1713",
+        "zh-1721",
+        "zh-1731",
+        "zh-1732",
+        "zh-1776",
+        "zh-1784",
+        "zh-1797",
+        "zh-1801",
+        "zh-1808",
+        "zh-1813",
+        "zh-1872",
+        "zh-1894"
+      ],
+      "latencyMsMedianWithout": 565,
+      "latencyMsMedianWith": 568
+    }
+  }
+}

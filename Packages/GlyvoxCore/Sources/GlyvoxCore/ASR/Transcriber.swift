@@ -67,9 +67,15 @@ public struct Transcript: Sendable, Equatable {
         var text: String
         var start: Double
         var end: Double
+        /// The engine was unsure of this word: its confidence is below the
+        /// threshold measured for that engine (`WordConfidence`, AD-190).
         var uncertain = false
         /// Decoder windows remain approximate regardless of their duration.
         var isApproximate = false
+        /// The word's probability, 0...1: the least confident of its tokens.
+        /// Nil where the engine reports none. Uncalibrated: compare only with
+        /// the same engine's threshold, never across engines.
+        var confidence: Double?
     }
     var cues: [Cue] = []
 

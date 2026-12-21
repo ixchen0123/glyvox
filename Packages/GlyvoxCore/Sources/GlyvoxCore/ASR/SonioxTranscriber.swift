@@ -73,15 +73,26 @@ public struct SonioxTranscriber: Transcriber {
                 job = next
             }
             struct Reply: Decodable {
-                struct Token: Decodable { let language: String? }
+                struct Token: Decodable {
+                    let language: String?
+                    let text: String?
+                    let start_ms: Double?
+                    let end_ms: Double?
+                    let confidence: Double?
+                }
                 let text: String
-                let tokens: [Token]?
+                let tokens: WordConfidence.Lenient<Token>?
             }
             let result = try request("transcriptions/\(job.id)/transcript", key: key, deadline: deadline)
             let reply = try await http.decode(Reply.self, from: result)
             var transcript = Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
-                                        language: reply.tokens?.compactMap(\.language).first ?? hints.isoLanguage,
+                                        language: reply.tokens?.items.compactMap(\.language).first ?? hints.isoLanguage,
                                         engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+            // Sub-word tokens; a leading space starts a word (AD-190).
+            transcript.cues = WordConfidence.marked(WordConfidence.words((reply.tokens?.items ?? []).compactMap { token in
+                guard let text = token.text, let start = token.start_ms, let end = token.end_ms else { return nil }
+                return .init(text: text, start: start / 1000, end: end / 1000, probability: token.confidence)
+            }), engine: id)
             await cleanup(fileID: fileID, jobID: jobID, key: key)
             transcript.latencyMs = Int(Date().timeIntervalSince(started) * 1000)
             return transcript

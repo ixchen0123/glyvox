@@ -87,10 +87,12 @@ public struct DeepgramTranscriber: Transcriber {
         var transcript = Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines),
                                     language: channel.detected_language ?? prepared.language,
                                     engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
-        transcript.cues = (channel.alternatives.first?.words ?? []).compactMap { word in
+        // The 0.6 cut was never measured; it lives in WordConfidence.thresholds
+        // with the other engines (AD-190).
+        transcript.cues = WordConfidence.marked(WordConfidence.spokenWords((channel.alternatives.first?.words ?? []).compactMap { word in
             guard let text = word.word, let start = word.start, let end = word.end else { return nil }
-            return .init(text: text, start: start, end: end, uncertain: (word.confidence ?? 1) < 0.6)
-        }
+            return .init(text: text, start: start, end: end, probability: word.confidence)
+        }), engine: id)
         return transcript
     }
 }
