@@ -25,20 +25,20 @@ struct Card {
 // Each card's words match that language's og:image:alt (src/lib/seo.ts).
 let cards = [
     Card(file: "social-card.png",
-         lines: ["Dictate on Mac.", "Check flagged edits.", "Paste when ready."],
-         tagline: "Free and open source · Local or cloud models", size: 60),
+         lines: ["Dictation for you", "and your AI agents."],
+         tagline: "Free and open source · Local or cloud models", size: 64),
     Card(file: "social-card-zh-tw.png",
-         lines: ["用聲音寫進每個 App。", "有疑慮的改動，", "貼上前先確認。"],
-         tagline: "免費開源 · 本機或雲端模型", size: 52),
+         lines: ["你用它聽寫，", "AI agent 也能用。"],
+         tagline: "免費開源 · 本機或雲端模型", size: 60),
     Card(file: "social-card-zh-cn.png",
-         lines: ["用语音写进每个 App。", "有疑问的改动，", "粘贴前先确认。"],
-         tagline: "免费开源 · 本地或云端模型", size: 52),
+         lines: ["你用它听写，", "AI 智能体也能用。"],
+         tagline: "免费开源 · 本地或云端模型", size: 60),
     Card(file: "social-card-es.png",
-         lines: ["Dicta en tu Mac.", "Revisa los cambios.", "Pega cuando quieras."],
-         tagline: "Gratis y de código abierto · En tu Mac o en la nube", size: 54),
+         lines: ["Dictado para ti", "y tus agentes de IA."],
+         tagline: "Gratis y de código abierto · En tu Mac o en la nube", size: 58),
     Card(file: "social-card-ja.png",
-         lines: ["Mac で音声入力。", "気になる変更は", "ペースト前に確認。"],
-         tagline: "無料・オープンソース · ローカルまたはクラウド", size: 52),
+         lines: ["あなたと AI エージェントの", "音声入力。"],
+         tagline: "無料・オープンソース · ローカルまたはクラウド", size: 50),
 ]
 
 guard let icon = NSImage(contentsOf: publicDirectory.appendingPathComponent("glyvox-icon.png")) else {
@@ -69,7 +69,7 @@ func text(_ value: String, x: CGFloat, top: CGFloat, width: CGFloat,
 
 // The repository preview uses GitHub's 2:1 canvas, separately from website cards.
 let repositoryCard = Card(file: "github-preview.png",
-    lines: cards[0].lines, tagline: "Free Mac dictation · Swift · GPL-3.0-only", size: 60)
+    lines: cards[0].lines, tagline: "Free Mac dictation · Swift · GPL-3.0-only", size: 64)
 for card in cards + [repositoryCard] {
 let isRepository = card.file == repositoryCard.file
 width = isRepository ? 1280 : 1200
@@ -105,8 +105,10 @@ island.lineWidth = 1
 island.stroke()
 
 text("Glyvox", x: 78, top: 72, width: 650, size: 32, weight: .semibold)
+// Two lines sit where the middle of three would, centred beside the icon.
+let firstLine = 162 + CGFloat(3 - card.lines.count) * 38
 for (index, line) in card.lines.enumerated() {
-    text(line, x: 76, top: 162 + CGFloat(index) * 70, width: 710,
+    text(line, x: 76, top: firstLine + CGFloat(index) * 76, width: 710,
          size: card.size, weight: .semibold)
 }
 text(card.tagline, x: 79, top: 430,

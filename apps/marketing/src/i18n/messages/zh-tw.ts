@@ -33,19 +33,19 @@ export const zhTw: Messages = {
   home: {
     featureList: [
       "在游標處插入聽寫文字",
-      "貼上前可確認有疑慮的改動",
+      "讓腳本與 AI agent 用命令列操作",
       "依 App 套用聽寫模式",
       "辨識與潤稿可各自選用本機或雲端模型",
       "搜尋聽寫記錄與自訂詞彙",
       "將影音檔轉成逐字稿，可標示講者",
-      "讓腳本與 AI agent 用命令列操作",
+      "貼上前可確認有疑慮的改動",
     ],
-    title: "Glyvox｜免費開源的 Mac 聽寫工具，貼上前可確認",
+    title: "Glyvox｜你和 AI agent 都能用的 Mac 聽寫工具",
     description:
-      "用聲音寫郵件、下提示詞、整理錄音。依 App 切換聽寫模式，貼上前可對照原文、回聽疑點。免費開源，辨識和潤稿都能在 Mac 上完成。",
-    headline: ["放心開口，", "寫進每個 App。"],
+      "按住一個鍵，在任何 App 裡說話，整理好的文字直接出現在游標處。Claude Code、Codex 也能用它轉錄錄音、調整設定。可在 Mac 上執行或用你選的服務，免費開源。",
+    headline: ["你用它聽寫，", "AI agent 也能用。"],
     headlineGap: "",
-    lede: "按住快捷鍵說話，依 App 整理文字，貼上前還能確認有疑慮的改動。整批錄音也能交給 AI agent 轉錄。免費開源，辨識與潤稿都能在 Mac 上完成。",
+    lede: "按住一個鍵，在任何 App 裡說話，整理好的文字就出現在游標處。可以在 Mac 上執行，也能用你選的服務。免費開源。",
     get: "免費下載 Mac 版",
     copyLink: "複製 Mac 下載頁連結",
     copied: "已複製，在 Mac 上開啟",
@@ -57,16 +57,13 @@ export const zhTw: Messages = {
     guidesTitle: "設定指南",
     featuresTitle: "Glyvox 替你做的事",
     faqTitle: "常見問題",
-    reviewExample: [
-      "萬一「先不要部署」變成「先部署」呢？",
-      "開啟貼上前確認後，如果 Glyvox 標出這項改動，你可以對照原文，有錄音時也能回聽。把「不要」還原，再決定要不要貼上。",
-      "設定貼上前確認",
-    ],
     faq: {
-      review: [
-        "貼上前可以核對 AI 改了哪些字嗎？",
+      agents: [
+        "Claude Code 或 Codex 可以操作 Glyvox 嗎？",
         [
-          "可以。到「設定 → 貼上後送出」開啟貼上前確認。潤稿漏了「不要」或改到金額時，Glyvox 可能會在貼上前暫停。你可以對照原文，有錄音時還能回聽，再決定要還原、修改或留成草稿。確認後只貼上，不自動送出。部分錯誤仍可能漏掉。",
+          "可以，需要 0.33.0 以上版本。到「設定 → 命令列與 AI 代理程式」允許命令列控制，再安裝指令與技能。之後 AI agent 就能建立模式、轉錄整個資料夾，並匯出文字或字幕。這項功能預設關閉，agent 讀到的文字可能會送到它背後的 AI 服務。詳見",
+          { link: "aiAgentsGuide", text: "如何讓 AI agent 使用 Glyvox" },
+          "。",
         ],
       ],
       profiles: [
@@ -77,12 +74,10 @@ export const zhTw: Messages = {
           "。",
         ],
       ],
-      agents: [
-        "Claude Code 或 Codex 可以操作 Glyvox 嗎？",
+      review: [
+        "貼上前可以核對 AI 改了哪些字嗎？",
         [
-          "可以，需要 0.33.0 以上版本。到「設定 → 命令列與 AI 代理程式」允許命令列控制，再安裝指令與技能。之後 AI agent 就能建立模式、轉錄整個資料夾，並匯出文字或字幕。這項功能預設關閉，agent 讀到的文字可能會送到它背後的 AI 服務。詳見",
-          { link: "aiAgentsGuide", text: "如何讓 AI agent 使用 Glyvox" },
-          "。",
+          "可以。到「設定 → 貼上後送出」開啟貼上前確認。潤稿漏了「不要」或改到金額時，Glyvox 可能會在貼上前暫停。你可以對照原文，有錄音時還能回聽，再決定要還原、修改或留成草稿。確認後只貼上，不自動送出。部分錯誤仍可能漏掉。",
         ],
       ],
       free: [
@@ -152,11 +147,20 @@ export const zhTw: Messages = {
         "透過 Claude Code 或 Codex，免 API 金鑰。",
       ],
       agent: [
-        "AI agent 也能操作",
-        "你允許後，Claude Code 或 Codex 就能建立模式、轉錄整個資料夾並匯出字幕。",
+        "AI agent 也能用",
+        "對 Claude Code 或 Codex 口述提示詞。你允許後，它們還能建立模式、轉錄整個資料夾並匯出字幕。",
+      ],
+      review: [
+        "貼上前確認",
+        "選用。潤稿改動否定詞或數字時，Glyvox 可以先停下來給你看。",
       ],
     },
     agentMore: "看看怎麼用",
+    reviewArt: {
+      spoken: "先更新 staging，不要部署。",
+      refined: "先更新 staging，部署。",
+      flag: "少了「不要」",
+    },
     privacyArt: {
       mac: "這台 Mac",
       speech: "語音辨識",

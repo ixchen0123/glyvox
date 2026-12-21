@@ -29,16 +29,16 @@ export const en: Messages = {
   home: {
     featureList: [
       "Dictation at the cursor",
-      "Optional review of flagged edits before pasting",
+      "Command-line control for scripts and AI agents",
       "Per-app writing profiles",
       "Local or cloud speech recognition and cleanup",
       "Searchable dictation history and custom vocabulary",
       "Audio and video transcription with optional speaker labels",
-      "Command-line control for scripts and AI agents",
+      "Optional review of flagged edits before pasting",
     ],
-    headline: ["Dictate. Review. Paste."],
+    headline: ["Dictation for you", "and your AI\u00a0agents."],
     headlineGap: " ",
-    lede: "Hold a shortcut to dictate on your Mac, with a style per app and optional review before pasting. Your AI agent can use it to transcribe files. Free, open source and ready to run locally.",
+    lede: "Hold a key, speak in any app, and clean text lands at your cursor. Runs on your Mac or the services you choose. Free and open source.",
     get: "Download free for Mac",
     copyLink: "Copy Mac download link",
     copied: "Link copied. Open it on your Mac.",
@@ -50,16 +50,13 @@ export const en: Messages = {
     guidesTitle: "Setup guides",
     featuresTitle: "What Glyvox handles for you",
     faqTitle: "Questions",
-    reviewExample: [
-      "What if “do not deploy” becomes “deploy”?",
-      "With review enabled, Glyvox can flag the missing “not”. Compare both versions, replay the recording if available and restore the original before pasting.",
-      "Set up review",
-    ],
     faq: {
-      review: [
-        "Can I check edits before pasting?",
+      agents: [
+        "Can Claude Code or Codex use Glyvox?",
         [
-          "Yes. Turn on review in Settings → Send after pasting. If cleanup drops “not” or changes an amount, Glyvox can pause before pasting. Compare both versions, replay the clip when available, edit, restore or keep a draft. Reviewed text is never sent automatically. Some errors can go undetected.",
+          "Yes, from 0.33.0. In Settings → Command line and AI agents, allow command-line control, then install the command and the skill. Your agent can then create a profile, transcribe a whole folder and export text or subtitles. It is off by default, and text the agent reads may be sent to its AI service. See ",
+          { link: "aiAgentsGuide", text: "how to set up your AI agent" },
+          ".",
         ],
       ],
       profiles: [
@@ -70,12 +67,10 @@ export const en: Messages = {
           ".",
         ],
       ],
-      agents: [
-        "Can Claude Code or Codex use Glyvox?",
+      review: [
+        "Can I check edits before pasting?",
         [
-          "Yes, from 0.33.0. In Settings → Command line and AI agents, allow command-line control, then install the command and the skill. Your agent can then create a profile, transcribe a whole folder and export text or subtitles. It is off by default, and text the agent reads may be sent to its AI service. See ",
-          { link: "aiAgentsGuide", text: "how to set up your AI agent" },
-          ".",
+          "Yes. Turn on review in Settings → Send after pasting. If cleanup drops “not” or changes an amount, Glyvox can pause before pasting. Compare both versions, replay the clip when available, edit, restore or keep a draft. Reviewed text is never sent automatically. Some errors can go undetected.",
         ],
       ],
       free: [
@@ -170,11 +165,20 @@ export const en: Messages = {
         "Claude Code or Codex, no API key.",
       ],
       agent: [
-        "Your AI agent can use it too",
-        "Once you allow it, Claude Code or Codex can create profiles, transcribe a folder and export subtitles.",
+        "Your AI agents can use it too",
+        "Dictate prompts to Claude Code or Codex. Once you allow it, they can also create profiles, transcribe a folder and export subtitles.",
+      ],
+      review: [
+        "Check before pasting",
+        "Optional. When cleanup changes a “not” or a number, Glyvox can stop and show you first.",
       ],
     },
     agentMore: "See how it works",
+    reviewArt: {
+      spoken: "Update staging. Do not deploy.",
+      refined: "Update staging. Deploy.",
+      flag: "“not” was dropped",
+    },
     privacyArt: {
       mac: "This Mac",
       speech: "Speech",

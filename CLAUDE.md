@@ -276,7 +276,8 @@ and Local releases below.
   pointer or focus is on it, never from VoiceOver commands elsewhere. The
   homepage runs hero, sample, appearance preview, features, Transcribe,
   interface, provider board, Setup guides, Questions, Get Glyvox (AD-188).
-  The hero has four layers (AD-156). Keep the dictation promise, a short
+  The hero has four layers (AD-156). Keep the dictation promise ("Dictation
+  for you and your AI agents.", AD-226), a short
   explanation of the shortcut and local processing, one primary key beside
   View source and a legible system requirements line. MacDownload links to
   the latest free Glyvox.dmg. At 700px or less with JavaScript, the hero
@@ -298,8 +299,9 @@ and Local releases below.
   interface style and the timer independently of native settings. Link to
   the real light/dark window at #interface. The bento scrolls normally and
   shows one full-width AI agent tile first, linked to its guide, then mixed
-  languages, vocabulary and privacy. Six other tiles live
-  in one native disclosure. Transcribe and the provider board use Section
+  languages, vocabulary and privacy. Seven other tiles live
+  in one native disclosure, led by a full-width review tile: review before
+  pasting is one feature, never the headline. Transcribe and the provider board use Section
   sticky. The title holds
   48 px below the site header (40 px on phones) and, only while held (`.is-held`), over a
   continuation of the header's progressive blur that eases out across the title

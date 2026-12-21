@@ -12,11 +12,15 @@ This is a marketing surface, separate from the native app's settings UI.
 behind Cloudflare Access, restricted to the owner's Google identity.
 The primary audience values a quiet Mac utility, control over their models and
 their data, and less typing.
-Lead with control over what reaches the cursor. The hero introduces free,
-open-source Mac dictation. Per-app profiles and review before pasting are
-optional. Show a hypothetical missing negation next to the scripted example
-and explain both recovery and missed errors. Mixed-language recognition is a
-model choice covered by the guides. Transcription has its own section.
+Lead with "Dictation for you and your AI agents." (the 2026-12-21
+positioning): people dictate into any app, Claude Code and Codex included, and
+agents drive Glyvox through the `glyvox` command. Then how it feels (hold a key,
+speak, clean text lands at the cursor), then where it runs (the Mac or services
+the visitor chooses) and that it is free and open source. Review before pasting
+is one optional feature among the others, never the headline: its tile shows a
+hypothetical missing negation and its guide explains recovery and missed errors.
+Mixed-language recognition is a model choice covered by the guides.
+Transcription has its own section.
 Copy never gives Glyvox a
 price, plan, trial or license key.
 
@@ -169,8 +173,7 @@ contrast, a 13px text floor, visible keyboard focus, reduced-motion behavior,
 and useful content without JavaScript. Mac visitors read SF Pro, the app's face.
 The first viewport is the hero alone, at every window size, and it holds four
 layers so the visitor always knows what matters first (AD-156, after a study of
-startup heroes in the vault): one promise about control over dictation in each app, a short explanation of the shortcut and on-device
-processing, a free download or copy key with a quiet source link and legible
+startup heroes in the vault): one promise (dictation for you and your AI agents), a short explanation of the shortcut, where it runs and that it is free, a free download or copy key with a quiet source link and legible
 requirements (macOS 15+ on Apple silicon). Then Home's waveform card from the
 app (decorative bars, no metrics, the app's first-run caption for assistive
 technology), drawn in 3D as one folded metal ribbon, pointed at both ends,
@@ -204,8 +207,8 @@ content plays and leave as the visitor moves on to the next section.
 The feature grid moves at regular speed. Open with one full-width tile for the
 glyvox command and AI agents, linked to its guide, then mixed languages,
 vocabulary and local processing. The hero's sentence and one question name the
-same feature. Keep six other features in a disclosure. Each has one graphic and one
-line.
+same feature. Keep seven other features in a disclosure, led by a full-width review tile.
+Each has one graphic and one line.
 
 ## Search and product guides
 

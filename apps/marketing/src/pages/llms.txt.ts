@@ -37,7 +37,7 @@ export const GET: APIRoute = ({ site }) => {
   return new Response(
     `# Glyvox
 
-> Glyvox is an open-source menu-bar dictation app for Apple silicon Macs running macOS 15 or later. Dictate at the cursor with optional cleanup, per-app profiles and review of flagged edits before pasting. Speech and refinement providers are chosen independently. Its Transcribe page records app audio and the microphone or imports audio and video files, then transcribes them on the Mac or with Soniox, with optional speaker labels and summaries, for a meeting or any other recording.
+> Glyvox is dictation for you and your AI agents: an open-source menu-bar app for Apple silicon Macs running macOS 15 or later. Hold a key, speak in any app, and clean text lands at the cursor, with per-app profiles and optional review of flagged edits before pasting. Claude Code, Codex and scripts can use its \`glyvox\` command to transcribe files, create profiles and change settings. Speech and refinement run on the Mac or with services you choose, each chosen independently. Its Transcribe page records app audio and the microphone or imports audio and video files, then transcribes them on the Mac or with Soniox, with optional speaker labels and summaries, for a meeting or any other recording.
 
 ${facts}
 

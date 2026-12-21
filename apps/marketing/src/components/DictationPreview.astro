@@ -3,8 +3,7 @@ import Button from "./ui/Button.astro";
 import Hud from "./ui/Hud.astro";
 import Keys from "./ui/Keys.astro";
 import { appLabels } from "../data/app";
-import Disclosure from "./ui/Disclosure.astro";
-import { href, type Locale } from "../i18n";
+import type { Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 import "../styles/sample.css";
 
@@ -27,7 +26,6 @@ interface Props {
 }
 const { locale = "en" } = Astro.props;
 const copy = messages[locale].preview;
-const [question, explanation, setup] = messages[locale].home.reviewExample;
 const app = appLabels[locale];
 const labels = {
   stop: copy.stop,
@@ -148,28 +146,8 @@ const profiles = [
     </noscript>
   </div>
   <p class="sample-note">{copy.note}</p>
-  <div class="question-list panel review-example" id="review">
-    <Disclosure summary={question}>
-      <p>
-        {explanation}{" "}
-        <a href={href("/guides/review-dictation-before-pasting/", locale)}>
-          {setup}
-        </a>
-      </p>
-    </Disclosure>
-  </div>
 </section>
 
-<style>
-  .review-example {
-    max-inline-size: 46rem;
-    margin: 2rem auto 0;
-  }
-  .review-example a {
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-  }
-</style>
 <script>
   import "../scripts/preview";
 </script>

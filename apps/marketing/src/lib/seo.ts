@@ -9,21 +9,19 @@ export interface Breadcrumb {
 
 export const siteName = "Glyvox";
 export const defaultTitle =
-  "Glyvox | Free open-source Mac dictation with review";
+  "Glyvox | Dictation for you and your AI agents on Mac";
 export const defaultDescription =
-  "Dictate on your Mac, choose a writing style for each app and review flagged changes before pasting. Free and open source, with local or cloud models.";
+  "Hold a key, speak in any app, and clean text lands at your cursor. Your AI agents can use it too. Local or cloud models. Free and open source.";
 /** Each language's sharing image (scripts/render-social-card.swift). */
 export const socialImagePath = (locale: Locale) =>
   locale === "en" ? "/social-card.png" : `/social-card-${locale}.png`;
 /** The social card's text, described in each page's language. */
 export const socialImageAlt: Record<Locale, string> = {
-  en: "Glyvox · Dictate on Mac. Check flagged edits. Paste when ready. Free and open source · Local or cloud models",
-  "zh-tw":
-    "Glyvox · 用聲音寫進每個 App。 有疑慮的改動， 貼上前先確認。 免費開源 · 本機或雲端模型",
-  "zh-cn":
-    "Glyvox · 用语音写进每个 App。 有疑问的改动， 粘贴前先确认。 免费开源 · 本地或云端模型",
-  es: "Glyvox · Dicta en tu Mac. Revisa los cambios. Pega cuando quieras. Gratis y de código abierto · En tu Mac o en la nube",
-  ja: "Glyvox · Mac で音声入力。 気になる変更は ペースト前に確認。 無料・オープンソース · ローカルまたはクラウド",
+  en: "Glyvox · Dictation for you and your AI agents. Free and open source · Local or cloud models",
+  "zh-tw": "Glyvox · 你用它聽寫，AI agent 也能用。 免費開源 · 本機或雲端模型",
+  "zh-cn": "Glyvox · 你用它听写，AI 智能体也能用。 免费开源 · 本地或云端模型",
+  es: "Glyvox · Dictado para ti y tus agentes de IA. Gratis y de código abierto · En tu Mac o en la nube",
+  ja: "Glyvox · あなたと AI エージェントの音声入力。 無料・オープンソース · ローカルまたはクラウド",
 };
 
 /** HTML routes use the same trailing slash as Astro's directory output. */

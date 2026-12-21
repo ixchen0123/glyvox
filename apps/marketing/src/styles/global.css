@@ -1273,6 +1273,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
      splits a word such as アプリ. */
   .hero h1 span {
     display: block;
+    text-wrap: balance;
   }
   .hero h1:lang(ja),
   .hero h1:lang(zh) {
@@ -2024,6 +2025,9 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   .highlights #ai-agents {
     grid-column: 1 / -1;
   }
+  .more-features #review {
+    grid-column: 1 / -1;
+  }
   .tile-art {
     display: grid;
     place-items: center;
@@ -2165,6 +2169,36 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   .art-agent .art-field p::before {
     content: "% ";
     color: var(--muted);
+  }
+  /* The review tile: the words as spoken, then a cleanup that lost the
+     negation, held with its flag before pasting. */
+  .art-review {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+    width: 100%;
+    color: var(--muted);
+  }
+  .art-review .art-field {
+    width: auto;
+    color: var(--ink);
+  }
+  .art-review > .art-field {
+    flex: 0 1 340px;
+  }
+  .art-review-result {
+    display: flex;
+    flex: 0 1 340px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .art-review-result .art-field {
+    width: 100%;
+  }
+  .art-review .art-field p {
+    font-size: var(--step-0);
   }
   .art-files {
     display: grid;
@@ -2668,6 +2702,21 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       font-size: var(--step--1);
     }
     .art-agent .arrow {
+      rotate: 90deg;
+    }
+    .art-review {
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+    .art-review > .art-field,
+    .art-review-result {
+      flex: none;
+      width: 100%;
+    }
+    .art-review .art-field p {
+      font-size: var(--step--1);
+    }
+    .art-review .arrow {
       rotate: 90deg;
     }
     .art-files {

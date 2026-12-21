@@ -30,19 +30,19 @@ export const es: Messages = {
   home: {
     featureList: [
       "Dictado en el cursor",
-      "Revisión opcional de cambios antes de pegar",
+      "Control desde la línea de comandos para scripts y agentes de IA",
       "Perfiles de escritura por aplicación",
       "Reconocimiento de voz y refinamiento locales o en la nube",
       "Historial con búsqueda y vocabulario personalizable",
       "Transcripción de audio y vídeo con etiquetas de hablantes opcionales",
-      "Control desde la línea de comandos para scripts y agentes de IA",
+      "Revisión opcional de cambios antes de pegar",
     ],
-    title: "Glyvox | Dictado gratuito y de código abierto para Mac",
+    title: "Glyvox | Dictado para ti y tus agentes de IA en Mac",
     description:
-      "Dicta en tu Mac, elige un perfil por app y revisa cambios dudosos antes de pegar. Gratis y de código abierto, con modelos locales o en la nube.",
-    headline: ["Dicta a tu manera."],
+      "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece en tu cursor. Tus agentes de IA también pueden usarlo. Gratis y de código abierto.",
+    headline: ["Dictado para ti", "y tus agentes de\u00a0IA."],
     headlineGap: " ",
-    lede: "Mantén pulsado el atajo para dictar, con un perfil por app y revisión opcional antes de pegar. Tu agente de IA puede usarlo para transcribir archivos. Gratis, de código abierto y con modelos locales para Mac.",
+    lede: "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece en tu cursor. Funciona en tu Mac o con los servicios que elijas. Gratis y de código abierto.",
     get: "Descargar gratis para Mac",
     copyLink: "Copiar enlace para Mac",
     copied: "Enlace copiado. Ábrelo en tu Mac.",
@@ -54,16 +54,13 @@ export const es: Messages = {
     guidesTitle: "Guías de configuración",
     featuresTitle: "Lo que Glyvox hace por ti",
     faqTitle: "Preguntas",
-    reviewExample: [
-      "¿Y si «no lo publiques» se convierte en «publícalo»?",
-      "Con la revisión activa, Glyvox puede detectar que falta el «no». Compara ambas versiones, escucha el fragmento si hay grabación y recupera el original antes de pegar.",
-      "Configurar la revisión",
-    ],
     faq: {
-      review: [
-        "¿Puedo revisar los cambios antes de pegar?",
+      agents: [
+        "¿Claude Code o Codex pueden usar Glyvox?",
         [
-          "Sí. Activa la revisión en Ajustes → Enviar después de pegar. Si la corrección omite un «no» o cambia un importe, Glyvox puede detenerse antes de pegar. Compara las versiones, escucha el fragmento si hay grabación, restaura el original o guarda un borrador. El texto revisado nunca se envía automáticamente. Algunos errores pueden pasar inadvertidos.",
+          "Sí, desde la versión 0.33.0. En Ajustes → Línea de comandos y agentes de IA, permite el control desde la línea de comandos e instala el comando y la skill. Tu agente podrá crear un perfil, transcribir una carpeta entera y exportar texto o subtítulos. Está desactivado de forma predeterminada, y el texto que lee el agente puede enviarse a su servicio de IA. Consulta ",
+          { link: "aiAgentsGuide", text: "cómo configurar tu agente de IA" },
+          ".",
         ],
       ],
       profiles: [
@@ -77,12 +74,10 @@ export const es: Messages = {
           ".",
         ],
       ],
-      agents: [
-        "¿Claude Code o Codex pueden usar Glyvox?",
+      review: [
+        "¿Puedo revisar los cambios antes de pegar?",
         [
-          "Sí, desde la versión 0.33.0. En Ajustes → Línea de comandos y agentes de IA, permite el control desde la línea de comandos e instala el comando y la skill. Tu agente podrá crear un perfil, transcribir una carpeta entera y exportar texto o subtítulos. Está desactivado de forma predeterminada, y el texto que lee el agente puede enviarse a su servicio de IA. Consulta ",
-          { link: "aiAgentsGuide", text: "cómo configurar tu agente de IA" },
-          ".",
+          "Sí. Activa la revisión en Ajustes → Enviar después de pegar. Si la corrección omite un «no» o cambia un importe, Glyvox puede detenerse antes de pegar. Compara las versiones, escucha el fragmento si hay grabación, restaura el original o guarda un borrador. El texto revisado nunca se envía automáticamente. Algunos errores pueden pasar inadvertidos.",
         ],
       ],
       free: [
@@ -182,11 +177,20 @@ export const es: Messages = {
         "Claude Code o Codex, sin clave de API.",
       ],
       agent: [
-        "Tu agente de IA también puede usarlo",
-        "Si lo permites, Claude Code o Codex crea perfiles, transcribe una carpeta y exporta subtítulos.",
+        "Tus agentes de IA también pueden usarlo",
+        "Dicta tus prompts a Claude Code o Codex. Si lo permites, también crean perfiles, transcriben una carpeta y exportan subtítulos.",
+      ],
+      review: [
+        "Revisar antes de pegar",
+        "Opcional. Si la limpieza cambia un «no» o una cifra, Glyvox puede pararse y enseñártelo antes.",
       ],
     },
     agentMore: "Mira cómo funciona",
+    reviewArt: {
+      spoken: "Actualiza staging y no lo publiques.",
+      refined: "Actualiza staging y publícalo.",
+      flag: "Falta el «no»",
+    },
     privacyArt: {
       mac: "Este Mac",
       speech: "Voz",

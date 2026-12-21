@@ -259,6 +259,29 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
         </summary>
         <div class="bento">
           <BentoTile
+            art="review"
+            id="review"
+            title={copy.tiles.review[0]}
+            caption={`${copy.tiles.review[1]}${gap}`}
+            more={{
+              href: href("/guides/review-dictation-before-pasting/", locale),
+              text: copy.agentMore,
+            }}
+          >
+            <div class="art-review">
+              <div class="art-field">
+                <p>{copy.reviewArt.spoken}</p>
+              </div>
+              <Arrow />
+              <div class="art-review-result">
+                <Chip dot="attention">{copy.reviewArt.flag}</Chip>
+                <div class="art-field">
+                  <p>{copy.reviewArt.refined}</p>
+                </div>
+              </div>
+            </div>
+          </BentoTile>
+          <BentoTile
             art="cursor"
             title={copy.tiles.cursor[0]}
             caption={copy.tiles.cursor[1]}

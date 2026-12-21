@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/readme/banner-dark.webp">
-  <img alt="Glyvox · Dictate on Mac. Check flagged edits. Paste when ready." src="apps/marketing/readme/banner-light.webp" width="880">
+  <img alt="Glyvox · Dictation for you and your AI agents. Hold a key, speak in any app, and clean text lands at your cursor." src="apps/marketing/readme/banner-light.webp" width="880">
 </picture>
 
 <p>
@@ -15,17 +15,17 @@
 </p>
 
 <p>
-  <b>Free, open-source dictation for Apple silicon Macs.</b><br>
-  Choose how each app handles your words. Check flagged edits before pasting.<br>
-  Run speech recognition and cleanup locally, or bring your own provider.<br>
-  Let Claude Code, Codex or your scripts transcribe files with it.
+  <b>Dictation for you and your AI agents.</b><br>
+  Hold a key, speak in any app, and clean text lands at your cursor.<br>
+  Runs on your Mac or the services you choose. Free and open source.<br>
+  For Apple silicon Macs.
 </p>
 
 <p>
   <a href="https://glyvox.com/download/readme"><b>Download for Mac</b></a>
   &nbsp;·&nbsp; <a href="https://glyvox.com/#try">Try the interactive example</a>
   &nbsp;·&nbsp; <a href="#first-run">Quick start</a>
-  &nbsp;·&nbsp; <a href="#let-your-ai-agent-transcribe-for-you">Use it with AI agents</a>
+  &nbsp;·&nbsp; <a href="#for-your-ai-agents-too">Use it with AI agents</a>
   &nbsp;·&nbsp; <a href="#build-from-source">Build from source</a>
   &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -41,20 +41,13 @@
 
 </div>
 
-## What happens if AI drops a “not”?
+## For your AI agents too
 
-Imagine dictating **“Update staging. Do not deploy.”** and getting **“Update staging. Deploy.”**
-With **Review before pasting** enabled, Glyvox can flag that change and pause before writing to the cursor.
-Compare both versions, replay the relevant clip when available, restore the wording or keep a draft in History.
-Confirming a reviewed draft pastes without pressing Return.
+Talk to Claude Code, Codex or any AI chat instead of typing the prompt. Assign the
+Verbatim profile to your terminal to keep your exact words. Glyvox pastes once and
+leaves Return to you unless you turn on automatic sending.
 
-Turn it on in **Settings → Send after pasting**. Review is optional. Some playback positions are estimates.
-An error already present in the transcript can survive cleanup unnoticed.
-[Set up review](https://glyvox.com/guides/review-dictation-before-pasting/) · [See the review and delivery rules](docs/automation.md#sending-after-the-paste-ad-104).
-
-## Let your AI agent transcribe for you
-
-Give Claude Code or Codex a folder of recordings and say what you want back:
+Agents can also drive Glyvox. Give Claude Code or Codex a folder of recordings and say what you want back:
 
 > Make a Glyvox profile for interviews that keeps every answer and drops the filler
 > words. Then transcribe my Interviews folder and give me transcripts and subtitles.
@@ -79,7 +72,13 @@ scripts. Text an agent reads may be sent to the AI service behind it.
 [Let AI agents use Glyvox](https://glyvox.com/guides/let-ai-agents-use-glyvox/) ·
 [Command reference](docs/cli.md)
 
-## One shortcut, different apps
+## Hold a key, speak, and it lands at your cursor
+
+Hold the shortcut (Control and Option by default), speak, and let go. Glyvox
+transcribes, tidies the text and pastes it where your cursor is, in any app. If the
+paste can't be confirmed, the text stays on your clipboard.
+
+Each app can get its own profile:
 
 | Where you work | What to set up |
 | --- | --- |
@@ -94,6 +93,27 @@ scripts. Text an agent reads may be sent to the AI service behind it.
 [Mixed-language measurements](eval/mixed-asr/)
 
 If these workflows help, star this repository to find them again.
+
+## At a glance
+
+- **A style per app.** Profiles decide how cleanup treats your words, chosen by app or by shortcut.
+- **On your Mac or in the cloud.** Speech recognition and cleanup are chosen separately; each can run locally or use a service with your own API key.
+- **More than 30 local speech models**, from Whisper and Parakeet to Qwen3-ASR and SenseVoice, downloaded only when you choose one.
+- **Cleanup rules for 13 languages**, including mixed Chinese and English.
+- **Optional review before pasting** for edits that change a “not”, a number or a name.
+- **Transcribe** recordings, meetings and video files, with speaker labels, subtitles and summaries.
+- **Free, open source, no tracking.** GPL-3.0, no Glyvox account, no usage data.
+
+## What happens if AI drops a “not”?
+
+Imagine dictating **“Update staging. Do not deploy.”** and getting **“Update staging. Deploy.”**
+With **Review before pasting** enabled, Glyvox can flag that change and pause before writing to the cursor.
+Compare both versions, replay the relevant clip when available, restore the wording or keep a draft in History.
+Confirming a reviewed draft pastes without pressing Return.
+
+Turn it on in **Settings → Send after pasting**. Review is optional. Some playback positions are estimates.
+An error already present in the transcript can survive cleanup unnoticed.
+[Set up review](https://glyvox.com/guides/review-dictation-before-pasting/) · [See the review and delivery rules](docs/automation.md#sending-after-the-paste-ad-104).
 
 <div align="center">
 

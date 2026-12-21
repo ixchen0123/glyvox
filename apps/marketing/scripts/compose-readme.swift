@@ -169,11 +169,13 @@ func banner(dark: Bool) {
     island.stroke()
 
     text("Glyvox", x: 52, top: 50, size: 20, weight: .semibold)
-    for (index, line) in ["Dictate on Mac.", "Check flagged edits.", "Paste when ready."].enumerated() {
-        text(line, x: 51, top: 100 + CGFloat(index) * 46, size: 36, weight: .semibold)
+    for (index, line) in ["Dictation for you", "and your AI agents."].enumerated() {
+        text(line, x: 51, top: 104 + CGFloat(index) * 48, size: 38, weight: .semibold)
     }
-    text("Free and open source · Local or cloud models",
-         x: 52, top: 264, size: 15, weight: .regular, secondary: true)
+    text("Hold a key, speak in any app, and clean text lands at your cursor.",
+         x: 52, top: 224, size: 15, weight: .regular, secondary: true)
+    text("Free and open source · On your Mac or services you choose",
+         x: 52, top: 248, size: 15, weight: .regular, secondary: true)
 
     let iconName = dark ? "AppIconNightWave.imageset" : "AppIconCarvedWave.imageset"
     guard let icon = NSImage(contentsOf: icons.appendingPathComponent("\(iconName)/icon_1024.png")) else {

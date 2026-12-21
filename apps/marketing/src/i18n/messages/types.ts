@@ -76,12 +76,11 @@ export interface Messages {
     moreFeatures: string;
     fewerFeatures: string;
     featuresTitle: string;
-    reviewExample: [string, string, string];
     faqTitle: string;
     faq: Record<
-      | "review"
-      | "profiles"
       | "agents"
+      | "profiles"
+      | "review"
       | "free"
       | "macs"
       | "offline"
@@ -110,11 +109,14 @@ export interface Messages {
       | "privacy"
       | "mixed"
       | "plan"
-      | "agent",
+      | "agent"
+      | "review",
       [string, string]
     >;
     /** The agent tile's link to its guide. */
     agentMore: string;
+    /** The review tile: spoken words, a cleanup that drops the negation, and the flag. */
+    reviewArt: { spoken: string; refined: string; flag: string };
     privacyArt: {
       mac: string;
       speech: string;

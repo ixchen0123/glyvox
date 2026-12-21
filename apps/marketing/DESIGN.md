@@ -333,7 +333,7 @@ headings, a step below the page title.
 
 The homepage bento opens with the AI agent tile across the full width (one
 column on phones, its files under the command), whose line ends in a link to
-its guide, then shows mixed languages, vocabulary and privacy. A native disclosure reveals six more tiles. Both grids use three equal columns with
+its guide, then shows mixed languages, vocabulary and privacy. A native disclosure reveals seven more tiles, led by the full-width review tile (static, no performance). Both grids use three equal columns with
 24px gaps, two columns at 1150px with privacy spanning both, and one at 700px.
 The mixed-language graphic keeps the localized segmented picker.
 
@@ -783,13 +783,15 @@ titles, notes and keys line up across the cards; both keys are the large
 size. Under `1000px` the cards stack (max `560px`). Copy lives in each
 language's `get` messages.
 
-The sample ends with an optional Disclosure about a missing negation. Its link leads to the localized review instructions.
+The sample has no review disclosure: review before pasting is the full-width
+tile that opens the features disclosure (`#review`), showing a spoken line, the
+cleanup that lost its negation and the flag, linked to the localized review guide.
 
 ### Questions (homepage)
 
 "Questions" (`home.faqTitle`) sits between Setup guides and Get Glyvox: the
-raised question list with grooved `Disclosure` rows, seven
-questions in each language (`home.faq`): review, app profiles, whether Glyvox is free (GPL-3.0,
+raised question list with grooved `Disclosure` rows, eight
+questions in each language (`home.faq`): AI agents, app profiles, review, whether Glyvox is free (GPL-3.0,
 local models cost nothing, a cloud provider bills your own key), which Macs it runs on, whether it works
 offline, what leaves the Mac, and how it differs from Apple Dictation. Answers
 link to the guide or page that goes deeper. They are visible content only;
@@ -1065,8 +1067,8 @@ isolated final link at desktop widths.
 
 Each language has a 1200×630 social card (`social-card.png` for English,
 `social-card-<code>.png` otherwise) with the existing app icon, neutral chrome
-and island, and factual product copy in that language ("Dictate on Mac.
-Check flagged edits. Paste when ready."), matching its `og:image:alt`.
+and island, and factual product copy in that language ("Dictation for you
+and your AI agents."), matching its `og:image:alt`.
 Regenerate them from the repository root with
 `swift apps/marketing/scripts/render-social-card.swift`. They contain no personal
 app data, price or unverified availability claim. The same renderer also creates the separate 1280×640 GitHub social preview in `readme/github-preview.png`.
