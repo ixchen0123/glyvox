@@ -199,6 +199,10 @@ public final class DictationPipeline {
     }
     var recordingAtStart: RecordingSnapshot?
     let sendScript: @Sendable (String, String) async throws -> Void
+    /// Adds a profile's text to its file (text, path template, app name). Production
+    /// coordinates the write (`FileAppendDelivery.append`); tests inject a direct write
+    /// so a pipeline deadline never waits on the system's file coordination daemon.
+    let appendToFile: @Sendable (String, String, String?) async throws -> Void
     struct Recovery {
         var info: PendingRecording
         let samples: [Float]
@@ -411,6 +415,7 @@ public final class DictationPipeline {
         inserter: TextInserter? = nil,
         insertText: ((String, InsertionMethod, InsertionTarget?) async -> InsertionResult)? = nil,
         sendScript: @escaping @Sendable (String, String) async throws -> Void = { try await ScriptDelivery.send(text: $0, to: $1) },
+        appendToFile: @escaping @Sendable (String, String, String?) async throws -> Void = { try await FileAppendDelivery.append($0, template: $1, app: $2) },
         recordingPreflight: (@MainActor (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)? = nil,
         requestMicrophoneAccess: @escaping @Sendable () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() }
     ) {
@@ -440,6 +445,7 @@ public final class DictationPipeline {
         self.inserter = inserter ?? TextInserter()
         self.insertText = insertText
         self.sendScript = sendScript
+        self.appendToFile = appendToFile
         self.requestMicrophoneAccess = requestMicrophoneAccess
         self.recordingPreflight = recordingPreflight
     }

@@ -1136,6 +1136,16 @@ private struct SpeedFixture {
                 probe.insert(text)
                 return InsertionResult(method: .accessibility, notice: nil)
             },
+            // The coordinated write has its own test above. Here it would make the
+            // pipeline's deadline wait on filecoordinationd, which a loaded CI runner
+            // served more than 8 s late (AD-221); the routing under test is the same.
+            appendToFile: { text, template, app in
+                if let reason = FileAppendDelivery.unavailableReason(template: template, app: app) {
+                    throw FileAppendDelivery.Failure.unavailable(reason)
+                }
+                let path = FileAppendDelivery.resolvedPath(template.trimmingCharacters(in: .whitespacesAndNewlines), app: app)
+                try FileAppendDelivery.appendLine(text, to: URL(fileURLWithPath: path))
+            },
             recordingPreflight: { _, _, _, _, _ in },
             requestMicrophoneAccess: { true })
         let keyboard = self.keyboard

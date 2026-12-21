@@ -138,7 +138,7 @@ extension DictationPipeline {
                 if result.noticeRequiresAttention { report.deliveryError = result.notice }
             case .file(let path):
                 do {
-                    try await FileAppendDelivery.append(final, template: path, app: target?.bundleID.flatMap(Self.appName(bundleID:)))
+                    try await appendToFile(final, path, target?.bundleID.flatMap(Self.appName(bundleID:)))
                     report.outputSucceeded = true
                 } catch {
                     report.deliveryError = String(localized: "The text could not be added to the file. Your text is kept in History.", bundle: .module) + " " + error.localizedDescription
