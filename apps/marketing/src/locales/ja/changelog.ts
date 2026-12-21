@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-33-5": {
+    title: "話した言語のまま整える",
+    changes: [
+      {
+        title: "Apple Intelligence が英語に翻訳しない",
+        description:
+          "Apple Intelligence が、ほかの言語の短い音声入力を英語に書き換えることがありました。Glyvox は話した言語を伝えて翻訳しないよう指示し、混ぜて話したほかの言語の語も話したとおりに残します。",
+      },
+      {
+        title: "短い文も言語を確認",
+        description:
+          "どのプロバイダでも、話した言語と違う言語の短い文が返ってきたときは、元の文字起こしを貼り付けます。これまでは約 30 文字以上の文だけを確認していました。",
+      },
+    ],
+  },
   "0-33-4": {
     title: "どのプロバイダでも、整えた文章だけ",
     changes: [

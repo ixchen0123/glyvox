@@ -44,6 +44,30 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-33-5",
+    version: "0.33.5",
+    date: "2026-12-22",
+    title: "Refinement keeps the language you spoke",
+    changes: [
+      {
+        title: "Apple Intelligence no longer translates into English",
+        description:
+          "Apple Intelligence sometimes rewrote short dictation in other languages as English. Glyvox now tells it the language you spoke and asks it not to translate, and words you mix in from another language stay as you said them.",
+        kind: "fixed",
+      },
+      {
+        title: "Short sentences get the language check too",
+        description:
+          "If any provider returns a short sentence in a different language from the one you spoke, Glyvox pastes your raw transcript instead. Before, only sentences of about 30 letters or more were checked.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.5",
+    },
+  },
+  {
     id: "0-33-4",
     version: "0.33.4",
     date: "2026-12-21",

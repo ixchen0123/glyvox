@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-33-5": {
+    title: "潤稿保留你說的語言",
+    changes: [
+      {
+        title: "Apple Intelligence 不再翻成英文",
+        description:
+          "Apple Intelligence 有時會把其他語言的短句聽寫改寫成英文。Glyvox 現在會告訴它你說的是哪種語言、要求它不要翻譯，夾雜的其他語言詞語也照你說的保留。",
+      },
+      {
+        title: "短句也會檢查語言",
+        description:
+          "任何服務回傳的短句只要和你說的語言不同，Glyvox 就改貼上原始轉錄。以前只檢查大約 30 個字母以上的句子。",
+      },
+    ],
+  },
   "0-33-4": {
     title: "只貼上整理好的文字",
     changes: [

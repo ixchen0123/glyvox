@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-33-5": {
+    title: "润色保留你说的语言",
+    changes: [
+      {
+        title: "Apple Intelligence 不再翻译成英文",
+        description:
+          "Apple Intelligence 有时会把其他语言的短句听写改写成英文。Glyvox 现在会告诉它你说的是哪种语言、要求它不要翻译，夹杂的其他语言词语也照你说的保留。",
+      },
+      {
+        title: "短句也会检查语言",
+        description:
+          "任何服务返回的短句只要和你说的语言不同，Glyvox 就改为粘贴原始转写。以前只检查大约 30 个字母以上的句子。",
+      },
+    ],
+  },
   "0-33-4": {
     title: "只粘贴整理好的文字",
     changes: [

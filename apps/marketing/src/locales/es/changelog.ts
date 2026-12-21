@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-33-5": {
+    title: "El pulido mantiene el idioma en que hablas",
+    changes: [
+      {
+        title: "Apple Intelligence ya no traduce al inglés",
+        description:
+          "Apple Intelligence a veces reescribía en inglés dictados cortos en otros idiomas. Glyvox ahora le indica el idioma en que hablaste y le pide que no traduzca, y las palabras de otro idioma que mezclas se quedan como las dijiste.",
+      },
+      {
+        title: "Las frases cortas también pasan la comprobación de idioma",
+        description:
+          "Si cualquier proveedor devuelve una frase corta en un idioma distinto del que hablaste, Glyvox pega tu transcripción original. Antes solo se comprobaban las frases de unas 30 letras o más.",
+      },
+    ],
+  },
   "0-33-4": {
     title: "Solo el texto pulido, con cualquier proveedor",
     changes: [
