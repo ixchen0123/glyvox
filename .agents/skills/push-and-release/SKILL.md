@@ -23,6 +23,7 @@ description: Complete Glyvox's local test, repair, commit, push and release work
 4. 確認 Xcode、原生 Vendor、`gh`、`uv`、固定的 Developer ID 與 Apple Development 簽章身分、公證登入設定（`~/.config/glyvox/notary.json`）及 pre-push hook 可用。hook 已安裝就沿用；缺少時依 `docs/updates.md` 執行 release setup，不覆寫其他用途的 hook。
 5. 建立本次專用證據目錄，保留指令、log、xcresult、runtime JSON 與圖片。不要引用其他執行或其他 commit 的成功結果來代替本次驗證。
 6. 列出上次發佈以來的 commits 與其 `Refs: AD-###`，確認本次包含的 Obsidian Work 項目。
+7. 確認 `apps/marketing/src/data/changelog.ts` 有本版的英文條目：標題、每個變更的 `kind`（new、improved、fixed），四種翻譯同步。它就是 GitHub Release 與 App 內更新的說明，`release.py` 在準備階段用 `scripts/release_notes.py` 產生，沒有條目、變更沒有分類或有外部貢獻者沒被感謝就直接失敗。外部貢獻者（非維護者的提交作者、合併的外部 PR、`Contributed-by: Name <login>` trailer）各寫一筆 `thanks`（名字、GitHub 帳號、做了什麼，有 PR 就填 `pr`），五語都要有。可先執行 `python3 scripts/release_notes.py <版本> --previous <上一個 tag> --tag HEAD` 預覽。測試範圍、驗收缺口與提交雜湊不寫進說明，只留在 `release.json` 與 vault。
 
 ## 2. 測試與修正
 

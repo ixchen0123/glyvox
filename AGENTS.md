@@ -1650,6 +1650,18 @@ Fix actionable failures and continue; never label failed or missing checks as pa
 For incomplete live insertion acceptance, use `--unverified-live-insertion REASON`
 as documented in `docs/updates.md`, without asking for additional permission.
 
+Release notes come only from the version's English entry in
+`apps/marketing/src/data/changelog.ts` (AD-222; `docs/updates.md`, Release
+notes): every change has a `kind` (new, improved, fixed), and outside
+contributors (non-maintainer authors, merged outside pull requests,
+`Contributed-by: Name <login>` trailers) each get a `thanks` item in every
+language. Add `Contributed-by:` whenever a commit rewrites someone's pull
+request; agents' `Co-Authored-By` lines are not contributors. `release.py`
+renders the GitHub notes and the appcast description from it and fails at
+preparation without an entry, a kind or a thanks item. Never put test scope,
+acceptance gaps or commit hashes in public notes: they stay in `release.json`
+and the vault.
+
 Choose the display version before release preparation. Below 1.0, substantial
 features or broad UI/workflow redesigns increment the minor version and reset the
 patch; focused fixes increment the patch. Reserve an unchanged display version
@@ -1691,7 +1703,7 @@ The `glyvox` command, its agent skill and the transcription queue are 0.33.0.
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with
 `GLYVOX_RELEASE_TEST_SCOPE=credential-free`. The release records its exact test
-scope and exclusions in `release.json` and release notes. This replaces only
+scope and exclusions in `release.json`. This replaces only
 credential/cloud tests and the cross-identity Keychain fixture with the local
 allowlist; signing, updater installation, packaging and
 downloaded-artifact checks remain required. Updater fixtures use disposable
@@ -2327,7 +2339,7 @@ pastes and a pass needs exactly one. Self-drawing editors pass when sent
 unverified, or confirmed when they publish a caret. It uses no AppleScript, System
 Events or synthetic input. Release `--insertion-matrix` (or
 `GLYVOX_INSERTION_MATRIX=1`) runs it before the unchanged four-case TextEdit/Chrome
-gate; other editors only add `insertionMatrix` to `release.json` and the notes.
+gate; other editors only add `insertionMatrix` to `release.json`.
 `.github/workflows/ci.yml` runs the unsigned build, `test-local-e2e.py
 --unsigned`, `verify-adhoc-launch.py` and the release, insertion-regression,
 live-insertion, parallel-work, artifact-pruning and acknowledgement script tests on the `xcode-27` GitHub image

@@ -19,6 +19,7 @@ import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
 
+from release_notes import NotesError, notes as changelog_notes
 from notarization import check_login, inspect_code, inspect_command, sign_app
 from release_signing import (DEVELOPMENT, POLICY, build_settings as signing_settings, inspect_app,
                              inspect_dmg, preflight, release_keychain, validate_metadata)
@@ -203,11 +204,12 @@ def check_previous_release():
     tag = latest_release_tag()
     if tag is None:
         print("No published release yet: this is the first, so there is no identity to continue.", flush=True)
-        return
+        return None
     with tempfile.TemporaryDirectory(prefix="glyvox-previous-release-") as temporary:
         gh("release", "download", tag, "--repo", REPO, "--dir", temporary,
            "--pattern", "release.json")
         validate_continuity(json.loads((Path(temporary) / "release.json").read_text()))
+    return tag
 
 
 def is_app_path(path):
@@ -428,6 +430,22 @@ def xcodegen():
     return executable
 
 
+def release_notes(commit, version, tag, previous):
+    """(markdown, html) from the committed changelog entry for this version (AD-222).
+
+    Runs before any build, so a release without its changelog entry, a change
+    without a kind or an unthanked outside contributor stops at once."""
+    with tempfile.TemporaryDirectory(prefix="glyvox-notes-") as temporary:
+        path = Path(temporary) / "apps/marketing/src/data/changelog.ts"
+        path.parent.mkdir(parents=True)
+        path.write_text(run("git", "show", f"{commit}:apps/marketing/src/data/changelog.ts", capture=True) + "\n")
+        revisions = f"{previous}..{commit}" if previous else commit
+        try:
+            return changelog_notes(version, source=temporary, previous=previous, tag=tag, revisions=revisions)
+        except NotesError as error:
+            raise RuntimeError(str(error)) from None
+
+
 def export_snapshot(commit):
     # Stable path gives Xcode one reusable DerivedData tree. Never includes dirty files.
     destination = ROOT / "dist/release-source"
@@ -534,7 +552,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     build = int(run("git", "rev-list", "--count", commit, capture=True))
     project = run("git", "show", f"{commit}:project.yml", capture=True)
     version, tag = version_for(project, build)
-    check_previous_release()
+    previous = check_previous_release()
     existing = release_for(tag)
     if existing:
         with tempfile.TemporaryDirectory(prefix="glyvox-release-check-") as temporary:
@@ -543,6 +561,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
             raise RuntimeError("Existing assets used credential-free tests; cannot claim full verification")
         print(f"Verified existing release assets for {tag}; push may continue.", flush=True)
         return
+    notes_markdown, notes_html = release_notes(commit, version, tag, previous)
     source = export_snapshot(commit)
     identity = preflight()
     development = preflight(DEVELOPMENT)
@@ -551,9 +570,13 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     (source / "project.yml").write_text(project + "\n")
     output = ROOT / "dist/releases" / tag
     output.mkdir(parents=True, exist_ok=True)
+    notes = output / "notes.md"
+    notes.write_text(notes_markdown)
+    (output / "notes.html").write_text(notes_html)
     logged([sys.executable, source / "scripts/test-prompt-gate.py"], source, output / "prompt.log")
     logged([sys.executable, source / "scripts/verify-prompt.py"], source, output / "prompt.log")
     logged([sys.executable, source / "scripts/test-release.py"], source, output / "build.log")
+    logged([sys.executable, source / "scripts/test-release-notes.py"], source, output / "build.log")
     logged([sys.executable, source / "scripts/test-acknowledgements.py"], source, output / "build.log")
     logged([sys.executable, source / "scripts/test-insertion-regressions.py"], source, output / "insertion.log")
     logged([sys.executable, source / "scripts/test-live-insertion.py"], source, output / "insertion.log")
@@ -621,7 +644,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         with tempfile.TemporaryDirectory(prefix="glyvox-package-", dir=output) as temporary:
             artifacts = Path(temporary)
             logged([sys.executable, source / "scripts/package-update.py", "--app", app,
-                    "--sparkle-bin", tools, "--output", artifacts,
+                    "--sparkle-bin", tools, "--output", artifacts, "--release-notes", output / "notes.html",
                     "--download-url-prefix", f"https://github.com/{REPO}/releases/download/{tag}/"], source, output / "build.log")
             for asset in artifacts.iterdir():
                 if asset.is_file() and asset.suffix in (".xml", ".dmg", ".json"):
@@ -642,30 +665,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         manifest["insertionMatrix"] = matrix
     validate_manifest(manifest, commit, tag)
     (output / "release.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    subject = run("git", "show", "-s", "--format=%s", commit, capture=True)
-    notes = output / "notes.md"
-    notes.write_text(f"{subject}\n\nDownload the DMG, open it, and drag Glyvox into Applications.\n\n"
-                     "Requires Apple Silicon and macOS 15 or later. Signed with Developer ID and "
-                     "notarized by Apple.\n\n"
-                     "On first launch, approve Microphone and Accessibility when Glyvox asks. "
-                     "Updates keep the same signing identity, so macOS keeps both permissions.\n\n"
-                     f"Includes a signed Sparkle update feed. Built locally from `{commit}`.\n")
-    if test_scope == "credential-free":
-        with notes.open("a") as note:
-            note.write("\nVerification excludes API-key/cloud and credential-storage tests, "
-                       "including the cross-identity Keychain fixture. Signing, updater installation, "
-                       "packaging and downloaded-artifact checks passed.\n")
-    if live_insertion['status'] == 'unverified':
-        with notes.open('a') as note:
-            note.write(f"\nLive insertion verification remains incomplete: {live_insertion['reason']} "
-                       "Published under the user's policy to report unverified checks after release.\n")
-    if matrix is not None:
-        counts = {status: sum(case["status"] == status for case in matrix.get("cases", []))
-                  for status in ("passed", "unverified", "failed")}
-        with notes.open('a') as note:
-            note.write(f"\nOptional insertion matrix: {matrix['status']} ({counts['passed']} passed, "
-                       f"{counts['unverified']} unverified, {counts['failed']} failed).\n")
-    # A draft creates no public tag. The workflow sets its final target after Git accepts the push.
+    # Public notes come from the changelog only; test scope, acceptance gaps and
+    # the build commit stay in release.json (and the vault).
     gh("release", "create", tag, *assets, output / "release.json",
        "--repo", REPO, "--draft", "--target", "main", "--title", f"Glyvox {version} (build {build})",
        "--notes-file", notes)

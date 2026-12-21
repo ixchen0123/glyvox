@@ -23,6 +23,27 @@ def run(*args, capture=False):
                           stdout=subprocess.PIPE if capture else None)
 
 
+def release_notes_fragment(path):
+    """The notes must stay an HTML fragment: a DOCTYPE or body makes Sparkle link instead of embed."""
+    text = pathlib.Path(path).read_text()
+    if not text.strip():
+        raise SystemExit("error: the release notes are empty")
+    if re.search(r"<!DOCTYPE|<\s*/?\s*(?:html|body|script)\b", text, re.IGNORECASE):
+        raise SystemExit("error: release notes must be an HTML fragment without DOCTYPE, html, body or script")
+    return text
+
+
+def check_embedded_notes(feed_path, build, expected):
+    """The signed feed's new item carries the notes as its description."""
+    ns = {"sparkle": "http://www.andymatuschak.org/xml-namespaces/sparkle"}
+    for item in ET.parse(feed_path).getroot().iter("item"):
+        if item.findtext("sparkle:version", namespaces=ns) == build:
+            if (item.findtext("description") or "").strip() != expected.strip():
+                raise SystemExit("error: the appcast item does not embed the release notes")
+            return
+    raise SystemExit(f"error: the appcast has no item for build {build}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app", type=pathlib.Path, required=True, help="Release glyvox.app")
@@ -31,6 +52,8 @@ def main():
     parser.add_argument("--download-url-prefix", required=True,
                         help="HTTPS release asset directory, ending with /")
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("dist/updates"))
+    parser.add_argument("--release-notes", type=pathlib.Path,
+                        help="HTML fragment from release_notes.py, embedded as the update's description")
     parser.add_argument("--account", default=os.environ.get("GLYVOX_SPARKLE_ACCOUNT", "com.ixchen.glyvox.sparkle"))
     args = parser.parse_args()
     app = args.app.resolve()
@@ -89,10 +112,17 @@ def main():
     inspect_dmg(archive)
     run(sys.executable, pathlib.Path(__file__).with_name("verify-public-distribution.py"), archive)
     (output / "notarization.json").write_text(json.dumps(submissions, indent=2) + "\n")
+    # generate_appcast embeds a same-named .html beside the archive as the
+    # item's description; the feed signature then covers the notes too.
+    notes = archive.with_suffix(".html")
+    if args.release_notes:
+        notes.write_text(release_notes_fragment(args.release_notes))
     run(tools / "generate_appcast", "--account", args.account,
-        "--download-url-prefix", args.download_url_prefix,
+        "--download-url-prefix", args.download_url_prefix, "--embed-release-notes",
         "--maximum-deltas", "0", "--versions", build, "-o", feed_path, output)
     run(tools / "sign_update", "--account", args.account, "--verify", feed_path)
+    if args.release_notes:
+        check_embedded_notes(feed_path, build, notes.read_text())
     print(f"Prepared {archive}\nSigned feed: {feed_path}\nNothing has been uploaded.")
 
 

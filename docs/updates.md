@@ -231,7 +231,7 @@ GLYVOX_RELEASE_TEST_SCOPE=credential-free git push origin main
 
 This scope uses the committed local test allowlist and a minimal test environment;
 it omits cloud/credential tests and the cross-identity login-Keychain fixture.
-`release.json` and release notes record those exclusions. The default remains the
+`release.json` records those exclusions. The default remains the
 full suite. An unknown scope fails, and a credential-free draft cannot be reused
 as evidence of full verification. The official distribution flag, pinned identity,
 Hardened Runtime, both actual updater installations, packaging and downloaded
@@ -250,7 +250,7 @@ GLYVOX_UNVERIFIED_LIVE_INSERTION="Describe the missing check and reason" git pus
 Combine these options with the selected test scope. The verifier still runs and
 retains its original failure report. `release.json` records `liveInsertion.status`
 as `unverified`, the exact commit, reason and `report-unverified-after-release`
-policy. Release notes disclose the gap. Publication accepts this explicit record;
+policy, and the release's vault record reports the gap. Publication accepts this explicit record;
 it does not count it as passed acceptance. Successful live evidence remains passed
 even when this option is supplied. Signing and artifact identity checks still run.
 
@@ -258,8 +258,7 @@ even when this option is supplied. Signing and artifact identity checks still ru
 optional live matrix in `scripts/verify-insertion-matrix.py` against the candidate
 Debug build before the mandatory gate. Its TextEdit and Chrome cases are written
 into `insertion-e2e/`, where the unchanged four-case gate validates them; cases for
-other installed editors only add `insertionMatrix` to `release.json` and one line
-to the notes. An incomplete or failed matrix never stops preparation by itself.
+other installed editors only add `insertionMatrix` to `release.json`. An incomplete or failed matrix never stops preparation by itself.
 It needs the operator at the Mac to focus each prepared field; see
 [Local feature verification](local-e2e.md#live-insertion-matrix).
 
@@ -280,6 +279,37 @@ moon run glyvox:release-publish  # only publishes if HEAD is current remote main
 This workflow uploads a complete feed for the current Apple Silicon release.
 Never edit the XML after signing. Other architectures or separate release
 channels will need separate compatible feed entries before they are supported.
+
+## Release notes
+
+The release notes come from the website changelog (AD-222). The English entry
+for the version in `apps/marketing/src/data/changelog.ts` is the one source:
+`scripts/release_notes.py` renders it as the GitHub release notes and as the
+appcast item's embedded description, which Sparkle shows before an update.
+
+- Give the entry a title and every change a `kind`: `new`, `improved` or
+  `fixed`. The notes group changes under New, Improved and Fixed and leave out
+  empty groups. Translate the entry in the four other changelogs as usual.
+- Thank outside contributors under `thanks` (name, GitHub login, what they
+  did as a phrase after "for", and `pr` when there is one), with each
+  language's words in its `thanks` list. The release finds contributors in the
+  commits since the previous release: authors other than the maintainer,
+  merged pull requests, and `Contributed-by: Name <login>` trailers. When you
+  rewrite someone's pull request, add that trailer to the commit;
+  `Co-Authored-By` trailers of coding agents are not contributors.
+- `release.py prepare` builds the notes before anything else and stops when
+  the version has no entry, a change has no kind, or a detected contributor
+  has no thanks item. Preview them with
+  `python3 scripts/release_notes.py <version> --previous <tag> --tag HEAD`
+  (add `--html` for the appcast fragment).
+- Public notes end with how to install, the system requirements, Apple
+  notarization and a link comparing the previous tag. Test scope, acceptance
+  gaps, the insertion matrix and the build commit stay in `release.json` and
+  the vault, never in the notes.
+- `package-update.py --release-notes` places the HTML fragment beside the DMG
+  for `generate_appcast --embed-release-notes`, so the feed signature covers it,
+  and checks the signed feed embeds it. Every value is HTML-escaped; a DOCTYPE,
+  `html`, `body` or `script` tag is refused.
 
 ## App identity migration
 
