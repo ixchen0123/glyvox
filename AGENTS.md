@@ -865,7 +865,8 @@ and Local releases below.
   around soft controls. It must sit on an ancestor; inside a `ButtonStyle` it has
   no effect, and `\.isFocused` does not reach a style either.
   Every primary action, including onboarding, Settings and Transcribe's
-  Record Audio, Start Recording, Stop and Save, Transcribe and Save Changes, uses
+  Record Audio, Start Recording, Stop and Save, Transcribe and Save Changes, and
+  Profiles' New Profile and Use Profile, uses
   `.primaryButtonStyle()`, which applies `SoftButtonStyle(prominent: true)`: blue
   fill, white type and the same raised, pressed and disabled geometry as secondary
   buttons, keeping its color when the window is not key. Header actions share the

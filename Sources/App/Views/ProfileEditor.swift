@@ -49,7 +49,7 @@ struct ProfileEditor: View {
                     Spacer(minLength: 0)
                     if !isActive {
                         Button("Use Profile") { container.profiles.setActive(current.id) }
-                            .buttonStyle(SoftButtonStyle())
+                            .primaryButtonStyle()
                             .accessibilityIdentifier("profiles.activate")
                     }
                     Button(action: beginRename) {

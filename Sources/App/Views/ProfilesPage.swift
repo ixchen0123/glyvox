@@ -57,7 +57,7 @@ struct ProfilesPage: View {
                 } label: {
                     Label("New Profile", systemImage: "plus")
                 }
-                .buttonStyle(SoftButtonStyle())
+                .primaryButtonStyle()
                 .accessibilityIdentifier("profiles.new")
                 Menu {
                     if let profile = selectedProfile {

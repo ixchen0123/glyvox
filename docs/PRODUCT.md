@@ -180,7 +180,9 @@ Standing requirement from Light, reaffirmed 2026-09-21:
   recording. Recovery details remain on Home and in History where applicable.
 - Profiles uses the selected name as a 16 pt semibold menu heading with a down
   chevron. Only hover raises the menu surface. Show an 11 pt In Use label beside
-  the active name, or a separate Use Profile action for an inactive selection.
+  the active name, or a separate Use Profile action for an inactive selection. New Profile and
+  Use Profile are primary (accent) buttons, so a new user sees that choosing a
+  profile to edit does not make it the one in use.
   The pencil, Rename Profile and New Profile focus the inline name field.
   Return, Done or focus loss commits the name. Escape cancels, an empty draft
   keeps the saved name and a duplicate shows the reason for rejection.
