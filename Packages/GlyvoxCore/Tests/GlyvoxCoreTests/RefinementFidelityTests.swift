@@ -145,6 +145,102 @@ final class RefinementFidelityTests: XCTestCase {
         }
     }
 
+    // MARK: - Reasoning (AD-225)
+
+    /// What Claude Haiku 5.5 returned on 2026-12-21: a refined sentence, English deliberation about
+    /// the recognition, a "Final:" label and a second answer.
+    nonisolated static let leakedFinal = """
+    簡體製作策劃，請問有嗎？
+
+    Wait, let me reconsider the recognition: "簡體制籌劃" likely means "簡體製作籌劃" or the speaker might be asking about a plan. The most natural reading: "簡體制籌劃" → "簡體製作籌劃"? The original text "簡體制籌劃,請問有嗎?" is a short query. "制" and "籌" fit "製作" ... "簡體制" is not a word; likely "簡體字" or "簡體版"? "簡體版籌劃" — "簡體版籌劃" makes sense ("planning a Simplified edition"). "請問有嗎" → "請問有嗎".
+
+    Final:
+
+    簡體版抽換，請問有嗎？
+    """
+
+    /// The same model on 2026-12-20 (history, prompt p20): three versions with a self-correction
+    /// and a list of corrections between them.
+    nonisolated static let leakedCorrections = """
+    为什么我们实作的所有新功能看起来都没有 push and release？所有的 branch 跟 work tree 都应该被合并到 main。
+
+    Wait, I should not add content. Let me redo carefully.
+
+    为什么我们实做的所有新功能看起来都没有 push and release？所有的 branch 跟 work tree 都应该被合并到 main。
+
+    Corrections: 实做 → 实作 (Taiwan usage, 實作). "man" → "main" (git branch). Keep the final request as written.
+
+    为什么我们实作的所有新功能看起来都没有 push and release？所有的 branch 跟 work tree 都应该被合并到 main。
+    """
+
+    /// Rejects deliberation written into the answer: both history cases, each kind of marker alone,
+    /// stray thinking tags and Chinese deliberation.
+    func testRejectsReasoningWrittenIntoTheAnswer() {
+        func violation(_ output: String, _ transcript: String, allowsLanguageChange: Bool = false) -> RefinementFidelity.Violation? {
+            RefinementFidelity.violation(output: output, transcript: transcript, recentDictations: [],
+                                         allowsLanguageChange: allowsLanguageChange)
+        }
+        XCTAssertEqual(violation(Self.leakedFinal, "简体制筹划,请问有吗?"), .includesReasoning)
+        XCTAssertEqual(violation(Self.leakedCorrections,
+            "为什么我们实做的所有新功能看起来都没有push and release?所有的branch跟work tree都应该被合并到man。"), .includesReasoning)
+        // A profile task may ask for another language; deliberation still has more than one marker.
+        XCTAssertEqual(violation(Self.leakedFinal, "简体制筹划,请问有吗?", allowsLanguageChange: true), .includesReasoning)
+
+        let transcript = "please send the quarterly report to anna before friday"
+        let answer = "Please send the quarterly report to Anna before Friday."
+        let markers = [
+            "\(answer)\n\nWait, that is already correct.",
+            "Hmm.\n\(answer)",
+            "Final:\n\n\(answer)",
+            "Corrected text: \(answer)",
+            "\(answer) Let me double-check the names.",
+            "I should not change anything. \(answer)",
+            "The speaker wants a report sent. \(answer)",
+            "\(answer)\n\n\"anna\" → \"Anna\"",
+            "The user wants this.</think>\n\n\(answer)",
+            "<think>Capitalise the names.",
+        ]
+        for output in markers {
+            XCTAssertEqual(violation(output, transcript), .includesReasoning, output)
+        }
+        XCTAssertEqual(violation("讓我重新考慮一下。\n\n請在週五前把季報寄給 Anna。", "请在周五前把季报寄给Anna"), .includesReasoning)
+        XCTAssertEqual(violation("请在周五前把季报寄给 Anna。\n\n最终答案：请在周五前把季报寄给 Anna。", "请在周五前把季报寄给Anna"),
+                       .includesReasoning)
+    }
+
+    /// Accepts the same words when the speaker said them, refinements from the chairman's history
+    /// that mention "final", and a requested translation with a single marker.
+    func testAcceptsReasoningWordsTheSpeakerSaid() {
+        func violation(_ output: String, _ transcript: String, allowsLanguageChange: Bool = false) -> RefinementFidelity.Violation? {
+            RefinementFidelity.violation(output: output, transcript: transcript, recentDictations: [],
+                                         allowsLanguageChange: allowsLanguageChange)
+        }
+        let spoken: [(String, String)] = [
+            ("Wait, let me double-check the numbers before we send it.", "wait let me double check the numbers before we send it"),
+            ("Hmm, I'm not sure about Friday.", "hmm I'm not sure about Friday"),
+            ("Final: the budget is approved.", "final colon the budget is approved"),
+            ("Final answer: yes, ship it.", "final answer yes ship it"),
+            ("Output: one CSV file per day.", "output one CSV file per day"),
+            ("Corrections: the date is the 5th, not the 4th.", "corrections the date is the 5th not the 4th"),
+            ("I'll fix it tomorrow, so let me redo the slides tonight.", "I'll fix it tomorrow so let me redo the slides tonight"),
+            ("The speaker in the meeting room is broken.", "the speaker in the meeting room is broken"),
+            ("Can you check the transcript of the call?", "can you check the transcript of the call"),
+            ("Is it common for a mastering engineer to hear the song on several devices, so they are sure the final mastering sounded good?",
+             "is it common for mastering engineer to hear the song on several devices so they are sure the final mastering sounded good"),
+            ("所以說，現在我如果在 localhost 的 port 4393 去 refresh，看到的就是你們的 final 版 website 嗎？",
+             "所以说现在我如果在port4393的localhost去refresh 看到了就是你们的final版website吗"),
+            ("這些字都是直接由 Glyvox 貼出來的。從簡體製作策劃，請問有嗎？問號，再到中間那一段，再到 Final：冒號，再到最後面。",
+             "这些字都是直接由Glyvax贴出来的。从简体制作策划,请问有吗?问号,再到中间那一段,再到Final,冒号,再到最后面。"),
+            ("讓我重新想一下這個流程。", "让我重新想一下这个流程"),
+            ("The type is \"int\" -> \"Int\" in Swift.", "the type is int -> Int in Swift"),
+        ]
+        for (output, transcript) in spoken {
+            XCTAssertNil(violation(output, transcript), output)
+        }
+        XCTAssertNil(violation("Wait, I'll call you back after the meeting.", "等一下，我開完會再打給你",
+                               allowsLanguageChange: true))
+    }
+
     // MARK: - Prompt
 
     /// Recent dictations contribute terms, not sentences; the OUTPUT LANGUAGE rule survives edited base rules.
@@ -230,6 +326,24 @@ final class RefinementFidelityTests: XCTestCase {
     /// The delivery tail saves history after the pipeline is released. Until it has, the delivered
     /// dictation must still reach `<recent_terms>` and the repeat check of a recording that starts right
     /// away; saved and pending finals merge once per app.
+    /// The pipeline inserts the raw transcript when refinement includes its reasoning (AD-225),
+    /// records why, and keeps that output out of History's refined text.
+    func testPipelineInsertsRawTranscriptWhenRefinementIncludesReasoning() async throws {
+        let fixture = try Fixture(transcript: "簡體製籌劃,請問有嗎?", refined: Self.leakedFinal)
+        defer { fixture.cleanUp() }
+
+        fixture.pipeline.processSamples(Fixture.samples, context: fixture.context)
+        try await waitUntilIdle(fixture.pipeline)
+
+        XCTAssertEqual(fixture.probe.insertedTexts, ["簡體製籌劃,請問有嗎?"])
+        XCTAssertNotNil(fixture.pipeline.lastIssue)
+        let record = try XCTUnwrap(fixture.history.recent().first)
+        XCTAssertEqual(record.finalText, "簡體製籌劃,請問有嗎?")
+        XCTAssertFalse(record.refinedText.contains("Wait"))
+        XCTAssertNil(record.llmEngine)
+        XCTAssertTrue(record.error?.contains("reasoning") == true)
+    }
+
     func testRecentDictationsIncludeUnsavedDeliveriesOncePerApp() async throws {
         do {
             let earlier = "Please send the quarterly report to Anna before Friday."

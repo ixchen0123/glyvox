@@ -9223,6 +9223,34 @@
         }
       }
     },
+    "Refinement included the model's reasoning, not only the text." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El refinamiento incluyó el razonamiento del modelo, no solo el texto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形結果にモデルの推論が含まれていました。テキストだけではありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色结果夹带了模型的推理过程，不只是文字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿結果夾帶了模型的推理過程，不只是文字。"
+          }
+        }
+      }
+    },
     "Refinement key locked. Use Allow Access in Models." : {
       "localizations" : {
         "es" : {

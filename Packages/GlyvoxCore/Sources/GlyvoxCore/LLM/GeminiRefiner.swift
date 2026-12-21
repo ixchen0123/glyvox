@@ -91,7 +91,8 @@ public struct GeminiRefiner: Refiner {
             struct Reply: Decodable {
                 struct Candidate: Decodable {
                     struct Content: Decodable {
-                        struct Part: Decodable { let text: String? }
+                        /// `thought` marks a thought summary, which is never part of the answer.
+                        struct Part: Decodable { let text: String?; let thought: Bool? }
                         let parts: [Part]?
                     }
                     let content: Content?
@@ -102,7 +103,7 @@ public struct GeminiRefiner: Refiner {
             }
             guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else { throw RefinerError.invalidResponse }
             try CompletionReason.validate(reply.candidates?.first?.finishReason, allowed: ["STOP"])
-            let parts = reply.candidates?.first?.content?.parts?.compactMap(\.text) ?? []
+            let parts = reply.candidates?.first?.content?.parts?.filter { $0.thought != true }.compactMap(\.text) ?? []
             let text = PromptBuilder.sanitize(parts.joined())
             guard !text.isEmpty else { throw RefinerError.emptyOutput }
             try Task.checkCancellation()

@@ -24,6 +24,55 @@ final class CompletionResponseTests: XCTestCase {
             catch RefinerError.incompleteOutput {}
         }
     }
+
+    /// AD-225: thinking blocks and Gemini thought summaries never reach the answer, while reasoning a
+    /// model writes into its text block does, so `RefinementFidelity` must reject it before delivery.
+    func testThinkingBlocksStayOutOfTheAnswerAndReasoningInTextIsRejected() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [CompletionFixtureProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let url = URL(string: "https://fixture.invalid/v1")!
+        let transcript = "简体制筹划,请问有吗?"
+        let request = RefineRequest(transcript: transcript, profile: RefinementProfile.defaults[0],
+                                    context: .empty, family: .general, dictionary: [])
+        func json(_ value: Any) throws -> String { String(decoding: try JSONSerialization.data(withJSONObject: value), as: UTF8.self) }
+
+        let anthropic = AnthropicRefiner(baseURL: url, model: "claude-haiku-5-5", apiKey: "fixture", effort: .low, session: session)
+        CompletionFixtureProtocol.body = try json([
+            "model": "claude-haiku-5-5", "stop_reason": "end_turn",
+            "content": [
+                ["type": "thinking", "thinking": "The user said 簡體制籌劃.", "signature": "fixture"],
+                ["type": "text", "text": "簡體版籌劃，請問有嗎？"],
+            ],
+        ])
+        let clean = try await anthropic.refine(request)
+        XCTAssertEqual(clean.text, "簡體版籌劃，請問有嗎？")
+        XCTAssertNil(RefinementFidelity.violation(output: clean.text, transcript: transcript, recentDictations: [],
+                                                  allowsLanguageChange: false))
+
+        CompletionFixtureProtocol.body = try json([
+            "model": "claude-haiku-5-5", "stop_reason": "end_turn",
+            "content": [["type": "text", "text": RefinementFidelityTests.leakedFinal]],
+        ])
+        let leaked = try await anthropic.refine(request)
+        XCTAssertTrue(leaked.text.contains("Wait, let me reconsider"))
+        XCTAssertEqual(RefinementFidelity.violation(output: leaked.text, transcript: transcript, recentDictations: [],
+                                                    allowsLanguageChange: false), .includesReasoning)
+
+        let gemini = GeminiRefiner(baseURL: url, model: "gemini-3.5-flash", apiKey: "fixture", session: session)
+        CompletionFixtureProtocol.body = try json([
+            "candidates": [[
+                "finishReason": "STOP",
+                "content": ["parts": [
+                    ["text": "Considering whether 簡體制 is a word.", "thought": true],
+                    ["text": "簡體版籌劃，請問有嗎？"],
+                ]],
+            ]],
+        ])
+        let geminiResult = try await gemini.refine(request)
+        XCTAssertEqual(geminiResult.text, "簡體版籌劃，請問有嗎？")
+    }
 }
 
 private final class CompletionFixtureProtocol: URLProtocol {

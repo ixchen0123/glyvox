@@ -3,17 +3,20 @@ import NaturalLanguage
 
 /// Deterministic checks that a refinement still renders the new transcript.
 /// Small models sometimes returned an earlier dictation or answered in the
-/// language of their instructions; the pipeline then delivers the raw
-/// transcript instead, which also keeps the bad output out of later context.
+/// language of their instructions, and larger ones sometimes wrote their
+/// deliberation into the answer; the pipeline then delivers the raw transcript
+/// instead, which also keeps the bad output out of later context.
 public enum RefinementFidelity {
     public enum Violation: Equatable, Sendable {
         case repeatsEarlierDictation
         case changesLanguage
+        case includesReasoning
 
         public var message: String {
             switch self {
             case .repeatsEarlierDictation: return String(localized: "Refinement repeated an earlier dictation instead of this one.", bundle: .module)
             case .changesLanguage: return String(localized: "Refinement changed the language of the transcript.", bundle: .module)
+            case .includesReasoning: return String(localized: "Refinement included the model's reasoning, not only the text.", bundle: .module)
             }
         }
     }
@@ -22,6 +25,9 @@ public enum RefinementFidelity {
     /// legitimately ask for another language.
     public static func violation(output: String, transcript: String, recentDictations: [String],
                                  allowsLanguageChange: Bool) -> Violation? {
+        if includesReasoning(output: output, transcript: transcript, allowsLanguageChange: allowsLanguageChange) {
+            return .includesReasoning
+        }
         let produced = tokens(output), heard = tokens(transcript)
         for earlier in recentDictations {
             let prior = tokens(earlier)
@@ -35,6 +41,62 @@ public enum RefinementFidelity {
         }
         if !allowsLanguageChange, languageChanged(from: transcript, to: output) { return .changesLanguage }
         return nil
+    }
+
+    // MARK: - Reasoning
+
+    /// Thinking tags that survived `PromptBuilder.sanitize`, which removes only
+    /// complete pairs: a lone closing tag means everything before it was thought.
+    static let reasoningTags = ["<think>", "</think>", "<thinking>", "</thinking>", "<reasoning>", "</reasoning>"]
+
+    /// Phrases a model writes when it deliberates in its answer (AD-225: Haiku 5.5
+    /// returned "Wait, let me reconsider the recognition", a "Final:" label and a
+    /// second version). Capture group 1 holds the words that decide: when the
+    /// transcript has them all, the speaker said them and the phrase is theirs.
+    static let reasoningPatterns: [NSRegularExpression] = [
+        // "Wait," "Hmm." opening a line.
+        #"(?im)^[\W_]*(wait|hmm+|oops)\b"#,
+        // "Final:", "Corrections:", "Final answer:" labelling a line.
+        #"(?im)^[\W_]*(final(?: answer| text| output| version| result)?|corrections?|corrected(?: text| version)?|revised(?: text| version)?|refined(?: text| version)?|output|answer)\s*[:：]"#,
+        #"(?i)\blet me (reconsider|rethink|redo|re-?read|re-?check|re-?examine|re-?evaluate|double[- ]check|revise|try again|start over|correct (?:that|this|it)|fix (?:that|this|it))\b"#,
+        #"(?i)\b(?:i should(?: not|n['’]t)?|i need to|i must|i['’]ll|i will) (add|change|output|keep|preserve|remove|translate|rewrite|correct|fix)\b"#,
+        // Notes about the transcript rather than its words.
+        #"(?i)\b(the (?:original|raw) (?:text|transcript|transcription|query)|the transcript(?:ion)?|the speaker|the recogni[sz]er|the recognition|recognition error|likely means|probably means|most likely (?:means|meant|reading)|most natural reading)\b"#,
+        // "man" → "main": a list of the corrections made.
+        #"["“'「]\s*[^"”'」\n]{1,40}\s*["”'」]\s*(→|->|=>)\s*["“'「]"#,
+    ].compactMap { try? NSRegularExpression(pattern: $0) }
+
+    /// The same deliberation in Chinese, Simplified and Traditional spellings together.
+    static let reasoningPhrases: [[String]] = [
+        ["让我重新", "讓我重新"], ["让我再想", "讓我再想"], ["让我再检查", "讓我再檢查"],
+        ["最终答案", "最終答案"], ["最终输出", "最終輸出"], ["最终版本：", "最終版本："],
+    ]
+
+    /// Reasoning written into the answer. A tag decides alone; otherwise one
+    /// phrase the speaker did not say is enough, or two when a profile task or
+    /// selected text may legitimately ask for new wording in another language.
+    static func includesReasoning(output: String, transcript: String, allowsLanguageChange: Bool) -> Bool {
+        let heardLower = transcript.lowercased(), producedLower = output.lowercased()
+        if reasoningTags.contains(where: { producedLower.contains($0) && !heardLower.contains($0) }) { return true }
+        let heardWords = Set(tokens(transcript))
+        func spoken(_ phrase: String) -> Bool {
+            let words = tokens(phrase)
+            return words.isEmpty ? heardLower.contains(phrase) : words.allSatisfy(heardWords.contains)
+        }
+        var found = 0
+        let range = NSRange(output.startIndex..., in: output)
+        for pattern in reasoningPatterns {
+            let matches = pattern.matches(in: output, range: range)
+            if matches.contains(where: { match in
+                guard let words = Range(match.range(at: 1), in: output) else { return false }
+                return !spoken(output[words].lowercased())
+            }) { found += 1 }
+        }
+        for variants in reasoningPhrases
+        where variants.contains(where: output.contains) && !variants.contains(where: transcript.contains) {
+            found += 1
+        }
+        return found >= (allowsLanguageChange ? 2 : 1)
     }
 
     // MARK: - Internals
