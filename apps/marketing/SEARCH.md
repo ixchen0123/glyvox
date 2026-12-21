@@ -181,8 +181,7 @@ includes the site. Inclusion is the default and can inherit from a parent
 property; repository code cannot verify that account setting.
 
 The changelog feed at `/changelog.xml` uses existing release data. Source dates
-record calendar days in Asia/Taipei; RSS represents each day as midnight in that
-timezone, not an observed publication timestamp. Keep source links and stable
+record calendar days in UTC; RSS represents each day as midnight UTC, not an observed publication timestamp. Keep source links and stable
 entry IDs. `/indexnow-key.txt` provides the public IndexNow ownership key.
 Preview a submission with:
 

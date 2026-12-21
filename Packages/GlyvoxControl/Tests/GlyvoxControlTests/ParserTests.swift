@@ -96,8 +96,8 @@ final class ParserTests: XCTestCase {
     }
 
     func testDates() throws {
-        let zone = try XCTUnwrap(TimeZone(identifier: "Asia/Taipei"))
-        XCTAssertEqual(ControlDate.parse("2026-01-31", timeZone: zone), ControlDate.parse("2026-01-30T16:00:00Z"))
+        let zone = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+        XCTAssertEqual(ControlDate.parse("2026-01-31", timeZone: zone), ControlDate.parse("2026-01-30T15:00:00Z"))
         XCTAssertNotNil(ControlDate.parse("2026-01-31T09:00:00.250Z"))
         XCTAssertNil(ControlDate.parse("31/01/2026"))
     }

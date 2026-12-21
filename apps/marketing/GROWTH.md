@@ -20,7 +20,7 @@ also gives the hour in progress. The visible page refreshes at minute 41,
 after the Mac's fill.
 
 The 24-hour and 7-day ranges read every snapshot of the last eight days: a bar is
-what was added between two snapshots, labelled with their Taipei times, so a
+what was added between two snapshots, labelled with the viewer's local times, so a
 missed sync shows as one wider, lighter bar at its hourly average and is never split.
 Longer ranges, GitHub traffic and every breakdown use UTC days, with the last
 snapshot per day and source. Hourly website rows hold totals per action only,

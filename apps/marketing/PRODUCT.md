@@ -147,8 +147,8 @@ price, plan, trial or license key.
 - Changelog entries distinguish unreleased development, dated source history and
   personal-use releases from supported public distribution. Never invent a release
   version or publication date, or imply that a version number proves notarization.
-  Keep one entry per published product version, grouping rebuilds, with dates in
-  Asia/Taipei and links to the published release or original source. Review the
+  Keep one entry per published product version, grouping rebuilds, with dates as
+  UTC days and links to the published release or original source. Review the
   commits between tags when release notes omit the user-facing changes.
   The page title and release titles have no summary paragraphs: each release
   goes straight into change items with their own descriptions. One

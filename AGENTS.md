@@ -24,7 +24,7 @@ contributors can skip it (see `CONTRIBUTING.md`).
 ### Knowledge vault and project files
 
 - The canonical market research and product knowledge base is the iCloud Obsidian
-  vault at `/Users/lightiichen/Library/Mobile Documents/iCloud~md~obsidian/Documents/Glyvox/`.
+  vault at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Glyvox/`.
   Start at `Home.md`. The vault's `Knowledge Architecture.md` is the complete
   specification for its folders, frontmatter, file names, language and write method.
   `Research/` owns external evidence, `Strategy/` positioning and business decisions,
@@ -63,9 +63,9 @@ contributors can skip it (see `CONTRIBUTING.md`).
   are off). After any vault write, `python3 scripts/check-vault.py` must report 0
   errors. Changing the vault rules updates `Knowledge Architecture.md`, both guidance
   files and `scripts/vault_check.py` together.
-- `/Users/lightiichen/Desktop/Project Files/Production Projects/Glyvox/` stores
+- `~/Desktop/Project Files/Production Projects/Glyvox/` stores
   miscellaneous files and resources related to Glyvox.
-- `/Users/lightiichen/Desktop/Project Files/Production Projects/Glyvox/competitor_analysis/repos/`
+- `~/Desktop/Project Files/Production Projects/Glyvox/competitor_analysis/repos/`
   stores cloned repositories of competing products for reference and analysis.
   Handy lives in `Handy/` from `https://github.com/cjpais/Handy`; VoiceInk lives in
   `VoiceInk/` from `https://github.com/Beingpax/VoiceInk`.
@@ -358,7 +358,7 @@ and Local releases below.
   data and one fixture microphone, grayscale, light and dark. At 700px or
   less, and with reduced motion, the light/dark divider rests at half.
   Keep the changelog current with published app releases: one entry per product
-  version, dated from GitHub publication in Asia/Taipei, with a release/source link.
+  version, dated by the UTC day of GitHub publication, with a release/source link.
   Releases up to 0.28.0 are no longer on GitHub; their entries link to the tagged source.
   Group rebuilds under their version and verify changes against the tagged sources.
   The page and each feature release use a title followed by described change items,

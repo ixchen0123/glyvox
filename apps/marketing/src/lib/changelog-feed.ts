@@ -37,8 +37,8 @@ export function changelogFeed(locale: Locale, site: URL): Response {
       copy.availability[0].trim(),
       `${label}: ${entry.source.url}`,
     ].join("\n\n");
-    // The source stores publication days in Asia/Taipei, not exact timestamps.
-    const date = new Date(`${entry.date}T00:00:00+08:00`).toUTCString();
+    // The source stores publication days in UTC, not exact timestamps.
+    const date = new Date(`${entry.date}T00:00:00Z`).toUTCString();
     return `<item><title>${xml(`${entry.version ? `${entry.version}: ` : ""}${entry.title}`)}</title><link>${xml(link)}</link><guid isPermaLink="true">${xml(link)}</guid><pubDate>${date}</pubDate><description>${xml(description)}</description></item>`;
   });
   return new Response(

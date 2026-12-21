@@ -30,7 +30,7 @@ export interface ChangelogEntry {
 }
 
 // Newest first, one entry per product version. Rebuilds share an entry.
-// Publication dates: GitHub Releases, in Asia/Taipei, checked 2026-12-20.
+// Publication dates: the UTC day of the GitHub release, checked 2026-12-22.
 // Releases up to 0.28.0 are no longer on GitHub: those entries link to the
 // tagged source. Later ones link to their GitHub release ("Release notes").
 // Descriptions: published notes and commits between the corresponding tags.
@@ -46,7 +46,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-33-5",
     version: "0.33.5",
-    date: "2026-12-22",
+    date: "2026-12-21",
     title: "Refinement keeps the language you spoke",
     changes: [
       {
@@ -142,7 +142,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-33-1",
     version: "0.33.1",
-    date: "2026-12-21",
+    date: "2026-12-20",
     title: "Times that always fit",
     changes: [
       {
@@ -166,7 +166,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-33-0",
     version: "0.33.0",
-    date: "2026-12-21",
+    date: "2026-12-20",
     title: "Use Glyvox from the command line and with AI agents",
     changes: [
       {
@@ -257,7 +257,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-30-0",
     version: "0.30.0",
-    date: "2026-12-20",
+    date: "2026-12-19",
     title: "Review before pasting",
     changes: [
       {

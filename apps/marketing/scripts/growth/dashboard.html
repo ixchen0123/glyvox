@@ -625,19 +625,19 @@
       const text = (c) => (c instanceof Node ? c : String(c));
       const n = (x) => (x == null ? "—" : x.toLocaleString("zh-TW"));
 
-      // Hours read in Taipei time; days are the UTC days the sources count by.
+      // Hours read in the viewer's time zone; days are the UTC days the sources count by.
+      const OFFSET = -new Date().getTimezoneOffset() * 60_000;
       const formats = {};
-      function taipei(t, options) {
+      function local(t, options) {
         const key = JSON.stringify(options);
         formats[key] ??= new Intl.DateTimeFormat("zh-TW", {
-          timeZone: "Asia/Taipei",
           hourCycle: "h23",
           ...options,
         });
         return formats[key].format(t);
       }
-      const clock = (t) => taipei(t, { hour: "2-digit", minute: "2-digit" });
-      const monthDay = (t) => taipei(t, { month: "numeric", day: "numeric" });
+      const clock = (t) => local(t, { hour: "2-digit", minute: "2-digit" });
+      const monthDay = (t) => local(t, { month: "numeric", day: "numeric" });
       const utcDay = (t) =>
         Number(iso(t).slice(5, 7)) + "/" + Number(iso(t).slice(8, 10));
       const span = (a, b) => (a === b ? a : a + "–" + b);
@@ -1066,8 +1066,7 @@
         const long = s.end - s.start > DAY;
         const every = long ? (width < 420 ? 48 : 24) : width < 520 ? 6 : 3;
         for (let t = s.start; t <= s.end; t += HOUR) {
-          // Taipei is UTC+8 all year.
-          const hour = Math.round(t / HOUR) + 8;
+          const hour = Math.round((t + OFFSET) / HOUR);
           if (hour % every) continue;
           marks.push([t, hour % 24 ? clock(t) : monthDay(t)]);
         }
@@ -1323,13 +1322,13 @@
         ];
       }
 
-      // Seven Taipei days by hour. Only whole one-hour bins have a cell.
+      // Seven local days by hour. Only whole one-hour bins have a cell.
       function heat(m) {
-        const last = Math.floor((now + 8 * HOUR) / DAY);
+        const last = Math.floor((now + OFFSET) / DAY);
         const cells = new Map();
         for (const b of hourBins(m, now - 8 * DAY) ?? []) {
           if (b.to - b.from > 1.5 * HOUR) continue;
-          const key = Math.floor(((b.from + b.to) / 2 + 8 * HOUR) / HOUR);
+          const key = Math.floor(((b.from + b.to) / 2 + OFFSET) / HOUR);
           const cell = cells.get(key);
           cells.set(key, {
             from: Math.min(b.from, cell?.from ?? Infinity),
@@ -1344,7 +1343,7 @@
             el(
               "span",
               {},
-              taipei(day * DAY, { month: "numeric", day: "numeric" }),
+              local(day * DAY - OFFSET, { month: "numeric", day: "numeric" }),
             ),
           );
           for (let hour = 0; hour < 24; hour++) {
