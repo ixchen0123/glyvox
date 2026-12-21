@@ -1492,8 +1492,11 @@ Persist skip separately from successful practice; typed text must never mark a
 dictation complete, and only Try It's real pipeline delivery records success.
 Guided setup (AD-179) has its own window (`WindowID.setup`, `SetupWindowView`), and
 while it is open the main window stays closed: `AppContainer.showMainWindow` opens
-whichever of the two applies. Suppress automatic launch and restoration of both
-windows. Once the menu-bar label supplies window actions, `presentLaunchWindow`
+whichever of the two applies and dismisses the other only when it exists
+(`AppContainer.hasWindow`): dismissing a window that was never opened makes
+SwiftUI build it offscreen, where the setup window's welcome demo kept redrawing
+(about 15% CPU while Glyvox sat idle). Suppress automatic launch and restoration
+of both windows. Once the menu-bar label supplies window actions, `presentLaunchWindow`
 chooses exactly one window, including the main window for a working or skipped
 setup. A new user sees only the setup window. Unfinished first runs resume
 at the saved step. Returning users see setup at the missing model, key or

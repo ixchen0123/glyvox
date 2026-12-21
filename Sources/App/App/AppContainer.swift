@@ -440,8 +440,18 @@ final class AppContainer {
         NSApp.setActivationPolicy(.regular)
         let (shown, hidden) = showsSetupWindow ? (WindowID.setup, WindowID.main) : (WindowID.main, WindowID.setup)
         (open ?? openWindowAction)?(id: shown)
-        dismissWindowAction?(id: hidden)
+        if Self.hasWindow(hidden) { dismissWindowAction?(id: hidden) }
         NSApp.activate()
+    }
+
+    /// Dismissing a window that was never opened makes SwiftUI build it offscreen, where
+    /// its view graph keeps running: the setup window's welcome demo redrew at 30 fps
+    /// behind the main window for as long as the app ran.
+    static func hasWindow(_ id: String) -> Bool {
+        return NSApp.windows.contains { window in
+            guard let identifier = window.identifier?.rawValue else { return false }
+            return identifier == id || identifier.hasPrefix(id + "-")
+        }
     }
 
     /// Choosing any destination explicitly has the same effect as Set Up Later.
