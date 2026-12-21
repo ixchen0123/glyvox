@@ -163,7 +163,8 @@ extension DictationPipeline {
 
         // 1. ASR
         guard let transcript = await transcribe(samples, context: context, target: target, token: token,
-                                                snapshot: snapshot, reviewOnly: reviewOnly, live: live) else { return }
+                                                snapshot: snapshot, reviewOnly: reviewOnly, live: live,
+                                                scoresWords: opensReview(snapshot, delivery: delivery, reviewOnly: reviewOnly)) else { return }
         guard isCurrent(token) else { return }
         refinementPreparation?.prefixTask?.cancel()
         lastIssue = nil
@@ -199,7 +200,7 @@ extension DictationPipeline {
         // AD-190: with review on, a cursor dictation stops only for something to
         // check, with its answers. Rewording alone pastes as if review were off.
         // Edits, practice and retries never open it.
-        if insertionEnabled, delivery == .normal, snapshot.output.target == .cursor, speed.options.reviewBeforePasting,
+        if opensReview(snapshot, delivery: delivery, reviewOnly: reviewOnly),
            let flags = speed.flags,
            case let review = DictationReview(transcript: transcript, final: final, flags: flags,
                                              sampleCount: samples.count, cueIndices: speed.cueIndices,
@@ -285,20 +286,31 @@ extension DictationPipeline {
         return plan
     }
 
+    /// Whether this run can stop for review before pasting (AD-190): a fresh
+    /// cursor dictation whose profile asked for review. Retries, edits, practice
+    /// and review-only transcription never open it.
+    func opensReview(_ snapshot: RecordingSnapshot, delivery: DeliveryPolicy, reviewOnly: Bool) -> Bool {
+        !reviewOnly && insertionEnabled && delivery == .normal && snapshot.request.intent == .dictate
+            && snapshot.output.target == .cursor && snapshot.speed.reviewBeforePasting
+    }
+
     /// Speech hints from the recording's captured dictionary and vocabulary choice.
     /// Preferred spellings only; aliases stay with the LLM and post-processing.
-    func speechHints(for snapshot: RecordingSnapshot, language: String?) -> TranscriptionHints {
+    /// `scoresWords` asks engines whose word confidence costs an extra pass
+    /// (Qwen3-ASR) to compute it; only a run that can open review needs it.
+    func speechHints(for snapshot: RecordingSnapshot, language: String?, scoresWords: Bool = false) -> TranscriptionHints {
         TranscriptionHints(language: language,
                            vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
                            chineseScript: snapshot.asr.effectiveChineseScript,
-                           biasOnDeviceSpeech: snapshot.vocabularyBiasesOnDeviceSpeech)
+                           biasOnDeviceSpeech: snapshot.vocabularyBiasesOnDeviceSpeech,
+                           scoresWords: scoresWords)
     }
 
     /// Recognises speech with the captured configuration. A failure keeps the
     /// audio for retry and returns nil, as does a session that is no longer current.
     func transcribe(_ samples: [Float], context: AppContext, target: InsertionTarget?, token: UUID,
                     snapshot: RecordingSnapshot, reviewOnly: Bool,
-                    live: (any LiveTranscriptSession)? = nil) async -> Transcript? {
+                    live: (any LiveTranscriptSession)? = nil, scoresWords: Bool = false) async -> Transcript? {
         let asrConfig = snapshot.asr
         do {
             if let reason = snapshot.profile.speechModel?.unavailableReason {
@@ -307,7 +319,7 @@ extension DictationPipeline {
             let language = try SpeechLanguagePolicy.resolve(asrConfig)
             try SpeechInputLimits.validate(sampleCount: samples.count, for: asrConfig.kind)
             startRefinementPreparation(context: context, snapshot: snapshot, token: token)
-            let hints = speechHints(for: snapshot, language: language.language)
+            let hints = speechHints(for: snapshot, language: language.language, scoresWords: scoresWords)
             // AD-123: live text that matches the model and covered the whole
             // recording is the transcript; otherwise transcribe it as before.
             if let live {

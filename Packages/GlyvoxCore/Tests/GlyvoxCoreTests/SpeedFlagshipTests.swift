@@ -777,6 +777,22 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertTrue(saved.inserted)
     }
 
+    func testOnlyARunThatCanOpenReviewAsksSpeechToScoreWords() async throws {
+        let f = try SpeedFixture(speech: "Send it on Friday")
+        defer { f.cleanUp() }
+        // Review off: no extra scoring pass (Qwen3-ASR's costs about 160 ms).
+        try await f.dictate()
+        // Review on: a fresh cursor dictation asks for word confidence.
+        f.setReview(true)
+        try await f.dictate()
+        // A retry never opens review, so it never pays for scoring.
+        f.pipeline.retain(Array(repeating: 0.1, count: 16_000), context: .empty, target: nil, issue: "Retry")
+        f.pipeline.retryRecording()
+        try await waitUntil("retry finished") { !f.pipeline.isBusy && !f.pipeline.hasRecoverableRecording }
+        let scored = await f.speech.scoredWords
+        XCTAssertEqual(scored, [false, true, false])
+    }
+
     func testFailedDraftSaveDoesNotClaimSuccessAndQuitRetriesExactlyOnce() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }
@@ -1109,6 +1125,7 @@ private struct SpeedFixture {
     let pipeline: DictationPipeline
     let probe: SpeedProbe
     let metrics: SpeedMetricsStore
+    let speech: SpeedSpeech
     let keyboard = Locked<UInt64>(0)
     let context = Locked(AppContext.empty)
     /// Disposable: copy-only delivery never touches the user's clipboard.
@@ -1130,6 +1147,7 @@ private struct SpeedFixture {
         let probe = SpeedProbe()
         self.probe = probe
         let transcriber = SpeedSpeech(text: speech, delay: speechDelay)
+        self.speech = transcriber
         var refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)?
         if refiner { refinerBuilder = { _ in EchoEditRefiner() } }
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
@@ -1242,9 +1260,12 @@ private actor SpeedSpeech: Transcriber {
     nonisolated let id = "speed-test-speech"
     let text: String
     let delay: Double
+    /// `TranscriptionHints.scoresWords` of every request, in order.
+    private(set) var scoredWords: [Bool] = []
     init(text: String, delay: Double) { self.text = text; self.delay = delay }
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        scoredWords.append(hints.scoresWords)
         if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
         return Transcript(text: text, engine: id, latencyMs: 1)
     }
