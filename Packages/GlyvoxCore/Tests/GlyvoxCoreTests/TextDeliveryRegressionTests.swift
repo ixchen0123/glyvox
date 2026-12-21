@@ -1047,25 +1047,25 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
-    func testReviewedRetryPreservesClipboardWhenOriginalFocusIsLost() async throws {
+    func testRetryWithReviewOnSkipsReviewAndCopiesWhenOriginalFocusIsLost() async throws {
         let fixture = try RetryDeliveryFixture(caretless: false, bundleID: "test.editor",
                                                speech: [.failure, .text("Use user_service")])
         defer { fixture.close() }
         enableReview(fixture.pipeline)
         try await fixture.recordFailure()
-        fixture.pipeline.reviewBeforePaste = { [editor = fixture.editor] _, _ in
-            editor.currentField = editor.otherField
-            editor.clipboard.clearContents()
-            editor.clipboard.setString("New copy", forType: .string)
-            return .paste("Use customer_service")
+        // AD-190: a retry never opens review; its destination may show something else now.
+        fixture.pipeline.reviewBeforePaste = { _, _ in
+            XCTFail("A retry never opens review")
+            return .draft("")
         }
+        fixture.editor.currentField = fixture.editor.otherField
         fixture.pipeline.retryRecording()
         try await fixture.waitUntilFinished()
         await fixture.pipeline.finishPendingDelivery()
         XCTAssertEqual(fixture.editor.posts, 0)
         XCTAssertEqual(fixture.editor.activations, 0)
-        XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), "New copy")
-        XCTAssertEqual(try fixture.history.recent().map(\.finalText), ["Use customer_service"])
+        XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), "Use user_service")
+        XCTAssertEqual(try fixture.history.recent().map(\.finalText), ["Use user_service"])
         XCTAssertFalse(fixture.pipeline.hasRecoverableRecording)
     }
 

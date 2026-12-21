@@ -15,37 +15,34 @@ final class HighRiskFlagsTests: XCTestCase {
             flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 240_000)
         XCTAssertEqual(review.items.count, 1)
         let item = try XCTUnwrap(review.items.first)
-        XCTAssertEqual(item.kind, .number)
+        XCTAssertEqual(item.answer, .choose)
+        XCTAssertTrue(item.reasons.contains(.number))
         XCTAssertFalse(item.isApproximate)
         XCTAssertTrue(item.samples.contains(11 * 16_000))
         XCTAssertFalse(item.samples.contains(16_000))
-        let range = try XCTUnwrap(item.range)
-        XCTAssertEqual((final as NSString).replacingCharacters(in: range, with: item.original), speech.text)
+        XCTAssertEqual((final as NSString).replacingCharacters(in: item.range, with: item.original), speech.text)
         for (a, b) in [("-5", "5"), ("20%", "20"), ("5", "+5")] {
             XCTAssertFalse(HighRiskFlags.flags(raw: a, final: b).isEmpty)
         }
     }
 
-    func testReorderedNamesNeverOfferOrdinalReplacement() {
-        let speech = Transcript(text: "林小姐 300 元，陳先生 500 元", engine: "test", latencyMs: 0)
-        let final = "陳先生 500 元，林小姐 300 元"
-        let review = DictationReview(transcript: speech, final: final,
-            flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 16_000)
-        XCTAssertFalse(review.items.isEmpty)
-        XCTAssertTrue(review.items.allSatisfy { $0.range == nil })
-    }
-
-    func testReviewKeepsSwapsEditableButNeverGuessesAnAmbiguousRange() throws {
+    func testReorderedAndSwappedAmountsAreMarkedToCheck() throws {
+        for (raw, final) in [("林小姐 300 元，陳先生 500 元", "陳先生 500 元，林小姐 300 元"),
+                             ("訂金 3,000，尾款 7,000", "訂金 7,000，尾款 3,000")] {
+            let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0), final: final,
+                flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 16_000)
+            XCTAssertTrue(review.items.contains { $0.reasons.contains(.number) }, raw)
+            XCTAssertEqual(review.proposed, final)
+        }
         let speech = Transcript(text: "訂金 3,000，尾款 7,000", engine: "test", latencyMs: 1)
-        let final = "訂金 7,000，尾款 3,000"
-        let review = DictationReview(transcript: speech, final: final,
-            flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 16_000)
-        XCTAssertEqual(review.items.map(\.original), ["3,000", "7,000"])
-        XCTAssertTrue(review.items.allSatisfy { $0.isApproximate && $0.samples == 0..<16_000 })
         let omitted = DictationReview(transcript: speech, final: "訂金 3,000",
             flags: HighRiskFlags.flags(raw: speech.text, final: "訂金 3,000"), sampleCount: 16_000)
-        XCTAssertNil(try XCTUnwrap(omitted.items.first).range)
+        let removal = try XCTUnwrap(omitted.items.first)
+        XCTAssertEqual(removal.proposed, "")
+        XCTAssertEqual(removal.range.length, 0)
+        XCTAssertTrue(removal.original.contains("7,000"))
     }
+
 
     /// Ordinary cleanup stays unflagged; changed numbers, flipped negations, introduced
     /// names and speech-guard corrections are flagged by kind.
@@ -103,11 +100,23 @@ final class HighRiskFlagsTests: XCTestCase {
             XCTAssertEqual(HighRiskFlags.holdingSend(flags).map(\.kind), [.negation])
             let review = DictationReview(transcript: Transcript(text: raw, engine: "test", latencyMs: 1),
                                          final: final, flags: flags, sampleCount: 80_000)
-            XCTAssertEqual(review.items.first?.kind, .negation)
-            XCTAssertNil(review.items.first?.range)
+            XCTAssertTrue(review.items.contains { $0.reasons.contains(.negation) }, raw)
         }
         XCTAssertEqual(HighRiskFlags.flags(raw: "只合併不要發布", final: "只合併，不要發布。"), [])
         XCTAssertEqual(HighRiskFlags.flags(raw: "do not merge", final: "Do not merge."), [])
+    }
+
+    func testSpokenChineseNumbersCompareByValue() {
+        // Refinement writing a spoken amount in digits keeps its value: never flagged.
+        for (raw, final) in [("改成三百份", "改成 300 份。"), ("二〇二六年", "2026 年"), ("三點五公斤", "3.5 公斤"),
+                             ("兩千五百元", "2,500 元"), ("十二點", "12 點"), ("三百", "三百。")] {
+            XCTAssertEqual(HighRiskFlags.flags(raw: raw, final: final).filter { $0.kind == .number }, [], raw)
+        }
+        // A different value is flagged whichever way it is written.
+        for (raw, final) in [("改成三百份", "改成三千份。"), ("改成三百份", "改成 3,000 份。"),
+                             ("十點開會", "11 點開會。"), ("三點五公斤", "3.6 公斤")] {
+            XCTAssertFalse(HighRiskFlags.flags(raw: raw, final: final).filter { $0.kind == .number }.isEmpty, raw)
+        }
     }
 
     func testReviewUsesApproximateChunkTimeEvenWhenTheFinalChunkIsShort() throws {
@@ -131,73 +140,67 @@ final class HighRiskFlagsTests: XCTestCase {
         let final = "Please make these changes before Friday and remember the deadline at 5."
         let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0), final: final,
             flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 60 * 16_000)
-        let added = try XCTUnwrap(review.items.first { $0.kind == .number })
-        XCTAssertNil(added.range)
+        let added = try XCTUnwrap(review.items.first { $0.reasons.contains(.number) })
+        XCTAssertEqual(added.answer, .choose)
         XCTAssertEqual(added.original, "")
+        XCTAssertEqual(added.proposed, "at 5")
         XCTAssertTrue(added.isApproximate)
         XCTAssertGreaterThan(added.samples.lowerBound, 45 * 16_000)
     }
 
-    func testReviewFallbackRejectsSubstringsAsEvidence() throws {
-        for (raw, final, changed) in [("不要付 15 元", "付 5 元", "5"), ("扣款 -5", "改扣 5", "5"),
-                                      ("from 15.5%", "now 5%", "5%"), ("有 ５００ 筆", "刪除 50 筆", "50")] {
-            var speech = Transcript(text: raw, engine: "test", latencyMs: 0)
-            speech.cues = [.init(text: raw, start: 10, end: 12)]
-            let review = DictationReview(transcript: speech, final: final,
+    func testReviewMarksChangedAmountsAndDroppedNegationsSeparately() throws {
+        for (raw, final, from, to) in [("不要付 15 元", "付 5 元", "15", "5"), ("from 15.5%", "now 5%", "15.5%", "5%"),
+                                       ("有 ５００ 筆", "有 50 筆", "５００", "50")] {
+            let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0), final: final,
                 flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 240_000)
-            let added = try XCTUnwrap(review.items.first { $0.proposed == changed })
-            XCTAssertEqual(added.original, "")
-            XCTAssertNil(added.range)
-            XCTAssertTrue(added.isApproximate)
-            XCTAssertTrue(review.items.contains { $0.kind == .number && !$0.original.isEmpty && $0.proposed.isEmpty })
+            let amount = try XCTUnwrap(review.items.first { $0.reasons.contains(.number) }, raw)
+            XCTAssertTrue(amount.original.contains(from), amount.original)
+            XCTAssertTrue(amount.proposed.contains(to), amount.proposed)
         }
         let raw = "do not delete my notes", final = "Delete my notes."
         let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0), final: final,
             flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 48_000)
-        XCTAssertEqual(review.items.first?.original, "not")
-        XCTAssertEqual(review.items.first?.proposed, "")
+        let negation = try XCTUnwrap(review.items.first)
+        XCTAssertEqual(negation.reasons, [.negation])
+        XCTAssertTrue(negation.original.contains("not"))
+        XCTAssertEqual(negation.range.length, 0)
     }
 
-    func testUncertainSubwordNeverOffersAPartialReplacement() throws {
-        for (cue, final) in [("fri", "meet friday"), ("day", "meet friday"),
-                             ("user", "meet user_service"), ("café", "meet cafés"),
-                             ("5", "meet 15"), ("can", "meet can’t")] {
+    func testUncertainWordsAreMarkedWhetherOrNotRefinementChangedThem() throws {
+        for (cue, final) in [("fri", "meet friday"), ("user", "meet user_service"), ("5", "meet 15")] {
             var speech = Transcript(text: "meet " + cue, engine: "test", latencyMs: 0)
             speech.cues = [.init(text: cue, start: 1, end: 1.5, uncertain: true)]
             let flags = [DictationFlag(kind: .recognition, text: cue, snippet: "meet " + cue)]
             let changed = DictationReview(transcript: speech, final: final, flags: flags,
                                            sampleCount: 48_000, cueIndices: [0: 0])
-            XCTAssertNil(try XCTUnwrap(changed.items.first).range, final)
+            let mark = try XCTUnwrap(changed.items.first, final)
+            XCTAssertTrue(mark.mayBeMisheard)
+            XCTAssertTrue(mark.reasons.contains(.uncertain), final)
+            XCTAssertEqual(mark.original, cue)
             speech.text = final
+            speech.cues = [.init(text: String(final.dropFirst(5)), start: 1, end: 1.5, uncertain: true)]
             let unchanged = DictationReview(transcript: speech, final: final, flags: flags,
                                              sampleCount: 48_000, cueIndices: [0: 0])
-            XCTAssertNil(try XCTUnwrap(unchanged.items.first).range, final)
+            XCTAssertEqual(unchanged.items.map(\.proposed), [String(final.dropFirst(5))], final)
+            XCTAssertTrue(unchanged.items.allSatisfy { $0.reasons.contains(.uncertain) && $0.answer == .type })
         }
     }
 
     func testReviewComparesFullIdentifiersAndOnlyRestoresWithMatchingContext() throws {
-        func item(_ raw: String, _ final: String) throws -> DictationReview.Item {
-            let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0),
-                final: final, flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 120_000)
-            return try XCTUnwrap(review.items.first { $0.kind == .identifier })
-        }
         for (source, replacement) in [("user_service_prod", "user_service"), ("getUserName", "getUser"),
                                       ("--dry-run", "--dry"), ("prod/config.json", "config.json")] {
-            let final = "Use " + replacement + "."
-            let found = try item("use " + source, final)
+            let raw = "use " + source, final = "Use " + replacement + "."
+            let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0),
+                final: final, flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 120_000)
+            let found = try XCTUnwrap(review.items.first { $0.reasons.contains(.identifier) }, source)
             XCTAssertEqual(found.original, source)
             XCTAssertEqual(found.proposed, replacement)
-            let range = try XCTUnwrap(found.range)
-            XCTAssertEqual((final as NSString).replacingCharacters(in: range, with: found.original), "Use " + source + ".")
+            XCTAssertEqual((final as NSString).replacingCharacters(in: found.range, with: found.original), "Use " + source + ".")
         }
-        let reworded = try item("Fix user_service_prod here", "Use user_service instead")
-        XCTAssertEqual(reworded.original, "")
-        XCTAssertNil(reworded.range)
-        let ambiguous = try item("Use user_service_prod and user_service", "Use user_service and user_service")
-        XCTAssertNil(ambiguous.range)
-        let intact = try item("Use user_service_prod and user_service", "Use user_service.")
-        XCTAssertEqual(intact.original, "user_service")
-        XCTAssertEqual(intact.range, NSRange(location: 4, length: 12))
+        let raw = "Use user_service_prod and user_service", final = "Use user_service."
+        let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0),
+            final: final, flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 120_000)
+        XCTAssertTrue(review.items.contains { $0.reasons.contains(.identifier) })
     }
 
     func testUnchangedNumbersWithReassignedLabelsRequireContextButNeverGuessAnEdit() {
@@ -210,10 +213,6 @@ final class HighRiskFlagsTests: XCTestCase {
         ] {
             let flags = HighRiskFlags.holdingSend(HighRiskFlags.flags(raw: raw, final: final))
             XCTAssertEqual(flags.filter { $0.kind == .number }.count, 2, raw)
-            let review = DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0),
-                                         final: final, flags: flags, sampleCount: 50_000)
-            XCTAssertFalse(review.items.isEmpty)
-            XCTAssertTrue(review.items.allSatisfy { $0.range == nil })
         }
         for (raw, final) in [
             ("tom 15 may 50", "Tom 15, May 50."),
@@ -251,18 +250,22 @@ final class HighRiskFlagsTests: XCTestCase {
         }
     }
 
-    func testReviewLimitCountsChangesRatherThanOnlyDistinctFlags() {
-        for count in [19, 20, 21] {
+    func testReviewListsAtMostTwentyChecksAndCountsTheRest() {
+        for count in [19, 20, 21, 25] {
             let speech = Transcript(text: Array(repeating: "1", count: count).joined(separator: " and "),
                                     engine: "test", latencyMs: 1)
             let final = Array(repeating: "2", count: count).joined(separator: " and ")
-            let assessment = HighRiskFlags.assess(raw: speech.text, final: final)
-            XCTAssertFalse(assessment.overflow)
-            let review = DictationReview(transcript: speech, final: final, flags: assessment.flags, sampleCount: 16_000)
-            XCTAssertEqual(review.exceedsItemLimit, count > 20)
-            XCTAssertEqual(review.items.count, count > 20 ? 0 : count)
+            let review = DictationReview(transcript: speech, final: final,
+                flags: HighRiskFlags.flags(raw: speech.text, final: final), sampleCount: 16_000)
+            XCTAssertEqual(review.items.count, min(count, ReviewMarks.maximumListed))
+            XCTAssertEqual(review.unlisted, max(0, count - ReviewMarks.maximumListed))
             XCTAssertEqual(review.proposed, final)
         }
+        // Rewording alone has nothing to check: the panel does not open.
+        let raw = "so basically the meeting went really really well overall"
+        let final = "The meeting went well."
+        XCTAssertTrue(DictationReview(transcript: .init(text: raw, engine: "test", latencyMs: 0), final: final,
+            flags: HighRiskFlags.flags(raw: raw, final: final), sampleCount: 16_000).items.isEmpty)
     }
 
     func testHoldingTermCanDisplaceAdvisoryIdentifiersButDuplicateIsNotOverflow() {
@@ -571,48 +574,28 @@ final class SpeedPipelineTests: XCTestCase {
         var transcript = Transcript(text: "🎙 Friday then Friday", engine: "test", latencyMs: 1)
         transcript.cues = [.init(text: "Friday", start: 1, end: 1.4),
                            .init(text: "Friday", start: 12, end: 12.6, uncertain: true)]
-        func item() throws -> DictationReview.Item {
+        func review() -> DictationReview {
             let plan = f.pipeline.speedPlan(transcript: transcript, final: transcript.text,
                 snapshot: f.pipeline.recordingSnapshot(), delivery: .normal, token: UUID())
-            let review = DictationReview(transcript: transcript, final: transcript.text, flags: plan.flags ?? [],
-                                         sampleCount: 240_000, cueIndices: plan.cueIndices)
-            return try XCTUnwrap(review.items.first)
+            return DictationReview(transcript: transcript, final: transcript.text, flags: plan.flags ?? [],
+                                   sampleCount: 240_000, cueIndices: plan.cueIndices)
         }
-        let second = try item()
+        let second = try XCTUnwrap(review().items.first)
+        XCTAssertEqual(review().items.count, 1)
         XCTAssertFalse(second.isApproximate)
         XCTAssertTrue(second.samples.contains(12 * 16_000))
         XCTAssertFalse(second.samples.contains(16_000))
-        XCTAssertEqual((transcript.text as NSString).replacingCharacters(in: try XCTUnwrap(second.range), with: "Monday"),
+        XCTAssertEqual((transcript.text as NSString).replacingCharacters(in: second.range, with: "Monday"),
                        "🎙 Friday then Monday")
         transcript.cues[1].end = 45
-        XCTAssertTrue(try item().isApproximate)
+        XCTAssertTrue(try XCTUnwrap(review().items.first).isApproximate)
         transcript.cues[1].end = 12.6
         transcript.cues.removeFirst()
-        XCTAssertTrue(try item().isApproximate)
-        XCTAssertNil(try item().range)
+        // Either Friday could be the unsure one: both are marked.
+        XCTAssertEqual(review().items.count, 2)
+        XCTAssertTrue(review().items.allSatisfy { $0.reasons.contains(.uncertain) })
     }
 
-    func testReviewUsesFullTextOnlyWhenMoreEvidenceExistsBeyondTheLimit() throws {
-        let f = try SpeedFixture(speech: "hello")
-        defer { f.cleanUp() }
-        f.setReview(true)
-        for count in [19, 20, 21] {
-            let words = (1...count).map { "file_\($0)" }.joined(separator: " ") + " hello"
-            var transcript = Transcript(text: words, engine: "test", latencyMs: 1)
-            for cue in [false, true] {
-                if cue { transcript.cues = [.init(text: "hello", start: 0, end: 0.5, uncertain: true)] }
-                let plan = f.pipeline.speedPlan(transcript: transcript, final: words,
-                    snapshot: f.pipeline.recordingSnapshot(), delivery: .normal, token: UUID())
-                let review = DictationReview(transcript: transcript, final: words, flags: plan.flags ?? [],
-                    sampleCount: 16_000, cueIndices: plan.cueIndices, overflow: plan.reviewOverflow)
-                let total = count + (cue ? 1 : 0)
-                XCTAssertEqual(plan.flags?.count, min(total, 20))
-                XCTAssertEqual(review.exceedsItemLimit, total > 20)
-                XCTAssertEqual(review.items.count, total > 20 ? 0 : total)
-                XCTAssertEqual(review.proposed, words)
-            }
-        }
-    }
 
     func testPaddedWhisperEndingOffersReviewOfActualAudioWithoutDeletingSpeech() throws {
         let f = try SpeedFixture(speech: "終了します。 Thank you.")
@@ -706,11 +689,12 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
-    func testReviewedRetryCancelledDuringEarlierClipboardWaitKeepsEditsOnce() async throws {
+    func testRetryCancelledDuringEarlierClipboardWaitSkipsReviewAndKeepsItsRecording() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }
         f.setReview(true)
-        f.pipeline.reviewBeforePaste = { _, _ in .paste("Use my_last_edit") }
+        // AD-190: retries never open review, even with something to check.
+        f.pipeline.reviewBeforePaste = { _, _ in XCTFail("A retry opened review"); return .paste("Use my_last_edit") }
         f.pipeline.inserter.unverifiedRestoreDelay = 1.5
         f.clipboard.clearContents()
         f.clipboard.setString("Before", forType: .string)
@@ -725,11 +709,10 @@ final class SpeedPipelineTests: XCTestCase {
         await f.pipeline.finishPendingDelivery()
         XCTAssertEqual(f.clipboard.string(forType: .string), "Before")
         XCTAssertTrue(f.probe.insertedTexts.isEmpty)
-        XCTAssertFalse(f.pipeline.hasRecoverableRecording)
+        // A cancelled retry keeps its recording and saves nothing.
+        XCTAssertTrue(f.pipeline.hasRecoverableRecording)
         XCTAssertEqual(f.probe.returns, 0)
-        let records = try f.history.recent()
-        XCTAssertEqual(records.map(\.finalText), ["Use my_last_edit"])
-        XCTAssertEqual(records.first?.deliveryStatus, .notDelivered)
+        XCTAssertTrue(try f.history.recent().isEmpty)
     }
 
     func testCancelledReviewCannotWriteAfterAnAnswerArrives() async throws {
@@ -831,17 +814,28 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
-    func testReviewLeavesOrdinaryAndCopyOnlyDictationAlone() async throws {
-        for copy in [false, true] {
-            let f = try SpeedFixture(speech: copy ? "Use user_service" : "Ordinary text")
+    /// AD-190: review opens only for something to check. A dictation with
+    /// nothing to check pastes at once; Copy Only output never opens it.
+    func testReviewOpensOnlyForChecksAndLeavesCopyOnlyAlone() async throws {
+        for (speech, copy, opens) in [("Ordinary text", false, false), ("Use user_service", true, false),
+                                      ("Use user_service", false, true)] {
+            let f = try SpeedFixture(speech: speech)
             defer { f.cleanUp() }
             XCTAssertFalse(f.profiles.activeProfile.reviewBeforePasting)
             f.setReview(true)
             if copy { f.setActiveProfile(output: .copy, sendsAutomatically: true) }
-            f.pipeline.reviewBeforePaste = { _, _ in XCTFail("Unexpected review"); return .draft("") }
+            var shown: [DictationReview] = []
+            f.pipeline.reviewBeforePaste = { review, _ in
+                if !opens { XCTFail("Unexpected review: \(speech)") }
+                shown.append(review)
+                return .paste(review.proposed)
+            }
             try await f.dictate()
-            XCTAssertEqual(f.probe.insertedTexts, copy ? [] : ["Ordinary text"])
-            if copy { XCTAssertEqual(f.clipboard.string(forType: .string), "Use user_service") }
+            XCTAssertEqual(f.probe.insertedTexts, copy ? [] : [speech])
+            XCTAssertEqual(f.probe.returns, 0)
+            XCTAssertEqual(shown.count, opens ? 1 : 0, speech)
+            if copy { XCTAssertEqual(f.clipboard.string(forType: .string), speech) }
+            if opens { XCTAssertFalse(try XCTUnwrap(shown.first).items.isEmpty) }
         }
     }
 
@@ -1035,6 +1029,8 @@ final class SpeedPipelineTests: XCTestCase {
         let fixture = try SpeedFixture(speech: "Make it formal", refiner: true)
         defer { fixture.cleanUp() }
         fixture.setActiveProfile(output: .copy, sendsAutomatically: true)
+        fixture.setReview(true)
+        fixture.pipeline.reviewBeforePaste = { _, _ in XCTFail("Edits never open review"); return .draft("") }
         fixture.context.value = AppContext(bundleId: "com.apple.TextEdit", appName: "TextEdit", selectedText: "hey whats up", processID: 101)
         fixture.pipeline.startRecording(RecordingRequest(intent: .editSelection))
         try await waitUntil("recording") { fixture.pipeline.isRecording }

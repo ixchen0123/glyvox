@@ -1,494 +1,592 @@
-import Foundation
+import AppKit
 import GlyvoxCore
+import Observation
 import SwiftUI
 
-struct DictationReviewItem: Equatable {
-    let original: String
-    let proposed: String
-    let context: String
-    let range: NSRange?
-    let isApproximate: Bool
-    var kind: DictationFlag.Kind = .number
+/// One review before pasting (AD-190): the answers, the row in focus and the
+/// actions every input (keys, buttons, VoiceOver) goes through.
+@MainActor @Observable
+final class ReviewSession {
+    let review: DictationReview
+    private(set) var draft: ReviewDraft
+    /// The row in focus, or nil once every row is answered and Paste is next.
+    private(set) var focused: Int?
+    /// A row answered by typing in place of its two answers (Command-E).
+    private(set) var editing: Int?
+    /// The field that has keyboard focus, for its accent ring.
+    var fieldFocused: Int?
+    /// What each field holds while it is being typed in.
+    var fieldText: [Int: String] = [:]
+    /// The row whose clip is playing.
+    var playing: Int?
 
-    var hasDifferentWording: Bool { original != proposed }
+    @ObservationIgnored weak var keyView: NSView?
+    @ObservationIgnored private var fields: [Int: WeakField] = [:]
+    @ObservationIgnored var onFinish: ((DictationReview.Decision) -> Void)?
+    @ObservationIgnored var onPlay: ((Int, Range<Int>) -> Void)?
+    @ObservationIgnored private var started = false
 
-    var heading: String {
-        switch kind {
-        case .number: String(localized: "Check number")
-        case .negation: String(localized: "Check negation")
-        case .newTerm: String(localized: "Check name or term")
-        case .identifier: String(localized: "Check spelling")
-        case .recognition: String(localized: "Check wording")
+    init(review: DictationReview) {
+        self.review = review
+        draft = ReviewDraft(review: review)
+        focused = draft.rows.isEmpty ? nil : 0
+    }
+
+    var rows: [ReviewDraft.Row] { draft.rows }
+
+    func showsField(_ index: Int) -> Bool {
+        rows.indices.contains(index) && (rows[index].typesAnswer || editing == index)
+    }
+
+    func fieldWords(_ index: Int) -> String { fieldText[index] ?? rows[index].words }
+
+    // MARK: Finishing
+
+    func paste() {
+        commitFields()
+        guard !draft.isBlank else { NSSound.beep(); return }
+        onFinish?(.paste(draft.text))
+    }
+
+    func keepDraft() {
+        commitFields()
+        onFinish?(.draft(draft.text))
+    }
+
+    // MARK: Answers
+
+    /// 1 keeps the refined words, 2 puts the dictated words back.
+    func choose(_ option: Int, row: Int? = nil) {
+        guard let index = row ?? focused, rows.indices.contains(index) else { NSSound.beep(); return }
+        if option == 2, rows[index].item.answer == .type { NSSound.beep(); return }
+        editing = nil
+        fieldText[index] = nil
+        draft.choose(index, option == 2 ? .original : .proposed)
+        focus(draft.nextOpen(after: index) ?? rows.indices.first { !rows[$0].answered })
+    }
+
+    /// Command-E or the pencil: type this row's words.
+    func beginEditing(_ index: Int? = nil) {
+        guard let index = index ?? focused, rows.indices.contains(index) else { NSSound.beep(); return }
+        if !rows[index].typesAnswer { editing = index }
+        fieldText[index] = rows[index].words
+        focus(index)
+    }
+
+    func commitField(_ index: Int) {
+        guard rows.indices.contains(index), let text = fieldText[index] else { return }
+        if text != rows[index].words || !rows[index].answered { draft.choose(index, .typed(text)) }
+        fieldText[index] = nil
+        if editing == index { editing = nil }
+    }
+
+    private func commitFields() {
+        for index in fieldText.keys.sorted() { commitField(index) }
+    }
+
+    func undo() {
+        guard draft.canUndo else { NSSound.beep(); return }
+        fieldText = [:]
+        editing = nil
+        draft.undo()
+        focus(focused, announce: false)
+    }
+
+    func redo() {
+        guard draft.canRedo else { NSSound.beep(); return }
+        fieldText = [:]
+        editing = nil
+        draft.redo()
+        focus(focused, announce: false)
+    }
+
+    func play(_ index: Int? = nil) {
+        guard let index = index ?? focused, rows.indices.contains(index),
+              !rows[index].item.samples.isEmpty else { NSSound.beep(); return }
+        onPlay?(index, rows[index].item.samples)
+    }
+
+    // MARK: Focus
+
+    /// Down and Tab move on; past the last row, Paste is next.
+    func move(_ step: Int) {
+        if let field = fieldFocused { commitField(field) }
+        guard !rows.isEmpty else { return }
+        if let focused {
+            let next = focused + step
+            focus(next < 0 ? 0 : next >= rows.count ? nil : next)
+        } else {
+            focus(step < 0 ? rows.count - 1 : 0)
         }
     }
 
-    var reason: String {
-        switch kind {
-        case .number: String(localized: "Check the number and its position.")
-        case .negation: String(localized: "Check what the negation applies to.")
-        case .newTerm: String(localized: "Check this new name or term.")
-        case .identifier: String(localized: "Check the spelling of this identifier.")
-        case .recognition: String(localized: "Check the wording against the recording.")
-        }
-    }
-}
-
-/// Keep the offsets anchored to the immutable proposal. A user may edit the second
-/// item first, change the length of the first one, then return to the second.
-private struct ReviewSpans {
-    private let ordered: [(index: Int, range: Range<String.Index>)]
-    private let source: String
-
-    init?(_ source: String, items: [DictationReviewItem]) {
-        guard !items.isEmpty else { return nil }
-        let count = source.utf16.count
-        var spans: [(index: Int, range: Range<String.Index>)] = []
-        for (index, item) in items.enumerated() {
-            guard let r = item.range else { continue }
-            guard r.location >= 0, r.location <= count,
-                  r.length >= 0, r.length <= count - r.location,
-                  let range = Range(r, in: source),
-                  source[range].utf8.elementsEqual(item.proposed.utf8) else { return nil }
-            spans.append((index, range))
-        }
-        spans.sort { $0.range.lowerBound < $1.range.lowerBound }
-        for (a, b) in zip(spans, spans.dropFirst()) {
-            guard a.range.lowerBound != b.range.lowerBound,
-                  a.range.upperBound <= b.range.lowerBound else { return nil }
-        }
-        self.source = source
-        ordered = spans
+    /// The first row in focus as the panel opens, read aloud.
+    func start() {
+        guard !started else { return }
+        started = true
+        focus(focused)
     }
 
-    func applying(_ replacement: (Int) -> String) -> (String, [Int: NSRange]) {
-        var result = ""
-        var ranges: [Int: NSRange] = [:]
-        var cursor = source.startIndex
-        var offset = 0
-        for span in ordered {
-            let gap = source[cursor..<span.range.lowerBound]
-            let value = replacement(span.index)
-            result += gap
-            offset += gap.utf16.count
-            ranges[span.index] = NSRange(location: offset, length: value.utf16.count)
-            result += value
-            offset += value.utf16.count
-            cursor = span.range.upperBound
+    func focus(_ index: Int?, announce: Bool = true) {
+        if let editing, editing != index {
+            commitField(editing)
+            self.editing = nil
         }
-        result += source[cursor...]
-        return (result, ranges)
-    }
-}
-
-/// The visible excerpt, live draft and final paste all use the same composition.
-struct DictationReviewDraft {
-    enum Choice { case keep, restore, edit }
-    enum Change {
-        case choose(Int, Choice)
-        case replace(Int, String)
-        case fullText(String)
-        case recover
-    }
-
-    struct Context: Equatable {
-        let before: String
-        let word: String
-        let after: String
-
-        var highlighted: AttributedString {
-            var focus = AttributedString(word.isEmpty ? "▏" : word)
-            focus.inlinePresentationIntent = .stronglyEmphasized
-            focus.backgroundColor = Color.accentColor.opacity(0.18)
-            return AttributedString(before) + focus + AttributedString(after)
+        focused = index.flatMap { rows.indices.contains($0) ? $0 : nil }
+        applyResponder()
+        // A field made in this update exists once SwiftUI has laid it out.
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.applyResponder() }
+        }
+        if announce, let window = keyView?.window {
+            NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [
+                .announcement: announcement, .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            ])
         }
     }
 
-    let items: [DictationReviewItem]
-    private let spans: ReviewSpans?
-    private var ranges: [Int: NSRange] = [:]
-    private var choices: [Int: Choice] = [:]
-    // Opening the editor previews the active choice. Only typed changes survive a switch.
-    private struct Edit {
-        let text: String
-        let isCustom: Bool
+    func register(_ field: NSTextField, for index: Int) {
+        fields[index] = WeakField(field: field)
     }
-    private var edits: [Int: Edit] = [:]
-    private(set) var text: String
-    private(set) var textToKeep: String
-    var isBlank: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    private var editedFullText = false
-    // A local edit can clear the entire draft too. Recover its choices and ranges
-    // without turning the remaining review into a free-form edit.
-    private var keptLocal: (choices: [Int: Choice], edits: [Int: Edit]) = ([:], [:])
-    var canRecover: Bool { isBlank && !textToKeep.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    init(proposed: String, items: [DictationReviewItem]) {
-        self.items = items
-        text = proposed
-        textToKeep = proposed
-        spans = ReviewSpans(proposed, items: items)
-        if spans != nil {
-            for (index, item) in items.enumerated() { ranges[index] = item.range }
+    private func applyResponder() {
+        if let focused, showsField(focused), let field = fields[focused]?.field, let window = field.window {
+            if field.currentEditor() == nil, window.makeFirstResponder(field) { fieldFocused = focused }
+        } else if let keyView, let window = keyView.window, window.firstResponder !== keyView {
+            if window.makeFirstResponder(keyView) { fieldFocused = nil }
         }
     }
 
-    func choice(at index: Int) -> Choice { choices[index] ?? .keep }
+    // MARK: Words
 
-    func replacement(at index: Int) -> String {
-        switch choice(at: index) {
-        case .keep: return items[index].proposed
-        case .restore: return items[index].original
-        case .edit: return edits[index]?.text ?? items[index].proposed
+    /// The dictated words' label beside their answer; one word with its own
+    /// translation here ("原稿", not the "原始" of version pickers).
+    static var originalLabel: String {
+        String(localized: "ReviewOptionOriginal", defaultValue: "Original",
+               comment: "Beside the dictated words in Review before pasting: the words as spoken, before refinement")
+    }
+
+    func label(for row: ReviewDraft.Row, option: Int) -> String {
+        let words = option == 1 ? row.item.proposed : row.item.original
+        if !words.isEmpty { return words }
+        return option == 1 ? String(localized: "Removed") : String(localized: "Not added")
+    }
+
+    /// The row in focus as VoiceOver reads it on arrival.
+    var announcement: String {
+        guard let focused, rows.indices.contains(focused) else { return String(localized: "Paste") }
+        let row = rows[focused]
+        if showsField(focused) {
+            return [String(localized: "May be misheard"), fieldWords(focused)].joined(separator: ", ")
         }
+        var parts = [label(for: row, option: 1)]
+        if row.item.answer == .choose {
+            parts.append([Self.originalLabel, label(for: row, option: 2)].joined(separator: " "))
+        }
+        return parts.joined(separator: ", ")
     }
 
-    func canReplace(at index: Int) -> Bool { ranges[index] != nil }
+    // MARK: Keys
 
-    /// A snippet without a range cannot follow even a nearby single-word edit.
-    /// Only reuse it while every local replacement still matches its proposal.
-    func unlocatedContext(at index: Int) -> String? {
-        guard items.indices.contains(index), !canReplace(at: index), !editedFullText,
-              !items[index].context.isEmpty,
-              choices.keys.allSatisfy({ replacement(at: $0).utf8.elementsEqual(items[$0].proposed.utf8) })
-        else { return nil }
-        return items[index].context
-    }
-
-    func context(at index: Int, expanded: Bool = false) -> Context? {
-        guard let span = ranges[index], let range = Range(span, in: text) else { return nil }
-        let start = expanded ? text.startIndex : text.index(range.lowerBound, offsetBy: -16, limitedBy: text.startIndex) ?? text.startIndex
-        let end = expanded ? text.endIndex : text.index(range.upperBound, offsetBy: 16, limitedBy: text.endIndex) ?? text.endIndex
-        return Context(before: (start == text.startIndex ? "" : "…") + String(text[start..<range.lowerBound]),
-                       word: String(text[range]),
-                       after: String(text[range.upperBound..<end]) + (end == text.endIndex ? "" : "…"))
-    }
-
-    mutating func apply(_ change: Change, onChangeDraft: ((String) -> Void)?) {
-        let previous = text
-        switch change {
-        case .recover:
-            guard canRecover else { return }
-            if editedFullText {
-                text = textToKeep
-            } else {
-                (choices, edits) = keptLocal
-                compose()
+    /// Keys the panel answers when no field is typing.
+    func handleKey(_ event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        switch event.keyCode {
+        case 36, 76:
+            guard flags.isEmpty else { return false }
+            paste()
+        case 53:
+            keepDraft()
+        case 48:
+            move(flags.contains(.shift) ? -1 : 1)
+        case 125:
+            move(1)
+        case 126:
+            move(-1)
+        default:
+            guard flags.isDisjoint(with: [.command, .control, .option]) else { return false }
+            switch event.charactersIgnoringModifiers {
+            case "1": choose(1)
+            case "2": choose(2)
+            default: return false
             }
-        case .fullText(let value):
-            // Once arbitrary text changes, no old span may replace a different word.
-            guard !value.utf8.elementsEqual(text.utf8) else { return }
-            ranges.removeAll()
-            editedFullText = true
-            text = value
-        case .choose(let index, let choice):
-            guard canReplace(at: index) else { return }
-            if choice == .edit, edits[index]?.isCustom != true {
-                edits[index] = Edit(text: replacement(at: index), isCustom: false)
-            }
-            choices[index] = choice
-            compose()
-        case .replace(let index, let value):
-            guard canReplace(at: index), choice(at: index) == .edit,
-                  !value.utf8.elementsEqual(replacement(at: index).utf8) else { return }
-            edits[index] = Edit(text: value, isCustom: true)
-            compose()
         }
-        // Blank text cannot be pasted. The sheet and external cancellation
-        // must agree on which previous revision the Keep action saves.
-        guard !isBlank else { return }
-        if !editedFullText { keptLocal = (choices, edits) }
-        guard !text.utf8.elementsEqual(previous.utf8) else { return }
-        textToKeep = text
-        onChangeDraft?(textToKeep)
+        return true
     }
 
-    private mutating func compose() {
-        guard let spans else { return }
-        let composition = spans.applying(replacement(at:))
-        (text, ranges) = composition
+    /// Command shortcuts, which also reach the panel while a field types.
+    func handleCommand(_ event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        guard flags.contains(.command), !flags.contains(.control), !flags.contains(.option) else { return false }
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "e" where !flags.contains(.shift):
+            beginEditing()
+        case "l" where !flags.contains(.shift):
+            play()
+        case "z":
+            // A field undoes its own typing.
+            guard fieldFocused == nil else { return false }
+            if flags.contains(.shift) { redo() } else { undo() }
+        default:
+            return false
+        }
+        return true
     }
 }
 
+struct WeakField {
+    weak var field: NSTextField?
+}
+
+/// Review before pasting (AD-190): one row per place to check, each with its
+/// answers ready, and nothing else.
 struct DictationReviewView: View {
-    private let original: String
-    private var items: [DictationReviewItem] { draft.items }
-    private let playing: Int?
-    private let exceedsItemLimit: Bool
-    private let onPlay: (Int) -> Void
-    private let onPaste: (String) -> Void
-    private let onDraft: (String) -> Void
-    private let onChangeDraft: ((String) -> Void)?
+    let session: ReviewSession
+    var canPlay = true
 
-    @State private var index = 0
-    @State private var draft: DictationReviewDraft
-    @Environment(\.textScale) private var scale
+    @Environment(\.textScale) private var textScale
 
-    init(original: String, proposed: String, items: [DictationReviewItem], playing: Int?,
-         exceedsItemLimit: Bool = false,
-         onPlay: @escaping (Int) -> Void, onPaste: @escaping (String) -> Void,
-         onDraft: @escaping (String) -> Void, onChangeDraft: ((String) -> Void)? = nil) {
-        self.original = original
-        _draft = State(initialValue: DictationReviewDraft(proposed: proposed, items: items))
-        self.playing = playing
-        self.exceedsItemLimit = exceedsItemLimit
-        self.onPlay = onPlay
-        self.onPaste = onPaste
-        self.onDraft = onDraft
-        self.onChangeDraft = onChangeDraft
+    /// 400 points wide, 48 more per Text size step.
+    static func width(scale: CGFloat) -> CGFloat {
+        400 + ((scale - 1) / 0.12).rounded() * 48
     }
 
-    private var canReplace: Bool { draft.canReplace(at: index) }
-
-    @State private var showAll = false
-    @State private var editorIndex: Int?
-    @FocusState private var editing: Int?
-
-    private var item: DictationReviewItem? { items.indices.contains(index) ? items[index] : nil }
+    private var width: CGFloat { Self.width(scale: textScale) }
 
     var body: some View {
+        let composed = session.draft.composed
+        let excerpts = session.rows.indices.map { excerpt(for: $0, in: composed) }
         VStack(alignment: .leading, spacing: 12) {
-            header
-            if let item, canReplace, let context = draft.context(at: index) {
-                localReview(item, context: context, position: index)
-            } else {
-                fullReview
-            }
-            actions
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-        .background { PageSurface(fallback: Theme.islandBackground) }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("dictationReview")
-    }
-
-    private var header: some View {
-        HStack(spacing: 8) {
-            Text(verbatim: item?.heading ?? String(localized: "Review before pasting"))
-                .appFont(.heading)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("dictationReview.reason")
-                .help(item?.reason ?? "")
-            if items.count > 1 {
-                Text("\(index + 1) of \(items.count)")
-                    .appFont(.detail, weight: .medium)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .fixedSize()
-            }
-            Spacer(minLength: 0)
-            if let item {
-                Button { onPlay(index) } label: {
-                    if playing == index {
-                        Label("Pause", systemImage: "pause.fill")
-                    } else if item.isApproximate {
-                        Label("Play nearby audio", systemImage: "waveform")
-                    } else {
-                        Label("Play Clip", systemImage: "waveform")
-                    }
-                }
-                .appFont(.control, weight: .medium)
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help(item.isApproximate ? Text("Approximate clip") : Text("Play Clip"))
-                .keyboardShortcut("l", modifiers: .command)
-                .accessibilityIdentifier("dictationReview.play")
-            }
-        }
-        .frame(minHeight: 22)
-    }
-
-    private func localReview(_ item: DictationReviewItem, context: DictationReviewDraft.Context,
-                             position: Int) -> some View {
-        let choice = draft.choice(at: position)
-        let canExpand = context.before + context.word + context.after != draft.text
-        return VStack(alignment: .leading, spacing: 8) {
-            if editorIndex == position && choice == .edit {
-                HStack {
-                    TextField("Replacement text", text: Binding(
-                        get: { draft.replacement(at: position) },
-                        set: { draft.apply(.replace(position, $0), onChangeDraft: onChangeDraft) }))
-                        .softField()
-                        .focused($editing, equals: position)
-                        .accessibilityIdentifier("dictationReview.edit")
-                        .onAppear { editing = position }
-                        .onSubmit { finishEditing() }
-                    Button("Done") { finishEditing() }
-                        .buttonStyle(.plain)
-                        .appFont(.control, weight: .medium)
-                        .fixedSize()
-                }
-                .frame(maxHeight: .infinity)
-                .id(position)
-            } else {
-                ScrollView {
-                    Text((showAll ? draft.context(at: position, expanded: true) : nil)?.highlighted ?? context.highlighted)
-                        .appFont(.headline, weight: .regular)
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("dictationReview.context")
-                }
-                .defaultScrollAnchor(.center, for: .alignment)
-                .scrollBounceBehavior(.basedOnSize)
-                .id(position)
-            }
-            if !draft.canRecover {
-                HStack(spacing: 12) {
-                    if choice != .keep {
-                        alternative(.keep, item.proposed, at: position)
-                    }
-                    if item.hasDifferentWording && choice != .restore {
-                        alternative(.restore, item.original, at: position)
-                    }
-                    if editorIndex != position {
-                        Button {
-                            draft.apply(.choose(position, .edit), onChangeDraft: onChangeDraft)
-                            editorIndex = position
-                        } label: {
-                            Label("Edit", systemImage: "pencil")
-                        }
-                        .accessibilityIdentifier("dictationReview.beginEdit")
-                        .fixedSize()
-                    }
-                    Spacer(minLength: 0)
-                    if editorIndex == nil && (canExpand || showAll) {
-                        Button { showAll.toggle() } label: {
-                            Image(systemName: showAll ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                                .frame(width: 24, height: 24)
-                        }
-                        .accessibilityLabel(showAll ? Text("Show excerpt") : Text("Text to paste"))
-                        .help(showAll ? Text("Show excerpt") : Text("Text to paste"))
-                    }
-                }
-                .appFont(.control, weight: .medium)
-                .foregroundStyle(.secondary)
-                .buttonStyle(.plain)
-                .frame(minHeight: 24)
-            }
-        }
-    }
-
-    private func alternative(_ choice: DictationReviewDraft.Choice, _ value: String, at position: Int) -> some View {
-        let label = choice == .restore ? String(localized: "Use Original") : String(localized: "Keep Suggestion")
-        let word = value.isEmpty ? String(localized: "No text") : value
-        return Button {
-            finishEditing()
-            draft.apply(.choose(position, choice), onChangeDraft: onChangeDraft)
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: choice == .restore ? "arrow.uturn.backward" : "arrow.uturn.forward")
-                Text(verbatim: label).fixedSize()
-                Text(verbatim: word).foregroundStyle(.primary).lineLimit(1).truncationMode(.middle)
-            }
-        }
-        .accessibilityLabel(Text(verbatim: label))
-        .accessibilityValue(Text(verbatim: word))
-        .help(Text(verbatim: word))
-    }
-
-    private var fullReview: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if !original.isEmpty {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            Text("Dictated text").supportingText().fixedSize()
-                            if let item, !item.original.isEmpty {
-                                Text(verbatim: "· " + item.original)
-                                    .appFont(.detail, weight: .semibold)
-                                    .lineLimit(1).truncationMode(.middle)
-                            }
-                        }
-                        Text(verbatim: original)
-                            .appFont(.transcript)
-                            .textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxHeight: 60 * scale)
-                .id(index)
-            }
-            if exceedsItemLimit {
-                Text("Too many changes to list. Check the full text below.").supportingText()
-            } else {
-                Text("Text to paste").appFont(.body, weight: .medium)
-            }
-            GeometryReader { proxy in
-                ProfileTextEditor(title: String(localized: "Text to paste"),
-                    text: Binding(get: { draft.text },
-                                  set: { draft.apply(.fullText($0), onChangeDraft: onChangeDraft) }),
-                    height: proxy.size.height, showsTitle: false, placeholder: "")
-            }
-            .frame(minHeight: 54 * scale)
-        }
-    }
-
-    private func finishEditing() {
-        editing = nil
-        editorIndex = nil
-    }
-
-    private func move(_ delta: Int) {
-        let next = index + delta
-        guard items.indices.contains(next) else { return }
-        if let playing { onPlay(playing) }
-        finishEditing()
-        showAll = false
-        index = next
-    }
-
-    private var actions: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if draft.canRecover {
-                HStack {
-                    Button("Restore Previous Draft") {
-                        finishEditing()
-                        draft.apply(.recover, onChangeDraft: onChangeDraft)
-                    }
-                        .buttonStyle(.plain).appFont(.control, weight: .medium)
-                        .accessibilityIdentifier("dictationReview.restoreDraft")
-                    Text(verbatim: draft.textToKeep.trimmingCharacters(in: .whitespacesAndNewlines))
-                        .appFont(.detail).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                        .accessibilityIdentifier("dictationReview.previousDraft")
-                }
-            }
-            RowDivider()
-            HStack(spacing: 10) {
-                Button { onDraft(draft.textToKeep) } label: {
-                    if draft.isBlank { Text("Keep Previous Draft") }
-                    else { Text("Keep Draft") }
-                }
-                .buttonStyle(.plain)
-                .appFont(.control)
-                .foregroundStyle(.secondary)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityIdentifier("dictationReview.draft")
-                Spacer(minLength: 0)
-                if index > 0 {
-                    Button { move(-1) } label: {
-                        Image(systemName: "chevron.backward").frame(width: 26, height: 26)
-                    }
+            rows(excerpts)
+            HStack {
+                Button { session.keepDraft() } label: { Text("Keep Draft") }
                     .buttonStyle(.plain)
-                    .keyboardShortcut("[", modifiers: .command)
-                    .accessibilityLabel("Previous Change")
-                    .help("Previous Change")
+                    .appFont(.control)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("dictationReview.keepDraft")
+                Spacer(minLength: 12)
+                Button { session.paste() } label: { Text("Paste") }
+                    .primaryButtonStyle()
+                    .accessibilityIdentifier("dictationReview.paste")
+            }
+            .frame(height: SoftControl.height)
+        }
+        .padding(Theme.cardPadding)
+        .frame(width: width)
+        .fixedSize(horizontal: false, vertical: true)
+        .background {
+            ReviewKeys(session: session)
+            PageSurface(fallback: Theme.islandBackground)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Review before pasting"))
+        .onAppear { session.start() }
+    }
+
+    @ViewBuilder private func rows(_ excerpts: [ReviewExcerpt]) -> some View {
+        let list = VStack(alignment: .leading, spacing: 6) {
+            ForEach(session.rows.indices, id: \.self) { index in
+                ReviewRowView(session: session, index: index, excerpt: excerpts[index],
+                              canPlay: canPlay, width: width - Theme.cardPadding * 2)
+                    .id(index)
+            }
+            if session.review.unlisted > 0 {
+                Text("\(session.review.unlisted) more not listed")
+                    .supportingText()
+                    .padding(.horizontal, 12)
+            }
+        }
+        if session.rows.count > 4 {
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) { list }
+                    .frame(height: scrollHeight(excerpts))
+                    .onChange(of: session.focused) { _, row in
+                        // Never animated: the focused row stays where the keyboard put it.
+                        if let row { proxy.scrollTo(row) }
+                    }
+            }
+        } else {
+            list
+        }
+    }
+
+    /// Four rows and a glimpse of the fifth, so the list reads as one that scrolls.
+    private func scrollHeight(_ excerpts: [ReviewExcerpt]) -> CGFloat {
+        let font = TextStyle.body.nsFont(scale: textScale)
+        let line = ceil(font.ascender - font.descender + font.leading)
+        let heights = excerpts.prefix(4).map { excerpt in
+            let lines = CGFloat(excerpt.lines)
+            return 20 + lines * line + (lines - 1) * 3 + 8 + SoftControl.height
+        }
+        return heights.reduce(0, +) + 6 * 4 + 18
+    }
+
+    private func excerpt(for index: Int, in composed: (text: String, ranges: [NSRange])) -> ReviewExcerpt {
+        let row = session.rows[index]
+        let ghost = row.words.isEmpty ? (row.item.original.isEmpty ? row.item.proposed : row.item.original) : ""
+        let font = TextStyle.body.nsFont(scale: textScale)
+        let markFont = NSFont.systemFont(ofSize: font.pointSize, weight: .semibold)
+        return ReviewExcerpt.make(text: composed.text, range: composed.ranges[index], ghost: ghost,
+                                  width: width - Theme.cardPadding * 2 - 24, font: font, markFont: markFont)
+    }
+}
+
+private struct ReviewRowView: View {
+    let session: ReviewSession
+    let index: Int
+    let excerpt: ReviewExcerpt
+    let canPlay: Bool
+    let width: CGFloat
+
+    private var row: ReviewDraft.Row { session.rows[index] }
+    private var isFocused: Bool { session.focused == index }
+    private var playable: Bool { canPlay && !row.item.samples.isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            context
+            answers
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            if isFocused {
+                NeumorphicSurface(shape: RoundedRectangle(cornerRadius: 8, style: .continuous), inset: true, depth: 2.5)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { session.focus(index, announce: false) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: excerpt.plain))
+        .accessibilityValue(Text(verbatim: session.showsField(index) ? session.fieldWords(index)
+                                 : session.label(for: row, option: row.choice == .original ? 2 : 1)))
+        .accessibilityIdentifier("dictationReview.row\(index)")
+    }
+
+    private var context: some View {
+        let mark = Text(verbatim: excerpt.mark)
+            .fontWeight(.semibold)
+            .foregroundStyle(excerpt.struck ? Color.secondary : Color.primary)
+            .underline(!excerpt.struck, color: .primary)
+            .strikethrough(excerpt.struck, color: .secondary)
+        return (Text(verbatim: excerpt.before).foregroundStyle(.secondary) + mark
+                + Text(verbatim: excerpt.after).foregroundStyle(.secondary))
+            .appFont(.body)
+            .lineSpacing(3)
+            .lineLimit(2)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .naturalAlignment(for: excerpt.plain)
+            .accessibilityHidden(true)
+    }
+
+    private var answers: some View {
+        HStack(spacing: 8) {
+            if session.showsField(index) {
+                if row.typesAnswer {
+                    Text("May be misheard")
+                        .appFont(.detail)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
                 }
-                if index + 1 < items.count {
-                    Button("Next Change") { move(1) }
-                        .primaryButtonStyle()
-                        .keyboardShortcut("]", modifiers: .command)
-                        .accessibilityIdentifier("dictationReview.next")
-                } else {
-                    Button("Confirm and Paste") { onPaste(draft.text) }
-                        .primaryButtonStyle()
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .disabled(draft.isBlank)
-                        .accessibilityIdentifier("dictationReview.paste")
+                ReviewField(session: session, index: index)
+                    .accessibilityLabel(Text("Change \"\(row.item.original)\""))
+                    .accessibilityIdentifier("dictationReview.row\(index).field")
+                    .softField(focused: session.fieldFocused == index)
+                    .frame(maxWidth: .infinity)
+            } else {
+                let available = width - 24 - (SoftControl.height + 8) - (playable ? SoftControl.height + 8 : 0)
+                let widest = max(64, (available - 8) / 2)
+                answer(1, widest: widest)
+                if row.item.answer == .choose { answer(2, widest: widest) }
+                Spacer(minLength: 0)
+                Button { session.beginEditing(index) } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: SoftControl.height, height: SoftControl.height)
+                }
+                .buttonStyle(SoftIconButtonStyle())
+                .help(String(localized: "Edit"))
+                .accessibilityLabel(Text("Edit"))
+                .accessibilityIdentifier("dictationReview.row\(index).edit")
+            }
+            if playable {
+                let playing = session.playing == index
+                Button { session.play(index) } label: {
+                    Image(systemName: playing ? "pause.fill" : "waveform")
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: SoftControl.height, height: SoftControl.height)
+                }
+                .buttonStyle(SoftIconButtonStyle())
+                .help(playLabel(playing))
+                .accessibilityLabel(Text(verbatim: playLabel(playing)))
+                .accessibilityIdentifier("dictationReview.row\(index).play")
+            }
+        }
+        .frame(height: SoftControl.height)
+    }
+
+    private func playLabel(_ playing: Bool) -> String {
+        if playing { return String(localized: "Pause") }
+        return row.item.isApproximate ? String(localized: "Play Nearby Audio") : String(localized: "Play Clip")
+    }
+
+    private func answer(_ option: Int, widest: CGFloat) -> some View {
+        let selected = option == 1 ? row.choice == .proposed : row.choice == .original
+        let words = session.label(for: row, option: option)
+        let placeholder = (option == 1 ? row.item.proposed : row.item.original).isEmpty
+        let suffix = option == 2 && !placeholder
+        return Button { session.choose(option, row: index) } label: {
+            HStack(spacing: 6) {
+                if isFocused {
+                    KeyCap(text: "\(option)").environment(\.layoutDirection, .leftToRight)
+                }
+                Text(verbatim: words)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .foregroundStyle(placeholder ? Color.secondary : Color.primary)
+                if suffix {
+                    Text(verbatim: ReviewSession.originalLabel)
+                        .appFont(.supporting)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
                 }
             }
+            .frame(minWidth: 64 - 20)
+            .frame(maxWidth: widest - 20)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(ReviewAnswerStyle(selected: selected))
+        .help(words)
+        .accessibilityLabel(Text(verbatim: suffix ? "\(words), \(ReviewSession.originalLabel)" : words))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("dictationReview.row\(index).option\(option)")
+    }
+}
+
+/// An answer: raised until chosen, then sunk into the well like a pressed key.
+private struct ReviewAnswerStyle: ButtonStyle {
+    let selected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .appFont(.control)
+            .padding(.horizontal, 10)
+            .frame(height: SoftControl.height)
+            .background {
+                SoftRaisedSurface(shape: SoftControl.shape, pressed: selected || configuration.isPressed)
+            }
+            .contentShape(SoftControl.shape)
+    }
+}
+
+/// Holds keyboard focus while no field types: 1, 2, the arrows, Tab, Return and
+/// Escape, and the panel's Command shortcuts.
+private struct ReviewKeys: NSViewRepresentable {
+    let session: ReviewSession
+
+    func makeNSView(context: Context) -> ReviewKeyView {
+        let view = ReviewKeyView()
+        view.session = session
+        session.keyView = view
+        return view
+    }
+
+    func updateNSView(_ view: ReviewKeyView, context: Context) {}
+}
+
+final class ReviewKeyView: NSView {
+    weak var session: ReviewSession?
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func keyDown(with event: NSEvent) {
+        if session?.handleKey(event) != true { super.keyDown(with: event) }
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        session?.handleCommand(event) ?? false
+    }
+
+    override func cancelOperation(_ sender: Any?) {
+        session?.keepDraft()
+    }
+}
+
+/// The words to type for a row: selected as it opens, so typing replaces them.
+/// Return pastes, Tab and the arrows move on, Escape keeps the draft.
+private struct ReviewField: NSViewRepresentable {
+    let session: ReviewSession
+    let index: Int
+
+    @Environment(\.textScale) private var textScale
+
+    func makeCoordinator() -> Coordinator { Coordinator(session: session, index: index) }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let field = NSTextField(string: session.fieldWords(index))
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.usesSingleLineMode = true
+        field.cell?.wraps = false
+        field.cell?.isScrollable = true
+        field.lineBreakMode = .byTruncatingTail
+        field.font = TextStyle.body.nsFont(scale: textScale)
+        field.delegate = context.coordinator
+        field.setAccessibilityIdentifier("dictationReview.row\(index).field")
+        session.register(field, for: index)
+        return field
+    }
+
+    func updateNSView(_ field: NSTextField, context: Context) {
+        context.coordinator.index = index
+        session.register(field, for: index)
+        let words = session.fieldWords(index)
+        if field.currentEditor() == nil, field.stringValue != words { field.stringValue = words }
+    }
+
+    @MainActor final class Coordinator: NSObject, NSTextFieldDelegate {
+        let session: ReviewSession
+        var index: Int
+
+        init(session: ReviewSession, index: Int) {
+            self.session = session
+            self.index = index
+        }
+
+        func controlTextDidBeginEditing(_ notification: Notification) {
+            session.fieldFocused = index
+        }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSTextField else { return }
+            session.fieldText[index] = field.stringValue
+            if session.focused != index { session.focus(index, announce: false) }
+        }
+
+        func controlTextDidEndEditing(_ notification: Notification) {
+            if session.fieldFocused == index { session.fieldFocused = nil }
+            session.commitField(index)
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            switch selector {
+            case #selector(NSResponder.insertNewline(_:)):
+                session.commitField(index)
+                session.paste()
+            case #selector(NSResponder.insertTab(_:)), #selector(NSResponder.moveDown(_:)):
+                session.move(1)
+            case #selector(NSResponder.insertBacktab(_:)), #selector(NSResponder.moveUp(_:)):
+                session.move(-1)
+            case #selector(NSResponder.cancelOperation(_:)):
+                session.keepDraft()
+            default:
+                return false
+            }
+            return true
         }
     }
 }

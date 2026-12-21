@@ -196,11 +196,16 @@ extension DictationPipeline {
         // AD-104: flag high-risk words and decide whether Return follows delivery.
         var speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery,
                               token: token, sampleCount: samples.count)
-        if insertionEnabled, snapshot.output.target == .cursor, speed.options.reviewBeforePasting,
-           let flags = speed.flags, !flags.isEmpty {
+        // AD-190: with review on, a cursor dictation stops only for something to
+        // check, with its answers. Rewording alone pastes as if review were off.
+        // Edits, practice and retries never open it.
+        if insertionEnabled, delivery == .normal, snapshot.output.target == .cursor, speed.options.reviewBeforePasting,
+           let flags = speed.flags,
+           case let review = DictationReview(transcript: transcript, final: final, flags: flags,
+                                             sampleCount: samples.count, cueIndices: speed.cueIndices,
+                                             dictionary: snapshot.dictionary),
+           !review.items.isEmpty {
             // Do not expose even a clipboard write while the proposal is pending.
-            let review = DictationReview(transcript: transcript, final: final, flags: flags, sampleCount: samples.count,
-                                         cueIndices: speed.cueIndices, overflow: speed.reviewOverflow)
             let choice = await reviewBeforePaste?(review, samples) ?? .draft(final)
             guard isCurrent(token) else { return }
             let paste: Bool
@@ -245,7 +250,6 @@ extension DictationPipeline {
         var reviewed = false
         // In-memory only. Identical words can have different acoustic evidence.
         var cueIndices: [Int: Int] = [:]
-        var reviewOverflow = false
         var holdsWindow: Bool { !reviewed && (request != nil || (options.showsFlagsAfterDictation && !(flags ?? []).isEmpty)) }
         static let none = SpeedPlan()
     }
@@ -260,16 +264,12 @@ extension DictationPipeline {
                                               adjustments: transcript.adjustments,
                                               identifiersHoldSend: snapshot.speed.identifiersHoldSend)
         plan.flags = assessment.flags
-        plan.reviewOverflow = assessment.overflow
         if snapshot.speed.reviewBeforePasting {
             let ending = DictationReview.unsupportedEnding(in: transcript, sampleCount: sampleCount)
             for (index, cue) in transcript.cues.enumerated() where cue.uncertain || index == ending {
                 let text = cue.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty, transcript.text.localizedCaseInsensitiveContains(text) else { continue }
-                if (plan.flags?.count ?? 0) >= HighRiskFlags.maximumStored {
-                    plan.reviewOverflow = true
-                    break
-                }
+                if (plan.flags?.count ?? 0) >= HighRiskFlags.maximumStored { break }
                 if let flagIndex = plan.flags?.count { plan.cueIndices[flagIndex] = index }
                 plan.flags?.append(.init(kind: .recognition, text: text,
                                          snippet: HighRiskFlags.snippet(for: text, in: transcript.text)))

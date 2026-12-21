@@ -79,7 +79,7 @@ struct ProfileEditor: View {
                 if current.deliversToCursor(appDefault: container.settings.outputDestination) {
                     RowDivider()
                     SettingRow(title: "Review before pasting",
-                               subtitle: "Check uncertain words before pasting. Reviewed text is never sent automatically.") {
+                               subtitle: "You choose anything doubtful before it pastes.") {
                         Toggle("Review before pasting", isOn: binding(\.reviewBeforePasting))
                             .labelsHidden().toggleStyle(.softSwitch)
                             .accessibilityIdentifier("profiles.reviewBeforePasting")

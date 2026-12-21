@@ -105,6 +105,29 @@ enum AccessibilityAudit {
                 audit("permission-guide-\(permission.rawValue)", PermissionGuideView(guide: .preview(permission)), height: 480)
             }
             container.settings.onboarding.dismiss()
+            // Review before pasting (AD-190): each row's answers, the typed answer and the footer actions.
+            for state in [ReviewSamples.State.three, .misheard] {
+                let review = ReviewSamples.review(state)
+                audit("review-before-pasting-\(state.rawValue)", ReviewRender(review: review),
+                      height: 420, expect: { nodes in
+                    let play = review.items.first?.isApproximate == true
+                        ? String(localized: "Play Nearby Audio") : String(localized: "Play Clip")
+                    var named: [(String, String)] = [
+                        ("dictationReview.paste", String(localized: "Paste")),
+                        ("dictationReview.keepDraft", String(localized: "Keep Draft")),
+                        ("dictationReview.row0.play", play),
+                    ]
+                    if state == .three {
+                        named.append(("dictationReview.row0.option2", ReviewSession.originalLabel))
+                        named.append(("dictationReview.row0.edit", String(localized: "Edit")))
+                    } else {
+                        named.append(("dictationReview.row0.field", "Mara"))
+                    }
+                    return named.filter { id, label in !nodes.contains { $0.identifier == id && $0.line.contains(label) } }
+                        .map { "missing \($0.1) (\($0.0))" }
+                        + (nodes.contains { $0.identifier == "dictationReview.row0" } ? [] : ["missing the first row"])
+                })
+            }
             // The transcript editor with its Recent names and Summarize menus (AD-086).
             let llm = container.settings.llm
             container.settings.llm.select(.openAICompatible)

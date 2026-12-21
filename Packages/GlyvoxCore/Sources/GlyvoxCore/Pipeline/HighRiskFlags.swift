@@ -82,24 +82,28 @@ public enum HighRiskFlags {
         }
 
         // Membership alone misses swapped values and dropped repeats.
-        let rawNumbers = numbers(in: raw)
-        let finalNumbers = numbers(in: final)
+        // Amounts compare by value: 三百, 300 and 3百 are one amount (AD-190).
+        let rawTokens = ReviewMarks.numberTokens(in: raw)
+        let finalTokens = ReviewMarks.numberTokens(in: final)
+        let rawNumbers = rawTokens.map(\.value)
+        let finalNumbers = finalTokens.map(\.value)
         if rawNumbers != finalNumbers {
             var balance: [String: Int] = [:]
             for number in rawNumbers { balance[number, default: 0] += 1 }
             for number in finalNumbers { balance[number, default: 0] -= 1 }
-            for number in finalNumbers where balance[number, default: 0] < 0 { add(.number, number, in: final) }
-            for number in rawNumbers where balance[number, default: 0] > 0 { add(.number, number, in: raw) }
+            for token in finalTokens where balance[token.value, default: 0] < 0 { add(.number, token.display, in: final) }
+            for token in rawTokens where balance[token.value, default: 0] > 0 { add(.number, token.display, in: raw) }
             if balance.values.allSatisfy({ $0 == 0 }) {
-                for (before, after) in zip(rawNumbers, finalNumbers) where before != after {
-                    add(.number, after, in: final)
+                for (before, after) in zip(rawTokens, finalTokens) where before.value != after.value {
+                    add(.number, after.display, in: final)
                 }
             }
-        } else if raw != final, Set(rawNumbers).count >= 2 {
+        } else if raw != final, Set(rawNumbers).count >= 2,
+                  rawTokens.map(\.display) == digitDisplays(raw), finalTokens.map(\.display) == digitDisplays(final) {
             // The amounts can stay in order while their owners swap places.
             // Require the same unique labels on each side and changed bindings.
             for index in reassignedAmounts(raw: raw, final: final, amounts: rawNumbers) {
-                add(.number, finalNumbers[index], in: final)
+                add(.number, finalTokens[index].display, in: final)
             }
         }
 
@@ -179,18 +183,9 @@ public enum HighRiskFlags {
         }
     }
 
-    static func numbers(in text: String) -> [String] {
-        let normalized = String(text.unicodeScalars.map { scalar -> Character in
-            // Full-width digits read as their ASCII forms.
-            if (0xFF10...0xFF19).contains(scalar.value), let ascii = Unicode.Scalar(scalar.value - 0xFF10 + 0x30) {
-                return Character(ascii)
-            }
-            return Character(scalar)
-        })
-        let ns = normalized as NSString
-        return digitRun.matches(in: normalized, range: NSRange(location: 0, length: ns.length)).map {
-            ns.substring(with: $0.range).trimmingCharacters(in: CharacterSet(charactersIn: ".,:/"))
-        }
+    private static func digitDisplays(_ text: String) -> [String] {
+        let ns = text as NSString
+        return digitRun.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
     }
 
     /// Negating words in the interface's and speech's main languages.

@@ -329,35 +329,13 @@ enum DebugRender {
                         BaseSystemPromptEditor().ignoresSafeArea()
                     } else if pageName == "prompt-preview" {
                         ProfilePromptPreview(profile: container.profiles.activeProfile).ignoresSafeArea()
-                    } else if pageName == "review-overflow" {
-                        let source = (1...21).map { "Item " + String($0) }.joined(separator: ", ")
-                        let size = DictationReviewPanel.initialSize(full: true, scale: (RenderMode.textSize ?? container.settings.textSize).scale)
-                        DictationReviewView(original: source, proposed: source.uppercased(), items: [],
-                            playing: nil, exceedsItemLimit: true, onPlay: { _ in }, onPaste: { _ in }, onDraft: { _ in })
-                            .frame(width: Double(env["GLYVOX_RENDER_REVIEW_WIDTH"] ?? "") ?? size.width,
-                                   height: Double(env["GLYVOX_RENDER_REVIEW_HEIGHT"] ?? "") ?? size.height)
-                    } else if pageName == "review-recognition" || pageName == "review-negation" {
-                        let negation = pageName == "review-negation"
-                        let proposal = negation ? "不合併，只發布。" : "Friday or next Friday?"
-                        let size = DictationReviewPanel.initialSize(full: negation, scale: (RenderMode.textSize ?? container.settings.textSize).scale)
-                        DictationReviewView(original: negation ? "只合併，不發布。" : proposal, proposed: proposal,
-                            items: [.init(original: negation ? "不" : "Friday", proposed: negation ? "不" : "Friday",
-                                          context: proposal, range: negation ? nil : NSRange(location: 15, length: 6),
-                                          isApproximate: negation, kind: negation ? .negation : .recognition)],
-                            playing: nil, onPlay: { _ in }, onPaste: { _ in }, onDraft: { _ in })
-                            .frame(width: Double(env["GLYVOX_RENDER_REVIEW_WIDTH"] ?? "") ?? size.width,
-                                   height: Double(env["GLYVOX_RENDER_REVIEW_HEIGHT"] ?? "") ?? size.height)
-                    } else if pageName == "review" || pageName == "review-draft" {
-                        let fallback = pageName == "review-draft"
-                        let size = DictationReviewPanel.initialSize(full: fallback, scale: (RenderMode.textSize ?? container.settings.textSize).scale)
-                        DictationReviewView(original: "訂金 3,000 元，尾款 7,000 元。", proposed: "訂金 7,000 元，尾款 3,000 元。",
-                            items: [.init(original: "3,000", proposed: "7,000", context: "訂金 7,000 元，尾款 3,000 元。",
-                                          range: fallback ? nil : NSRange(location: 3, length: 5), isApproximate: true),
-                                    .init(original: "7,000", proposed: "3,000", context: "尾款 3,000 元。",
-                                          range: NSRange(location: 14, length: 5), isApproximate: false)],
-                            playing: nil, onPlay: { _ in }, onPaste: { _ in }, onDraft: { _ in })
-                            .frame(width: Double(env["GLYVOX_RENDER_REVIEW_WIDTH"] ?? "") ?? size.width,
-                                   height: Double(env["GLYVOX_RENDER_REVIEW_HEIGHT"] ?? "") ?? size.height)
+                    } else if pageName.hasPrefix("review") {
+                        // AD-190: review before pasting, in the interface language:
+                        // review-<number|misheard|three|overflow|removal>; `three` focuses its second row.
+                        let name = String(pageName.dropFirst("review".count).drop { $0 == "-" })
+                        let state = ReviewSamples.State(rawValue: name) ?? .number
+                        ReviewRender(review: ReviewSamples.review(state), focus: state == .three ? 1 : nil)
+                            .fixedSize()
                     } else if pageName == "history-review" {
                         HistoryTranscriptionReview().ignoresSafeArea()
                     } else if pageName == "language-notes" {
@@ -410,10 +388,10 @@ enum DebugRender {
                 let host = NSHostingView(rootView: root)
                 let width = Double(env["GLYVOX_RENDER_WIDTH"] ?? "") ?? Double(Theme.windowWidth)
                 var frame = NSRect(x: 0, y: 0, width: width, height: Double(env["GLYVOX_RENDER_HEIGHT"] ?? "") ?? height)
-                let sheet = ["review", "review-draft", "review-recognition", "review-negation", "review-overflow", "cleanup", "model-languages", "media-import", "media-editor",
+                let sheet = ["cleanup", "model-languages", "media-import", "media-editor",
                              "meeting-setup", "meeting-recording", "language-notes", "base-prompt",
                              "prompt-preview", "history-review", "permissions"].contains(pageName)
-                    || pageName.hasPrefix("permission-guide-")
+                    || pageName.hasPrefix("permission-guide-") || pageName.hasPrefix("review")
                 if sheet {
                     // The sheet sizes to its content; render exactly that size.
                     frame.size = host.fittingSize

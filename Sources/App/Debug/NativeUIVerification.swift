@@ -656,31 +656,93 @@ enum NativeUIVerification {
     }
 
     private static func verifyBeforePaste(_ settings: AppSettings, directory: URL) {
-        var pasted: String?
-        var draft: String?
-        var played: Int?
-        let view = DictationReviewView(original: "15 to 50", proposed: "50 to 15",
-            items: [.init(original: "15", proposed: "50", context: "50 to 15", range: NSRange(location: 0, length: 2), isApproximate: false),
-                    .init(original: "50", proposed: "15", context: "50 to 15", range: NSRange(location: 6, length: 2), isApproximate: true)],
-            playing: nil, onPlay: { played = $0 }, onPaste: { pasted = $0 }, onDraft: { draft = $0 })
-        let size = DictationReviewPanel.initialSize(full: false, scale: 1)
-        let window = show(view.windowAppearance(from: settings), width: size.width, height: size.height)
+        let width = DictationReviewView.width(scale: settings.textSize.scale)
+        func key(_ window: NSWindow, _ characters: String, code: UInt16, flags: NSEvent.ModifierFlags = []) {
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: characters,
+                charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)!
+            if flags.contains(.command), window.performKeyEquivalent(with: event) { pump(); return }
+            window.sendEvent(event)
+            pump()
+        }
+
+        // Three places to check: the first is in focus as the panel opens.
+        let review = ReviewSamples.review(.three, language: "en")
+        precondition(review.items.count == 3, "The fixture must list three places, not \(review.items.count)")
+        let session = ReviewSession(review: review)
+        var decision: DictationReview.Decision?
+        var played: [Int] = []
+        session.onFinish = { decision = $0 }
+        session.onPlay = { index, _ in played.append(index) }
+        let window = show(DictationReviewView(session: session).windowAppearance(from: settings), width: width, height: 560)
         defer { close(window) }
-        precondition(!descendants(window).contains {
-            value($0, "accessibilityLabel") as? String == String(localized: "Confirm and Paste")
-        })
-        precondition(press(label: String(localized: "Play Clip"), in: window) && played == 0)
-        precondition(press(label: String(localized: "Edit"), in: window))
-        capture(window, to: directory.appendingPathComponent("review-edit.png"))
-        precondition(press(label: String(localized: "Done"), in: window))
-        precondition(press(label: String(localized: "Use Original"), in: window))
-        precondition(press(label: String(localized: "Next Change"), in: window))
-        precondition(press(label: String(localized: "Use Original"), in: window))
-        precondition(press(label: String(localized: "Previous Change"), in: window))
-        precondition(press(label: String(localized: "Next Change"), in: window))
-        precondition(press(label: String(localized: "Keep Draft"), in: window) && draft == "15 to 50" && pasted == nil)
-        precondition(press(label: String(localized: "Confirm and Paste"), in: window) && pasted == "15 to 50")
-        print("PASS: Before-paste review gates delivery, routes silent clip requests, restores both amounts and preserves drafts")
+        pump()
+        precondition(session.focused == 0 && window.firstResponder === session.keyView, "The first row must open in focus")
+        let labels = text(window)
+        for retired in ["Confirm and Paste", "Next Change", "Use Original for All", "Text to paste", "Check before pasting"] {
+            precondition(!labels.contains(String(localized: String.LocalizationValue(retired))), "\(retired) must be gone")
+        }
+        // 2 puts the dictated words back and moves to the next row.
+        key(window, "2", code: 19)
+        precondition(session.rows[0].choice == .original && session.rows[0].answered && session.focused == 1)
+        precondition(session.draft.text.contains(review.items[0].original))
+        capture(window, to: directory.appendingPathComponent("review-rows.png"))
+        // Command-Z and Shift-Command-Z undo and redo the answer.
+        key(window, "z", code: 6, flags: .command)
+        precondition(session.rows[0].choice == .proposed && !session.rows[0].answered)
+        key(window, "z", code: 6, flags: [.command, .shift])
+        precondition(session.rows[0].choice == .original)
+        // The arrows and Tab move between rows; past the last, Paste is next.
+        key(window, "\u{F701}", code: 125)
+        precondition(session.focused == 2)
+        key(window, "\u{F700}", code: 126)
+        precondition(session.focused == 1)
+        key(window, "\t", code: 48)
+        precondition(session.focused == 2)
+        key(window, "\u{19}", code: 48, flags: .shift)
+        precondition(session.focused == 1)
+        // 1 keeps the proposal's words.
+        key(window, "1", code: 18)
+        precondition(session.rows[1].choice == .proposed && session.rows[1].answered && session.focused == 2)
+        // Command-L plays the row in focus.
+        key(window, "l", code: 37, flags: .command)
+        precondition(played == [2], "Command-L must play the focused row")
+        // Escape keeps the draft without pasting.
+        key(window, "\u{1b}", code: 53)
+        guard case .draft(let kept) = decision, kept == session.draft.text else { preconditionFailure("Escape must keep the draft") }
+        decision = nil
+        // Command-E types the row's words; Return applies them and pastes.
+        key(window, "e", code: 14, flags: .command)
+        pump()
+        guard let editor = window.firstResponder as? NSTextView, session.showsField(2) else {
+            preconditionFailure("Command-E must open the row's field")
+        }
+        precondition(editor.selectedRange().length == (session.rows[2].words as NSString).length, "The field must open selected")
+        editor.insertText("XYZ", replacementRange: editor.selectedRange())
+        pump()
+        key(window, "\r", code: 36)
+        guard case .paste(let pasted) = decision, pasted.contains("XYZ"), pasted.contains(review.items[0].original)
+        else { preconditionFailure("Return must apply the typed words and paste") }
+
+        // A word the speech model was unsure of opens as a selected field: typing replaces it.
+        let unsure = ReviewSamples.review(.misheard, language: "en")
+        let typed = ReviewSession(review: unsure)
+        var result: DictationReview.Decision?
+        typed.onFinish = { result = $0 }
+        let second = show(DictationReviewView(session: typed).windowAppearance(from: settings), width: width, height: 300)
+        defer { close(second) }
+        pump()
+        pump()
+        guard let field = second.firstResponder as? NSTextView else { preconditionFailure("The unsure word must open in a field") }
+        precondition(field.selectedRange().length == (unsure.items[0].proposed as NSString).length)
+        capture(second, to: directory.appendingPathComponent("review-misheard.png"))
+        field.insertText("Maura", replacementRange: field.selectedRange())
+        pump()
+        key(second, "\r", code: 36)
+        guard case .paste(let fixed) = result, fixed == "Send the draft to Maura before Friday." else {
+            preconditionFailure("Return must paste the typed word")
+        }
+        print("PASS: Before-paste review opens on the first place, answers with 1 and 2, moves with the arrows and Tab, undoes, plays, types with Command-E, keeps drafts and pastes with Return")
     }
 
     private static func show<V: View>(_ root: V, appearance: NSAppearance.Name = .aqua,

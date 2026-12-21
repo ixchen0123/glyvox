@@ -2109,10 +2109,17 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   `sendsWhenUnconfirmed`; retries, edits and practice never send. The cancel
   window counts from the release and overlaps processing (1 s Shift, 0.5 s
   automatic); Esc during it keeps the paste and sends nothing.
-- Optional Review before pasting (AD-190) checks cursor dictation before any
-  output, adding uncertain speech cues when available. The native panel plays
-  only on request from the current recording. Keeping a draft skips delivery.
-  Confirming never posts Return or switches to a newly focused destination.
+- Optional Review before pasting (AD-190) opens only when `ReviewMarks` finds
+  something to check in a cursor dictation (`HighRiskFlags`, words the speech
+  model was unsure of, speech-guard corrections; spoken numbers compared by value,
+  never punctuation, case, spacing, fillers, Vocabulary replacements or ordinary
+  rewording, and removed words only when they held a number, negation or name);
+  otherwise it pastes as before. The panel lists at most 20 places, each with two
+  lines of context and its answers: Now or Original (1 and 2), an editable field
+  for doubtful words, a clip played only on request from the current recording.
+  Return pastes, Escape keeps the draft (skipping delivery). Pasting never posts
+  Return or switches to a newly focused destination. `ReviewMarks.fillers` holds
+  every filler `PromptBuilder.languageNotes` removes; change them together.
 - `HighRiskFlags` (version 0, no engine confidence) flags numbers and negations
   refinement changed, names it introduced, code-like words not in Vocabulary
   (`identifiersHoldSend`) and speech-guard corrections. With review off, holding flags keep the
