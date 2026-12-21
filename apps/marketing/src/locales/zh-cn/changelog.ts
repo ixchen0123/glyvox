@@ -19,7 +19,7 @@ export const changelog: ChangelogText = {
       {
         title: "语音模型会标出没把握的字",
         description:
-          "Parakeet、Whisper Large v3 Turbo、Qwen3-ASR 1.7B、Soniox、ElevenLabs、AssemblyAI、OpenRouter 和 Deepgram 现在会报告最没把握的字，阈值是用真实录音测出来的。你的文字不会因此改变，只有确认时会用到。",
+          "Parakeet、Whisper Large v3 Turbo 和 Qwen3-ASR 1.7B 现在会标出最没把握的字，阈值是用真实录音测出来的。你的文字不会因此改变，只有确认时会用到。",
       },
     ],
   },

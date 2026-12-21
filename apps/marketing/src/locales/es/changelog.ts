@@ -19,7 +19,7 @@ export const changelog: ChangelogText = {
       {
         title: "Los modelos de voz señalan las palabras dudosas",
         description:
-          "Parakeet, Whisper Large v3 Turbo, Qwen3-ASR 1.7B, Soniox, ElevenLabs, AssemblyAI, OpenRouter y Deepgram ahora indican de qué palabras estaban menos seguros, con límites medidos en grabaciones reales. Tu texto no cambia; solo lo usa la revisión.",
+          "Parakeet, Whisper Large v3 Turbo y Qwen3-ASR 1.7B ahora marcan las palabras de las que estaban menos seguros, con límites medidos en grabaciones reales. Tu texto no cambia; solo lo usa la revisión.",
       },
     ],
   },

@@ -20,7 +20,7 @@ export const changelog: ChangelogText = {
       {
         title: "音声モデルが自信のない語を示す",
         description:
-          "Parakeet、Whisper Large v3 Turbo、Qwen3-ASR 1.7B、Soniox、ElevenLabs、AssemblyAI、OpenRouter、Deepgram が、実際の録音で測ったしきい値をもとに、最も自信のない語を報告するようになりました。テキストは変わらず、確認にだけ使われます。",
+          "Parakeet、Whisper Large v3 Turbo、Qwen3-ASR 1.7B が、実際の録音で測ったしきい値をもとに、最も自信のない語を示すようになりました。テキストは変わらず、確認にだけ使われます。",
       },
     ],
   },

@@ -64,7 +64,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Speech models flag words they were unsure of",
         description:
-          "Parakeet, Whisper Large v3 Turbo, Qwen3-ASR 1.7B, Soniox, ElevenLabs, AssemblyAI, OpenRouter and Deepgram now report which words they were least sure of, using limits measured on real recordings. Your text is unchanged; only review uses them.",
+          "Parakeet, Whisper Large v3 Turbo and Qwen3-ASR 1.7B now mark the words they were least sure of, using limits measured on real recordings. Your text is unchanged; only review uses them.",
         kind: "new",
       },
     ],
