@@ -1511,7 +1511,8 @@
             )
             .reduce((t, r) => t + r.n, 0);
         const visits = sum("visit", "total");
-        const known = sum("visit", "os");
+        // Groups under five are merged into "other" and say nothing about Macs.
+        const known = sum("visit", "os") - sum("visit", "os", "other");
         const out = [];
         if (known)
           out.push(
