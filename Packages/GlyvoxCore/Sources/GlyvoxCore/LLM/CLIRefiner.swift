@@ -20,6 +20,9 @@ public struct CLIRefiner: Refiner {
     /// bills it to usage credits, never the plan; Codex uses more of the plan.
     public let fastMode: Bool
     public let timeout: TimeInterval
+    /// What the installed CLI version accepts (AD-227); unknown passes every
+    /// isolation option as before.
+    let capabilities: CLICapabilities
     private var warmOwner: UUID?
 
     public func prepare(_ request: RefineRequest, backend: RefinementPreparationBackend, owner: UUID) async throws -> any Refiner {
@@ -33,6 +36,12 @@ public struct CLIRefiner: Refiner {
 
     public init(tool: Tool, executable: String, model: String, effort: ThinkingEffort = .off, timeout: TimeInterval = 60,
                 supportedEfforts: [ThinkingEffort]? = nil, fastMode: Bool = false) {
+        self.init(tool: tool, executable: executable, model: model, effort: effort, timeout: timeout,
+                  supportedEfforts: supportedEfforts, fastMode: fastMode, capabilities: CLICapabilities())
+    }
+
+    init(tool: Tool, executable: String, model: String, effort: ThinkingEffort = .off, timeout: TimeInterval = 60,
+         supportedEfforts: [ThinkingEffort]? = nil, fastMode: Bool = false, capabilities: CLICapabilities) {
         self.tool = tool
         self.executable = executable
         self.model = model
@@ -40,6 +49,7 @@ public struct CLIRefiner: Refiner {
         self.supportedEfforts = supportedEfforts
         self.fastMode = fastMode
         self.timeout = timeout
+        self.capabilities = capabilities
         self.id = "\(tool.rawValue):\(model.isEmpty ? "default" : model)"
     }
 
@@ -106,6 +116,8 @@ public struct CLIRefiner: Refiner {
     /// run when the real request produces a different one.
     public var warmSystemPrompt: String = ""
 
+    func supports(_ flag: String) -> Bool { capabilities.flags?.contains(flag) ?? true }
+
     /// Arguments for one non-interactive run. `outputFile` is only used by Codex,
     /// which writes its final message there instead of to stdout.
     func arguments(outputFile: URL, systemPrompt: String) -> [String] {
@@ -116,9 +128,7 @@ public struct CLIRefiner: Refiner {
                 "--output-format", "json",
                 // Replaces Claude Code's coding-agent prompt with the dictation rules.
                 "--system-prompt", systemPrompt,
-                // Without these the CLI ships its tool schemas, skills and settings on every
-                // call: 15k tokens of subscription usage per dictation instead of ~400.
-            ] + Tool.claudeIsolationArguments
+            ] + Tool.claudeIsolationFlagGroups.filter { supports($0[0]) }.flatMap { $0 }
             if !model.isEmpty { args += ["--model", model] }
             if let effectiveEffort { args += ["--effort", effectiveEffort.levelName] }
             // Fast mode is a setting, not a flag; the SDK opt-in leaves it off unless set.
@@ -129,12 +139,11 @@ public struct CLIRefiner: Refiner {
                 "exec",
                 "--sandbox", "read-only",
                 "--skip-git-repo-check",
-                "--ephemeral",
-                // Skip the user's own config: their hooks and default model must not
-                // fire on every dictation.
-                "--ignore-user-config",
                 "-o", outputFile.path,
             ]
+            // Skip session files, the user's own config (their hooks and default
+            // model must not fire on every dictation) and execution rules.
+            args += Tool.codexIsolationFlags.filter(supports)
             if let effectiveEffort {
                 args += ["-c", "model_reasoning_effort=\"\(effectiveEffort == .off ? "none" : effectiveEffort.rawValue)\""]
             }
@@ -203,16 +212,14 @@ public struct CLIRefiner: Refiner {
     }
 
     /// A GUI app's environment has no usable PATH; the CLIs need one plus HOME for their login.
+    /// HOME and the CLIs' config directories stay the user's own: the login lives there.
     var environment: [String: String] {
         var env = Tool.environment
         if tool == .claudeCode {
-            // These inherited variables take precedence over --effort, so a
-            // shell setting must not silently override the app's selection.
-            env.removeValue(forKey: "CLAUDE_CODE_EFFORT_LEVEL")
-            env.removeValue(forKey: "CLAUDE_CODE_DISABLE_THINKING")
-            env.removeValue(forKey: "MAX_THINKING_TOKENS")
-            // Would silently turn off fast mode the user chose in Glyvox.
-            env.removeValue(forKey: "CLAUDE_CODE_DISABLE_FAST_MODE")
+            // Inherited Claude variables would override the app's effort and fast
+            // mode, describe another session to the model or break the login.
+            env = env.filter { !Tool.removesFromClaudeEnvironment($0.key) }
+            env.merge(Tool.claudeIsolationEnvironment) { _, new in new }
         }
         return env
     }

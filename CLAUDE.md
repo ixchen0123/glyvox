@@ -1154,10 +1154,23 @@ and Local releases below.
   `supportsFastMode` (billed to usage credits, not the plan), Codex `-c service_tier="fast"` where
   `model/list` offers the fast tier; the warm-session key includes the speed.
 - Subscription CLIs (Claude Code, Codex) are refinement providers too: `CLIRefiner` runs them
-  non-interactively in a temp directory. Keep Claude Code's `--tools ""  --restricted
-  --strict-mcp-config --disable-slash-commands`: without them the CLI ships its tool schemas,
-  skills and user settings on every call (15k tokens of subscription usage instead of ~400).
-  `--bare` is not an option: it disables OAuth, which is the whole point.
+  non-interactively in a temp directory. Only Glyvox's own system and user text may reach the
+  model (AD-227, `docs/cli-refinement-context.md`): keep Claude Code's `--tools "" --restricted
+  --strict-mcp-config --disable-slash-commands --no-session-persistence --safe-mode` and
+  `CLAUDE_CODE_ATTRIBUTION_HEADER=0`, `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` (without them
+  it ships tool schemas, skills, settings and a cache write: 15k tokens instead of about 690),
+  and Codex's `--ephemeral --ignore-user-config --ignore-rules` with the `-c` overrides,
+  including `analytics.enabled=false`. `scripts/cli-refiner-isolation.json` lists them and
+  what cannot be removed (Claude Code's identity sentence, account email and environment
+  message; Codex's global `AGENTS.md`); `CLIRefinerIsolationTests` keeps Swift equal to it,
+  and `scripts/verify-cli-refiner-context.py` checks the real requests through a local proxy
+  after either CLI updates. `CLIFlagSupport` leaves out options and `-c` keys an installed
+  version does not accept. Claude Code never inherits `CLAUDE*` variables (a Glyvox started from
+  a Claude session would describe that session's folders and scratchpad to the model) except the
+  login, certificate and provider ones the spec keeps. `--bare` and `CLAUDE_CODE_SIMPLE` disable
+  OAuth, which is the whole point; never move `HOME`, `CLAUDE_CONFIG_DIR` or `CODEX_HOME` or copy
+  their login files. Only the final answer is read: Claude Code's `result`, Codex's `-o` file,
+  never thinking blocks or event streams (`CLIRefinerOutputTests`).
   Claude Code is started while the user is still speaking (`CLIWarmPool`, streaming stdin), which
   hides its ~1.3 s session setup behind recording and ASR. Codex `exec` has no streaming input and
   always runs cold. Launch and read CLI processes only through `CLIProcess` / `PipeLineReader`

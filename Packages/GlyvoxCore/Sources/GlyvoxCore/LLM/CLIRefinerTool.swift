@@ -33,10 +33,64 @@ extension CLIRefiner {
             }
         }
 
-        static let claudeIsolationArguments = [
-            "--tools", "", "--restricted", "--strict-mcp-config",
-            "--disable-slash-commands", "--no-session-persistence", "--safe-mode",
+        /// One option and its value per group (AD-227): no tools, MCP servers, skills,
+        /// slash commands, user settings or session files. Without them the CLI
+        /// ships its tool schemas, skills and settings on every call (15k tokens of
+        /// subscription usage per dictation instead of under 700). An option the
+        /// installed version does not list is left out rather than failing the run.
+        static let claudeIsolationFlagGroups: [[String]] = [
+            ["--tools", ""], ["--restricted"], ["--strict-mcp-config"],
+            ["--disable-slash-commands"], ["--no-session-persistence"], ["--safe-mode"],
         ]
+
+        static var claudeIsolationArguments: [String] { claudeIsolationFlagGroups.flatMap { $0 } }
+
+        /// Set for every Claude Code run (AD-227). The attribution header is a system
+        /// block with the CLI version and a prompt fingerprint; the experimental betas
+        /// add context management and a one-hour cache write that a one-off request
+        /// never reads. Both are documented switches that keep the subscription login.
+        static let claudeIsolationEnvironment = [
+            "CLAUDE_CODE_ATTRIBUTION_HEADER": "0",
+            "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
+        ]
+
+        /// Inherited variables are removed when their name starts with one of these
+        /// (AD-227). A Glyvox started from a Claude Code or Claude desktop session, or
+        /// from a shell that exports such variables, would otherwise pass dozens of
+        /// them on: the host's session, scratchpad and entry point (which add to the
+        /// environment message and, for an SDK entry point, a session-title request
+        /// per call), effort and fast-mode overrides, and `CLAUDE_CODE_SIMPLE`, which
+        /// is `--bare` and refuses the subscription login.
+        static let claudeRemovedEnvironmentPrefixes = ["CLAUDE"]
+
+        /// Removed by exact name as well.
+        static let claudeRemovedEnvironment = ["MAX_THINKING_TOKENS", "ANTHROPIC_BETAS", "ANTHROPIC_CUSTOM_HEADERS"]
+
+        /// Kept from those prefixes: where the login lives and how the user signs in.
+        static let claudeKeptEnvironment: Set<String> = [
+            "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN",
+            "CLAUDE_CODE_OAUTH_SCOPES", "CLAUDE_CODE_CLIENT_CERT", "CLAUDE_CODE_CLIENT_KEY",
+            "CLAUDE_CODE_CLIENT_KEY_PASSPHRASE", "CLAUDE_CODE_API_KEY_HELPER_TTL_MS",
+        ]
+        static let claudeKeptEnvironmentPrefixes = ["CLAUDE_CODE_USE_", "CLAUDE_CODE_SKIP_"]
+
+        static func removesFromClaudeEnvironment(_ key: String) -> Bool {
+            if claudeRemovedEnvironment.contains(key) { return true }
+            guard claudeRemovedEnvironmentPrefixes.contains(where: key.hasPrefix) else { return false }
+            return !claudeKeptEnvironment.contains(key) && !claudeKeptEnvironmentPrefixes.contains(where: key.hasPrefix)
+        }
+
+        /// Codex `exec` options with the same purpose: no session file, user config
+        /// (hooks, MCP servers, default model) or execution rules.
+        static let codexIsolationFlags = ["--ephemeral", "--ignore-user-config", "--ignore-rules"]
+
+        /// Arguments that list the options a version accepts.
+        var helpArguments: [String] {
+            switch self {
+            case .claudeCode: return ["--help"]
+            case .codex: return ["exec", "--help"]
+            }
+        }
 
         static var environment: [String: String] {
             var env = ProcessInfo.processInfo.environment

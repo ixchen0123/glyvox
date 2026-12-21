@@ -187,9 +187,10 @@ public actor EngineFactory {
             let models = try? await CLIModelCatalog.shared.models(tool: tool, executable: executable, timeout: 3)
             let info = CLIModelInfo.selected(config.model, in: models ?? [])
             let model = tool == .codex && config.model.isEmpty ? info?.id ?? config.kind.defaultModel : config.model
+            let capabilities = await CLIFlagSupport.shared.capabilities(tool: tool, executable: executable)
             return CLIRefiner(tool: tool, executable: executable, model: model, effort: config.thinkingEffort,
                               timeout: max(config.timeoutSeconds, 60), supportedEfforts: info?.dictationEfforts,
-                              fastMode: config.fastMode && info?.supportsFastMode == true)
+                              fastMode: config.fastMode && info?.supportsFastMode == true, capabilities: capabilities)
             #else
             _ = tool
             return nil

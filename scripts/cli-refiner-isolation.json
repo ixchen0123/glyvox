@@ -1,0 +1,117 @@
+{
+  "_comment": "AD-227. What Glyvox passes to subscription coding-agent CLIs so a refinement request carries only Glyvox's own system and user text, and what the CLIs still add that cannot be switched off. CLIRefinerIsolationTests compares the Swift constants with this file; scripts/verify-cli-refiner-context.py builds its commands and assertions from it. See docs/cli-refinement-context.md.",
+  "claudeCode": {
+    "flagGroups": [
+      [
+        "--tools",
+        ""
+      ],
+      [
+        "--restricted"
+      ],
+      [
+        "--strict-mcp-config"
+      ],
+      [
+        "--disable-slash-commands"
+      ],
+      [
+        "--no-session-persistence"
+      ],
+      [
+        "--safe-mode"
+      ]
+    ],
+    "setEnvironment": {
+      "CLAUDE_CODE_ATTRIBUTION_HEADER": "0",
+      "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1"
+    },
+    "removeEnvironmentPrefixes": [
+      "CLAUDE"
+    ],
+    "removeEnvironment": [
+      "MAX_THINKING_TOKENS",
+      "ANTHROPIC_BETAS",
+      "ANTHROPIC_CUSTOM_HEADERS"
+    ],
+    "keepEnvironment": [
+      "CLAUDE_CODE_API_KEY_HELPER_TTL_MS",
+      "CLAUDE_CODE_CLIENT_CERT",
+      "CLAUDE_CODE_CLIENT_KEY",
+      "CLAUDE_CODE_CLIENT_KEY_PASSPHRASE",
+      "CLAUDE_CODE_OAUTH_REFRESH_TOKEN",
+      "CLAUDE_CODE_OAUTH_SCOPES",
+      "CLAUDE_CODE_OAUTH_TOKEN",
+      "CLAUDE_CONFIG_DIR"
+    ],
+    "keepEnvironmentPrefixes": [
+      "CLAUDE_CODE_USE_",
+      "CLAUDE_CODE_SKIP_"
+    ],
+    "unavoidable": {
+      "systemBlocks": [
+        "You are a Claude agent, built on Anthropic's Claude Agent SDK.",
+        "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.",
+        "You are Claude Code, Anthropic's official CLI for Claude."
+      ],
+      "contextSections": [
+        "userEmail"
+      ],
+      "environmentMessagePrefix": "# Environment",
+      "hostSessionMarkers": [
+        "Additional working directories",
+        "Scratchpad",
+        "scratchpad"
+      ]
+    }
+  },
+  "codex": {
+    "flags": [
+      "--ephemeral",
+      "--ignore-user-config",
+      "--ignore-rules"
+    ],
+    "overrides": [
+      "developer_instructions=\"\"",
+      "personality=\"none\"",
+      "project_doc_max_bytes=0",
+      "skills.include_instructions=false",
+      "skills.bundled.enabled=false",
+      "include_apps_instructions=false",
+      "include_collaboration_mode_instructions=false",
+      "include_permissions_instructions=false",
+      "include_environment_context=false",
+      "tools.update_plan.enabled=false",
+      "tools.experimental_request_user_input.enabled=false",
+      "web_search=\"disabled\"",
+      "analytics.enabled=false",
+      "features.shell_tool=false",
+      "features.unified_exec=false",
+      "features.view_image=false",
+      "features.apps=false",
+      "features.plugins=false",
+      "features.tool_suggest=false",
+      "features.browser_use=false",
+      "features.in_app_browser=false",
+      "features.computer_use=false",
+      "features.image_generation=false",
+      "features.multi_agent=false",
+      "features.multi_agent_v2=false",
+      "features.goals=false",
+      "features.sleep_tool=false",
+      "features.code_mode=false",
+      "features.code_mode_host=false",
+      "features.memories=false",
+      "features.hooks=false",
+      "features.skill_search=false",
+      "features.workspace_dependencies=false"
+    ],
+    "unavoidable": {
+      "globalInstructionsPrefix": "# AGENTS.md instructions",
+      "globalInstructionsFiles": [
+        "AGENTS.override.md",
+        "AGENTS.md"
+      ]
+    }
+  }
+}

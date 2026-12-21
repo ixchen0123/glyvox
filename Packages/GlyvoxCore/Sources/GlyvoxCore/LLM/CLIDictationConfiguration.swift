@@ -21,17 +21,22 @@ extension CLIRefiner {
         "include_permissions_instructions=false", "include_environment_context=false",
         "tools.update_plan.enabled=false", "tools.experimental_request_user_input.enabled=false",
         "web_search=\"disabled\"",
+        // The CLI's own usage events to OpenAI, sent beside every request (AD-227).
+        "analytics.enabled=false",
     ] + codexDisabledFeatures.map { "features.\($0)=false" }
 
     var codexModel: String { model.isEmpty ? Tool.codex.modelSuggestions[0] : model }
 
     func codexIsolationArguments(outputFile: URL) -> [String] {
         let directory = outputFile.deletingLastPathComponent()
-        let overrides = Self.codexIsolationOverrides + [
+        let accepted = Self.codexIsolationOverrides.filter {
+            !capabilities.rejectedOverrides.contains(CLIFlagSupport.overrideKey($0))
+        }
+        let overrides = accepted + [
             "model_instructions_file=\(Self.tomlString(directory.appendingPathComponent("instructions.txt").path))",
             "model_catalog_json=\(Self.tomlString(directory.appendingPathComponent("model.json").path))",
         ]
-        return ["--ignore-rules"] + overrides.flatMap { ["-c", $0] }
+        return overrides.flatMap { ["-c", $0] }
     }
 
     /// The model ID is unrestricted. This changes the CLI's local tool setup,
