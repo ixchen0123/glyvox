@@ -186,13 +186,18 @@ final class CLIEffortAndIsolationTests: XCTestCase {
         let out = directory.appendingPathComponent("result.txt")
         let refiner = CLIRefiner(tool: .codex, executable: "/bin/true", model: "future-model", effort: .max)
         try refiner.prepareCodexFiles(outputFile: out, systemPrompt: "ONLY THE DICTATION RULES")
-        XCTAssertEqual(try String(contentsOf: directory.appendingPathComponent("instructions.txt")), "ONLY THE DICTATION RULES")
+        // Whether the host-text rule follows depends on this machine's Codex login
+        // (`codexUsesUserHome`, covered by CLIRefinerIsolationTests); the dictation
+        // rules replace the coding instructions either way.
+        let expected = refiner.cliSystemPrompt("ONLY THE DICTATION RULES")
+        XCTAssertTrue(expected.hasPrefix("ONLY THE DICTATION RULES"))
+        XCTAssertEqual(try String(contentsOf: directory.appendingPathComponent("instructions.txt"), encoding: .utf8), expected)
         let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("model.json"))) as? [String: Any])
         let model = try XCTUnwrap((catalog["models"] as? [[String: Any]])?.first)
         XCTAssertEqual(model["slug"] as? String, "future-model")
         XCTAssertEqual(model["tool_mode"] as? String, "direct")
         XCTAssertEqual(model["shell_type"] as? String, "disabled")
-        XCTAssertEqual(model["base_instructions"] as? String, "ONLY THE DICTATION RULES")
+        XCTAssertEqual(model["base_instructions"] as? String, expected)
         XCTAssertTrue(model["multi_agent_version"] is NSNull)
         let args = refiner.arguments(outputFile: out, systemPrompt: "ONLY THE DICTATION RULES")
         XCTAssertTrue(args.contains("--ignore-user-config"))
