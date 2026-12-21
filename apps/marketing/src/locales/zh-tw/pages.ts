@@ -115,8 +115,8 @@ export const zhTw: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Mac 聽寫如何在貼上前確認 AI 潤稿？",
       description:
-        "在 Glyvox 為模式開啟貼上前確認，貼上前先看全文，改動的數字、否定詞與名字已標出。可直接修改、改回原稿或留成草稿。",
-      summary: "先看全文與標出的改動，修正後再貼上。",
+        "在 Glyvox 為模式開啟貼上前確認：數字、否定詞、名字或程式碼詞被改動時才停下來，讓你選對字再貼上。",
+      summary: "有疑點才停下來，選對字再貼上。",
     },
     "offline-dictation-on-mac": {
       title: "在 Mac 上設定離線聽寫",

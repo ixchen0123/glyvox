@@ -24,7 +24,7 @@ const rows = [
     "Glyvox",
     "Free, GPL-3.0-only",
     "Local or cloud speech and cleanup. Record or import a file.",
-    "Use a profile per app and see the whole text, with changes marked, before pasting.",
+    "Use a profile per app, and stop before pasting when a number, negation or name changes.",
   ],
   [
     "VoiceInk",
@@ -106,11 +106,11 @@ const rows = [
   <GuideSection id="glyvox" title="Where Glyvox is different">
     <p>
       Before you send a prompt, try a sentence like “Do not deploy.” With review
-      on for a profile, Glyvox shows the whole text before it pastes and marks
-      the changed negation, along with other changed numbers, names and code
-      words. Edit or restore the words, replay available audio or keep a draft.
-      Review can miss a word misheard with confidence when cleanup left it
-      unchanged.
+      on for a profile, Glyvox stops before pasting when cleanup changes a
+      negation, number, name or code word, marks it in the sentence and lets you
+      pick the cleaned or the original wording; text with nothing to check
+      pastes straight away. Review can miss a word misheard with confidence when
+      cleanup left it unchanged.
     </p>
     <p>
       <a

@@ -16,75 +16,78 @@ const guide = guidesFor(locale).find(
       La revisión está desactivada de forma predeterminada y se configura por
       perfil. En Glyvox para Mac, abre Perfiles, elige un perfil que pegue en el
       cursor y activa Revisar antes de pegar. Úsala donde un error cuesta más,
-      como el correo o los mensajes a clientes. A partir de entonces, cada
-      dictado de ese perfil muestra el texto completo antes de pegarse, aunque
-      no haya nada marcado.
+      como el correo o los mensajes a clientes. La mayoría de los dictados se
+      siguen pegando directamente: la revisión solo se detiene cuando Glyvox
+      encuentra algo que conviene comprobar.
     </p>
   </GuideSection>
-  <GuideSection id="examples" title="¿Qué marca la revisión?">
+  <GuideSection id="examples" title="¿Cuándo se detiene la revisión?">
     <p>
-      Glyvox compara la transcripción con el texto limpio y marca dos tipos de
-      puntos en el texto completo:
+      Antes de pegar un dictado de ese perfil, Glyvox compara la transcripción
+      con el texto limpio. Se detiene y marca el punto en la frase cuando
+      encuentra:
     </p>
     <ul>
       <li>
-        Para revisar: cifras, negaciones, nombres y palabras de código que la
-        limpieza añadió o cambió, las correcciones de las protecciones de voz de
-        Glyvox y las palabras de las que el modelo de voz no estaba seguro.
-        Estas últimas solo se marcan con modelos de voz que indican su nivel de
-        seguridad; con los demás, la revisión marca solo lo que cambió la
-        limpieza.
+        una cifra, negación, nombre o palabra de código que la limpieza añadió o
+        cambió;
       </li>
-      <li>Cambiado: otros puntos donde la limpieza reescribió tus palabras.</li>
+      <li>una corrección de las comprobaciones de voz de Glyvox;</li>
       <li>
-        Sin marca: puntuación, mayúsculas y espacios, muletillas eliminadas como
-        «eh» y la ortografía de Vocabulario.
+        una palabra de la que el modelo de voz no estaba seguro. Solo funciona
+        con modelos de voz que indican su nivel de seguridad; con los demás, la
+        revisión solo mira lo que cambió la limpieza.
       </li>
     </ul>
+    <p>
+      También revisa texto en chino. La puntuación, las mayúsculas, los
+      espacios, las muletillas eliminadas como «eh» y la ortografía de
+      Vocabulario nunca detienen un dictado.
+    </p>
     <div
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="Ejemplos de cambios marcados"
+      aria-label="Ejemplos"
     >
       <table class="guide-table">
-        <caption>Ejemplos de cambios marcados</caption>
+        <caption>Ejemplos</caption>
         <thead>
           <tr>
             <th scope="col">Transcripción</th>
             <th scope="col">Texto limpio</th>
-            <th scope="col">Marcado como</th>
+            <th scope="col">Revisión</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>No lo publiques todavía.</td>
             <td>Publícalo ya.</td>
-            <td>Para revisar</td>
+            <td>Se detiene</td>
           </tr>
           <tr>
             <td>La señal es de 200 € y quedan 800 €.</td>
             <td>La señal es de 800 € y quedan 200 €.</td>
-            <td>Para revisar</td>
+            <td>Se detiene</td>
           </tr>
           <tr>
             <td>
               Creo que probablemente deberíamos pasarlo a la semana que viene.
             </td>
             <td>Deberíamos pasarlo a la semana que viene.</td>
-            <td>Cambiado</td>
+            <td>Se pega directamente</td>
           </tr>
         </tbody>
       </table>
     </div>
     <p>Son ejemplos, no mediciones.</p>
   </GuideSection>
-  <GuideSection id="correct" title="¿Cómo corrijo un borrador?">
+  <GuideSection id="correct" title="¿Cómo elijo las palabras correctas?">
     <p>
-      Haz clic en una marca para editar las palabras ahí mismo o restaurar las
-      originales. Si hay grabación, escucha el audio cerca de una marca; algunas
-      posiciones son aproximadas. No hace falta revisar todas las marcas antes
-      de pegar.
+      Cada marca aparece en la frase con dos opciones: la versión limpia y tus
+      palabras originales. Haz clic en la que quieras; el resto del texto queda
+      como lo dejó la limpieza. Si hay grabación, escucha el audio cerca de una
+      marca; algunas posiciones son aproximadas.
     </p>
     <p>
       Pulsa Retorno para pegar. Al pegar un borrador revisado, Glyvox nunca
@@ -101,7 +104,8 @@ const guide = guidesFor(locale).find(
       La revisión no puede marcar una palabra que el modelo de voz entendió mal
       con seguridad si la limpieza no la cambió: las dos versiones coinciden y
       no se ve ninguna diferencia. Con la limpieza desactivada, solo pueden
-      marcarse las palabras dudosas. Lee el texto completo, no solo las marcas.
+      marcarse las palabras dudosas. Que un dictado se pegue sin detenerse no
+      demuestra que el texto sea correcto.
     </p>
     <p>
       No se aplica a la práctica, la edición de una selección, los reintentos ni

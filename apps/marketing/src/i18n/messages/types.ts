@@ -123,6 +123,8 @@ export interface Messages {
     reviewArt: {
       spoken: string;
       refined: [before: string, marked: string, after: string];
+      /** The original words offered beside the marked cleanup, as in the app's choice. */
+      original: string;
       flag: string;
     };
     privacyArt: {

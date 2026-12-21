@@ -100,21 +100,21 @@ If these workflows help, star this repository to find them again.
 - **On your Mac or in the cloud.** Speech recognition and cleanup are chosen separately; each can run locally or use a service with your own API key.
 - **More than 30 local speech models**, from Whisper and Parakeet to Qwen3-ASR and SenseVoice, downloaded only when you choose one.
 - **Cleanup rules for 13 languages**, including mixed Chinese and English.
-- **Optional review before pasting**: see the whole text first, with changed numbers, negations and names marked.
+- **Optional review before pasting**: stops only when a number, negation or name changed, so you can pick the right words.
 - **Transcribe** recordings, meetings and video files, with speaker labels, subtitles and summaries.
 - **Free, open source, no tracking.** GPL-3.0, no Glyvox account, no usage data.
 
-## Check the whole text before it pastes
+## Stop before a changed “not” pastes
 
 Imagine dictating **“Update staging. Do not deploy.”** and getting **“Update staging. Deploy.”**
-Turn on **Review before pasting** for a profile, and each dictation it pastes at the cursor first shows you the whole text.
-The dropped “not” is marked for a closer look, as are numbers, names and code words that cleanup changed,
-and words the speech model was unsure of when the model reports that. Other rewrites are marked as changed.
-Click a mark to edit it in place or restore the original words, then press Return to paste.
+Turn on **Review before pasting** for a profile, and Glyvox stops before pasting when it finds something worth checking:
+a number, negation, name or code word that cleanup changed, or a word the speech model was unsure of when the model reports that.
+Chinese text is checked too. The spot is marked in the sentence with the cleaned and the original wording;
+pick one with a click, then press Return to paste. When nothing needs checking, the text pastes straight away.
 Pasting a reviewed draft never presses Return in the destination, and Esc keeps the draft in History instead.
 
 Review is off by default; turn it on per profile in **Profiles**. Some playback positions are estimates.
-It cannot mark a word the speech model misheard with confidence when cleanup left it unchanged, so read the text, not only the marks.
+It cannot mark a word the speech model misheard with confidence when cleanup left it unchanged, so a dictation that pastes without stopping can still be wrong.
 [Set up review](https://glyvox.com/guides/review-dictation-before-pasting/) · [See the review and delivery rules](docs/automation.md#sending-after-the-paste-ad-104).
 
 <div align="center">

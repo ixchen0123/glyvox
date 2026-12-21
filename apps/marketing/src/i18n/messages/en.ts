@@ -34,7 +34,7 @@ export const en: Messages = {
       "Local or cloud speech recognition and cleanup",
       "Searchable dictation history and custom vocabulary",
       "Audio and video transcription with optional speaker labels",
-      "Optional full-text review before pasting, with changes marked",
+      "Optional review that stops only when something is worth checking",
     ],
     headline: ["Dictation for you", "and your AI\u00a0agents."],
     headlineGap: " ",
@@ -70,7 +70,7 @@ export const en: Messages = {
       review: [
         "Can I check the text before it pastes?",
         [
-          "Yes. In Profiles, turn on Review before pasting for the profiles you choose. Each time one of them pastes at the cursor, Glyvox shows the whole text first. Changed numbers, negations, names and code words are marked for a closer look, as are words the speech model was unsure of when the model reports that; other rewrites are marked as changed. Click a mark to edit it or restore the original words, then press Return to paste. Reviewed text is never sent automatically. A word misheard with confidence that cleanup left alone is not marked.",
+          "Yes. In Profiles, turn on Review before pasting for the profiles you choose. When one of them is about to paste at the cursor and Glyvox finds something worth checking, it stops and marks the spot in the sentence: a number, negation, name or code word that cleanup changed, or a word the speech model was unsure of when the model reports that. Chinese text is checked too. Each mark offers the cleaned and the original wording; pick one with a click, then press Return to paste. When nothing needs checking, the text pastes straight away. Reviewed text is never sent automatically. A word misheard with confidence that cleanup left alone is not marked.",
         ],
       ],
       free: [
@@ -170,13 +170,14 @@ export const en: Messages = {
       ],
       review: [
         "Check before pasting",
-        "Optional, per profile. See the whole text before it pastes, with the places worth checking marked.",
+        "Optional, per profile. When a number, negation or name changes, it stops so you can pick the right words before pasting.",
       ],
     },
     agentMore: "See how it works",
     reviewArt: {
       spoken: "Update staging. Do not deploy.",
       refined: ["Update staging. ", "Deploy.", ""],
+      original: "Do not deploy.",
       flag: "1 place to check",
     },
     privacyArt: {

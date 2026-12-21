@@ -2202,13 +2202,30 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   /* A place worth checking, as the review panel marks it: an underline in the
      attention tone and a faint wash of it, never the progress accent. */
+  .art-choice {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    padding: 1px;
+    border-radius: 5px;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--status-attention) 45%, transparent);
+  }
+
+  .art-mark,
+  .art-alt {
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+
   .art-mark {
     color: inherit;
-    background: color-mix(in srgb, var(--status-attention) 18%, transparent);
-    border-radius: 3px;
-    padding-inline: 1px;
-    text-decoration: underline 1.5px var(--status-attention);
-    text-underline-offset: 3px;
+    background: color-mix(in srgb, var(--status-attention) 22%, transparent);
+  }
+
+  .art-alt {
+    color: var(--muted);
   }
   .art-files {
     display: grid;

@@ -29,7 +29,7 @@ const rows = [
     "Glyvox",
     "Gratis, GPL-3.0-only",
     "Reconocimiento y edición locales o en la nube. Grabación e importación de archivos.",
-    "Perfiles por app y revisión del texto completo, con los cambios marcados, antes de pegar.",
+    "Perfiles por app y una pausa antes de pegar si cambia una cifra, negación o nombre.",
   ],
   [
     "VoiceInk",
@@ -112,11 +112,11 @@ const rows = [
   <GuideSection id="glyvox" title="En qué se diferencia Glyvox">
     <p>
       Prueba con «No lo publiques». Con la revisión activada en un perfil,
-      Glyvox muestra el texto completo antes de pegar y marca la negación
-      cambiada, junto con otras cifras, nombres y palabras de código cambiados.
-      Edita o restaura las palabras, escucha el audio disponible o guarda un
-      borrador. Puede pasar por alto una palabra mal reconocida con seguridad si
-      la limpieza no la cambió.
+      Glyvox se detiene antes de pegar cuando la limpieza cambia una negación,
+      cifra, nombre o palabra de código, lo marca en la frase y te deja elegir
+      la versión limpia o la original; si no hay nada que comprobar, pega
+      directamente. Puede pasar por alto una palabra mal reconocida con
+      seguridad si la limpieza no la cambió.
     </p>
     <p>
       <a

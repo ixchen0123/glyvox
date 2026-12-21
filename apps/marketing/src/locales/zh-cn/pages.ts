@@ -114,8 +114,8 @@ export const zhCn: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Mac 听写如何在粘贴前核对 AI 润色？",
       description:
-        "在 Glyvox 中为模式开启粘贴前确认，粘贴前先看全文，改动的数字、否定词和名字已标出。可直接修改、恢复原文或保留草稿。",
-      summary: "先看全文和标出的改动，修正后再粘贴。",
+        "在 Glyvox 中为模式开启粘贴前确认：数字、否定词、名字或代码词被改动时才停下来，让你选对字再粘贴。",
+      summary: "发现疑点才停下来，选对字再粘贴。",
     },
     "offline-dictation-on-mac": {
       title: "在 Mac 上设置离线听写",

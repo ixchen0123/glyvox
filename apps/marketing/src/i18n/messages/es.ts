@@ -35,7 +35,7 @@ export const es: Messages = {
       "Reconocimiento de voz y refinamiento locales o en la nube",
       "Historial con búsqueda y vocabulario personalizable",
       "Transcripción de audio y vídeo con etiquetas de hablantes opcionales",
-      "Revisión opcional del texto completo antes de pegar, con los cambios marcados",
+      "Revisión opcional antes de pegar que solo aparece cuando hay algo que comprobar",
     ],
     title: "Glyvox | Dictado para ti y tus agentes de IA en Mac",
     description:
@@ -77,7 +77,7 @@ export const es: Messages = {
       review: [
         "¿Puedo revisar el texto antes de pegarlo?",
         [
-          "Sí. En Perfiles, activa Revisar antes de pegar en los perfiles que elijas. Cada vez que uno de ellos pegue en el cursor, Glyvox te muestra primero el texto completo. Se marcan para revisar las cifras, negaciones, nombres y palabras de código que cambió la limpieza, y también las palabras de las que el modelo de voz no estaba seguro, si el modelo lo indica; el resto de reescrituras se marca como cambiado. Haz clic en una marca para editarla o restaurar las palabras originales y pulsa Retorno para pegar. El texto revisado nunca se envía automáticamente. Una palabra mal reconocida con seguridad que la limpieza no tocó no se marca.",
+          "Sí. En Perfiles, activa Revisar antes de pegar en los perfiles que elijas. Cuando uno de ellos va a pegar en el cursor y Glyvox encuentra algo que conviene comprobar, se detiene y lo marca en la frase: una cifra, negación, nombre o palabra de código que cambió la limpieza, o una palabra de la que el modelo de voz no estaba seguro, si el modelo lo indica. También revisa texto en chino. Cada marca ofrece la versión limpia y la original; elige una con un clic y pulsa Retorno para pegar. Si no hay nada que comprobar, el texto se pega directamente. El texto revisado nunca se envía automáticamente. Una palabra mal reconocida con seguridad que la limpieza no tocó no se marca.",
         ],
       ],
       free: [
@@ -182,13 +182,14 @@ export const es: Messages = {
       ],
       review: [
         "Revisar antes de pegar",
-        "Opcional, por perfil. Ve el texto completo antes de pegar, con lo que conviene revisar ya marcado.",
+        "Opcional, por perfil. Si cambia una cifra, una negación o un nombre, se detiene para que elijas las palabras correctas antes de pegar.",
       ],
     },
     agentMore: "Mira cómo funciona",
     reviewArt: {
       spoken: "Actualiza staging y no lo publiques.",
       refined: ["Actualiza staging y ", "publícalo.", ""],
+      original: "no lo publiques.",
       flag: "1 punto que revisar",
     },
     privacyArt: {

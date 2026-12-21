@@ -63,13 +63,15 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
   <GuideSection id="review" title="Check a prompt before pasting">
     <p>
       In Profiles, turn on Review before pasting for the profile you use with
-      your agent. Each dictation it pastes at the cursor first shows the whole
-      prompt, with changed numbers, negations, names and code words marked.
-      Click a mark to edit it or restore the original words, replay the clip
-      when available (some positions are estimates), then press Return to paste
-      without sending. Esc keeps a draft in History. A word misheard with
-      confidence that cleanup left alone is not marked, so read the prompt, not
-      only the marks.
+      your agent. When Glyvox finds something worth checking in a prompt, such
+      as a number, negation, name or code word that cleanup changed, it stops
+      before pasting and marks the spot in the sentence with the cleaned and the
+      original wording. Pick one with a click, replay the clip when available
+      (some positions are estimates), then press Return to paste without
+      sending. Prompts with nothing to check paste straight away, and Esc keeps
+      a draft in History. A word misheard with confidence that cleanup left
+      alone is not marked, so a prompt that pastes without stopping can still be
+      wrong.
     </p>
     <p>
       In Profiles, enable Profile by app. Choose Verbatim for Terminal and Clean

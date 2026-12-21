@@ -87,9 +87,9 @@ evidence that a particular search engine consumes it.
 
 ## Product questions and source verification
 
-The five review guides explain the per-profile opt-in, what the full-text
-review marks (with three illustrative edits), how to correct a draft, what it
-can miss, and link to the implementation contract. Keep
+The five review guides explain the per-profile opt-in, when review stops
+(with three illustrative edits), how to pick the cleaned or original wording,
+what it can miss, and link to the implementation contract. Keep
 that answer consistent with the homepage, terminal guide and both text
 directories. Cross-check the public build, local release data, five feeds
 and homepage SoftwareApplication versions before announcing an update.

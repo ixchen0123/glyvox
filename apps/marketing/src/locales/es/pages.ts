@@ -123,8 +123,8 @@ export const es: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Cómo revisar el dictado en Mac antes de pegar",
       description:
-        "Activa la revisión por perfil en Glyvox: ve el texto completo antes de pegar, con cifras, negaciones y nombres cambiados marcados, y corrige lo necesario.",
-      summary: "Ve el texto completo con los cambios marcados, corrige y pega.",
+        "Activa la revisión por perfil en Glyvox: se detiene antes de pegar solo si cambia una cifra, negación, nombre o código, y eliges las palabras correctas.",
+      summary: "Se detiene solo si algo cambió; elige las palabras y pega.",
     },
     "offline-dictation-on-mac": {
       title: "Configura el dictado sin conexión en tu Mac",

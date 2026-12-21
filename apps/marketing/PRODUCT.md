@@ -18,9 +18,10 @@ agents drive Glyvox through the `glyvox` command. Then how it feels (hold a key,
 speak, clean text lands at the cursor), then where it runs (the Mac or services
 the visitor chooses) and that it is free and open source. Review before pasting
 is one optional feature among the others, never the headline: its tile shows a
-hypothetical missing negation marked in the full cleaned text, and its guide explains
-what is marked, how to correct it and what review can miss (a word misheard with
-confidence that cleanup left unchanged is never marked).
+hypothetical missing negation marked in the sentence with the cleaned and original
+wording to choose from, and its guide explains when review stops (only when something
+is worth checking), how to pick the right words and what review can miss (a word
+misheard with confidence that cleanup left unchanged is never marked).
 Mixed-language recognition is a model choice covered by the guides.
 Transcription has its own section.
 Copy never gives Glyvox a
@@ -121,7 +122,7 @@ price, plan, trial or license key.
   limits (read Wikipedia sentences, not dictation; wide intervals; one Mac;
   refinement off). Never generalize it into an accuracy claim, a ranking or a
   comparison with other apps.
-- Coding agents and terminals: By default Glyvox pastes once and leaves Return to the user. Opt-in sends follow docs/automation.md. Optional review, turned on per profile, shows the whole text of every cursor dictation from that profile before pasting, with changes marked. Reviewed text never auto-sends.
+- Coding agents and terminals: By default Glyvox pastes once and leaves Return to the user. Opt-in sends follow docs/automation.md. Optional review, turned on per profile, stops a cursor dictation before pasting only when it finds something worth checking and offers the cleaned or original wording in place. Reviewed text never auto-sends.
   Terminal and iTerm2 are confirmed by read-back. Warp, Zed, Ghostty, kitty,
   Alacritty and WezTerm draw their own text: from 0.11.0 History marks the
   paste "Pasted, unconfirmed" without an error (0.10.2 reported it as
@@ -221,7 +222,7 @@ summary line per guide. The guides: offline setup
 (choosing a model for your language), mixed Chinese and English dictation
 (with the measurement above), dictating prompts into Claude Code, Codex and
 terminals, letting an AI agent run Glyvox through the glyvox command, checking
-the whole text, with changes marked, before pasting, local/cloud data flow, downloading
+changed numbers, negations and names before pasting, local/cloud data flow, downloading
 the app versus building it from source, private meeting transcription, and a dated
 comparison with VoiceInk, Handy, Typeless and Apple Dictation on macOS 27. The comparison cites each product's own pages
 or source with check dates, says where competitors are better, marks unknown

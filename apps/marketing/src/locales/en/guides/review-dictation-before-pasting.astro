@@ -16,71 +16,74 @@ const guide = guidesFor(locale).find(
       Review is off by default and set per profile. In Glyvox for Mac, open
       Profiles, choose a profile that pastes at the cursor and turn on Review
       before pasting. Use it where a mistake costs more, such as email or
-      messages to clients. From then on, every dictation from that profile shows
-      its whole text before it pastes, even when nothing is marked.
+      messages to clients. Most dictations still paste straight away: review
+      stops only when Glyvox finds something worth checking.
     </p>
   </GuideSection>
-  <GuideSection id="examples" title="What does review mark?">
+  <GuideSection id="examples" title="When does review stop?">
     <p>
-      Glyvox compares the transcript with the cleaned text and marks two kinds
-      of places in the full text:
+      Before a dictation from that profile pastes, Glyvox compares the
+      transcript with the cleaned text. It stops and marks the spot in the
+      sentence when it finds:
     </p>
     <ul>
       <li>
-        Worth checking: numbers, negations, names and code words that cleanup
-        added or changed, corrections from Glyvox’s own speech checks, and words
-        the speech model was unsure of. Uncertain words are marked only with
-        speech models that report how sure they are; with other models, review
-        marks only what cleanup changed.
+        a number, negation, name or code word that cleanup added or changed;
       </li>
-      <li>Changed: other places where cleanup rewrote your words.</li>
+      <li>a correction from Glyvox’s own speech checks;</li>
       <li>
-        Not marked: punctuation, capital letters and spacing, removed filler
-        words such as “um”, and spellings from Vocabulary.
+        a word the speech model was unsure of. This works only with speech
+        models that report how sure they are; with other models, review looks
+        only at what cleanup changed.
       </li>
     </ul>
+    <p>
+      Chinese text is checked too. Punctuation, capital letters, spacing,
+      removed filler words such as “um” and spellings from Vocabulary never stop
+      a dictation.
+    </p>
     <div
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="Examples of marked changes"
+      aria-label="Examples"
     >
       <table class="guide-table">
-        <caption>Examples of marked changes</caption>
+        <caption>Examples</caption>
         <thead>
           <tr>
             <th scope="col">Transcript</th>
             <th scope="col">Cleaned text</th>
-            <th scope="col">Marked as</th>
+            <th scope="col">Review</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>Do not deploy yet.</td>
             <td>Deploy now.</td>
-            <td>Worth checking</td>
+            <td>Stops</td>
           </tr>
           <tr>
             <td>The deposit is $200 and the balance is $800.</td>
             <td>The deposit is $800 and the balance is $200.</td>
-            <td>Worth checking</td>
+            <td>Stops</td>
           </tr>
           <tr>
             <td>I think we should probably move it to next week.</td>
             <td>We should move it to next week.</td>
-            <td>Changed</td>
+            <td>Pastes straight away</td>
           </tr>
         </tbody>
       </table>
     </div>
     <p>These are examples, not measurements.</p>
   </GuideSection>
-  <GuideSection id="correct" title="How do I correct a draft?">
+  <GuideSection id="correct" title="How do I pick the right words?">
     <p>
-      Click a mark to edit the words in place, or restore the original words.
-      Replay the recording near a mark when audio is available; some playback
-      positions are estimates. You do not have to visit every mark before
-      pasting.
+      Each mark sits in the sentence with two choices: the cleaned wording and
+      your original words. Click the one you want; the rest of the text stays as
+      cleaned. Replay the recording near a mark when audio is available; some
+      playback positions are estimates.
     </p>
     <p>
       Press Return to paste. Pasting a reviewed draft never presses Return in
@@ -93,8 +96,9 @@ const guide = guidesFor(locale).find(
     <p>
       Review cannot mark a word the speech model misheard with confidence when
       cleanup left it unchanged: both versions agree, so nothing looks
-      different. With cleanup off, only uncertain words can be marked. Read the
-      whole text, not only the marks.
+      different. With cleanup off, only uncertain words can be marked. A
+      dictation that pastes without stopping is not proof that the text is
+      right.
     </p>
     <p>
       Practice, selection edits, retries and profiles that copy, add to a file
