@@ -32,6 +32,7 @@ enum WordConfidence {
         "fluidaudio:parakeet-v3": 0.7607,
         "sherpa-onnx:parakeet": 0.7052,
         "whisperkit:large-v3-v20240930_turbo": 0.2152,
+        "qwen3-asr:aufklarer/Qwen3-ASR-1.7B-MLX-5bit": 0.6126,
     ]
 
     static func threshold(for engine: String) -> Double? { thresholds[engine] }

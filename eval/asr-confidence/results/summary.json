@@ -330,6 +330,85 @@
         ]
       },
       "adopted": true
+    },
+    "qwen3-asr:aufklarer/Qwen3-ASR-1.7B-MLX-5bit": {
+      "dump": "qwen3__aufklarer_Qwen3-ASR-1.7B-MLX-5bit.jsonl",
+      "recordings": 300,
+      "failedRecordings": 0,
+      "rightWords": 6006,
+      "wrongWords": 425,
+      "wordsWithoutConfidence": 0,
+      "unscoredCues": 24,
+      "recordingsWhoseCuesDifferFromText": 4,
+      "cuesTheReviewCannotPlace": 0,
+      "auc": 0.8422,
+      "latencyMsMedian": 559,
+      "cuts": {
+        "0.01": {
+          "threshold": 0.5152,
+          "falseFlagRate": 0.01,
+          "errorRecall": 0.2188,
+          "flagged": 153,
+          "flaggedWrong": 93
+        },
+        "0.02": {
+          "threshold": 0.6126,
+          "falseFlagRate": 0.02,
+          "errorRecall": 0.2706,
+          "flagged": 235,
+          "flaggedWrong": 115
+        },
+        "0.05": {
+          "threshold": 0.8557,
+          "falseFlagRate": 0.05,
+          "errorRecall": 0.4682,
+          "flagged": 499,
+          "flaggedWrong": 199
+        }
+      },
+      "byCorpus": {
+        "ascend": {
+          "right": 1652,
+          "wrong": 142,
+          "auc": 0.7752
+        },
+        "cmn_hans_cn": {
+          "right": 2311,
+          "wrong": 92,
+          "auc": 0.6756
+        },
+        "en_us": {
+          "right": 1292,
+          "wrong": 36,
+          "auc": 0.9251
+        },
+        "tw-tts": {
+          "right": 336,
+          "wrong": 143,
+          "auc": 0.9309
+        },
+        "tw-tts-meijia": {
+          "right": 415,
+          "wrong": 12,
+          "auc": 0.8762
+        }
+      },
+      "chosen": {
+        "threshold": 0.6126,
+        "falseFlagRate": 0.02,
+        "errorRecall": 0.2706,
+        "flagged": 235,
+        "flaggedWrong": 115,
+        "falseFlagRate95": [
+          0.0156,
+          0.0255
+        ],
+        "errorRecall95": [
+          0.2107,
+          0.3282
+        ]
+      },
+      "adopted": true
     }
   },
   "textUnchanged": {
@@ -353,6 +432,13 @@
       "differ": [],
       "latencyMsMedianWithout": 55,
       "latencyMsMedianWith": 54
+    },
+    "qwen3:aufklarer_Qwen3-ASR-1.7B-MLX-5bit": {
+      "compared": 300,
+      "identical": 300,
+      "differ": [],
+      "latencyMsMedianWithout": 417,
+      "latencyMsMedianWith": 559
     }
   },
   "runToRun": {

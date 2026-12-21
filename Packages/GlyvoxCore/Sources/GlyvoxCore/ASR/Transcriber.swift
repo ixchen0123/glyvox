@@ -11,13 +11,19 @@ public struct TranscriptionHints: Sendable {
     /// recording. Off keeps on-device decoding free of dictionary terms;
     /// cloud keyword fields are unaffected.
     public var biasOnDeviceSpeech: Bool
+    /// AD-190: word confidence that costs extra decoding time (Qwen3-ASR
+    /// re-reads its transcript, about a third more time) is computed only when
+    /// this is on, i.e. when review before pasting will read it. Confidence an
+    /// engine returns anyway is always read.
+    public var scoresWords: Bool
 
     public init(language: String? = nil, vocabulary: [String] = [], chineseScript: ChineseScript = .auto,
-                biasOnDeviceSpeech: Bool = true) {
+                biasOnDeviceSpeech: Bool = true, scoresWords: Bool = false) {
         self.language = language
         self.vocabulary = vocabulary
         self.chineseScript = chineseScript
         self.biasOnDeviceSpeech = biasOnDeviceSpeech
+        self.scoresWords = scoresWords
     }
 
     /// Bounded, language-filtered terms for on-device runtimes with a measured

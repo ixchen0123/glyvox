@@ -62,6 +62,8 @@ final class WordConfidenceTests: XCTestCase {
         case "gguf": return GGUFTranscriber(modelID: value, readsWords: true)
         case "gguf-plain": return GGUFTranscriber(modelID: value, readsWords: false)
         case "whisperkit": return WhisperKitTranscriber(variant: value)
+        case "qwen3": return Qwen3ASRTranscriber(modelId: value, scoresWords: true)
+        case "qwen3-plain": return Qwen3ASRTranscriber(modelId: value, scoresWords: false)
         case "apple": return AppleSpeechTranscriber(locale: value, readsConfidence: true)
         case "apple-plain": return AppleSpeechTranscriber(locale: value, readsConfidence: false)
         case "sherpa":
@@ -69,6 +71,46 @@ final class WordConfidenceTests: XCTestCase {
             return SherpaTranscriber(model: model)
         default: throw XCTSkip("Unknown engine \(spec)")
         }
+    }
+
+    /// Qwen3-ASR's score costs decoding time, so it runs only for a measured
+    /// model and only when the request asks for it (review before pasting).
+    func testQwenScoresOnlyMeasuredModelsWhenAsked() async {
+        let measured = Qwen3ASRTranscriber(modelId: "aufklarer/Qwen3-ASR-1.7B-MLX-5bit")
+        let unmeasured = Qwen3ASRTranscriber(modelId: "aufklarer/Qwen3-ASR-0.6B-MLX-4bit")
+        let asked = TranscriptionHints(scoresWords: true)
+        let measuredDefault = await measured.scores(TranscriptionHints())
+        let measuredAsked = await measured.scores(asked)
+        let unmeasuredAsked = await unmeasured.scores(asked)
+        XCTAssertFalse(measuredDefault)
+        XCTAssertTrue(measuredAsked)
+        XCTAssertFalse(unmeasuredAsked)
+        XCTAssertNotNil(WordConfidence.thresholds[measured.id])
+    }
+
+    /// Qwen3-ASR is scored by re-reading its own transcript, which must be
+    /// split the way Qwen2's pre-tokenizer splits it, and a Chinese character
+    /// spread over byte-level tokens keeps the lowest of their probabilities.
+    func testQwenTranscriptSplitsLikeQwenAndJoinsByteTokens() throws {
+        XCTAssertEqual(Qwen3TokenConfidence.pretokens("Hello, world 12 it's 你好"),
+                       ["Hello", ",", " world", " ", "1", "2", " it", "'s", " 你好"])
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // Byte-level forms: "Ġ" is a space; "ä½" and "ł" are the bytes E4 BD and A0 of 你.
+        let vocab = ["Hello": 0, "Ġworld": 1, "ä½": 2, "ł": 3]
+        let url = folder.appendingPathComponent("vocab.json")
+        try JSONSerialization.data(withJSONObject: vocab).write(to: url)
+        let tokenizer = try XCTUnwrap(Qwen3TokenConfidence.tokenizer(vocabulary: url))
+
+        let pieces = Qwen3TokenConfidence.pieces([0, 1, 2, 3], probabilities: [0.9, 0.8, 0.3, 0.7], tokenizer: tokenizer)
+        XCTAssertEqual(pieces, [.init(text: "Hello", tokens: 0..<1, probability: 0.9),
+                                .init(text: " world", tokens: 1..<2, probability: 0.8),
+                                .init(text: "你", tokens: 2..<4, probability: 0.3)])
+        let words = WordConfidence.words(pieces.map { .init(text: $0.text, start: 0, end: 1, probability: $0.probability) })
+        XCTAssertEqual(words.map(\.text), ["Hello", "world", "你"])
+        XCTAssertEqual(words.map(\.confidence), [0.9, 0.8, 0.3])
     }
 
     private func token(_ text: String, _ start: Double, _ probability: Double?) -> WordConfidence.Token {

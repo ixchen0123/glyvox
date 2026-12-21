@@ -1,3 +1,4 @@
+import AudioCommon
 import Foundation
 import Qwen3ASR
 
@@ -10,10 +11,31 @@ public actor Qwen3ASRTranscriber: Transcriber {
     /// Qwen3ASRModel is not Sendable, so the shared load publishes into this actor
     /// instead of returning the instance across isolation domains.
     private var loading: Task<Void, Error>?
+    /// AD-190: scores each decoded window for word confidence
+    /// (`Qwen3TokenConfidence`) when the model's threshold is measured and the
+    /// request asks for it (`TranscriptionHints.scoresWords`). The text is
+    /// unchanged either way; the score costs one more decoder pass per window.
+    private let forcedScoring: Bool?
+    private var tokenizer: Qwen3Tokenizer?
+
+    /// Models whose word confidence was measured (eval/asr-confidence).
+    static let wordConfidenceModels: Set<String> = ["aufklarer/Qwen3-ASR-1.7B-MLX-5bit"]
 
     public init(modelId: String) {
         self.modelId = modelId
         self.id = "qwen3-asr:\(modelId)"
+        self.forcedScoring = nil
+    }
+
+    /// `scoresWords` overrides the measured list and the request, for the evaluation only.
+    init(modelId: String, scoresWords: Bool) {
+        self.modelId = modelId
+        self.id = "qwen3-asr:\(modelId)"
+        self.forcedScoring = scoresWords
+    }
+
+    func scores(_ hints: TranscriptionHints) -> Bool {
+        forcedScoring ?? (hints.scoresWords && Self.wordConfidenceModels.contains(modelId))
     }
 
     public func isReady() async -> Bool { model != nil }
@@ -43,29 +65,53 @@ public actor Qwen3ASRTranscriber: Transcriber {
         plainHints.biasOnDeviceSpeech = false
         let fallback = plainHints.contextText
         let model = try await loadedModel()
+        let tokenizer = scores(hints) ? wordTokenizer() : nil
         let started = Date()
-        let result = try Self.decodeChunks(samples) { chunk in
+        // The options of the decode whose text was kept, so the score reads the same prompt.
+        var used = options
+        let result = try Self.decodeChunks(samples, decode: { chunk in
             // AD-082: a decoder loop stops at a duration-scaled cap, not 1,024 tokens.
             var chunkOptions = options
             chunkOptions.maxTokens = LocalASRDecodeBudget.qwenMaxTokens(sampleCount: chunk.count)
             return Self.decodeGuardingVocabulary(chunk, options: chunkOptions, fallbackContext: fallback, terms: terms) {
-                model.transcribe(audio: $0, sampleRate: 16_000, options: $1)
+                used = $1
+                return model.transcribe(audio: $0, sampleRate: 16_000, options: $1)
             }
-        }
+        }, score: tokenizer.map { tokenizer in
+            { chunk, text, end in
+                Qwen3TokenConfidence.tokens(model: model, tokenizer: tokenizer, audio: chunk.samples, options: used,
+                                            text: text, start: chunk.startSeconds, end: end)
+            }
+        })
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         var transcript = Transcript(text: result.text, language: language, engine: id, latencyMs: ms)
-        transcript.cues = result.cues
+        transcript.cues = WordConfidence.marked(result.cues, engine: id)
         return transcript
     }
 
     /// Qwen returns text without word timestamps. Keep only the final decoded
     /// parts and publish their approximate windows together on success.
-    static func decodeChunks(_ samples: [Float], decode: ([Float]) throws -> String) throws
+    /// `score` turns a window's text into word cues with confidence; a window
+    /// it cannot score keeps one cue for the whole window. Qwen has no word
+    /// times, so word cues spread the window evenly and stay approximate.
+    static func decodeChunks(_ samples: [Float], decode: ([Float]) throws -> String,
+                             score: ((AudioChunker.Chunk, String, Double) -> [WordConfidence.Token]?)? = nil) throws
         -> (text: String, cues: [Transcript.Cue]) {
         var cues: [Transcript.Cue] = []
         let text = try AudioChunker.transcribeChunks(samples, maxSeconds: 25, decode: decode) { chunk, part, end in
             // Preserve decoder output, but never anchor a replay to digital silence.
             guard chunk.samples.contains(where: { $0 != 0 }) else { return }
+            if let tokens = score?(chunk, part, end) {
+                let words = WordConfidence.words(tokens)
+                if !words.isEmpty {
+                    cues += words.map { word in
+                        var word = word
+                        word.isApproximate = true
+                        return word
+                    }
+                    return
+                }
+            }
             cues.append(.init(text: part, start: chunk.startSeconds, end: end, isApproximate: true))
         }
         try Task.checkCancellation()
@@ -112,6 +158,14 @@ public actor Qwen3ASRTranscriber: Transcriber {
         if SpeechVocabulary.isNearSilent(chunk) { return decode(chunk, plain) }
         let text = decode(chunk, options)
         return SpeechVocabulary.echoesTerms(text, terms: terms) ? decode(chunk, plain) : text
+    }
+
+    /// The model folder's own tokenizer, loaded once. The model keeps its copy private.
+    private func wordTokenizer() -> Qwen3Tokenizer? {
+        if let tokenizer { return tokenizer }
+        tokenizer = Qwen3TokenConfidence.tokenizer(
+            vocabulary: LocalModels.qwen3Folder(for: modelId).appendingPathComponent("vocab.json"))
+        return tokenizer
     }
 
     private func loadedModel() async throws -> Qwen3ASRModel {

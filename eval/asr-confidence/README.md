@@ -57,6 +57,7 @@ branch. `results/summary.json` holds every number.
 | `fluidaudio:parakeet-v3` (Core ML) | en_us 60 | 1,274 / 52 | 0.909 | 0.7607 | 2.0% (1.2–2.8%) | 44% (32–56%) | yes |
 | `sherpa-onnx:parakeet` | en_us 60 | 1,269 / 67 | 0.916 | 0.7052 | 2.0% (1.2–3.1%) | 40% (22–56%) | yes |
 | `whisperkit:large-v3-v20240930_turbo` | all 300 | 5,721 / 567 | 0.806 | 0.2152 | 2.0% (1.2–3.0%) | 16% (12–21%) | yes |
+| `qwen3-asr:aufklarer/Qwen3-ASR-1.7B-MLX-5bit` (scored) | all 300 | 6,006 / 425 | 0.842 | 0.6126 | 2.0% (1.6–2.6%) | 27% (21–33%) | yes |
 | `sherpa-onnx:senseVoiceMultilingual` | all 300 | no confidence | | | | | no |
 | `transcribe-cpp:cohere-transcribe-2.0-nano` | all 300 | no confidence | | | | | no |
 | `transcribe-cpp:fun-asr-nano-2512` | all 300 | no confidence | | | | | no |
@@ -75,6 +76,34 @@ interval reaches below it; at 5% it would catch 29%. Only the
 confidence and mark nothing. A segment that is a known subtitle phrase stays
 one cue (review checks the last cue for a caption decoded from padding), and is
 scored as one item.
+
+Qwen3-ASR separates best on English (AUC 0.93) and the Taiwan synthetic sets
+(0.93, 0.88), less on ASCEND code-switching (0.78) and least on FLEURS
+Mandarin (0.68, 92 wrong characters). Its cues are one per Chinese character or Latin word with
+times spread evenly over each decoded window (at most 25 seconds) (approximate, like its old
+window cues). Four recordings with spelled letters ("i n g", "G P P") count as
+cues differing from the text only because the scorer joins single letters into
+one word; every cue is found in its transcript (0 unplaced). Only the 1.7B
+model is measured; 0.6B and Cohere (MLX) are not scored.
+
+#### How Qwen3-ASR is scored
+
+speech-swift returns only the decoded text. `Qwen3TokenConfidence` re-reads it
+with speech-swift's public parts: the same prompt the decoder built (context,
+audio embedding, language prefix, `<asr_text>`), then the transcript's own
+tokens in one teacher-forced decoder pass, and takes the probability the model
+gave each of them (softmax over the vocabulary). Under Auto it first decodes
+the language prefix greedily, as the decoder did. The text is never changed:
+the score only reads the kept decode's tokens, split with Qwen2's
+pre-tokenizer. Byte-level tokens that end inside a character are joined to the
+next one, keeping the lowest probability. Because it costs a second pass, it
+runs only when the request sets `TranscriptionHints.scoresWords` (review before
+pasting), for models in `Qwen3ASRTranscriber.wordConfidenceModels`.
+
+On the 300 recordings (median 5.1 s, longest 19.3 s) the scored run returned
+the same text as the plain one for all 300, and took 162 ms more per recording
+at the median (p90 274 ms, longest 420 ms; about 26 ms per second of audio):
+417 ms without, 559 ms with.
 
 ### Text unchanged
 
@@ -105,8 +134,9 @@ scored as one item.
 | Apple Speech | `.transcriptionConfidence` is wired in but off; needs an installed language |
 | SenseVoice | sherpa-onnx reports token times but no `ys_log_probs` for it |
 | FireRedASR2, Orukeet | not installed on the measuring Mac (same sherpa-onnx path as Parakeet) |
-| Qwen3-ASR, Cohere (MLX) | speech-swift returns only the argmax text, no logits |
+| Qwen3-ASR 0.6B, Cohere (MLX) | speech-swift returns only the argmax text; 0.6B could be scored the same way as 1.7B but is not measured; Cohere 2B (MLX) is not checked |
 | GGUF Whisper and Parakeet | probabilities may exist but the models were not installed |
+| Cohere Transcribe 2 Nano (GGUF) | transcribe.cpp 0.6.0's `cohere_v2` decoder takes the argmax on the GPU and never computes `transcribe_token::p` (NaN); it offers no prefix, prompt or temperature input to re-read with either. Needs a transcribe.cpp change |
 | OpenAI GPT-Transcribe | `include[]=logprobs` gives tokens without times and changes the request |
 | Speechmatics | word confidence needs a second `json-v2` request |
 | Groq, Mistral, whisper-1 | segment-level only |

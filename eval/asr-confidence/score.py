@@ -229,13 +229,20 @@ def main() -> int:
 
     out = HERE / "results" / "summary.json"
     out.parent.mkdir(exist_ok=True)
+    measured = {table: dict(summary.get(table, {})) for table in ("engines", "textUnchanged", "runToRun")}
+    # Engines measured in earlier runs keep their results; this run replaces its own.
+    if out.exists():
+        earlier = json.loads(out.read_text())
+        for table in measured:
+            summary[table] = {**earlier.get(table, {}), **summary.get(table, {})}
     out.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+    summary = {**summary, **measured}
     for engine, result in summary["engines"].items():
         chosen = result["chosen"] or {}
         print(f"{engine:45} right {result['rightWords']:5} wrong {result['wrongWords']:4} auc {result['auc']} "
               f"cut {chosen.get('threshold')} false {chosen.get('falseFlagRate')} {chosen.get('falseFlagRate95')} recall {chosen.get('errorRecall')} "
               f"{'ADOPT' if result['adopted'] else result.get('reason')}")
-    for engine, check in summary["textUnchanged"].items():
+    for engine, check in summary.get("textUnchanged", {}).items():
         print(f"text unchanged {engine}: {check['identical']}/{check['compared']} "
               f"latency {check['latencyMsMedianWithout']} -> {check['latencyMsMedianWith']} ms")
     return 0
