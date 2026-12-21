@@ -18,6 +18,23 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-33-2",
+    version: "0.33.2",
+    date: "2026-12-21",
+    title: "Clearer profile buttons",
+    changes: [
+      {
+        title: "New Profile and Use Profile stand out",
+        description:
+          "On the Profiles page, New Profile and Use Profile are now blue. Choosing a profile only opens it for editing; press Use Profile to make it the one dictation uses.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.2-build.828",
+    },
+  },
+  {
     id: "0-33-1",
     version: "0.33.1",
     date: "2026-12-21",

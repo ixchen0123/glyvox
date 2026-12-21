@@ -5,6 +5,16 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-33-2": {
+    title: "模式按鈕更清楚",
+    changes: [
+      {
+        title: "「新增模式」與「使用模式」更醒目",
+        description:
+          "「模式」頁的「新增模式」與「使用模式」現在是藍色按鈕。選擇模式只會打開它來編輯，按「使用模式」後聽寫才會使用它。",
+      },
+    ],
+  },
   "0-33-1": {
     title: "時間完整顯示",
     changes: [

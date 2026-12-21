@@ -3,6 +3,16 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-33-2": {
+    title: "模式按钮更醒目",
+    changes: [
+      {
+        title: "“新建模式”和“使用模式”更醒目",
+        description:
+          "“模式”页面的“新建模式”和“使用模式”现在是蓝色按钮。选择一个模式只会打开它以便编辑，按“使用模式”后听写才会使用它。",
+      },
+    ],
+  },
   "0-33-1": {
     title: "时间完整显示",
     changes: [

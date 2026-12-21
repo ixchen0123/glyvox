@@ -3,6 +3,16 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-33-2": {
+    title: "Botones de perfil más claros",
+    changes: [
+      {
+        title: "Nuevo perfil y Usar perfil destacan",
+        description:
+          "En la página Perfiles, Nuevo perfil y Usar perfil ahora son azules. Elegir un perfil solo lo abre para editarlo; pulsa Usar perfil para que el dictado lo use.",
+      },
+    ],
+  },
   "0-33-1": {
     title: "Horas que siempre caben",
     changes: [

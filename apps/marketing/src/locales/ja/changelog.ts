@@ -4,6 +4,16 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-33-2": {
+    title: "モードのボタンをわかりやすく",
+    changes: [
+      {
+        title: "「新規モード」と「モードを使用」が目立つように",
+        description:
+          "「モード」ページの「新規モード」と「モードを使用」が青いボタンになりました。モードを選ぶと編集用に開くだけです。音声入力で使うには「モードを使用」を押してください。",
+      },
+    ],
+  },
   "0-33-1": {
     title: "時刻を省略せずに表示",
     changes: [
