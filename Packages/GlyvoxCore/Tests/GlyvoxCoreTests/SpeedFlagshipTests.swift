@@ -597,6 +597,25 @@ final class SpeedPipelineTests: XCTestCase {
     }
 
 
+    /// Engines report confidence word by word: adjacent unsure words are one
+    /// place with one clip across them, and a sure word between keeps two.
+    func testAdjacentUncertainWordsFormOnePlaceWithOneClip() throws {
+        let text = "Send it to Mara Lindqvist on Friday."
+        var transcript = Transcript(text: text, engine: "test", latencyMs: 1)
+        let words = ["Send", "it", "to", "Mara", "Lindqvist", "on", "Friday."]
+        transcript.cues = words.enumerated().map { index, word in
+            .init(text: word, start: Double(index) * 0.5, end: Double(index) * 0.5 + 0.4,
+                  uncertain: ["Mara", "Lindqvist", "Friday."].contains(word))
+        }
+        let review = DictationReview(transcript: transcript, final: text, sampleCount: 160_000)
+        XCTAssertEqual(review.items.map(\.original), ["Mara Lindqvist", "Friday"])
+        let name = try XCTUnwrap(review.items.first)
+        XCTAssertFalse(name.isApproximate)
+        XCTAssertTrue(name.samples.contains(Int(1.5 * 16_000)) && name.samples.contains(Int(2.4 * 16_000)))
+        XCTAssertEqual(DictationReview.joined([NSRange(location: 0, length: 2), NSRange(location: 3, length: 2)],
+                                              in: "ab, cd" as NSString).count, 2, "Punctuation keeps places apart")
+    }
+
     func testPaddedWhisperEndingOffersReviewOfActualAudioWithoutDeletingSpeech() throws {
         let f = try SpeedFixture(speech: "終了します。 Thank you.")
         defer { f.cleanUp() }

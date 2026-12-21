@@ -102,6 +102,24 @@ public struct DictationReview: Sendable {
         return found
     }
 
+    /// Joins unsure ranges separated only by whitespace, so a run of unsure
+    /// words (engines report them word by word) is one place to check.
+    static func joined(_ ranges: [NSRange], in text: NSString) -> [NSRange] {
+        var result: [NSRange] = []
+        for range in ranges.sorted(by: { ($0.location, $0.length) < ($1.location, $1.length) }) {
+            guard let last = result.last else { result.append(range); continue }
+            let gapStart = NSMaxRange(last)
+            let between = range.location > gapStart
+                ? text.substring(with: NSRange(location: gapStart, length: range.location - gapStart)) : ""
+            if between.allSatisfy(\.isWhitespace) {
+                result[result.count - 1] = NSUnionRange(last, range)
+            } else {
+                result.append(range)
+            }
+        }
+        return result
+    }
+
     public init(transcript: Transcript, final: String, flags: [DictationFlag] = [], sampleCount: Int,
                 cueIndices: [Int: Int] = [:], dictionary: [DictionaryEntry] = []) {
         original = transcript.text
@@ -109,12 +127,12 @@ public struct DictationReview: Sendable {
         let raw = transcript.text as NSString, output = final as NSString
         let ranges = Self.align(transcript.cues, with: raw)
         let ending = Self.unsupportedEnding(in: transcript, sampleCount: sampleCount)
-        let uncertain = transcript.cues.indices.flatMap { index -> [NSRange] in
+        let uncertain = Self.joined(transcript.cues.indices.flatMap { index -> [NSRange] in
             guard transcript.cues[index].uncertain || index == ending else { return [] }
             if let range = ranges[index] { return [range] }
             // Unsure which occurrence the cue was: mark every one rather than none.
             return Self.occurrences(of: transcript.cues[index].text, in: raw)
-        }
+        }, in: raw)
         let cueFlags = Set(cueIndices.keys)
         let result = ReviewMarks.compare(
             raw: transcript.text, final: final, uncertain: uncertain,
@@ -131,17 +149,24 @@ public struct DictationReview: Sendable {
         let endingRange = ending.flatMap { ranges[$0] }
         items = result.marks.filter { $0.level == .check }.map { mark in
             let source = mark.source
-            let evidence = source.flatMap { span in timed.first { NSIntersectionRange($0.0, span).length > 0 } }
+            // Every cue the place covers: a run of unsure words plays as one clip.
+            let evidence = source.flatMap { span -> (span: NSRange, start: Double, end: Double, approximate: Bool)? in
+                let covering = timed.filter { NSIntersectionRange($0.0, span).length > 0 }
+                guard let first = covering.first, let last = covering.last else { return nil }
+                return (NSUnionRange(first.0, last.0), first.1.start, max(first.1.end, last.1.end),
+                        covering.contains { $0.1.isApproximate })
+            }
             // Added words have no source cue. Estimate from their place in the proposal.
             let position = source?.location ?? mark.range.location
             let length = max(1, source == nil ? output.length : raw.length)
             var center = Double(position) / Double(length) * Double(sampleCount)
             var approximate = true
-            if let (span, cue) = evidence, let source {
+            if let evidence, let source {
+                let span = evidence.span
                 let fraction = Double(source.location - span.location + source.length / 2) / Double(max(1, span.length))
-                let duration = cue.end - cue.start
-                approximate = cue.isApproximate || duration > 3 || NSMaxRange(source) > NSMaxRange(span)
-                center = (cue.start + duration * (approximate ? min(1, max(0, fraction)) : 0.5)) * 16_000
+                let duration = evidence.end - evidence.start
+                approximate = evidence.approximate || duration > 3 || NSMaxRange(source) > NSMaxRange(span)
+                center = (evidence.start + duration * (approximate ? min(1, max(0, fraction)) : 0.5)) * 16_000
             }
             // A cue outside the recording can only point back to its audible tail.
             if let endingRange, let source, NSIntersectionRange(endingRange, source).length > 0 {
