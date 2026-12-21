@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-33-3": {
+    title: "Mac への負荷を減らし、貼り付けを安定化",
+    changes: [
+      {
+        title: "バックグラウンドで動き続けなくなりました",
+        description:
+          "Glyvox のウインドウを開いている間、見えない設定ウインドウが描画を続け、CPU 1 コアの約 15% を使っていました。このウインドウを作らなくなったため、音声入力していないときは Glyvox が待機状態になります。",
+      },
+      {
+        title: "処理の重いアプリへの貼り付けを確認",
+        description:
+          "応答の遅いアプリに貼り付けた文字が表示されるまで最大 2 秒待つようにし、空行をまとめる Claude、ChatGPT、Codex などのチャット欄も貼り付け成功と判断します。実際には貼り付けられたのに「音声入力の内容をコピーしました」で終わることが減ります。",
+      },
+    ],
+  },
   "0-33-2": {
     title: "モードのボタンをわかりやすく",
     changes: [

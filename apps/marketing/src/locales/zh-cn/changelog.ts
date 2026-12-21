@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-33-3": {
+    title: "更省电，粘贴更稳定",
+    changes: [
+      {
+        title: "不再在后台持续运行",
+        description:
+          "打开 Glyvox 窗口时，一个看不见的设置窗口会持续重绘，占用约 15% 的单核 CPU。现在不再创建它，不听写时 Glyvox 会保持空闲。",
+      },
+      {
+        title: "忙碌的 App 也能确认粘贴",
+        description:
+          "Glyvox 现在最多等待 2 秒，让反应较慢的 App 显示粘贴的文字，也接受 Claude、ChatGPT、Codex 等会合并空行的聊天输入框。文字其实已粘贴却显示“听写内容已复制”的情况会减少。",
+      },
+    ],
+  },
   "0-33-2": {
     title: "模式按钮更醒目",
     changes: [

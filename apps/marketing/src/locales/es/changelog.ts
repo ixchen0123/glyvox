@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-33-3": {
+    title: "Más ligero y pegado más fiable",
+    changes: [
+      {
+        title: "Sin trabajo en segundo plano",
+        description:
+          "Con la ventana de Glyvox abierta, una ventana de configuración oculta se redibujaba sin parar y usaba cerca del 15 % de un núcleo. Ya no se crea, así que Glyvox queda en reposo cuando no dictas.",
+      },
+      {
+        title: "Se confirma el pegado en apps ocupadas",
+        description:
+          "Glyvox espera hasta 2 segundos a que una app lenta muestre el texto pegado y acepta los cuadros de chat como Claude, ChatGPT y Codex, que unen las líneas en blanco. Menos dictados terminan en Dictado copiado cuando el texto sí se pegó.",
+      },
+    ],
+  },
   "0-33-2": {
     title: "Botones de perfil más claros",
     changes: [

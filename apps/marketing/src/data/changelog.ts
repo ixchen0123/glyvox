@@ -18,6 +18,28 @@ export interface ChangelogEntry {
 // Keep summaries out of this schema: release title, then described change items.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-33-3",
+    version: "0.33.3",
+    date: "2026-12-21",
+    title: "Lighter on the Mac, steadier pasting",
+    changes: [
+      {
+        title: "No more work in the background",
+        description:
+          "With the Glyvox window open, a hidden setup window kept redrawing and used about 15% of one CPU core. It is no longer built, so Glyvox stays idle when you are not dictating.",
+      },
+      {
+        title: "Pastes into busy apps are confirmed",
+        description:
+          "Glyvox now waits up to 2 seconds for a slow app to show the pasted text, and accepts chat boxes such as Claude, ChatGPT and Codex that merge blank lines. Fewer dictations end with Dictation copied when the text was in fact pasted.",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.3-build.832",
+    },
+  },
+  {
     id: "0-33-2",
     version: "0.33.2",
     date: "2026-12-21",

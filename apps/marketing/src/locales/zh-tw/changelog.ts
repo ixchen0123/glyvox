@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-33-3": {
+    title: "更省電，貼上更穩定",
+    changes: [
+      {
+        title: "不再在背景持續運作",
+        description:
+          "開著 Glyvox 視窗時，一個看不見的設定視窗會持續重繪，佔用約 15% 的單核 CPU。現在不再建立它，不聽寫時 Glyvox 會保持閒置。",
+      },
+      {
+        title: "忙碌的 App 也能確認貼上",
+        description:
+          "Glyvox 現在最多等 2 秒讓反應較慢的 App 顯示貼上的文字，也接受 Claude、ChatGPT、Codex 這類會合併空行的聊天輸入框。文字其實已貼上卻顯示「聽寫內容已拷貝」的情況會減少。",
+      },
+    ],
+  },
   "0-33-2": {
     title: "模式按鈕更清楚",
     changes: [
