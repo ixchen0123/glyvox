@@ -400,15 +400,16 @@ extension DictationPipeline {
             if let served = result.servedBy { onLLMUsed?(served, llmConfig) }
             let allowsLanguageChange = !profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 || context.hasSelection
-            if let violation = RefinementFidelity.violation(output: result.text, transcript: transcript.text,
-                                                            recentDictations: context.recentDictations,
-                                                            allowsLanguageChange: allowsLanguageChange) {
+            let checked = RefinementFidelity.check(output: result.text, transcript: transcript.text,
+                                                   recentDictations: context.recentDictations,
+                                                   allowsLanguageChange: allowsLanguageChange)
+            if let violation = checked.violation {
                 Self.log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(result.engine, privacy: .public)")
                 stage.llmError = violation.message
                 stage.llmRejected = true
                 stage.skipReason = "LLM output rejected, using raw transcript"
             } else {
-                stage.refined = result.text
+                stage.refined = checked.text
                 stage.llmEngine = result.engine
                 stage.promptVersion = result.promptVersion
             }

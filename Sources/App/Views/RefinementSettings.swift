@@ -237,10 +237,19 @@ struct RefinementSettings: View {
         do {
             let r = try await refiner.refine(req)
             guard testID == token, !Task.isCancelled else { return }
+            // The same check dictation applies, so a provider that writes its reasoning
+            // into the answer fails here instead of looking healthy.
+            let allowsLanguageChange = !req.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let checked = RefinementFidelity.check(output: r.text, transcript: req.transcript, recentDictations: [],
+                                                   allowsLanguageChange: allowsLanguageChange)
+            if let violation = checked.violation {
+                testResult = String(localized: "Failed. \(violation.message)")
+                return
+            }
             let host = config.kind == .openRouter
                 ? " · " + (r.servedBy.map { String(localized: "Served by \($0)") } ?? String(localized: "Provider not reported"))
                 : ""
-            testResult = String(localized: "OK in \(r.latencyMs) ms\(host): \(r.text.prefix(60))")
+            testResult = String(localized: "OK in \(r.latencyMs) ms\(host): \(checked.text.prefix(60))")
         } catch {
             guard testID == token, !Task.isCancelled else { return }
             testResult = String(localized: "Failed. \(error.localizedDescription)")

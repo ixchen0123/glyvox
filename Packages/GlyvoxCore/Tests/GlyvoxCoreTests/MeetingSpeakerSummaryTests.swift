@@ -252,6 +252,14 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
             let saved = try XCTUnwrap(history.document(id: document.id))
             XCTAssertEqual(saved.summary, "- Alex: ship on Friday")
             XCTAssertEqual(saved.summaryTemplate, .actionItems)
+
+            // An introduction line is not part of the summary.
+            let introduced = runner(history, root: root, refiner: FakeRefiner(requests: Locked<[RefineRequest]>([]),
+                                                                               reply: { _ in "Here is the summary:\n\n- Alex: ship on Friday" }))
+            introduced.summarize(id: document.id, configuration: LLMConfig(), template: .actionItems)
+            while introduced.isBusy { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertNil(introduced.issue)
+            XCTAssertEqual(try XCTUnwrap(history.document(id: document.id)).summary, "- Alex: ship on Friday")
             XCTAssertEqual(saved.turns, document.turns, "The transcript is unchanged")
             let sent = requests.value
             XCTAssertEqual(sent.count, 1)
@@ -265,7 +273,12 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
             document.summary = "Earlier summary"; document.summaryTemplate = .brief
             document = try history.updateDocument(document)
             struct Offline: Error {}
-            let replies: [@Sendable (Int) throws -> String] = [{ _ in throw Offline() }, { _ in "  \n" }]
+            // AD-225: a summary that carries the model's deliberation is not saved either.
+            let replies: [@Sendable (Int) throws -> String] = [
+                { _ in throw Offline() }, { _ in "  \n" },
+                { _ in "Wait, let me reconsider who owns the launch.\n\n- Alex: ship on Friday\n\nLet me double-check that." },
+                { _ in "<think>Who said Friday?\n\n- Alex: ship on Friday" },
+            ]
             for reply in replies {
                 let media = runner(history, root: root, refiner: FakeRefiner(requests: Locked<[RefineRequest]>([]), reply: reply))
                 media.summarize(id: document.id, configuration: LLMConfig(), template: .minutes)

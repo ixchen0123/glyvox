@@ -143,11 +143,16 @@ enum RefinementRun {
         } catch { throw failure(error, config) }
         if let served = result.servedBy { container.pipeline.onLLMUsed?(served, config) }
         let mayTranslate = !profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        guard RefinementFidelity.violation(output: result.text, transcript: text, recentDictations: [],
-                                           allowsLanguageChange: mayTranslate) == nil else {
+        let checked = RefinementFidelity.check(output: result.text, transcript: text, recentDictations: [],
+                                               allowsLanguageChange: mayTranslate)
+        switch checked.violation {
+        case nil: break
+        case .includesReasoning:
+            throw ControlError(.internal, "\(RefinementNames.name(config.kind)) wrote its reasoning into the text, so the result was discarded.")
+        case .changesLanguage, .repeatsEarlierDictation:
             throw ControlError(.internal, "\(RefinementNames.name(config.kind)) changed the language of the text, so the result was discarded.")
         }
-        let converted = ChineseScriptConverter.convert(result.text, to: request.chineseScript)
+        let converted = ChineseScriptConverter.convert(checked.text, to: request.chineseScript)
         return Outcome(text: DictionaryPostProcessor.apply(converted, entries: request.dictionary), config: config,
                        seconds: (ContinuousClock.now - started) / .seconds(1))
     }

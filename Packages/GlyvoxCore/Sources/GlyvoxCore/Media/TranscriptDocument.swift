@@ -423,10 +423,11 @@ public enum SpeakerReconciliation {
 }
 
 public enum MediaError: String, Codable, LocalizedError {
-    case invalidAudio, multipleTracks, tooLong, unavailable, conflict, busy, missingSpeakerModel, insufficientMemory, unsupportedModel, noSpeakerActivity, emptySummary
+    case invalidAudio, multipleTracks, tooLong, unavailable, conflict, busy, missingSpeakerModel, insufficientMemory, unsupportedModel, noSpeakerActivity, emptySummary, summaryIncludesReasoning
     public var errorDescription: String? {
         switch self {
         case .emptySummary: return String(localized: "The refinement provider returned an empty summary. Try again or choose another template.", bundle: .module)
+        case .summaryIncludesReasoning: return String(localized: "The summary included the model's reasoning, so it was not saved. Try again or choose another provider.", bundle: .module)
         case .noSpeakerActivity: return String(localized: "No speech regions were identified. Choose Without Speakers to transcribe the full recording.", bundle: .module)
         case .unsupportedModel: return String(localized: "This saved transcription uses an unsupported model. Start a new transcription with a model listed in Transcribe.", bundle: .module)
         case .invalidAudio: return String(localized: "This file has no decodable audio. Try a WAV, M4A, MP3, MP4 or MOV file.", bundle: .module)

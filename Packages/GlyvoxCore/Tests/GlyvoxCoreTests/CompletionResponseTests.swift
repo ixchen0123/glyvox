@@ -73,6 +73,66 @@ final class CompletionResponseTests: XCTestCase {
         let geminiResult = try await gemini.refine(request)
         XCTAssertEqual(geminiResult.text, "簡體版籌劃，請問有嗎？")
     }
+
+    /// AD-225, replayed from each provider's documented response shape (not live calls):
+    /// reasoning in its own field never reaches the answer, and reasoning a server leaves in
+    /// the answer field is cut by `ModelReply` (tags, Harmony) before the fidelity check.
+    func testDocumentedReasoningFieldsAndInlineReasoningNeverReachTheAnswer() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [CompletionFixtureProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let url = URL(string: "https://fixture.invalid/v1")!
+        let answer = "Please send the report to Anna before Friday."
+        let request = RefineRequest(transcript: "please send the report to anna before friday", profile: RefinementProfile.defaults[0],
+                                    context: .empty, family: .general, dictionary: [])
+        func json(_ value: Any) throws -> String { String(decoding: try JSONSerialization.data(withJSONObject: value), as: UTF8.self) }
+        func chat(_ message: [String: Any]) throws -> String {
+            try json(["choices": [["message": message.merging(["role": "assistant"]) { a, _ in a }, "finish_reason": "stop"]]])
+        }
+
+        let openAIShapes: [(String, String)] = [
+            // DeepSeek `reasoning_content`; LM Studio 0.3.23+, Ollama /v1, Cerebras parsed and OpenRouter `reasoning`.
+            ("deepseek", try chat(["content": answer, "reasoning_content": "Anna is a name."])),
+            ("reasoning", try chat(["content": answer, "reasoning": "We need to capitalise Anna."])),
+            ("openrouter", try chat(["content": answer, "reasoning": "Anna is a name.",
+                                     "reasoning_details": [["type": "reasoning.text", "text": "Anna is a name."]]])),
+            // Groq `reasoning_format: raw` and servers without a reasoning parser.
+            ("raw think", try chat(["content": "<think>\nAnna is a name.\n</think>\n\n\(answer)"])),
+            ("template opened think", try chat(["content": "Anna is a name.\n</think>\n\n\(answer)"])),
+            ("empty think", try chat(["content": "<think>\n\n</think>\n\n\(answer)"])),
+            // gpt-oss Harmony passed through with and without its special tokens.
+            ("harmony", try chat(["content": "<|channel|>analysis<|message|>We need to capitalise Anna.<|end|><|start|>assistant<|channel|>final<|message|>\(answer)<|return|>"])),
+            ("flattened harmony", try chat(["content": "analysisWe need to capitalise Anna.assistantfinal\(answer)"])),
+        ]
+        let openAI = OpenAICompatibleRefiner(baseURL: url, model: "test", apiKey: "fixture", session: session)
+        for (name, body) in openAIShapes {
+            CompletionFixtureProtocol.body = body
+            let result = try await openAI.refine(request)
+            XCTAssertEqual(result.text, answer, name)
+            XCTAssertNil(RefinementFidelity.violation(output: result.text, transcript: request.transcript, recentDictations: [],
+                                                      allowsLanguageChange: false), name)
+        }
+
+        let anthropic = AnthropicRefiner(baseURL: url, model: "claude-haiku-5-5", apiKey: "fixture", effort: .low, session: session)
+        CompletionFixtureProtocol.body = try json([
+            "stop_reason": "end_turn",
+            "content": [["type": "redacted_thinking", "data": "fixture"], ["type": "thinking", "thinking": "", "signature": "fixture"],
+                        ["type": "text", "text": answer]],
+        ])
+        let anthropicResult = try await anthropic.refine(request)
+        XCTAssertEqual(anthropicResult.text, answer)
+
+        let gemini = GeminiRefiner(baseURL: url, model: "gemini-3.5-flash", apiKey: "fixture", session: session)
+        CompletionFixtureProtocol.body = try json([
+            "candidates": [["finishReason": "STOP", "content": ["parts": [
+                ["text": "**Capitalising names**\nAnna is a name.", "thought": true],
+                ["text": answer, "thoughtSignature": "fixture"],
+            ]]]],
+        ])
+        let geminiResult = try await gemini.refine(request)
+        XCTAssertEqual(geminiResult.text, answer)
+    }
 }
 
 private final class CompletionFixtureProtocol: URLProtocol {

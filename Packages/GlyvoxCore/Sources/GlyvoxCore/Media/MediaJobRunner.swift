@@ -128,8 +128,8 @@ public final class MediaJobRunner {
             } catch { await failed(error) }
         }
     }
-    /// Best effort: cancellation, a failed request or an empty result leaves the
-    /// transcript and any earlier summary unchanged.
+    /// Best effort: cancellation, a failed request, an empty result or one that
+    /// carries the model's reasoning leaves the transcript and any earlier summary unchanged.
     public func summarize(id: String, configuration: LLMConfig, template: MeetingSummaryTemplate = .default) {
         guard !isBusy else { return }
         begin(); activityLabel = String(localized: "Summarizing", bundle: .module); isSummarizing = true
@@ -147,7 +147,13 @@ public final class MediaJobRunner {
                 var parts: [String] = []
                 for (index, request) in requests.enumerated() {
                     try Task.checkCancellation()
-                    let text = try await refiner.refine(request).text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let reply = try await refiner.refine(request).text
+                    // The same reasoning check as dictation (AD-225); a rejected section
+                    // keeps the transcript and any earlier summary.
+                    let checked = RefinementFidelity.check(output: reply, transcript: request.transcript, recentDictations: [],
+                                                           allowsLanguageChange: true, purpose: .summary)
+                    guard checked.violation == nil else { throw MediaError.summaryIncludesReasoning }
+                    let text = checked.text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !text.isEmpty else { throw MediaError.emptySummary }
                     parts.append(text); progress = Double(index + 1) / Double(requests.count)
                 }

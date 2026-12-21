@@ -12024,6 +12024,34 @@
         }
       }
     },
+    "The summary included the model's reasoning, so it was not saved. Try again or choose another provider." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El resumen incluyó el razonamiento del modelo, así que no se guardó. Vuelve a intentarlo o elige otro proveedor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要約にモデルの推論が含まれていたため、保存しませんでした。再試行するか、別のプロバイダを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摘要夹带了模型的推理过程，因此没有保存。请重试或选择其他提供商。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摘要夾帶了模型的推理過程，因此沒有儲存。請重試或選擇其他供應商。"
+          }
+        }
+      }
+    },
     "The text could not be added to the file. Your text is kept in History." : {
       "localizations" : {
         "es" : {

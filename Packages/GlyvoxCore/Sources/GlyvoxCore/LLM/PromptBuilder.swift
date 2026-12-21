@@ -314,22 +314,7 @@ public enum PromptBuilder {
         return terms
     }
 
-    /// Strip reasoning tags and code fences some local models emit.
-    public static func sanitize(_ raw: String) -> String {
-        var text = raw
-        if let regex = try? NSRegularExpression(pattern: "<think>[\\s\\S]*?</think>", options: []) {
-            text = regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "")
-        }
-        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.hasPrefix("```") {
-            var lines = text.components(separatedBy: "\n")
-            lines.removeFirst()
-            if lines.last?.trimmingCharacters(in: .whitespaces) == "```" { lines.removeLast() }
-            text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        if text.count >= 2, text.hasPrefix("\""), text.hasSuffix("\"") {
-            text = String(text.dropFirst().dropLast())
-        }
-        return text
-    }
+    /// The answer alone: reasoning blocks, Harmony channels, a wrapping code
+    /// fence or quotes removed (`ModelReply`).
+    public static func sanitize(_ raw: String) -> String { ModelReply.finalText(raw) }
 }

@@ -97,6 +97,8 @@ enum CommandFailure {
                              next: "glyvox jobs retry <job> --without-speakers")
             case .emptySummary:
                 ControlError(.internal, "The refinement provider returned an empty summary. Try again or choose another template.")
+            case .summaryIncludesReasoning:
+                ControlError(.internal, "The summary included the model's reasoning, so it was not saved. Try again or choose another provider.")
             }
         case let error as DictationCommandError:
             switch error {

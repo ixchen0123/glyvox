@@ -368,14 +368,14 @@ public final class MobileDictation {
                 return try await prepared.refine(request)
             }
             let allowsLanguageChange = !snapshot.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            if let violation = RefinementFidelity.violation(output: refined.text, transcript: transcript.text,
-                                                            recentDictations: [],
-                                                            allowsLanguageChange: allowsLanguageChange) {
+            let checked = RefinementFidelity.check(output: refined.text, transcript: transcript.text,
+                                                   recentDictations: [], allowsLanguageChange: allowsLanguageChange)
+            if let violation = checked.violation {
                 log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(refined.engine, privacy: .public)")
                 result.refinementError = violation.message
                 result.refinementRejected = true
             } else {
-                result.refined = refined.text
+                result.refined = checked.text
                 result.llmEngine = refined.engine
                 result.promptVersion = refined.promptVersion
             }

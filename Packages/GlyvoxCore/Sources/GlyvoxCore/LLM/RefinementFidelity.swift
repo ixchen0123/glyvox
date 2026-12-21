@@ -21,14 +21,34 @@ public enum RefinementFidelity {
         }
     }
 
+    /// What the refinement says, kept or rejected.
+    public enum Purpose: Sendable {
+        /// Dictation cleanup and edits: the answer renders the transcript.
+        case rewrite
+        /// Transcribe summaries: the answer describes the transcript, so notes
+        /// about the speaker, labels and quotations are its content.
+        case summary
+    }
+
+    public struct Checked: Equatable, Sendable {
+        /// The answer with a recognised preamble or wrapping quotes removed.
+        public let text: String
+        public let violation: Violation?
+    }
+
+    /// The answer to deliver, or the reason it must not be delivered.
     /// `allowsLanguageChange` is true when a profile TASK or selected text may
-    /// legitimately ask for another language.
-    public static func violation(output: String, transcript: String, recentDictations: [String],
-                                 allowsLanguageChange: Bool) -> Violation? {
-        if includesReasoning(output: output, transcript: transcript, allowsLanguageChange: allowsLanguageChange) {
-            return .includesReasoning
+    /// legitimately ask for another language or new wording.
+    public static func check(output: String, transcript: String, recentDictations: [String],
+                             allowsLanguageChange: Bool, purpose: Purpose = .rewrite) -> Checked {
+        let (text, hadOnlyPreamble) = repaired(output, transcript: transcript)
+        if hadOnlyPreamble { return Checked(text: text, violation: .includesReasoning) }
+        if includesReasoning(output: text, transcript: transcript,
+                             allowsLanguageChange: allowsLanguageChange, purpose: purpose) {
+            return Checked(text: text, violation: .includesReasoning)
         }
-        let produced = tokens(output), heard = tokens(transcript)
+        guard purpose == .rewrite else { return Checked(text: text, violation: nil) }
+        let produced = tokens(text), heard = tokens(transcript)
         for earlier in recentDictations {
             let prior = tokens(earlier)
             guard !prior.isEmpty else { continue }
@@ -36,67 +56,20 @@ public enum RefinementFidelity {
             // Repeating the same sentence keeps the transcript close to it.
             if similarity(produced, prior) >= 0.75, similarity(produced, heard) < 0.3,
                similarity(heard, prior) < 0.5 {
-                return .repeatsEarlierDictation
+                return Checked(text: text, violation: .repeatsEarlierDictation)
             }
         }
-        if !allowsLanguageChange, languageChanged(from: transcript, to: output) { return .changesLanguage }
-        return nil
+        if !allowsLanguageChange, languageChanged(from: transcript, to: text) {
+            return Checked(text: text, violation: .changesLanguage)
+        }
+        return Checked(text: text, violation: nil)
     }
 
-    // MARK: - Reasoning
-
-    /// Thinking tags that survived `PromptBuilder.sanitize`, which removes only
-    /// complete pairs: a lone closing tag means everything before it was thought.
-    static let reasoningTags = ["<think>", "</think>", "<thinking>", "</thinking>", "<reasoning>", "</reasoning>"]
-
-    /// Phrases a model writes when it deliberates in its answer (AD-225: Haiku 5.5
-    /// returned "Wait, let me reconsider the recognition", a "Final:" label and a
-    /// second version). Capture group 1 holds the words that decide: when the
-    /// transcript has them all, the speaker said them and the phrase is theirs.
-    static let reasoningPatterns: [NSRegularExpression] = [
-        // "Wait," "Hmm." opening a line.
-        #"(?im)^[\W_]*(wait|hmm+|oops)\b"#,
-        // "Final:", "Corrections:", "Final answer:" labelling a line.
-        #"(?im)^[\W_]*(final(?: answer| text| output| version| result)?|corrections?|corrected(?: text| version)?|revised(?: text| version)?|refined(?: text| version)?|output|answer)\s*[:：]"#,
-        #"(?i)\blet me (reconsider|rethink|redo|re-?read|re-?check|re-?examine|re-?evaluate|double[- ]check|revise|try again|start over|correct (?:that|this|it)|fix (?:that|this|it))\b"#,
-        #"(?i)\b(?:i should(?: not|n['’]t)?|i need to|i must|i['’]ll|i will) (add|change|output|keep|preserve|remove|translate|rewrite|correct|fix)\b"#,
-        // Notes about the transcript rather than its words.
-        #"(?i)\b(the (?:original|raw) (?:text|transcript|transcription|query)|the transcript(?:ion)?|the speaker|the recogni[sz]er|the recognition|recognition error|likely means|probably means|most likely (?:means|meant|reading)|most natural reading)\b"#,
-        // "man" → "main": a list of the corrections made.
-        #"["“'「]\s*[^"”'」\n]{1,40}\s*["”'」]\s*(→|->|=>)\s*["“'「]"#,
-    ].compactMap { try? NSRegularExpression(pattern: $0) }
-
-    /// The same deliberation in Chinese, Simplified and Traditional spellings together.
-    static let reasoningPhrases: [[String]] = [
-        ["让我重新", "讓我重新"], ["让我再想", "讓我再想"], ["让我再检查", "讓我再檢查"],
-        ["最终答案", "最終答案"], ["最终输出", "最終輸出"], ["最终版本：", "最終版本："],
-    ]
-
-    /// Reasoning written into the answer. A tag decides alone; otherwise one
-    /// phrase the speaker did not say is enough, or two when a profile task or
-    /// selected text may legitimately ask for new wording in another language.
-    static func includesReasoning(output: String, transcript: String, allowsLanguageChange: Bool) -> Bool {
-        let heardLower = transcript.lowercased(), producedLower = output.lowercased()
-        if reasoningTags.contains(where: { producedLower.contains($0) && !heardLower.contains($0) }) { return true }
-        let heardWords = Set(tokens(transcript))
-        func spoken(_ phrase: String) -> Bool {
-            let words = tokens(phrase)
-            return words.isEmpty ? heardLower.contains(phrase) : words.allSatisfy(heardWords.contains)
-        }
-        var found = 0
-        let range = NSRange(output.startIndex..., in: output)
-        for pattern in reasoningPatterns {
-            let matches = pattern.matches(in: output, range: range)
-            if matches.contains(where: { match in
-                guard let words = Range(match.range(at: 1), in: output) else { return false }
-                return !spoken(output[words].lowercased())
-            }) { found += 1 }
-        }
-        for variants in reasoningPhrases
-        where variants.contains(where: output.contains) && !variants.contains(where: transcript.contains) {
-            found += 1
-        }
-        return found >= (allowsLanguageChange ? 2 : 1)
+    /// The violation alone, for callers that deliver nothing on success.
+    public static func violation(output: String, transcript: String, recentDictations: [String],
+                                 allowsLanguageChange: Bool) -> Violation? {
+        check(output: output, transcript: transcript, recentDictations: recentDictations,
+              allowsLanguageChange: allowsLanguageChange).violation
     }
 
     // MARK: - Internals
