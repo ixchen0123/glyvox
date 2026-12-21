@@ -129,7 +129,7 @@ public struct OpenAICompatibleRefiner: Refiner {
                 throw RefinerError.invalidResponse
             }
             try CompletionReason.validate(reply.choices.first?.finish_reason, allowed: ["stop"])
-            let text = PromptBuilder.sanitize(content)
+            let text = ModelReply.finalText(content)
             guard !text.isEmpty else { throw RefinerError.emptyOutput }
             try Task.checkCancellation()
             if negotiated { await compatibility.recordSuccess(key) } else { await fast.remember(refusal: fastRefusal, in: compatibility) }

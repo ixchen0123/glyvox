@@ -82,7 +82,7 @@ public struct AppleIntelligenceRefiner: Refiner {
             try await generate(instructions, prompt)
         }
         try Task.checkCancellation()
-        let cleaned = Self.droppingLoneBullet(PromptBuilder.sanitize(text))
+        let cleaned = Self.droppingLoneBullet(ModelReply.finalText(text))
         guard !cleaned.isEmpty else { throw RefinerError.emptyOutput }
         return RefineResult(text: cleaned, engine: id,
                             latencyMs: Int(Date().timeIntervalSince(started) * 1000),

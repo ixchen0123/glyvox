@@ -103,7 +103,7 @@ public struct AnthropicRefiner: Refiner {
             }
             guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else { throw RefinerError.invalidResponse }
             try CompletionReason.validate(reply.stop_reason, allowed: ["end_turn", "stop_sequence"])
-            let text = PromptBuilder.sanitize(reply.content.compactMap { $0.type == "text" ? $0.text : nil }.joined())
+            let text = ModelReply.finalText(reply.content.compactMap { $0.type == "text" ? $0.text : nil }.joined())
             guard !text.isEmpty else { throw RefinerError.emptyOutput }
             try Task.checkCancellation()
             if negotiated { await compatibility.recordSuccess(key) } else { await fast.remember(refusal: fastRefusal, in: compatibility) }

@@ -104,7 +104,7 @@ public struct GeminiRefiner: Refiner {
             guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else { throw RefinerError.invalidResponse }
             try CompletionReason.validate(reply.candidates?.first?.finishReason, allowed: ["STOP"])
             let parts = reply.candidates?.first?.content?.parts?.filter { $0.thought != true }.compactMap(\.text) ?? []
-            let text = PromptBuilder.sanitize(parts.joined())
+            let text = ModelReply.finalText(parts.joined())
             guard !text.isEmpty else { throw RefinerError.emptyOutput }
             try Task.checkCancellation()
             if negotiated { await compatibility.recordSuccess(key) } else { await fast.remember(refusal: fastRefusal, in: compatibility) }

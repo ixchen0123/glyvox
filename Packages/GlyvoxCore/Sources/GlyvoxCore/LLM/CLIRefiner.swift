@@ -172,7 +172,7 @@ public struct CLIRefiner: Refiner {
             let raw = try await withTaskCancellationHandler {
                 try await CLIProcess.blocking { try session.send(message, timeout: timeout) }
             } onCancel: { session.stop() }
-            let text = PromptBuilder.sanitize(raw)
+            let text = ModelReply.finalText(raw)
             guard !text.isEmpty else { throw RefinerError.emptyOutput }
             return RefineResult(
                 text: text, engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000),
@@ -199,7 +199,7 @@ public struct CLIRefiner: Refiner {
             raw = (try? String(contentsOf: outputFile, encoding: .utf8)) ?? ""
         }
 
-        let text = PromptBuilder.sanitize(raw)
+        let text = ModelReply.finalText(raw)
         guard !text.isEmpty else { throw RefinerError.emptyOutput }
         return RefineResult(
             text: text, engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000),

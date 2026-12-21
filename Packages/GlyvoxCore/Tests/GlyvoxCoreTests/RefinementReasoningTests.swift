@@ -36,7 +36,7 @@ final class RefinementReasoningTests: XCTestCase {
         ]
         for (raw, expected) in cases {
             XCTAssertEqual(ModelReply.finalText(raw), expected, raw)
-            XCTAssertEqual(PromptBuilder.sanitize(raw), expected, raw)
+            XCTAssertEqual(ModelReply.finalText(raw), expected, raw)
         }
     }
 
