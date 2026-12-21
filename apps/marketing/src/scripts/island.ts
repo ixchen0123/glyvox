@@ -23,12 +23,9 @@ const CLOSE = 120;
 const root = document.documentElement;
 const island = document.querySelector<HTMLElement>("main.island");
 const header = document.querySelector<HTMLElement>(".site-header");
-const driven =
-  CSS.supports("animation-timeline: scroll()") &&
-  matchMedia("(prefers-reduced-motion: no-preference)").matches;
+const driven = root.classList.contains("island-scroll");
 
 if (island) {
-  if (driven) root.classList.add("island-scroll");
   let frame = 0;
   let openShown = -1;
   let closeShown = -1;
@@ -40,16 +37,16 @@ if (island) {
   const update = () => {
     frame = 0;
     const open = clamp(window.scrollY / OPEN);
-    header?.classList.toggle("is-blurred", driven ? open === 1 : open > 0);
-    if (!driven && open !== openShown) {
-      openShown = open;
-      island.style.setProperty("--island-open", String(round(open)));
-    }
     const close = round(
       clamp(
         (island.getBoundingClientRect().bottom - window.innerHeight) / CLOSE,
       ),
     );
+    header?.classList.toggle("is-blurred", driven ? open === 1 : open > 0);
+    if (!driven && open !== openShown) {
+      openShown = open;
+      island.style.setProperty("--island-open", String(round(open)));
+    }
     if (close === closeShown) return;
     closeShown = close;
     island.style.setProperty("--island-close", String(close));

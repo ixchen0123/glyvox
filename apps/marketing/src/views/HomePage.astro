@@ -391,7 +391,11 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
 </Layout>
 
 <script>
-  import "../scripts/story";
+  // Native view timelines already handle the reveals. Registering
+  // ScrollTrigger here also forces a page-wide refresh at startup.
+  if (!CSS.supports("animation-timeline: view()")) {
+    void import("../scripts/story");
+  }
   import "../scripts/sticky";
   import "../scripts/thread";
 </script>

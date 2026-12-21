@@ -197,8 +197,10 @@ export function mount(
   const key = new DirectionalLight(0xffffff, 2);
   key.position.set(-0.62, 0.8, 1).normalize().multiplyScalar(1500);
   key.castShadow = true;
-  key.shadow.mapSize.set(4096, 1024);
-  key.shadow.radius = 14;
+  // Both passes of the soft shadow filter cover the entire map. Scale the
+  // kernel with its texel density to keep the same penumbra in scene units.
+  key.shadow.mapSize.set(2048, 512);
+  key.shadow.radius = 7;
   key.shadow.blurSamples = 16;
   key.shadow.bias = -0.001;
   scene.add(key, key.target);
@@ -266,6 +268,7 @@ export function mount(
   const dotSize = new Float32Array(count);
   const dotTone = new Float32Array(count);
   const dots = {
+    window: new Float32Array(count),
     u: new Float32Array(count),
     v: new Float32Array(count),
     strand: new Uint8Array(count),
@@ -280,6 +283,7 @@ export function mount(
     const next = random(0x41d7);
     for (let n = 0; n < count; n++) {
       dots.u[n] = (n + next()) / count;
+      dots.window[n] = Math.pow(Math.sin(Math.PI * dots.u[n]), 0.8);
       dots.v[n] = next() * 2 - 1;
       dots.strand[n] = n % 3;
       dots.late[n] = next();
@@ -384,21 +388,41 @@ export function mount(
   // folding away (or arriving) counts by its share of a full width.
   const bars: Bar[] = [];
   const caretBox = { x: 0 };
+  // Fold and particle animation change every frame. Their underlying
+  // waveform only changes with bar geometry, live input or a resize.
+  const particleSwell = new Float32Array(count);
+  const ribbonEnvelope = new Float32Array(columns);
+  let sampledWidth = 0;
+  let sampledParticles = 0;
+  let sampleRibbon = true;
   function read() {
-    bars.length = 0;
+    let changed = sampledWidth !== size.card.w;
+    sampledWidth = size.card.w;
+    let index = 0;
     const origin = wave.offsetLeft + wave.offsetWidth / 2;
     for (const element of wave.children as HTMLCollectionOf<HTMLElement>) {
-      const x = element.offsetLeft + element.offsetWidth / 2 - origin;
+      const width = element.offsetWidth;
+      const x = element.offsetLeft + width / 2 - origin;
       if (element === caretEl) {
+        if (caretBox.x !== x) changed = true;
         caretBox.x = x;
         continue;
       }
-      const width = element.offsetWidth;
       if (width < 0.05) continue;
       const live = element.classList.contains("is-live")
         ? Number(element.style.getPropertyValue("--live")) || 0.15
         : 1;
-      bars.push({ x, h: element.offsetHeight * live * Math.min(1, width / 7) });
+      const h = element.offsetHeight * live * Math.min(1, width / 7);
+      if (bars[index]?.x !== x || bars[index].h !== h) {
+        bars[index] = { x, h };
+        changed = true;
+      }
+      index++;
+    }
+    if (changed || bars.length !== index) {
+      bars.length = index;
+      sampledParticles = 0;
+      sampleRibbon = true;
     }
   }
 
@@ -554,7 +578,9 @@ export function mount(
       const ripple = moving ? field[i] : 0;
       // Near the pointer the ribbon opens toward the visitor and widens.
       const lens = hover * gauss((x - pointer.x) / 95);
-      const env = envelope(x) * (1 + swell * 0.6 * Math.exp(-distance / 260));
+      if (sampleRibbon) ribbonEnvelope[i] = envelope(x);
+      const env =
+        ribbonEnvelope[i] * (1 + swell * 0.6 * Math.exp(-distance / 260));
       // From a point at the oldest end, through the waveform, back to a
       // point where the caret stands.
       const taper = smooth(u / 0.1) * smooth((1 - u) / 0.17);
@@ -597,10 +623,14 @@ export function mount(
         positions[k + 2] = z + v * half * sin * whole;
       }
     }
-    ribbonGeometry.attributes.position.needsUpdate = true;
-    ribbonGeometry.computeVertexNormals();
+    sampleRibbon = false;
     ribbon.visible = apart < 0.999;
     ground.visible = ribbon.visible;
+    renderer.shadowMap.autoUpdate = ribbon.visible;
+    if (ribbon.visible) {
+      ribbonGeometry.attributes.position.needsUpdate = true;
+      ribbonGeometry.computeVertexNormals();
+    }
   }
 
   // The particles: each leaves the ribbon as the break passes its home,
@@ -637,8 +667,14 @@ export function mount(
       // closing at both ends.
       const x = -wide + u * wide * 2;
       const ribbonU = (x - left) / length;
-      const swell = 0.6 + 1.4 * envelope(x);
-      const window = Math.pow(Math.sin(Math.PI * clamp(u)), 0.8);
+      // A grain may take flight before its neighbour. Fill the cache in
+      // order up to this grain so reverse scrolling has the same shape.
+      while (sampledParticles <= n) {
+        const px = -wide + dots.u[sampledParticles] * wide * 2;
+        particleSwell[sampledParticles++] = 0.6 + 1.4 * envelope(px);
+      }
+      const swell = particleSwell[n];
+      const window = dots.window[n];
       const strand = dots.strand[n];
       const wavelength = [250, 168, 330][strand];
       const speed = [1.25, -1.7, 0.85][strand];

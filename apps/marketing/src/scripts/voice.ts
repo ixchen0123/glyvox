@@ -45,7 +45,7 @@ function register() {
 }
 
 function speak(amount: number) {
-  if (still.matches) return;
+  if (still.matches || !waveforms.some((wave) => wave.visible)) return;
   energy = Math.min(1, energy + amount);
   if (!frame) frame = requestAnimationFrame(tick);
 }

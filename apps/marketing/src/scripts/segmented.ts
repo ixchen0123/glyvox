@@ -21,11 +21,18 @@ for (const track of document.querySelectorAll<HTMLElement>(
 
   const place = (instant: boolean) => {
     const item = items.find(isSelected) as HTMLElement | undefined;
-    thumb.style.opacity = item ? "1" : "0";
-    if (!item) return;
+    if (!item) {
+      thumb.style.opacity = "0";
+      return;
+    }
+    const width = `${item.offsetWidth}px`;
+    const transform = `translateX(${item.offsetLeft}px)`;
+    thumb.style.opacity = "1";
+    if (width === thumb.style.width && transform === thumb.style.transform)
+      return;
     if (instant) thumb.style.transition = "none";
-    thumb.style.width = `${item.offsetWidth}px`;
-    thumb.style.transform = `translateX(${item.offsetLeft}px)`;
+    thumb.style.width = width;
+    thumb.style.transform = transform;
     if (instant) {
       void thumb.offsetWidth;
       thumb.style.removeProperty("transition");

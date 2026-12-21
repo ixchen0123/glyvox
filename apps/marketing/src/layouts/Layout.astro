@@ -166,6 +166,12 @@ const verification =
     <title>{title}</title>
     <script is:inline>
       document.documentElement.classList.add("js");
+      // Reserve the 160px scroll runway before the first layout.
+      if (
+        CSS.supports("animation-timeline: scroll()") &&
+        matchMedia("(prefers-reduced-motion: no-preference)").matches
+      )
+        document.documentElement.classList.add("island-scroll");
       // Between two pages linked in the header, the selection well slides
       // instead of fading (see the view transition in global.css). This must
       // run before the first render, where "pagereveal" fires.

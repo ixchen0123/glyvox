@@ -300,8 +300,10 @@ content it repositions jitters. The translate's and clip's curves are sampled
 into `linear()` easings. The translate is composited with the scroll and is
 zero past the first `320px`, so `position: sticky` and ScrollTrigger (which
 measures that settled layout) are unaffected.
-`src/scripts/island.ts` sets `.island-scroll` only where scroll timelines exist
-and motion is allowed; elsewhere it opens the island itself without a hold and
+`Layout.astro` sets `.island-scroll` before first layout only where scroll
+timelines exist and motion is allowed. Animated clip values stay on the island
+and its hairline. ScrollTrigger loads only without native view timelines.
+On the fallback path `src/scripts/island.ts` opens the island without a hold and
 shows the blur as soon as the page scrolls. The closing only changes the clip,
 so the script drives it. The island's box always spans the window with
 matching padding and the inset is a `clip-path`, so content never reflows.
@@ -457,7 +459,9 @@ The waveform's hover magnification and the voice stay on the HTML bars. The
 HTML card keeps its box (no layout shift), stays the pointer target and the
 source the scene reads every frame, and is the whole hero without JavaScript,
 without WebGL2, or with Save-Data or a reduced-data preference. three.js loads
-after `load` and idle, as its own chunk requested only by the homepages; the
+after `load` and idle, as its own chunk requested only by the homepages
+when the card is within 400px of the viewport. The folds and grains reuse
+their waveform samples until the live input or geometry changes. The
 scene renders only while the card is on screen and the tab visible, caps the
 pixel ratio at `2` (`1.5` on phones, with a narrower ribbon and fewer folds) and
 frees the GPU on `pagehide`. With reduced motion it draws one resting frame,
@@ -833,6 +837,7 @@ gives headings, the sample, the panels, tiles and offers a one-time
 the visitor's selections. The
 Transcribe panel writes its transcript (`meetings.ts`); the interface window's divider
 sweeps and its specimens loop until touched (`interface.ts`); bento tiles
+load their animation code within 1200px of the viewport or on focus, then
 loop while on screen and replay on hover or tap (`bento.ts`); the provider
 board runs one dictation through the chosen steps (`pipeline.ts`), the
 climax before the close. Watch visibility

@@ -1,14 +1,40 @@
 @layer reset, base, components, responsive;
 
-/* Registered so the island's scroll timeline interpolates them (.island). */
+/* Only the island clip and its edge move. Inherited scroll values would
+   invalidate the styles of the entire page on every opening frame. */
 @property --island-open {
   syntax: "<number>";
-  inherits: true;
+  inherits: false;
   initial-value: 0;
+}
+@property --island-close {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
 }
 @property --island-lift {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
+  initial-value: 0px;
+}
+@property --island-fill {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --island-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --island-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --island-r {
+  syntax: "<length>";
+  inherits: false;
   initial-value: 0px;
 }
 
@@ -425,7 +451,7 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
      easings: the translate's progress is 2(p − p³ + p⁴/2), the lift's
      2p³ − p⁴. The translate is composited with the scroll itself, so nothing
      lags or jitters; past 320px it is zero and the layout is static.
-     island.ts sets .island-scroll only where scroll timelines exist and
+     Layout.astro sets .island-scroll only where scroll timelines exist and
      motion is allowed; elsewhere it sets --island-open itself, unheld. */
   .island-scroll .site-header + .island {
     --island-hold: 160px;
@@ -507,9 +533,16 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   /* The hairline edge, inside the clip; it fades as the island fills. */
   .island::after {
+    --island-fill: inherit;
+    --island-x: inherit;
+    --island-y: inherit;
+    --island-r: inherit;
     content: "";
     position: absolute;
-    inset: var(--island-y) var(--island-x) 0;
+    inset: 0 auto auto 0;
+    width: calc(100% - 2 * var(--island-x));
+    height: calc(100% - var(--island-y));
+    translate: var(--island-x) var(--island-y);
     border-radius: var(--island-r);
     box-shadow: inset 0 0 0 1px var(--island-edge);
     opacity: calc(1 - var(--island-fill));

@@ -32,5 +32,24 @@ const { title, caption, art, wide = false, id, more } = Astro.props;
 </article>
 
 <script>
-  import "../../scripts/bento";
+  // The tiles are several screens below the ribbon. Fetch their animation
+  // engine on approach, including a direct jump to a feature or a control.
+  const grids = document.querySelectorAll(".bento");
+  if (grids.length) {
+    const load = () => {
+      observer.disconnect();
+      for (const grid of grids) grid.removeEventListener("focusin", load);
+      void import("../../scripts/bento");
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) load();
+      },
+      { rootMargin: "1200px 0px" },
+    );
+    for (const grid of grids) {
+      grid.addEventListener("focusin", load);
+      observer.observe(grid);
+    }
+  }
 </script>

@@ -132,8 +132,6 @@ function measure(section: HTMLElement) {
 
   // Natural positions: sticky boxes measured where they sit in the flow,
   // and no space added for a slowing.
-  root.classList.add("sticky-measure");
-  section.style.setProperty("--slow-extra", "0px");
   const sectionTop = top(section);
   const headingTop = top(heading);
   // The scroll length, from cover 0, at which the title settles.
@@ -216,28 +214,45 @@ function measure(section: HTMLElement) {
     section.style.setProperty("--story-0", `${Math.round(from)}px`);
     section.style.setProperty("--story-1", `${Math.round(to)}px`);
   }
-  root.classList.remove("sticky-measure");
 }
 
 // Held: the title's box rests at the header's foot. Approaching, it sits
 // lower; at the section's end the section pushes it up past the header.
-function hold(section: HTMLElement) {
-  const heading = section.querySelector<HTMLElement>(
-    ":scope > .section-heading",
-  )!;
-  const header = px(document.documentElement, "--header", 72);
-  const offset = heading.getBoundingClientRect().top - header;
-  section.classList.toggle("is-held", Math.abs(offset) < 1);
-}
-
 const sections = [...document.querySelectorAll<HTMLElement>(".section-sticky")];
 if (sections.length) {
-  // Scroll events arrive once per frame, after layout, so reading three
-  // boxes here costs no extra layout.
-  const held = () => sections.forEach(hold);
+  const nearby = new Set<HTMLElement>();
+  let header = 0;
+  const held = () => {
+    for (const heading of nearby) {
+      const offset = heading.getBoundingClientRect().top - header;
+      heading.parentElement!.classList.toggle("is-held", Math.abs(offset) < 1);
+    }
+  };
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const heading = entry.target as HTMLElement;
+        if (entry.isIntersecting) nearby.add(heading);
+        else {
+          nearby.delete(heading);
+          heading.parentElement!.classList.remove("is-held");
+        }
+      }
+      held();
+    },
+    { rootMargin: "200px 0px" },
+  );
+  for (const section of sections)
+    observer.observe(section.querySelector(":scope > .section-heading")!);
   addEventListener("scroll", held, { passive: true });
   const all = () => {
+    const root = document.documentElement;
+    header = px(root, "--header", 72);
+    root.classList.add("sticky-measure");
+    for (const section of sections)
+      section.style.setProperty("--slow-extra", "0px");
     sections.forEach(measure);
+    root.classList.remove("sticky-measure");
     held();
   };
   let timer = 0;
@@ -247,10 +262,9 @@ if (sections.length) {
   };
   all();
   addEventListener("resize", later);
-  addEventListener("load", all);
   // A page restored from the back/forward cache may have a new window size.
   addEventListener("pageshow", (event) => event.persisted && all());
-  document.fonts?.ready.then(all);
+  if (document.fonts?.status === "loading") document.fonts.ready.then(all);
   reduced.addEventListener("change", all);
 }
 

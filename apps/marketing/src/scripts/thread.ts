@@ -284,12 +284,19 @@ if (island) {
     // angle to the light: as the band turns, a face brightens toward the
     // light and dims away from it, and it narrows, never to nothing.
     const tones = TONES.map(() => "");
-    let shadePath = "";
-    let previous: {
-      a: [number, number];
-      b: [number, number];
-      lit: number;
-    } | null = null;
+    // Adjacent pieces share an edge. Trace the two outside contours
+    // once per tone run instead of encoding every quad twice in the SVG.
+    const outer: string[] = [];
+    const inner: string[] = [];
+    const strip = (from: number, to: number) =>
+      "M" +
+      outer.slice(from, to).join("L") +
+      "L" +
+      inner.slice(from, to).reverse().join("L") +
+      "Z";
+    let previousLight = 0;
+    let runTone = -1;
+    let runStart = 0;
     for (let i = first; i <= last; i++) {
       const p = samples[i];
       const turn = (p.s / TURN) * Math.PI * 2 + spin;
@@ -305,22 +312,23 @@ if (island) {
             (Math.abs(c) * LIGHT.z +
               across * (p.nx * LIGHT.x + p.ny * LIGHT.y)),
       );
-      const edge = {
-        a: [p.x + p.nx * half, p.y + p.ny * half] as [number, number],
-        b: [p.x - p.nx * half, p.y - p.ny * half] as [number, number],
-        lit,
-      };
-      if (previous) {
-        const quad = `M${point(previous.a[0])} ${point(previous.a[1])}L${point(edge.a[0])} ${point(edge.a[1])}L${point(edge.b[0])} ${point(edge.b[1])}L${point(previous.b[0])} ${point(previous.b[1])}Z`;
+      outer.push(point(p.x + p.nx * half) + " " + point(p.y + p.ny * half));
+      inner.push(point(p.x - p.nx * half) + " " + point(p.y - p.ny * half));
+      if (i > first) {
         const tone = Math.min(
           TONES.length - 1,
-          Math.floor(((previous.lit + lit) / 2) * TONES.length),
+          Math.floor(((previousLight + lit) / 2) * TONES.length),
         );
-        tones[tone] += quad;
-        shadePath += quad;
+        if (tone !== runTone) {
+          if (runTone >= 0) tones[runTone] += strip(runStart, outer.length - 1);
+          runStart = outer.length - 2;
+          runTone = tone;
+        }
       }
-      previous = edge;
+      previousLight = lit;
     }
+    if (runTone >= 0) tones[runTone] += strip(runStart, outer.length);
+    const shadePath = outer.length > 1 ? strip(0, outer.length) : "";
     paths.forEach((path, index) => path.setAttribute("d", tones[index]));
     shade.setAttribute("d", shadePath);
 
@@ -351,7 +359,7 @@ if (island) {
 
   let frame = 0;
   const schedule = () => {
-    if (!frame) frame = requestAnimationFrame(draw);
+    if (on && !frame) frame = requestAnimationFrame(draw);
   };
   const rebuild = () => {
     on = build();
@@ -365,11 +373,18 @@ if (island) {
   };
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", later);
-  addEventListener("load", rebuild);
-  document.fonts?.ready.then(rebuild);
-  new ResizeObserver(later).observe(island);
+  if (document.fonts?.status === "loading") document.fonts.ready.then(later);
+  // The first observation already covers startup, after sticky runways
+  // have been laid out. Subsequent changes (e.g. disclosures) can coalesce.
+  let measured = false;
+  new ResizeObserver(() => {
+    if (measured) later();
+    else {
+      measured = true;
+      rebuild();
+    }
+  }).observe(island);
   reduced.addEventListener("change", schedule);
-  rebuild();
 }
 
 export {};
