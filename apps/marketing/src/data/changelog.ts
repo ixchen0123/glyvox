@@ -46,7 +46,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-33-4",
     version: "0.33.4",
-    date: "2026-12-22",
+    date: "2026-12-21",
     title: "Only the cleaned text, from every provider",
     changes: [
       {
