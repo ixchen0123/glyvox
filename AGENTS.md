@@ -1210,8 +1210,11 @@ and Local releases below.
   or error (a refinement fallback says the raw text was pasted, not inserted); History stores `inserted` false with cursor `outputSucceeded` true
   (`deliveryStatus` `.sentUnverified`, shown as Pasted, unconfirmed), and the
   displaced clipboard returns after `unverifiedRestoreDelay` (2 s) unless newer
-  content replaced it. Read-back accepts only editor-normalized line endings,
-  curly quotes and non-breaking spaces. Statistics count every dictation
+  content replaced it. Read-back accepts only editor-normalized line endings
+  (runs of line breaks read as one: ProseMirror drops blank lines), curly
+  quotes and non-breaking spaces, and waits `confirmationTimeout` (2 s).
+  Every undelivered `InsertionResult` carries an `InsertionFailure` code for
+  the log and the local counters. Statistics count every dictation
   regardless of delivery status. Never
   repeat a posted paste. Once posted, confirmation and the restoration delay
   survive cancellation; preserve newer clipboard ownership and report copy
@@ -2083,7 +2086,7 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   replaces the selection at the cursor and never sends or flags.
 - `SpeedMetricsStore` keeps `speed-metrics.json` beside History: accepted and
   ignored presses, capture timing by input transport and cursor delivery outcomes
-  per destination bundle ID. Counts only, never sent; History cleanup and Reset
+  per destination bundle ID, undelivered ones by `InsertionFailure`. Counts only, never sent; History cleanup and Reset
   remove it. `scripts/speed-metrics.py` and `eval/speed/` read copies only.
 
 ## Live transcription preview

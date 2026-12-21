@@ -117,7 +117,8 @@ extension DictationPipeline {
                 if delivery == .normal, let metrics {
                     let bundleID = target?.bundleID
                     let status = result.delivery
-                    Task { await metrics.noteDelivery(bundleID: bundleID, status: status) }
+                    let failure = result.failure
+                    Task { await metrics.noteDelivery(bundleID: bundleID, status: status, failure: failure) }
                 }
                 if delivery == .normal || delivery == .retry {
                     if result.wasSent { reportDelivery() }

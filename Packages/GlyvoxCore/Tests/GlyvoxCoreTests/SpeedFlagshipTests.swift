@@ -486,7 +486,7 @@ final class SpeedMetricsStoreTests: XCTestCase {
         await store.noteIgnoredPress()
         for ms in [100, 300, 200] { await store.noteCapture(ms: ms, transport: "builtIn") }
         await store.noteDelivery(bundleID: "com.openai.chat", status: .delivered)
-        await store.noteDelivery(bundleID: "com.openai.chat", status: .notDelivered)
+        await store.noteDelivery(bundleID: "com.openai.chat", status: .notDelivered, failure: .pasteIgnored)
         await store.noteDelivery(bundleID: "dev.warp.Warp-Stable", status: .sentUnverified)
         await store.noteDelivery(bundleID: nil, status: .delivered)
 
@@ -494,7 +494,8 @@ final class SpeedMetricsStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.acceptedPresses, 2)
         XCTAssertEqual(reloaded.ignoredPerHundred, 50)
         XCTAssertEqual(reloaded.medianCaptureMs(transport: "builtIn"), 200)
-        XCTAssertEqual(reloaded.deliveries["com.openai.chat"], .init(delivered: 1, sentUnverified: 0, notDelivered: 1))
+        XCTAssertEqual(reloaded.deliveries["com.openai.chat"],
+                       .init(delivered: 1, sentUnverified: 0, notDelivered: 1, reasons: ["pasteIgnored": 1]))
         let ai = reloaded.deliveries(matching: SpeedMetricsSnapshot.aiDestinationPrefixes)
         XCTAssertEqual(ai.total, 3)
         let json = try String(contentsOf: directory.appendingPathComponent(SpeedMetricsStore.filename), encoding: .utf8)
@@ -1043,6 +1044,13 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(fixture.probe.insertedTexts, ["EDITED: hey whats up"], "Edits always replace the selection at the cursor")
         XCTAssertEqual(fixture.probe.returns, 0)
         XCTAssertNil(try fixture.history.recent().first?.flags)
+    }
+
+    func testDeliveryCountsWithoutReasonsStillDecode() throws {
+        let json = #"{"delivered":4,"sentUnverified":1,"notDelivered":2}"#
+        let counts = try JSONDecoder().decode(SpeedMetricsSnapshot.DeliveryCounts.self, from: Data(json.utf8))
+        XCTAssertEqual(counts, .init(delivered: 4, sentUnverified: 1, notDelivered: 2))
+        XCTAssertTrue(counts.reasons.isEmpty)
     }
 
     func testIgnoredPressesAreCountedWhileProcessing() async throws {

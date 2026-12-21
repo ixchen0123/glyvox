@@ -152,12 +152,20 @@ Settings no longer offers an AX-write mode. Glyvox does not attempt an
 writable but cannot verify a replacement; trying it first caused the repeated
 “Check the destination before pasting” recovery notice and blocked normal paste.
 
-A posted command does not confirm delivery. Glyvox waits up to one second
-for the expected replacement text in the original field, using its full value
+A posted command does not confirm delivery. Glyvox waits up to two seconds
+(Chromium-based apps publish their accessibility tree after rendering, so a
+busy Electron window can show the text later than one second) for the
+expected replacement text in the original field, using its full value
 or the inserted UTF-16 range and resulting caret. These read-only checks remain
 local and do not supply refinement context. Only confirmation reports success,
 starts the HUD fade and permits restoration of the previous clipboard after
 the one-second handoff delay. Confirmation and handoff survive cancellation.
+Line endings, runs of line breaks (ProseMirror editors such as Claude, ChatGPT
+and Codex drop blank lines from pasted text), curly quotes and non-breaking
+spaces count as the same text; any other difference stays unconfirmed. Each
+undelivered result carries an `InsertionFailure` code (destination changed,
+caret moved, paste ignored, text differs and so on) that the log and the local
+delivery counters in `speed-metrics.json` record, never with any text.
 
 Ignored, partial, slow or unobservable pastes keep the dictated text on the
 clipboard and show "Dictation copied", with "Paste couldn't be confirmed" as

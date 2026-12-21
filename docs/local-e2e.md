@@ -37,8 +37,10 @@ Before accepting a successful Xcode exit, it checks the actual xcresult with
 and Passed, including the production capture-to-paste and context-off pipeline
 fixtures. Ignored/partial/unobservable pastes into a field with a caret must
 retain recovery text without reporting delivery; delayed reads, cancellation,
-newer clipboard ownership and editor-normalized line endings, quotes and
-non-breaking spaces are covered too. A paste into a validated editor that draws
+newer clipboard ownership and editor-normalized line endings (including blank
+lines dropped by ProseMirror), quotes and non-breaking spaces are covered too,
+and `testUndeliveredPasteNamesItsCause` checks the `InsertionFailure` code of
+each undelivered outcome. A paste into a validated editor that draws
 its own text (Warp, Zed and the other allowlisted terminals) is sent unverified:
 no error, the HUD finishes, History records the separate status and the user's
 clipboard returns unless something newer replaced it. Other caretless apps

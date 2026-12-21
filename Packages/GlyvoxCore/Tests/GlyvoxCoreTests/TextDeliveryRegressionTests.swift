@@ -800,6 +800,9 @@ final class TextDeliveryRegressionTests: XCTestCase {
             ("Say \"hi\", it's done", "Say \u{201C}hi\u{201D}, it\u{2019}s done"),
             ("First line\nSecond line", "First line\r\nSecond line"),
             ("Price 10 kg", "Price 10\u{00A0}kg"),
+            // ProseMirror (Claude, ChatGPT, Codex) turns blank lines into one paragraph break.
+            ("First paragraph.\n\nSecond paragraph.", "First paragraph.\nSecond paragraph."),
+            ("One\r\n\r\n\r\nTwo", "One\nTwo"),
         ]
         for (text, stored) in cases {
             let editor = Editor()
@@ -828,7 +831,51 @@ final class TextDeliveryRegressionTests: XCTestCase {
             XCTAssertEqual(editor.clipboard.string(forType: .string), text, stored)
         }
         XCTAssertTrue(TextInserter.equivalentDeliveredText("a\rb\r\n", "a\nb\n"))
+        XCTAssertTrue(TextInserter.equivalentDeliveredText("a\n\nb", "a\nb"))
         XCTAssertFalse(TextInserter.equivalentDeliveredText("a b", "a  b"))
+        XCTAssertFalse(TextInserter.equivalentDeliveredText("a\nb", "ab"), "A removed break is still a change")
+        XCTAssertFalse(TextInserter.equivalentDeliveredText("a\n\nb", "a\n \nb"), "Whitespace between breaks is still a change")
+    }
+
+    /// Every undelivered outcome names its cause for the local counters, so a
+    /// paste the editor ignored is told apart from one it rewrote and from a
+    /// destination that changed before anything was posted. The changed
+    /// destinations wait out the production 1.5 s focus-restore deadline.
+    func testUndeliveredPasteNamesItsCause() async throws {
+        func outcome(_ setUp: (Editor) -> Void, afterCapture: (Editor) -> Void = { _ in }) async throws -> (InsertionResult, Int) {
+            let editor = Editor()
+            defer { editor.close() }
+            setUp(editor)
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            afterCapture(editor)
+            let result = await inserter.insert(Editor.dictation, target: target)
+            return (result, editor.posts)
+        }
+        let ignored = try await outcome { $0.dropPaste = true }
+        XCTAssertEqual(ignored.0.failure, .pasteIgnored)
+        XCTAssertEqual(ignored.1, 1)
+        let rewritten = try await outcome { $0.replacement = "something else" }
+        XCTAssertEqual(rewritten.0.failure, .textDiffers)
+        let otherField = try await outcome({ _ in }, afterCapture: { $0.currentField = $0.otherField })
+        XCTAssertEqual(otherField.0.failure, .otherField)
+        XCTAssertEqual(otherField.1, 0, "A changed destination never receives a paste")
+        let moved = try await outcome({ _ in }, afterCapture: { $0.range = CFRange(location: 1, length: 0) })
+        XCTAssertEqual(moved.0.failure, .caretMoved)
+        XCTAssertEqual(moved.1, 0)
+        let foreign = try await outcome({ _ in }, afterCapture: { $0.systemField = $0.foreignField })
+        XCTAssertEqual(foreign.0.failure, .otherApp)
+        XCTAssertEqual(foreign.1, 0)
+        let untrusted = try await outcome({ _ in }, afterCapture: { $0.trusted = false })
+        XCTAssertEqual(untrusted.0.failure, .accessibilityOff)
+        let editor = Editor()
+        defer { editor.close() }
+        let missing = await editor.inserter().insert(Editor.dictation, target: nil)
+        XCTAssertEqual(missing.failure, .noDestination)
+        XCTAssertEqual(editor.posts, 0)
+        let delivered = try await outcome { _ in }
+        XCTAssertTrue(delivered.0.didInsert)
+        XCTAssertNil(delivered.0.failure)
     }
 
     func testCaretlessEditorIsReactivatedBeforePaste() async throws {

@@ -156,7 +156,10 @@ public final class TextInserter {
     }
     /// A posted event has no acknowledgement. Wait only for read-only evidence
     /// from the original field; an unobservable or slow receiver keeps the text.
-    var confirmationTimeout: Duration = .seconds(1)
+    /// Chromium-based apps publish their accessibility tree after rendering, so
+    /// a busy Electron window can show the pasted text later than a second.
+    /// A confirmed paste still returns as soon as the text appears.
+    var confirmationTimeout: Duration = .seconds(2)
 
     public init() { environment = .live }
     init(environment: Environment) { self.environment = environment }
@@ -187,27 +190,30 @@ public final class TextInserter {
         // Dictated while glyvox itself was in front: there is nowhere sensible to type.
         if let bundle = target?.bundleID, bundle == Bundle.main.bundleIdentifier {
             Self.log.notice("insert: target is glyvox, copied only")
-            return copyOnly(text, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false)
+            return copyOnly(text, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false,
+                            failure: .glyvox)
         }
 
         if let target, target.isCaretless, !allowsUnconfirmedPaste {
             Self.log.notice("insert: retry for a caretless destination, copied only")
-            return copyOnly(text, notice: Self.copiedNotice, requiresAttention: false)
+            return copyOnly(text, notice: Self.copiedNotice, requiresAttention: false, failure: .retryCaretless)
         }
 
         // Bring the original app back if focus moved while we were transcribing.
         guard environment.isTrusted() else {
             Self.log.error("insert: Accessibility not granted, copied only")
-            return copyOnly(text, notice: String(localized: "Accessibility is off, text copied", bundle: .module))
+            return copyOnly(text, notice: String(localized: "Accessibility is off, text copied", bundle: .module),
+                            failure: .accessibilityOff)
         }
-        let restored = if let target { await restoreFocus(to: target) } else { false }
+        let unrestored: InsertionFailure? = if let target { await restoreFocus(to: target) } else { .noDestination }
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
-        guard restored, let target else {
-            Self.log.notice("insert: destination unavailable=\(target == nil, privacy: .public)")
+        if let unrestored {
+            Self.log.notice("insert: destination unavailable reason=\(unrestored.rawValue, privacy: .public)")
             return copyOnly(text, notice: Self.copiedNotice, detail: target == nil
                 ? String(localized: "Couldn't identify the destination app.", bundle: .module)
-                : String(localized: "Destination changed.", bundle: .module))
+                : String(localized: "Destination changed.", bundle: .module), failure: unrestored)
         }
+        guard let target else { return InsertionResult(method: .clipboardOnly, notice: nil) }
 
         // Both persisted settings use one paste operation. AXSelectedText can
         // report writable and still fail or expose a stale value after a write.
@@ -217,20 +223,25 @@ public final class TextInserter {
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
         guard await Self.waitForMatch(matches: { self.matches(target) }) else {
             guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
-            Self.log.notice("insert: destination changed before paste")
-            return copyOnly(text, notice: Self.copiedNotice, detail: String(localized: "Destination changed.", bundle: .module))
+            let reason = mismatch(target) ?? .otherField
+            Self.log.notice("insert: destination changed before paste reason=\(reason.rawValue, privacy: .public)")
+            return copyOnly(text, notice: Self.copiedNotice, detail: String(localized: "Destination changed.", bundle: .module),
+                            failure: reason)
         }
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
         Self.log.notice("insert: destination matched by \(target.selection == nil ? "app window" : "field and caret", privacy: .public)")
-        let confirmation = pasteConfirmation(text, target: target)
+        let readBack = pasteReadBack(text, target: target)
         // Reading the baseline may involve another process. Recheck the field
         // and caret after that read, immediately before posting the only paste.
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
-        guard matches(target) else {
-            return copyOnly(text, notice: Self.copiedNotice, detail: String(localized: "Destination changed.", bundle: .module))
+        if let reason = mismatch(target) {
+            Self.log.notice("insert: destination changed after baseline reason=\(reason.rawValue, privacy: .public)")
+            return copyOnly(text, notice: Self.copiedNotice, detail: String(localized: "Destination changed.", bundle: .module),
+                            failure: reason)
         }
         return await insertViaPaste(text, pasteboard: environment.pasteboard,
-                                    postPaste: environment.postPaste, confirmation: confirmation,
+                                    postPaste: environment.postPaste, confirmation: readBack?.confirmed,
+                                    diagnose: readBack?.diagnose,
                                     unverifiable: target.isCaretless && Self.drawsOwnText(bundleID: target.bundleID),
                                     unconfirmedIsUnverified: !target.isCaretless && Self.drawsOwnText(bundleID: target.bundleID),
                                     onDelivered: onDelivered)
@@ -255,7 +266,8 @@ public final class TextInserter {
 
     private static var clipboardChanged: InsertionResult {
         InsertionResult(method: .clipboardOnly,
-            notice: String(localized: "Clipboard changed before paste. Your text is available in History.", bundle: .module))
+            notice: String(localized: "Clipboard changed before paste. Your text is available in History.", bundle: .module),
+            failure: .clipboard)
     }
 
     private func matchesReview(_ target: InsertionTarget) -> Bool {
@@ -374,7 +386,7 @@ public final class TextInserter {
             guard let current = focusedElement(pid: target.processID) else { return false }
             return CFEqual(original, current)
         }
-        return applicationMatches(target)
+        return applicationMismatch(target) == nil
     }
 
     // MARK: - Focus
@@ -507,14 +519,16 @@ public final class TextInserter {
             """)
     }
 
-    private func restoreFocus(to target: InsertionTarget) async -> Bool {
-        guard let app = environment.application(target.processID), app.bundleID == target.bundleID else { return false }
+    /// Nil once the original destination is back; otherwise why it is not.
+    private func restoreFocus(to target: InsertionTarget) async -> InsertionFailure? {
+        guard let app = environment.application(target.processID), app.bundleID == target.bundleID else { return .destinationClosed }
         if environment.frontmostApplication()?.processID != target.processID {
-            guard environment.activate(target.processID) else { return false }
+            guard environment.activate(target.processID) else { return .destinationClosed }
         }
         // AX focus can lag even while the same app remains frontmost. Require
         // the original destination, allowing a bounded read-only wait.
-        return await Self.waitForMatch(timeout: .milliseconds(1500)) { self.matches(target) }
+        if await Self.waitForMatch(timeout: .milliseconds(1500), matches: { self.matches(target) }) { return nil }
+        return mismatch(target) ?? .otherField
     }
 
     static func waitForMatch(timeout: Duration = .milliseconds(500), matches: () -> Bool) async -> Bool {
@@ -530,26 +544,34 @@ public final class TextInserter {
         return false
     }
 
-    private func matches(_ target: InsertionTarget) -> Bool {
-        guard environment.frontmostApplication()?.processID == target.processID else { return false }
-        let matched: Bool
+    private func matches(_ target: InsertionTarget) -> Bool { mismatch(target) == nil }
+
+    /// Nil when the captured destination still has focus: the same app in
+    /// front and, with a captured caret, the same field and selection.
+    /// Otherwise the first check that failed, for the log and the counters.
+    private func mismatch(_ target: InsertionTarget) -> InsertionFailure? {
+        guard environment.frontmostApplication()?.processID == target.processID else { return .otherApp }
         if let original = target.element, let caret = target.selection {
-            guard let current = focusedElement(pid: target.processID), CFEqual(original, current) else { return false }
-            matched = Self.selectionMatches(caret, selection(current))
-        } else {
-            matched = applicationMatches(target)
+            guard let current = focusedElement(pid: target.processID) else {
+                if let system = environment.systemFocus(), environment.processID(system) != target.processID { return .otherApp }
+                return .otherField
+            }
+            guard CFEqual(original, current) else { return .otherField }
+            guard Self.selectionMatches(caret, selection(current)) else { return .caretMoved }
+        } else if let failure = applicationMismatch(target) {
+            return failure
         }
-        return matched && environment.frontmostApplication()?.processID == target.processID
+        return environment.frontmostApplication()?.processID == target.processID ? nil : .otherApp
     }
 
     /// A caretless editor is verified by what it does expose: keyboard focus
     /// stays in the same process and, when the app reports one, the same window.
-    private func applicationMatches(_ target: InsertionTarget) -> Bool {
-        guard environment.isTrusted() else { return false }
-        if let system = environment.systemFocus(), environment.processID(system) != target.processID { return false }
-        guard let window = target.window else { return true }
-        guard let current = environment.focusedWindow(target.processID) else { return false }
-        return CFEqual(window, current)
+    private func applicationMismatch(_ target: InsertionTarget) -> InsertionFailure? {
+        guard environment.isTrusted() else { return .accessibilityOff }
+        if let system = environment.systemFocus(), environment.processID(system) != target.processID { return .otherApp }
+        guard let window = target.window else { return nil }
+        guard let current = environment.focusedWindow(target.processID), CFEqual(window, current) else { return .otherWindow }
+        return nil
     }
 
     static func selectionMatches(_ expected: CFRange?, _ current: CFRange?) -> Bool {
@@ -601,13 +623,41 @@ public final class TextInserter {
 
     // MARK: - Paste
 
-    /// Only the expected text in the original field confirms delivery. A moved
-    /// caret or an arbitrary value change is insufficient. Nothing is written
-    /// through AX, logged, persisted or supplied as refinement context.
-    private func pasteConfirmation(_ text: String, target: InsertionTarget) -> (() -> Bool)? {
+    /// `confirmed` is polled after the paste; `diagnose` runs once if it never
+    /// matches and says whether the field kept its old text or changed to
+    /// something else, so the log can tell an ignored paste from an editor
+    /// that rewrote it. Neither keeps or logs any of the text.
+    struct PasteReadBack {
+        let confirmed: () -> Bool
+        let diagnose: () -> InsertionFailure
+    }
+
+    private func pasteReadBack(_ text: String, target: InsertionTarget) -> PasteReadBack? {
         guard let field = target.element, let range = target.selection else { return nil }
         let (status, ref) = environment.readAttribute(field, kAXValueAttribute as CFString)
         let before = status == .success ? ref as? String : nil
+        guard let confirmed = pasteConfirmation(text, target: target, before: before) else { return nil }
+        return PasteReadBack(confirmed: confirmed, diagnose: {
+            guard self.environment.isTrusted(), self.environment.processID(field) == target.processID else { return .otherField }
+            if let before {
+                let (status, ref) = self.environment.readAttribute(field, kAXValueAttribute as CFString)
+                if status == .success, let value = ref as? String {
+                    Self.log.notice("""
+                        insert: read-back lengths before=\(before.utf16.count, privacy: .public) \
+                        now=\(value.utf16.count, privacy: .public) expected=\(before.utf16.count - range.length + text.utf16.count, privacy: .public)
+                        """)
+                    return value == before ? .pasteIgnored : .textDiffers
+                }
+            }
+            return Self.selectionMatches(range, self.selection(field)) ? .pasteIgnored : .textDiffers
+        })
+    }
+
+    /// Only the expected text in the original field confirms delivery. A moved
+    /// caret or an arbitrary value change is insufficient. Nothing is written
+    /// through AX, logged, persisted or supplied as refinement context.
+    private func pasteConfirmation(_ text: String, target: InsertionTarget, before: String?) -> (() -> Bool)? {
+        guard let field = target.element, let range = target.selection else { return nil }
         let expected: String? = before.flatMap { value in
             let source = value as NSString
             guard range.location <= source.length, range.length <= source.length - range.location else { return nil }
@@ -639,8 +689,10 @@ public final class TextInserter {
     }
 
     /// Editors may store pasted text with their own line endings, typographic
-    /// quotes or non-breaking spaces. Only those presentation-equivalent forms
-    /// match; any other added, removed or changed character (auto-indent,
+    /// quotes or non-breaking spaces, and ProseMirror editors (Claude, ChatGPT,
+    /// Codex) turn every run of line breaks in pasted plain text into one
+    /// paragraph break, dropping blank lines. Only those presentation-equivalent
+    /// forms match; any other added, removed or changed character (auto-indent,
     /// trimmed whitespace, a partial paste) still leaves delivery unconfirmed.
     static func equivalentDeliveredText(_ lhs: String, _ rhs: String) -> Bool {
         lhs == rhs || normalizedDeliveredText(lhs) == normalizedDeliveredText(rhs)
@@ -648,12 +700,12 @@ public final class TextInserter {
 
     static func normalizedDeliveredText(_ text: String) -> String {
         var scalars = String.UnicodeScalarView()
-        var previousWasCR = false
         for scalar in text.unicodeScalars {
-            defer { previousWasCR = scalar == "\r" }
             switch scalar {
-            case "\r": scalars.append("\n")
-            case "\n" where previousWasCR: continue
+            case "\r", "\n":
+                // CRLF, CR and runs of blank lines all read as one break.
+                if scalars.last == "\n" { continue }
+                scalars.append("\n")
             case "\u{2018}", "\u{2019}": scalars.append("'")
             case "\u{201C}", "\u{201D}": scalars.append("\"")
             case "\u{00A0}", "\u{202F}": scalars.append(" ")
@@ -673,6 +725,7 @@ public final class TextInserter {
     /// on the clipboard, except reviewed text, which is recovered from History.
     func insertViaPaste(_ text: String, pasteboard: NSPasteboard = .general,
                         postPaste: (() -> Bool)? = nil, confirmation: (() -> Bool)? = nil,
+                        diagnose: (() -> InsertionFailure)? = nil,
                         unverifiable: Bool = false, unconfirmedIsUnverified: Bool = false,
                         reviewedTarget: InsertionTarget? = nil,
                         onDelivered: (() -> Void)? = nil) async -> InsertionResult {
@@ -700,7 +753,8 @@ public final class TextInserter {
             }
             Self.log.error("insert: clipboard write failed; paste not posted")
             return InsertionResult(method: .clipboardOnly,
-                notice: String(localized: "Couldn't copy or paste. Your text is available in History.", bundle: .module))
+                notice: String(localized: "Couldn't copy or paste. Your text is available in History.", bundle: .module),
+                failure: .clipboard)
         }
         let ourChange = pasteboard.changeCount
         guard pasteboard.string(forType: .string) == text, pasteboard.changeCount == ourChange else {
@@ -720,10 +774,11 @@ public final class TextInserter {
             if reviewedTarget != nil {
                 if pasteboard.changeCount == ourChange { restore(pasteboard, items: saved) }
                 return InsertionResult(method: .clipboardOnly,
-                    notice: String(localized: "Couldn't copy or paste. Your text is available in History.", bundle: .module))
+                    notice: String(localized: "Couldn't copy or paste. Your text is available in History.", bundle: .module),
+                    failure: .pasteNotPosted)
             }
             return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
-                                   detail: String(localized: "Couldn't paste.", bundle: .module))
+                                   detail: String(localized: "Couldn't paste.", bundle: .module), failure: .pasteNotPosted)
         }
         // The receiving app handles the posted event asynchronously. Once it is
         // posted, cancellation must not restore the old clipboard before that
@@ -759,10 +814,15 @@ public final class TextInserter {
             }
             guard confirmed else {
                 let kept = pasteboard.changeCount == ourChange
-                Self.log.notice("insert: paste unconfirmed; recovery clipboard retained=\(kept, privacy: .public)")
+                let reason = diagnose?() ?? (confirmation == nil ? .caretless : .pasteIgnored)
+                Self.log.notice("""
+                    insert: paste unconfirmed reason=\(reason.rawValue, privacy: .public) \
+                    recovery clipboard retained=\(kept, privacy: .public)
+                    """)
                 guard kept else {
                     return InsertionResult(method: .clipboardOnly,
-                        notice: String(localized: "Paste couldn't be confirmed. Clipboard changed; recover your text from History.", bundle: .module))
+                        notice: String(localized: "Paste couldn't be confirmed. Clipboard changed; recover your text from History.", bundle: .module),
+                        failure: reason)
                 }
                 if reviewedTarget != nil {
                     // A slow receiver may still read the paste. Give it the
@@ -772,10 +832,10 @@ public final class TextInserter {
                                              at: started.advanced(by: .seconds(max(0, unverifiedDelay))),
                                              waitsForReceiver: true)
                     return InsertionResult(method: .clipboardOnly,
-                        notice: String(localized: "Paste couldn't be confirmed.", bundle: .module))
+                        notice: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
                 }
                 return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
-                                       detail: String(localized: "Paste couldn't be confirmed.", bundle: .module))
+                                       detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
             }
             Self.log.notice("insert: delivery confirmed by destination text")
             onDelivered?()
@@ -856,13 +916,16 @@ public final class TextInserter {
     }
 
     /// Copies `text` for the user to paste; nothing is posted.
-    func copyOnly(_ text: String, notice: String, requiresAttention: Bool = true, detail: String? = nil) -> InsertionResult {
+    func copyOnly(_ text: String, notice: String, requiresAttention: Bool = true, detail: String? = nil,
+                  failure: InsertionFailure? = nil) -> InsertionResult {
         environment.pasteboard.clearContents()
         guard environment.pasteboard.setString(text, forType: .string),
               environment.pasteboard.string(forType: .string) == text else {
-            return InsertionResult(method: .clipboardOnly, notice: String(localized: "Couldn't copy. Your text is available in History.", bundle: .module))
+            return InsertionResult(method: .clipboardOnly, notice: String(localized: "Couldn't copy. Your text is available in History.", bundle: .module),
+                                   failure: failure ?? .clipboard)
         }
-        return InsertionResult(method: .clipboardOnly, notice: notice, noticeRequiresAttention: requiresAttention, detail: detail)
+        return InsertionResult(method: .clipboardOnly, notice: notice, noticeRequiresAttention: requiresAttention, detail: detail,
+                               failure: failure)
     }
 
     private func snapshot(_ pb: NSPasteboard) -> ClipboardItems {

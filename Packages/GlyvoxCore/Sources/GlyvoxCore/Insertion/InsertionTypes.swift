@@ -20,6 +20,40 @@ public enum TextDeliveryStatus: String, Sendable, Codable, CaseIterable {
     case notDelivered
 }
 
+/// Why cursor delivery left the text on the clipboard. A stable code for the
+/// local delivery counters and the log: never text, field contents or a reason
+/// shown to the user (that is `InsertionResult.detail`).
+public enum InsertionFailure: String, Sendable, Codable, CaseIterable {
+    /// Accessibility access is off, so nothing could be validated or pasted.
+    case accessibilityOff
+    /// No destination app was captured.
+    case noDestination
+    /// The destination app quit or could not be brought back.
+    case destinationClosed
+    /// Another app is in front or holds keyboard focus.
+    case otherApp
+    /// The destination app shows another window.
+    case otherWindow
+    /// Keyboard focus is on another element of the destination app.
+    case otherField
+    /// Same field, but its caret or selection moved.
+    case caretMoved
+    /// The paste went to a destination without a readable field and caret.
+    case caretless
+    /// The paste was posted but the field still shows its earlier text.
+    case pasteIgnored
+    /// The field changed after the paste, but not to the expected text.
+    case textDiffers
+    /// The clipboard could not be written or changed before the paste.
+    case clipboard
+    /// The paste key event could not be posted.
+    case pasteNotPosted
+    /// A retry for a caretless destination only copies.
+    case retryCaretless
+    /// Dictated while Glyvox itself was in front.
+    case glyvox
+}
+
 public struct InsertionResult: Sendable, Equatable {
     public enum Method: String, Sendable {
         case accessibility, paste, clipboardOnly
@@ -34,6 +68,8 @@ public struct InsertionResult: Sendable, Equatable {
     public var detail: String?
     /// False only for a paste into a validated editor that draws its own text.
     public var isVerified = true
+    /// Why the text was not delivered, for the local counters; nil when it was.
+    public var failure: InsertionFailure?
     public var delivery: TextDeliveryStatus {
         method == .clipboardOnly ? .notDelivered : (isVerified ? .delivered : .sentUnverified)
     }

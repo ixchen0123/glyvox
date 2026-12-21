@@ -27,7 +27,27 @@ public struct SpeedMetricsSnapshot: Codable, Sendable, Equatable {
         public var delivered = 0
         public var sentUnverified = 0
         public var notDelivered = 0
+        /// `notDelivered` split by `InsertionFailure` raw value. Older builds
+        /// did not record reasons, so it can sum to less than `notDelivered`.
+        public var reasons: [String: Int] = [:]
         public var total: Int { delivered + sentUnverified + notDelivered }
+
+        public init(delivered: Int = 0, sentUnverified: Int = 0, notDelivered: Int = 0, reasons: [String: Int] = [:]) {
+            self.delivered = delivered
+            self.sentUnverified = sentUnverified
+            self.notDelivered = notDelivered
+            self.reasons = reasons
+        }
+
+        private enum CodingKeys: String, CodingKey { case delivered, sentUnverified, notDelivered, reasons }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            delivered = try container.decodeIfPresent(Int.self, forKey: .delivered) ?? 0
+            sentUnverified = try container.decodeIfPresent(Int.self, forKey: .sentUnverified) ?? 0
+            notDelivered = try container.decodeIfPresent(Int.self, forKey: .notDelivered) ?? 0
+            reasons = try container.decodeIfPresent([String: Int].self, forKey: .reasons) ?? [:]
+        }
     }
 
     public static let maximumSamples = 500
@@ -55,6 +75,7 @@ public struct SpeedMetricsSnapshot: Codable, Sendable, Equatable {
             $0.delivered += $1.delivered
             $0.sentUnverified += $1.sentUnverified
             $0.notDelivered += $1.notDelivered
+            $0.reasons.merge($1.reasons, uniquingKeysWith: +)
         }
     }
 
@@ -97,7 +118,7 @@ public actor SpeedMetricsStore {
     public func noteAcceptedPress() { update { $0.acceptedPresses += 1 } }
     public func noteIgnoredPress() { update { $0.ignoredPresses += 1 } }
 
-    public func noteDelivery(bundleID: String?, status: TextDeliveryStatus) {
+    public func noteDelivery(bundleID: String?, status: TextDeliveryStatus, failure: InsertionFailure? = nil) {
         guard let bundleID, !bundleID.isEmpty else { return }
         update { metrics in
             guard metrics.deliveries[bundleID] != nil || metrics.deliveries.count < SpeedMetricsSnapshot.maximumDestinations else { return }
@@ -105,7 +126,9 @@ public actor SpeedMetricsStore {
             switch status {
             case .delivered: counts.delivered += 1
             case .sentUnverified: counts.sentUnverified += 1
-            case .notDelivered: counts.notDelivered += 1
+            case .notDelivered:
+                counts.notDelivered += 1
+                if let failure { counts.reasons[failure.rawValue, default: 0] += 1 }
             }
             metrics.deliveries[bundleID] = counts
         }
