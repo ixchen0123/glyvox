@@ -603,7 +603,10 @@ final class ActiveSelectionLayoutManager: NSLayoutManager {
     override func fillBackgroundRectArray(_ rectArray: UnsafePointer<NSRect>, count rectCount: Int,
                                           forCharacterRange charRange: NSRange, color: NSColor) {
         // The fill uses the current color; a field has no background but its selection.
-        if let view = firstTextView, NSIntersectionRange(view.selectedRange(), charRange).length > 0 {
+        // AppKit draws text on the main thread, which confines the text view.
+        let view = firstTextView
+        let selected = MainActor.assumeIsolated { view?.selectedRange() }
+        if let selected, NSIntersectionRange(selected, charRange).length > 0 {
             NSColor.selectedTextBackgroundColor.setFill()
         }
         super.fillBackgroundRectArray(rectArray, count: rectCount, forCharacterRange: charRange, color: color)
