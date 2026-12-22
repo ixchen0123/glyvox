@@ -1,4 +1,4 @@
-@layer reset, base, components, responsive, legacy;
+@layer reset, base, components, responsive;
 
 /* The manuscript system (DESIGN.md): ink on paper. Flat solid colours, hairlines
    and white space; no shadow, gradient, raised or carved surface. The one hue

@@ -1,6 +1,6 @@
 /* The homepage. Shared parts (type, keys, rows, questions) are in global.css.
    The same layer order as there, whichever file the browser reads first. */
-@layer reset, base, components, responsive, legacy;
+@layer reset, base, components, responsive;
 
 @layer components {
   /* ---- Lines that show how they were spoken (Said.astro, hero-motion.ts) ----
