@@ -351,6 +351,9 @@ and Local releases below.
   fit; keep the website frame dimensions and bottom-anchored callouts aligned,
   with per-language callout positions where the layouts differ.
   Keep the generated WebP origin sidecars with those screenshots.
+  The repository README stays short enough to read in a minute: what Glyvox is, a
+  feature list of one line each, getting started, AI agents and the shortest source
+  build. Put details in `CONTRIBUTING.md`, `docs/` or the website guides and link them.
   The repository README's banner and framed windows live in
   `apps/marketing/readme/` (outside `docs/`, so they never count as an app change
   for a release); regenerate them with `apps/marketing/scripts/render-readme.sh`

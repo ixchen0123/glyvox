@@ -61,7 +61,7 @@ price, plan, trial or license key.
   homepage `#get-glyvox` (`public/_redirects`).
 - `src/data/site.ts` holds the download, source, build, issue, release and GPL
   license links.
-- Support troubleshooting comes from the root README's First run and Known issues sections.
+- Support owns its troubleshooting answers; the root README only covers getting started.
 - Feedback (`/feedback/`) is the private way to report a problem or suggest an
   idea without a GitHub account; only the developer reads it. GitHub Issues stay
   the one public tracker: the page offers searching and opening issues second, and

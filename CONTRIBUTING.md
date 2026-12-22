@@ -18,19 +18,39 @@ that cover your change and ignore its Maintainer environment section.
 ## Setup
 
 You need an Apple silicon Mac, Xcode 27 or later with its Metal toolchain,
-Python 3.12 or later and Git. Follow [Build from source](README.md#build-from-source)
-for the full commands. In short, from a fresh clone:
+Python 3.12 or later and Git.
 
 ```sh
-bash scripts/make-sherpa-xcframeworks.sh            # once: pinned native libraries
+git clone https://github.com/ixchen0123/glyvox.git
+cd glyvox
+
+# Once: install the Metal toolchain if Xcode does not have it yet.
+xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed' \
+  || xcodebuild -downloadComponent MetalToolchain
+
+# Once: download and verify the pinned sherpa-onnx and ONNX Runtime libraries.
+bash scripts/make-sherpa-xcframeworks.sh
+
+# Generate the Xcode project. Without Homebrew's XcodeGen, --install-xcodegen
+# downloads the pinned, checksum-verified release into dist/tools.
 python3 scripts/generate-project.py --install-xcodegen
+
 xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug \
   -skipPackagePluginValidation -skipMacroValidation \
   -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile build
 ```
 
-With Node.js and pnpm, `pnpm build:app` and `pnpm test:local` run the same steps
-through the pinned [moon](https://moonrepo.dev) task runner.
+The first build resolves Swift packages and compiles MLX, so it takes a while.
+Open the result with the command below, or run the `glyvox` scheme in Xcode:
+
+```sh
+open "$(xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug \
+  -showBuildSettings | awk -F' = ' '/ BUILT_PRODUCTS_DIR /{print $2; exit}')/Glyvox Debug.app"
+```
+
+With Node.js 24 and pnpm 10 (or [proto](https://moonrepo.dev/proto) and
+`proto install`), run `pnpm install` once; `pnpm build:app` and `pnpm test:local`
+then run the same steps through the pinned [moon](https://moonrepo.dev) task runner.
 
 - `project.yml` is the source of truth for the Xcode project. Regenerate with
   `python3 scripts/generate-project.py` after changing it; do not run bare
@@ -38,9 +58,10 @@ through the pinned [moon](https://moonrepo.dev) task runner.
   generated and ignored by Git.
 - The root `Package.resolved` is the reviewed Swift package graph. Builds use
   `-onlyUsePackageVersionsFromResolvedFile`; do not pass `-derivedDataPath`.
-- Builds are signed ad-hoc unless `Config/Local.xcconfig` names your team (see
-  `Config/Local.xcconfig.example`). With a stable team, macOS keeps Microphone
-  and Accessibility permissions across rebuilds. Ad-hoc builds are
+- Builds are signed ad-hoc and need no Apple developer account, but macOS may ask
+  for Accessibility again after each rebuild. To keep permissions, copy
+  `Config/Local.xcconfig.example` to `Config/Local.xcconfig`, set
+  `DEVELOPMENT_TEAM` (a free personal team works) and regenerate the project. Ad-hoc builds are
   development-only and run without Hardened Runtime; team-signed builds keep it.
   `python3 scripts/verify-adhoc-launch.py` builds and launches a fresh ad-hoc clone.
 - The Debug app is named **Glyvox Debug** and uses its own bundle identifier,
