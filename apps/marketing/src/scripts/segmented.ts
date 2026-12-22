@@ -1,4 +1,4 @@
-// SoftSegmentedPicker's sliding thumb: one raised face moves between the
+// The segmented choice's sliding thumb (the app's SoftSegmentedPicker): one face moves between the
 // choices on SelectionMotion.curve (CSS), wherever the selection change came
 // from (a click or a radio input). The selected
 // item has `.is-selected`, `aria-pressed="true"` or a checked radio. Without

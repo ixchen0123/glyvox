@@ -283,11 +283,12 @@ class Block {
       Number(this.el.dataset.room ?? 0),
       phone.matches && !this.inky ? 0.7 : Infinity,
     );
-    // It may run past that box, but never into what comes next.
+    // It may run past that box, but keeps clear of what comes next: the next
+    // element, or the line under its row.
     const next = this.el.nextElementSibling?.getBoundingClientRect();
-    const space = next?.height
-      ? next.top - this.el.getBoundingClientRect().bottom - 8
-      : Infinity;
+    const row = this.el.closest(".rows > *")?.getBoundingClientRect();
+    const end = next?.height ? next.top : (row?.bottom ?? Infinity);
+    const space = end - this.el.getBoundingClientRect().bottom - 14;
     const limit =
       this.height + 1 + Math.min(this.base * room, Math.max(0, space));
     const spacing =
