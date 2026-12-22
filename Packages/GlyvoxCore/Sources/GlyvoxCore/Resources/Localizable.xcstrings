@@ -386,13 +386,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这台 Mac 上无法使用 %@。请在“模型”中选择支持的区域语言。"
+            "value" : "这台 Mac 上无法使用 %@。请在“模型”中选择支持的语言和地区。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台 Mac 無法使用 %@。請在「模型」中選擇支援的地區語言。"
+            "value" : "這台 Mac 無法使用 %@。請在「模型」中選擇支援的語言與地區。"
           }
         }
       }
@@ -800,19 +800,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 リクエストにつき最低 10 秒分が課金されます。音声 1 時間あたりの USD。"
+            "value" : "1 リクエストにつき最低 10 秒分が課金されます。価格は音声 1 時間あたりの米ドルです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次请求最少按 10 秒计费。按每小时音频的美元价格计费。"
+            "value" : "每次请求至少按 10 秒计费。价格为每小时音频的美元价。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次請求最少以 10 秒計費。以每小時音訊美元計價。"
+            "value" : "每次請求至少以 10 秒計費。價格為每小時音訊的美元價。"
           }
         }
       }
@@ -1579,13 +1579,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite Micrófono y Grabación de pantalla y audio del sistema en Ajustes del Sistema y vuelve a intentarlo."
+            "value" : "Permite “Micrófono” y “Grabación de pantalla y del audio del sistema” en Ajustes del Sistema y vuelve a intentarlo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "システム設定で「マイク」と「画面とシステムオーディオ収録」を許可してから、もう一度試してください。"
+            "value" : "システム設定で「マイク」と「画面収録とシステムオーディオ録音」を許可してから、もう一度試してください。"
           }
         },
         "zh-Hans" : {
@@ -1597,7 +1597,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「系統設定」中允許「麥克風」與「螢幕與系統音訊錄製」，然後再試一次。"
+            "value" : "請在「系統設定」中允許「麥克風」與「螢幕與系統錄音」，然後再試一次。"
           }
         }
       }
@@ -1815,13 +1815,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 语音不支持此预览语言。请在“设置”中选择其他语言。"
+            "value" : "Apple Speech 不支持此预览语言。请在“设置”中选择其他语言。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 語音不支援此預覽語言。請在「設定」中選擇其他語言。"
+            "value" : "Apple Speech 不支援此預覽語言。請在「設定」中選擇其他語言。"
           }
         }
       }
@@ -1843,13 +1843,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 语音没有可用的音频格式。请在“模型”中重新加载其语言后重试。"
+            "value" : "Apple Speech 没有可用的音频格式。请在“模型”中重新加载其语言后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 語音沒有可用的音訊格式。請在「模型」中重新載入其語言後重試。"
+            "value" : "Apple Speech 沒有可用的音訊格式。請在「模型」中重新載入其語言後重試。"
           }
         }
       }
@@ -1871,13 +1871,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这台 Mac 上无法使用 Apple 语音实时预览。请在“设置”中关闭实时预览。"
+            "value" : "这台 Mac 上无法使用 Apple Speech 实时预览。请在“设置”中关闭实时预览。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台 Mac 無法使用 Apple 語音即時預覽。請在「設定」中關閉即時預覽。"
+            "value" : "這台 Mac 無法使用 Apple Speech 即時預覽。請在「設定」中關閉即時預覽。"
           }
         }
       }
@@ -1943,7 +1943,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La captura de audio se quedó atrás. La grabación se detuvo; el audio guardado se puede recuperar desde Transcribir."
+            "value" : "No se pudo capturar el audio a tiempo. La grabación se detuvo; el audio guardado se puede recuperar desde Transcribir."
           }
         },
         "ja" : {
@@ -1955,13 +1955,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音频采集跟不上。录音已停止；已保存的音频可从“转录”中恢复。"
+            "value" : "来不及处理音频，录音已停止。已保存的音频可从“转录”中恢复。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音訊擷取跟不上。錄音已停止；已儲存的音訊可從「轉錄」中復原。"
+            "value" : "來不及處理音訊，錄音已停止。已儲存的音訊可從「轉錄」中復原。"
           }
         }
       }
@@ -2185,7 +2185,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自動偵測語言，並支援原生關鍵詞提示。"
+            "value" : "自動偵測語言，並支援原生關鍵字提示。"
           }
         }
       }
@@ -2391,13 +2391,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tarifa básica de la API. Las sugerencias de términos clave de pago y las etiquetas de eventos de audio están desactivadas; tu diccionario sigue aplicándose después del refinamiento."
+            "value" : "Tarifa básica de la API. Las sugerencias de términos clave de pago y las etiquetas de eventos de audio están desactivadas; tu vocabulario sigue aplicándose después del refinamiento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API の基本料金です。有料のキーワードヒントと音声イベントのタグはオフです。辞書は整形の後も引き続き適用されます。"
+            "value" : "API の基本料金です。有料のキーワードヒントと音声イベントのタグはオフです。語彙は整形の後も引き続き適用されます。"
           }
         },
         "zh-Hans" : {
@@ -2409,7 +2409,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "基本 API 費率。付費的關鍵詞提示與音訊事件標籤已關閉；你的詞彙在潤稿後仍會套用。"
+            "value" : "基本 API 費率。付費的關鍵字提示與音訊事件標籤已關閉；你的詞彙在潤稿後仍會套用。"
           }
         }
       }
@@ -2475,25 +2475,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reconocimiento por lotes con términos del diccionario. La detección automática selecciona el idioma predominante."
+            "value" : "Reconocimiento por lotes con tu vocabulario. La detección automática selecciona el idioma predominante."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辞書の語句を使ったバッチ認識です。自動検出では主要な言語が選ばれます。"
+            "value" : "語彙を使ったバッチ認識です。自動検出では主要な言語が選ばれます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用词汇进行批量识别。自动检测会选择主要语言。"
+            "value" : "使用你的词汇进行批量识别。自动检测会选择主要语言。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用詞彙進行批次辨識。自動偵測會選擇主要語言。"
+            "value" : "使用你的詞彙進行批次辨識。自動偵測會選擇主要語言。"
           }
         }
       }
@@ -3008,7 +3008,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige una carpeta fuera de la carpeta de datos gestionada por Glyvox para que la copia exportada sobreviva a la limpieza de la app."
+            "value" : "Elige una carpeta fuera de la carpeta de datos de Glyvox para que la copia exportada no se borre al limpiar la app."
           }
         },
         "ja" : {
@@ -3020,13 +3020,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请选择 Glyvox 受管数据文件夹以外的文件夹，以便导出的副本在 App 清理后仍能保留。"
+            "value" : "请选择 Glyvox 数据文件夹以外的位置，这样导出的副本在清理 App 后仍会保留。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請選擇 Glyvox 受管理資料夾以外的資料夾，讓匯出的副本在 App 清理後仍能保留。"
+            "value" : "請選擇 Glyvox 資料夾以外的位置，這樣匯出的副本在清理 App 後仍會保留。"
           }
         }
       }
@@ -3999,25 +3999,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Borrador guardado en el historial. No se pegó ni se envió nada."
+            "value" : "Borrador guardado en el Historial. No se pegó ni se envió nada."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下書きを履歴に保存しました。ペーストも送信もしていません。"
+            "value" : "下書きを「履歴」に保存しました。ペーストも送信もしていません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "草稿已保存在记录中。未粘贴或发送。"
+            "value" : "草稿已保存在“历史记录”中。未粘贴或发送。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "草稿已保留在記錄中。未貼上或送出。"
+            "value" : "草稿已保留在「記錄」中。未貼上或送出。"
           }
         }
       }
@@ -4328,13 +4328,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目标已更改。"
+            "value" : "粘贴位置已改变。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目標已變更。"
+            "value" : "貼上位置已改變。"
           }
         }
       }
@@ -4525,7 +4525,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編集・%lld 文字"
+            "value" : "編集 · %lld 文字"
           }
         },
         "zh-Hans" : {
@@ -4588,7 +4588,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“系统设置”中启用 Apple Intelligence。"
+            "value" : "请在“系统设置”中启用 Apple 智能（Apple Intelligence）。"
           }
         },
         "zh-Hant" : {
@@ -4694,7 +4694,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最高"
+            "value" : "非常に高い"
           }
         },
         "zh-Hans" : {
@@ -4784,13 +4784,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "短听写推理快速；以部分准确率换取速度。"
+            "value" : "适合短听写的快速推理；牺牲部分准确率换取速度。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "短聽寫推論快速；以部分準確度換取速度。"
+            "value" : "適合短聽寫的快速推論；犧牲部分準確度換取速度。"
           }
         }
       }
@@ -4980,13 +4980,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完整尺寸的多语言模型。"
+            "value" : "完整版多语言模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完整大小的多語模型。"
+            "value" : "完整版多語模型。"
           }
         }
       }
@@ -5378,7 +5378,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法使用記錄。聽寫會保留在記憶體中直到儲存。請重新儲存或檢查資料夾。"
+            "value" : "無法使用記錄。聽寫會保留在記憶體中直到儲存。請重新儲存，或檢查 Glyvox 的資料夾。"
           }
         }
       }
@@ -5472,25 +5472,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reconocimiento mejorado respecto al Whisper original; acepta el contexto del diccionario como prompt de texto."
+            "value" : "Reconocimiento mejorado respecto al Whisper original; puede usar tu vocabulario como texto de contexto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "元の Whisper より認識が向上しています。辞書のコンテキストをテキストプロンプトとして受け付けます。"
+            "value" : "元の Whisper より認識が向上しています。語彙をヒントのテキストとして使えます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "识别效果优于原版 Whisper；可接受词汇上下文作为文本提示。"
+            "value" : "识别效果优于原版 Whisper；可将你的词汇作为文字提示。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辨識效果優於原始 Whisper；可接受詞彙情境作為文字提示。"
+            "value" : "辨識效果優於原始 Whisper；可將你的詞彙當作文字提示。"
           }
         }
       }
@@ -5528,25 +5528,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Admite mezclar mandarín e inglés; usa términos clave del diccionario."
+            "value" : "Admite mezclar mandarín e inglés; usa tu vocabulario como términos clave."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "標準中国語と英語の混在に対応し、辞書のキーワードを使用します。"
+            "value" : "標準中国語と英語の混在に対応し、語彙をキーワードとして使用します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "支持普通话与英语混说；使用词汇中的关键词。"
+            "value" : "支持普通话与英语混说；将你的词汇用作关键词。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "支援華語與英文夾雜；使用詞彙中的關鍵詞。"
+            "value" : "支援華語與英文夾雜；將你的詞彙當作關鍵字。"
           }
         }
       }
@@ -5708,13 +5708,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请从“模型”安装 %@ 的 Apple 语音，然后开始新的录音。"
+            "value" : "请从“模型”安装 %@ 的 Apple Speech，然后开始新的录音。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請從「模型」安裝 %@ 的 Apple 語音，然後開始新的錄音。"
+            "value" : "請從「模型」安裝 %@ 的 Apple Speech，然後開始新的錄音。"
           }
         }
       }
@@ -5836,25 +5836,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sugerencias de palabras clave de tu diccionario y reconocimiento de idiomas mezclados."
+            "value" : "Usa tu vocabulario como sugerencias de palabras clave y reconoce idiomas mezclados."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辞書のキーワードをヒントとして使い、複数言語の混在を認識します。"
+            "value" : "語彙をキーワードのヒントとして使い、複数言語の混在を認識します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用词汇提供关键词提示，并支持多语言混合识别。"
+            "value" : "用你的词汇作为关键词提示，并支持多语言混合识别。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用詞彙提供關鍵字提示，並支援多語混合辨識。"
+            "value" : "以你的詞彙作為關鍵字提示，並支援多語混合辨識。"
           }
         }
       }
@@ -5898,19 +5898,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "言語アセットがインストールされていません。再試行する前に「モデル」を開いて Apple Speech を読み込んでください。"
+            "value" : "Apple Speech の言語がインストールされていません。「モデル」を開いて Apple Speech を読み込んでから、再試行してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "语言资源尚未安装。请打开“模型”并加载 Apple 语音后重试。"
+            "value" : "语言资源尚未安装。请打开“模型”并加载 Apple Speech 后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語言資源尚未安裝。請打開「模型」並載入 Apple 語音後再重試。"
+            "value" : "語言資源尚未安裝。請打開「模型」並載入 Apple Speech 後再重試。"
           }
         }
       }
@@ -6185,13 +6185,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "实时预览无法转换音频。请在“模型”中重新加载 Apple 语音后重试。"
+            "value" : "实时预览无法转换音频。请在“模型”中重新加载 Apple Speech 后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "即時預覽無法轉換音訊。請在「模型」中重新載入 Apple 語音後重試。"
+            "value" : "即時預覽無法轉換音訊。請在「模型」中重新載入 Apple Speech 後重試。"
           }
         }
       }
@@ -6347,7 +6347,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブプレビューを停止しました。新しい録音を開始して再試行してください。最終的な文字起こしは引き続き利用できます。"
+            "value" : "ライブプレビューが停止しました。新しい録音を開始して再試行してください。最終的な文字起こしは引き続き利用できます。"
           }
         },
         "zh-Hans" : {
@@ -6375,7 +6375,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブプレビューを停止しました：%@ 最終的な文字起こしには影響しません。"
+            "value" : "ライブプレビューが停止しました：%@ 最終的な文字起こしには影響しません。"
           }
         },
         "zh-Hans" : {
@@ -6403,7 +6403,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブプレビューを停止しました：%@ 新しい録音を開始して再試行してください。"
+            "value" : "ライブプレビューが停止しました：%@ 新しい録音を開始して再試行してください。"
           }
         },
         "zh-Hans" : {
@@ -6471,7 +6471,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "即時文字需要 %@ 的 API 金鑰。請在「模型」中新增。"
+            "value" : "即時文字需要 %@ 的 API 金鑰。請在「模型」中加入。"
           }
         }
       }
@@ -6515,13 +6515,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「文字起こし」のライブ書き起こしはデバイス上のモデルを使います。「モデル」で選ぶか、プレビューのソースに Apple Speech を選んでください。"
+            "value" : "「文字起こし」のライブ文字起こしはデバイス上のモデルを使います。「モデル」で選ぶか、プレビューのソースに Apple Speech を選んでください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“转录”的实时转写使用设备上的模型。请在“模型”中选择一个，或将预览来源设为 Apple Speech。"
+            "value" : "“转录”的实时转录文本使用设备上的模型。请在“模型”中选择一个，或将预览来源设为 Apple Speech。"
           }
         },
         "zh-Hant" : {
@@ -7210,13 +7210,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transcripción nativa con detección automática del idioma y sugerencias del diccionario."
+            "value" : "Transcripción nativa con detección automática del idioma y sugerencias de tu vocabulario."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ネイティブの文字起こし。言語の自動検出と辞書のヒントに対応しています。"
+            "value" : "ネイティブの文字起こし。言語の自動検出と語彙のヒントに対応しています。"
           }
         },
         "zh-Hans" : {
@@ -7378,25 +7378,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se recibieron búferes de audio. Revisa la app seleccionada, el micrófono y los permisos."
+            "value" : "No llegó audio. Revisa la app seleccionada, el micrófono y los permisos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声バッファを受信しませんでした。選択したアプリ、マイク、権限を確認してください。"
+            "value" : "音声が届きませんでした。選択したアプリ、マイク、権限を確認してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未收到任何音频缓冲区。请检查所选的 App、麦克风和权限。"
+            "value" : "没有收到任何音频。请检查所选的 App、麦克风和权限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未收到任何音訊緩衝區。請檢查所選的 App、麥克風與權限。"
+            "value" : "沒有收到任何音訊。請檢查所選的 App、麥克風與權限。"
           }
         }
       }
@@ -7496,7 +7496,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App の音声を取り込むためのディスプレイがありません。ディスプレイを接続してから、もう一度試してください。"
+            "value" : "アプリの音声を取り込むためのディスプレイがありません。ディスプレイを接続してから、もう一度試してください。"
           }
         },
         "zh-Hans" : {
@@ -7546,7 +7546,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se identificaron regiones de voz. Elige Sin hablantes para transcribir toda la grabación."
+            "value" : "No se identificaron regiones de voz. Elige “Sin hablantes” para transcribir toda la grabación."
           }
         },
         "ja" : {
@@ -7714,7 +7714,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se envió. Revisa %@ y pulsa Retorno."
+            "value" : "No se envió. Revisa %@ y pulsa Return."
           }
         },
         "ja" : {
@@ -8051,7 +8051,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pegado, sin enviar. Revisa el texto y pulsa Retorno."
+            "value" : "Pegado, sin enviar. Revisa el texto y pulsa Return."
           }
         },
         "ja" : {
@@ -8079,7 +8079,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pegado, sin enviar: las apps de correo no envían con Retorno."
+            "value" : "Pegado, sin enviar: las apps de correo no envían con Return."
           }
         },
         "ja" : {
@@ -8107,7 +8107,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pegado, sin enviar: el campo cambió antes de Retorno."
+            "value" : "Pegado, sin enviar: el campo cambió antes de pulsar Return."
           }
         },
         "ja" : {
@@ -8294,7 +8294,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "預錄單語費率。自動偵測會選擇一種語言；語言夾雜請使用 Soniox。付費的關鍵詞提示已關閉。"
+            "value" : "預錄單語費率。自動偵測會選擇一種語言；語言夾雜請使用 Soniox。付費的關鍵字提示已關閉。"
           }
         }
       }
@@ -8528,7 +8528,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron leer ni copiar los perfiles. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y vuelve a abrir Glyvox."
+            "value" : "No se pudieron leer los perfiles ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y vuelve a abrir Glyvox."
           }
         },
         "ja" : {
@@ -8546,7 +8546,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查資料夾權限並重新打開 Glyvox。"
+            "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再重新打開 Glyvox。"
           }
         }
       }
@@ -8574,7 +8574,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取模式。原始檔案已在資料夾中保留為 %@。在你復原該檔案前，會先顯示預設值。"
+            "value" : "無法讀取模式。原始檔案已在 Glyvox 的資料夾中保留為 %@。在你復原該檔案前，會先顯示預設值。"
           }
         }
       }
@@ -8602,7 +8602,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公布的基本 API 費率。付費的關鍵詞與實體偵測附加功能已關閉。"
+            "value" : "公布的基本 API 費率。付費的關鍵字與實體偵測附加功能已關閉。"
           }
         }
       }
@@ -8686,7 +8686,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請結束共用此資料夾的其他 Glyvox 或 Transcribar 副本，然後重試。"
+            "value" : "請結束共用同一個 Glyvox 資料夾的其他 Glyvox 或 Transcribar，然後重試。"
           }
         }
       }
@@ -8836,7 +8836,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reconoce cambios de idioma dentro de la voz."
+            "value" : "Reconoce cambios de idioma en la misma grabación."
           }
         },
         "ja" : {
@@ -9060,25 +9060,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La grabación se detuvo a los %@ porque las grabaciones que esperan un reintento usan el resto del límite de memoria. Reinténtalas o descártalas en Glyvox para grabar más tiempo."
+            "value" : "La grabación se detuvo a los %@ porque las grabaciones pendientes ocupan el resto del límite de memoria. Reinténtalas o descártalas en Glyvox para poder grabar más tiempo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再試行を待っている録音がメモリ上限の残りを使っているため、%@ で録音を停止しました。より長く録音するには、Glyvox でそれらを再試行するか破棄してください。"
+            "value" : "未処理の録音がメモリ上限の残りを使っているため、%@ で録音を停止しました。より長く録音するには、Glyvox で未処理の録音を再試行するか破棄してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "录音已在 %@ 停止，因为等待重试的录音已用掉其余的内存上限。请在 Glyvox 中重试或丢弃这些录音，以便录制更长的内容。"
+            "value" : "录音已在 %@ 停止，因为待处理的录音已用完其余的内存额度。请在 Glyvox 中重试或丢弃这些录音，以便录制更长的内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "錄音已在 %@ 停止，因為等待重試的錄音已用掉其餘的記憶體上限。請在 Glyvox 中重試或捨棄這些錄音，以便錄製更長的內容。"
+            "value" : "錄音已在 %@ 停止，因為待處理的錄音已用完其餘的記憶體額度。請在 Glyvox 中重試或捨棄這些錄音，才能錄得更久。"
           }
         }
       }
@@ -9234,7 +9234,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形結果にモデルの推論が含まれていました。テキストだけではありません。"
+            "value" : "整形結果に、テキストだけでなくモデルの推論も含まれていました。"
           }
         },
         "zh-Hans" : {
@@ -9256,7 +9256,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clave de refinamiento bloqueada. Usa Permitir acceso en Modelos."
+            "value" : "Clave de refinamiento bloqueada. Usa “Permitir acceso” en Modelos."
           }
         },
         "ja" : {
@@ -10088,25 +10088,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varias grabaciones esperan un reintento. Abre Glyvox para reintentar o descartar una antes de volver a grabar."
+            "value" : "Hay varias grabaciones pendientes. Abre Glyvox y reintenta o descarta una antes de volver a grabar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再試行を待っている録音が複数あります。もう一度録音する前に、Glyvox を開いていずれかを再試行または破棄してください。"
+            "value" : "再試行が必要な録音が複数あります。もう一度録音する前に、Glyvox を開いていずれかを再試行するか破棄してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有多段录音正在等待重试。请先打开 Glyvox 重试或丢弃其中一段，再重新录音。"
+            "value" : "有多段录音需要重试。请先打开 Glyvox 重试或丢弃其中一段，再重新录音。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有數段錄音正在等待重試。請先打開 Glyvox 重試或捨棄其中一段，再重新錄音。"
+            "value" : "有數段錄音需要重試。請先打開 Glyvox 重試或捨棄其中一段，再重新錄音。"
           }
         }
       }
@@ -10396,7 +10396,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clave de voz bloqueada. Usa Permitir acceso en Modelos."
+            "value" : "Clave de voz bloqueada. Usa “Permitir acceso” en Modelos."
           }
         },
         "ja" : {
@@ -10937,7 +10937,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El atajo Editar necesita refinado. Elige un proveedor de refinado en Modelos."
+            "value" : "El atajo Editar necesita refinamiento. Elige un proveedor de refinamiento en Modelos."
           }
         },
         "ja" : {
@@ -10949,13 +10949,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "编辑快捷键需要润色。请在“模型”中选择润色服务。"
+            "value" : "编辑快捷键需要润色功能。请在“模型”中选择润色提供商。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯快速鍵需要潤飾。請在「模型」中選擇潤飾服務。"
+            "value" : "編輯快速鍵需要潤稿功能。請在「模型」中選擇潤稿供應商。"
           }
         }
       }
@@ -11011,7 +11011,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 資料夾不是一般的本機目錄。清理已停止，並未追蹤其連結。"
+            "value" : "Glyvox 的資料夾不是一般的本機目錄。清理已停止，並未追蹤其連結。"
           }
         }
       }
@@ -11021,25 +11021,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El reloj de audio cambió. La grabación se detuvo para conservar la cronología guardada."
+            "value" : "Cambió el reloj del dispositivo de audio. La grabación se detuvo para que los tiempos guardados no se desajusten."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声のクロックが変わりました。保存したタイムラインを保持するため、録音を停止しました。"
+            "value" : "音声デバイスの時刻の基準が変わりました。保存済みの時刻がずれないよう、録音を停止しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音频时钟已更改。为保留已保存的时间线，录音已停止。"
+            "value" : "音频设备的时间基准发生了变化。录音已停止，以免已保存的时间错乱。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音訊時鐘已變更。為保留已儲存的時間軸，錄音已停止。"
+            "value" : "音訊裝置的時間基準改變了。錄音已停止，以免已儲存的時間錯亂。"
           }
         }
       }
@@ -11133,25 +11133,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El decodificador truncó el resultado. Prueba con una grabación más corta."
+            "value" : "El resultado quedó incompleto. Prueba con una grabación más corta."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デコーダが結果を途中で切り捨てました。もっと短い録音で試してください。"
+            "value" : "結果が途中で切れました。もっと短い録音で試してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解码器截断了结果。请尝试较短的录音。"
+            "value" : "结果不完整，后段被截断。请改用较短的录音。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解碼器截斷了結果。請嘗試較短的錄音。"
+            "value" : "結果不完整，後段遭截斷。請改用較短的錄音。"
           }
         }
       }
@@ -11531,7 +11531,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前回のモデルの読み込みをまだ停止しています。別のモデルを選択するか、Glyvox を再起動してこのモデルを再試行してください。"
+            "value" : "前回のモデルの読み込みがまだ終了していません。別のモデルを選択するか、Glyvox を再起動してこのモデルを再試行してください。"
           }
         },
         "zh-Hans" : {
@@ -11867,7 +11867,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択した App は実行されていません。もう一度選択してください。"
+            "value" : "選択したアプリは実行されていません。もう一度選択してください。"
           }
         },
         "zh-Hans" : {
@@ -12063,19 +12063,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "テキストをファイルに追加できませんでした。テキストは履歴に残っています。"
+            "value" : "テキストをファイルに追加できませんでした。テキストは「履歴」に残っています。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法将文本添加到文件。文本保留在历史记录中。"
+            "value" : "无法将文本添加到文件。文本保留在“历史记录”中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法將文字加入檔案。文字保留在記錄中。"
+            "value" : "無法將文字加入檔案。文字保留在「記錄」中。"
           }
         }
       }
@@ -12113,7 +12113,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay suficiente memoria disponible para identificar a los hablantes en esta grabación. Cierra otras apps y reintenta, o elige Sin hablantes."
+            "value" : "No hay suficiente memoria disponible para identificar a los hablantes en esta grabación. Cierra otras apps y reintenta, o elige “Sin hablantes”."
           }
         },
         "ja" : {
@@ -12309,7 +12309,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El modelo de voz de este perfil ya no está disponible. Elige otro modelo o Predeterminado de la app en Perfiles."
+            "value" : "El modelo de voz de este perfil ya no está disponible. Elige otro modelo o “Predeterminado de la app” en Perfiles."
           }
         },
         "ja" : {
@@ -12561,25 +12561,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estimación por tokens. El contexto del diccionario puede añadir coste. El audio y las tareas se eliminan después de usarse si la API está accesible."
+            "value" : "Estimación por tokens. Enviar tu vocabulario puede añadir coste. El audio y las tareas se eliminan después de usarse si la API está accesible."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トークンに基づく推定です。辞書のコンテキストで料金が増えることがあります。API に接続できる場合、使用後に音声とジョブは削除されます。"
+            "value" : "トークンに基づく推定です。語彙の送信で料金が増えることがあります。API に接続できる場合、使用後に音声とジョブは削除されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 token 估算。词汇上下文可能增加费用。API 可访问时，使用后会删除音频和任务。"
+            "value" : "按 token 估算。加入词汇可能增加费用。API 可访问时，使用后会删除音频和任务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依 token 估算。詞彙情境可能增加費用。API 可連線時，使用後會刪除音訊與工作。"
+            "value" : "依 token 估算。加入詞彙可能增加費用。API 可連線時，使用後會刪除音訊與工作。"
           }
         }
       }
@@ -12589,25 +12589,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estimación por tokens. El contexto del diccionario puede añadir coste. El audio subido y las tareas se eliminan después de usarse si la API está accesible."
+            "value" : "Estimación por tokens. Enviar tu vocabulario puede añadir coste. El audio subido y las tareas se eliminan después de usarse si la API está accesible."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トークンに基づく推定です。辞書のコンテキストで料金が増えることがあります。API に接続できる場合、使用後にアップロードした音声とジョブは削除されます。"
+            "value" : "トークンに基づく推定です。語彙の送信で料金が増えることがあります。API に接続できる場合、使用後にアップロードした音声とジョブは削除されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 token 估算。词汇上下文可能增加费用。API 可访问时，使用后会删除上传的音频和任务。"
+            "value" : "按 token 估算。加入词汇可能增加费用。API 可访问时，使用后会删除上传的音频和任务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依 token 估算。詞彙情境可能增加費用。API 可連線時，使用後會刪除上傳的音訊與工作。"
+            "value" : "依 token 估算。加入詞彙可能增加費用。API 可連線時，使用後會刪除上傳的音訊與工作。"
           }
         }
       }
@@ -12981,13 +12981,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa Voxtral Mini Latest. Las sustituciones del diccionario siguen aplicándose después de la transcripción."
+            "value" : "Usa Voxtral Mini Latest. Las sustituciones de tu vocabulario siguen aplicándose después de la transcripción."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voxtral Mini Latest を使用します。文字起こしの後も辞書による置き換えが適用されます。"
+            "value" : "Voxtral Mini Latest を使用します。文字起こしの後も語彙による置き換えが適用されます。"
           }
         },
         "zh-Hans" : {
@@ -13077,13 +13077,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用所选的 Apple 语音区域语言；无法自动检测。"
+            "value" : "使用所选的 Apple Speech 语言和地区；无法自动检测。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用所選的 Apple 語音地區語言；無法自動偵測。"
+            "value" : "使用所選的 Apple Speech 語言與地區；無法自動偵測。"
           }
         }
       }
@@ -13093,13 +13093,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa tu diccionario como sugerencias de palabras clave con el modelo de transcripción actual."
+            "value" : "Usa tu vocabulario como sugerencias de palabras clave con el modelo de transcripción actual."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在の文字起こしモデルで、辞書をキーワードのヒントとして使用します。"
+            "value" : "現在の文字起こしモデルで、語彙をキーワードのヒントとして使用します。"
           }
         },
         "zh-Hans" : {
@@ -13234,7 +13234,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo leer ni copiar el vocabulario. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y vuelve a abrir Glyvox."
+            "value" : "No se pudo leer el vocabulario ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y vuelve a abrir Glyvox."
           }
         },
         "ja" : {
@@ -13252,7 +13252,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查資料夾權限並重新打開 Glyvox。"
+            "value" : "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再重新打開 Glyvox。"
           }
         }
       }
@@ -13280,7 +13280,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取詞彙。原始檔案已在資料夾中保留為 %@。請先復原該檔案，再以空白詞彙取代。"
+            "value" : "無法讀取詞彙。原始檔案已在 Glyvox 的資料夾中保留為 %@。請先復原該檔案，再以空白詞彙取代。"
           }
         }
       }
@@ -13403,7 +13403,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu clave de API guardada necesita aprobación de acceso. Abre Modelos y elige Permitir acceso para este proveedor."
+            "value" : "Hace falta tu permiso para usar la clave de API guardada. Abre Modelos y elige “Permitir acceso” en este proveedor."
           }
         },
         "ja" : {
@@ -13415,13 +13415,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你保存的 API 密钥需要批准访问。请打开“模型”并为此提供商选择“允许访问”。"
+            "value" : "使用已保存的 API 密钥需要你允许访问。请打开“模型”，为此提供商选择“允许访问”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你儲存的 API 金鑰需要核准存取。請打開「模型」並為此供應商選擇「允許存取」。"
+            "value" : "使用已儲存的 API 金鑰需要你允許存取。請打開「模型」，為這個供應商選擇「允許存取」。"
           }
         }
       }
@@ -13431,7 +13431,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu clave guardada necesita aprobación de acceso."
+            "value" : "Hace falta tu permiso para usar la clave guardada."
           }
         },
         "ja" : {
@@ -13443,13 +13443,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你保存的密钥需要批准访问。"
+            "value" : "需要你允许访问已保存的密钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你儲存的金鑰需要核准存取。"
+            "value" : "需要你允許存取已儲存的金鑰。"
           }
         }
       }
@@ -13493,7 +13493,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS no pudo abrir %1$@ (error de audio %2$@). Prueba Predeterminado del sistema o vuelve a conectar el micrófono."
+            "value" : "macOS no pudo abrir %1$@ (error de audio %2$@). Prueba “Predeterminado del sistema” o vuelve a conectar el micrófono."
           }
         },
         "ja" : {
@@ -13505,13 +13505,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 无法打开“%1$@”（音频错误 %2$@）。请尝试使用系统默认设备，或重新连接麦克风。"
+            "value" : "macOS 无法打开“%1$@”（音频错误 %2$@）。请改用“系统默认”，或重新连接麦克风。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 無法打開「%1$@」（音訊錯誤 %2$@）。請試用系統預設，或重新連接麥克風。"
+            "value" : "macOS 無法打開「%1$@」（音訊錯誤 %2$@）。請改用「系統預設」，或重新連接麥克風。"
           }
         }
       }
@@ -13555,19 +13555,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声は選択した音声認識サービスに送信されます。処理時間は通信速度によって異なり、料金が発生することがあります。"
+            "value" : "音声は選択した音声認識プロバイダに送信されます。処理時間は通信速度によって異なり、料金が発生することがあります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音频将发送给所选语音服务商。等待时间取决于网速，可能产生费用。"
+            "value" : "音频会发送给所选的语音提供商。等待时间取决于网速，可能产生费用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "會將音訊傳給所選的語音服務供應商。等待時間受網速影響，可能產生費用。"
+            "value" : "音訊會傳送給所選的語音供應商。等待時間受網速影響，可能產生費用。"
           }
         }
       }
@@ -13633,19 +13633,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El retoque tarda más y puede enviar texto al proveedor. Se pueden aplicar cargos."
+            "value" : "El refinamiento lleva más tiempo y puede enviar el texto al proveedor. Se pueden aplicar cargos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文章の調整には追加の時間がかかり、テキストがプロバイダに送信される場合があります。料金が発生することがあります。"
+            "value" : "整形には追加の時間がかかり、テキストがプロバイダに送信される場合があります。料金が発生することがあります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色需要额外时间，可能会向服务商发送文字并产生费用。"
+            "value" : "润色需要额外时间，可能会向提供商发送文字并产生费用。"
           }
         },
         "zh-Hant" : {
@@ -13701,13 +13701,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用听写设置继续？"
+            "value" : "要使用听写设置继续吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用聽寫設定繼續嗎？"
+            "value" : "要使用聽寫設定繼續嗎？"
           }
         }
       }
@@ -13813,7 +13813,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "生成时间戳需要额外处理。识别说话人还要再分析一遍整段录音。"
+            "value" : "生成时间戳需要额外处理。识别发言人还要再分析一遍整段录音。"
           }
         },
         "zh-Hant" : {
@@ -13835,13 +13835,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声入力の設定を使い、時刻や話者を付けずに文字起こしします。モデルの初回読み込みには時間がかかります。"
+            "value" : "音声入力の設定を使い、タイムスタンプや話者名を付けずに文字起こしします。モデルの初回読み込みには時間がかかります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用听写设置，不加时间戳或说话人标签。首次加载模型需要更久。"
+            "value" : "使用听写设置，不加时间戳或发言人标签。首次加载模型需要更久。"
           }
         },
         "zh-Hant" : {
@@ -13857,7 +13857,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Whisper Turbo puede tardar decenas de segundos por dos minutos de audio."
+            "value" : "Whisper Turbo puede tardar decenas de segundos para dos minutos de audio."
           }
         },
         "ja" : {
@@ -13913,13 +13913,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retocar el texto en este Mac lleva más tiempo."
+            "value" : "Refinar el texto en este Mac lleva más tiempo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この Mac で文章を調整するには追加の時間がかかります。"
+            "value" : "この Mac でテキストを整形するには追加の時間がかかります。"
           }
         },
         "zh-Hans" : {

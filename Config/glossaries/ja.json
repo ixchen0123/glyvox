@@ -111,6 +111,10 @@
    "ja": "語彙"
   },
   {
+   "en": "dictionary (the user’s vocabulary)",
+   "ja": "語彙"
+  },
+  {
    "en": "Word or misheard phrase",
    "ja": "語句または聞き間違えた表現"
   },
@@ -259,6 +263,10 @@
    "ja": "再試行"
   },
   {
+   "en": "waiting for retry (recording)",
+   "ja": "未処理の録音 / 再試行が必要な録音"
+  },
+  {
    "en": "Copy",
    "ja": "コピー"
   },
@@ -324,7 +332,11 @@
   },
   {
    "en": "unload",
-   "ja": "アンロード"
+   "ja": "メモリから解放"
+  },
+  {
+   "en": "pin / pinned / unpin (model)",
+   "ja": "ピン留め / ピン留め済み / ピン留めを解除"
   },
   {
    "en": "On this Mac",
@@ -493,14 +505,6 @@
   {
    "en": "Acknowledgements",
    "ja": "謝辞"
-  },
-  {
-   "en": "crash report",
-   "ja": "クラッシュレポート"
-  },
-  {
-   "en": "anonymous usage data",
-   "ja": "匿名の使用状況データ"
   },
   {
    "en": "base system prompt",

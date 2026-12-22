@@ -159,6 +159,10 @@
    "es": "Vocabulario"
   },
   {
+   "en": "dictionary (the user’s vocabulary)",
+   "es": "vocabulario"
+  },
+  {
    "en": "Settings",
    "es": "Ajustes"
   },
@@ -180,7 +184,7 @@
   },
   {
    "en": "Screen & System Audio Recording",
-   "es": "Grabación de pantalla y audio del sistema"
+   "es": "Grabación de pantalla y del audio del sistema"
   },
   {
    "en": "license",
@@ -228,7 +232,7 @@
   },
   {
    "en": "load / unload (model)",
-   "es": "cargar / descargar de memoria"
+   "es": "cargar / quitar de la memoria"
   },
   {
    "en": "idle",
@@ -268,7 +272,7 @@
   },
   {
    "en": "misheard word",
-   "es": "palabra mal oída"
+   "es": "palabra mal reconocida"
   },
   {
    "en": "base system prompt",
@@ -428,7 +432,11 @@
   },
   {
    "en": "Appearance",
-   "es": "Apariencia"
+   "es": "Aspecto"
+  },
+  {
+   "en": "Disco",
+   "es": "Luces disco"
   },
   {
    "en": "Behavior",
@@ -436,7 +444,7 @@
   },
   {
    "en": "Text size: Default / Large / Larger",
-   "es": "Tamaño del texto: Predeterminado / Grande / Máximo"
+   "es": "Tamaño del texto: Normal / Grande / Máximo"
   },
   {
    "en": "Light / Dark / Auto",
@@ -539,14 +547,6 @@
    "es": "compilación"
   },
   {
-   "en": "crash reports",
-   "es": "informes de fallos"
-  },
-  {
-   "en": "anonymous usage data",
-   "es": "datos de uso anónimos"
-  },
-  {
    "en": "media job",
    "es": "tarea multimedia"
   },
@@ -620,7 +620,11 @@
   },
   {
    "en": "Recordings Waiting (sidebar footer)",
-   "es": "Audio en espera"
+   "es": "Audio pendiente"
+  },
+  {
+   "en": "waiting for retry (recording)",
+   "es": "pendiente de reintentar"
   },
   {
    "en": "Ready to dictate",

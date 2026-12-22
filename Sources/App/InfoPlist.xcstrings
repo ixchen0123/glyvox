@@ -57,7 +57,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox は、選択した App の音声を文字起こしのために録音します。"
+            "value": "Glyvox は、選択したアプリの音声を文字起こしのために録音します。"
           }
         },
         "zh-Hans": {
@@ -69,7 +69,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glyvox 會錄下您選擇的 App 音訊，用於轉錄。"
+            "value": "Glyvox 會錄下你選擇的 App 音訊，用於轉錄。"
           }
         }
       }
