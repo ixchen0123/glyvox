@@ -152,7 +152,8 @@ For **Cloudflare Workers Builds** connected to this monorepo:
 
 `pnpm --filter @glyvox/marketing deploy:check` rebuilds and runs a local
 deployment dry run without publishing. `wrangler.jsonc` includes clean HTML
-routing and the custom 404 page. `public/_headers` sets browser security headers
+routing and the paths the Worker answers (`/download/*` and `/api/*`); the Worker
+also serves the 404 page, uncached. `public/_headers` sets browser security headers
 and immutable caching for Astro's hashed assets.
 
 ## Content and assets

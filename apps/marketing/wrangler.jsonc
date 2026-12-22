@@ -3,7 +3,6 @@
   "name": "glyvox-marketing",
   "account_id": "9f4d2a24a5cb90bf0cc79c62e579081f",
   "compatibility_date": "2026-09-16",
-  // Download navigations must reach the redirect before the static 404.
   "main": "./worker/index.ts",
   "workers_dev": false,
   "preview_urls": false,
@@ -40,12 +39,16 @@
       "simple": { "limit": 5, "period": 60 },
     },
   ],
+  // Every path the Worker answers itself is listed in run_worker_first. A list
+  // together with the "404-page" fallback keeps all other requests, missing
+  // files included, away from the Worker, so the Worker serves the 404 page
+  // itself (scripts/test-routing.mjs).
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/download/*", "/api/growth"],
-    "not_found_handling": "404-page",
+    "run_worker_first": ["/download/*", "/api/*"],
+    "not_found_handling": "none",
   },
   "env": {
     // The development site: `pnpm deploy:dev` builds dist-dev with
@@ -73,8 +76,8 @@
         "directory": "./dist-dev",
         "binding": "ASSETS",
         "html_handling": "auto-trailing-slash",
-        "run_worker_first": ["/download/*", "/api/growth"],
-        "not_found_handling": "404-page",
+        "run_worker_first": ["/download/*", "/api/*"],
+        "not_found_handling": "none",
       },
     },
   },
