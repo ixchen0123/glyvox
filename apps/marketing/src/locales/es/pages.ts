@@ -143,9 +143,9 @@ export const es: PageCopy = {
     "dictate-to-claude-code-and-terminals": {
       title: "Dicta prompts en Claude Code, Codex y terminales",
       description:
-        "Dicta en Claude Code y Codex en Mac. Configura un perfil para Terminal y revisa los cambios antes de pegar y enviar.",
+        "Dicta en Claude Code y Codex en Mac. Compara el /voice integrado con Glyvox, configura un perfil para Terminal y revisa los cambios antes de pegar.",
       summary:
-        "Revisa las instrucciones antes de pegar y elige un perfil para cada app.",
+        "Compara el /voice integrado con Glyvox y revisa los prompts antes de pegar.",
     },
     "let-ai-agents-use-glyvox": {
       title: "Deja que los agentes de IA usen Glyvox",
@@ -177,12 +177,12 @@ export const es: PageCopy = {
         "Graba una llamada o importa un archivo, etiqueta a los hablantes y exporta subtítulos.",
     },
     "compare-mac-dictation-apps": {
-      title:
-        "Compara Glyvox con VoiceInk, Handy, Typeless y el Dictado de Apple",
-      metaTitle: "Glyvox vs. VoiceInk, Handy, Typeless y Dictado de Apple",
+      title: "Compara Glyvox con otras nueve apps de dictado",
+      metaTitle: "Glyvox vs. Wispr Flow, Superwhisper, VoiceInk y más",
       description:
-        "Compara apps de dictado para Mac por precio, procesamiento local, transcripción de archivos y revisión antes de pegar.",
-      summary: "Compara precios, procesamiento local y usos de cada app.",
+        "Compara Glyvox, Wispr Flow, Superwhisper, MacWhisper, VoiceInk, FluidVoice, OpenWhispr y más por precio, proceso local, archivos y dispositivos.",
+      summary:
+        "Compara precios, procesamiento local, archivos y dispositivos de diez apps.",
     },
   },
 };

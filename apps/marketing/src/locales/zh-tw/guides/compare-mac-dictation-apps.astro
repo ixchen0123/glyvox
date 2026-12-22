@@ -1,5 +1,5 @@
 ---
-import { sources } from "../../../data/comparison";
+import { sourceOf, sources, type Group } from "../../../data/comparison";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -7,98 +7,278 @@ import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
 
 /**
- * A dated comparison with VoiceInk, Handy, Typeless and Apple Dictation.
- * Competitor facts come from each product's own pages and the sources listed
- * at the end, checked on the stated dates (vault: Research/Competitors).
- * Recheck every row and date before changing them. Unknown cells say so;
- * never fill them with assumptions, rankings or benchmark claims.
+ * A dated comparison with nine other dictation apps, in three tables a phone
+ * can read. Competitor facts come from each product's own pages; each cell
+ * links to its sources, numbered as in the list at the end (vault:
+ * Research/Competitors). Recheck every row and date before changing them.
+ * Unknown cells say so; never fill them with assumptions, rankings or
+ * benchmark claims.
  */
 const locale: Locale = "zh-tw";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
 
-const columns = ["產品", "費用", "辨識與工作流程", "適合的需求"];
-const rows = [
-  [
-    "Glyvox",
-    "免費，GPL-3.0-only",
-    "本機或雲端辨識與潤稿，可錄音或匯入檔案。",
-    "依 App 套用模式，數字、否定詞或名字被改動時先停下來確認。",
-  ],
-  [
-    "VoiceInk",
-    "單台 Mac 25 美元起",
-    "可用本機或雲端模型。",
-    "多檔排隊轉錄，依網站、App 或口述觸發詞切換模式。",
-  ],
-  [
-    "Handy",
-    "免費，MIT",
-    "離線語音辨識。",
-    "在 Mac、Windows 和 Linux 使用同一套開源工具。",
-  ],
-  [
-    "Typeless",
-    "免費版有用量限制，Pro 月繳 30 美元",
-    "聽寫並自動編輯文字。",
-    "在手機和電腦間切換。",
-  ],
-  [
-    "Apple Dictation",
-    "macOS 內建",
-    "處理方式依語言與設定而異。",
-    "直接用系統快捷鍵聽寫。",
-  ],
+const columns = [
+  "產品",
+  "費用",
+  "語音在哪裡處理",
+  "錄音檔轉錄",
+  "支援裝置",
+  "適合的需求",
+];
+const groups: Group[] = [
+  {
+    title: "免費開源",
+    rows: [
+      {
+        name: "Glyvox",
+        cells: [
+          ["免費，GPL-3.0-only", "glyvox"],
+          ["Mac 上的本機模型，或你連接的雲端服務", "glyvox"],
+          [
+            "視窗一次匯入一個音訊或影片檔；整個資料夾用 glyvox 命令",
+            "glyvoxImport",
+            "glyvoxCommand",
+          ],
+          ["Mac", "glyvox"],
+          [
+            "依 App 套用模式，數字、否定詞或名字被改動時先停下來確認。",
+            "glyvoxReview",
+          ],
+        ],
+      },
+      {
+        name: "Handy",
+        cells: [
+          ["免費，MIT", "handy"],
+          ["留在你的電腦上", "handy"],
+          ["未查證"],
+          ["Mac、Windows、Linux", "handy"],
+          ["在三種系統使用同一套離線工具。", "handy"],
+        ],
+      },
+      {
+        name: "FluidVoice",
+        cells: [
+          ["個人使用免費，Mac 版為 GPLv3", "fluidVoice", "fluidVoiceSite"],
+          ["留在你的裝置上，可選用雲端潤稿", "fluidVoice"],
+          ["可在 Mac 上轉錄已存的音訊檔；批次：未查證", "fluidVoice"],
+          ["Mac；iPhone、Windows、Linux 為測試版", "fluidVoice"],
+          ["用語音操作 Mac，或在 Mac 上為會議標示講者。", "fluidVoice"],
+        ],
+      },
+      {
+        name: "OpenWhispr",
+        cells: [
+          [
+            "本機聽寫免費，MIT。雲端每週免費 2,000 字，付費版年繳折合每月 6.67 美元",
+            "openWhisprPricing",
+            "openWhispr",
+          ],
+          ["你的電腦，或它的雲端", "openWhisprPricing"],
+          ["拖入檔案、批次上傳或貼上 YouTube 連結", "openWhispr"],
+          [
+            "Mac、Windows、Linux、iPhone、iPad、Android",
+            "openWhispr",
+            "openWhisprIos",
+            "openWhisprAndroid",
+          ],
+          ["批次轉錄檔案，或在電腦和手機使用同一款 App。", "openWhispr"],
+        ],
+      },
+    ],
+  },
+  {
+    title: "付費，可用本機模型",
+    rows: [
+      {
+        name: "VoiceInk",
+        cells: [
+          ["單台 Mac 買斷 25 美元，可試用 7 天", "voiceInk"],
+          ["Mac 上的本機模型，或你連接的雲端服務", "voiceInkModels"],
+          ["可拖入多個檔案排隊，失敗的可以重試", "voiceInkFiles"],
+          ["Mac、iPhone", "voiceInk"],
+          [
+            "在視窗裡排隊轉錄，或依網站、App、口述觸發詞切換模式。",
+            "voiceInkFiles",
+            "voiceInkModes",
+          ],
+        ],
+      },
+      {
+        name: "Superwhisper",
+        cells: [
+          [
+            "本機 Whisper 模型免費。Pro 每月 8.49 美元，或買斷 249.99 美元",
+            "superwhisperPlans",
+          ],
+          ["你的裝置；雲端模型需要 Pro", "superwhisperPlans"],
+          ["需要 Pro；批次：未查證", "superwhisperPlans"],
+          ["Mac、Windows、Linux、iPhone、iPad、Android", "superwhisper"],
+          [
+            "一份 Pro 授權用在所有裝置，或在 Mac 上用語音回答程式助理。",
+            "superwhisperPlans",
+            "superwhisperAgents",
+          ],
+        ],
+      },
+      {
+        name: "MacWhisper",
+        cells: [
+          ["有免費版。Pro 買斷 64 歐元", "macWhisper"],
+          ["Mac 上的本機模型，或雲端模型", "macWhisper"],
+          [
+            "單檔免費；Pro 可批次、監看資料夾、貼 YouTube 連結和辨識講者",
+            "macWhisper",
+          ],
+          ["Mac、iPhone", "macWhisper", "macWhisperIos"],
+          [
+            "轉錄大量錄音，或用它的 mw 命令自動處理（Pro）。",
+            "macWhisper",
+            "macWhisperCommand",
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: "雲端服務與 Mac 內建聽寫",
+    rows: [
+      {
+        name: "Wispr Flow",
+        cells: [
+          [
+            "免費版每週有用量限制。Pro 月繳 15 美元，年繳每月 12 美元",
+            "wisprFlow",
+          ],
+          ["雲端", "wisprFlowPrivacy"],
+          ["不行，只轉錄即時語音", "wisprFlowFiles"],
+          ["Mac、Windows、Linux、iPhone、iPad、Android", "wisprFlow"],
+          ["在電腦和手機聽寫，會議筆記也放在同一款 App。", "wisprFlow"],
+        ],
+      },
+      {
+        name: "Typeless",
+        cells: [
+          [
+            "免費版每週有字數限制。Pro 月繳 30 美元，年繳每月 12 美元",
+            "typelessPricing",
+          ],
+          ["雲端；Typeless 表示不儲存音訊", "typelessData"],
+          ["未查證"],
+          ["Mac、Windows、Linux、iPhone、Android", "typeless"],
+          ["在手機和電腦上自動編輯口述內容。", "typeless"],
+        ],
+      },
+      {
+        name: "Apple Dictation",
+        cells: [
+          ["macOS 內建", "apple"],
+          ["你的 Mac 或 Apple 伺服器，可在「鍵盤」設定查看", "apple"],
+          ["未查證"],
+          ["Mac 內建", "apple"],
+          ["直接用系統快捷鍵聽寫，不必安裝。", "apple"],
+        ],
+      },
+    ],
+  },
 ];
 ---
 
 <GuideLayout guide={guide}>
   <GuideSection id="glance" title="一覽表">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="聽寫 App 比較表"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>查核於 2026-12-20。使用外部模型可能另計費。</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {columns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {rows.map(([name, ...cells]) => (
+    <p>
+      2026-12-22
+      逐一查核各產品自己的頁面，每格的編號可點開來源。「未查證」表示在這些頁面找不到明確答案。自行連接的雲端模型可能另外收費。
+    </p>
+    {groups.map((group) => (
+      <div
+        class="guide-table-scroll"
+        tabindex="0"
+        role="region"
+        aria-label={group.title}
+      >
+        <table class="guide-table guide-table-wide" role="table">
+          <caption>
+            <strong>{group.title}</strong>
+          </caption>
+          <thead role="rowgroup">
             <tr role="row">
-              <th scope="row" role="rowheader">
-                {name}
-              </th>
-              {cells.map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {columns[index + 1]}
-                  </span>
-                  {cell}
-                </td>
+              {columns.map((column) => (
+                <th scope="col" role="columnheader">
+                  {column}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody role="rowgroup">
+            {group.rows.map(({ name, cells }) => (
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {name}
+                </th>
+                {cells.map(([text, ...from], index) => (
+                  <td role="cell">
+                    <span class="cell-label" aria-hidden="true">
+                      {columns[index + 1]}
+                    </span>
+                    <p>
+                      {text}
+                      {from.map(sourceOf).map((source) => (
+                        <Fragment>
+                          {" "}
+                          <a
+                            href={source.url}
+                            aria-label={`來源 ${source.number}：${source.label}，查核於 ${source.checked}`}
+                          >
+                            [{source.number}]
+                          </a>
+                        </Fragment>
+                      ))}
+                    </p>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))}
   </GuideSection>
 
   <GuideSection id="better" title="別人比較好的地方">
-    <p>
-      大量檔案排隊轉錄可選 VoiceInk，使用 Linux 可選
-      Handy，手機、電腦都需要聽寫可考慮 Typeless。只想直接開始，可以先試 Apple
-      內建聽寫。
-    </p>
+    <ul>
+      <li>
+        VoiceInk、MacWhisper Pro 與 OpenWhispr
+        可以在視窗裡一次放進多個檔案。Glyvox
+        的視窗一次只收一個，整個資料夾要排隊，得用{" "}
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          glyvox 命令
+        </a>
+        。
+      </li>
+      <li>
+        MacWhisper Pro 與 OpenWhispr 可以直接轉錄 YouTube 連結，Glyvox
+        需要檔案。
+      </li>
+      <li>
+        Wispr Flow、Typeless、Superwhisper 與 OpenWhispr
+        同時支援電腦和手機，Handy 也能在 Windows 與 Linux 使用。
+      </li>
+      <li>
+        Apple 聽寫已經在你的 Mac 裡，Claude Code 也有
+        <a
+          href={
+            href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+            "#voice"
+          }
+        >
+          內建的 /voice
+        </a>
+        。
+      </li>
+    </ul>
   </GuideSection>
 
   <GuideSection id="glyvox" title="Glyvox 的不同之處">
@@ -121,7 +301,7 @@ const rows = [
   <GuideSection id="gaps" title="Glyvox 目前還缺什麼">
     <ul>
       <li>只支援 Mac，沒有手機版。</li>
-      <li>選項多，第一次設定就得挑模型。</li>
+      <li>選項多。首次設定會建議語音模型，但要先下載才能開始聽寫。</li>
       <li>
         目前公布的只有 Glyvox
         自己對本機模型的測量：中英混說，以及英、日、韓朗讀語音（各在一台 Mac
@@ -137,13 +317,13 @@ const rows = [
   </GuideSection>
 
   <GuideSection id="sources" title="來源與查核日期">
-    <ul class="guide-sources">
+    <ol class="guide-sources">
       {sources.map((source) => (
         <li>
-          <a href={source.url}>{source.label}</a>，查核於{" "}
+          {source.number}. <a href={source.url}>{source.label}</a>，查核於{" "}
           <time datetime={source.checked}>{source.checked}</time>
         </li>
       ))}
-    </ul>
+    </ol>
   </GuideSection>
 </GuideLayout>

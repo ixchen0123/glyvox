@@ -4,6 +4,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
+import { claudeVoice } from "../../../data/comparison";
 import { ejaAsrResults } from "../../../data/eja-asr";
 import { href, type Locale } from "../../../i18n";
 
@@ -12,7 +13,9 @@ import { href, type Locale } from "../../../i18n";
  * Delivery follows TextInserter (selfDrawingEditorBundlePrefixes, read-back
  * confirmation, explicit-retry copy), destination rules follow AppFamily and
  * the app-context setting, and CLI refinement follows CLIRefiner and the root
- * README. Review and sending follow docs/automation.md.
+ * README. Review and sending follow docs/automation.md. The /voice facts come
+ * from Claude Code's own page; recheck it, the language list included, before
+ * changing claudeVoice.checked.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels in the zh-CN page are the app's
  * zh-Hans catalog values, quoted with 「」; labels without a catalog entry
  * (Verbatim, Claude Code, Codex) stay as the app shows them.
@@ -26,9 +29,114 @@ const parakeet = english.find((row) => row.model === "Parakeet TDT v2")!;
 const qwen = english.find((row) => row.model === "Qwen3-ASR 1.7B")!;
 const percent = (value: number) => `${value.toFixed(1)}%`;
 const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
+const voiceColumns = ["项目", "/voice", "Glyvox"];
+const voiceRows = [
+  [
+    "支持语言",
+    "20 种：捷克语、丹麦语、荷兰语、英语、法语、德语、希腊语、印地语、印尼语、意大利语、日语、韩语、挪威语、波兰语、葡萄牙语、俄语、西班牙语、瑞典语、土耳其语、乌克兰语。列表里没有中文；设成不支持的语言会改用英语。",
+    "取决于你选的语音模型。有多款本机模型能识别中文，也能处理中英混说。",
+  ],
+  [
+    "音频发送到哪里",
+    "Anthropic 的服务器",
+    "用本机模型时留在 Mac 上；也可选用云端识别",
+  ],
+  [
+    "使用条件",
+    "需要 Claude.ai 账户。使用 API 密钥、Amazon Bedrock、Google Cloud Agent Platform 或 Microsoft Foundry 时不能用。",
+    "App 和一个语音模型。本机模型不需要账户。",
+  ],
+  [
+    "能用在哪里",
+    "macOS、Linux、Windows 上的 Claude Code，以及它的 VS Code 扩展。SSH 和云端会话不能用。",
+    "Mac 上任何能粘贴文字的 App，包括 Codex 和通过 SSH 连接的终端",
+  ],
+  [
+    "说话的时候",
+    "文字实时出现在提示符处，可以边说边打字",
+    "说完才粘贴文字，可另外开启实时文字窗口",
+  ],
+  [
+    "编程术语",
+    "针对编程用语调校，并自动带入项目名称和 Git 分支名称",
+    "自行把名称和术语加到「词汇」",
+  ],
+  [
+    "检查文字",
+    "官方页面没有提到润色或确认",
+    "可按模式润色；数字、否定词或名字被改动时，可先停下来确认再粘贴",
+  ],
+  [
+    "发送",
+    "按住模式会等你按 Enter；点按模式说满三个词后，第二次点按就发送",
+    "等你决定，也可另行开启发送",
+  ],
+  [
+    "用量",
+    "不消耗 Claude 消息或 token",
+    "免费；用 Claude Code 润色会计入套餐额度",
+  ],
+];
 ---
 
 <GuideLayout guide={guide}>
+  <GuideSection id="voice" title="用内置的 /voice 还是 Glyvox？">
+    <p>Claude Code 有自己的听写功能：输入 /voice，再按住空格键说话。</p>
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Claude Code 的 /voice 与 Glyvox 对比"
+    >
+      <table class="guide-table guide-table-wide" role="table">
+        <caption>/voice 与 Glyvox 对比</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            {voiceColumns.map((column) => (
+              <th scope="col" role="columnheader">
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {voiceRows.map(([aspect, ...cells]) => (
+            <tr role="row">
+              <th scope="row" role="rowheader">
+                {aspect}
+              </th>
+              {cells.map((cell, index) => (
+                <td role="cell">
+                  <span class="cell-label" aria-hidden="true">
+                    {voiceColumns[index + 1]}
+                  </span>
+                  <span>{cell}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      只在 Claude Code 里听写，而且说的是上面 20 种语言之一，用 /voice
+      就好：无需安装，也已经知道你的项目和分支名称。
+    </p>
+    <p>
+      要说中文、把音频留在 Mac 上、以其他方式登录 Claude Code、通过 SSH
+      工作，或者还要在其他 App 里听写，请用 Glyvox。中英混说可以看
+      <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
+        模型测试结果
+      </a>
+      。
+    </p>
+    <p>
+      /voice 的内容依据{" "}
+      <a href={claudeVoice.url}>Claude Code 语音听写官方页面</a>，核查于{" "}
+      <time datetime={claudeVoice.checked}>{claudeVoice.checked}</time>。
+    </p>
+  </GuideSection>
+
   <GuideSection id="delivery" title="文字怎么进入终端？">
     <ul>
       <li>
@@ -175,8 +283,11 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
       </table>
     </div>
     <p>
-      部分 Codex 版本仍会把你的全局 AGENTS.md 加进润色请求。如果介意，请改用
-      Claude Code 或本机润色，或者在该模式中关闭「润色转录文本」。
+      从 0.33.4 起，Codex 润色请求不再带上你的全局 AGENTS.md、设置、skills
+      和记忆。例外是 Codex 登录信息不在 auth.json 里（例如存在钥匙串）时，Codex
+      仍可能加入 AGENTS.md。Claude Code
+      会加上一句自我介绍、你的账户邮箱和运行环境说明。Glyvox
+      会要求模型忽略这些内容。如果完全不想发送，请改用本机润色，或者在该模式中关闭「润色转录文本」。
     </p>
   </GuideSection>
 

@@ -4,6 +4,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
+import { claudeVoice } from "../../../data/comparison";
 import { ejaAsrResults } from "../../../data/eja-asr";
 import { href, type Locale } from "../../../i18n";
 
@@ -12,7 +13,9 @@ import { href, type Locale } from "../../../i18n";
  * Delivery follows TextInserter (selfDrawingEditorBundlePrefixes, read-back
  * confirmation, explicit-retry copy), destination rules follow AppFamily and
  * the app-context setting, and CLI refinement follows CLIRefiner and the root
- * README. Review and sending follow docs/automation.md.
+ * README. Review and sending follow docs/automation.md. The /voice facts come
+ * from Claude Code's own page; recheck it, the language list included, before
+ * changing claudeVoice.checked.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels are
  * the app's ja catalog values, quoted with 「」; labels without a catalog entry
  * (Claude Code, Codex) stay as the app shows them.
@@ -26,9 +29,121 @@ const parakeet = english.find((row) => row.model === "Parakeet TDT v2")!;
 const qwen = english.find((row) => row.model === "Qwen3-ASR 1.7B")!;
 const percent = (value: number) => `${value.toFixed(1)}%`;
 const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
+const voiceColumns = ["項目", "/voice", "Glyvox"];
+const voiceRows = [
+  [
+    "対応言語",
+    "20 言語：チェコ語、デンマーク語、オランダ語、英語、フランス語、ドイツ語、ギリシャ語、ヒンディー語、インドネシア語、イタリア語、日本語、韓国語、ノルウェー語、ポーランド語、ポルトガル語、ロシア語、スペイン語、スウェーデン語、トルコ語、ウクライナ語。中国語は一覧になく、対応していない言語を設定すると英語になります。",
+    "選んだ音声モデルによります。中国語や、中国語と英語の混在を認識できるローカルモデルもあります。",
+  ],
+  [
+    "音声の送信先",
+    "Anthropic のサーバ",
+    "ローカルモデルなら Mac に残ります。クラウド音声認識も選べます。",
+  ],
+  [
+    "必要なもの",
+    "Claude.ai のアカウント。API キー、Amazon Bedrock、Google Cloud の Agent Platform、Microsoft Foundry では使えません。",
+    "アプリと音声モデル。ローカルモデルにアカウントは不要です。",
+  ],
+  [
+    "使える場所",
+    "macOS、Linux、Windows の Claude Code と、その VS Code 拡張機能。SSH やクラウドのセッションでは使えません。",
+    "ペーストできる Mac のアプリ全般。Codex や、SSH で接続したターミナルでも使えます。",
+  ],
+  [
+    "話している間",
+    "プロンプトに文字がその場で表示され、キーボード入力と混ぜられます",
+    "話し終えてからテキストが入ります。ライブテキストのウインドウも表示できます。",
+  ],
+  [
+    "プログラミング用語",
+    "用語に合わせて調整済みで、プロジェクト名と Git のブランチ名も自動で加わります",
+    "名前や用語を自分で「語彙」に追加します",
+  ],
+  [
+    "テキストの確認",
+    "公式ページに整形や確認の説明はありません",
+    "モードごとに整形でき、数字・否定・名前が変わったときにペースト前に止めることもできます",
+  ],
+  [
+    "送信",
+    "押し続けるモードでは Enter キーを待ちます。タップのモードでは、3 語以上話すと 2 回目のタップで送信します。",
+    "送信するかどうかは自分で決めます。送信機能は任意です。",
+  ],
+  [
+    "使用量",
+    "Claude のメッセージやトークンを消費しません",
+    "無料です。Claude Code で整形するとプランの使用量に数えられます。",
+  ],
+];
 ---
 
 <GuideLayout guide={guide}>
+  <GuideSection id="voice" title="標準の /voice と Glyvox、どちらを使う？">
+    <p>
+      Claude Code には独自の音声入力があります。/voice
+      と入力し、スペースキーを押したまま話します。
+    </p>
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Claude Code の /voice と Glyvox の比較"
+    >
+      <table class="guide-table guide-table-wide" role="table">
+        <caption>/voice と Glyvox の比較</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            {voiceColumns.map((column) => (
+              <th scope="col" role="columnheader">
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {voiceRows.map(([aspect, ...cells]) => (
+            <tr role="row">
+              <th scope="row" role="rowheader">
+                {aspect}
+              </th>
+              {cells.map((cell, index) => (
+                <td role="cell">
+                  <span class="cell-label" aria-hidden="true">
+                    {voiceColumns[index + 1]}
+                  </span>
+                  <span>{cell}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Claude Code だけで、上の 20 言語のどれかで話すなら /voice
+      が便利です。インストールは不要で、プロジェクト名とブランチ名も最初から認識します。
+    </p>
+    <p>
+      中国語で話す、音声を Mac に残す、別の方法で Claude Code
+      にサインインしている、SSH
+      で作業する、ほかのアプリでも音声入力する。このような場合は Glyvox
+      を使ってください。中国語と英語を混ぜて話す場合は、
+      <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
+        モデルの測定結果
+      </a>
+      をご覧ください。
+    </p>
+    <p>
+      /voice の内容は{" "}
+      <a href={claudeVoice.url}>Claude Code の音声入力の公式ページ</a>
+      に基づきます（
+      <time datetime={claudeVoice.checked}>{claudeVoice.checked}</time>{" "}
+      に確認）。
+    </p>
+  </GuideSection>
+
   <GuideSection
     id="delivery"
     title="テキストはどうやってターミナルに届きますか？"
@@ -180,9 +295,12 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
       </table>
     </div>
     <p>
-      Codex のバージョンによっては、整形のリクエストにグローバルの AGENTS.md
-      が追加されます。それが問題になる場合は、Claude Code
-      かローカルの整形を使うか、そのモードの「文字起こしを整形」をオフにしてください。
+      0.33.4 以降、Codex への整形リクエストに、グローバルの
+      AGENTS.md、設定、スキル、メモリは含まれません。ただし、Codex
+      のログイン情報が auth.json 以外（キーチェーンなど）にある場合は、Codex が
+      AGENTS.md を加えることがあります。Claude Code
+      は、自身を説明する一文、アカウントのメールアドレス、実行環境の説明を加えます。Glyvox
+      は、これらを無視するようモデルに指示します。何も送りたくない場合は、ローカルの整形を使うか、そのモードの「文字起こしを整形」をオフにしてください。
     </p>
   </GuideSection>
 

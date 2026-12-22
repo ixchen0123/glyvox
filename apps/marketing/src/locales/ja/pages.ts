@@ -142,8 +142,9 @@ export const ja: PageCopy = {
       title: "Claude Code、Codex、ターミナルにプロンプトを音声入力する",
       metaTitle: "Claude Code、Codex、ターミナルに音声入力 | Glyvox",
       description:
-        "Mac で Claude Code や Codex に音声入力。アプリ別の設定と、ペースト前に変更箇所を確認してから送信する方法を紹介します。",
-      summary: "アプリ別の設定と、ペースト前の確認方法を紹介します。",
+        "Mac で Claude Code や Codex に音声入力。標準の /voice と Glyvox の比較、アプリ別の設定、ペースト前の確認方法を紹介します。",
+      summary:
+        "標準の /voice との比較、アプリ別の設定、ペースト前の確認方法を紹介します。",
     },
     "let-ai-agents-use-glyvox": {
       title: "AI エージェントから Glyvox を使う",
@@ -173,11 +174,12 @@ export const ja: PageCopy = {
         "通話を録音するかファイルを読み込み、話者を分けて、字幕を書き出します。",
     },
     "compare-mac-dictation-apps": {
-      title: "Glyvox と VoiceInk、Handy、Typeless、Apple の音声入力を比較",
-      metaTitle: "Glyvox、VoiceInk、Handy、Typeless、Apple を比較",
+      title: "Glyvox とほかの音声入力アプリ 9 種を比較",
+      metaTitle: "Glyvox、Wispr Flow、Superwhisper などを比較",
       description:
-        "Mac の音声入力アプリを料金、ローカル処理、ファイルの文字起こし、ペースト前の確認で比較。",
-      summary: "料金、ローカル処理、それぞれに向く使い方を比較します。",
+        "Glyvox、Wispr Flow、Superwhisper、MacWhisper、VoiceInk、FluidVoice、OpenWhispr などを料金、ローカル処理、ファイル、対応デバイスで比較。",
+      summary:
+        "10 種のアプリの料金、ローカル処理、ファイル、対応デバイスを比較します。",
     },
   },
 };

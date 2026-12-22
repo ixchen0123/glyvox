@@ -133,8 +133,8 @@ export const zhTw: PageCopy = {
     "dictate-to-claude-code-and-terminals": {
       title: "用語音在 Claude Code、Codex 與終端機輸入提示詞",
       description:
-        "在 Mac 上用語音輸入 Claude Code 和 Codex 提示詞。依 App 設定模式、貼上前確認改動，自己決定何時送出。",
-      summary: "用語音寫提示詞，貼上前確認改動，依 App 切換模式。",
+        "在 Mac 上用語音輸入 Claude Code 和 Codex 提示詞。比較內建 /voice 與 Glyvox，依 App 設定模式，貼上前確認改動。",
+      summary: "比較內建 /voice 與 Glyvox，貼上前確認改動，依 App 切換模式。",
     },
     "let-ai-agents-use-glyvox": {
       title: "讓 AI agent 使用 Glyvox",
@@ -162,11 +162,11 @@ export const zhTw: PageCopy = {
       summary: "錄下通話或匯入檔案，標出講者，再匯出字幕。",
     },
     "compare-mac-dictation-apps": {
-      title: "Glyvox 與 VoiceInk、Handy、Typeless、Apple 聽寫比較",
-      metaTitle: "Glyvox 與 VoiceInk、Handy、Typeless、Apple 聽寫比較",
+      title: "Glyvox 與另外九款聽寫工具比較",
+      metaTitle: "Glyvox 與 Wispr Flow、Superwhisper、VoiceInk 等比較",
       description:
-        "比較 Mac 聽寫工具的費用、本機處理、檔案轉錄與貼上前確認，依你的工作方式選擇。",
-      summary: "比較費用、本機處理與各款聽寫工具適合的情境。",
+        "比較 Glyvox、Wispr Flow、Superwhisper、MacWhisper、VoiceInk、FluidVoice、OpenWhispr 等工具的費用、本機處理、檔案轉錄與支援裝置。",
+      summary: "比較十款工具的費用、本機處理、檔案轉錄與支援裝置。",
     },
   },
 };

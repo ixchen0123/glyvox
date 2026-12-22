@@ -1,5 +1,5 @@
 ---
-import { sources } from "../../../data/comparison";
+import { sourceOf, sources, type Group } from "../../../data/comparison";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -7,100 +7,315 @@ import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
 
 /**
- * A dated comparison with VoiceInk, Handy, Typeless and Apple Dictation.
- * Competitor facts come from each product's own pages and the sources listed
- * at the end, checked on the stated dates (vault: Research/Competitors).
- * Recheck every row and date before changing them. Unknown cells say so;
- * never fill them with assumptions, rankings or benchmark claims.
+ * A dated comparison with nine other dictation apps, in three tables a phone
+ * can read. Competitor facts come from each product's own pages; each cell
+ * links to its sources, numbered as in the list at the end (vault:
+ * Research/Competitors). Recheck every row and date before changing them.
+ * Unknown cells say so; never fill them with assumptions, rankings or
+ * benchmark claims.
  */
 const locale: Locale = "en";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
 
-const columns = ["Product", "Cost", "Speech and workflow", "When to choose it"];
-const rows = [
-  [
-    "Glyvox",
-    "Free, GPL-3.0-only",
-    "Local or cloud speech and cleanup. Record or import a file.",
-    "Use a profile per app, and stop before pasting when a number, negation or name changes.",
-  ],
-  [
-    "VoiceInk",
-    "From US$25 for one Mac",
-    "Local models and cloud options",
-    "Queue files or switch modes by website, app or spoken trigger.",
-  ],
-  [
-    "Handy",
-    "Free, MIT",
-    "Offline speech recognition",
-    "Use the same open-source tool on Mac, Windows and Linux.",
-  ],
-  [
-    "Typeless",
-    "Free with limits. Pro US$30 monthly",
-    "Dictation with automatic editing",
-    "Move between a phone and a computer.",
-  ],
-  [
-    "Apple Dictation",
-    "Included with macOS",
-    "Processing depends on your language and settings.",
-    "Start with the built-in keyboard shortcut.",
-  ],
+const columns = [
+  "Product",
+  "Cost",
+  "Where speech goes",
+  "Recorded files",
+  "Devices",
+  "When to choose it",
+];
+const groups: Group[] = [
+  {
+    title: "Free and open source",
+    rows: [
+      {
+        name: "Glyvox",
+        cells: [
+          ["Free, GPL-3.0-only", "glyvox"],
+          [
+            "A local model on your Mac, or a cloud service you connect",
+            "glyvox",
+          ],
+          [
+            "One audio or video file at a time in the window; whole folders with the glyvox command",
+            "glyvoxImport",
+            "glyvoxCommand",
+          ],
+          ["Mac", "glyvox"],
+          [
+            "Use a profile per app, and stop before pasting when a number, negation or name changes.",
+            "glyvoxReview",
+          ],
+        ],
+      },
+      {
+        name: "Handy",
+        cells: [
+          ["Free, MIT", "handy"],
+          ["Stays on your computer", "handy"],
+          ["Not checked"],
+          ["Mac, Windows, Linux", "handy"],
+          ["Use the same offline tool on all three systems.", "handy"],
+        ],
+      },
+      {
+        name: "FluidVoice",
+        cells: [
+          [
+            "Free for personal use; the Mac app is GPLv3",
+            "fluidVoice",
+            "fluidVoiceSite",
+          ],
+          ["Stays on your device; cloud cleanup is optional", "fluidVoice"],
+          [
+            "Saved audio files, on your Mac. Batches: not checked",
+            "fluidVoice",
+          ],
+          ["Mac; betas for iPhone, Windows and Linux", "fluidVoice"],
+          [
+            "Control your Mac by voice, or label speakers in meetings on the Mac itself.",
+            "fluidVoice",
+          ],
+        ],
+      },
+      {
+        name: "OpenWhispr",
+        cells: [
+          [
+            "Local dictation free, MIT. Cloud: 2,000 free words a week, then US$6.67 a month billed yearly",
+            "openWhisprPricing",
+            "openWhispr",
+          ],
+          ["Your computer, or its cloud", "openWhisprPricing"],
+          [
+            "Drop in files, upload a batch or paste a YouTube link",
+            "openWhispr",
+          ],
+          [
+            "Mac, Windows, Linux, iPhone, iPad, Android",
+            "openWhispr",
+            "openWhisprIos",
+            "openWhisprAndroid",
+          ],
+          [
+            "Transcribe batches of files, or use one app on computers and phones.",
+            "openWhispr",
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: "Paid apps with local models",
+    rows: [
+      {
+        name: "VoiceInk",
+        cells: [
+          ["US$25 once for one Mac, with a 7-day trial", "voiceInk"],
+          [
+            "A local model on your Mac, or a cloud service you connect",
+            "voiceInkModels",
+          ],
+          [
+            "Drop in several files; they queue, and a failed one can be retried",
+            "voiceInkFiles",
+          ],
+          ["Mac, iPhone", "voiceInk"],
+          [
+            "Queue files in the window, or switch modes by website, app or spoken trigger.",
+            "voiceInkFiles",
+            "voiceInkModes",
+          ],
+        ],
+      },
+      {
+        name: "Superwhisper",
+        cells: [
+          [
+            "Free with local Whisper models. Pro US$8.49 a month or US$249.99 once",
+            "superwhisperPlans",
+          ],
+          ["Your device; cloud models need Pro", "superwhisperPlans"],
+          ["With Pro. Batches: not checked", "superwhisperPlans"],
+          ["Mac, Windows, Linux, iPhone, iPad, Android", "superwhisper"],
+          [
+            "Use one Pro license on all your devices, or answer coding agents by voice on a Mac.",
+            "superwhisperPlans",
+            "superwhisperAgents",
+          ],
+        ],
+      },
+      {
+        name: "MacWhisper",
+        cells: [
+          ["Free version. Pro €64 once", "macWhisper"],
+          ["A local model on your Mac, or a cloud model", "macWhisper"],
+          [
+            "One file free. Pro adds batches, watched folders, YouTube links and speakers",
+            "macWhisper",
+          ],
+          ["Mac, iPhone", "macWhisper", "macWhisperIos"],
+          [
+            "Transcribe many recordings, or script them with its mw command (Pro).",
+            "macWhisper",
+            "macWhisperCommand",
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: "Cloud apps and the Mac’s own dictation",
+    rows: [
+      {
+        name: "Wispr Flow",
+        cells: [
+          [
+            "Free with a weekly allowance. Pro US$15 a month, or US$12 billed yearly",
+            "wisprFlow",
+          ],
+          ["The cloud", "wisprFlowPrivacy"],
+          ["No, live speech only", "wisprFlowFiles"],
+          ["Mac, Windows, Linux, iPhone, iPad, Android", "wisprFlow"],
+          [
+            "Dictate on computers and phones, and keep meeting notes in the same app.",
+            "wisprFlow",
+          ],
+        ],
+      },
+      {
+        name: "Typeless",
+        cells: [
+          [
+            "Free with a weekly word limit. Pro US$30 a month, or US$12 billed yearly",
+            "typelessPricing",
+          ],
+          [
+            "The cloud; Typeless says it does not store the audio",
+            "typelessData",
+          ],
+          ["Not checked"],
+          ["Mac, Windows, Linux, iPhone, Android", "typeless"],
+          [
+            "Have your words edited automatically on phones and computers.",
+            "typeless",
+          ],
+        ],
+      },
+      {
+        name: "Apple Dictation",
+        cells: [
+          ["Included with macOS", "apple"],
+          [
+            "Your Mac or Apple’s servers; Keyboard settings show which",
+            "apple",
+          ],
+          ["Not checked"],
+          ["Built into the Mac", "apple"],
+          ["Start with the system shortcut and install nothing.", "apple"],
+        ],
+      },
+    ],
+  },
 ];
 ---
 
 <GuideLayout guide={guide}>
   <GuideSection id="glance" title="At a glance">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Compare dictation apps"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>
-          Checked 2026-12-20. Prices are in US dollars. External model fees may
-          apply.
-        </caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {columns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {rows.map(([name, ...cells]) => (
+    <p>
+      Checked 2026-12-22 on each product’s own pages; the numbers in each cell
+      link to them. “Not checked” means those pages gave no clear answer. Cloud
+      models you connect yourself may cost extra.
+    </p>
+    {groups.map((group) => (
+      <div
+        class="guide-table-scroll"
+        tabindex="0"
+        role="region"
+        aria-label={group.title}
+      >
+        <table class="guide-table guide-table-wide" role="table">
+          <caption>
+            <strong>{group.title}</strong>
+          </caption>
+          <thead role="rowgroup">
             <tr role="row">
-              <th scope="row" role="rowheader">
-                {name}
-              </th>
-              {cells.map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {columns[index + 1]}
-                  </span>
-                  {cell}
-                </td>
+              {columns.map((column) => (
+                <th scope="col" role="columnheader">
+                  {column}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody role="rowgroup">
+            {group.rows.map(({ name, cells }) => (
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {name}
+                </th>
+                {cells.map(([text, ...from], index) => (
+                  <td role="cell">
+                    <span class="cell-label" aria-hidden="true">
+                      {columns[index + 1]}
+                    </span>
+                    <p>
+                      {text}
+                      {from.map(sourceOf).map((source) => (
+                        <Fragment>
+                          {" "}
+                          <a
+                            href={source.url}
+                            aria-label={`Source ${source.number}: ${source.label}, checked ${source.checked}`}
+                          >
+                            [{source.number}]
+                          </a>
+                        </Fragment>
+                      ))}
+                    </p>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))}
   </GuideSection>
 
   <GuideSection id="better" title="Where the others are better">
-    <p>
-      Choose VoiceInk to queue files, Handy for Linux, Typeless for phone and
-      desktop dictation or Apple Dictation to skip installation.
-    </p>
+    <ul>
+      <li>
+        VoiceInk, MacWhisper Pro and OpenWhispr take several files at once in
+        their windows. Glyvox’s window takes one; to queue a folder, use{" "}
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          the glyvox command
+        </a>
+        .
+      </li>
+      <li>
+        MacWhisper Pro and OpenWhispr can start from a YouTube link. Glyvox
+        needs the file.
+      </li>
+      <li>
+        Wispr Flow, Typeless, Superwhisper and OpenWhispr cover computers and
+        phones. Handy also runs on Windows and Linux.
+      </li>
+      <li>
+        Apple Dictation is already on your Mac, and Claude Code has{" "}
+        <a
+          href={
+            href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+            "#voice"
+          }
+        >
+          its own /voice
+        </a>
+        .
+      </li>
+    </ul>
   </GuideSection>
 
   <GuideSection id="glyvox" title="Where Glyvox is different">
@@ -127,7 +342,10 @@ const rows = [
   <GuideSection id="gaps" title="What Glyvox lacks today">
     <ul>
       <li>It runs only on the Mac, with no phone app.</li>
-      <li>There are many choices, and first setup means picking models.</li>
+      <li>
+        There are many options. Setup suggests a speech model, which you
+        download before your first dictation.
+      </li>
       <li>
         Glyvox has published only its own tests of its local models, on mixed
         Chinese and English and on English, Japanese and Korean read speech (one
@@ -143,13 +361,13 @@ const rows = [
   </GuideSection>
 
   <GuideSection id="sources" title="Sources and check dates">
-    <ul class="guide-sources">
+    <ol class="guide-sources">
       {sources.map((source) => (
         <li>
-          <a href={source.url}>{source.label}</a>, checked{" "}
+          {source.number}. <a href={source.url}>{source.label}</a>, checked{" "}
           <time datetime={source.checked}>{source.checked}</time>
         </li>
       ))}
-    </ul>
+    </ol>
   </GuideSection>
 </GuideLayout>

@@ -4,6 +4,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
+import { claudeVoice } from "../../../data/comparison";
 import { ejaAsrResults } from "../../../data/eja-asr";
 import { href, type Locale } from "../../../i18n";
 
@@ -12,7 +13,9 @@ import { href, type Locale } from "../../../i18n";
  * Delivery follows TextInserter (selfDrawingEditorBundlePrefixes, read-back
  * confirmation, explicit-retry copy), destination rules follow AppFamily and
  * the app-context setting, and CLI refinement follows CLIRefiner and the root
- * README. Review and sending follow docs/automation.md.
+ * README. Review and sending follow docs/automation.md. The /voice facts come
+ * from Claude Code's own page; recheck it, the language list included, before
+ * changing claudeVoice.checked.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels are the app's es catalog values,
  * quoted with «»; labels without a catalog entry (Claude Code, Codex) stay
  * as the app shows them.
@@ -26,9 +29,119 @@ const parakeet = english.find((row) => row.model === "Parakeet TDT v2")!;
 const qwen = english.find((row) => row.model === "Qwen3-ASR 1.7B")!;
 const percent = (value: number) => `${value.toFixed(1)}%`;
 const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
+const voiceColumns = ["Aspecto", "/voice", "Glyvox"];
+const voiceRows = [
+  [
+    "Idiomas",
+    "20: alemán, checo, coreano, danés, español, francés, griego, hindi, indonesio, inglés, italiano, japonés, neerlandés, noruego, polaco, portugués, ruso, sueco, turco y ucraniano. El chino no está en la lista; si eliges un idioma no compatible, usa el inglés.",
+    "Depende del modelo de voz que elijas. Varios modelos locales reconocen chino, también mezclado con inglés.",
+  ],
+  [
+    "Adónde va el audio",
+    "A los servidores de Anthropic",
+    "Se queda en tu Mac con un modelo local; la voz en la nube es opcional",
+  ],
+  [
+    "Qué necesitas",
+    "Una cuenta de Claude.ai. No funciona con clave de API, Amazon Bedrock, Agent Platform de Google Cloud ni Microsoft Foundry.",
+    "La app y un modelo de voz. Los modelos locales no requieren cuenta.",
+  ],
+  [
+    "Dónde funciona",
+    "En Claude Code para macOS, Linux y Windows, y en su extensión de VS Code. No funciona por SSH ni en sesiones en la nube.",
+    "En cualquier app del Mac donde puedas pegar, como Codex o una terminal conectada por SSH",
+  ],
+  [
+    "Mientras hablas",
+    "Las palabras aparecen en el prompt y puedes alternar voz y teclado",
+    "El texto llega al terminar. Una ventana opcional muestra el texto en directo.",
+  ],
+  [
+    "Términos de código",
+    "Está ajustado para ellos y añade solo los nombres de tu proyecto y tu rama de Git",
+    "Tú añades nombres y términos al Vocabulario",
+  ],
+  [
+    "Revisar el texto",
+    "Su página no describe limpieza ni revisión",
+    "Limpieza opcional por perfil y una pausa opcional antes de pegar si cambió una cifra, negación o nombre",
+  ],
+  [
+    "Enviar",
+    "Al mantener pulsado, espera a que pulses Intro. Con un toque, envía al segundo toque si has dicho al menos tres palabras.",
+    "Espera a que decidas; enviar es opcional",
+  ],
+  [
+    "Consumo",
+    "No gasta mensajes ni tokens de Claude",
+    "Gratis. Refinar con Claude Code cuenta para tu plan.",
+  ],
+];
 ---
 
 <GuideLayout guide={guide}>
+  <GuideSection id="voice" title="¿El /voice integrado o Glyvox?">
+    <p>
+      Claude Code tiene su propio dictado. Escribe /voice, mantén pulsada la
+      barra espaciadora y habla.
+    </p>
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Comparación entre /voice de Claude Code y Glyvox"
+    >
+      <table class="guide-table guide-table-wide" role="table">
+        <caption>/voice y Glyvox, frente a frente</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            {voiceColumns.map((column) => (
+              <th scope="col" role="columnheader">
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {voiceRows.map(([aspect, ...cells]) => (
+            <tr role="row">
+              <th scope="row" role="rowheader">
+                {aspect}
+              </th>
+              {cells.map((cell, index) => (
+                <td role="cell">
+                  <span class="cell-label" aria-hidden="true">
+                    {voiceColumns[index + 1]}
+                  </span>
+                  <span>{cell}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Usa /voice si solo dictas en Claude Code y en uno de esos idiomas. No hay
+      que instalar nada y ya conoce los nombres de tu proyecto y tu rama.
+    </p>
+    <p>
+      Usa Glyvox para hablar en chino, dejar el audio en tu Mac, usar Claude
+      Code con otro tipo de acceso, trabajar por SSH o dictar también en otras
+      apps. Si mezclas chino e inglés, consulta las{" "}
+      <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
+        mediciones de los modelos
+      </a>
+      .
+    </p>
+    <p>
+      Los datos de /voice proceden de la{" "}
+      <a href={claudeVoice.url}>página de dictado por voz de Claude Code</a>,
+      comprobada el{" "}
+      <time datetime={claudeVoice.checked}>{claudeVoice.checked}</time>.
+    </p>
+  </GuideSection>
+
   <GuideSection id="delivery" title="¿Cómo llega el texto a una terminal?">
     <ul>
       <li>
@@ -192,9 +305,14 @@ const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
       </table>
     </div>
     <p>
-      Algunas versiones de Codex todavía añaden tu AGENTS.md global a la
-      solicitud de refinamiento. Si eso te importa, usa Claude Code o el
-      refinamiento local, o desactiva «Refinar transcripción» en ese perfil.
+      Desde la versión 0.33.4, tu AGENTS.md global y tus ajustes, skills y
+      memorias de Codex quedan fuera de la solicitud de refinamiento. La
+      excepción es un inicio de sesión de Codex guardado fuera de su archivo
+      auth.json, por ejemplo en un llavero: entonces Codex aún puede añadir
+      AGENTS.md. Claude Code añade una frase sobre sí mismo, el correo de tu
+      cuenta y una nota sobre su entorno. Glyvox pide al modelo que ignore todo
+      esto. Para no enviar nada, usa el refinamiento local o desactiva «Refinar
+      transcripción» en ese perfil.
     </p>
   </GuideSection>
 

@@ -1,5 +1,5 @@
 ---
-import { sources } from "../../../data/comparison";
+import { sourceOf, sources, type Group } from "../../../data/comparison";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -7,100 +7,299 @@ import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
 
 /**
- * A dated comparison with VoiceInk, Handy, Typeless and Apple Dictation.
- * Competitor facts come from each product's own pages and the sources listed
- * at the end, checked on the stated dates (vault: Research/Competitors).
- * Recheck every row and date before changing them. Unknown cells say so;
- * never fill them with assumptions, rankings or benchmark claims.
+ * A dated comparison with nine other dictation apps, in three tables a phone
+ * can read. Competitor facts come from each product's own pages; each cell
+ * links to its sources, numbered as in the list at the end (vault:
+ * Research/Competitors). Recheck every row and date before changing them.
+ * Unknown cells say so; never fill them with assumptions, rankings or
+ * benchmark claims.
  */
 const locale: Locale = "ja";
 const guide = guidesFor(locale).find(
   (entry) => entry.slug === "compare-mac-dictation-apps",
 )!;
 
-const columns = ["製品", "料金", "認識と処理", "向いている使い方"];
-const rows = [
-  [
-    "Glyvox",
-    "無料、GPL-3.0-only",
-    "認識と整形をローカルまたはクラウドで実行。録音やファイルの読み込みにも対応。",
-    "アプリ別に設定し、数字・否定・名前が変わったときはペースト前に確認。",
-  ],
-  [
-    "VoiceInk",
-    "Mac 1 台で 25 米ドルから",
-    "ローカルとクラウドのモデルに対応。",
-    "複数ファイルを順番に処理。サイト、アプリ、発話でモードを切り替え。",
-  ],
-  [
-    "Handy",
-    "無料、MIT",
-    "オフライン音声認識。",
-    "Mac、Windows、Linux で同じオープンソースツールを使用。",
-  ],
-  [
-    "Typeless",
-    "無料枠あり。Pro は月払いで 30 米ドル",
-    "音声入力と自動編集。",
-    "スマートフォンとパソコンを併用。",
-  ],
-  [
-    "Apple Dictation",
-    "macOS に付属",
-    "処理方法は言語や設定によって異なります。",
-    "標準のショートカットですぐに開始。",
-  ],
+const columns = [
+  "製品",
+  "料金",
+  "音声の処理場所",
+  "録音ファイル",
+  "対応デバイス",
+  "向いている使い方",
+];
+const groups: Group[] = [
+  {
+    title: "無料のオープンソース",
+    rows: [
+      {
+        name: "Glyvox",
+        cells: [
+          ["無料、GPL-3.0-only", "glyvox"],
+          [
+            "Mac 上のローカルモデル、または自分で接続するクラウドサービス",
+            "glyvox",
+          ],
+          [
+            "ウインドウでは音声・動画を 1 ファイルずつ。フォルダごとなら glyvox コマンド",
+            "glyvoxImport",
+            "glyvoxCommand",
+          ],
+          ["Mac", "glyvox"],
+          [
+            "アプリ別にモードを使い分け、数字・否定・名前が変わったときはペースト前に確認。",
+            "glyvoxReview",
+          ],
+        ],
+      },
+      {
+        name: "Handy",
+        cells: [
+          ["無料、MIT", "handy"],
+          ["自分のコンピュータ内", "handy"],
+          ["未確認"],
+          ["Mac、Windows、Linux", "handy"],
+          ["3 つの OS で同じオフラインツールを使用。", "handy"],
+        ],
+      },
+      {
+        name: "FluidVoice",
+        cells: [
+          ["個人利用は無料。Mac 版は GPLv3", "fluidVoice", "fluidVoiceSite"],
+          ["自分のデバイス内。クラウドでの整形は任意", "fluidVoice"],
+          [
+            "保存した音声ファイルを Mac 上で処理。一括処理は未確認",
+            "fluidVoice",
+          ],
+          ["Mac。iPhone、Windows、Linux はベータ版", "fluidVoice"],
+          ["声で Mac を操作、または Mac 上で会議の話者を区別。", "fluidVoice"],
+        ],
+      },
+      {
+        name: "OpenWhispr",
+        cells: [
+          [
+            "ローカルの音声入力は無料、MIT。クラウドは週 2,000 語まで無料、有料版は年払いで月あたり 6.67 米ドル",
+            "openWhisprPricing",
+            "openWhispr",
+          ],
+          ["自分のコンピュータ、または同社のクラウド", "openWhisprPricing"],
+          [
+            "ファイルのドロップ、一括アップロード、YouTube リンクの貼り付け",
+            "openWhispr",
+          ],
+          [
+            "Mac、Windows、Linux、iPhone、iPad、Android",
+            "openWhispr",
+            "openWhisprIos",
+            "openWhisprAndroid",
+          ],
+          [
+            "複数ファイルの一括処理、またはパソコンとスマートフォンで同じアプリを使用。",
+            "openWhispr",
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: "有料、ローカルモデル対応",
+    rows: [
+      {
+        name: "VoiceInk",
+        cells: [
+          ["Mac 1 台で 25 米ドルの買い切り。7 日間の試用あり", "voiceInk"],
+          [
+            "Mac 上のローカルモデル、または自分で接続するクラウドサービス",
+            "voiceInkModels",
+          ],
+          [
+            "複数ファイルをドロップして順番に処理。失敗したファイルは再試行可能",
+            "voiceInkFiles",
+          ],
+          ["Mac、iPhone", "voiceInk"],
+          [
+            "ウインドウで複数ファイルを処理、またはサイト、アプリ、発話でモードを切り替え。",
+            "voiceInkFiles",
+            "voiceInkModes",
+          ],
+        ],
+      },
+      {
+        name: "Superwhisper",
+        cells: [
+          [
+            "ローカルの Whisper モデルは無料。Pro は月 8.49 米ドル、または 249.99 米ドルの買い切り",
+            "superwhisperPlans",
+          ],
+          ["自分のデバイス。クラウドモデルは Pro が必要", "superwhisperPlans"],
+          ["Pro が必要。一括処理は未確認", "superwhisperPlans"],
+          ["Mac、Windows、Linux、iPhone、iPad、Android", "superwhisper"],
+          [
+            "1 つの Pro ライセンスを全デバイスで使用、または Mac でコーディングエージェントに声で返答。",
+            "superwhisperPlans",
+            "superwhisperAgents",
+          ],
+        ],
+      },
+      {
+        name: "MacWhisper",
+        cells: [
+          ["無料版あり。Pro は 64 ユーロの買い切り", "macWhisper"],
+          ["Mac 上のローカルモデル、またはクラウドモデル", "macWhisper"],
+          [
+            "1 ファイルずつなら無料。Pro は一括処理、フォルダの監視、YouTube リンク、話者の区別に対応",
+            "macWhisper",
+          ],
+          ["Mac、iPhone", "macWhisper", "macWhisperIos"],
+          [
+            "多数の録音を文字起こし、または mw コマンドで自動化（Pro）。",
+            "macWhisper",
+            "macWhisperCommand",
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: "クラウドサービスと Mac 標準の音声入力",
+    rows: [
+      {
+        name: "Wispr Flow",
+        cells: [
+          [
+            "無料版は週の利用量に上限あり。Pro は月払いで 15 米ドル、年払いで月あたり 12 米ドル",
+            "wisprFlow",
+          ],
+          ["クラウド", "wisprFlowPrivacy"],
+          ["非対応。その場で話した音声のみ", "wisprFlowFiles"],
+          ["Mac、Windows、Linux、iPhone、iPad、Android", "wisprFlow"],
+          [
+            "パソコンとスマートフォンで音声入力し、会議メモも同じアプリで管理。",
+            "wisprFlow",
+          ],
+        ],
+      },
+      {
+        name: "Typeless",
+        cells: [
+          [
+            "無料版は週の語数に上限あり。Pro は月払いで 30 米ドル、年払いで月あたり 12 米ドル",
+            "typelessPricing",
+          ],
+          ["クラウド。音声は保存しないと Typeless は説明", "typelessData"],
+          ["未確認"],
+          ["Mac、Windows、Linux、iPhone、Android", "typeless"],
+          ["スマートフォンとパソコンで、話した内容を自動編集。", "typeless"],
+        ],
+      },
+      {
+        name: "Apple Dictation",
+        cells: [
+          ["macOS に付属", "apple"],
+          ["Mac または Apple のサーバ。「キーボード」設定で確認可能", "apple"],
+          ["未確認"],
+          ["Mac に標準搭載", "apple"],
+          ["インストールせず、標準のショートカットですぐに開始。", "apple"],
+        ],
+      },
+    ],
+  },
 ];
 ---
 
 <GuideLayout guide={guide}>
   <GuideSection id="glance" title="ひと目で比較">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="音声入力アプリの比較"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>
-          2026年12月20日確認。外部モデルの利用料が別途かかる場合があります。
-        </caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {columns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {rows.map(([name, ...cells]) => (
+    <p>
+      2026年12月22日に各製品の公式ページで確認しました。各欄の番号から出典を開けます。「未確認」は、そのページでははっきりした答えが見つからなかったことを示します。自分で接続するクラウドモデルには別途料金がかかる場合があります。
+    </p>
+    {groups.map((group) => (
+      <div
+        class="guide-table-scroll"
+        tabindex="0"
+        role="region"
+        aria-label={group.title}
+      >
+        <table class="guide-table guide-table-wide" role="table">
+          <caption>
+            <strong>{group.title}</strong>
+          </caption>
+          <thead role="rowgroup">
             <tr role="row">
-              <th scope="row" role="rowheader">
-                {name}
-              </th>
-              {cells.map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {columns[index + 1]}
-                  </span>
-                  {cell}
-                </td>
+              {columns.map((column) => (
+                <th scope="col" role="columnheader">
+                  {column}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody role="rowgroup">
+            {group.rows.map(({ name, cells }) => (
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {name}
+                </th>
+                {cells.map(([text, ...from], index) => (
+                  <td role="cell">
+                    <span class="cell-label" aria-hidden="true">
+                      {columns[index + 1]}
+                    </span>
+                    <p>
+                      {text}
+                      {from.map(sourceOf).map((source) => (
+                        <Fragment>
+                          {" "}
+                          <a
+                            href={source.url}
+                            aria-label={`出典 ${source.number}：${source.label}、${source.checked} に確認`}
+                          >
+                            [{source.number}]
+                          </a>
+                        </Fragment>
+                      ))}
+                    </p>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))}
   </GuideSection>
 
   <GuideSection id="better" title="ほかのアプリのほうが優れている点">
-    <p>
-      複数ファイルの処理には VoiceInk、Linux には
-      Handy、スマートフォンとの併用には Typeless
-      が便利です。インストールせずに始めるには Apple の音声入力が使えます。
-    </p>
+    <ul>
+      <li>
+        VoiceInk、MacWhisper Pro、OpenWhispr
+        は、ウインドウに複数のファイルをまとめて入れられます。Glyvox
+        のウインドウは 1 ファイルずつで、フォルダをまとめて処理するには{" "}
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          glyvox コマンド
+        </a>
+        が必要です。
+      </li>
+      <li>
+        MacWhisper Pro と OpenWhispr は YouTube
+        リンクから文字起こしできます。Glyvox にはファイルが必要です。
+      </li>
+      <li>
+        Wispr Flow、Typeless、Superwhisper、OpenWhispr
+        はパソコンとスマートフォンの両方で使えます。Handy は Windows と Linux
+        でも動きます。
+      </li>
+      <li>
+        Apple の音声入力はすでに Mac に入っており、Claude Code にも
+        <a
+          href={
+            href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+            "#voice"
+          }
+        >
+          標準の /voice
+        </a>{" "}
+        があります。
+      </li>
+    </ul>
   </GuideSection>
 
   <GuideSection id="glyvox" title="Glyvox が違う点">
@@ -124,7 +323,9 @@ const rows = [
   <GuideSection id="gaps" title="Glyvox にいま足りないもの">
     <ul>
       <li>動作するのは Mac だけで、スマートフォンのアプリはありません。</li>
-      <li>選択肢が多く、最初の設定ではモデルを選ぶ必要があります。</li>
+      <li>
+        選択肢が多くあります。初回設定で音声モデルが提案されますが、音声入力を始める前にダウンロードが必要です。
+      </li>
       <li>
         Glyvox
         が公開しているのは、ローカルモデルの自社テストだけです（中国語と英語の混在、英語・日本語・韓国語の読み上げ、それぞれ
@@ -140,13 +341,13 @@ const rows = [
   </GuideSection>
 
   <GuideSection id="sources" title="出典と確認日">
-    <ul class="guide-sources">
+    <ol class="guide-sources">
       {sources.map((source) => (
         <li>
-          <a href={source.url}>{source.label}</a>（
+          {source.number}. <a href={source.url}>{source.label}</a>（
           <time datetime={source.checked}>{source.checked}</time> に確認）
         </li>
       ))}
-    </ul>
+    </ol>
   </GuideSection>
 </GuideLayout>

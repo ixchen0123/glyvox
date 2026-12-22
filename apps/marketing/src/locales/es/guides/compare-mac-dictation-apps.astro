@@ -1,5 +1,5 @@
 ---
-import { sources } from "../../../data/comparison";
+import { sourceOf, sources, type Group } from "../../../data/comparison";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Button from "../../../components/ui/Button.astro";
@@ -7,11 +7,12 @@ import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
 
 /**
- * A dated comparison with VoiceInk, Handy, Typeless and Apple Dictation.
- * Competitor facts come from each product's own pages and the sources listed
- * at the end, checked on the stated dates (vault: Research/Competitors).
- * Recheck every row and date before changing them. Unknown cells say so;
- * never fill them with assumptions, rankings or benchmark claims.
+ * A dated comparison with nine other dictation apps, in three tables a phone
+ * can read. Competitor facts come from each product's own pages; each cell
+ * links to its sources, numbered as in the list at the end (vault:
+ * Research/Competitors). Recheck every row and date before changing them.
+ * Unknown cells say so; never fill them with assumptions, rankings or
+ * benchmark claims.
  */
 const locale: Locale = "es";
 const guide = guidesFor(locale).find(
@@ -21,92 +22,308 @@ const guide = guidesFor(locale).find(
 const columns = [
   "Producto",
   "Precio",
-  "Voz y flujo de trabajo",
+  "Dónde se procesa la voz",
+  "Archivos grabados",
+  "Dispositivos",
   "Cuándo elegirlo",
 ];
-const rows = [
-  [
-    "Glyvox",
-    "Gratis, GPL-3.0-only",
-    "Reconocimiento y edición locales o en la nube. Grabación e importación de archivos.",
-    "Perfiles por app y una pausa antes de pegar si cambia una cifra, negación o nombre.",
-  ],
-  [
-    "VoiceInk",
-    "Desde 25 USD para un Mac",
-    "Modelos locales y en la nube.",
-    "Pon archivos en cola o cambia de modo por sitio web, app o palabra clave.",
-  ],
-  [
-    "Handy",
-    "Gratis, MIT",
-    "Reconocimiento sin conexión.",
-    "Usa la misma herramienta de código abierto en Mac, Windows y Linux.",
-  ],
-  [
-    "Typeless",
-    "Plan gratuito limitado. Pro por 30 USD al mes",
-    "Dictado con edición automática.",
-    "Alterna entre el móvil y el ordenador.",
-  ],
-  [
-    "Apple Dictation",
-    "Incluido en macOS",
-    "El procesamiento depende del idioma y los ajustes.",
-    "Empieza con el atajo del sistema.",
-  ],
+const groups: Group[] = [
+  {
+    title: "Gratis y de código abierto",
+    rows: [
+      {
+        name: "Glyvox",
+        cells: [
+          ["Gratis, GPL-3.0-only", "glyvox"],
+          [
+            "Un modelo local en tu Mac o un servicio en la nube que conectes",
+            "glyvox",
+          ],
+          [
+            "Un archivo de audio o vídeo cada vez en la ventana; carpetas enteras con el comando glyvox",
+            "glyvoxImport",
+            "glyvoxCommand",
+          ],
+          ["Mac", "glyvox"],
+          [
+            "Usa un perfil por app y detente antes de pegar si cambia una cifra, negación o nombre.",
+            "glyvoxReview",
+          ],
+        ],
+      },
+      {
+        name: "Handy",
+        cells: [
+          ["Gratis, MIT", "handy"],
+          ["Se queda en tu ordenador", "handy"],
+          ["Sin comprobar"],
+          ["Mac, Windows, Linux", "handy"],
+          [
+            "Usa la misma herramienta sin conexión en los tres sistemas.",
+            "handy",
+          ],
+        ],
+      },
+      {
+        name: "FluidVoice",
+        cells: [
+          [
+            "Gratis para uso personal; la app para Mac es GPLv3",
+            "fluidVoice",
+            "fluidVoiceSite",
+          ],
+          [
+            "Se queda en tu dispositivo; la limpieza en la nube es opcional",
+            "fluidVoice",
+          ],
+          [
+            "Archivos de audio guardados, en tu Mac. Lotes: sin comprobar",
+            "fluidVoice",
+          ],
+          ["Mac; betas para iPhone, Windows y Linux", "fluidVoice"],
+          [
+            "Controla el Mac con la voz o identifica a los hablantes de una reunión en el propio Mac.",
+            "fluidVoice",
+          ],
+        ],
+      },
+      {
+        name: "OpenWhispr",
+        cells: [
+          [
+            "Dictado local gratis, MIT. En la nube, 2000 palabras gratis por semana; después, 6,67 USD al mes con pago anual",
+            "openWhisprPricing",
+            "openWhispr",
+          ],
+          ["Tu ordenador o su nube", "openWhisprPricing"],
+          [
+            "Arrastra archivos, sube un lote o pega un enlace de YouTube",
+            "openWhispr",
+          ],
+          [
+            "Mac, Windows, Linux, iPhone, iPad, Android",
+            "openWhispr",
+            "openWhisprIos",
+            "openWhisprAndroid",
+          ],
+          [
+            "Transcribe lotes de archivos o usa una sola app en ordenadores y móviles.",
+            "openWhispr",
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: "De pago, con modelos locales",
+    rows: [
+      {
+        name: "VoiceInk",
+        cells: [
+          [
+            "25 USD en un pago único para un Mac, con 7 días de prueba",
+            "voiceInk",
+          ],
+          [
+            "Un modelo local en tu Mac o un servicio en la nube que conectes",
+            "voiceInkModels",
+          ],
+          [
+            "Suelta varios archivos: se ponen en cola y puedes reintentar los que fallen",
+            "voiceInkFiles",
+          ],
+          ["Mac, iPhone", "voiceInk"],
+          [
+            "Pon archivos en cola en la ventana o cambia de modo por sitio web, app o palabra clave.",
+            "voiceInkFiles",
+            "voiceInkModes",
+          ],
+        ],
+      },
+      {
+        name: "Superwhisper",
+        cells: [
+          [
+            "Gratis con modelos Whisper locales. Pro por 8,49 USD al mes o 249,99 USD en un pago único",
+            "superwhisperPlans",
+          ],
+          [
+            "Tu dispositivo; los modelos en la nube requieren Pro",
+            "superwhisperPlans",
+          ],
+          ["Con Pro. Lotes: sin comprobar", "superwhisperPlans"],
+          ["Mac, Windows, Linux, iPhone, iPad, Android", "superwhisper"],
+          [
+            "Usa una licencia Pro en todos tus dispositivos o responde con la voz a agentes de programación en el Mac.",
+            "superwhisperPlans",
+            "superwhisperAgents",
+          ],
+        ],
+      },
+      {
+        name: "MacWhisper",
+        cells: [
+          ["Versión gratuita. Pro por 64 € en un pago único", "macWhisper"],
+          ["Un modelo local en tu Mac o un modelo en la nube", "macWhisper"],
+          [
+            "Un archivo, gratis. Pro añade lotes, carpetas vigiladas, enlaces de YouTube y hablantes",
+            "macWhisper",
+          ],
+          ["Mac, iPhone", "macWhisper", "macWhisperIos"],
+          [
+            "Transcribe muchas grabaciones o automatízalas con su comando mw (Pro).",
+            "macWhisper",
+            "macWhisperCommand",
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: "Apps en la nube y el dictado del Mac",
+    rows: [
+      {
+        name: "Wispr Flow",
+        cells: [
+          [
+            "Gratis con un límite semanal. Pro por 15 USD al mes, o 12 USD con pago anual",
+            "wisprFlow",
+          ],
+          ["La nube", "wisprFlowPrivacy"],
+          ["No, solo voz en directo", "wisprFlowFiles"],
+          ["Mac, Windows, Linux, iPhone, iPad, Android", "wisprFlow"],
+          [
+            "Dicta en ordenadores y móviles y guarda las notas de reuniones en la misma app.",
+            "wisprFlow",
+          ],
+        ],
+      },
+      {
+        name: "Typeless",
+        cells: [
+          [
+            "Gratis con un límite semanal de palabras. Pro por 30 USD al mes, o 12 USD con pago anual",
+            "typelessPricing",
+          ],
+          ["La nube; Typeless dice que no guarda el audio", "typelessData"],
+          ["Sin comprobar"],
+          ["Mac, Windows, Linux, iPhone, Android", "typeless"],
+          ["Deja que edite lo que dices en móviles y ordenadores.", "typeless"],
+        ],
+      },
+      {
+        name: "Apple Dictation",
+        cells: [
+          ["Incluido en macOS", "apple"],
+          [
+            "Tu Mac o los servidores de Apple; lo indican los ajustes de Teclado",
+            "apple",
+          ],
+          ["Sin comprobar"],
+          ["Integrado en el Mac", "apple"],
+          ["Empieza con el atajo del sistema, sin instalar nada.", "apple"],
+        ],
+      },
+    ],
+  },
 ];
 ---
 
 <GuideLayout guide={guide}>
   <GuideSection id="glance" title="De un vistazo">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Compara apps de dictado"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>
-          Comprobado el 20 de diciembre de 2026. Los proveedores externos pueden
-          cobrar aparte.
-        </caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {columns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {rows.map(([name, ...cells]) => (
+    <p>
+      Comprobado el 22 de diciembre de 2026 en las páginas de cada producto; los
+      números de cada celda llevan a ellas. «Sin comprobar» significa que esas
+      páginas no daban una respuesta clara. Los modelos en la nube que conectes
+      tú pueden cobrarse aparte.
+    </p>
+    {groups.map((group) => (
+      <div
+        class="guide-table-scroll"
+        tabindex="0"
+        role="region"
+        aria-label={group.title}
+      >
+        <table class="guide-table guide-table-wide" role="table">
+          <caption>
+            <strong>{group.title}</strong>
+          </caption>
+          <thead role="rowgroup">
             <tr role="row">
-              <th scope="row" role="rowheader">
-                {name}
-              </th>
-              {cells.map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {columns[index + 1]}
-                  </span>
-                  {cell}
-                </td>
+              {columns.map((column) => (
+                <th scope="col" role="columnheader">
+                  {column}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody role="rowgroup">
+            {group.rows.map(({ name, cells }) => (
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {name}
+                </th>
+                {cells.map(([text, ...from], index) => (
+                  <td role="cell">
+                    <span class="cell-label" aria-hidden="true">
+                      {columns[index + 1]}
+                    </span>
+                    <p>
+                      {text}
+                      {from.map(sourceOf).map((source) => (
+                        <Fragment>
+                          {" "}
+                          <a
+                            href={source.url}
+                            aria-label={`Fuente ${source.number}: ${source.label}, comprobada el ${source.checked}`}
+                          >
+                            [{source.number}]
+                          </a>
+                        </Fragment>
+                      ))}
+                    </p>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))}
   </GuideSection>
 
   <GuideSection id="better" title="En qué son mejores los demás">
-    <p>
-      VoiceInk permite poner archivos en cola, Handy funciona en Linux y
-      Typeless cubre móvil y ordenador. Para empezar sin instalar nada, prueba
-      el dictado de Apple.
-    </p>
+    <ul>
+      <li>
+        VoiceInk, MacWhisper Pro y OpenWhispr aceptan varios archivos a la vez
+        en su ventana. La de Glyvox acepta uno; para poner una carpeta en cola
+        necesitas{" "}
+        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+          el comando glyvox
+        </a>
+        .
+      </li>
+      <li>
+        MacWhisper Pro y OpenWhispr pueden partir de un enlace de YouTube.
+        Glyvox necesita el archivo.
+      </li>
+      <li>
+        Wispr Flow, Typeless, Superwhisper y OpenWhispr funcionan en ordenadores
+        y móviles. Handy también está en Windows y Linux.
+      </li>
+      <li>
+        El dictado de Apple ya está en tu Mac, y Claude Code tiene{" "}
+        <a
+          href={
+            href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+            "#voice"
+          }
+        >
+          su propio /voice
+        </a>
+        .
+      </li>
+    </ul>
   </GuideSection>
 
   <GuideSection id="glyvox" title="En qué se diferencia Glyvox">
@@ -134,7 +351,8 @@ const rows = [
     <ul>
       <li>Solo funciona en Mac, sin app para el teléfono.</li>
       <li>
-        Hay muchas opciones, y la primera configuración implica elegir modelos.
+        Hay muchas opciones. La configuración inicial sugiere un modelo de voz,
+        que descargas antes de tu primer dictado.
       </li>
       <li>
         Glyvox solo ha publicado sus propias pruebas de sus modelos locales, con
@@ -152,13 +370,13 @@ const rows = [
   </GuideSection>
 
   <GuideSection id="sources" title="Fuentes y fechas de comprobación">
-    <ul class="guide-sources">
+    <ol class="guide-sources">
       {sources.map((source) => (
         <li>
-          <a href={source.url}>{source.label}</a>, comprobado el{" "}
-          <time datetime={source.checked}>{source.checked}</time>
+          {source.number}. <a href={source.url}>{source.label}</a>, comprobado
+          el <time datetime={source.checked}>{source.checked}</time>
         </li>
       ))}
-    </ul>
+    </ol>
   </GuideSection>
 </GuideLayout>

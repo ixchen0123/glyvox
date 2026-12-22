@@ -65,7 +65,12 @@ const guide = guidesFor(locale).find(
   <GuideSection id="import" title="或者导入文件">
     <p>
       在「转录」页面点按「导入…」，或直接把文件拖进来。音频或视频最长两小时，且只能有一条音轨；多音轨文件请先导出需要的那一条。Glyvox
-      会另存一份 16 kHz 副本，从不改动原始文件。
+      会另存一份 16 kHz
+      副本，从不改动原始文件。窗口每次导入一个文件；整个文件夹可以用{" "}
+      <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+        glyvox 命令
+      </a>
+      排队转录。
     </p>
   </GuideSection>
 

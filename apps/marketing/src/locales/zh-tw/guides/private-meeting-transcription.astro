@@ -67,7 +67,12 @@ const guide = guidesFor(locale).find(
   <GuideSection id="import" title="或匯入檔案">
     <p>
       在「轉錄」頁按「匯入⋯」，或直接把檔案拖進來。音訊或影片最長兩小時，且只能有一條音軌；多音軌檔案請先匯出需要的那一軌。Glyvox
-      會另存一份 16 kHz 副本，不會更動原始檔案。
+      會另存一份 16 kHz
+      副本，不會更動原始檔案。視窗一次匯入一個檔案；整個資料夾可以用{" "}
+      <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+        glyvox 命令
+      </a>
+      排隊轉錄。
     </p>
   </GuideSection>
 
