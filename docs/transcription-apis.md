@@ -3,7 +3,8 @@
 Existing provider prices checked September 18, 2026; OpenRouter checked September 24, 2026.
 The six additional direct API contracts were checked October 7, 2026; their prices link to current provider pages.
 These are file-transcription APIs: Glyvox sends the captured audio after
-recording stops. Streaming first-token latency is not dictation completion latency.
+recording stops, unless [live text](#live-text-ad-123) already produced the
+transcript. Streaming first-token latency is not dictation completion latency.
 
 | Provider / default model | Why it is included | Published USD per audio hour | Important tradeoff |
 |---|---|---|---|
@@ -22,7 +23,7 @@ and optional add-ons. Network time, clip length, accent and language affect resu
 
 The comparison table shows every supported file-transcription choice for the selected
 provider at once. It uses the same row layout, selection control and Speed/Accuracy
-meters as the local model table, with Price per hour replacing Storage.
+meters as the local model table, with Pricing replacing Storage.
 Each selection changes the actual request and engine identity and is saved per
 provider. Prices below are USD per audio hour; `≈` means a token-based estimate.
 Direct-provider information was checked against the linked official pages on September 18, 2026.
@@ -60,17 +61,6 @@ are unchanged. Soniox has only one active asynchronous model, which the table
 states explicitly. Retired aliases are not offered, and realtime models are not
 selectable as speech models.
 
-## Live text (AD-123)
-
-With Live preview's Selected speech model source, a cloud model whose provider has
-a real-time API streams the recording to it while you speak
-(`Packages/GlyvoxCore/Sources/GlyvoxCore/ASR/Streaming/`). When the real-time
-model is the batch model with the same options, its final text is the transcript
-and nothing is uploaded again; otherwise live text is display only and the batch
-request runs after release, so the provider bills both. Groq, OpenRouter and custom
-endpoints have no real-time API in Glyvox. Each adapter cites the provider page
-and check date it follows.
-
 Quality/speed descriptions are provider-reported and are not a shared cross-provider
 benchmark. Glyvox does not turn unavailable measurements into invented ratings.
 The UI includes these limits, the verification date, billing notes and official links.
@@ -80,8 +70,8 @@ Local values retain Glyvox's relative 1–5 guidance. Cloud bars require publish
 numeric evidence: Groq speed is scaled to the fastest supported Groq model (216×),
 and accuracy fill is `1 − WER / 100` with the original WER percentage alongside.
 All other cloud meters are unfilled and labeled **Not rated**, not treated as zero.
-The legend and source disclosure explain that local ratings and provider benchmarks
-are different scales. No cross-provider ranking is implied. Model descriptions still
+Tooltips and the Pricing and performance disclosure explain that local ratings and
+provider benchmarks are different scales. No cross-provider ranking is implied. Model descriptions still
 show the provider's documented language coverage, quality and processing tradeoffs.
 
 ### OpenRouter speech model discovery
@@ -106,11 +96,16 @@ does not offer host pinning or imply that refinement's routing settings apply.
 Both stages can use the same `llm.openrouter` Keychain key while retaining their
 own provider and model selections.
 
-Settings, Models and History share 16-point card padding on all four sides.
-Settings rows no longer add vertical padding on top of the card inset. Section
-headings use an 8-point gap; sections use 20 points. Model columns adapt to the
-900-point minimum window width. History trims surrounding blank lines for display
-while preserving the stored and copied transcript.
+## Live text (AD-123)
+
+With Live preview's Selected speech model source, a cloud model whose provider has
+a real-time API streams the recording to it while you speak
+(`Packages/GlyvoxCore/Sources/GlyvoxCore/ASR/Streaming/`). When the real-time
+model is the batch model with the same options, its final text is the transcript
+and nothing is uploaded again; otherwise live text is display only and the batch
+request runs after release, so the provider bills both. Groq, OpenRouter and custom
+endpoints have no real-time API in Glyvox. Each adapter cites the provider page
+and check date it follows.
 
 ## Connection testing
 
@@ -144,7 +139,7 @@ logs only provider names and sanitized outcomes; absent keys are skipped.
 changing saved settings. `GLYVOX_RENDER_CONNECTION=testing|success|error` supplies
 visual fixtures only during `--render-window`; no credentials or network calls.
 
-## Provider integration changes
+## Provider integration notes
 
 - OpenAI defaults to GPT-Transcribe and also offers both GPT-4o transcription
   variants. GPT-Transcribe uses `languages[]` and `keywords[]`; GPT-4o uses `language`
@@ -153,9 +148,7 @@ visual fixtures only during `--render-window`; no credentials or network calls.
   rate as non-speech (AD-143), dropping an opening segment that restates the
   script prompt; on silence Whisper otherwise returned subtitle lines. Custom
   endpoints keep `response_format=json`.
-- Scribe v1 is removed from built-in choices, and saved Scribe v1 configurations
-  use Scribe v2. Groq Turbo and Scribe v2 remain because they still serve their roles.
-- Soniox v5 and Deepgram Nova-3 are new native integrations.
+- Scribe v1 is not offered; saved Scribe v1 configurations use Scribe v2.
 - OpenRouter speech uses its native JSON transcription request: WAV bytes as plain
   base64 in `input_audio.data`, `input_audio.format = "wav"`, and a transcription
   model slug. Its Keychain key is shared with OpenRouter refinement. Speech never
@@ -210,7 +203,7 @@ only completed text output, and sets `store: false` for the interaction. The Fil
 API supports the full WAV recording range without inline-base64 request limits.
 Its `asr.gemini` credential is independent of refinement's `llm.gemini` key.
 
-The new models display **See pricing** and **Not rated** rather than inferred
+These models display **See pricing** and **Not rated** rather than inferred
 costs or benchmark scores. Their billing notes and links remain visible in details.
 Their connection checks upload no audio: AssemblyAI lists transcripts; Cartesia
 lists voices; Speechmatics lists jobs; xAI checks key metadata; Mistral and Gemini
@@ -238,47 +231,6 @@ selection, migrations, custom endpoint preservation, factory routing and identit
 These use an isolated URLSession transport and do not spend API credits or upload
 user recordings. Live quality and latency comparisons require provider credentials
 and a common set of recordings; they are not claimed by these tests.
-
-### Settings verification, September 18, 2026
-
-- Final Xcode tests: **94 executed, 3 skipped, 0 failures**. The checks cover model
-  routing, provider-switch/reload persistence, request contracts and connection
-  errors, timeouts and cancellation. Debug build, strict signing and diff checks passed.
-- Inspected all six pages in both themes, all five cloud model tables at 900 × 600,
-  the local/cloud comparison, expanded source details, and connection-state fixtures.
-  Settings, Models (including Refinement, Memory and Speech options), and History
-  were also inspected in the running app.
-- Computer Use verified all eleven model choices, direct row selection, remembered
-  choices after provider changes, model search and its empty state, local/cloud filters,
-  and History's Original/Refined switch. The starting Groq Turbo selection was restored.
-- The saved Soniox key passed the live connection check in the new layout. Earlier
-  checks rejected deliberately invalid, unsaved keys for the other four providers.
-  Valid-key checks for those four and paid transcription quality/latency remain
-  unverified because those credentials are not saved on this Mac.
-- No test credentials were saved. Render fixtures were confirmed to leave persisted
-  speech settings unchanged. The app was relaunched from the tested, signed build.
-
-### OpenRouter speech verification, September 24, 2026
-
-- The public filtered models API returned 22 transcription entries. It also
-  returned HTTP 200 with an invalid Bearer token, while `/api/v1/key` returned
-  HTTP 401 for that token; this is why the connection checker uses both calls.
-- Xcode ran 155 passing tests, 3 skips and no failures. Focused tests cover the
-  JSON WAV request, omission of chat routing fields, catalog filtering, model-ID
-  persistence, factory identity, key-first authentication and failure messages.
-  The Debug app built successfully.
-- All six pages were rendered and inspected in light and dark mode. The Models
-  page was also inspected at full height with OpenRouter selected, including
-  its speech table, Keychain editor, refinement settings and lower sections.
-  Offscreen rendering deliberately skips live catalog and credential reads, so
-  the image shows the four documented fallback choices.
-- An isolated WAV pipeline self-test completed through Apple Speech and confirmed
-  the raw-transcript LLM fallback, dictionary pass and history write in the log.
-  This checks shared pipeline behavior; it does not exercise OpenRouter speech.
-- No OpenRouter key was available in the current Keychain account or shell
-  environment. No authenticated transcription or served-host/activity check was
-  performed. A real request remains necessary to verify upstream acceptance,
-  latency, `usage.cost` and the selected host for each tested model.
 
 ## Primary sources
 

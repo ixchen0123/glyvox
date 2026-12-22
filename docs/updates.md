@@ -18,8 +18,7 @@ GitHub release:
 
 https://github.com/ixchen0123/glyvox/releases/latest/download/appcast.xml
 
-This address becomes live only after the first release with that asset is
-published. It must be accessible without a browser login. The local push hook prepares its assets; the GitHub push workflow publishes them.
+It must be accessible without a browser login. The local push hook prepares its assets; the GitHub push workflow publishes them.
 The standalone packaging script only prepares files.
 
 Both the feed and update archive require Sparkle Ed25519 signatures. The private
@@ -67,11 +66,12 @@ not install public Sparkle releases. See [Accessibility access](accessibility.md
 for migration and recovery steps when System Settings shows an enabled switch
 but the running app is untrusted.
 
-From 0.4.2, release preparation also requires actual insertion into disposable
-TextEdit and Chrome fields from the committed Debug build, with both legacy
-insertion preferences. Missing, failed or stale binary evidence blocks packaging;
-publication requires its commit-bound summary in `release.json`. See
-[local verification](local-e2e.md) for the fixture and evidence paths.
+Release preparation also requires actual insertion into disposable TextEdit and
+Chrome fields from the committed Debug build, with both saved insertion
+preferences. Missing, failed or stale binary evidence blocks packaging unless
+`--unverified-live-insertion` records the reason; publication requires the
+commit-bound summary in `release.json`. See [local verification](local-e2e.md)
+for the fixture and evidence paths.
 
 ## Homebrew tap
 
@@ -156,10 +156,11 @@ git push origin main
 Every push to `origin/main` that can change the app performs the steps below.
 The hook compares the pushed commit with the commit of the latest published
 release (its `release.json`). When every changed path is the website
-(`apps/marketing/`) or Markdown guidance (root `*.md` files and `docs/`), or a
+(`apps/marketing/`), the iPhone app (`apps/ios/`) or Markdown guidance (root `*.md` files and `docs/`), or a
 `pnpm-lock.yaml` change that leaves its root importer (moon, the only package the
-app's tooling installs) unchanged, nothing in the app can differ, so the hook prints that and lets the push through without
-building, and the publish workflow finds no draft and stops without failing.
+app's tooling installs) unchanged, nothing in the Mac app can differ, so the hook
+prints that and lets the push through without building, and the publish workflow
+finds no draft and stops without failing.
 Deploy the website separately (`pnpm --dir apps/marketing run deploy`). A released
 commit that is not an ancestor of the push counts as an app change.
 `GLYVOX_RELEASE_FORCE=1 git push origin main` releases regardless.
@@ -321,9 +322,7 @@ both copies. Models, profiles, dictionaries and history live in
 `~/Library/Application Support/Glyvox/`.
 
 macOS treats the new identifier as a different app for Microphone and
-Accessibility permission. Grant those permissions again when requested. Older
-unreleased apps using the previous identifier should be replaced manually with
-the first DMG; subsequent Sparkle releases keep the new identifier stable.
+Accessibility permission. Grant those permissions again when requested.
 
 ## Verify the integration
 
@@ -343,10 +342,9 @@ the production feed requires HTTPS. Glyvox's settings, history, models, and
 installed app are not modified by this test.
 
 Signing compatibility and a successful fixture installation do not establish
-that a user’s Accessibility or Microphone grant survived on another Mac. Verify
-the affected M5 separately: grant the migrated release once, install a subsequent
-certificate-signed update, and test the physical shortcut, capture, and insertion.
-See [Accessibility access](accessibility.md) for migration recovery.
+that a user’s Accessibility or Microphone grant survived on another Mac. To check
+one, grant the release once, install a later update, and test the physical
+shortcut, capture, and insertion. See [Accessibility access](accessibility.md) for migration recovery.
 
 References: [Sparkle setup](https://sparkle-project.org/documentation/),
 [publishing updates](https://sparkle-project.org/documentation/publishing/),
@@ -388,8 +386,8 @@ app release. See [installer design](installer/DESIGN.md).
 
 Before packaging a new release, `release.py` runs `scripts/verify-prompt.py` against
 its exported, committed sources. The evidence in `eval/results/prompt-validation.json`
-must bind three-run correction, holdout and context-correction evaluations to the
-current prompt version, base rules, assembly sources and datasets. Every
+must bind three-run correction, holdout, multilingual and context-correction
+evaluations to the current prompt version, base rules, assembly sources and datasets. Every
 context-correction run must pass, including preservation of valid words and literal
 identifiers, commands and filenames. Each case must match or improve
 its recorded baseline. A higher total cannot conceal a regressed case. Rebuild the
@@ -450,7 +448,7 @@ Migration review (0.29.0, 2026-12-19), from one Developer ID team to another:
 
 - The bundle ID stays; the team, certificate and designated requirement change.
   `validate_continuity` accepts this only after the exact 0.28.1 release
-  (`TEAM_MIGRATION`), which is withdrawn once 0.29.0 is published.
+  (`TEAM_MIGRATION`), which is withdrawn.
 - The effects are those above: anyone who used 0.28.1 allows Microphone and
   Accessibility again and uses Allow Access or re-enters saved API keys. Glyvox still
   had no users.

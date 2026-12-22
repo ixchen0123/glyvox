@@ -8,8 +8,8 @@ provider and fallback preference across switches and restarts. The picker uses
 OpenRouter's endpoint tags, preserving variants such as `deepinfra/turbo`.
 Base provider choices with several listed endpoints are labelled **provider-wide**.
 Their standard-tier endpoints are shown separately for comparison, with output
-speed and collapsible details. Flex and Priority endpoints require an explicit
-choice or service-tier opt-in, so they are excluded from base-provider metrics.
+speed and collapsible details. Flex and Priority endpoints are excluded from
+base-provider metrics; Fast mode requests Priority with `service_tier`.
 Selecting a specific variant restricts routing to that variant when fallback is off.
 
 Choosing a provider defaults to using only that provider. Enable **Allow other
@@ -55,7 +55,7 @@ Documentation checked September 24, 2026:
 
 ## Cerebras and Groq
 
-Select either provider in Models → Text refinement, save its API key, then choose
+Select either provider in Models → Refinement, save its API key, then choose
 a model and press Test. Keys use `llm.cerebras` and `llm.groq` in the existing
 Glyvox Keychain service. The Groq speech key is separate. Each provider remembers
 its model and thinking preference when switching or restarting.
@@ -71,8 +71,9 @@ Custom model IDs remain available. Account-specific model access is determined b
 the provider. Test sends the built-in sample text and may incur API usage.
 
 The default Cerebras model supports disabling reasoning. Groq GPT-OSS requires
-at least low effort, so Off maps to low and the UI explains this. Supported
-Qwen models use none/low/medium/high. Unknown model IDs omit reasoning options.
+at least low effort, so Off maps to low and the UI explains this.
+`HostedReasoning` lists the levels each model accepts; model IDs it does not list
+omit reasoning options.
 Neither provider receives local-server `chat_template_kwargs`. A 400 retries once
 with only model, messages and stream; authentication failures are not retried.
 The normal dictation pipeline still falls back to the original transcript if

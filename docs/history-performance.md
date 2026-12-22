@@ -145,10 +145,8 @@ Drawing-boundary checks cover initial display, expansion/collapse, transcript
 version changes and native selection at three widths in both appearances. The
 unclipped implementation fails this check because its visible drawing rectangle
 extends beyond the text field into the surrounding controls.
-The core suite completed 266 tests with four skips and zero failures. All pages
-were rendered at 784 × 600 and 784 × 1,000 in both appearances, with additional
-History checks in the collapsed sidebar. The live window check covers both scroll columns, bottom-to-top
-synchronization and pointer focus. No release or other Mac was verified.
+The live window check covers both scroll columns, bottom-to-top synchronization
+and pointer focus.
 
 ## Per-dictation history maintenance (AD-072)
 

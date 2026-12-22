@@ -143,7 +143,7 @@ written to a temporary sibling and renamed; an existing file is refused unless
 | Refine | `refine [text]` with `--profile`, or stdin |
 | Dictionary | `dictionary list\|add\|edit\|remove\|export\|import` |
 | History | `history list\|search\|show\|export\|retranscribe\|delete\|audio` |
-| Transcripts | `transcripts list\|show\|export\|transcribe\|summarize\|speakers\|rename\|edit\|delete\|audio` |
+| Transcripts | `transcripts list\|show\|export\|transcribe\|summarize\|speakers\|rename\|edit\|delete\|audio`; `transcripts speaker-names list\|forget` |
 | Models | `models list\|show\|download\|cancel\|delete\|load\|unload\|use\|pin\|unpin\|test`; `refinement show\|providers\|models\|set\|test\|off\|load\|unload`; `keys list\|set\|remove` |
 | Recording | `dictate start\|stop\|cancel\|last`; `dictate recordings list\|retry\|discard`; `record start\|stop\|status\|sources\|drafts\|recover` |
 | Settings | `settings list\|get\|set\|reset\|describe`; `microphones list\|use`; `permissions`; `cleanup preview\|request`; `experiments list\|set` |

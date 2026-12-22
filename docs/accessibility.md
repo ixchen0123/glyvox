@@ -119,10 +119,7 @@ in History's diagnostic and the log.
 Some editors draw their own text and expose no caret through Accessibility:
 Zed, Warp and other GPU-rendered terminals report no focused element, a
 container without selection attributes, or a text role without a readable
-range. Until October 2026 capture required a field and caret for every app, so
-these editors always got the old "Couldn't verify the destination's cursor"
-notice; waiting longer could not help because the caret never appears. Such
-destinations are now verified at the app level: the same process must be
+range. Such destinations are verified at the app level: the same process must be
 frontmost, keyboard focus must not belong to another process, and the focused
 window must match when the app reports one. Then they receive the same single
 paste. Capture logs `capture: app window` with the focused role, selection
@@ -148,9 +145,8 @@ AX calls retain their 300 ms timeout.
 Cursor insertion uses one normal paste command after checking the captured app
 and, when the editor exposes them, its field and selection. Both old `auto` and `paste` preferences use this path;
 Settings no longer offers an AX-write mode. Glyvox does not attempt an
-`AXSelectedText` write before pasting. Some editors advertise that attribute as
-writable but cannot verify a replacement; trying it first caused the repeated
-“Check the destination before pasting” recovery notice and blocked normal paste.
+`AXSelectedText` write before pasting: some editors advertise that attribute as
+writable but cannot verify a replacement.
 
 A posted command does not confirm delivery. Glyvox waits up to two seconds
 (Chromium-based apps publish their accessibility tree after rendering, so a
@@ -181,18 +177,17 @@ together through an injected OS boundary and private pasteboard. Cases cover
 both saved insertion preferences, unavailable AX values, native/web focus,
 changed destinations, dropped/partial/delayed paste, cancellation, clipboard
 ownership and context-off/refined pipeline delivery to History.
-The retired AX-write verifier and its tests were removed with that delivery path.
 
 Both `pnpm test:local` and release preparation inspect the actual xcresult with
-`verify-insertion-regressions.py`. All 49 current insertion cases must execute
-and pass; missing, skipped and failed cases block the run. From 0.4.2, release
-preparation also requires live TextEdit and Chrome insertion for both persisted
-preferences. `verify-live-insertion.py` requires the actual resulting text, one
-callback, no warning and binary hashes matching the exact committed Debug build.
-A new or changed build needs new evidence. The release manifest records this
-acceptance; publication rejects missing evidence. See `docs/local-e2e.md`.
+`verify-insertion-regressions.py`. All 71 mandatory insertion cases must execute
+and pass; missing, skipped and failed cases block the run. Release preparation
+also checks live TextEdit and Chrome insertion for both persisted preferences.
+`verify-live-insertion.py` requires the actual resulting text, one callback, no
+warning and binary hashes matching the exact committed Debug build. The release
+manifest records this acceptance, or the stated reason it was unavailable. See
+`docs/local-e2e.md`.
 
-## Implementation and evidence
+## Implementation
 
 `SystemPermissions` publishes live Accessibility and microphone state. It polls
 without prompting, refreshes on activation and wake, and refreshes after an
@@ -201,18 +196,9 @@ service retries after a grant and stops its monitor after revocation. A trusted
 process with a failed event tap gets a shortcut error, not a permission error.
 Text insertion and context reading retain their checks at the point of use.
 
-The September 21 M5 screenshot shows enabled switches while the app reports
-untrusted. Locally inspected 0.1.3 and 0.1.4 releases have different hash-based requirements;
-0.1.4 fails validation against 0.1.3’s requirement. Development signatures differ too:
-the release uses a binary hash, development uses an Apple Development certificate,
-and both previously used the release bundle ID. These are verified identity
-differences; which stale entry the M5 matched remains unverified without diagnostics
-from that Mac. No permissions on the personal M4 were reset to test this.
-
 Tests cover changes without hotkey activity, revocation, asynchronous prompts,
-observable view invalidation, and fresh-process state. M4 tests cannot establish
-that M5 TCC recovery succeeded. Release validation must include an actual update
-and permission/shortcut/insertion check on the affected second Mac.
+observable view invalidation, and fresh-process state. They cannot prove that
+permissions survive an update on another Mac.
 
 References:
 
@@ -307,8 +293,9 @@ asserted by the native-ui fixture); and modal overlay focus return.
   switches, waveform entrance, onboarding demonstrations, download progress, HUD
   motion and previews already had branches. `GLYVOX_RENDER_REDUCE_MOTION=1`
   sets the environment in renders.
-- Reduce Transparency: the progressive header blur is the only translucent
-  surface and becomes the opaque island color; overlays and sheets are opaque.
+- Reduce Transparency: the progressive header blur becomes the opaque island
+  color, and translucent live text styles become opaque; overlays and sheets
+  are always opaque.
   `GLYVOX_RENDER_REDUCE_TRANSPARENCY=1` sets the environment in renders.
 
 ### Manual VoiceOver walkthrough (required)
@@ -326,10 +313,10 @@ before claiming the app is VoiceOver-ready:
 3. Home: the period filter reads "Statistics period, All time, menu button";
    interact with the waveform and activate a bar; the transcript appears and
    Escape closes it.
-4. Settings: toggle a switch, move the Temperature slider with VO-arrows, change
-   Text size and confirm the window rescales without losing the scroll position,
+4. Settings: toggle a switch, change Text size and confirm the window rescales without losing the scroll position,
    use the search field, and step a numeric setting.
-5. Models: move through table rows, select a model, start and cancel a download.
+5. Models: move through table rows, select a model, start and cancel a download,
+   and move the Temperature slider with VO-arrows.
 6. History: jump with the timeline buttons; each card announces its time and app
    before Copy, Details and Delete; play a kept recording and seek with the slider.
 7. Onboarding (Settings → Permissions → Guided setup): every step's controls, the key caps' pressed

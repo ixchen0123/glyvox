@@ -22,10 +22,10 @@ python3 -B scripts/test-prompt-gate.py -v
 ```
 
 The Xcode runner writes its exact command, log and xcresult to a fresh output
-directory. It uses the normal DerivedData tree and disables parallel test execution.
+directory. It uses the normal DerivedData tree and runs in parallel test clones.
 `pnpm test:local` runs the same allowlist through Moon's serialized Xcode task.
-The selection also runs the whole `GlyvoxAppTests` target: logic tests for
-App-only code (menu title fitting, layout constants, Settings search state,
+The selection also runs all of `GlyvoxControlTests` (the command line) and
+`GlyvoxAppTests`: logic tests for App-only code (menu title fitting, layout constants, Settings search state,
 setup readiness and the frontmost-app label). That bundle compiles the App
 sources itself instead of using the app as a test host, so no test launches
 Glyvox, starts hotkeys, reads the user's preferences or history, or touches
@@ -129,6 +129,9 @@ Available `--e2e-action` values:
 | `download` | Explicit anonymous installation of `--e2e-model` into the isolated root |
 | `transcribe` | Real pipeline, local ASR, dictionary/conversion, SQLite and retained WAV; insertion disabled |
 | `preview` | Real Apple Speech preview, provisional text and callback cancellation |
+| `apple-live-transcript` | Apple Speech live text finished as a transcript (AD-123), compared with Apple Speech's final transcription of the same file |
+| `media` | One file through Transcribe's production import with `--e2e-media-model`; `--e2e-speakers off` skips speaker identification |
+| `diarize` | Local speaker intervals and turns for one file, with an optional `--e2e-speaker-count` |
 | `model-preview` | Selected-model live text (AD-084) on `--e2e-audio` in real-time 100 ms chunks through the factory's display-only lease: decode cadence and window bounds, callback stop, and the final transcript compared without preview, after preview and while a preview decode holds the lease |
 | `microphones` | Existing repeated hardware capture/reconfiguration self-test |
 | `automation` | Real Start/Cancel/Start/Stop intents, microphone capture and a disposable script receiver |
@@ -392,10 +395,5 @@ record, retained audio and disabled insertion, with an external 90-second deadli
 Use `--allow-short --tail Hello` with a sub-second recording to check that the
 SDK does not skip speech shorter than its default one-second tail clipping.
 
-## 2026-09-26 audit
-
-The feature ledger and final measured results are in
-[`testing/2026-09-26-local-e2e.md`](testing/2026-09-26-local-e2e.md).
-
-The [2026-09-28 build and E2E validation](testing/2026-09-28-release-validation.md)
-records the Apple cancellation repair, current build checks and prompt release blocker.
+Results of the September 2026 audits are kept as dated records in
+[`testing/`](testing/2026-09-26-local-e2e.md); they do not describe the current build.

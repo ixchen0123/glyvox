@@ -81,9 +81,10 @@ It must finish with no failures, including the mandatory insertion regressions
 it checks in the test results and the `GlyvoxAppTests` logic tests for App
 code. It never uses API keys or cloud services. The
 complete `GlyvoxCoreTests` suite (`xcodebuild ... test`) also contains
-credential and cloud-provider tests. All unit tests live in
-`Packages/GlyvoxCore/Tests`; add new tests there, and add a new test class to
-the allowlist in `scripts/test-local-e2e.py` when it needs no credentials.
+credential and cloud-provider tests. Put core tests in
+`Packages/GlyvoxCore/Tests`, tests of App-only code in `Tests/GlyvoxAppTests` and
+command-line tests in `Packages/GlyvoxControl/Tests`. Add a new core test class
+to the allowlist in `scripts/test-local-e2e.py` when it needs no credentials.
 
 Run the script tests that match your change:
 
@@ -95,6 +96,7 @@ Run the script tests that match your change:
 | Native library inputs | `python3 -B scripts/test-native-inputs.py` |
 | User-facing text | `python3 scripts/localization.py check` (see below) |
 | Prompts | score with `eval/run_correction_eval.py`; see [docs/development.md](docs/development.md#prompts) |
+| iPhone app (`apps/ios`) or shared core code | `moon run ios:build` and `moon run ios:test` |
 | Website (`apps/marketing`) | `pnpm check:marketing` and `pnpm build:marketing`, then look at desktop and mobile widths |
 
 Interface changes need a look at the real result. Debug builds render pages
@@ -105,8 +107,8 @@ APP="<path to Glyvox Debug.app>/Contents/MacOS/Glyvox Debug"
 "$APP" --e2e-local /tmp/glyvox-render --render-window all /tmp/glyvox-render/out
 ```
 
-Check light and dark appearances, Default and Larger text sizes
-(`GLYVOX_RENDER_TEXT_SIZE=larger`) and both Chinese interfaces. For accessibility,
+Check light and dark appearances. When copy changes, also check Larger text
+(`GLYVOX_RENDER_TEXT_SIZE=larger`) and each language it changed in. For accessibility,
 `--render-window a11y-audit <out>` walks the real accessibility tree of every
 page. [docs/local-e2e.md](docs/local-e2e.md) describes the other local fixtures.
 Never point them at your real app data, and do not use live insertion or
@@ -114,24 +116,26 @@ microphone fixtures unless you mean to test on your own Mac.
 
 ## Localization
 
-The app ships in English, Simplified Chinese (zh-Hans) and Traditional Chinese
-(Taiwan, zh-Hant). New user-facing text must be localizable: a SwiftUI string
+The app ships in the languages listed in `Config/languages.json`: English,
+Spanish, Japanese, Simplified Chinese (zh-Hans) and Traditional Chinese (Taiwan,
+zh-Hant). New user-facing text must be localizable: a SwiftUI string
 literal, `String(localized:)` in the app or `String(localized:, bundle: .module)`
 in GlyvoxCore. After a Debug build:
 
 ```sh
 python3 scripts/localization.py sync     # add new keys to the string catalogs
-# translate the reported keys into zh-Hans and zh-Hant
+# translate the reported keys into every shipped language
 python3 scripts/localization.py check    # must report every key translated
 ```
 
 Translate zh-Hans directly with Mainland interface terms and zh-Hant with Taiwan
 terms; never convert one into the other. Reuse the terms already in the
-catalogs. Do not localize prompts, identifiers, saved values, model or provider
+catalogs and in `Config/glossaries`. Do not localize prompts, identifiers, saved values, model or provider
 names, or key names. To render a language, pass
 `-AppleLanguages '(zh-Hans)' -AppleLocale zh_CN` (or `'(zh-Hant)'` and `zh_TW`)
 before `--e2e-local`. [docs/development.md](docs/development.md#localization)
-lists the remaining rules.
+lists the remaining rules and [docs/localization.md](docs/localization.md) each
+language's conventions.
 
 ## Dependencies and third-party notices
 
@@ -155,7 +159,8 @@ Never hand-edit the generated files.
 
 ## Privacy
 
-Glyvox collects no usage data. Pull requests that add analytics, tracking or
+The app collects no usage data, and the website keeps only anonymous
+totals. Pull requests that add analytics, tracking or
 crash-reporting SDKs, usage events or a consent prompt to the app or the website
 are not accepted. Local statistics stay on the Mac.
 
@@ -173,7 +178,7 @@ are not accepted. Local statistics stay on the Mac.
 - When you change behavior described in `docs/PRODUCT.md`, `docs/*.md`,
   `CLAUDE.md` or `AGENTS.md`, update them in the same pull request. `CLAUDE.md` and
   `AGENTS.md` must stay byte-for-byte identical (`cmp CLAUDE.md AGENTS.md`).
-- CI builds an unsigned app and runs the credential-free suite and script tests
+- CI builds an ad-hoc signed app and runs the credential-free suite and script tests
   on macOS with Xcode 27. A pull request is ready when CI passes.
 
 ## The `glyvox` command

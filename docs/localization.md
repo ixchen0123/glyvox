@@ -20,8 +20,8 @@ has had a native speaker's review yet.
    `${applicationName}`; counts may use plural `variations`.
 4. `python3 scripts/localization.py import <code> <file> --dry-run`, then without
    `--dry-run`, then `check`.
-5. Render every shipped language at Default and Larger text size and fix truncation
-   with shorter strings or layout changes.
+5. Render each language you changed at Default and Larger text size and fix
+   truncation with shorter strings or layout changes.
 
 ## Conventions
 

@@ -9,10 +9,12 @@ complete contract, including every interface measurement, is
 
 | Path | Contents |
 |---|---|
-| `Packages/GlyvoxCore` | Engine-agnostic logic: speech and refinement providers, the dictation pipeline, insertion, history, settings and media. Its tests live in its `Tests/`. |
+| `Packages/GlyvoxCore` | Engine-agnostic logic: speech and refinement providers, the dictation pipeline, insertion, history, settings and media. It builds for macOS and iOS; Mac-only code sits in `#if os(macOS)`. Its tests live in its `Tests/`. |
 | `Packages/GlyvoxControl` | What the app and the `glyvox` command share: the command and settings catalogs, the socket protocol and the installers. Foundation only. |
 | `Sources/CLI` | The `glyvox` command, a thin client of the running app ([cli.md](cli.md)). |
 | `Sources/App` | The SwiftUI shell: `App/` (entry point, `AppContainer`, `ModelLifecycle`), `Hotkeys/`, `HUD/` (recording window), `Views/` (one file per page; shared components in `Theme.swift` and `SoftControls.swift`) and `Debug/` (renders and fixtures, compiled only into Debug builds). |
+| `Tests/GlyvoxAppTests` | Logic tests for App-only code; they never launch the app. |
+| `apps/ios` | The iPhone app, with its own Xcode project and `CLAUDE.md`. |
 | `apps/marketing` | The Astro website; read its `PRODUCT.md` and `DESIGN.md` first. |
 | `eval/` | Prompt and speech-model evaluations with their datasets and results. |
 | `skills/glyvox` | The public agent skill for the `glyvox` command, bundled in the app. |
@@ -21,7 +23,7 @@ complete contract, including every interface measurement, is
 
 A dictation flows through `DictationPipeline`: capture, speech recognition
 (`Transcriber`), optional refinement (`Refiner`), dictionary post-processing,
-then delivery at the cursor or to a script, and finally history.
+then delivery (cursor, clipboard, file or script), and finally history.
 
 ## Architectural rules
 
@@ -45,9 +47,8 @@ then delivery at the cursor or to a script, and finally history.
   `Keychain.presence` for badges and `CredentialEditor` for key fields. Provider
   requests go through `ProviderTransport` (no cache, cookies or cross-host
   redirects). Logs carry durations and identifiers, never audio, text or keys.
-- **Concurrency.** GlyvoxCore builds in Swift 6 language mode, so data races are
-  compile errors; the app target stays in Swift 5 mode. Keep `@MainActor` on
-  UI-facing classes and `Sendable` on protocol types, and prefer actors, `Mutex`
+- **Concurrency.** Every target builds in Swift 6 language mode, so data races
+  are compile errors. Keep `@MainActor` on UI-facing classes and `Sendable` on protocol types, and prefer actors, `Mutex`
   and `sending` to locks. Every `@unchecked Sendable` or `nonisolated(unsafe)`
   names the lock or queue that confines its state.
 - **Sessions own their work.** Each dictation captures its profile, speech
@@ -93,15 +94,17 @@ section of [PRODUCT.md](PRODUCT.md) before a UI change. The essentials:
   and spatial animation has a Reduce Motion branch; see
   [accessibility.md](accessibility.md).
 
-Check light and dark renders at the 784-point width, at minimum and taller
-heights and at Larger text, in English and both Chinese interfaces.
+Check light and dark renders of the pages you touched at the 784-point width.
+When copy changes, add Larger text and each language it changed in.
 
 ## Localization
 
-The app ships English, Simplified Chinese (zh-Hans) and Traditional Chinese
-(Taiwan, zh-Hant) through the String Catalogs `Sources/App/Localizable.xcstrings`,
-`Sources/App/InfoPlist.xcstrings`, `Sources/App/AppShortcuts.xcstrings` and
-GlyvoxCore's `Resources/Localizable.xcstrings`.
+The app ships the languages in `Config/languages.json` (English, Spanish,
+Japanese, Simplified and Traditional Chinese) through the String Catalogs
+`Sources/App/Localizable.xcstrings`, `Sources/App/InfoPlist.xcstrings`,
+`Sources/App/AppShortcuts.xcstrings` and GlyvoxCore's
+`Resources/Localizable.xcstrings`. [localization.md](localization.md) covers the
+translation workflow and each language's conventions.
 
 - Write copy as localizable literals: SwiftUI `Text` and `Button` literals,
   `String(localized:)` in the app and `String(localized:, bundle: .module)` in
@@ -115,7 +118,7 @@ GlyvoxCore's `Resources/Localizable.xcstrings`.
   key names, and never compare against displayed text. App Shortcut phrases keep
   `${applicationName}` in every language.
 - After a Debug build, run `python3 scripts/localization.py sync`, translate the
-  new keys into zh-Hans and zh-Hant, and run `check`. `audit` lists literals that
+  new keys into every shipped language, and run `check`. `audit` lists literals that
   bypass localization. `LocalizationCatalogTests` fails on missing, stale or
   placeholder-mismatched entries.
 
@@ -123,9 +126,10 @@ GlyvoxCore's `Resources/Localizable.xcstrings`.
 
 Refinement prompts are assembled by `PromptBuilder`. A prompt change bumps
 `PromptBuilder.version` and is scored with `eval/run_correction_eval.py` on
-`eval/correction_cases.json` and the held-out `eval/holdout_cases.json` (and
-`eval/context_correction_cases.json` for correction rules), with LM Studio running.
-Do not ship a prompt that loses a held-out case.
+`eval/correction_cases.json`, the held-out `eval/holdout_cases.json` and
+`eval/multilingual_cases.json` (and `eval/context_correction_cases.json` for
+correction rules), with LM Studio running. Do not ship a prompt that loses a
+held-out or multilingual case.
 
 ## Further reading
 
@@ -136,6 +140,6 @@ Do not ship a prompt that loses a held-out case.
 - [local-speech-models.md](local-speech-models.md): local models, pins and downloads
 - [keychain-access.md](keychain-access.md): credential access rules
 - [media-transcription.md](media-transcription.md) and
-  [meeting-recording.md](meeting-recording.md): audio recording in Transcribe
+  [meeting-recording.md](meeting-recording.md): importing and recording in Transcribe
 - [automation.md](automation.md): Shortcuts and script output
 - [updates.md](updates.md): versions, signing and releases

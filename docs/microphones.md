@@ -14,9 +14,8 @@ stops all previews, and System Default shares its device's capture.
 Core Audio reports separate [wired](https://developer.apple.com/documentation/coreaudio/kaudiodevicetransporttypecontinuitycapturewired)
 and [wireless](https://developer.apple.com/documentation/coreaudio/kaudiodevicetransporttypecontinuitycapturewireless)
 Continuity transport types. Use those metadata values, never a device-name match,
-before creating a preview recorder. Previously, opening the picker synchronously
-opened every input on the main actor, including unselected iPhones. Their
-connection negotiation could stall the picker and show the iPhone microphone UI.
+before creating a preview recorder: opening an unselected iPhone can stall the
+picker while it connects and show the iPhone microphone UI.
 
 `MicrophoneTests` covers both transports, explicit selection, System Default,
 deselection, unavailable inputs and reconnects. Physical iPhone prompt and
@@ -32,10 +31,9 @@ resets the channel to Input 1. An unavailable channel reports an error.
 The recorder explicitly maps the selected hardware channel to 16 kHz mono with
 [`AVAudioConverter.channelMap`](https://developer.apple.com/documentation/avfaudio/avaudioconverter/channelmap).
 Discrete inputs have no speaker layout, so automatic mapping can select `-1`,
-which means silence. This reproduced on the Scarlett 2i2 4th Gen's four-channel
-format even though permission was granted and audio buffers were arriving.
-Do not mix all device channels: on this interface, inputs 3 and 4 are
-[computer-audio loopback](https://support.focusrite.com/hc/en-gb/articles/13414231413906-Can-I-Simultaneously-Record-All-4-Inputs-of-My-Scarlett-2i2-4th-Generation).
+which means silence even though permission is granted and buffers arrive.
+Do not mix all device channels: on the Scarlett 2i2 4th Gen, for example, inputs
+3 and 4 are [computer-audio loopback](https://support.focusrite.com/hc/en-gb/articles/13414231413906-Can-I-Simultaneously-Record-All-4-Inputs-of-My-Scarlett-2i2-4th-Generation).
 
 ## Selecting a device
 
@@ -50,17 +48,14 @@ default meanwhile. The client format is Float32 at the device's own rate and
 channel count (`AudioRecorder.captureFormat`; formats above two channels use a
 discrete layout), because the input unit converts samples but not the rate.
 
-This replaced `AVAudioEngine`, which always opened the default input first,
-wrapped it in a `CADefaultDeviceAggregate`, and re-selected that aggregate by
-itself whenever the default device reconfigured. With a Bluetooth headset
-(WF-1000XM6) as the default after the Scarlett 2i2 was unplugged, every recording
-on the selected MacBook Pro Microphone switched the headset from A2DP to its
-16 kHz call profile, and the profile change moved the input back to the headset's
-aggregate within half a second: "The microphone input changed", or no buffers and
-"No audio arrived". Relaunching did not help while the headset stayed the
-default (2026-12-14). The same default route caused the earlier format mismatch
-after a switch, the intermittent `'nope'` selection failures (AD-158) and the
-silent starts while Ableton Live held the Scarlett (AD-160).
+Do not use `AVAudioEngine` here. It always opens the default input first, wraps it
+in a `CADefaultDeviceAggregate`, and re-selects that aggregate by itself whenever
+the default device reconfigures. With a Bluetooth headset as the default, every
+recording on another selected microphone switched the headset to its 16 kHz call
+profile and moved the input back to the headset within half a second. The same
+default route caused format mismatches after a switch, intermittent `'nope'`
+selection failures (AD-158) and silent starts while another audio app held the
+default interface (AD-160).
 
 A device that is still settling can still refuse selection with
 `kAudioHardwareIllegalOperationError` (`'nope'`). The recorder then discards
@@ -71,15 +66,9 @@ Audio codes as four-character codes (`AudioErrorCode.text`: `'nope'`, not
 
 ## Inputs that start silent
 
-Core Audio could also start an engine whose tap never fired: `isRunning` was
-true, the HAL I/O thread ran and the configuration check found the route and
-format healthy, yet no buffer arrived. On 2026-12-08 it happened twice in about forty
-recordings with Ableton Live holding the Scarlett as the default and the MacBook
-Pro Microphone selected; both logs show the same setup as a working recording,
-then `recorder: stopped frames=0` and no first-buffer timing (AD-160). The input
-unit removes the default route behind it, and the check stays as a safety net:
-nothing reports a silent input, so the recorder watches for buffers every 0.25 s. `CaptureStallPolicy`
-allows the first buffer 0.5 s on built-in, USB, PCI, FireWire, Thunderbolt,
+Core Audio can start an input that never delivers a buffer while its route and
+format look healthy (AD-160). Nothing reports a silent input, so the recorder
+watches for buffers every 0.25 s. `CaptureStallPolicy` allows the first buffer 0.5 s on built-in, USB, PCI, FireWire, Thunderbolt,
 HDMI, DisplayPort and AVB inputs and 2.5 s on others (Bluetooth, Continuity,
 virtual, aggregate, unknown), never less than four 4096-frame tap buffers at the
 input's rate, and a running input 1.5 s without a buffer. Past a deadline the
@@ -127,19 +116,9 @@ that unselected inputs, including loopback, remain excluded. Hardware signal
 checks still need a person to speak into the selected microphone.
 
 Read `microphone-test` and `recorder` messages under the `com.ixchen.glyvox`
-log subsystem. A sample count alone cannot prove success: the earlier self-test
-never installed an interruption handler, so it missed the app's false failures.
-
-On the M4 development Mac, the regression scenarios failed before the fix and
-passed in 20 consecutive recordings after it. This does not verify the affected
-M5, physical unplugging, or every device's hardware format changes.
-
-On 2026-09-23, the local channel-mapping fix passed 148 core tests with 3 skipped
-and no failures. The rebuilt app passed nine real-device checks across Scarlett
-Input 2, system-default Input 2 and the built-in microphone. Each checked a
-nonzero signal and audio callbacks after engine recovery. Light/dark Settings
-renders were inspected. These checks do not replace speaking while holding the
-physical dictation shortcut, and this workspace build is not a published update.
+log subsystem. A sample count alone cannot prove success: also check interruption
+callbacks, resumed capture and the route. The self-test does not cover physical
+unplugging or speaking while holding the real shortcut.
 
 ## Temporary audio devices
 

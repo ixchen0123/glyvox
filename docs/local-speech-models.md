@@ -1,8 +1,8 @@
 # Local speech model catalogue
 
 `WhisperModelVariant` owns the seven v3 / distilled Core ML choices. `GGUFModelCatalog`
-owns 76 GGUF choices for transcribe.cpp v0.6.0: 75 variants from the reviewed
-Handy catalogue, and Oruk Fourier 2B, an optional English-only Q8_0 download from
+owns 76 GGUF choices for transcribe.cpp v0.6.0. One of them, Oruk Fourier 2B, is
+an optional English-only Q8_0 download from
 [Oruk](https://huggingface.co/oruk/oruk-fourier-2b) for noncommercial use under
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The bundled resource includes one quantization per variant, exact file
 bytes, immutable Hugging Face revision, SHA-256, languages, creator and license.
@@ -18,8 +18,8 @@ Pinned Qwen3-ASR and WhisperKit choices download file by file in manifest order;
 besides the same incomplete marker, they count as installed only when every
 pinned file is a nonempty regular file, so a download interrupted after the
 loader's key files (for example before `generation_config.json`) is not installed.
-The runtime is the official, checksum-pinned macOS XCFramework in
-`Packages/TranscribeCppKit`; ARM uses its embedded Metal backend and Intel CPU.
+The runtime is the official, checksum-pinned XCFramework in
+`Packages/TranscribeCppKit`, with its embedded Metal backend.
 No remote Swift package mirror or build-time native source compilation is needed.
 
 The actor loads on a worker, retains its model across cancellation/unload, and
@@ -29,7 +29,8 @@ truncated prefix is rejected. Audio is cut at quiet points to at most 25 seconds
 or the artifact's smaller hard cap. Exact digital silence skips decode.
 
 Language coverage comes from the exact model, not the runtime family. Canary,
-Cohere and multilingual Granite require explicit source language. Monolingual
+Cohere Transcribe 03-2026 and Arabic, and multilingual Granite require explicit
+source language; Cohere Transcribe 2 and 2 Nano also accept Auto. Monolingual
 models accept Auto as their fixed language; joint decoders validate the preference
 without sending an ineffective forcing flag. Mandarin, Cantonese and script stay
 separate. No competitor scores are presented as Glyvox measurements.
@@ -56,25 +57,14 @@ Their `distil-whisper_` folders differ from OpenAI's; all share the v3 tokenizer
 and native word timing. Orukeet uses its fixed upstream INT8 archive through the
 existing sherpa-onnx transducer, retaining the same European-language limitation.
 
-## 2026-12-16 refresh (AD-170)
+Haas-ja v1.0 (Japanese, int8, pinned k2-fsa archive) needs sherpa-onnx v2.0.4 or
+later: older versions exit the process on this model.
 
-transcribe.cpp moved to v0.6.0 and added Cohere Transcribe 2 and 2 Nano (the
-language may be left on Auto), GigaAM v4 (Russian, English), GigaAM Multilingual
-v2, Granite Speech 5.0 470M TurboCTC (English) and Nemotron Labs Unified 0.6B.
-sherpa-onnx moved to v2.0.4 (same ONNX Runtime 1.28.2) for Haas-ja v1.0
-(Japanese, int8, pinned k2-fsa archive); older sherpa-onnx exits the process on
-this model. FluidAudio stayed on 0.17.7 then; see the next section.
-First-run recommendations are unchanged: none of the new models has been
-measured with the accuracy corpora yet.
-
-## 2026-12-19 FluidAudio for recognition only (AD-175)
-
-FluidAudio moved to 0.18.7 with `traits: []` in `Packages/GlyvoxCore/Package.swift`,
-so its text to speech, speaker diarization and NemoTextProcessing engine are not
-built. 0.17.7 could not leave them out: it put two LuxTTS pronunciation files, made
-with GPL-3.0-or-later eSpeak NG, in the app although Glyvox never used them.
-`acknowledgements.py check-app --app <Glyvox.app>` refuses an app that contains
-them again; CI and release preparation run it. The model list is unchanged.
+FluidAudio 0.18.7 is built with `traits: []` in `Packages/GlyvoxCore/Package.swift`
+(AD-175), which leaves out its text to speech, speaker diarization and
+NemoTextProcessing engine. Its text to speech bundles pronunciation files made
+with GPL-3.0-or-later eSpeak NG; `acknowledgements.py check-app --app <Glyvox.app>`
+refuses an app that contains them, and CI and release preparation run it.
 
 ## Pinned Qwen3-ASR and Whisper downloads
 
@@ -83,9 +73,9 @@ and 0.6B MLX 4-bit, all seven WhisperKit variants, and the shared
 `openai/whisper-large-v3` tokenizer files. Each entry has an immutable revision and
 every file's byte size and SHA-256. `ModelDownloader` installs them file by file
 through `ModelDownloadTransfer`, which checks size and digest before a file enters
-the model folder. Qwen no longer uses speech-swift's `fromPretrained` downloader,
-which fetched from Hub `main` and loaded the model just to download it. Loading
-still calls `fromPretrained(offlineMode: true)`. An ID without a pin is refused.
+the model folder. Loading Qwen calls speech-swift's
+`fromPretrained(offlineMode: true)`, never its downloader. An ID without a pin is
+refused.
 
 Existing installs remain valid. `LocalModels` still judges completeness by required
 files, without hashing gigabytes at every check. A repeated download keeps each
@@ -139,8 +129,11 @@ without a space; Latin, Hangul and digits keep one space.
 
 ## Recommendations and tiers in Models
 
-`LocalSpeechRecommendation` (Core) picks the first-run model from the primary
-system language and physical memory (AD-074). The choice is data:
+New setups preselect Cohere Transcribe 2 Nano (GGUF, about 528 MB) when it
+supports the primary system language (`ASRConfig.firstRunModel`). Otherwise, and
+for the alternatives in onboarding and the ranking in Models,
+`LocalSpeechRecommendation` (Core) picks a model from the primary system language
+and physical memory (AD-074). The choice is data:
 `LocalSpeechRecommendation.rules` holds one measured rule per language (the
 choice above the memory threshold, the choice at or below it, each alternative's
 Models label, curated shortlist extras, whether the recommendation measured as
@@ -157,12 +150,11 @@ Portuguese get Parakeet TDT v3 (Core ML), Russian GigaAM v3 E2E RNN-T (GGUF) and
 Arabic and Indonesian Whisper Large v3 Turbo, each with Qwen3-ASR as the
 alternative; Hindi keeps Qwen3-ASR on every Mac because every Whisper model
 doubled its errors. Models that need an explicit speech language (Canary,
-Cohere, Cohere Transcribe Arabic) are never first-run choices. Other languages
+Cohere Transcribe 2B MLX and Arabic) are never first-run choices. Other languages
 get Whisper Large v3 Turbo, with Parakeet TDT v3 (European languages) and Whisper
 Large v3 in Models. Qwen3-ASR 0.6B is
 never the lighter default because it can loop until its token cap and spike
-memory. Onboarding's Speech step and the Models table use the same rule; each
-onboarding choice shows its download size and a one-line trade-off that depends
+memory. Each onboarding choice shows its download size and a one-line trade-off that depends
 on the label its rule gives it; "Most accurate for <language> in Glyvox's tests"
 appears only where the rule records that measurement.
 
@@ -184,8 +176,9 @@ the group still lists the Experimental models the user relies on, so a selected
 or downloaded model never disappears behind the disclosure. Each row shows one
 strength label (the recommendation reason or the alternative's role, such as
 "Smaller and faster", "Uses less memory" or "More accurate, uses more memory";
-Qwen3-ASR 1.7B elsewhere shows "Best for mixed Chinese and English"), then the tier as a symbol and word, runtime tags and a language tag such as
-"30 languages" or "English only". The tag's tooltip lists every supported
+Qwen3-ASR 1.7B elsewhere shows "Best for mixed Chinese and English" to users with
+a Chinese language), then an Experimental tag where it applies, runtime tags and a
+language tag such as "30 languages" or "English only". The tag's tooltip lists every supported
 language (the user's language and English first). The row's info button shows the
 model's details on hover and, on click, opens a sheet with those details, the
 user's languages first and then every language A to Z. Clicking anywhere else in
@@ -193,10 +186,10 @@ the row chooses an installed model. `ModelCatalogue.verificationEvidence` lists 
 IDs with their sources: the 18 choices that were actually downloaded, loaded and
 used for transcription in the 2026-10-12 local coverage verification, plus
 SenseVoice Cantonese, FireRedASR2, Qwen3-ASR 1.7B/0.6B and Whisper Large v3 Turbo from
-`eval/mixed-asr/`; Parakeet TDT v2, Parakeet Japanese and Whisper Large v3 now
-cite `eval/eja-asr/`, where they were downloaded and measured again, and the
-multilingual SenseVoice cites the 2026-10-24 follow-up in both studies, and
-GigaAM v3 E2E RNN-T cites `eval/intl-asr/`. Promote a model only with the same kind of evidence. The
+`eval/mixed-asr/`, and the seven models added on 2026-12-16 (AD-170). Parakeet TDT
+v2, Parakeet Japanese and Whisper Large v3 cite `eval/eja-asr/`, the multilingual
+SenseVoice the 2026-10-24 follow-up in both studies, and GigaAM v3 E2E RNN-T
+`eval/intl-asr/`. Promote a model only with the same kind of evidence. The
 `models-performance` fixture rejects IDs that are not in the catalogue and
 shortlist models that are not Verified. Renders accept
 `GLYVOX_RENDER_SYSTEM_LANGUAGE`, `GLYVOX_RENDER_MEMORY_GB`,
