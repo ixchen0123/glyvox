@@ -554,7 +554,7 @@
   }
   .wordmark {
     display: block;
-    height: var(--wordmark, 30px);
+    height: var(--wordmark, 24px);
     --glyvox-caret: var(--accent);
   }
   .wordmark svg {
@@ -941,7 +941,7 @@
       gap: 8px;
     }
     .wordmark {
-      --wordmark: 26px;
+      --wordmark: 20px;
     }
     /* The links, the language and Get Glyvox fold into a sheet of paper under
        the header: a native popover, so it opens, closes on Escape and returns

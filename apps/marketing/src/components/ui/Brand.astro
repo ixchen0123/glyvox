@@ -4,8 +4,8 @@
  * one file, src/assets/wordmark.svg: replace that file to change it everywhere.
  * It draws in `currentColor`, with its caret in `var(--glyvox-caret)`; .wordmark
  * (global.css) sets the height, and the width follows from the viewBox. The
- * header has room for a drawing up to five times as wide as it is tall, down
- * to a 320px window.
+ * drawing is cropped to its ink, so the height is the letters' own. The header
+ * has room for one 144px wide, 120px on phones, down to a 320px window.
  */
 import wordmark from "../../assets/wordmark.svg?raw";
 

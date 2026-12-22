@@ -106,9 +106,11 @@ so they break between words.
 ## Components
 
 - **Wordmark (`ui/Brand.astro`)** draws `src/assets/wordmark.svg`, the mark and
-  the lettering as one SVG, in the header (30 px, 26 on phones) and the footer.
-  Replace that one file to change it everywhere: `currentColor` for the ink,
-  `var(--glyvox-caret)` for the caret, at most five times as wide as tall.
+  the lettering as one SVG, in the header (24 px, 20 on phones) and the footer.
+  Round strokes cross and leave the overlap open, like wet ink; the caret stands
+  in for the l. Replace that one file to change it everywhere: `currentColor`
+  for the ink, `var(--glyvox-caret)` for the caret, cropped to the ink and at
+  most 144 px wide (120 on phones), which sets the height in `global.css`.
 - **Keys (`ui/Button.astro`)**: `primary` is solid ink, one per screen, and only
   for the download or a form's send; `secondary` has a hairline edge; `quiet` is
   an underlined link. 40 px tall, 52 for `lg`; icon keys have a 44 px target and
