@@ -1,6 +1,6 @@
 // SoftSegmentedPicker's sliding thumb: one raised face moves between the
 // choices on SelectionMotion.curve (CSS), wherever the selection change came
-// from (a click, preview.ts, a bento loop or a radio input). The selected
+// from (a click or a radio input). The selected
 // item has `.is-selected`, `aria-pressed="true"` or a checked radio. Without
 // JavaScript the selected item draws its own face instead.
 

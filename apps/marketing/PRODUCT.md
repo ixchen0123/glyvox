@@ -17,9 +17,8 @@ positioning): people dictate into any app, Claude Code and Codex included, and
 agents drive Glyvox through the `glyvox` command. Then how it feels (hold a key,
 speak, clean text lands at the cursor), then where it runs (the Mac or services
 the visitor chooses) and that it is free and open source. Review before pasting
-is one optional feature among the others, never the headline: its tile shows a
-hypothetical missing negation marked in the sentence with the cleaned and original
-wording to choose from, and its guide explains when review stops (only when something
+is one optional feature among the others, never the headline: the homepage links
+to its guide, which explains when review stops (only when something
 is worth checking), how to pick the right words and what review can miss (a word
 misheard with confidence that cleanup left unchanged is never marked).
 Mixed-language recognition is a model choice covered by the guides.
@@ -33,13 +32,10 @@ price, plan, trial or license key.
 - Glyvox is a menu-bar dictation app for Apple silicon, macOS 15 or later. Apple SpeechAnalyzer needs macOS 26.
 - Hold the shortcut, speak, and release to insert text at the cursor. The default shortcut is Control-Option (⌃⌥); users can change it in Settings.
 - Speech recognition and refinement choose providers independently; vocabulary corrections apply last.
-  The pipeline lists on the homepage mirror `ASRProviderKind`, `LLMProviderKind` and the
-  local engines kept in the root `CLAUDE.md`; update them together.
 - Both steps can stay local with local engines. Cloud speech receives audio; cloud refinement and the Claude Code / Codex CLIs receive the transcript. API keys live in the macOS Keychain. Local models download only when chosen on the Models page.
-- The local pipeline lists include Parakeet TDT v3 speech and Apple Intelligence
-  refinement. Parakeet supports European languages, not Chinese; Apple Intelligence
+- Parakeet supports European languages, not Chinese; Apple Intelligence
   requires a supported Mac with macOS 26 or later and system availability.
-- Built-in profiles are Clean, Concise, Summary and Verbatim; they are editable and resettable. The website's sample is authored text, not a live microphone or model benchmark.
+- Built-in profiles are Clean, Concise, Summary and Verbatim; they are editable and resettable. The website's examples are authored text, not a live microphone or a model benchmark.
 - Glyvox is free and open source under GPL-3.0-only, with no paid edition,
   account, license key or trial (owner decision, 2026-12-17, AD-172). Both ways
   to get it are free and give the same app with every feature: the signed DMG
@@ -130,21 +126,12 @@ price, plan, trial or license key.
   refinement runs the signed-in CLI without tools in a temporary folder and
   sends the prompt to Anthropic or OpenAI; destination-specific prompt rules
   need Read app context, which is off by default.
-- The app follows the macOS language setting. Traditional Chinese ships from
-  0.11.0 and Simplified Chinese from 0.12.0; builds through 0.10.2 are English
-  only, and the translated guides say so. Spanish and Japanese interfaces exist in the
-  app's catalogs but not yet in a published release; their pages say the released app still shows English
-  (`interfaceReleased` in `src/i18n/index.ts`; turn a language on when its
-  release is published). Translated pages quote app labels (buttons,
-  settings, HUD states, Refined/Original, profile names, Transcribe controls)
-  with the app's values for that language from its string catalogs
-  (`src/data/app.ts` for shared labels); a label without a catalog entry stays
-  as the app shows it. The English and Traditional Chinese pages keep the
-  built-in profile names Clean, Concise, Summary and Verbatim in English; the
-  app now localizes them, and the other languages use the catalog names. The
-  homepage screenshots are rendered from a Debug build of the current release:
-  English for English pages, zh-Hant for `/zh-tw/`; the other languages show
-  the English render and say so until theirs are rendered.
+- The app follows the macOS language setting and ships in the site's five
+  languages. Translated pages quote app labels (buttons, settings, profile
+  names, Transcribe controls) with the app's values for that language from its
+  string catalogs (`src/data/app.ts` for shared labels); a label without a
+  catalog entry stays as the app shows it. The homepage's Settings window is
+  rendered in every language from a Debug build of the current release.
 - History is local, searchable, grouped by day, and flips between refined and original text.
   If refinement fails or times out, the raw transcript is inserted.
 - Changelog entries distinguish unreleased development, dated source history and
@@ -154,71 +141,42 @@ price, plan, trial or license key.
   UTC days and links to the published release or original source. Review the
   commits between tags when release notes omit the user-facing changes.
   The page title and release titles have no summary paragraphs: each release
-  goes straight into change items with their own descriptions. One
-  timeline lists the versions; a closed version menu in the title row jumps to a
-  release family and marks the one being read. Scroll motion respects Reduce Motion.
+  goes straight into change items with their own descriptions. One list holds
+  the versions; a closed version menu in the title row jumps to a release family
+  and marks the one being read.
 - Do not invent prices, discounts, dates, performance measurements, testimonials,
   usage counts, licensing terms or download URLs; the one download is
   `siteLinks.download`.
 - Do not publish app renders that contain personal profiles, device names, history or usage counts.
-  The homepage's interface section uses the Settings page rendered by
-  `scripts/render-app-window.sh` from an isolated empty data directory, in
-  English and Traditional Chinese.
+  The homepage's Settings window comes from `scripts/render-app-window.sh`, which
+  uses an isolated empty data directory.
 
 ## Design brief
 
-The app window's own neumorphism, translated value for value from the native
-views: neutral gray chrome around a rounded mid-tone island, raised cards and
-capsule keys, pressed wells, light from the top left in light and dark mode. No
-hue anywhere except the app's status dots; one graphite key marks the primary
-action. Raised keys and recessed wells explain the interaction. Keep readable
-contrast, a 13px text floor, visible keyboard focus, reduced-motion behavior,
-and useful content without JavaScript. Mac visitors read SF Pro, the app's face.
-The first viewport is the hero alone, at every window size, and it holds four
-layers so the visitor always knows what matters first (AD-156, after a study of
-startup heroes in the vault): one promise (dictation for you and your AI agents), a short explanation of the shortcut, where it runs and that it is free, a free download or copy key with a quiet source link and legible
-requirements (macOS 15+ on Apple silicon). Then Home's waveform card from the
-app (decorative bars, no metrics, the app's first-run caption for assistive
-technology), drawn in 3D as one folded metal ribbon, pointed at both ends,
-where WebGL allows (the HTML card otherwise). It shows the product working
-without being asked: the first time it is on screen it plays one pretend
-dictation, with no text line under it. Holding ⌃⌥ or pressing
-the waveform plays another, without recording anything.
-Nothing else shows until the visitor scrolls.
-The shortcut is shown in the hero caption and the bento. The close (Get
-Glyvox) offers both free paths as two cards: the signed download, featured,
-with how to open it the first time, and the source build. No prices, plans or
-trial.
-Every line of copy must inform a decision or explain the product; no taglines,
-no narration, no restating a heading. Build pages from `src/components/ui/`.
-The logo is the app sidebar's neumorphic mark (`SidebarBrandMark`): a raised
-capsule with carved waveform grooves and a caret, without lettering. The hero's
-waveform responds to the visitor. Guides, Support and Changelog open with the
-same page title block: one size, one top inset and the full content width.
-The first example compares scripted speech to a finished message. Visitors
-choose a profile or play it on demand. Clarify that actual first practice shows
-the transcript before optional refinement. Follow with a hands-on recording
-window preview and a link to the real light/dark Settings comparison. Motion stays physical: objects rise from and
-sink into the surface and selections slide; nothing tilts or flies through
-perspective, except the hero ribbon's folds. Nothing in the hero drifts with the
-pointer; the ribbon only answers it where it is (it opens, ripples and catches a
-small light). As the hero leaves, the ribbon comes apart into a sound wave of
-grains, and a thin silver thread carries on from it beside the content,
-crossing sides only in the space between sections and ending over Get
-Glyvox's title, drawn by the scroll. Held story titles stay while their
-content plays and leave as the visitor moves on to the next section.
-The feature grid moves at regular speed. Open with one full-width tile for the
-glyvox command and AI agents, linked to its guide, then mixed languages,
-vocabulary and local processing. The hero's sentence and one question name the
-same feature. Keep seven other features in a disclosure, led by a full-width review tile.
-Each has one graphic and one line.
+A manuscript (AD-230, 2026-12-22): ink on clean paper and one blue caret, the
+same calm as the app's Flat style. The site shows what Glyvox does with its own
+words: hold ⌃⌥, or the key on the page, and every line turns into how it was
+spoken, filler words and all; let go, and it is written again. The motion is
+soft and round, like ink, and that roundness is a product decision, not a
+detail to trade away.
+
+The first screen holds the promise, one paragraph (the shortcut, where it runs,
+that it is free and open source), the download, the source link and the
+requirements. Then one thought written for three apps, mixed languages and
+names, where each step runs, AI agents, recordings, Get Glyvox beside the real
+Settings window, and questions. Review before pasting stays one link among the
+others. Every example is written text; nothing records the visitor.
+
+Every line of copy must inform a decision or explain the product: no taglines,
+no narration, no restating a title. Keep readable contrast, visible keyboard
+focus, reduced motion, and the full content without JavaScript. `DESIGN.md`
+holds the rules and the parts.
 
 ## Search and product guides
 
-The homepage links to a guide hub and nine distinct guides through a picker
-of tiles, each one app-part graphic and one short label in the page's
-language, with no intro paragraph or Read Guide keys; the hub keeps one
-summary line per guide. The guides: offline setup
+Each homepage section links to the guides that answer its next question, nine in
+all, and the footer lists them on every page; the hub gives each a title and one
+line. The guides: offline setup
 (choosing a model for your language), mixed Chinese and English dictation
 (with the measurement above), dictating prompts into Claude Code, Codex and
 terminals, letting an AI agent run Glyvox through the glyvox command, checking
@@ -231,7 +189,7 @@ and lists Glyvox's current gaps. Where its table does not fit, each product
 becomes a block of labelled rows instead of scrolling sideways. Recheck every row before changing
 its date; never add rankings, reviews or benchmark numbers. Keep their
 answers in static HTML, with descriptive internal links, visible breadcrumbs and
-semantic comparison tables. The first viewport remains the hero alone.
+semantic comparison tables.
 Cloud refinement can receive enabled app context as well as transcript and
 instructions; some speech providers receive language and vocabulary hints.
 The agent guide and Support's command-line answers follow `docs/cli.md`: command-line

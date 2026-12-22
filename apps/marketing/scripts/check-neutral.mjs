@@ -1,8 +1,6 @@
-// Fails when a colour with a hue appears in the website's source. The site
-// uses the app window's neutral grays only; the three status dots
-// (--status-ok, --status-attention, --status-busy), as in the app, and the
-// one accent (--accent, the app's system accent, and --accent-strong, its
-// deeper shade under white text) are the exceptions. Run from apps/marketing: node scripts/check-neutral.mjs
+// Fails when a colour with a hue appears in the website's source. The site is
+// ink on paper; the caret (--accent, the app's system accent) is the one
+// exception. Run from apps/marketing: node scripts/check-neutral.mjs
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -34,8 +32,7 @@ const problems = [];
 for (const path of files(root)) {
   const lines = readFileSync(path, "utf8").split("\n");
   lines.forEach((line, index) => {
-    if (/--(status-(ok|attention|busy)|accent|accent-strong)\s*:/.test(line))
-      return;
+    if (/--accent\s*:/.test(line)) return;
     const where = `${relative(root, path)}:${index + 1}`;
     for (const match of line.matchAll(
       /(?<=[\s:(,"'])#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?=[\s;,)"'])/g,

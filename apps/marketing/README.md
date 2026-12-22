@@ -2,7 +2,7 @@
 
 The Glyvox marketing website, public at https://glyvox.com since 2026-12-19.
 Astro renders static HTML, CSS, and a small
-TypeScript demo; Cloudflare Workers serves the generated assets. It is a second
+TypeScript program for the homepage; Cloudflare Workers serves the generated assets. It is a second
 Moon project in the existing repository, not a nested Git repository.
 
 ## Development
@@ -53,9 +53,8 @@ quietly breaking what the site already promises:
 - `scripts/check-size.mjs` holds each homepage to `size-budget.json`, in
   compressed KB for its HTML, CSS, scripts, scripts loaded on demand, fonts and
   images. Lower a limit when the page gets lighter; raise one only with a reason
-  in the commit. A new first screen builds its animation program as
-  `src/scripts/hero-motion.ts`, loaded with a dynamic import, under its own
-  `heroMotion` limit of 15 KB.
+  in the commit. The homepage's animation program is `src/scripts/hero-motion.ts`,
+  loaded with a dynamic import, under its own `heroMotion` limit of 15 KB.
 
 `pnpm check:marketing` runs both checks' own tests, which break a small site in
 every way they guard against.
@@ -159,65 +158,33 @@ and immutable caching for Astro's hashed assets.
 ## Content and assets
 
 - `PRODUCT.md` records the audience, factual claims, and release boundary.
-- `DESIGN.md` and `.impeccable/design.json` record the implemented visual system
-  and component examples for future pages.
-- `src/pages/index.astro` owns the homepage (hero and sample, bento, pipeline,
-  build). `support.astro` is the Support page; `/pricing/` no longer exists and
-  redirects to the homepage's Get Glyvox section (`public/_redirects`).
-  `changelog.astro` renders the product history from `src/data/changelog.ts`. Add
+- `DESIGN.md` records the visual system; `src/styles/global.css` holds its values.
+- `src/views/` holds one view per page, shared by every language; `src/pages/`
+  only routes to them. `src/pages/design.astro` is an unlinked, `noindex` part
+  reference at `/design/`, excluded from the sitemap.
+- Homepage copy is in `src/i18n/messages/<code>.ts`, everything else in
+  `src/locales/<code>/`. A homepage line is `[written, spoken]`; see `Said.astro`
+  and DESIGN.md, The homepage.
+- `changelog.astro` renders the product history from `src/data/changelog.ts`. Add
   entries newest first and keep unpublished changes explicitly marked as unreleased.
-  `design.astro` is an unlinked, `noindex` component reference at `/design/`,
-  excluded from the sitemap.
-- `src/components/ui/` holds the reusable components: `Brand`, `Button`,
-  `Section`, `Surface`, `Chips`, `Keys`, `Hud`, `Waveform`, `BentoTile` and
-  `Disclosure`.
-  Use them for new pages;
-  DESIGN.md documents their props.
-- `SiteHeader.astro` and `SiteFooter.astro` are shared by every page.
-  `src/data/site.ts` owns the GitHub, build-instruction, issue and release
+- `src/components/ui/` holds the shared parts: `Brand`, `Button`, `Section`,
+  `Surface` and `Disclosure`. Use them for new pages.
+- `src/data/site.ts` owns the GitHub, build-instruction, issue and release
   destinations, the download (`download`: `Glyvox.dmg` from the latest GitHub
   release) and the GPL-3.0 license link. Glyvox is free, so the site has no
   prices, plans or checkout.
-- `src/components/DictationPreview.astro` and `src/scripts/preview.ts` implement
-  an explicitly labelled sample that plays once when it scrolls into view. Its HUD
-  copies the app's `IndicatorPanel` states (timer, Decoding, Refining). It does not
-  record audio, call an API, or imply measured timing.
-- The homepage's provider lists mirror the app's provider enums. Update them when
-  an engine is added or removed.
-- `src/styles/global.css` translates the app window's material value for value
-  (`Theme`, `SoftControls`, `NeumorphicSurface`, `HomeHero`, `IndicatorPanel`) for
-  light and dark mode. `scripts/check-neutral.mjs` runs in `pnpm check` and fails
-  on any colour with a hue; the app's three status-dot colours are the only
-  exception.
-- The hero is Home's waveform card (`HeroCard.astro`, `ui/Waveform.astro`); its
-  bars are decorative, not data. `src/scripts/dictate.ts` makes its caption work:
-  holding ⌃⌥ (or pressing and holding the waveform) plays a pretend dictation
-  that adds a bar; nothing is recorded. `src/scripts/waveform.ts` copies the
-  app's hover magnification, `src/scripts/segmented.ts` slides every segmented
-  picker's thumb, and `src/scripts/keys.ts` sinks ⌃ and ⌥ keycaps while the
-  visitor holds those keys.
-- The sticky header (`SiteHeader.astro`) draws the app's progressive header blur
-  with six stacked `backdrop-filter` layers; see DESIGN.md.
-- The mark (`ui/Brand.astro`) is the app sidebar's `SidebarBrandMark`
-  (`Sources/App/Views/MainWindow.swift`) in CSS: a raised capsule with carved
-  grooves and no lettering. Change it together with the Swift view.
-- `uv run apps/marketing/scripts/render-brand.py` writes neutral capsule SVGs to
-  `public/brand/` (`glyvox-mark.svg`, and `glyvox-logo.svg` with the app
-  wordmark's lettering) for use outside the site. They are not the site's logo.
+- `src/scripts/hero-motion.ts` is the homepage's one gesture: while ⌃⌥ or the
+  page's key is held, every line shows how it was spoken. The examples are written
+  text; nothing is recorded or sent.
+- `scripts/check-neutral.mjs` runs in `pnpm check` and fails on any colour with a
+  hue except `--accent`, the caret.
+- The logo is one file, `src/assets/wordmark.svg`, drawn by `ui/Brand.astro`.
+  `uv run apps/marketing/scripts/render-brand.py` writes neutral capsule SVGs to
+  `public/brand/` for use outside the site. They are not the site's logo.
+- `scripts/render-app-window.sh` renders the homepage's Settings window from a
+  Debug build in every language, light and dark.
 - `scripts/render-app-icon.swift` writes the website's `glyvox-icon.png` and
   `favicon.png` along with the app's icon set.
-- Motion: `src/scripts/voice.ts` lifts the hero's waveform with pointer and scroll
-  speed; `src/scripts/story.ts` runs the homepage's entrance rises with GSAP and
-  ScrollTrigger (`gsap` is a dependency under GSAP's no-charge standard license);
-  `bento.ts`, `meetings.ts` and `pipeline.ts` play the bento graphics, the
-  Transcribe player and the provider board's run once on screen and answer the
-  pointer. None of them play with reduced motion, and every element's resting
-  CSS is its final state.
-- Bento tiles use `ui/BentoTile.astro` (one graphic, a title, one line); the provider
-  section is `PipelineStory.astro` (one board: Speech, Refinement and Insertion
-  columns, each with its own place choice and provider table); the
-  homepage close is `GetGlyvox.astro`: the signed download beside the source
-  build.
 - Text uses SF Pro through the system font stack on Apple devices. Inter is
   self-hosted through `@fontsource-variable/inter` as the fallback elsewhere, under
   its included SIL Open Font License, copied to `public/fonts/inter-OFL.txt`; it is
@@ -233,13 +200,11 @@ and immutable caching for Astro's hashed assets.
 
 ## UI verification
 
-Check the homepage, support, changelog, `/design/` and the custom 404 in the
-browser at desktop and mobile sizes, in both light and dark appearance.
-Exercise the autoplay, Run again, Stop mid-run, all three profile buttons (the
-thumb must land on the selected one), the hero waveform's hover,
-the hero's hold-to-dictate (⌃⌥ and press-and-hold; a third key cancels), the
-sticky header's blur over scrolled content, the provider board's choices (pointer, arrow keys, without JavaScript),
-the FAQ's open and close,
-and anchor links; check keyboard focus and reduced motion (no autoplay, immediate
-result). The static example and navigation
-remain useful with JavaScript disabled.
+Check the pages a change touches at desktop and phone size, in light and dark,
+in Chrome and in Safari's engine. For the homepage, hold the key (⌃⌥, the
+on-page key, the phone's bar), let go early and late, press a third key,
+switch the appearance while holding, change where each step runs with the
+pointer and the arrow keys, and look for letters left behind. Then check
+keyboard focus, anchor links, the phone menu, the language menu, Reduce Motion
+and the page with JavaScript disabled. `?play=none` skips the opening
+demonstration for captures.

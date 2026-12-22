@@ -1,1157 +1,218 @@
 ---
 name: Glyvox website
-description: The app window's neutral neumorphism, built out into a page.
+description: A manuscript. Ink on paper, one blue caret, no material effects.
 colors:
-  chrome: "#f2f2f2"
-  island: "#e6e6e6"
-  face: "#e6e6e6"
-  control: "#e8e8e8"
-  control-hover: "#ebebeb"
-  pressed: "#dedede"
-  well: "#d9d9d9"
-  well-soft: "#e3e3e3"
-  bar: "#aaaaaa"
-  caret: "#696969"
-  ribbon: "#c9c9c9"
-  cap: "#e2e2e2"
-  key: "#232323"
-  key-pressed: "#1a1a1a"
-  ink: "#222222"
-  muted: "#5c5c5c"
-  quiet: "#5e5e5e"
-  nav-ink: "#3d3d3d"
-  hud: "#222222"
-  hud-well: "#141414"
-  status-ok: "#34c759"
-  status-attention: "#ff9500"
-  status-busy: "#ffcc00"
-  dark-chrome: "#363636"
-  dark-island: "#262626"
-  dark-face: "#2e2e2e"
-  dark-control: "#333333"
-  dark-well: "#242424"
-  dark-bar: "#474747"
-  dark-caret: "#858585"
-  dark-ribbon: "#9e9e9e"
-  dark-key: "#dcdcdc"
-  dark-key-pressed: "#cccccc"
-  dark-ink: "#dedede"
-  dark-muted: "#a3a3a3"
-  dark-nav-ink: "#c7c7c7"
-typography:
-  display:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
-    fontSize: "clamp(2.5rem, 1.45rem + 4.2vw, 4.25rem)"
-    fontWeight: 600
-    lineHeight: 1.05
-    letterSpacing: "-0.025em"
-  headline:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
-    fontSize: "clamp(1.875rem, 1.4rem + 1.6vw, 2.5rem)"
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: "-0.02em"
-  entry-title:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
-    fontSize: "1.625rem"
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: "-0.015em"
-  title:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
-    fontSize: "1.25rem"
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: "-0.01em"
-  lead:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
-    fontSize: "1.0625rem"
-    fontWeight: 400
-    lineHeight: 1.6
-  body:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
-    fontSize: "0.9375rem"
-    fontWeight: 400
-    lineHeight: 1.6
-  label:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
-    fontSize: "0.8125rem"
-    fontWeight: 600
-    lineHeight: 1.4
-  action:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif'
-    fontSize: "0.9375rem"
-    fontWeight: 500
-    lineHeight: 1.2
-  rounded:
-    fontFamily: 'ui-rounded, "SF Pro Rounded", -apple-system, sans-serif'
-    fontSize: "0.8125rem"
-    fontWeight: 500
-    lineHeight: 1
+  paper: "#ffffff"
+  ink: "#0b0b0c"
+  muted: "#5d5d5f"
+  filler: "#767678"
+  line: "#dededf"
+  line-strong: "#c5c5c7"
+  track: "#ececee"
+  thumb: "#ffffff"
+  caret: "#007aff"
+  dark-paper: "#0e0e0f"
+  dark-ink: "#f4f4f5"
+  dark-muted: "#a3a3a5"
+  dark-filler: "#8c8c8e"
+  dark-line: "#2c2c2e"
+  dark-line-strong: "#49494b"
+  dark-track: "#1f1f21"
+  dark-thumb: "#3b3b3d"
+  dark-caret: "#0a84ff"
 rounded:
-  island: "22px"
   card: "18px"
-  well: "12px"
-  control: "12px"
-  field: "12px"
-  cap: "7px"
-  pill: "999px"
-spacing:
-  step: "4px"
-  island-inset: "12px"
-  island-inset-mobile: "6px"
-  gutter: "48px"
-  gutter-tablet: "32px"
-  gutter-mobile: "20px"
-  section: "173px"
-  section-tablet: "144px"
-  section-mobile: "115px"
-  card: "28px"
-  card-mobile: "22px"
-components:
-  key-primary:
-    backgroundColor: "{colors.key}"
-    textColor: "#ffffff"
-    typography: "{typography.action}"
-    rounded: "{rounded.control}"
-    padding: "0 24px"
-    height: "48px"
-  key:
-    backgroundColor: "{colors.control}"
-    textColor: "{colors.ink}"
-    typography: "{typography.action}"
-    rounded: "{rounded.control}"
-    padding: "0 20px"
-    height: "44px"
-  panel:
-    backgroundColor: "{colors.face}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.card}"
-    padding: "{spacing.card}"
-  well:
-    backgroundColor: "{colors.well-soft}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.well}"
-  segmented:
-    backgroundColor: "{colors.well}"
-    textColor: "{colors.muted}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "3px"
-    height: "38px"
-  chip:
-    backgroundColor: "{colors.well-soft}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "6px 12px"
-  hud:
-    backgroundColor: "{colors.hud}"
-    textColor: "#ffffff"
-    typography: "{typography.rounded}"
-    rounded: "20px"
-    padding: "6px 14px 6px 6px"
+  control: "8px"
+  thumb: "6px"
 ---
 
 # Design System: Glyvox website
 
 ## Overview
 
-**Creative North Star: "The app window, not the icon"**
+The site is a manuscript (AD-230): large ink type on clean paper, hairlines,
+white space and one blue caret. What Glyvox does is shown by the text itself:
+hold the key and every line turns into how it was spoken, let go and it is
+written again. Nothing else on the page asks for attention.
 
-The website uses the native app's own material, translated value for value from
-`Sources/App/Views` (`Theme`, `SoftControls`, `NeumorphicSurface`,
-`SurfaceShadows`, `HomeHero`, `IndicatorPanel`). A visitor who opens Glyvox
-after the site should recognise every surface: the light gray chrome around a
-rounded mid-tone island, raised cards and capsule keys, pressed wells, Home's
-waveform, the graphite recording pill.
+- **Flat.** Solid colours only. No shadow, gradient, glow, bevel, blur, texture
+  or 3D anywhere, except the ink filter while letters move (Motion).
+- **One hue.** Blue belongs to the caret: at the end of the promise and the
+  three letters, on the current page, section or release, and in the wordmark.
+  Never text, fills, links or focus rings. `scripts/check-neutral.mjs` fails on
+  any other hue.
+- **The app's Flat style is its sibling.** The same corners, segmented choice
+  and system face, so the Settings window looks at home on the page.
 
-It is neumorphism of a specific kind: hardware-like and crisp. Light comes from
-the top left in both appearances. Raised surfaces carry a full-strength white
-highlight up-left and a clearly darker shade down-right, with a **small spread** and equal offsets (the light falls at 45 degrees);
-recessed surfaces reverse them inside the edge. Contrast stays at full strength
-at every elevation; only the spread shrinks. It is never the hazy,
-low-contrast, wide-shadow variant.
-
-Almost everything is a neutral gray, as in the app. The exceptions are the
-three status dots (green, orange, yellow), which mean the same thing they mean
-in the app, and one accent, `--accent`: the app's system accent blue
-(`#007aff` light, `#0a84ff` dark). The accent marks progress and the current
-step of a story only (the dictation sample's current step number and its
-filling step tracks, the Transcribe playhead and current beat number, and the
-provider channels' progress bar);
-never text, control fills, glows, gradients, focus rings or selection. Where
-white text sits on it (the sample's current step number), it takes
-`--accent-strong` (`#0064d2`), a deeper shade of the same blue at 5.6:1 with
-white; the system blue gives only 4.0:1 (light) and 3.6:1 (dark).
-`scripts/check-neutral.mjs` enforces this in `pnpm check`.
-
-Tokens live in `src/styles/global.css`; the sidecar `.impeccable/design.json`
-carries shadows, motion, breakpoints and component previews.
-
-**Key Characteristics:**
-
-- One light source, top left, on every raised and recessed surface, in light and dark.
-- The page is the app window: `--chrome` around a rounded `--island`; everything sits on the island.
-- Raised: a 1px top-left rim, a shade cast down-right and a white highlight cast up-left.
-- Recessed: inner shade at the top left, inner light at the bottom right.
-- One graphite key for the primary action; everything else is a gray rounded key.
-- Keys, fields and segmented tracks share one corner, `--radius-control` (the app's 8-point `SoftControl.radius` at the site's 44px key scale); never capsules.
-- Engraved grooves (a shade line over a highlight line), never flat hairlines, to divide rows.
-- A showcase is a scene of separate objects on the island, never one slab holding every part. Its steps or beats sit on the island under the title, and the scroll tells the story (pinned on desktop, reversible). Raised means what you act on or choose; recessed means what you read.
-- Light and dark follow the system appearance, like the app's Auto theme.
+`src/styles/global.css` holds the tokens and shared parts and is the only
+source for their values; `home.css`, `guides.css`, `changelog.css`,
+`feedback.css` and `languages.css` hold one area each. `/design/` shows every
+part on one unlinked page.
 
 ## Colors
 
-All values are the app's `Color(white:)` levels.
+| Token           | Light     | Dark      | Use                                  |
+| --------------- | --------- | --------- | ------------------------------------ |
+| `--paper`       | `#ffffff` | `#0e0e0f` | The page, cards, menus, the header   |
+| `--ink`         | `#0b0b0c` | `#f4f4f5` | Text, the primary key, focus rings   |
+| `--muted`       | `#5d5d5f` | `#a3a3a5` | Secondary text, labels               |
+| `--filler`      | `#767678` | `#8c8c8e` | Words cleanup removes, placeholders  |
+| `--line`        | `#dededf` | `#2c2c2e` | Hairlines, card edges                |
+| `--line-strong` | `#c5c5c7` | `#49494b` | Edges of anything pressable          |
+| `--track`       | `#ececee` | `#1f1f21` | Segmented tracks, code, hovered rows |
+| `--accent`      | `#007aff` | `#0a84ff` | The caret                            |
 
-### Surfaces
-
-| Token         | Light            | Dark             | App source                                    |
-| ------------- | ---------------- | ---------------- | --------------------------------------------- |
-| `--chrome`    | `#f2f2f2` (0.95) | `#363636` (0.21) | `Theme.chromeBackground`                      |
-| `--island`    | `#e6e6e6` (0.90) | `#262626` (0.15) | `Theme.islandBackground`                      |
-| `--face`      | 0.90             | 0.18             | `SoftRaisedSurface` cards, `HomeHero` surface |
-| `--control`   | 0.91             | 0.20             | `SoftRaisedSurface` controls                  |
-| `--pressed`   | 0.87             | 0.15             | pressed controls                              |
-| `--well`      | 0.85             | 0.14             | Home's waveform well, `SoftInsetTrack`        |
-| `--well-soft` | 0.89             | 0.14             | shallow `NeumorphicSurface` wells, chips      |
-| `--bar`       | 0.665            | 0.28             | Home's raised waveform bars                   |
-| `--caret`     | 0.41             | 0.52             | Home's caret                                  |
-| `--cap`       | 0.885            | 0.28             | `KeyCap` (`NeumorphicSurface` raised face)    |
-
-Every face, card, control, key, bar and background is one flat tone: never a
-gradient or a sheen across it. Light and shade (the cast shadows, inner
-shadows, rims and grooves) carry all the depth. `--ribbon` is only the hero's
-3D metal ribbon, which its own scene lights.
-
-### Text
-
-- **Ink** (`#222222` / `#dedede`): headings and primary text.
-- **Muted** (`#5c5c5c` / `#a3a3a3`): supporting text; 5.3:1 or better on the island in both appearances.
-- **Quiet** (`#5e5e5e` / `#a3a3a3`): only the hero's requirements line, a small label under the keys that never competes with them. It is dimmed further to 60% opacity (owner's choice, 2026-10-30), which puts it below AA (about 2.4:1 light, 3.1:1 dark); the same requirements are in the FAQ and Get Glyvox.
-
-The app's secondary label colour is lighter; the site darkens it to meet WCAG AA.
-
-### Primary key
-
-Graphite, like the recording pill: flat `#232323` with white text in light
-mode. On the dark island a graphite key would read as a hole, so dark mode
-inverts it to the high-contrast light key (flat `#dcdcdc`, dark text).
-Pressed, it sinks to `--key-pressed`.
-Either way it is the one achromatic key with the most contrast on the screen.
-
-### Light and shade
-
-| Token                               | Light                 | Dark                 |
-| ----------------------------------- | --------------------- | -------------------- |
-| `--light`                           | white                 | white 9%             |
-| `--shade`                           | black 27%             | black 52.5%          |
-| `--shade-deep` (wells, bars)        | black 32%             | black 75%            |
-| `--rim` (top-left edge)             | white 27%             | white 4.8%           |
-| `--groove-shade` / `--groove-light` | black 13% / white 85% | black 42% / white 9% |
-
-Selection is a neutral gray; focus is a 2px ink outline. Never a hue.
+All text meets 4.5:1. The page follows the system appearance until the visitor
+uses the light/dark key in the header; the choice stays in the browser and is
+applied before the first paint.
 
 ## Typography
 
-SF Pro, through the system stack (`-apple-system, BlinkMacSystemFont`), so Mac
-visitors read the app's own face, with SF's optical sizes. Inter Variable is
-self-hosted as the fallback for other systems and is only downloaded where the
-system face is missing. Keycaps, the HUD timer and numbers in the app's rounded
-style use `ui-rounded` where available.
+SF Pro on Apple devices, Inter elsewhere, with the system's Chinese and
+Japanese faces. Sizes and spacing are set per script through `lang`, so a
+quoted language sets itself: Latin titles are tight (`-0.045em`, line height
+`0.98`), Chinese and Japanese ones a little smaller and looser. Weights are 600
+for titles and keys, 500 for `.big`, 400 for everything else.
 
-| Step        | Size                                      | Use                                                         |
-| ----------- | ----------------------------------------- | ----------------------------------------------------------- |
-| display     | `clamp(2.5rem, 1.45rem + 4.2vw, 4.25rem)` | Hero only                                                   |
-| headline    | `clamp(1.875rem, 1.4rem + 1.6vw, 2.5rem)` | Homepage sections; every subpage title (`.page-title`); 404 |
-| entry-title | `1.625rem`                                | Subpage sections, changelog entries                         |
-| title       | `1.25rem`                                 | Tile, offer and card titles                                 |
-| lead        | `1.0625rem`                               | Intros, sample text, disclosure summaries                   |
-| body        | `0.9375rem`                               | Paragraphs, actions                                         |
-| label       | `0.8125rem`                               | Field labels, chips, metadata. The floor: nothing smaller   |
+| Class or token                      | Latin size                               | Use                                   |
+| ----------------------------------- | ---------------------------------------- | ------------------------------------- |
+| `.display`                          | 72 to 340 px, by window width and height | The promise, homepage only            |
+| `.page-title`, `.is-long`           | 44 to 162, 38 to 116                     | A subpage's one `h1`                  |
+| `.title`                            | 40 to 104                                | Homepage section titles               |
+| `h2`                                | 28 to 42                                 | Sections of a text page               |
+| `.big`                              | 24 to 40                                 | A line that shows rather than tells   |
+| `.lead`                             | 20 (17 on phones)                        | One sentence under a title            |
+| `--step-1`, `--step-0`, `--step--1` | 17, 15, 14                               | Body; labels and controls; fine print |
 
-Headings are semibold (600) with light negative tracking; actions are medium
-(500), the primary key semibold. Headings balance; paragraphs use
-`text-wrap: pretty`. Headings are plain statements without trailing full stops,
-except the hero line.
+14 px is the floor outside key caps. No small heading sits above a title.
+Titles in Chinese and Japanese carry `<wbr>` or go through `src/lib/phrases.ts`
+so they break between words.
 
 ## Layout
 
-The page is the app window. The header and footer sit on `--chrome`; every
-page's `<main>` is `.island`, inset `12px` from the window edges (`6px` on
-phones), with `22px` corners, a 1px hairline edge and no shadow. The island
-clips its content (`overflow: clip`, which keeps `position: sticky` working).
-
-Scrolling fills the window with the island. Over the first `160px` of scroll
-its inset, corners and hairline shrink to nothing and it grows up behind the
-header, so it runs edge to edge; over the last `120px` before its bottom edge
-enters the window they return, so the footer sits on the chrome below an inset
-island again. The first scroll goes into the expansion: the island holds
-`160px` of space above the content and starts translated up by that much.
-Over the first `320px` the content's speed rises from still to the scroll's
-own speed along smoothstep (3p² − 2p³), so it moves `30px` while the island
-opens and `160px` in all, and its speed never jumps. The header blur appears
-once the island is full, before content reaches the header.
-
-The opening and the hold are a CSS scroll timeline (`.island-scroll`), never a
-scroll listener: a script runs a frame behind the compositor's scroll, so
-content it repositions jitters. The translate's and clip's curves are sampled
-into `linear()` easings. The translate is composited with the scroll and is
-zero past the first `320px`, so `position: sticky` and ScrollTrigger (which
-measures that settled layout) are unaffected.
-`Layout.astro` sets `.island-scroll` before first layout only where scroll
-timelines exist and motion is allowed. Animated clip values stay on the island
-and its hairline. ScrollTrigger loads only without native view timelines.
-On the fallback path `src/scripts/island.ts` opens the island without a hold and
-shows the blur as soon as the page scrolls. The closing only changes the clip,
-so the script drives it. The island's box always spans the window with
-matching padding and the inset is a `clip-path`, so content never reflows.
-Without JavaScript it stays inset.
-
-Content width inside the island is `min(1120px, 100% - 2 × gutter)`, the same
-as the header, so content lines up with the mark. Sections come from the
-`Section` component and the spacing tokens; `first` sections take `56px` of top
-padding instead of the section gap (subpages excepted, below). The sample is capped at `1040px`.
-Margins, paddings and gaps on the 4px grid use `--space-n` (n × 4px, from
-`--space-1` to `--space-21`); the steps between (6, 10, 14, 18, 22px) are
-deliberate per-component values translated from the app.
-
-The homepage runs from the hero through the dictation comparison, recording
-window preview, features, Transcribe, interface, provider board, Setup guides,
-Questions and Get Glyvox. The
-questions sit just above the offers they answer.
-
-Subpages (Guides, Support, Changelog) are `main.island.subpage` and open with
-the same title block: `Section level={1} first`, the headline step for the title
-(`.page-title`), and the full content width. An intro is optional; Changelog
-opens with its title alone. No subpage narrows its content. The title sits
-`0.75` of a section gap (`130px`, `108px`, `86px`) below the island's top edge,
-a little further than the later
-sections sit from each other (`0.72` of the gap: `125px` on desktop), which use `entry-title`
-headings, a step below the page title.
-
-The homepage bento opens with the AI agent tile across the full width (one
-column on phones, its files under the command), whose line ends in a link to
-its guide, then shows mixed languages, vocabulary and privacy. A native disclosure reveals seven more tiles, led by the full-width review tile (static, no performance). Both grids use three equal columns with
-24px gaps, two columns at 1150px with privacy spanning both, and one at 700px.
-The mixed-language graphic keeps the localized segmented picker.
-
-| Max width | Changes                                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1000px`  | Gutter `32px`, section `144px`; homepage offers stack (max `560px`); the provider board stacks its three columns; the hero waveform drops its 12 oldest bars. |
-| `700px`   | Gutter `20px`, section `115px`, island inset `6px`; sample, bento, footer and changelog stack; the hero waveform shows 15 bars; the HUD shows ten bars.       |
-| `560px`   | The header shows the mark, Get Glyvox and the menu key; the links, GitHub and the language key move into the blur the menu pulls down.                        |
-| `420px`   | Hero and offer keys go full width; the hero waveform shows 12 bars.                                                                                           |
-
-## Elevation & Depth
-
-Exact values live in `:root`. They translate `SurfaceShadows` (SwiftUI radius
-r ≈ CSS blur 2r).
-
-The light falls at 45 degrees: every raised token offsets its shade and its
-highlight by the same distance in opposite directions.
-
-- `--raise-hero`: `5px 5px 20px` shade, `-5px -5px 20px` light. The hero card and the featured offer (the download).
-- `--raise-card`: `2px 2px 8px`, the sidebar microphone button's reach. Panels, bento tiles, the source offer, the provider board.
-- `--raise-control`: `1.5px 1.5px 6px`. Keys, fields, the inserted-text card, art cards.
-- `--raise-small`: keycaps, disclosure buttons, segmented thumbs, changelog studs.
-- `--edge`: the 1px top-left rim plus a 0.5px hairline, on every raised face.
-- `--sink-hero`: Home's waveform well. `--sink-track`: segmented tracks. `--sink-soft`: art wells and the waiting result. `--sink-chip`: chips, sockets, the current nav link, disabled keys. The provider rows' selection well uses the sidebar's own 2.5px inset.
-- `--press`: a key while pressed; it sinks into a well (`--pressed` face).
-- `--groove`: RowDivider, between disclosure, table and provider rows, above each offer's key, and the bento privacy flow.
-
-Objects inside a track or well (segmented thumbs, stage fills) keep their light
-and shade clipped inside it. Elevation is declared once per element: a shadow,
-never a border plus a shadow. Increase Contrast (`prefers-contrast: more`) adds
-explicit edges, as in the app.
-
-## Shapes
-
-Island `22px`, cards `18px` (`Theme.cardRadius`), wells `12px`, fields `10px`,
-keycaps `7px` (large keycaps `12–18px`). Keys, chips, segmented pickers, the
-waveform well and the nav selection are capsules. The HUD is a `20px` rounded
-rectangle, as in the app.
+- `--pad` is the one side margin; content stops at 1760 px. Everything starts
+  on it or on the second column.
+- The label column (`--side`, 200 px, 130 at 1000 px and below) plus `--gap`
+  carries through rows, guides, the changelog and the footer, so labels line up
+  from page to page. Below 700 px labels stand above their content.
+- Two breakpoints only: 1000 and 700 px. Nothing scrolls sideways at 320 px.
+- Reading text keeps to 40rem. Sections are `--section` apart (120 to 200 px).
+- Rows (`.rows`) between hairlines are the default for anything listed. A card
+  (`Surface`) is for something that is one object: a letter, a transcript.
+  Never a card inside a card.
+- Radii: cards and menus 18, controls 8, the thumb inside a track 6. A row in a
+  menu is 8 inside 10 px of padding, so corners stay concentric.
 
 ## Components
 
-Reusable components live in `src/components/ui/`. Build new pages from them;
-`/design/` (unlinked, `noindex`, excluded from the sitemap) shows each one in
-every state and the palette in the current appearance.
-
-### Hero copy
-
-Keep four layers. Show the promise, the shortcut and local processing, the
-primary key with a quiet source link, then readable requirements including
-Apple notarization. MacDownload offers the free DMG. With JavaScript at
-700px or less the hero offers a copy action for the public download page in
-the same language, with manual selection if copying fails. Get Glyvox always
-offers the DMG and adds the same copy action on narrow screens.
-
-### Hero card (`HeroCard.astro`, `ui/Waveform.astro`)
-
-Home's hero card from the app, without its metrics (the site never shows usage
-counts): a raised card with a flat face around the waveform well,
-nothing else, with the same inset on every side (two thirds of `32px`; two
-thirds of `16px` on phones). The app's first-run line, "Hold ⌃⌥ and speak.
-Each dictation adds a bar.", stays only for assistive technology. The forty
-bars are decorative; their heights are a fixed pattern shaped like the app's
-`0.26 + 0.74 × √share` mapping, not data.
-
-The card sits `84px` below the hero requirements line, reduced to `60px` at
-widths of `700px` or less. Below it the card reserves room for the pill
-(`16px` gap plus the `40px` pill), so nothing moves when it appears. No text
-line sits under the card.
-
-`Waveform` is the well: `70px` tall (`56px` on phones), raised gray bars up to
-`32px`, and a `40px` graphite caret. Bars grow from 12% on load. Like the app,
-the bars near the pointer grow by up to 28% on a Gaussian two and a half bars
-wide, never past the caret, and the bar under the pointer deepens toward the
-caret's tone (`src/scripts/waveform.ts`). They also rise with the shared voice.
-Narrow screens hide the oldest (leftmost) bars so the newest stay beside the
-caret. With reduced motion the bars are static; only the hover tone changes.
-
-The card works (`src/scripts/dictate.ts`). Holding ⌃⌥ while the card is on
-screen, or pressing and holding the well, plays a pretend dictation: the
-recording pill (timer and meter) rises `16px` under the card, a live bar enters at the caret and follows a synthetic speech envelope,
-and the oldest bar folds away. On release the pill shows Refining, then the bar
-settles at the height the app would give that length (`0.26 + 0.74 × √share`,
-six seconds being a full bar) and the caret lifts once (HomeHero's flare).
-Nothing is recorded. Holds under 0.3 s, a third key (so VoiceOver's ⌃⌥ commands
-never add a bar), a touch that turns into a scroll, or the card leaving the
-screen cancel it; eight seconds stop it. With reduced motion the live bar holds
-one level and nothing animates.
-
-The card also plays one pretend dictation by itself, 1.4 s after it is first on
-screen in a visible tab (3.2 s long; never with reduced motion), so the hero
-shows the product working. It shows no spoken or clean sentence under the
-card; the dictation sample below tells that story. Only a visitor's own holds
-count as `demo_started`.
-
-**Hero ribbon (`src/scripts/hero3d.ts`, `hero3d-scene.ts`).** Where WebGL2 is
-available, three.js draws the card again over the HTML as one folded ribbon of
-brushed metal under a thin clear coat (the app's Silk recording style): the
-forty bars fused into one band whose width follows their heights, folding
-slowly along its length. It starts as a point at the oldest bar, swells through
-the waveform and narrows back to a point where the caret stands; there is no
-caret object. Neutral grays only, every colour read from the page's tokens; one
-key light at the top left casts its shadow down and to the right on the island.
-It draws itself from the left once on arrival; at rest its folds travel slowly
-to the right; while the pretend dictation records, its level swells the ribbon
-at its right end and travels left, the way the pill's meter scrolls.
-
-The pointer touches it where it is, never moving the hero as a whole: near the
-pointer (a band about `120px` either side of the ribbon) the ribbon opens toward
-the visitor, widens by up to 42% on a Gaussian about `95px` wide and leans up to
-`11px` toward the pointer, a small light travels with the pointer across the
-metal, and moving the pointer sends ripples along the ribbon (a damped wave, one
-value per ribbon segment, stepped every `8ms`) that run out both ways, widen and
-turn it as they pass, and fade. As the hero scrolls away (from 5% to 55% of
-seven tenths of the hero's height) the ribbon comes apart from left to right:
-behind the break it narrows to nothing, and its grains (2,600, 1,400 on phones;
-graphite to silver to a few white glints, lit from the top left, additive in
-dark) arc out toward the visitor and settle into a living sound wave of three
-strands of different lengths and speeds, as tall as the waveform there and
-closed at both ends, while the view rises `10°` so its depth shows. Scrolling
-back gathers them into the ribbon again.
-
-The waveform's hover magnification and the voice stay on the HTML bars. The
-HTML card keeps its box (no layout shift), stays the pointer target and the
-source the scene reads every frame, and is the whole hero without JavaScript,
-without WebGL2, or with Save-Data or a reduced-data preference. three.js loads
-after `load` and idle, as its own chunk requested only by the homepages
-when the card is within 400px of the viewport. The folds and grains reuse
-their waveform samples until the live input or geometry changes. The
-scene renders only while the card is on screen and the tab visible, caps the
-pixel ratio at `2` (`1.5` on phones, with a narrower ribbon and fewer folds) and
-frees the GPU on `pagehide`. With reduced motion it draws one resting frame,
-again only when something changes, and neither the pointer nor the scroll
-moves it. The canvas is `aria-hidden` and takes no pointer events.
-
-**Thread (`src/scripts/thread.ts`).** What is left of the ribbon carries on down
-the homepage, laid on the island: a fine silver band (`1.5–3px` wide, never
-edge on) turning slowly about its length (a full turn every `640px`, a little
-more as the page scrolls), each piece shaded in one of nine tones between
-`--thread-back` and `--thread-front` by its face's angle to the top-left light,
-with a hairline of `--thread-shade` down and to the right; its tip is a small
-silver bead (`.thread-bead`) with a few grains trailing it. It leaves the
-ribbon's right end, just past the waveform's caret, carrying on to the right
-before it turns down, and runs beside the content like a margin rule: a lane
-each side, `48px` out from the content's edge (half the margin where that is
-narrower), with a slow meander of at most `8px`. Before each tall section
-(taller than 80% of the window) it crosses to the other lane inside the empty
-space above it, from a fifth of the way below the last content to three
-tenths above the next title, so it never runs over a title or a card and each
-crossing reads as the line between two sections; short sections (Setup guides,
-Questions) keep its side. It ends by turning into the middle over Get
-Glyvox's title, where the bead rests. Its tip is where the scroll has
-reached, seven tenths of the way down the window; it starts across a crossing
-`160px` before that line reaches it and is across as the line passes the
-crossing's end. Scrolling up takes it back. It lies behind everything on the
-island (`z-index: -1`), redraws only the part on screen, and shows only where
-the margins are at least `64px` wide. Without JavaScript there is none; with
-reduced motion it rests whole and still.
-
-### Voice (`src/scripts/voice.ts`)
-
-Every `[data-waveform]` listens to one shared "voice": pointer speed and scroll
-speed raise it, it decays when still. Each `[data-bar]` gets `--gain` (0–1),
-and the hero's bars stretch up to 40%. The loop runs only while the voice is
-audible and a waveform is on screen, and not at all with reduced motion.
-
-### Brand (`ui/Brand.astro`)
-
-The mark is the app sidebar's `SidebarBrandMark` (`MainWindow.swift`),
-translated value for value, with no lettering, as in the app. The capsule's face
-is the chrome, painted opaque in `--chrome` so page content scrolling under the
-sticky header never shows through it, and lifted only by a soft shade down-right and light
-up-left (light: black 20% and white 95%; dark: black 55% and white 9%; radius
-2.6 at 28px). Outer box-shadows never paint inside the box, which matches the
-app's `excludesInterior`. Never give it an edge stroke, a translucent face or
-any fill other than `--chrome`. Five waveform
-strokes (levels `0.36, 0.66, 1, 0.72, 0.48`) and a separate caret are carved in
-as opaque grooves: white 0.80 (dark 0.12), shaded inside the top-left edge and
-lit inside the bottom right. Geometry uses the original capsule mark's 364-point height:
-bars `38` wide, `190 × level` tall, `30` apart; the caret `208` tall with `20`
-more before it. Round the scaled bar width, gap and additional caret space
-once to the device pixel grid at 1×, 2× and 3×. Center the row inside the
-unchanged capsule. Shadows scale with height. It is `34px` tall in the header and
-`28px` (the sidebar's own size) in the footer, a static mark inside the home
-link, whose accessible name is "Glyvox". Increase Contrast adds edges. The
-outlined `SidebarWordmark` SVG remains the installer's wordmark only.
-
-### Button (`ui/Button.astro`)
-
-The site's keys (`SoftButtonStyle`). Renders `<a>` with `href`, otherwise `<button>`.
-
-| Prop                 | Values                                    | Notes                                                                                      |
-| -------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `variant`            | `primary`, `secondary` (default), `quiet` | One `primary` in view at a time. `quiet` is an inline text action.                         |
-| `size`               | `md` (44px), `lg` (48px)                  | `lg` for hero and closing actions.                                                         |
-| `icon`               | `none`, `right`, `down`, `external`       | Trailing arrow.                                                                            |
-| `iconOnly` + `label` |                                           | 44px square key; `label` is the accessible name and tooltip. Put the SVG in `slot="icon"`. |
-| `disabled`           |                                           | Renders a pressed-in, non-interactive `<span aria-disabled>`.                              |
-
-Keys are raised rounded rectangles on `--radius-control`. Hover lightens the top
-of the face; pressing sinks the key into a well. Focus shows the 2px ink ring.
-
-The native Transcribe flow's `SoftButtonStyle(prominent: true)` adds a blue fill
-and white type to that same raised/pressed geometry. Website primary keys keep
-the graphite `--key-*` tokens specified here; the native variant does not change
-the site's palette.
-
-### Segmented picker (`.segmented`, `src/scripts/segmented.ts`)
-
-`SoftSegmentedPicker`: raised segments on a recessed rounded track, with the
-thumb's corners concentric 3px inside the track's. One raised thumb slides to the selected item (`.is-selected` or `aria-pressed="true"`) on
-`SelectionMotion.curve` (`cubic-bezier(0.65, 0, 0.35, 1)`, 360ms), whatever
-changed the selection; its light and shade stay clipped inside the track.
-Without JavaScript the selected item draws its own face. The selected label is
-ink and semibold; the others are muted. Used for the sample's profiles and the
-bento's profile and history graphics.
-
-### Section, Surface, Chips, Keys, Tag, StatusDot
-
-- `Section`: `title`, optional one-line `intro`, `level` 1 or 2, `first`, `sticky`. Owns the heading id and spacing; `level={1}` titles get `.page-title`. Its id comes from an ASCII title, so translated sections pass `id`. On the homepage (`main.home`) every section's title is centered over its content and has no intro; subpages keep title and intro at the leading edge.
-- `Section sticky` holds the Transcribe and provider board headings 48px below the header (40px on phones). Their progressive blur applies only while held. Where the stage fits it pins under its heading and plays over its scroll runway.
-- `Surface`: `variant="panel"` (raised card) or `"well"` (recessed), any element via `as`. Never nest a panel in a panel. Lists and tables go inside a raised panel, divided by grooves, as in the app's settings cards.
-- `Chips`: a list of recessed capsules. `Chip` is a single one: `tone` `muted` (recessed, default) or `strong` (raised), `as` `span` or `li`, and an optional leading `dot` (`ok`, `attention`, `busy`, `inactive`). The bento graphics, the transcript's speaker chips and `/design/` use it; never hand-write `.chip-*` classes.
-- `Keys`: raised keycaps in the rounded system face; `size="lg"` and `keys-xl` for feature tiles. Modifier keycaps carry `data-key` and sink while the visitor holds that key (`src/scripts/keys.ts`), on every page. With a `label` the caps read as one image of that name; inside decorative art that is already hidden, leave it out and they are hidden too.
-- `.tag`: a small recessed label.
-- `.status-dot` with `data-tone` `ok` (default), `attention`, `busy` or `inactive`: the only colour on the site.
-
-### Hud (`ui/Hud.astro`) and the dictation sample
-
-`Hud` is the app's recording pill (`IndicatorPanel`): a graphite rounded
-rectangle with a white top-left rim, holding a small dark inset well of white
-bars, then a timer or state in the rounded face. It stays dark in both
-appearances, as in the app. Pass `levels` for a still frame and `locale` for
-the app's own state labels in that language (潤稿中 and 轉錄中 on the
-Traditional Chinese pages, from `src/data/app.ts`, which holds each
-language's catalog labels); scripts read them from
-its `data-refining` and `data-transcribing` attributes.
-
-The sample (`DictationPreview.astro`, `src/styles/sample.css`) is the
-homepage's full telling of how dictation works (the hero card plays only its
-short version), the first section after the
-hero, titled "One thought, three ways to write it" (each language's `preview.title`). It
-renders its own section (`id="try"`) and is a scene of separate objects on the
-island, never one panel.
-The three steps (`preview.steps`: "Hold ⌃ ⌥ and speak" with real keycaps,
-"Let go, and Glyvox tidies it", "It lands at your cursor") sit centered
-under the title, outside any card: a raised number above each label, joined
-by recessed tracks that fill with the accent as the story moves on; the
-current number takes `--accent-strong`, reached steps read as ink and
-upcoming ones fade. Below them stand a deep recessed "What you said" well
-(`--sink-section`, card radius), the recording pill floating on an engraved
-groove between them (scaled 1.12 on desktop, riding higher with a longer
-shadow while it works, dimmed at rest), and the "What Glyvox inserts" card,
-pressed in (`--sink-soft`, 0.985) while it waits and raised (`--raise-card`)
-once typed. The steps and the objects share three columns, each step over
-what it tells (step 1 over the well, step 2 over the pill, step 3 over the
-card). Each control sits on the object it acts on, at the foot of both on one
-line at the text's leading edge: the Run key in the well, the profile picker in
-the card, the key as tall as the picker's track (`38px`). The middle column
-holds only the pill and is at least as wide as its widest state
-(`--hud-column`, measured by the script, at least `15rem`), so nothing moves
-while the pill changes; at `900px` or less the objects stack in one centred
-column (at most `36rem`) under the steps in three equal columns.
-
-The original and the Clean result arrive together. Selecting a profile
-immediately replaces the result. Play the authored timeline only on request.
-Keep the finished result with reduced motion or without JavaScript. The note
-distinguishes this illustration from the transcript on first practice.
-
-### Recording window preview (`AppearancePreview.astro`)
-
-Place a graphite capsule in a recessed well beside radio groups for the five
-animations and interface style, and a timer checkbox. Stack below 801px.
-Illustrate the choices with neutral SVG artwork, respect reduced motion and
-link to the actual Settings comparison at #interface. Use the native catalog
-labels. The preview never uses audio or changes the app.
-
-### Transcribe (`MeetingsSection.astro`)
-
-The app's Transcribe page (formerly Meetings; the file, `#meetings` anchor and
-`meetings.ts` keep the old name). "Turn any recording into a transcript"
-follows the features bento and precedes the interface, its title sticky
-(`Section sticky`). It is four separate objects on the island, each under a numbered label
-(an `h3`, `meetings.steps`) whose number takes the accent while its beat
-plays; there is no status dot:
-
-1. The recording: a raised card with a five-bar icon in a recessed socket,
-   the title, one metadata line and the play key.
-2. The speaker lanes: a well carved into the island, one lane of Home
-   waveform bars per speaker (the first speaker's bars in the caret's deeper
-   tone), lying flat until the accent playhead reaches them. The lanes are
-   computed from the turns' timestamps, a quarter-second column each.
-3. The transcript: one raised card, like the app's transcript editor, its
-   turns staggered like a conversation in a five-column subgrid (chip, time,
-   words, time, chip): the first speaker's chip and time lead its row, the
-   second speaker's chip sits at the end edge with its time just inside it
-   and its words ending there; each side keeps a chip-wide gutter toward the
-   other (logical columns, so a right-to-left language mirrors), divided by
-   grooves; each row waits empty, then its words fade up. On desktop it spans
-   seven of twelve columns. The export beat beside it is as tall, its guide
-   link on the line where the transcript card ends.
-4. The export: four recessed slots, filling the column from its label to just
-   above the guide link, that larger TXT, JSON, SRT and VTT tiles rise into
-   one by one, each tile's file glyph showing what it holds (text lines, a
-   data object, subtitle lines); then the transcription guide link.
-
-On desktop the first row is the recording and the lanes, the second the
-transcript and the export; the two rows are two-thirds of `56px` apart. One number from 0 to 1 drives the story and rests
-at 1, so without JavaScript or with reduced motion the finished transcript
-shows. The beats arrive one by one as the title settles. Above `1000px`,
-where the stage fits under the settled title, it pins there and the story
-runs over a `120vh` runway, backwards when scrolling back; otherwise each beat
-plays its part over the scroll after it arrives. The play key plays the whole story in about `9s` and pauses it; a
-timestamp plays from that turn and a click on the lanes from that point. A
-timed play overrides the scroll animation with an `!important` value and
-hands control back once the scroll would show the same finished frame, or
-when the section leaves the screen or the tab hides; browsers without scroll
-timelines play it once on arrival. Nothing is heard. The transcript is
-authored sample text from an interview; Chinese and Japanese pages name
-Qwen3-ASR 1.7B, the others Whisper Large v3 Turbo. Feature caveats live in
-the guide.
-
-### Interface section (`InterfaceShowcase.astro`)
-
-The real Settings window follows Transcribe and precedes the provider board.
-Its title is centered over the window, like every homepage section heading,
-and scrolls with the page at normal speed; the window follows
-it in from further down (rising from `0.84`, its shadow growing), its callouts
-after it. It shows the real app: the Settings page rendered from a Debug build by
-`scripts/render-app-window.sh` (an isolated empty data directory, so no
-history, usage count or personal setting; grayscale, as the app looks with the
-Graphite accent) in `public/app/`. English uses `configuration-*` and each
-other language uses its own `configuration-<code>-*` pair.
-Re-render it when the Settings page, sidebar or materials change. The source
-render is 784 by 1000 points. Classic, Cube and Sonic appear in the first row,
-with the remaining choices available through Show All.
-The window is `784px` wide at most, `16px`
-corners (`12px` on phones), raised with the hero's spread, with an inactive
-window's gray close and minimize buttons 16 points in. Both appearances are
-stacked; a groove divider with a raised round key compares them. Dragging the
-window or the keyboard on its range input moves it; without JavaScript it rests
-at half. The recording-window picker offers Classic, Cube, Sonic, Orbit, Silk and None,
-with Classic selected
-and the timer off by
-default. All five visible capsules share one size; the specimens and preview
-faces are 1.2 times their former spatial size. Sonic shows braided ribbons, Orbit
-interlocking silver rings, and Silk a folded metallic ribbon. Its callout points
-to the first preview row and describes their voice response. On wide windows (from
-`1280px`) six callouts name the materials at
-their places in the window (carved mark, pressed well, raised button, raised
-card, engraved divider, reactive capsules), joined by a leader ending in a
-graphite stud ringed with the chrome. The window rises with the scroll and the
-callouts draw out after it. Once, when the window is half in view, the divider
-sweeps from the right edge to the middle over `1200ms` on the selection curve
-(a smooth cubic, never linear); dragging follows the pointer directly.
-Reduced motion and phone widths (`700px` or less, where the waiting divider's
-key would sit cut in half at the clipped right edge) skip the sweep and rest it
-at half, as without JavaScript.
-
-Below it, three bento tiles are live specimens (`src/scripts/interface.ts`):
-large keycaps that sink on the pointer or the visitor's ⌃⌥; the sidebar
-selection at 1.18× the app's size (`40px` rows, `14px` well, `34px` icon
-island with `11px` corners), whose well slides on the selection curve while
-the island follows `300ms` later inside it; a soft switch whose on state fills
-the track with the primary key's graphite, above a segmented picker. Each plays
-a loop while on screen until the visitor touches it; reduced motion never
-loops and moves them instantly.
-
-### Bento (`ui/BentoTile.astro`)
-
-Every tile has the same anatomy: a recessed well `232px` tall (`210px` on
-phones) holding one large graphic, a title, and one line of text. Tiles are the
-same raised panel; only the span differs (`wide` spans two columns). The
-graphics are built from the app's own parts, never icons: a raised text field
-and the recording pill, big keycaps that sink when pressed, a segmented profile
-picker, a vocabulary correction, a history card deck, a refinement status chip
-with its status dot (yellow while refining, orange when it fails), and a "This
-Mac" boundary whose signal runs along grooves. Without JavaScript they show
-their final frame.
-
-The graphics perform while they are on screen (`src/scripts/bento.ts`,
-named by `data-art`; it sets up `.bento:not(.specimens)`, since the interface
-specimens are a `.bento` too). When a tile is first mostly on screen its
-graphic starts, the tiles of a row one after another from the left (`220ms`
-apart), then repeats twice on its own rhythm (about `5s`, `6.5s` for the
-shortcut and cursor pair; choice tiles walk through their choices every
-`2.8s`) and rests on its final frame, so nothing keeps moving unasked (WCAG
-2.2.2). Coming back on screen, or a poke, allows another round.
-Hovering a tile with a mouse, or tapping it, plays it at once (at most once a
-second) and holds its loop for `8s`, so a choice the visitor made stays; a
-choice tile tries its next choice instead. The parts
-that are controls in the app work: segmented choices and the subscription
-chips select on click (the chosen chip rises, the other sinks), and holding
-the shortcut tile's keycaps, or the visitor's own ⌃⌥ while the pointer or
-focus is on that tile (never VoiceOver's ⌃⌥ commands elsewhere), records in the cursor tile (live meter, timer) and types on release,
-so the shortcut drives the pill as it does in the app. A third key cancels,
-as in the hero. The dictionary's fix rises from the surface (flat, `0.92`,
-shadow growing in), and so do the agent tile's subtitle files once its command
-is typed; each stop on the privacy path rises from its socket as
-the signal passes. A field's caret blinks while its tile is on screen, except
-while text is typed. A tile leaving the screen jumps to its final frame, so
-no timer runs off screen. With reduced motion nothing plays or loops; choices
-still change, in place.
-
-### Provider board (`PipelineStory.astro`)
-
-"You choose where each step runs" (`src/styles/pipeline.css`) is three
-separate raised cards on the island, in the order dictation runs: Speech,
-Refinement, Insertion. Each has a numbered keycap and title, its choice of
-where it runs (native radio groups as segmented pickers: This Mac | Cloud,
-This Mac | Cloud | Subscription; Insertion reads "At your cursor"), one line
-on what leaves the Mac, a settings-style table (rows divided by grooves, the
-chosen row in the sidebar's recessed selection well with a raised check
-island), and the text that step hands on. Recessed channels join the cards
-at the height of those outputs; an accent progress bar and a small raised
-packet travel along them.
-
-One number, `--p` (0 to 1, from a CSS scroll timeline; `pipeline.ts`
-computes it where scroll timelines are missing), drives every state, so the
-story reverses when scrolling back. One dictation runs through: Speech
-(.08–.28) shows the recording bars and then "um meet me in cooper tino at
-nine", the misheard words underlined; Refinement (.40–.60) outputs "Meet me
-in cooper tino at nine."; Insertion (.72–.92) strikes "cooper tino", brings
-in Cupertino from its vocabulary table (six spelling examples) and shows the
-caret. A card's shadow grows as it is reached and it floats `10px` forward
-while it works, never changing size; the
-chosen row's check island sinks with a busy dot and rises with its check;
-finished keycaps turn ink. The cards arrive one by one as the sticky title
-settles. Above `1000px`, where they fit under the settled title, they pin there
-and the dictation runs over a `120vh` runway; otherwise it runs from the first
-card's arrival to past the last's. At `1000px` or less they stack, the channels
-stand upright. Changing a choice reruns that card. Reduced
-motion, or no scroll timeline and no JavaScript, shows the finished frame
-(`--p: 1`).
-
-### Get Glyvox (`GetGlyvox.astro`)
-
-The homepage close: the two free ways to get Glyvox as two equal cards side
-by side. The download comes first, raised with the hero spread and holding
-the section's one primary key (Download for Mac, `siteLinks.download`); its
-note gives system requirements and the DMG installation steps, then says the app is
-notarized by Apple, linking Support's install answer. Building
-from source sits beside it with a secondary key to the build instructions,
-saying it needs Xcode and that a self-built copy does not update itself.
-There are no prices, plans or trial. Both cards have the same rows (title,
-note, then the key below a groove) as subgrid rows of one shared grid, so
-titles, notes and keys line up across the cards; both keys are the large
-size. Under `1000px` the cards stack (max `560px`). Copy lives in each
-language's `get` messages.
-
-The sample has no review disclosure: review before pasting is the full-width
-tile that opens the features disclosure (`#review`), showing a spoken line, the
-cleaned text that lost its negation, the changed words marked in the sentence as a
-choice between the cleaned and original wording (`.art-choice`: the attention tone,
-never `--accent`), and the panel's summary chip, linked to the localized review guide.
-
-### Questions (homepage)
-
-"Questions" (`home.faqTitle`) sits between Setup guides and Get Glyvox: the
-raised question list with grooved `Disclosure` rows, eight
-questions in each language (`home.faq`): AI agents, app profiles, review, whether Glyvox is free (GPL-3.0,
-local models cost nothing, a cloud provider bills your own key), which Macs it runs on, whether it works
-offline, what leaves the Mac, and how it differs from Apple Dictation. Answers
-link to the guide or page that goes deeper. They are visible content only;
-there is no FAQ markup (see `SEARCH.md`).
-
-### Motion
-
-Motion follows the material. Objects rise from the surface as they arrive (they
-grow from `0.92–0.94` while their shadow grows from nothing) and sink back into
-it as they leave (they shrink while their shadow flattens). Light stays at the
-top left; nothing tilts or flies through perspective (the hero ribbon's folds,
-turning under the fixed key light, are the one exception), and text fades and
-moves but never zooms. What is laid out together moves together: once risen,
-tiles in a row share one baseline and a graphic stays centered in its well.
-No tile or graphic runs a parallax of its own.
-
-**Scroll timelines (`src/styles/motion.css`).** Where the browser supports
-CSS scroll timelines and motion is allowed, every scroll-linked effect is a
-`view()` or named view timeline, so it moves in the same frame as the scroll and
-never jitters; never move content from a scroll listener. Transforms and
-opacity run apart from shadows so the browser can composite them. An element
-inside a scroll container (`overflow: hidden` or `auto` included) would take
-that container as its scroller, so its timeline comes from an ancestor
-outside it. Production CSS is minified with esbuild
-(`astro.config.mjs`): Lightning CSS folds `animation-timeline` into the
-`animation` shorthand, which Chrome drops, removing every scroll-driven
-animation; `scripts/check-search.py` rejects a build that does.
-
-| Where            | Motion                                                                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Section headings | Fade up `28px` as they enter; on the homepage what they introduce follows from further down (`96px`, `140px` of scroll later), so it slides in behind the title at a different speed. |
-| Hero exit        | The copy lags the scroll (up to `70px`) and fades before it reaches the card; Home's card sinks to `0.94`; the ribbon's folds relax and it settles flat onto the island.              |
-| Sample           | Spoken and finished text rise together. Playback is manual.                                                                                                                           |
-| Bento            | Tiles rise into view at regular scroll speed.                                                                                                                                         |
-| Transcribe       | The beats arrive in turn under the sticky title; the stage pins under it where it fits and the scroll runs the story, otherwise each beat plays after it arrives (`meetings.ts`).     |
-| Provider board   | The cards arrive in turn; `--p` runs one dictation through them and the channels, pinned under the title where it fits (`pipeline.ts`, `sticky.ts`).                                  |
-| Close            | Both offers follow their title, the download from furthest (`0.94`, `140px`); both settle level.                                                                                      |
-
-**GSAP (`src/scripts/story.ts`).** One `gsap.matchMedia` context, off
-entirely with reduced motion. In browsers without scroll timelines, GSAP
-gives headings, the sample, the panels, tiles and offers a one-time
-`36–48px` rise instead; with reduced motion nothing moves.
-
-**Beats.** The sample plays on request. The recording window responds to
-the visitor's selections. The
-Transcribe panel writes its transcript (`meetings.ts`); the interface window's divider
-sweeps and its specimens loop until touched (`interface.ts`); bento tiles
-load their animation code within 1200px of the viewport or on focus, then
-loop while on screen and replay on hover or tap (`bento.ts`); the provider
-board runs one dictation through the chosen steps (`pipeline.ts`), the
-climax before the close. Watch visibility
-with IntersectionObserver; anything off screen stops on its resting frame,
-and no frame loop runs while nothing moves. Performances move transforms,
-opacity and shadows only (the Transcribe playhead slides; it never resizes). Loops
-run only while their element is on screen; never add an ambient loop that runs
-whether or not the visitor is looking.
-
-**Entrances and depth (`src/scripts/flourish.ts`, motion.css).** The headline
-rises line by line out of its own line boxes on load, then the keys and facts
-follow; section headings rise word by word (character pairs in Chinese and
-Japanese) as they arrive, and the content under them rises the same way
-(`32px`, out of a `6px` blur, blocks arriving together `90ms` apart): guide tiles, guide and text-page sections,
-breadcrumbs, questions and changelog cards. Every page loads it
-(`Layout.astro`). Blocks the scroll timelines already raise are left to them. Nothing in the hero drifts with the pointer (the ribbon only answers it where it is). The
-app window grows from `0.84` and `140px` below as it arrives.
-
-The hero card rises once on load (CSS) and its bars grow. Resting CSS is always
-the final state, so nothing depends on motion to be readable. Interaction
-motion: the hero's dictation (`dictate.ts`), hover magnification
-(`waveform.ts`), the island fill (`island.ts`), the segmented thumb
-(`segmented.ts`), keycaps that follow the keyboard (`keys.ts`), the bento's
-controls (`bento.ts`), the Transcribe panel (`meetings.ts`), the provider
-board swaps and disclosures (CSS).
-
-### Disclosure (`ui/Disclosure.astro`)
-
-Native `details`/`summary` rows inside a raised panel, divided by grooves. The
-plus sits in a small raised round button and turns 45° when open, and the answer
-eases open and closed (`::details-content` with `interpolate-size`; browsers
-without it toggle at once). Used for the homepage questions and support
-troubleshooting. Answers may include `code`.
-
-### Header, footer, support
-
-The header sits on the chrome and stays at the top as the page scrolls. It is
-a three-column grid with equal outer columns: the Brand mark at the start; at
-the window's true centre, Guides, Support and Changelog as capsule links (the
-current page sits in a recessed well, like the app's sidebar selection). The
-other links are `--nav-ink` (`#3d3d3d` light, `#c7c7c7` dark), a step nearer
-ink than muted, so they hold at least 7:1 on the chrome and the island; the
-current one and a hovered one are ink. The
-well is one element in its link's grid cell. Moving between these pages, a
-cross-document view transition slides it to the new link on
-`SelectionMotion.curve` (`360ms`, `--ease-select`) while the labels crossfade
-above it; only the header's links and well take part, so the rest of the page
-changes at once. Layout's `pagereveal` script marks a move between two linked
-pages `nav-slide`, where the moving group draws the well itself so it keeps its
-shape; arriving from or leaving for another page fades it. Reduced motion and
-browsers without cross-document view transitions change pages instantly. The
-language key (a globe icon key named "Language: English" in the page's
-language), the GitHub icon key and the primary "Get Glyvox" key sit at the
-end, one `10px` step apart (the `.header-actions` gap, so right-to-left pages
-need no margins). The header's keys (language, GitHub, Get Glyvox and the
-phone menu key) are raised keys exactly as tall as the brand capsule, `34px`,
-with a transparent margin that keeps a `44px` touch target.
-
-The language key opens the language menu (`LanguageMenu.astro`,
-`src/styles/languages.css`): a native `popover` raised panel (as wide as the
-longest name plus its row insets, at least `132px`,
-anchored under the key with `position-area`, otherwise at the header's end)
-with one `40px` row per language, each named in itself and tagged with its
-`lang`; the current language rests in the recessed `--sink-chip` well. A row
-leads to this page in that language: every page exists in every language, so
-nothing is marked as English. It works without JavaScript; the footer has no
-language list.
-
-On phones (`560px` and below) the links and the GitHub key fold into a menu:
-the header keeps the mark, Get Glyvox and a round menu key with two strokes.
-The menu key wears the brand capsule's material rather than a key's: the
-opaque `--chrome` face lifted only by the mark's soft shade and light at the
-same `34px` depth, with no rim.
-The menu is not a dropdown panel. Opening it pulls the header's own
-progressive blur down the full width, from `100px` to the header plus the rows
-plus `100px` (`440ms`, `--ease-out`; closing `320ms` on `SelectionMotion.curve`).
-The blur's stops are measured up from its bottom edge, so above the rows it
-is the full `32px` blur and the same `100px` fade sits only at its end; at
-`100px` they are the app's ramp. It shows even before the island is full.
-It carries the header blur's `65%` tint (below), so the rows keep
-their contrast; they are ink, never muted, for the same reason. The
-rows sit on it below the header row, aligned with the mark, each `44px` with
-`12px` corners like the app's sidebar destinations: Guides, Support and
-Changelog, the current page resting in the `--sink-chip` well, then a groove,
-"Source on GitHub" with its external arrow, and a Language row with a globe
-glyph and the current language that opens the same language menu over the
-phone menu, across the width under the header (`--menu-h` is `262px`). Fixed row heights give the blur
-its reach (`--menu-h`) without measuring. The rows follow the blur down one
-after another (`35ms` apart) and fade at once on closing. While the menu is
-open the key sinks, the mark's shade and light falling inside it, like the
-app's microphone button under its overlay, and its strokes cross into a close mark. The blur fades through its
-layers' opacity, never the container's: a translucent ancestor becomes their
-backdrop root and draws a flat panel instead of a blur. The menu is a native
-`popover`, so it works without JavaScript: the key toggles it, Escape and an
-outside tap dismiss it and return focus, and the links follow the key in
-reading and Tab order. Browsers without popovers keep the GitHub key and rely
-on the footer's links.
-
-Behind it is the app's progressive header blur
-(`ProgressiveHeaderBlur.swift`): six stacked `backdrop-filter` layers (1 to
-32px), each masked to the band where the app's radius ramp reaches it, so
-content is lightly blurred at its bottom edge and fully blurred at the top,
-while labels and controls stay sharp. The blur is `100px` tall at every width,
-reaching past the header's row (`72px`, `64px` on phones) without moving it. At the top of the page it is
-hidden; it fades in (`240ms`) once the island has filled the window
-(`.is-blurred`, set by `island.ts`; see Layout), and stays shown without
-JavaScript. The blur carries colour: a `65%` tint of `--island`, the surface
-it covers once the page has scrolled (never the lighter chrome), above its
-layers; only the phone menu opened before the island is full, still over the
-chrome, takes `--chrome`. It fades out with the layers over the last `100px` (at the header's own `100px`, from
-the top edge down) and appears and fades with them. It keeps whatever sits
-on the blur in contrast whatever passes under it: white content in dark mode,
-the graphite key in light. Behind the header row itself sits a second, steady layer:
-the island's colour (`--island`, the surface scrolling under it: the darker
-gray in dark mode, the light gray in light mode; the phone menu opened over
-the chrome takes `--chrome`, like the tint) at `35%`, solid through the row and
-feathered out only below it, so the nav labels stay readable over busy content. The tint sits on top of the blur, never in place of
-it; never simulate the blur with a tint or an opacity fade; only Reduce Transparency gets an
-opaque header, in the tint's colour. Anchors land below it (`scroll-padding-top`). The footer
-sits on the chrome below the island: the mark, its links, and under them every
-language named in itself, the current one in ink.
-
-No right-to-left language ships yet; a locale with `dir="rtl"` in `src/i18n/locales.json` is ready for it.
-`src/styles/languages.css` moves flow-relative spacing to logical properties
-there and turns arrows that point along the reading direction. The light still
-comes from the top left, so shadows, rims and raised edges are unchanged.
-Pictures of the app keep its left-to-right layout: the window render and its
-callouts, the Home waveform (newest bar last), the recording pill and key
-caps (⌃ before ⌥, as macOS prints shortcuts).
-
-Support is troubleshooting disclosures grouped in seven sections (installing
-and opening it the first time, permissions and shortcuts, dictation, models
-and languages, command line and AI agents, updates and source code, still stuck?), then what to include in an issue and
-the issue link; it asks for no donations. It is a full-length subpage with
-the usual scroll hold and "On this page", never a page that almost fits one
-screen: a short page left an empty band above the footer or a scroll of a
-few pixels (2026-12-07 owner decision). Answers quote the app's catalog
-labels in each language; new answers go in the matching section.
-
-### Guide and text-page sections (`GuideSection.astro`)
-
-Guides, Support and Privacy open with the page title alone (no intro line),
-then sections. A section has no frame: a numbered keycap and heading on the
-island, then its body at most `70ch` wide; sections sit `72px` apart (`56px`
-on phones). The content picks its material: steps are raised number keycaps
-on a recessed track; `guide-decisions` is a grid of raised cards (four make
-2 + 2); tables and troubleshooting sit in a raised panel; plain lists use
-recessed dots. `Commands` is a recessed well of terminal commands that scrolls
-sideways on its own, the same in every language; `guide-request` is a raised
-card holding what the reader says to an agent.
-
-With at least three sections, `GuideToc` ("On this page", `208px` wide,
-sticky `124px` from the top, hidden at `1000px` or less) lists them, a raised
-thumb on a recessed track following the section being read on the selection
-curve.
-
-### Feedback form (`FeedbackForm.astro`)
-
-The form sits straight on the island inside its section, at most `640px` wide,
-with no card around it. Each field is a label in ink (semibold, body size), an
-optional muted hint, then the field: raised like a key (`--fill-control`,
-`--edge`, `--raise-control`, `--radius-field`), `44px` tall, the details field
-`168px` and resizable. "(optional)" follows the label in muted regular type.
-Keyboard focus uses the site's ink outline, never the accent. The problem/idea
-choice is a segmented picker of radio inputs; the selection swaps the details
-label and hint and shows the version and Mac fields (side by side, stacked at
-`700px` or less) through CSS alone. Screenshots (both kinds) is a group
-under the details: up to three thumbnails on raised `120×90px` tiles, each with
-a small raised remove key (`24px`, with a `44px` touch area) at its top
-trailing corner, then a secondary Add Images key whose file input is an
-invisible layer over it (without JavaScript the native file input shows
-instead). Images can also be pasted anywhere in the form or dropped on it; a
-file dragged over the form outlines the group with a muted dashed line. The
-key hides once three are attached. The one primary key sends; the status line
-beside it is plain ink text. After sending, a short thank-you (semibold line,
-sentence and a text link to send more) replaces the form.
-
-### Guide picker (`GuideLinks.astro`, `GuideGlyph.astro`)
-
-The homepage's "Setup guides" section (設定指南, 设置指南, Guías de
-configuración, 設定ガイド) has no intro: one raised tile
-per guide, the whole tile a link named by the guide's full title. Each tile is
-a small graphic in a recessed `112px` well over one short label
-(`guideLinks.labels` in `src/i18n/messages/<locale>.ts`, by slug: English four
-words at most, Chinese eight characters, kept inside the title where possible
-so voice control finds it). No summary,
-no "Read Guide" key. The graphics are the app's parts (`guideGlyphs`, by
-slug): the 繁｜简 picker under a mixed phrase, a terminal prompt with the ink
-caret, the glyvox command over `.txt` and `.srt` chips, Home's waveform well inside This Mac, the provider board's This Mac /
-Cloud rows, a DMG key beside a `</>` source key, Transcribe's speaker chips, and a
-grooved table with one column in the selection well. Hover and keyboard focus
-lift the tile `2px` with a wider shade and give its graphic one move (the
-selection slides, a key sinks, a chip rises, bars grow, the caret blinks);
-pressing sinks the tile like a key. Reduced motion keeps them still; the
-resting frame is complete without JavaScript. Rows stay balanced: up to four
-across, three when that divides evenly, a short last row centred (nine read
-as three rows of three); two across below `1000px`; below `420px` one per row with the
-graphic beside its label. Guide pages reuse it for related guides; the hub
-passes `detail`, which shows the full title as its heading and the one-line
-summary instead of the label. The Traditional Chinese homepage adds one link,
-更多指南（英文）, to the English hub.
-
-### Product guides and sharing
-
-The homepage links to the guides after the interface section, using `GuideLinks`
-as the guide picker (see Guide picker above): offline setup, mixed Chinese and
-English, coding agents and terminals,
-local/cloud data flow, downloading versus building from source, private meeting
-transcription, and the app comparison, each leading to the guide in the
-page's language. The mixed-language
-results table reuses `.guide-table-wide`, so on narrow regions each model
-becomes a block of labelled rows. The
-comparison table (`.guide-table-wide`) keeps seven columns at `880px` minimum
-(`760px` on phones) inside its focusable scroll region, then lists sources with
-`time` check dates. The
-hub keeps H2 titles with one summary line in the picker's `detail` variant; related
-guides inside a titled section use the picker with H3 names. `GuideLayout`
-reuses the subpage title, Section, Surface and Button, followed by visible wrapping
-breadcrumbs and readable answer sections. Tables keep real headers and captions;
-on phones they scroll inside a keyboard-focusable region without widening the page.
-Cards retain the shared neutral materials and 28px padding (22px on phones).
-Footer and Support links keep the guides reachable without changing the header.
-The footer also links the release RSS feed, with a 760px link group to avoid an
-isolated final link at desktop widths.
-
-Each language has a 1200×630 social card (`social-card.png` for English,
-`social-card-<code>.png` otherwise) with the existing app icon, neutral chrome
-and island, and factual product copy in that language ("Dictation for you
-and your AI agents."), matching its `og:image:alt`.
-Regenerate them from the repository root with
-`swift apps/marketing/scripts/render-social-card.swift`. They contain no personal
-app data, price or unverified availability claim. The same renderer also creates the separate 1280×640 GitHub social preview in `readme/github-preview.png`.
-
-### Changelog
-
-The release timeline has one entry per product version and an initial source
-build. Version, date and the latest-release chip sit in a `112px` column
-beside each card, sticky while a long card is read (above it at `700px` or
-less). A feature release (x.y.0) shows its linked title on the island above
-its raised `Surface` card, never inside it; the latest feature release is
-raised with `--raise-hero`. Patch releases (x.y.z with z above 0) show no
-title (it stays for screen readers) and are recessed wells, even when one is
-the latest release. The card holds described change items, separated by
-the shared groove, followed by a release or source link. Neither the page title
-nor release titles have summary paragraphs. Cards use the shared card radius,
-padding and neutral materials. Change titles and descriptions use the lead step
-(body on phones), and descriptions stay within `70ch`.
-
-The timeline is the only list of versions on the page and takes its full
-width; never put a second version column beside it. A raised key (`Versions`,
-a chevron) ends the title's row and opens the release-family menu: a native
-popover like the language menu, `200px` wide and at most `420px` or `60dvh`
-tall, one row per family with its date. The family being read rests in the
-recessed well with `aria-current`, and the menu opens scrolled to it. Choosing
-a family closes the menu and moves to its first entry. Above `1240px` the key
-sticks `118px` from the top, over the part of the cards that their `70ch`
-lines never reach; below that it stays in the title row. It opens without
-JavaScript, and is hidden where popovers are unsupported.
-
-Each entry has a raised stud on a thin recessed rail. An ink knob, sunk into
-its socket, marks the current release: it sits on that release's stud and
-travels down beside its sticky version and date; the rail is filled down to the
-knob, never past it. Knob and fill follow a critically damped, time-based
-spring (`0.28s` smoothing, settled in about a second at any frame rate, no
-overshoot), so they trail fast scrolling and ease back; the fill slides, never
-scales. Reduced motion moves them directly.
-Version links and linked release titles land below the shared header and move
-focus to the entry. The timeline uses `36px` of leading space and `64px` between
-entries, reduced to `24px` and `40px` on phones.
-
-`src/scripts/changelog.ts` reveals each card once as it enters view. The card
-rises `18px` over `650ms`; its title and change rows rise `8px` and fade from
-`0.35` opacity over `480ms`, staggered by `55ms`, using the existing ease-out
-curve. Resting CSS keeps every entry readable without JavaScript. Reduce Motion
-removes reveals and smooth scrolling, including animations
-already running when the preference changes.
-
-## Do's and Don'ts
-
-### Do:
-
-- Do take every value from the app's views (`Theme`, `SoftControls`, `NeumorphicSurface`, `HomeHero`, `IndicatorPanel`) and say which in a comment.
-- Do keep light at the top left in both appearances, and check both.
-- Do keep exactly one primary key in view at a time.
-- Do use the seven type steps and the `0.8125rem` floor.
-- Do keep sample, license and download claims factual. Glyvox is free: never show a price, plan or trial for it. Hide anything unconfirmed.
-
-### Don't:
-
-- Don't introduce a hue beyond the status dots and `--accent`, and use the accent only for progress and a story's current step: no coloured text, control fills, glows, gradients, focus rings or selection. `pnpm check` fails on any other hue.
-- Don't lower a shadow's contrast to make it subtle; shrink its spread.
-- Don't use wide, low-contrast ambient shadows or blooming white halos.
-- Don't divide content with flat hairlines; use the groove or space.
-- Don't tilt, rotate or fly a lit object through perspective: its light is fixed at the top left. Objects rise from and sink into the surface, and selections slide. The hero ribbon and its thread are the one exception: their folds turn under a light fixed at the top left, and the ribbon's grains rise toward the visitor as it comes apart.
-- Don't repeat a two-tone headline pattern or add eyebrow labels above section headings.
-- Don't add copy that restates a heading, narrates the page, or labels the obvious. If a line doesn't change a decision, cut it.
-- Don't hand-roll a key or section; extend the component instead.
-- Don't put every part of a showcase in one raised slab; separate its objects on the island and let the scroll tell the story.
-- Don't put more than one line of text in a bento tile, or a graphic that isn't built from the app's parts.
-- Don't animate anything that has no resting state in CSS, or ignore reduced motion.
-- Don't publish app renders that contain personal profiles, device names, history or usage counts.
-
-## App icon artwork
-
-The website's `glyvox-icon.png` and `favicon.png` use the Carved Wave app icon,
-generated by `scripts/render-app-icon.swift`: five darker recessed bars on a
-neutral rounded-square tile, without an inner capsule or caret. Pure Wave and
-Night Wave are selectable native Dock icons. All three share Carved Wave's
-84-point bars, 30-point gaps, 480-point maximum height, height ratios and position
-on a 1024-point canvas. Pure Wave and Carved Wave darken the bars; Night Wave
-darkens the background. The site's sidebar-derived capsule
-brand, Home-style hero waveform and installer wordmark retain their existing
-geometry. Regenerate the Settings screenshots when its icon pickers change.
+- **Wordmark (`ui/Brand.astro`)** draws `src/assets/wordmark.svg`, the mark and
+  the lettering as one SVG, in the header (30 px, 26 on phones) and the footer.
+  Replace that one file to change it everywhere: `currentColor` for the ink,
+  `var(--glyvox-caret)` for the caret, at most five times as wide as tall.
+- **Keys (`ui/Button.astro`)**: `primary` is solid ink, one per screen, and only
+  for the download or a form's send; `secondary` has a hairline edge; `quiet` is
+  an underlined link. 40 px tall, 52 for `lg`; icon keys have a 44 px target and
+  no edge. Hover darkens the edge, pressing fills with `--track`.
+- **Header** is solid paper and stays in place: the wordmark, Guides, Support,
+  Changelog, Get Glyvox, then language and light/dark. The current page's link
+  ends in the caret, which slides to the new link between pages (a view
+  transition). On phones everything but light/dark folds into a full sheet
+  under the header, a native `popover` that works without JavaScript.
+- **Language menu (`LanguageMenu.astro`)**: a native `popover`, one row per
+  language in its own name, leading to this page in that language.
+- **Segmented choice (`.segmented`)**: radio inputs on a `--track`, a hairline
+  thumb that slides (`segmented.ts`), complete without JavaScript.
+- **Questions (`ui/Disclosure.astro`)**: native `details` between hairlines; the
+  plus lies down into a minus.
+- **Text pages** open with the title alone. `GuideToc` ("On this page") stands in
+  the label column and the caret marks the section being read. Steps, choices
+  and guide lists are rows; lists use a short stroke; commands sit on `--track`
+  and scroll on their own. A table too wide for its space becomes one block of
+  labelled lines per row, never a sideways scroll.
+- **Guide list (`GuideLinks.astro`)**: one row per guide, title and one line,
+  the whole row its link, no picture.
+- **Changelog**: one row per version, with version, date and the caret in the
+  label column. Feature releases have a large title; patches show none (it stays
+  for screen readers). The Versions menu is a native `popover`. Never add a
+  second list of versions.
+- **Feedback form**: hairline fields 44 px tall with a label above and an
+  optional hint, no card around the form. The outcome replaces it (`:target`
+  without JavaScript).
+
+## The homepage
+
+One gesture, seven sections: the promise, one thought written three ways, mixed
+languages and names, where each step runs, AI agents, recordings, Get Glyvox
+with the real Settings window, then questions. The download, the source link
+and the requirements are in the first screen at every size.
+
+`Said.astro` takes a line as `[written, spoken]`; `{…}` marks words cleanup
+removes and `|` a line break. **The written line is always the page's real
+text**: search engines, screen readers, copying and pages without JavaScript or
+with Reduce Motion never meet the spoken one. Without its `{…}` the spoken line
+must read as the written one, and a word appears in both spellings only where
+recognition really hears it wrong ("cooper tino").
+
+The key (⌃⌥, the app's own shortcut) stands in the corner on wide windows and
+is a bar across the bottom on phones. Holding it, on the keyboard or the
+screen, shows the spoken page; a third key, scrolling away or changing the
+appearance lets go. Assistive technology gets one named button whose name says
+that only the look changes. Three profiles, two languages in one sentence, an
+agent's four files and a transcript are examples written by us, not
+measurements.
+
+## Motion
+
+`src/scripts/hero-motion.ts` runs all of it, loaded after the page is readable
+and kept under 15 KB (`size-budget.json`).
+
+- **Words keep their identity.** A copy of the line, hidden from assistive
+  technology, lies over it: words that stay travel to their place, filler grows
+  out of its neighbour and sinks back into it, and the caret follows the last
+  word. The line's box never changes, so nothing below moves.
+- **Ink.** While they move, that copy is blurred and its contrast raised again,
+  so edges round off and neighbouring letters flow together. This roundness is
+  the site's signature: never trade it for speed. Use CSS `blur()`,
+  `contrast()` and `brightness()` only; Safari draws SVG filters on the CPU. The
+  paper and ink come from `:root`, and the filtered paper must match the page
+  exactly in both appearances.
+- The promise plays once by itself as the page opens, never when loading took
+  over a second. The agent's files arrive when they come on
+  screen. Everything else waits for the visitor.
+- Small changes use `--ease-select`, the app's selection curve, for 160 to
+  360 ms. Nothing follows the pointer, loops, parallaxes or fades in on scroll.
+- Reduce Motion never moves anything: the button swaps the two texts, choices
+  change at once. If the script cannot load, the page falls back to its
+  no-JavaScript content.
+
+Check a change to the ink in Safari's engine as well as Chrome, at desktop and
+phone width, light and dark: frames over 25 ms, paper that differs from the
+page, letters left behind after letting go.
+
+## Languages
+
+Five languages share one layout, so every part has to hold the longest one
+(usually Spanish) and the tallest (Chinese, Japanese). `lang` on a quoted line
+selects its face. Styles use logical properties, ready for a right-to-left
+language; key caps, the wordmark and the app's window stay left to right.
+
+## Pictures
+
+- The Settings window is a real render of the app in the page's language and
+  appearance (`scripts/render-app-window.sh`, empty data, grayscale), cut by the
+  section's end. Never a mock-up, never with personal data.
+- Social cards: `public/social-card*.png` per language, 1200×630, from
+  `scripts/render-social-card.swift`, which also draws the GitHub preview.
+- The app icon and favicon come from `scripts/render-app-icon.swift` at the
+  repository root and follow the app, not this page.
+
+## Do and don't
+
+- Do let the text carry the page. Cut a line that changes no decision, restates
+  a title or describes the page.
+- Do extend a shared part before writing a new one; `/design/` shows them.
+- Do keep one primary key and one focal point in view.
+- Don't add a shadow, gradient, badge, icon tile, small heading above a title,
+  second accent or a card around plain text.
+- Don't publish prices, measurements without their source, or claims to be the
+  only or the first.
