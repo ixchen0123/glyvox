@@ -10,6 +10,9 @@ import { join } from "node:path";
 const cache = new Map();
 let app;
 
+// In UTC, so public pages never carry the offset a commit was made in.
+const utcDates = ["--format=%cd", "--date=iso-strict-local"];
+
 function git(args) {
   try {
     app ??= join(
@@ -21,6 +24,7 @@ function git(args) {
     );
     return execFileSync("git", args, {
       cwd: app,
+      env: { ...process.env, TZ: "UTC" },
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
@@ -33,7 +37,7 @@ function git(args) {
 export function lastCommitted(files) {
   const key = files.join("\n");
   if (!cache.has(key)) {
-    cache.set(key, git(["log", "-1", "--format=%cI", "--", ...files]));
+    cache.set(key, git(["log", "-1", ...utcDates, "--", ...files]));
   }
   return cache.get(key);
 }
@@ -42,7 +46,7 @@ export function lastCommitted(files) {
 export function firstCommitted(file) {
   const key = `first:${file}`;
   if (!cache.has(key)) {
-    const dates = git(["log", "--follow", "--format=%cI", "--", file]);
+    const dates = git(["log", "--follow", ...utcDates, "--", file]);
     cache.set(key, dates.split("\n").filter(Boolean).at(-1) ?? "");
   }
   return cache.get(key);
