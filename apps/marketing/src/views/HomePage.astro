@@ -1,6 +1,6 @@
 ---
-import "../styles/home.css";
 import Layout from "../layouts/Layout.astro";
+import "../styles/home.css";
 import MacDownload from "../components/MacDownload.astro";
 import Rich from "../components/Rich.astro";
 import Said from "../components/Said.astro";
@@ -79,7 +79,7 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
 });
 ---
 
-<Layout title={copy.title} description={copy.description}>
+<Layout title={copy.title} description={copy.description} home>
   <SiteHeader />
   <main id="main" class="home">
     <section class="hero wrap" aria-labelledby="promise">
@@ -393,7 +393,7 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
               src={`/app/configuration-${locale === "en" ? "" : `${locale}-`}${appearance}.webp`}
               alt={download.window}
               width="784"
-              height="1000"
+              height="762"
               loading="lazy"
               decoding="async"
             />

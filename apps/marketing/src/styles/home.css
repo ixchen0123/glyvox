@@ -1,4 +1,7 @@
-/* The homepage. Shared parts (type, keys, rows, questions) are in global.css. */
+/* The homepage. Shared parts (type, keys, rows, questions) are in global.css.
+   The same layer order as there, whichever file the browser reads first. */
+@layer reset, base, components, responsive, legacy;
+
 @layer components {
   /* ---- Lines that show how they were spoken (Said.astro, hero-motion.ts) ----
      The written line stays in place and keeps the box; while anything moves, a
@@ -7,6 +10,9 @@
   .morphs {
     position: relative;
     display: block;
+    /* The copy sets each sign on its own, where pairs such as 、「 never close
+       up; the line must not either, or the bracket lands half a square off. */
+    text-spacing-trim: space-all;
   }
   .written {
     display: block;
@@ -54,6 +60,10 @@
   }
   .filler {
     color: var(--filler);
+  }
+  /* These full stops leave the right half of their square empty. */
+  .display:is(:lang(ja), :lang(zh-Hans)) :is(.written, .probe) .caret {
+    margin-inline-start: -0.36em;
   }
   .display .written .caret {
     animation: blink 1.1s steps(1) 6;
@@ -266,14 +276,16 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, auto));
     justify-content: start;
-    gap: 24px clamp(40px, 6vw, 96px);
+    gap: 24px clamp(16px, 3vw, 48px);
     padding-block-start: 4px;
   }
   .names dt {
     font-size: var(--step-0);
     color: var(--muted);
   }
+  /* Room at the end: what was heard is longer than the name. */
   .names dd {
+    padding-inline-end: 0.9em;
     font-size: clamp(28px, 3.3vw, 50px);
     font-weight: 600;
     line-height: 1.15;
@@ -442,6 +454,7 @@
   /* The window rises from the source build's line. */
   .window {
     place-self: end;
+    width: 100%;
     max-width: 784px;
     border: 1px solid var(--line-strong);
     border-block-end: 0;
@@ -452,9 +465,6 @@
   .window img {
     width: 100%;
     height: auto;
-    aspect-ratio: 784 / 762;
-    object-fit: cover;
-    object-position: top;
   }
   .window .dark,
   :root[data-theme="dark"] .window .light {
@@ -510,9 +520,13 @@
     }
     .apps {
       grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: 1fr;
       gap: 14px;
     }
+    /* Letters of one height, so that what was said is one size in all three. */
     .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
       padding: 18px 22px 22px;
     }
     .app h3 {

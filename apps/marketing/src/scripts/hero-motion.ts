@@ -80,10 +80,12 @@ const all = <T extends HTMLElement = HTMLElement>(
   scope: ParentNode = document,
 ) => [...scope.querySelectorAll<T>(selector)];
 
-const CJK = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}";
+// Han and kana, with the long vowel mark, which Unicode files under no script.
+const CJK = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー";
 // One Han or kana character, one word, or one other sign.
+const WORD = `(?![${CJK}])[\\p{L}\\p{N}`;
 const TOKEN = new RegExp(
-  `[${CJK}]|[\\p{L}\\p{N}\\u2060/.’'\\-]*[\\p{L}\\p{N}]|\\S`,
+  `[${CJK}]|(?:${WORD}\\u2060/.’'\\-])*${WORD}]|\\S`,
   "gu",
 );
 const HAN = new RegExp(`[${CJK}]`, "u");
@@ -153,7 +155,7 @@ function match(a: string[], b: (string | null)[]) {
 
 /** Paper and ink as the page shows them now, 0 to 1 (both are neutral). */
 function tones(): [number, number] {
-  const { backgroundColor, color } = getComputedStyle(document.body);
+  const { backgroundColor, color } = getComputedStyle(root);
   const gray = (value: string) => Number(value.match(/[\d.]+/)?.[0]) / 255;
   return [gray(backgroundColor), gray(color)];
 }
@@ -281,7 +283,13 @@ class Block {
       Number(this.el.dataset.room ?? 0),
       phone.matches && !this.inky ? 0.7 : Infinity,
     );
-    const limit = this.height + 1 + this.base * room;
+    // It may run past that box, but never into what comes next.
+    const next = this.el.nextElementSibling?.getBoundingClientRect();
+    const space = next?.height
+      ? next.top - this.el.getBoundingClientRect().bottom - 8
+      : Infinity;
+    const limit =
+      this.height + 1 + Math.min(this.base * room, Math.max(0, space));
     const spacing =
       parseFloat(getComputedStyle(this.written).letterSpacing) || 0;
     let s = Number(this.el.dataset.max ?? 1);
@@ -440,6 +448,11 @@ class Block {
       ) {
         g.to = target;
         g.dying = false;
+        if (g.text !== target.text) {
+          // The same word, no longer first in its sentence.
+          g.el.textContent = g.text = target.text;
+          g.w = target.w / target.s;
+        }
         g.e = 1;
         live.set(g.key, g);
       } else {
@@ -701,8 +714,9 @@ class Block {
     const hit = (value: number) => clamp((clamp(value * L) - 0.5) * K + 0.5);
     // Paper and ink keep their own tones after the contrast.
     const m = (paper - ink) / (hit(paper) - hit(ink));
-    const B = 2 * (ink - m * hit(ink)) + m;
-    this.wet.style.filter = `blur(${size.toFixed(2)}px) brightness(${L.toFixed(4)}) contrast(${K.toFixed(3)}) contrast(${(m / B).toFixed(4)}) brightness(${B.toFixed(4)})`;
+    // White a hair brighter: Safari rounds it down to 254 on the way.
+    const B = (2 * (ink - m * hit(ink)) + m) * (light ? 1.005 : 1);
+    this.wet.style.filter = `blur(${size.toFixed(2)}px) brightness(${L.toFixed(4)}) contrast(${K.toFixed(3)}) contrast(${((m / B) * (light ? 1.005 : 1)).toFixed(4)}) brightness(${B.toFixed(4)})`;
   }
 
   /** While held, the caret follows a made-up voice. */
@@ -972,17 +986,23 @@ for (const list of all("[data-agent]")) {
   walker.setAttribute("aria-hidden", "true");
   list.append(walker);
   list.classList.add("is-waiting");
+  const walk = (cell: HTMLElement) => {
+    const [a, b] = [list, cell].map((el) => el.getBoundingClientRect());
+    const line = parseFloat(getComputedStyle(cell).lineHeight);
+    walker.style.height = `${line * 0.72}px`;
+    walker.style.transform = `translate(${b.left - a.left - 12}px,${b.top - a.top + line * 0.14}px)`;
+  };
   const play = async () => {
+    const cells = rows.map((row) =>
+      row.querySelector<HTMLElement>("[data-said]")!,
+    );
+    walk(cells[0]);
     await wait(300);
     list.classList.add("is-running");
-    for (const row of rows) {
-      const cell = row.querySelector<HTMLElement>("[data-said]")!;
-      const [a, b] = [list, cell].map((el) => el.getBoundingClientRect());
-      const line = parseFloat(getComputedStyle(cell).lineHeight);
-      walker.style.height = `${line * 0.72}px`;
-      walker.style.transform = `translate(${b.left - a.left - 12}px,${b.top - a.top + line * 0.14}px)`;
+    for (const [i, cell] of cells.entries()) {
+      walk(cell);
       await wait(330);
-      row.classList.add("is-done");
+      rows[i].classList.add("is-done");
       if (!held) blockOf(cell).grow();
       await wait(260);
     }

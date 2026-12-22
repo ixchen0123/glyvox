@@ -197,8 +197,7 @@
     --lead-track: 0em;
     --body-leading: 1.7;
   }
-  [lang="zh-CN"],
-  [lang="zh-Hans"] {
+  [lang|="zh-Hans"] {
     --font:
       -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable",
       "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;

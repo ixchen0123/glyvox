@@ -4,8 +4,6 @@
     "/": {
       "anchors": [
         "try",
-        "appearance",
-        "features",
         "ai-agents",
         "mixed-language",
         "privacy",
@@ -15,16 +13,14 @@
         "how-it-works",
         "guides",
         "questions",
-        "get-glyvox"
+        "get-glyvox",
+        "where-speech",
+        "where-refinement"
       ],
       "counted": {
         "visit": 1,
         "copy": 2,
         "play": 1,
-        "clean": 1,
-        "concise": 1,
-        "summary": 1,
-        "more": 1,
         "speech-mac": 1,
         "speech-cloud": 1,
         "refinement-mac": 1,
@@ -122,7 +118,8 @@
       ],
       "counted": {
         "visit": 1,
-        "github": 1
+        "github": 1,
+        "guide": 1
       }
     },
     "/feedback/": {
@@ -293,7 +290,8 @@
       "anchors": ["dictation", "no-analytics", "feedback"],
       "counted": {
         "visit": 1,
-        "github": 1
+        "github": 1,
+        "guide": 1
       }
     },
     "/support/": {
@@ -501,9 +499,31 @@
   },
   "retired": {
     "pages": {},
-    "anchors": {},
+    "anchors": {
+      "/#features": {
+        "to": "/#try",
+        "why": "The feature grid became sections of their own; the sample comes first (AD-230)."
+      },
+      "/#appearance": {
+        "to": "/#interface",
+        "why": "The recording animations' preview is gone; the Settings window shows the app (AD-230)."
+      }
+    },
     "files": {},
     "redirects": {},
-    "counted": {}
+    "counted": {
+      "/ clean": {
+        "why": "The sample shows all three profiles at once, with nothing to press (AD-230)."
+      },
+      "/ concise": {
+        "why": "The sample shows all three profiles at once, with nothing to press (AD-230)."
+      },
+      "/ summary": {
+        "why": "The sample shows all three profiles at once, with nothing to press (AD-230)."
+      },
+      "/ more": {
+        "why": "The feature list no longer hides tiles behind a key (AD-230)."
+      }
+    }
   }
 }

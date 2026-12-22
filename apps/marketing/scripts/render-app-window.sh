@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Renders the homepage's real app window (the interface section) from a Debug
+# Renders the homepage's real app window (beside the download) from a Debug
 # build: the Settings page at the fixed 784-point width, light and dark,
 # with an isolated empty data directory (--e2e-local), so no history, usage
 # count or personal setting appears. The fixture never starts the shortcut, so
-# the sidebar footer reads "Finish Setup".
+# the sidebar footer reads "Finish Setup". The page shows the window's top
+# 762 points, so the picture ends there.
 # It renders the interface in each of the site's languages: English for the
 # English pages and the app's own translation for each translated page
 # (configuration-<code>-*). Render from a Debug build of the current
@@ -42,7 +43,7 @@ render() {
     --render-window configuration "$work/renders-$locale" >/dev/null
   for appearance in light dark; do
     magick -quiet "$work/renders-$locale/configuration-$appearance.png" \
-      -colorspace Gray -colorspace sRGB -strip -quality 86 \
+      -gravity North -crop 1568x1524+0+0 +repage -colorspace Gray -colorspace sRGB -strip -quality 86 \
       "$out/$prefix-$appearance.webp"
   done
 }
@@ -71,7 +72,7 @@ for prefix, language in languages.items():
                   f"{appearance} mode with the {language} interface, rendered at "
                   "784 by 1000 points with isolated empty data and one fixture "
                   "microphone by apps/marketing/scripts/render-app-window.sh; "
-                  "converted to grayscale WebP. No image-generation model was used.")
+                  "cropped to the top 762 points and converted to grayscale WebP. No image-generation model was used.")
         image.with_suffix(image.suffix + ".json").write_text(
             json.dumps({"prompt": origin}, indent=2) + "\n", encoding="utf-8")
 PY
