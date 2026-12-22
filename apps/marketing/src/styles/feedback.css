@@ -1,0 +1,200 @@
+/* The feedback form (FeedbackForm.astro): labelled fields on paper. The
+   problem/idea choice is a segmented picker whose selection swaps the labels
+   and shows the version fields (CSS only). */
+@layer components {
+  .feedback {
+    font-size: var(--step-1);
+    letter-spacing: 0;
+  }
+  .feedback-form,
+  .feedback-row {
+    display: grid;
+    gap: 32px;
+  }
+  .feedback-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 20px;
+  }
+  .feedback-kind > legend {
+    margin-block-end: 12px;
+  }
+  .feedback-field {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+  }
+  .feedback-label {
+    font-size: var(--step-1);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .feedback-optional {
+    margin-inline-start: 0.3em;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  /* Full-width brackets bring their own space. */
+  .feedback-optional:is(:lang(zh), :lang(ja)) {
+    margin-inline-start: 0;
+  }
+  .feedback-field > .field {
+    margin-block-start: 6px;
+  }
+  textarea.field {
+    min-height: 192px;
+    resize: vertical;
+  }
+
+  /* Images: thumbnails with a remove key each, then the Add Images key. With
+     JavaScript the file input is an invisible layer over that key; without it
+     the native input shows. A file dragged over the form outlines the field. */
+  .feedback-images {
+    border-radius: var(--radius-control);
+    outline: 1px dashed transparent;
+    outline-offset: 12px;
+  }
+  .feedback-images.is-dropping {
+    outline-color: var(--ink);
+  }
+  .feedback-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-block-start: 6px;
+  }
+  .feedback-thumb {
+    position: relative;
+    width: 120px;
+    height: 90px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+  }
+  .feedback-thumb img {
+    width: 100%;
+    height: 100%;
+    border-radius: 7px;
+    object-fit: cover;
+  }
+  .feedback-thumb-remove {
+    position: absolute;
+    inset-block-start: -9px;
+    inset-inline-end: -9px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-thumb);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  /* A 44 px touch target around the small key. */
+  .feedback-thumb-remove::before {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+  .feedback-thumb-remove:hover {
+    border-color: var(--ink);
+  }
+  .feedback-thumb-remove svg,
+  .feedback-pick svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .feedback-pick {
+    position: relative;
+    justify-self: start;
+    margin-block-start: 6px;
+    cursor: pointer;
+  }
+  .js .feedback-file {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .js .feedback-file::file-selector-button {
+    cursor: pointer;
+  }
+  .feedback-pick:has(.feedback-file:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  html:not(.js) .feedback-pick {
+    display: contents;
+  }
+  html:not(.js) .feedback-pick > :not(.feedback-file) {
+    display: none;
+  }
+
+  .feedback-form:has(input[value="problem"]:checked) [data-kind="idea"],
+  .feedback-form:has(input[value="idea"]:checked) [data-kind="problem"] {
+    display: none;
+  }
+  .feedback :is(.feedback-images-status, .feedback-status):empty {
+    display: none;
+  }
+  .feedback-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .feedback-actions .key[disabled] {
+    cursor: progress;
+  }
+  /* A hidden field only bots fill in. */
+  .feedback-trap {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* The outcome of a send, shown by :target (#sent, #failed): with JavaScript
+     feedback.ts sets the hash; without it the Worker redirects. */
+  .feedback-outcome:not(:target) {
+    display: none;
+  }
+  .feedback-outcome {
+    scroll-margin-top: 176px;
+  }
+  .feedback-outcome:focus {
+    outline: none;
+  }
+  .feedback-sent {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+  }
+  .feedback-sent-title {
+    font-size: var(--step-2);
+    font-weight: 600;
+  }
+  .feedback:has(#sent:target) .feedback-form {
+    display: none;
+  }
+  .feedback-failed {
+    margin-block-end: 28px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 700px) {
+    .feedback-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .feedback-row .feedback-hint[aria-hidden="true"] {
+      display: none;
+    }
+  }
+}

@@ -297,6 +297,16 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
   }
+  .guide-article:has(> .guide-list) {
+    grid-column: 1 / -1;
+    gap: var(--space-12);
+  }
+  .guide-hub-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px var(--gap);
+  }
   .section-heading + .guide-list {
     margin-block-start: var(--space-16);
   }

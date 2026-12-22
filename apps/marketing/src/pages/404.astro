@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import Brand from "../components/ui/Brand.astro";
 import Button from "../components/ui/Button.astro";
 import { languageTag, locales, localizedPath } from "../i18n";
 import { pages } from "../locales";
@@ -20,10 +21,14 @@ const en = pages.en.notFound;
 ---
 
 <Layout title={en.title} noindex>
-  <main id="main" class="island not-found" data-copy={JSON.stringify(copy)}>
-    <img src="/glyvox-icon.png" width="96" height="96" alt="" />
-    <h1 data-heading>{en.heading}</h1>
-    <Button href="/" variant="primary" icon="right" data-home>
+  <main id="main" class="not-found" data-copy={JSON.stringify(copy)}>
+    <a class="brand" href="/" aria-label="Glyvox" data-home>
+      <Brand />
+    </a>
+    <h1 class="page-title" data-heading>
+      {en.heading}
+    </h1>
+    <Button href="/" variant="primary" size="lg" data-home>
       <span data-action>{en.action}</span>
     </Button>
   </main>
@@ -39,6 +44,16 @@ const en = pages.en.notFound;
     document.title = copy.title;
     main.querySelector("[data-heading]")!.textContent = copy.heading;
     main.querySelector("[data-action]")!.textContent = copy.action;
-    main.querySelector<HTMLAnchorElement>("[data-home]")!.href = copy.home;
+    for (const link of main.querySelectorAll<HTMLAnchorElement>("[data-home]"))
+      link.href = copy.home;
   }
 </script>
+
+<style>
+  .brand {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: var(--pad);
+    height: var(--header);
+  }
+</style>

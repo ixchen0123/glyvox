@@ -5,22 +5,18 @@ import SiteFooter from "../components/SiteFooter.astro";
 import Arrow from "../components/Arrow.astro";
 import Button from "../components/ui/Button.astro";
 import Section from "../components/ui/Section.astro";
-import Surface from "../components/ui/Surface.astro";
 import { changelogFor, changelogSourceLabel } from "../data/changelogs";
 import { href, languageTag, localizedPath, type Locale } from "../i18n";
 import { pages } from "../locales";
 import "../styles/changelog.css";
 
 /**
- * The release history, in each language: one timeline the width of the page,
- * and a closed menu of release families on a key in the title row (a native
- * popover, so it opens without JavaScript). Each entry's version and date sit in a column beside
- * its card and stay in view while the card is read (on phones they sit
- * above it). A feature release's title sits on the island above its raised
- * card; a patch shows no title and is a recessed well, even when it is the
- * latest release. The latest feature release is raised furthest. A knob
- * marks the current release on its stud, travelling down beside its sticky
- * version, the rail filled down to it (src/scripts/changelog.ts).
+ * The release history, in each language: one list the width of the page, and a
+ * closed menu of release families on a key in the title row (a native popover,
+ * so it opens without JavaScript). Each release is a row between hairlines: its
+ * version and date in the label column, staying in view while a long release
+ * is read, and its title and changes beside them. A patch shows no title. The
+ * menu marks the family being read with the caret (src/scripts/changelog.ts).
  */
 interface Props {
   locale: Locale;
@@ -52,8 +48,8 @@ const sourceLabel = (label: string) => changelogSourceLabel(copy, label);
 // Navigate by release family; patch releases remain readable in the timeline.
 const series = (version?: string) =>
   version?.split(".").slice(0, 2).join(".") ?? copy.source;
-// A patch (x.y.z after x.y.0) reads lighter than the release it follows:
-// a recessed well with no visible title, even when it is the latest.
+// A patch (x.y.z after x.y.0) reads lighter than the release it follows: a
+// smaller version and no visible title, even when it is the latest.
 const isPatch = (version?: string) =>
   Boolean(version && !/\.0$/.test(version) && version.split(".").length > 2);
 const milestones = changelog.filter(
@@ -69,7 +65,7 @@ const milestones = changelog.filter(
   breadcrumbs={breadcrumbs}
 >
   <SiteHeader />
-  <main id="main" class="island subpage">
+  <main id="main">
     <Section level={1} first title={copy.heading} class="releases">
       <div class="release-picker">
         <Button class="release-key" popovertarget="release-menu">
@@ -93,46 +89,30 @@ const milestones = changelog.filter(
         </Button>
         <nav
           id="release-menu"
-          class="release-menu panel"
+          class="release-menu menu"
           popover
           aria-label={copy.nav}
         >
           <ul>
             {milestones.map((entry) => (
               <li>
-                <a
-                  class="release-option"
-                  href={`#${entry.id}`}
-                  data-release-link
-                >
+                <a class="menu-option" href={`#${entry.id}`} data-release-link>
                   <span>{series(entry.version)}</span>
-                  <span class="release-option-date">
-                    {shortDate(entry.date)}
-                  </span>
+                  <span>{shortDate(entry.date)}</span>
                 </a>
               </li>
             ))}
           </ul>
         </nav>
       </div>
-      <div class="release-timeline" data-changelog>
-        <div class="release-track" aria-hidden="true">
-          <span></span>
-        </div>
-        <span class="release-knob" aria-hidden="true"></span>
+      <div class="release-list">
         {changelog.map((entry, index) => (
           <article
-            class:list={[
-              "release-entry",
-              index === 0 && "is-latest",
-              isPatch(entry.version) && "is-patch",
-            ]}
+            class:list={["release-entry", isPatch(entry.version) && "is-patch"]}
             aria-labelledby={`${entry.id}-title`}
             id={entry.id}
             tabindex="-1"
-            data-release
           >
-            <span class="release-stud" aria-hidden="true"></span>
             <div class="release-meta">
               <span class="release-version">
                 {entry.version ?? copy.source}
@@ -150,46 +130,40 @@ const milestones = changelog.filter(
               >
                 <a href={`#${entry.id}`}>{entry.title}</a>
               </h2>
-              <Surface
-                class="release-card"
-                variant={isPatch(entry.version) ? "well" : "panel"}
+              <ul class="release-changes">
+                {entry.changes.map((change) => (
+                  <li>
+                    <h3>{change.title}</h3>
+                    <p>{change.description}</p>
+                  </li>
+                ))}
+                {entry.thanks?.length ? (
+                  <li class="release-thanks">
+                    <h3>{copy.thanks}</h3>
+                    {entry.thanks.map((person) => (
+                      <p>
+                        <a
+                          href={`https://github.com/${person.login}`}
+                          aria-label={copy.profile(person.name)}
+                        >
+                          {person.name}
+                        </a>{" "}
+                        {copy.thanked(person.for)}
+                      </p>
+                    ))}
+                  </li>
+                ) : null}
+              </ul>
+              <a
+                class="text-link release-source"
+                href={entry.source.url}
+                aria-label={copy.sourceFor(
+                  sourceLabel(entry.source.label),
+                  entry.version ?? copy.firstBuild,
+                )}
               >
-                <ul class="release-changes">
-                  {entry.changes.map((change) => (
-                    <li>
-                      <h3>{change.title}</h3>
-                      <p>{change.description}</p>
-                    </li>
-                  ))}
-                  {entry.thanks?.length ? (
-                    <li class="release-thanks">
-                      <h3>{copy.thanks}</h3>
-                      {entry.thanks.map((person) => (
-                        <p>
-                          <a
-                            href={`https://github.com/${person.login}`}
-                            aria-label={copy.profile(person.name)}
-                          >
-                            {person.name}
-                          </a>{" "}
-                          {copy.thanked(person.for)}
-                        </p>
-                      ))}
-                    </li>
-                  ) : null}
-                </ul>
-                <a
-                  class="text-link release-source"
-                  href={entry.source.url}
-                  aria-label={copy.sourceFor(
-                    sourceLabel(entry.source.label),
-                    entry.version ?? copy.firstBuild,
-                  )}
-                >
-                  {sourceLabel(entry.source.label)}{" "}
-                  <Arrow direction="external" />
-                </a>
-              </Surface>
+                {sourceLabel(entry.source.label)} <Arrow direction="external" />
+              </a>
             </div>
           </article>
         ))}
