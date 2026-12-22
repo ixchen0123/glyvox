@@ -19,13 +19,6 @@
     @media (prefers-reduced-motion: no-preference) {
       /* Shared keyframes. Each names only its start; the end is the element's
          own resting style, shadows included. */
-      @keyframes motion-rise {
-        from {
-          opacity: 0;
-          translate: 0 var(--rise-y, 40px);
-          scale: var(--rise-scale, 0.94);
-        }
-      }
       @keyframes motion-lift {
         from {
           box-shadow: var(--edge);
@@ -57,8 +50,7 @@
       }
       /* A held title that leaves as the visitor leaves its section
          (Section titleMotion; sticky.ts measures --leave): it holds while
-         the content plays under it ("cycle" names the items as they pass),
-         then, as the next section's title comes up into the window and
+         the content plays under it, then, as the next section's title comes up into the window and
          before its own section has scrolled away, it opens a little and
          blurs as it fades, and its blur band fades with it. Each fades
          from its own layer: the heading never fades as a whole (see the
@@ -87,33 +79,12 @@
           entry 0% entry 100%,
           cover var(--title-out) cover calc(var(--title-out) + 170px);
       }
-      .section-sticky[data-title] > .section-heading > .title-cycle {
-        animation: title-out linear forwards;
-        animation-timeline: --sticky;
-        animation-range: cover var(--title-out) cover
-          calc(var(--title-out) + 170px);
-      }
       .section-sticky[data-title] .heading-blur i,
       .section-sticky[data-title] .heading-blur::before {
         animation: band-out linear forwards;
         animation-timeline: --sticky;
         animation-range: cover var(--title-out) cover
           calc(var(--title-out) + 170px);
-      }
-
-      /* A slowed section (Section slow; sticky.ts): its content moves down
-         into the space after it as the scroll passes, so it rises at a
-         share of the scroll's speed, eased in and out (--slow-ease). */
-      @keyframes slow-hold {
-        to {
-          translate: 0 var(--slow-extra, 0px);
-        }
-      }
-      .section-sticky.is-slowed > .section-heading + * {
-        animation: slow-hold both;
-        animation-timing-function: var(--slow-ease, linear);
-        animation-timeline: --sticky;
-        animation-range: cover var(--slow-0, 0px) cover var(--slow-1, 0px);
       }
 
       /* 1. Hero exit. The copy lags the scroll a little and fades before it
@@ -221,8 +192,7 @@
          as the title settles and later ones as they come up from below,
          never before the one ahead. Without the script they arrive as the
          section enters. */
-      .section-sticky
-        :where([data-follow], .bento > .tile, .ts-beat, .pipe-stage) {
+      .section-sticky :where(.ts-beat, .pipe-stage) {
         animation: follow-rise var(--ease-follow) both;
         animation-timeline: --sticky;
         animation-range: cover var(--in, 0px) cover
@@ -343,18 +313,6 @@
         filter 620ms ease;
       transition-delay: calc(var(--i, 0) * 45ms);
     }
-    /* A held title giving way to the item titles (cycle.ts). */
-    .flourish .is-cycling > .reveal-words.is-in .reveal-word {
-      opacity: 0;
-      translate: 0 -0.6em;
-      filter: blur(8px);
-      transition:
-        opacity 260ms ease,
-        translate 320ms ease-in,
-        filter 300ms ease;
-      transition-delay: calc(var(--i, 0) * 16ms);
-    }
-
     /* Content rises like its heading: up from below, out of a soft blur,
        blocks that arrive together a step apart. */
     .flourish .reveal-block {

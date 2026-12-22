@@ -88,7 +88,7 @@ const profiles = [
           )}
         </p>
         <div class="sample-foot">
-          <Button class="run-button" data-play hidden>
+          <Button class="run-button" data-play data-growth="play" hidden>
             <svg
               slot="icon"
               class="play-symbol"
@@ -130,6 +130,7 @@ const profiles = [
               <button
                 type="button"
                 data-profile={id}
+                data-growth={id}
                 aria-pressed={index === 0 ? "true" : "false"}
               >
                 {name}

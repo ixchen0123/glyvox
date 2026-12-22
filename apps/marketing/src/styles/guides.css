@@ -555,33 +555,6 @@
     box-shadow: var(--sink-chip);
   }
 
-  /* Labelled facts (Privacy's events): small raised cards, the label in ink
-     over the detail. */
-  .guide-body > .guide-facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr));
-    gap: var(--space-4);
-    max-width: none;
-    padding: 0;
-    list-style: none;
-  }
-  .guide-facts > li {
-    padding: var(--space-4) 18px 18px;
-    border-radius: 14px;
-    background: var(--fill-card);
-    box-shadow: var(--edge), var(--raise-control);
-    color: var(--muted);
-    font-size: var(--step--1);
-    line-height: 1.6;
-  }
-  .guide-facts > li > strong:first-child {
-    display: block;
-    margin-bottom: var(--space-1);
-    color: var(--ink);
-    font-size: var(--step-0);
-    font-weight: 600;
-  }
-
   /* Steps: a raised numbered keycap per step on a recessed rail that runs
      down the steps. */
   .guide-steps {
@@ -820,12 +793,6 @@
   .guide-hub-foot .guide-actions {
     gap: 10px var(--space-6);
   }
-  /* Below the picker, the link to the English-only guides is centred like
-     its short last row. */
-  .guide-hub-more {
-    text-align: center;
-  }
-
   /* Feedback (FeedbackForm.astro): labelled fields straight on the island,
      no card around them. Fields are raised like keys (SoftControls'
      softField); the problem/idea choice is a segmented picker whose
@@ -1180,7 +1147,6 @@
   @media (prefers-contrast: more) {
     .guide-pick-link:not(:focus-visible),
     .guide-toc-track,
-    .guide-facts > li,
     .guide-decisions > div,
     .guide-table-scroll,
     .guide-commands,

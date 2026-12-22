@@ -5,13 +5,15 @@ import DisclosureIcon from "../DisclosureIcon.astro";
 interface Props {
   summary: string;
   open?: boolean;
+  /** The anonymous total that opening it adds to (src/lib/growth.ts). */
+  growth?: string;
 }
 
-const { summary, open = false } = Astro.props;
+const { summary, open = false, growth } = Astro.props;
 ---
 
 <details open={open}>
-  <summary>
+  <summary data-growth={growth}>
     {summary}
     <DisclosureIcon />
   </summary>

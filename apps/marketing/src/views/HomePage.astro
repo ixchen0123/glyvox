@@ -252,7 +252,7 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
         </BentoTile>
       </div>
       <details class="more-features">
-        <summary>
+        <summary data-growth="more">
           <b>{copy.moreFeatures}</b>
           <b>{copy.fewerFeatures}</b>
           <DisclosureIcon />
@@ -399,7 +399,7 @@ const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
     <Section id="questions" title={copy.faqTitle}>
       <div class="question-list panel">
         {questions.map(([question, answer]) => (
-          <Disclosure summary={question}>
+          <Disclosure summary={question} growth="faq">
             <p>
               <Rich parts={answer} locale={locale} />
             </p>

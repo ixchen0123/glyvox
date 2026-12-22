@@ -21,6 +21,7 @@ import { siteEnvironment, siteVerification } from "../data/site";
 import {
   alternatesFor,
   direction,
+  hreflangs,
   languageTag,
   localeOf,
   localizedPath,
@@ -60,7 +61,7 @@ const canonical =
 const alternates =
   canonical && Astro.site
     ? alternatesFor(Astro.url.pathname).map((entry) => ({
-        hreflang: languageTag[entry.locale],
+        hreflangs: hreflangs[entry.locale],
         href: canonicalURL(entry.path, Astro.site!).href,
         locale: entry.locale,
       }))
@@ -107,9 +108,11 @@ const verification =
       content={noindex ? "noindex" : "max-image-preview:large"}
     />
     {canonical && <link rel="canonical" href={canonical} />}
-    {alternates.map((entry) => (
-      <link rel="alternate" hreflang={entry.hreflang} href={entry.href} />
-    ))}
+    {alternates.flatMap((entry) =>
+      entry.hreflangs.map((hreflang) => (
+        <link rel="alternate" hreflang={hreflang} href={entry.href} />
+      )),
+    )}
     {xDefault && (
       <link rel="alternate" hreflang="x-default" href={xDefault.href} />
     )}

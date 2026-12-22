@@ -1804,11 +1804,6 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
       background-color: var(--blur-tint);
     }
   }
-  /* A slowed section (Section slow): the space its content moves down into
-     (sticky.ts sets --slow-extra; motion.css moves it). */
-  .section-sticky[data-slow] > .section-heading + * {
-    margin-block-end: var(--slow-extra, 0px);
-  }
   /* sticky.ts measures every box where it sits in the flow. */
   .sticky-measure .section-sticky > .section-heading,
   .sticky-measure .section-sticky [data-pin] {
@@ -1861,53 +1856,8 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     stroke-width: 0.6px;
     filter: drop-shadow(1px 1.5px 1px var(--thread-shade));
   }
-  /* A title that names the items passing under it (Section titleMotion
-     "cycle", src/scripts/cycle.ts): a decorative copy over the heading,
-     set in the heading's own type. While it shows, the heading's words
-     leave upward into a blur (motion.css), and each new title rises into
-     place character by character, decoding as it comes. */
-  .section-sticky > .section-heading > .title-cycle {
-    position: absolute;
-    inset-inline: 0;
-    display: grid;
-    place-items: center;
-    color: var(--ink);
-    white-space: nowrap;
-    pointer-events: none;
-  }
-  .title-cycle-line {
-    grid-area: 1 / 1;
-  }
-  .title-cycle-char {
-    display: inline-block;
-    white-space: pre;
-    text-align: center;
-    animation: cycle-in 460ms var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 28ms);
-  }
-  .title-cycle-line.is-out .title-cycle-char {
-    animation: cycle-out 300ms ease-in both;
-    animation-delay: calc(var(--i, 0) * 12ms);
-  }
-  @keyframes cycle-in {
-    from {
-      opacity: 0;
-      translate: 0 0.6em;
-      filter: blur(8px);
-    }
-  }
-  @keyframes cycle-out {
-    to {
-      opacity: 0;
-      translate: 0 -0.6em;
-      filter: blur(8px);
-    }
-  }
   .section-heading > h2 {
     transition: color 260ms ease;
-  }
-  .section-heading.is-cycling > h2 {
-    color: transparent;
   }
   /* Every subpage opens with the same title block (Section level 1): one
      size, one top inset, the full content width. The title sits further
@@ -1931,12 +1881,6 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   .subpage .section-heading + * {
     margin-top: var(--space-8);
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
   }
 
   /* Chips, tags and status dots */
@@ -2018,9 +1962,6 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
   }
   .more-features .bento {
     padding-block: var(--space-6);
-  }
-  .tile-wide {
-    grid-column: span 2;
   }
   .highlights #ai-agents {
     grid-column: 1 / -1;
@@ -2709,9 +2650,6 @@ html:active-view-transition-type(nav-slide)::view-transition-new(nav-well) {
     .bento {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-5);
-    }
-    .tile-wide {
-      grid-column: auto;
     }
     .tile-art {
       height: 210px;

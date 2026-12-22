@@ -102,7 +102,4 @@ window.addEventListener(
   { passive: true },
 );
 
-// A short burst, e.g. when the logo is hovered.
-export function pulse(amount = 0.6) {
-  speak(amount);
-}
+export {};

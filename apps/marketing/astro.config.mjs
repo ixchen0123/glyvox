@@ -37,6 +37,15 @@ export default defineConfig({
       filter: (page) => !excludedPaths.has(new URL(page).pathname),
       // <lastmod>: when the page's own sources last changed in Git.
       serialize(item) {
+        // Chinese is also offered by script alone, as in each page's head
+        // (src/i18n/index.ts, hreflangs).
+        const links = item.links?.flatMap((link) => {
+          const script = languages.find(
+            (language) => language.tag === link.lang,
+          )?.script;
+          return script ? [link, { ...link, lang: script }] : [link];
+        });
+        item = { ...item, links };
         const files = sourcesOf(
           new URL(item.url).pathname,
           languages.map((language) => language.code),

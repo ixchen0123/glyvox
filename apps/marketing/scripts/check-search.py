@@ -141,6 +141,11 @@ def check(base_url=None):
     def language_of(route):
         return locale_of(route)["tag"]
     feature_sets = set()
+    # Every hreflang value of a language: its tag and, for Chinese, the script
+    # alone, which serves readers outside the tag's region.
+    hreflangs = {language["tag"]: {language["tag"], language["script"]} if "script" in language else {language["tag"]} for language in LANGUAGES}
+    tag_of = {value: tag for tag, values in hreflangs.items() for value in values}
+    require({"zh-Hant", "zh-Hans"} <= set(tag_of), "Chinese must be offered by script, not only by region.")
     og_locales = {language["tag"]: language["og"] for language in LANGUAGES}
     readme = (ROOT.parent.parent / "README.md").read_text()
     repo = "https://github.com/ixchen0123/glyvox"
@@ -255,19 +260,19 @@ def check(base_url=None):
         require(alternates.get(language_of(route)) == origin + route, f"{route}: hreflang set must include the page itself.")
         require({"en", "x-default"} <= set(alternates) and len(alternates) >= 3, f"{route}: hreflang set must name en, x-default and at least one translation.")
         english_route = route[len(locale["code"]) + 1:] if locale["code"] != "en" else route
-        expected_languages = {"en", "x-default"} | {language["tag"] for language in prefixed if english_route in language["paths"]}
+        expected_languages = {"en", "x-default"}.union(*(hreflangs[language["tag"]] for language in prefixed if english_route in language["paths"]))
         require(set(alternates) == expected_languages, f"{route}: hreflang set {sorted(alternates)} differs from locales.json {sorted(expected_languages)}.")
         require(alternates.get("x-default") == alternates.get("en"), f"{route}: x-default must be the English page.")
         for language, target in alternates.items():
             path = urlsplit(target).path
             require(target.startswith(origin + "/") and path in indexable, f"{route}: hreflang {language} targets a non-indexable page {target}.")
             if language != "x-default":
-                require(language_of(path) == language, f"{route}: hreflang {language} targets a {language_of(path)} page.")
+                require(language_of(path) == tag_of.get(language), f"{route}: hreflang {language} targets a {language_of(path)} page.")
     for route, alternates in alternate_sets.items():
         for language, target in alternates.items():
             path = urlsplit(target).path
             require(alternate_sets.get(path) == alternates, f"{route}: hreflang alternates are not reciprocal with {path}.")
-        require(page_alternate_locales(indexable[route]) == {og_locales[language] for language in alternates if language not in ("x-default", language_of(route))}, f"{route}: og:locale:alternate must list the other languages.")
+        require(page_alternate_locales(indexable[route]) == {og_locales[tag_of[language]] for language in alternates if tag_of.get(language, language_of(route)) != language_of(route)}, f"{route}: og:locale:alternate must list the other languages.")
     namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     sitemap_index = ET.parse(DIST / "sitemap-index.xml")
     sitemap_urls = []

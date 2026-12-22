@@ -72,23 +72,22 @@ if (current) {
           const dest = classify(node.pathname);
           if (dest && dest.page !== "guides") send("guide", dest.page);
         }
-      } else if (node.matches(".mac-download button")) send("copy");
-      else if (
-        node.matches("[data-play]") &&
-        !node.closest(
-          '[data-state="listening"],[data-state="decoding"],[data-state="refining"],[data-state="typing"]',
+      } else if (node.dataset.growth) {
+        // The control names its own action, so a redesign cannot drop one
+        // unnoticed (scripts/check-contract.py). Stopping a running sample,
+        // pressing the chosen profile again and closing a disclosure are not
+        // counted.
+        if (
+          node.closest(
+            '[data-state="listening"],[data-state="decoding"],[data-state="refining"],[data-state="typing"]',
+          ) &&
+          node.dataset.growth === "play"
         )
-      )
-        send("play");
-      else if (
-        node.dataset.profile &&
-        node.getAttribute("aria-pressed") !== "true"
-      )
-        send(node.dataset.profile);
-      else if (node.matches(".question-list details:not([open]) > summary"))
-        send("faq");
-      else if (node.matches(".more-features:not([open]) > summary"))
-        send("more");
+          return;
+        if (node.getAttribute("aria-pressed") === "true") return;
+        if (node.matches("details[open] > summary")) return;
+        send(node.dataset.growth);
+      }
     },
     true,
   );
@@ -97,10 +96,10 @@ if (current) {
     if (
       event.isTrusted &&
       field instanceof HTMLInputElement &&
-      field.matches(".pipe-card input[type=radio]:checked") &&
-      ["pipeline-speech", "pipeline-refinement"].includes(field.name)
+      field.matches("input[type=radio]:checked") &&
+      field.dataset.growth
     ) {
-      send(field.name.slice(9) + "-" + field.value);
+      send(field.dataset.growth);
     }
   });
 }

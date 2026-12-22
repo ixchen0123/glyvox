@@ -451,11 +451,6 @@
       .interface .callout-right {
         animation-name: callout-right;
       }
-      @media (min-width: 1001px) {
-        .bento.specimens .tile:nth-child(3) {
-          --col: 2;
-        }
-      }
     }
   }
 }

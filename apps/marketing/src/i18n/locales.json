@@ -10,6 +10,7 @@
   {
     "code": "zh-tw",
     "tag": "zh-Hant-TW",
+    "script": "zh-Hant",
     "og": "zh_TW",
     "name": "繁體中文",
     "dir": "ltr",
@@ -34,6 +35,7 @@
   {
     "code": "zh-cn",
     "tag": "zh-Hans-CN",
+    "script": "zh-Hans",
     "og": "zh_CN",
     "name": "简体中文",
     "dir": "ltr",

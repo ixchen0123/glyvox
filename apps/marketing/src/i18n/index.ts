@@ -11,6 +11,7 @@ export type Locale = (typeof locales)[number];
 interface Definition {
   code: string;
   tag: string;
+  script?: string;
   og: string;
   name: string;
   dir: string;
@@ -33,6 +34,14 @@ const table = <T>(pick: (entry: Definition) => T) =>
 
 /** BCP 47 tags for `lang`, `hreflang` and structured data `inLanguage`. */
 export const languageTag = table((entry) => entry.tag);
+
+/**
+ * The page's `hreflang` values: its tag and, for Chinese, the script alone, so
+ * readers in Hong Kong, Singapore or Malaysia get Chinese, not `x-default`.
+ */
+export const hreflangs = table((entry) =>
+  entry.script ? [entry.tag, entry.script] : [entry.tag],
+);
 
 /** Open Graph locale codes. */
 export const ogLocale = table((entry) => entry.og);
