@@ -41,19 +41,190 @@ export const es: Messages = {
     title: "Glyvox | Dictado para ti y tus agentes de IA en Mac",
     description:
       "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece en tu cursor. Tus agentes de IA también pueden usarlo. Gratis y de código abierto.",
-    headline: ["Dictado para ti", "y tus agentes de\u00a0IA."],
-    headlineGap: " ",
-    lede: "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece en tu cursor. Funciona en tu Mac o con los servicios que elijas. Gratis y de código abierto.",
+    headline: {
+      written:
+        'Dictado para ti <br>y tus <br class="phone">agentes <br><span class="keep">de IA.</span>',
+      spoken: "Dictado{, eh,} para ti|y tus{, este, tus}|agentes de IA.",
+      phone: "Dictado{, eh,}|para ti|y tus{, este,}|agentes de IA.",
+    },
+    lede: [
+      "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece en tu cursor. Funciona en tu Mac o con los servicios que elijas. Gratis y de código abierto.",
+      "Mantén pulsada una tecla, habla en cualquier{, o sea, cualquier} app y{, eh,} el texto limpio aparece en tu cursor. Funciona en tu Mac{, o, este,} o con los servicios que elijas. Gratis{, sí,} y de código abierto.",
+    ],
+    hold: {
+      idle: "Mantén pulsado: así se dijo",
+      again: "Ahora tú. Mantén pulsado.",
+      held: "Suelta",
+      name: "Mantén pulsado para ver esta página tal como se dijo. Solo cambia la imagen; el texto que lees sigue igual.",
+    },
     get: "Descargar gratis para Mac",
     copyLink: "Copiar enlace para Mac",
     copied: "Enlace copiado. Ábrelo en tu Mac.",
-    moreFeatures: "Más funciones de dictado",
-    fewerFeatures: "Mostrar menos funciones",
     source: "Ver en GitHub",
-    freeLabel: "Gratis",
     requirements: "macOS 15+ con Apple silicon · Notarizada por Apple",
-    guidesTitle: "Guías de configuración",
-    featuresTitle: "Lo que Glyvox hace por ti",
+    ways: {
+      title: [
+        "Una idea, tres formas de escribirla",
+        "Una idea{, eh,} tres{, o sea, tres} formas de escribirla",
+      ],
+      lead: [
+        "Cada app puede usar su propio perfil.",
+        "{Pues,} cada app puede usar su{, su} propio perfil.",
+      ],
+      spoken:
+        "{Eh,} avísale a Maya que mañana por la mañana le mando el borrador. {Y, este,} pregúntale si podemos pasar la reunión a las dos.",
+      once: "Dicho una sola vez: «Eh, avísale a Maya que mañana por la mañana le mando el borrador. Y, este, pregúntale si podemos pasar la reunión a las dos».",
+      apps: [
+        [
+          "Mail",
+          "clean",
+          "Hola, Maya: mañana por la mañana te envío el borrador. ¿Podemos pasar la reunión a las dos?",
+        ],
+        [
+          "Mensajes",
+          "concise",
+          "Maya, mañana por la mañana te mando el borrador. ¿Pasamos la reunión a las dos?",
+        ],
+        [
+          "Notas",
+          "summary",
+          "Enviar a Maya el borrador mañana por la mañana. Pedir pasar la reunión a las dos.",
+        ],
+      ],
+      review: "Revisa los cambios antes de pegar",
+    },
+    words: {
+      title: [
+        "Mezcla idiomas y acierta los nombres",
+        "Mezcla{, eh,} idiomas y{, o sea,} acierta los nombres",
+      ],
+      lead: [
+        "Añade un nombre al Vocabulario una vez y Glyvox lo escribe a tu manera.",
+        "Añade un nombre al{, eh,} Vocabulario una vez y Glyvox lo escribe{, lo escribe} a tu manera.",
+      ],
+      lines: [
+        [
+          "es",
+          "Antes de la demo, cambia la API key y haz push a main.",
+          "{Eh,} antes de la demo, cambia{, este,} la API key y haz push a main.",
+        ],
+        [
+          "ja",
+          "demo の前に API key を差し替えて、main に push してください。",
+          "{えっと、}demo の前に{あの、}API key を差し替えて、main に push してください。",
+        ],
+        [
+          "zh-Hant",
+          "明天 demo 前先把 API key 換掉，再 push 到 main。",
+          "{呃，}明天 demo 前先把{那個} API key 換掉，{然後}再 push 到 main。",
+        ],
+      ],
+      heard: "Oído como",
+      names: [
+        ["cooper tino", "Cupertino"],
+        ["cloud code", "Claude Code"],
+        ["post gres", "Postgres"],
+      ],
+    },
+    where: {
+      title: [
+        "Tú eliges dónde se ejecuta cada paso",
+        "Tú eliges{, este,} dónde se ejecuta{, pues,} cada paso",
+      ],
+      speech: "Voz",
+      refinement: "Refinamiento",
+      mac: "Este Mac",
+      plan: "Suscripción",
+      cloud: "Nube",
+      speechMac: "El audio nunca sale de tu Mac.",
+      speechCloud: "El audio va al proveedor, con tu propia clave de API.",
+      refinementMac: "Un modelo local limpia la transcripción. Se queda aquí.",
+      refinementPlan: "Usa el plan de Claude o ChatGPT que ya pagas.",
+      refinementCloud: "La transcripción va al proveedor que elijas.",
+    },
+    agent: {
+      title: [
+        "Tus agentes de IA también pueden usarlo",
+        "Tus agentes de IA{, eh,} también{, o sea,} pueden usarlo",
+      ],
+      lead: [
+        "Dile a Claude Code o a Codex lo que necesitas. Cuando lo permitas, manejará Glyvox por ti.",
+        "Dile a Claude Code o{, eh, o} a Codex lo que necesitas. Cuando lo permitas,{ pues,} manejará Glyvox por ti.",
+      ],
+      ask: [
+        "Convierte la carpeta de entrevistas en texto y subtítulos.",
+        "{A ver,} convierte la{, la} carpeta de entrevistas en texto y{, eh,} subtítulos.",
+      ],
+      files: [
+        [
+          "Siempre olvidaba lo que me decía la gente.",
+          "{Es que} siempre olvidaba lo que{, eh,} me decía la gente.",
+        ],
+        [
+          "Pasamos el lanzamiento al jueves.",
+          "Pasamos{, eh,} el lanzamiento{, no, espera,} al jueves.",
+        ],
+        [
+          "La segunda versión se leía mejor.",
+          "La{, la} segunda versión{, creo,} se leía mejor.",
+        ],
+        [
+          "Pregúntame otra vez después de la demo.",
+          "{Eh,} pregúntame otra vez{, ya sabes,} después de la demo.",
+        ],
+      ],
+      note: "Archivos de ejemplo. Requiere Glyvox 0.33.0 o posterior y está desactivado hasta que lo actives.",
+      guides: [
+        "Deja que tus agentes usen Glyvox",
+        "Dicta a Claude\u00a0Code y Codex",
+      ],
+    },
+    record: {
+      title: [
+        "Convierte cualquier grabación en texto",
+        "Convierte{, eh,} cualquier grabación en{, o sea,} texto",
+      ],
+      lead: [
+        "Graba en Glyvox o importa audio y vídeo.",
+        "Graba en Glyvox o{, eh,} importa audio y vídeo.",
+      ],
+      name: "Entrevista de pódcast",
+      meta: "21 oct · 42:18",
+      speakers: ["Lucía", "Marcos"],
+      turns: [
+        "¿Y por qué grabas todas tus conversaciones?",
+        "Siempre olvidaba lo que me decía la gente.",
+        "¿Y ahora?",
+        "Ahora las busco como si fueran correos.",
+      ],
+    },
+    download: {
+      title: ["Obtener Glyvox", "Obtener{, eh, obtener} Glyvox"],
+      app: "Descarga la app",
+      note: "Gratis para Mac con Apple silicon y macOS 15 o posterior. Abre el DMG, arrastra Glyvox a Aplicaciones y abre la app para practicar tu primer dictado.",
+      notarized:
+        "Notarizada por Apple: comprobada en busca de software malicioso y firmada con un Developer ID.",
+      help: "Cómo instalarla",
+      action: "Descargar para Mac",
+      setup: "Qué pide la configuración",
+      facts: [
+        [
+          "Un modelo de voz",
+          "La configuración descarga uno, de unos 528 MB. El tamaño puede variar según el idioma. Después, el dictado funciona sin conexión.",
+        ],
+        [
+          "Dos permisos",
+          "Micrófono, para oírte. Accesibilidad, para pegar en tu cursor.",
+        ],
+        ["Una espera", "La primera vez hay que descargar y cargar el modelo."],
+      ],
+      window:
+        "La ventana de ajustes de Glyvox: tarjetas para el micrófono y la apariencia junto a la barra lateral.",
+      build: "Compílala tú",
+      buildNote:
+        "La misma app desde su código GPL-3.0, para leerla, cambiarla o contribuir. Necesita Xcode, y la copia que compilas no se actualiza sola.",
+      buildAction: "Instrucciones de compilación",
+    },
     faqTitle: "Preguntas",
     faq: {
       agents: [
@@ -122,229 +293,6 @@ export const es: Messages = {
           ", incluido dónde otras apps son mejores.",
         ],
       ],
-    },
-    spoken: "Eh, dile a Maya que el, este, borrador llega mañana.",
-    outputs: [
-      "Dile a Maya que el borrador llega mañana.",
-      "Borrador para Maya, mañana.",
-      "Maya recibe el borrador mañana.",
-    ],
-    typed: "Hola, Maya: mañana por la mañana te envío el borrador.",
-    mixed: {
-      kind: "languages",
-      samples: [
-        {
-          lang: "es",
-          sentence: "Antes de la demo, cambia la API key y haz push a main.",
-        },
-        {
-          lang: "ja",
-          sentence:
-            "demo の前に API key を差し替えて、main に push してください。",
-        },
-        {
-          lang: "zh-Hant",
-          sentence: "明天 demo 前先把 API key 換掉，再 push 到 main。",
-        },
-        {
-          lang: "fr",
-          sentence: "Avant la démo, change l’API key et fais un push sur main.",
-        },
-      ],
-    },
-    tiles: {
-      cursor: [
-        "Se inserta en el cursor",
-        "En la app en la que estés escribiendo.",
-      ],
-      shortcut: ["Un atajo", "Mantén pulsado ⌃⌥ o graba el tuyo."],
-      profiles: ["Perfiles", "Cuatro incluidos, todos editables."],
-      vocabulary: ["Vocabulario", "Enséñale nombres y jerga una sola vez."],
-      history: ["Historial", "Busca, vuelve al original y copia."],
-      fallback: [
-        "No se pierde nada",
-        "Si el refinamiento falla, se inserta el texto sin refinar.",
-      ],
-      privacy: [
-        "Se queda en tu Mac",
-        "Los modelos locales no envían nada; las claves quedan en el Llavero.",
-      ],
-      mixed: [
-        "Tu idioma, con inglés de por medio",
-        "Mezcla términos en inglés y técnicos en tus frases. El chino puede salir en 繁體 o 简体.",
-      ],
-      plan: [
-        "Tu plan de Claude o ChatGPT",
-        "Claude Code o Codex, sin clave de API.",
-      ],
-      agent: [
-        "Tus agentes de IA también pueden usarlo",
-        "Dicta tus prompts a Claude Code o Codex. Si lo permites, también crean perfiles, transcriben una carpeta y exportan subtítulos.",
-      ],
-      review: [
-        "Revisar antes de pegar",
-        "Opcional, por perfil. Si cambia una cifra, una negación o un nombre, se detiene para que elijas las palabras correctas antes de pegar.",
-      ],
-    },
-    agentMore: "Mira cómo funciona",
-    reviewArt: {
-      spoken: "Actualiza staging y no lo publiques.",
-      refined: ["Actualiza staging y ", "publícalo.", ""],
-      original: "no lo publiques.",
-      flag: "1 punto que revisar",
-    },
-    privacyArt: {
-      mac: "Este Mac",
-      speech: "Voz",
-      refinement: "Refinamiento",
-      cloud: "Nube, si lo eliges",
-    },
-  },
-  preview: {
-    title: "Una idea, tres formas de escribirla",
-    steps: [
-      ["Mantén", "y habla"],
-      "Suelta, y Glyvox lo pule",
-      "El texto aparece en tu cursor",
-    ],
-    name: "Dictado de ejemplo",
-    said: "Lo que dijiste",
-    inserts: "Texto con corrección",
-    note: "Este ejemplo está escrito de antemano y no usa el micrófono. En la primera práctica verás la transcripción. Después puedes activar la corrección.",
-    picker: "Perfil de refinamiento",
-    run: "Reproducir ejemplo",
-    noscript:
-      "Se muestra el perfil Limpio. Activa JavaScript para reproducir el ejemplo.",
-    spoken: [
-      "«",
-      { filler: "Eh," },
-      " avísale a Maya que mañana por la mañana le mando el borrador. ",
-      { filler: "Y, este," },
-      " pregúntale si podemos pasar la reunión a las dos».",
-    ],
-    examples: {
-      clean:
-        "Hola, Maya: mañana por la mañana te envío el borrador. ¿Podemos pasar la reunión a las dos?",
-      concise:
-        "Maya, mañana por la mañana te mando el borrador. ¿Pasamos la reunión a las dos?",
-      summary:
-        "Enviar a Maya el borrador mañana por la mañana. Pedir pasar la reunión a las dos.",
-    },
-    stop: "Detener",
-    again: "Repetir",
-    placeholder: "El texto aparece aquí cuando sueltas.",
-  },
-  meetings: {
-    title: "Convierte cualquier grabación en texto",
-    steps: [
-      "Graba o importa",
-      "Cada hablante, en su carril",
-      "Escrito turno a turno",
-      "Exporta a texto o subtítulos",
-    ],
-    sample: "Transcripción de ejemplo",
-    meeting: "Entrevista de pódcast",
-    meta: "21 oct · 42:18 · Whisper Large v3 Turbo",
-    turns: [
-      [1, "0:02", "¿Y por qué grabas todas tus conversaciones?"],
-      [2, "0:06", "Siempre olvidaba lo que me decía la gente."],
-      [1, "0:13", "¿Y ahora?"],
-      [2, "0:15", "Ahora las busco como si fueran correos."],
-    ],
-    play: "Reproducir ejemplo",
-    export: "Exportar",
-    guide: "Guía de transcripción",
-  },
-  interface: {
-    appearanceTitle: "Una ventana de grabación a tu gusto",
-    tryStyles:
-      "Prueba cinco animaciones, alterna entre controles con relieve y planos u oculta el temporizador.",
-    seeWindow: "Comparar los modos claro y oscuro",
-    title: "Glyvox en detalle",
-    options:
-      "Elige un icono para cada modo, ajusta el tamaño del texto o dale color a la animación de grabación con Disco.",
-    recording: "Ventana de grabación",
-    styles: ["Clásico", "Cubo", "Sónico", "Órbita", "Seda"],
-    material: "Estilo de interfaz",
-    surfaces: ["Neumorfismo", "Plano"],
-    timer: "Mostrar temporizador",
-    alt: "La página de ajustes de Glyvox en modo claro: una barra lateral junto a tarjetas en relieve para el micrófono y la apariencia, con los seis estilos de la ventana de grabación.",
-    compare: "Comparar la apariencia clara y oscura",
-    half: "Mitad claro, mitad oscuro",
-    allLight: "Todo claro",
-    allDark: "Todo oscuro",
-    mixed: "{light} % claro, {dark} % oscuro",
-    materials: "Materiales de la ventana",
-    caption: "Captura real de la app en español, con el acento Graphite.",
-    drag: "Arrastra para comparar claro y oscuro.",
-    press: [
-      "Teclas que se hunden",
-      "Mantén pulsado ⌃⌥ en tu teclado para hundirlas.",
-    ],
-    select: [
-      "Una selección que se desliza",
-      "Primero se mueve el hueco; la base del icono lo sigue.",
-    ],
-    travel: [
-      "Controles con recorrido",
-      "Perillas y deslizadores se mueven dentro de su carril.",
-    ],
-    callouts: {
-      "Carved mark": ["Marca tallada", "Su onda está grabada."],
-      "Pressed well": ["Hueco hundido", "La página actual se hunde."],
-      "Raised button": [
-        "Botón en relieve",
-        "Los controles sobresalen para pulsarlos.",
-      ],
-      "Raised card": [
-        "Tarjeta en relieve",
-        "Cada sección se eleva de la página.",
-      ],
-      "Engraved divider": [
-        "Divisor grabado",
-        "Las filas se separan con un surco.",
-      ],
-      "Reactive capsules": [
-        "Cápsulas que reaccionan",
-        "Cinco estilos siguen tu voz.",
-      ],
-    },
-  },
-  pipeline: {
-    title: "Tú eliges dónde se ejecuta cada paso",
-    speech: "Voz",
-    refinement: "Refinamiento",
-    insertion: "Inserción",
-    where: (stage) => `Dónde se ejecuta: ${stage.toLowerCase()}`,
-    mac: "Este Mac",
-    cloud: "Nube",
-    plan: "Suscripción",
-    speechMac: "El audio nunca sale de tu Mac.",
-    speechCloud: "El audio va al proveedor, con tu propia clave de API.",
-    refinementMac: "Un modelo local limpia la transcripción. Se queda aquí.",
-    refinementCloud: "La transcripción va al proveedor que elijas.",
-    refinementPlan: "Usa el plan de Claude o ChatGPT que ya pagas.",
-    atCursor: "En tu cursor",
-    insertionLine:
-      "El vocabulario corrige los nombres al final y luego el texto entra en la app en la que escribes.",
-    heard: "eh nos vemos en cooper tino a las nueve",
-    refined: "Nos vemos en cooper tino a las nueve.",
-    fix: ["Nos vemos en", "a las nueve."],
-  },
-  get: {
-    title: "Obtener Glyvox",
-    download: {
-      title: "Descarga la app",
-      note: "Gratis para Mac con Apple silicon y macOS 15 o posterior. Abre el DMG, arrastra Glyvox a Aplicaciones y abre la app para practicar tu primer dictado.",
-      first:
-        "Notarizada por Apple: comprobada en busca de software malicioso y firmada con un Developer ID.",
-      help: "Cómo instalarla",
-      action: "Descargar para Mac",
-    },
-    source: {
-      title: "Compílala tú",
-      note: "La misma app desde su código GPL-3.0, para leerla, cambiarla o contribuir. Necesita Xcode, y la copia que compilas no se actualiza sola.",
-      action: "Instrucciones de compilación",
     },
   },
   guideLinks: {

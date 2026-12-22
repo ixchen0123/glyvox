@@ -10,10 +10,7 @@ import type { Locale } from "../i18n";
  * (HomeHero.swift). `refinementFailed` is the first clause of the pipeline's
  * refinement-failure notice.
  *
- * Built-in profile names: the app localizes them (RefinementProfile
- * .displayName). The English and Traditional Chinese pages were written when
- * they were English in both and keep that wording; the other languages use
- * the catalog names.
+ * Built-in profile names are the catalog's too (RefinementProfile.displayName).
  */
 const english = {
   // The recording window's processing states (IndicatorPanel.hudCaption).
@@ -69,10 +66,10 @@ export const appLabels: Record<Locale, AppLabels> = {
     toggle: "切換",
     hold: "按住",
     holdAfter: "並說話。每次聽寫都會增加一條長條。",
-    clean: "Clean",
-    concise: "Concise",
-    summary: "Summary",
-    verbatim: "Verbatim",
+    clean: "整理",
+    concise: "精簡",
+    summary: "摘要",
+    verbatim: "逐字",
     settings: "設定",
     refinementFailed: "潤稿失敗",
     speaker: (number: number) => `講者 ${number}`,

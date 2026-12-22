@@ -1,185 +1,170 @@
 ---
 // Component reference for the site's design system. Not linked, not indexed.
+import "../styles/home.css";
 import Layout from "../layouts/Layout.astro";
+import Said from "../components/Said.astro";
+import Brand from "../components/ui/Brand.astro";
 import Button from "../components/ui/Button.astro";
-import Chip from "../components/ui/Chip.astro";
-import Chips from "../components/ui/Chips.astro";
 import Disclosure from "../components/ui/Disclosure.astro";
-import Hud from "../components/ui/Hud.astro";
-import Keys from "../components/ui/Keys.astro";
 import Section from "../components/ui/Section.astro";
 import Surface from "../components/ui/Surface.astro";
-import Waveform from "../components/ui/Waveform.astro";
 
-// The app window's grays (global.css :root). Each swatch follows the current
-// appearance.
+// global.css :root. Each swatch follows the current appearance.
 const swatches = [
-  ["Chrome", "--chrome"],
-  ["Island", "--island"],
-  ["Card face", "--face"],
-  ["Control face", "--control"],
-  ["Well", "--well"],
-  ["Bar", "--bar"],
-  ["Caret", "--caret"],
-  ["Primary key", "--key"],
+  ["Paper", "--paper"],
   ["Ink", "--ink"],
   ["Muted", "--muted"],
-];
-const levels = [
-  0.4, 0.62, 0.9, 0.55, 0.75, 1, 0.68, 0.48, 0.82, 0.58, 0.36, 0.7,
+  ["Filler", "--filler"],
+  ["Line", "--line"],
+  ["Line, strong", "--line-strong"],
+  ["Track", "--track"],
+  ["Thumb", "--thumb"],
+  ["Caret", "--accent"],
 ];
 ---
 
 <Layout title="Components — Glyvox" noindex>
-  <main id="main" class="island">
+  <main id="main">
     <Section
       level={1}
       first
       title="Components"
-      intro="Everything in src/components/ui, in each state. Switch the system appearance to see dark mode."
+      intro="Everything the pages are built from. Switch the system appearance to see dark mode."
     >
-      <div class="ds-group">
-        <h2>Material</h2>
-        <ul class="ds-swatches">
-          {swatches.map(([name, token]) => (
-            <li>
-              <span style={`--swatch: var(${token})`} />
-              {name}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div class="ds-group">
-        <h2>Button</h2>
-        <div class="ds-row">
-          <Button variant="primary" size="lg" icon="external" href="#">
-            Primary, large
-          </Button>
-          <Button variant="primary" icon="right" href="#">
-            Primary
-          </Button>
-          <Button size="lg" icon="external" href="#">
-            Secondary, large
-          </Button>
-          <Button icon="right">Secondary button</Button>
-          <Button variant="quiet" icon="right" href="#">
-            Quiet
-          </Button>
-          <Button disabled>Disabled</Button>
-          <Button iconOnly label="Icon only" href="#">
-            <svg
-              slot="icon"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 5v14M5 12h14"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-              ></path>
-            </svg>
-          </Button>
-        </div>
-      </div>
-
-      <div class="ds-group">
-        <h2>Surface</h2>
-        <div class="ds-grid">
-          <Surface class="ds-sample">
-            <h3>Panel</h3>
-          </Surface>
-          <Surface variant="well" class="ds-sample">
-            <h3>Well</h3>
-          </Surface>
-        </div>
-      </div>
-
-      <div class="ds-group">
-        <h2>Chips, keys, tag, status</h2>
-        <div class="ds-row">
-          <Chips items={["Qwen3-ASR", "Soniox", "LM Studio"]} />
-          <Chip tone="strong">Cupertino</Chip>
-          <Keys keys={["⌃", "⌥"]} label="Control Option" />
-          <Keys keys={["⌃", "⌥"]} label="Control Option" size="lg" />
-          <span class="tag">Sample</span>
-          <Chip dot="ok">Ready</Chip>
-          <Chip dot="attention">Needs setup</Chip>
-          <Chip dot="busy">Checking…</Chip>
-          <Chip dot="inactive">Off</Chip>
-        </div>
-      </div>
-
-      <div class="ds-group">
-        <h2>Segmented picker</h2>
-        <div class="ds-row">
-          <div class="segmented" role="group" aria-label="Profile">
-            <button type="button" aria-pressed="true">
-              Clean
-            </button>
-            <button type="button" aria-pressed="false">
-              Concise
-            </button>
-            <button type="button" aria-pressed="false">
-              Summary
-            </button>
-          </div>
-          <ul class="segmented" aria-label="Static example">
-            <li>Refined</li>
-            <li class="is-selected">Original</li>
+      <div class="rows">
+        <div>
+          <h2 class="label">Color</h2>
+          <ul class="swatches">
+            {swatches.map(([name, token]) => (
+              <li>
+                <span style={`background: var(${token})`} />
+                {name}
+              </li>
+            ))}
           </ul>
         </div>
-      </div>
-
-      <div class="ds-group">
-        <h2>Waveform</h2>
-        <div class="hero-card ds-wave">
-          <Waveform levels={levels} />
+        <div>
+          <h2 class="label">Brand</h2>
+          <Brand />
         </div>
-      </div>
-
-      <div class="ds-group">
-        <h2>HUD</h2>
-        <div class="ds-row">
-          <Hud
-            label="0:03.5"
-            levels={[
-              0.2, 0.5, 0.9, 0.6, 1, 0.7, 0.4, 0.8, 0.5, 0.3, 0.6, 0.4, 0.2,
-              0.14,
+        <div>
+          <h2 class="label">Type</h2>
+          <div class="stack">
+            <p class="title">Section title</p>
+            <p class="big">Big: a line that shows, not tells.</p>
+            <p class="lead">Lead: one sentence under a title.</p>
+            <p>Body text.</p>
+            <p class="fine">Fine print.</p>
+          </div>
+        </div>
+        <div>
+          <h2 class="label">Spoken and written</h2>
+          <Said
+            class="big"
+            line={[
+              "Hold the key to see how this was said.",
+              "{Um,} hold the{, the} key to see how this{, like,} was said.",
             ]}
+            caret
+            ink
+            room={0.5}
           />
-          <Hud label="Refining" />
         </div>
-      </div>
-
-      <div class="ds-group">
-        <h2>Disclosure</h2>
-        <div class="question-list panel">
-          <Disclosure summary="A question" open>
-            <p>The answer, in one or two sentences.</p>
-          </Disclosure>
-          <Disclosure summary="Another question">
-            <p>Closed by default.</p>
-          </Disclosure>
+        <div>
+          <h2 class="label">Keys</h2>
+          <div class="row">
+            <Button variant="primary" size="lg" href="#">
+              Primary, large
+            </Button>
+            <Button variant="primary" href="#">
+              Primary
+            </Button>
+            <Button size="lg">Secondary, large</Button>
+            <Button>Secondary</Button>
+            <Button variant="quiet" href="#">
+              Quiet
+            </Button>
+            <Button disabled>Disabled</Button>
+          </div>
+        </div>
+        <div>
+          <h2 class="label">Choices</h2>
+          <fieldset>
+            <legend class="visually-hidden">Choices</legend>
+            <div class="segmented">
+              {["This Mac", "Subscription", "Cloud"].map((name, index) => (
+                <label>
+                  <input type="radio" name="choice" checked={index === 0} />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <div>
+          <h2 class="label">Field</h2>
+          <input class="field" type="text" aria-label="Field" value="Text" />
+        </div>
+        <div>
+          <h2 class="label">Card</h2>
+          <Surface class="card">One card, never inside another.</Surface>
+        </div>
+        <div>
+          <h2 class="label">Question</h2>
+          <div class="question-list">
+            <Disclosure summary="A question">
+              <p>Its answer.</p>
+            </Disclosure>
+          </div>
         </div>
       </div>
     </Section>
   </main>
+
+  <button class="hold js-only" type="button" aria-pressed="false">
+    {["hold-side", "hold-inside"].map((place) => (
+      <span class={place}>
+        <span class="idle">Hold</span>
+        <span class="again">Again</span>
+        <span class="held">Let go</span>
+      </span>
+    ))}
+    <kbd>
+      <b>⌃</b>control
+    </kbd>
+    <kbd>
+      <b>⌥</b>option
+    </kbd>
+  </button>
+  <script>
+    import("../scripts/hero-motion");
+  </script>
 </Layout>
 
-<script>
-  // Clicking a segment selects it; the thumb follows (src/scripts/segmented.ts).
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    ".segmented > button",
-  )) {
-    button.addEventListener("click", () => {
-      for (const sibling of button.parentElement!.querySelectorAll("button")) {
-        sibling.setAttribute("aria-pressed", String(sibling === button));
-      }
-    });
+<style>
+  main {
+    padding-block-end: 172px;
   }
-</script>
+  .swatches,
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+  }
+  .swatches span {
+    display: block;
+    width: 72px;
+    height: 72px;
+    margin-block-end: 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+  }
+  .stack {
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    padding: 22px 26px;
+  }
+</style>

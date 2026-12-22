@@ -1,0 +1,62 @@
+---
+import type { Line } from "../i18n/messages";
+
+/**
+ * A line that shows how it was spoken while the page's key is held. The
+ * written line is the page's real text; src/scripts/hero-motion.ts lays the
+ * spoken one over it and never changes the box, so nothing below moves.
+ *
+ *   room     extra lines the spoken version may take, in ems of the written
+ *            size, before it has to shrink
+ *   max      its largest size, as a share of the written one
+ *   display  the big titles: filler words grow out letter by letter
+ *   ink      letters flow together while they move (large text only)
+ */
+interface Props {
+  as?: "h1" | "h2" | "p" | "span" | "dd";
+  line: Line;
+  /** The spoken version with a phone's line breaks. */
+  phone?: string;
+  id?: string;
+  class?: string;
+  lang?: string;
+  caret?: boolean;
+  display?: boolean;
+  ink?: boolean;
+  room?: number;
+  max?: number;
+}
+const {
+  as: Tag = "p",
+  line,
+  phone,
+  caret = false,
+  display = false,
+  ink = false,
+  room,
+  max,
+  ...attributes
+} = Astro.props;
+// "check-in" never breaks at its hyphen.
+const solid = (text: string) => text.replaceAll("check-in", "check\u2011in");
+// The caret belongs to the last word: inside its .keep, so it never wraps.
+const mark = '<i class="caret"></i>';
+const written = solid(line[0]);
+const html = !caret
+  ? written
+  : written.endsWith("</span>")
+    ? written.replace(/<\/span>$/, `${mark}</span>`)
+    : written + mark;
+---
+
+<Tag
+  {...attributes}
+  data-said={solid(line[1])}
+  data-said-phone={phone}
+  data-display={display ? "" : undefined}
+  data-ink={ink ? "" : undefined}
+  data-room={room}
+  data-max={max}
+>
+  <span class="written" set:html={html} />
+</Tag>

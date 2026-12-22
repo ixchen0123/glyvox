@@ -4,12 +4,17 @@ import Button from "./ui/Button.astro";
 import { href, type Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 
+/**
+ * The download key, twice on the homepage. A phone cannot open the DMG, so at
+ * 700px or less the hero copies this page's download link instead, and Get
+ * Glyvox offers that beside the direct download.
+ */
 interface Props {
   locale: Locale;
   footer?: boolean;
 }
 const { locale, footer = false } = Astro.props;
-const { home, get } = messages[locale];
+const { home } = messages[locale];
 // A link saved from the preview must also work outside Cloudflare Access.
 const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
 ---
@@ -19,9 +24,8 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
     href={downloadPath(locale, footer ? "footer" : "hero")}
     variant="primary"
     size="lg"
-    icon="down"
   >
-    {footer ? get.download.action : home.get}
+    {footer ? home.download.action : home.get}
   </Button>
   <Button
     variant={footer ? "quiet" : "primary"}
@@ -33,7 +37,14 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
   >
     {home.copyLink}
   </Button>
-  <input type="text" readonly hidden value={url} aria-label={home.copyLink} />
+  <input
+    class="field"
+    type="text"
+    readonly
+    hidden
+    value={url}
+    aria-label={home.copyLink}
+  />
 </div>
 
 <script>
@@ -71,29 +82,13 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
 
 <style>
   .mac-download {
-    display: grid;
-    justify-items: center;
-    gap: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
     max-width: 100%;
   }
-  .mac-download :global(button) {
-    white-space: normal;
-    text-wrap: balance;
-  }
-  @media (min-width: 421px) {
-    .mac-download-foot {
-      justify-items: start;
-    }
-  }
-  input {
-    width: min(100%, 18rem);
-    min-width: 0;
-    font: inherit;
-    color: var(--ink);
-    background: var(--well-soft);
-    box-shadow: var(--sink-chip);
-    border: 0;
-    border-radius: var(--radius-field);
-    padding: 10px;
+  .field {
+    max-width: 20rem;
   }
 </style>

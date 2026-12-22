@@ -1,10 +1,8 @@
 import type { Messages } from "./types";
 
 // Traditional Chinese (Taiwan). App labels quoted here follow the app's
-// zh-Hant catalog; built-in profile names stay as the app showed them when
-// these pages were written.
+// zh-Hant catalog (src/data/app.ts).
 export const zhTw: Messages = {
-  // No space between full-width punctuation and the next sentence.
   gap: "",
   layout: { skip: "跳到主要內容", rss: "Glyvox 版本更新" },
   header: {
@@ -44,19 +42,172 @@ export const zhTw: Messages = {
     title: "Glyvox｜你和 AI agent 都能用的 Mac 聽寫工具",
     description:
       "按住一個鍵，在任何 App 裡說話，整理好的文字直接出現在游標處。Claude Code、Codex 也能用它轉錄錄音、調整設定。可在 Mac 上執行或用你選的服務，免費開源。",
-    headline: ["你用它聽寫，", "AI agent 也能用。"],
-    headlineGap: "",
-    lede: "按住一個鍵，在任何 App 裡說話，整理好的文字就出現在游標處。可以在 Mac 上執行，也能用你選的服務。免費開源。",
+    headline: {
+      written:
+        '你用它<br class="phone">聽寫，<br>AI agent <br><span class="keep">也能用。</span>',
+      spoken: "你用它{，呃，}聽寫，|AI agent{ 喔，其實}|{也，}也能用{啦}。",
+      phone: "你用它{，呃，}|聽寫，{然後}|AI agent{ 喔}|{也，}也能用。",
+    },
+    lede: [
+      "按住一個鍵，在任何 App 裡說話，整理好的文字就出現在游標處。可以在 Mac 上執行，也能用你選的服務。免費開源。",
+      "{就}按住一個鍵，在任何{，呃，任何} App 裡說話，{然後}整理好的文字就出現在游標處。可以在 Mac 上執行，{不然}也能用你選的服務。{對了，}免費開源。",
+    ],
+    hold: {
+      idle: "按住，看原話",
+      again: "換你按住",
+      held: "放開",
+      name: "按住就會顯示這個頁面原本說的樣子。只有畫面會變，朗讀的文字不變。",
+    },
     get: "免費下載 Mac 版",
     copyLink: "複製 Mac 下載頁連結",
     copied: "已複製，在 Mac 上開啟",
-    moreFeatures: "更多聽寫功能",
-    fewerFeatures: "收合其他功能",
     source: "在 GitHub 查看原始碼",
-    freeLabel: "免費",
     requirements: "Apple 晶片、macOS 15 以上 · 已通過 Apple 公證",
-    guidesTitle: "設定指南",
-    featuresTitle: "Glyvox 替你做的事",
+    ways: {
+      title: ["一句話，<wbr>三種寫法", "{就}一句話{喔}，{呃，}三種寫法"],
+      lead: [
+        "每個 App 都能用自己的模式。",
+        "{然後}每個 App{ 喔，}都能用自己的{那個}模式。",
+      ],
+      spoken:
+        "{呃，}跟 Maya 說 draft 我明天早上寄給她。{然後那個，}問她 check-in 能不能改到兩點。",
+      once: "只說了一次：「呃，跟 Maya 說 draft 我明天早上寄給她。然後那個，問她 check-in 能不能改到兩點。」",
+      apps: [
+        [
+          "郵件",
+          "clean",
+          '嗨 Maya，我明天早上會把 draft 寄給你。check-in 可以<span class="keep">改到兩點嗎？</span>',
+        ],
+        [
+          "訊息",
+          "concise",
+          'Maya，draft 明天早上寄給你。check-in 能<span class="keep">改到兩點嗎？</span>',
+        ],
+        [
+          "備忘錄",
+          "summary",
+          "明天早上把 draft 寄給 Maya，並請她把 check-in 改到兩點。",
+        ],
+      ],
+      review: "貼上前先確認改了什麼",
+    },
+    words: {
+      title: [
+        "中英混著說，<wbr>名字也寫對",
+        "中英{，呃，}混著說，名字{喔，}也寫對",
+      ],
+      lead: [
+        "人名和術語加進「詞彙」，之後都照你的寫法。",
+        "人名和{那個}術語加進「詞彙」，{然後}之後{就}都照你的寫法。",
+      ],
+      lines: [
+        [
+          "zh-Hant",
+          "明天 demo 前先把 API key 換掉，再 push 到 main。",
+          "{呃，}明天 demo 前先把{那個} API key 換掉，{然後}再 push 到 main。",
+        ],
+        [
+          "zh-Hans",
+          '这个 PR 先不要 merge，等<span class="keep">测试跑完再说。</span>',
+          "{嗯，}这个 PR 先不要{，不要} merge，等{那个}测试跑完再说。",
+        ],
+        [
+          "ja",
+          "demo の前に API key を差し替えてください。",
+          "{えっと、}demo の前に{あの、}API key を差し替えてください。",
+        ],
+      ],
+      heard: "聽成",
+      names: [
+        ["cooper tino", "Cupertino"],
+        ["克勞 code", "Claude Code"],
+        ["post grass", "Postgres"],
+      ],
+    },
+    where: {
+      title: [
+        "每個步驟<wbr>在哪裡執行，<wbr>由你決定",
+        "每個步驟{喔，}在哪裡執行，{就，}由你決定",
+      ],
+      speech: "語音辨識",
+      refinement: "潤稿",
+      mac: "這台 Mac",
+      plan: "訂閱方案",
+      cloud: "雲端",
+      speechMac: "音訊不離開這台 Mac。",
+      speechCloud: "音訊送到供應商，使用你自己的 API 金鑰。",
+      refinementMac:
+        '由本機模型潤稿，<span class="keep">文字不離開 Mac。</span>',
+      refinementPlan: "沿用你已付費的 Claude 或 ChatGPT 訂閱。",
+      refinementCloud: "逐字稿送到你選的供應商。",
+    },
+    agent: {
+      title: ["AI agent <wbr>也能用", "{然後 }AI agent{ 喔，其實}也能用"],
+      lead: [
+        '告訴 Claude Code 或 Codex 你要什麼。你允許後，<span class="keep">它就能操作 Glyvox。</span>',
+        "{就}告訴 Claude Code 或{，或} Codex 你要什麼。你允許後，它就能{，呃，}操作 Glyvox。",
+      ],
+      ask: [
+        '把訪談資料夾<span class="keep">轉成文字和字幕。</span>',
+        "{欸幫我}把{那個}訪談資料夾{，呃，}轉成文字和字幕。",
+      ],
+      files: [
+        [
+          "別人跟我說過的事，我老是忘記。",
+          "{就，}別人跟我說過的事{喔，}我老是忘記。",
+        ],
+        ["上線改到星期四。", "{那個}上線{，呃，}改到星期四。"],
+        ["第二版比較好讀。", "{我覺得}第二版{，嗯，}比較好讀{啦}。"],
+        ["demo 結束再問我一次。", "{欸等} demo 結束{，然後}再問我一次。"],
+      ],
+      note: "示範用的虛構檔案。需要 Glyvox 0.33.0 以上，這項功能預設關閉。",
+      guides: ["讓 AI agent 操作 Glyvox", "對 Claude\u00a0Code、Codex 口述"],
+    },
+    record: {
+      title: [
+        "任何錄音，<wbr>都能變成<wbr>逐字稿",
+        "任何錄音{喔，呃，}都能變成{那個}逐字稿",
+      ],
+      lead: [
+        "在 Glyvox 裡錄音，或匯入音訊與影片。",
+        "{就}在 Glyvox 裡錄音，或{，或是}匯入音訊與影片。",
+      ],
+      name: "Podcast 訪談",
+      meta: "10 月 21 日 · 42:18",
+      speakers: ["主持人", "來賓"],
+      turns: [
+        '所以你為什麼每段對話<span class="keep">都要錄？</span>',
+        '別人跟我說過的事，<span class="keep">我老是忘記。</span>',
+        "那現在呢？",
+        '現在直接搜尋，就像<span class="keep">找 email 一樣。</span>',
+      ],
+    },
+    download: {
+      title: ["取得 Glyvox", "{就去}取得{那個} Glyvox"],
+      app: "下載 App",
+      note: "免費使用，適用於搭載 Apple 晶片、macOS 15 以上的 Mac。打開 DMG，把 Glyvox 拖進「應用程式」，再開啟 App 跟著引導練習聽寫。",
+      notarized:
+        "已通過 Apple 公證：經過惡意軟體檢查，並以 Developer ID 簽署。",
+      help: "如何安裝",
+      action: "下載 Mac 版",
+      setup: "第一次設定會遇到",
+      facts: [
+        [
+          "一個語音模型",
+          '設定時會下載，約 528 MB，依語言可能不同。之後<span class="keep">不用網路也能聽寫。</span>',
+        ],
+        [
+          "兩項權限",
+          "「麥克風」用來聽你說話，「輔助使用」用來把字貼到游標處。",
+        ],
+        ["一次等待", "第一次要等模型下載和載入。"],
+      ],
+      window: "Glyvox 的「設定」視窗：側邊欄旁是麥克風與外觀的卡片。",
+      build: "自行編譯",
+      buildNote:
+        "同一個 App，從 GPL-3.0 原始碼編譯，可以閱讀、修改或參與開發。需要 Xcode，自行編譯的版本不會自動更新。",
+      buildAction: "編譯說明",
+    },
     faqTitle: "常見問題",
     faq: {
       agents: [
@@ -120,169 +271,8 @@ export const zhTw: Messages = {
         ],
       ],
     },
-    spoken: "呃，跟 Maya 說那個 draft 明天會好。",
-    outputs: [
-      "跟 Maya 說 draft 明天會好。",
-      "Maya：draft 明天好。",
-      "draft 明天交給 Maya。",
-    ],
-    typed: "嗨 Maya，我明天早上會把 draft 寄給你。",
-    mixed: {
-      kind: "script",
-      sentences: [
-        "明天 demo 前先把 API key 換掉，再 push 到 main。",
-        "明天 demo 前先把 API key 换掉，再 push 到 main。",
-      ],
-    },
-    tiles: {
-      cursor: ["直接貼到游標", "在哪個 App 打字都行。"],
-      shortcut: ["一組快速鍵", "按住 ⌃⌥，也可以自訂。"],
-      profiles: ["模式", "內建四種，都能自行修改。"],
-      vocabulary: ["詞彙", "人名與術語設定一次就好。"],
-      history: ["記錄", "可搜尋、切換原文，也能拷貝。"],
-      fallback: ["文字不會遺失", "潤稿失敗時，直接貼上原始逐字稿。"],
-      privacy: ["留在這台 Mac", "用本機模型不送出任何資料，金鑰存在鑰匙圈。"],
-      mixed: ["中英混著講", "用中文交代進度，保留英文術語，再選繁體或簡體。"],
-      plan: [
-        "用 Claude 或 ChatGPT 訂閱潤稿",
-        "透過 Claude Code 或 Codex，免 API 金鑰。",
-      ],
-      agent: [
-        "AI agent 也能用",
-        "對 Claude Code 或 Codex 口述提示詞。你允許後，它們還能建立模式、轉錄整個資料夾並匯出字幕。",
-      ],
-      review: [
-        "貼上前確認",
-        "選用，逐模式開啟。數字、否定詞或名字被改動時，先停下來讓你選對再貼上。",
-      ],
-    },
-    agentMore: "看看怎麼用",
-    reviewArt: {
-      spoken: "先更新 staging，不要部署。",
-      refined: ["先更新 staging，", "部署。", ""],
-      original: "不要部署。",
-      flag: "1 處要留意",
-    },
-    privacyArt: {
-      mac: "這台 Mac",
-      speech: "語音辨識",
-      refinement: "潤稿",
-      cloud: "可選用雲端",
-    },
-  },
-  preview: {
-    title: "一句話，三種寫法",
-    steps: [["按住", "說話"], "放開，Glyvox 幫你整理", "文字出現在游標位置"],
-    name: "聽寫範例",
-    said: "你說的話",
-    inserts: "潤稿後貼上的文字",
-    note: "這是預先寫好的範例，不會使用麥克風。第一次練習會先顯示逐字稿，之後可自行開啟潤稿。",
-    picker: "潤稿模式",
-    run: "播放範例",
-    noscript: "目前顯示 Clean 模式；開啟 JavaScript 才能播放範例。",
-    spoken: [
-      "「",
-      { filler: "呃，" },
-      "跟 Maya 說 draft 我明天早上寄給她。",
-      { filler: "然後那個，" },
-      "問她 check-in 能不能改到兩點。」",
-    ],
-    examples: {
-      clean: "嗨 Maya，我明天早上會把 draft 寄給你。check-in 可以改到兩點嗎？",
-      concise: "Maya，draft 明天早上寄給你。check-in 能改到兩點嗎？",
-      summary: "明天早上把 draft 寄給 Maya，並請她把 check-in 改到兩點。",
-    },
-    stop: "停止",
-    again: "再播一次",
-    placeholder: "放開快速鍵後，文字會出現在這裡。",
-  },
-  meetings: {
-    title: "任何錄音，都能變成逐字稿",
-    steps: ["錄音或匯入", "講者各自分軌", "逐段寫成文字", "匯出成文字或字幕"],
-    sample: "逐字稿範例",
-    meeting: "Podcast 訪談",
-    meta: "10 月 21 日 · 42:18 · Qwen3-ASR 1.7B",
-    turns: [
-      [1, "0:02", "所以你為什麼每段對話都要錄？"],
-      [2, "0:06", "別人跟我說過的事，我老是忘記。"],
-      [1, "0:13", "那現在呢？"],
-      [2, "0:15", "現在直接搜尋，就像找 email 一樣。"],
-    ],
-    play: "播放範例",
-    export: "匯出",
-    guide: "逐字稿指南",
-  },
-  interface: {
-    appearanceTitle: "錄音視窗，隨你搭配",
-    tryStyles: "從五種動畫挑一款，試試立體或平面的介面，也能隱藏計時器。",
-    seeWindow: "比較淺色與深色介面",
-    title: "細看淺色與深色介面",
-    options:
-      "除了明暗外觀，還能分別指定 App 圖示、調整文字大小，或為錄音動畫開啟 Disco 色彩。",
-    recording: "錄音視窗",
-    styles: ["經典", "立方", "聲波", "軌道", "絲帶"],
-    material: "介面風格",
-    surfaces: ["新擬物", "平面"],
-    timer: "顯示計時器",
-    alt: "Glyvox 淺色模式的「設定」頁面：側邊欄旁是麥克風與外觀的凸起卡片，包括錄音視窗的六種樣式。",
-    compare: "比較淺色與深色外觀",
-    half: "一半淺色，一半深色",
-    allLight: "全部淺色",
-    allDark: "全部深色",
-    mixed: "{light}% 淺色，{dark}% 深色",
-    materials: "視窗中的材質",
-    caption: "App 繁體中文介面的實際畫面，強調色為石墨色。",
-    drag: "拖曳即可比較淺色與深色。",
-    press: ["按得下去的鍵", "按住鍵盤上的 ⌃⌥，它們也會壓下。"],
-    select: ["會滑動的選取框", "凹槽先移動，圖示底座隨後跟上。"],
-    travel: ["有行程的控制項", "旋鈕與滑塊在軌道裡滑動。"],
-    callouts: {
-      "Carved mark": ["刻出的標誌", "波形是刻進去的。"],
-      "Pressed well": ["下沉的凹槽", "目前所在的頁面會下沉。"],
-      "Raised button": ["凸起的按鈕", "控制項浮起，等你按下。"],
-      "Raised card": ["凸起的卡片", "每個區塊浮在頁面上。"],
-      "Engraved divider": ["刻線分隔", "各列以溝槽分開。"],
-      "Reactive capsules": ["會反應的膠囊", "五種樣式隨你的聲音律動。"],
-    },
-  },
-  pipeline: {
-    title: "每個步驟在哪裡執行，由你決定",
-    speech: "語音辨識",
-    refinement: "潤稿",
-    insertion: "貼上",
-    where: (stage) => `${stage}在哪裡執行`,
-    mac: "這台 Mac",
-    cloud: "雲端",
-    plan: "訂閱方案",
-    speechMac: "音訊不離開這台 Mac。",
-    speechCloud: "音訊送到供應商，使用你自己的 API 金鑰。",
-    refinementMac: "由本機模型潤稿，文字不離開 Mac。",
-    refinementCloud: "逐字稿送到你選的供應商。",
-    refinementPlan: "沿用你已付費的 Claude 或 ChatGPT 訂閱。",
-    atCursor: "在游標位置",
-    insertionLine: "最後套用詞彙修正名稱，再貼進你正在打字的 App。",
-    heard: "呃 九點在 cooper tino 碰面",
-    refined: "九點在 cooper tino 碰面。",
-    fix: ["九點在", "碰面。"],
-  },
-  get: {
-    title: "取得 Glyvox",
-    download: {
-      title: "下載 App",
-      note: "免費使用，適用於搭載 Apple 晶片、macOS 15 以上的 Mac。打開 DMG，把 Glyvox 拖進「應用程式」，再開啟 App 跟著引導練習聽寫。",
-      first: "已通過 Apple 公證：經過惡意軟體檢查，並以 Developer ID 簽署。",
-      help: "如何安裝",
-      action: "下載 Mac 版",
-    },
-    source: {
-      title: "自行編譯",
-      note: "同一個 App，從 GPL-3.0 原始碼編譯，可以閱讀、修改或參與開發。需要 Xcode，自行編譯的版本不會自動更新。",
-      action: "編譯說明",
-    },
   },
   guideLinks: {
-    // The Traditional Chinese homepage lists its four translated guides; the
-    // other three labels serve the English-linked tiles elsewhere.
     labels: {
       "review-dictation-before-pasting": "貼上前確認",
       "offline-dictation-on-mac": "離線聽寫",

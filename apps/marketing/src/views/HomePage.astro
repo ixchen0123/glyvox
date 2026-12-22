@@ -1,425 +1,471 @@
 ---
+import "../styles/home.css";
 import Layout from "../layouts/Layout.astro";
-import Arrow from "../components/Arrow.astro";
-import DictationPreview from "../components/DictationPreview.astro";
-import GetGlyvox from "../components/GetGlyvox.astro";
 import MacDownload from "../components/MacDownload.astro";
-import DisclosureIcon from "../components/DisclosureIcon.astro";
-import HeroCard from "../components/HeroCard.astro";
-import AppearancePreview from "../components/AppearancePreview.astro";
-import InterfaceShowcase from "../components/InterfaceShowcase.astro";
-import MeetingsSection from "../components/MeetingsSection.astro";
-import PipelineStory from "../components/PipelineStory.astro";
-import SiteHeader from "../components/SiteHeader.astro";
-import SiteFooter from "../components/SiteFooter.astro";
-import GuideLinks from "../components/GuideLinks.astro";
-import BentoTile from "../components/ui/BentoTile.astro";
-import Button from "../components/ui/Button.astro";
-import Chip from "../components/ui/Chip.astro";
-import Disclosure from "../components/ui/Disclosure.astro";
 import Rich from "../components/Rich.astro";
-import Hud from "../components/ui/Hud.astro";
-import Keys from "../components/ui/Keys.astro";
-import Section from "../components/ui/Section.astro";
+import Said from "../components/Said.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import Disclosure from "../components/ui/Disclosure.astro";
+import Surface from "../components/ui/Surface.astro";
 import { appLabels } from "../data/app";
+import type { GuideSlug } from "../data/guides";
 import { siteLinks } from "../data/site";
 import { href, type Locale } from "../i18n";
 import { messages } from "../i18n/messages";
 
-// Language names for the mixed-language tile, each in itself.
-const sampleLanguage: Record<string, string> = {
-  es: "Español",
-  ja: "日本語",
-  "zh-Hant": "繁體中文",
-  "zh-Hans": "简体中文",
-  fr: "Français",
-  "pt-BR": "Português",
-  ru: "Русский",
-  ar: "العربية",
-  hi: "हिन्दी",
-  id: "Indonesia",
-};
-
 /**
  * The homepage, in each language (src/pages/index.astro and
- * src/pages/<language>/index.astro). Copy differs (src/i18n/messages);
- * structure, components and motion are shared. App UI labels (HUD states,
- * Refined/Original, status lines, profile names) use the app's own labels in
- * the page's language (src/data/app.ts).
+ * src/pages/<language>/index.astro). One gesture runs through it: while the
+ * key in the corner is held, every line shows how it was spoken; let go, and
+ * it is written again (Said.astro, src/scripts/hero-motion.ts). Copy differs
+ * (src/i18n/messages); structure and motion are shared. Profile names are the
+ * app's own (src/data/app.ts).
  */
 interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
 const app = appLabels[locale];
+const { home: copy, guideLinks } = messages[locale];
+const { ways, words, where, agent, record, download } = copy;
 
-const { home: copy, gap } = messages[locale];
-const questions = Object.values(copy.faq);
+const languageName: Record<string, string> = {
+  es: "Español",
+  ja: "日本語",
+  "zh-Hant": "繁體中文",
+  "zh-Hans": "简体中文",
+};
 
-const outputs = [...copy.outputs, copy.spoken];
-// The app's built-in profile names, as it shows them in this language.
-const profiles = [app.clean, app.concise, app.summary, app.verbatim];
-// The mixed-language tile: the app's Chinese script picker over one
-// sentence, or one sentence per language with English terms in it.
-const mixed =
-  copy.mixed.kind === "script"
-    ? {
-        choices: [
-          { label: "繁體中文", lang: "zh-Hant" },
-          { label: "简体中文", lang: "zh-Hans" },
-        ],
-        sentences: copy.mixed.sentences.map((sentence, index) => ({
-          sentence,
-          lang: index === 0 ? "zh-Hant" : "zh-Hans",
-        })),
-      }
-    : {
-        choices: copy.mixed.samples.map((sample) => ({
-          label: sampleLanguage[sample.lang],
-          lang: sample.lang,
-        })),
-        sentences: copy.mixed.samples,
-      };
-const hudLevels = [0.2, 0.45, 0.8, 0.55, 1, 0.7, 0.35, 0.6, 0.9, 0.5, 0.3, 0.2];
+const steps = [
+  {
+    id: "speech",
+    name: where.speech,
+    options: [
+      { name: where.mac, text: where.speechMac, growth: "speech-mac" },
+      { name: where.cloud, text: where.speechCloud, growth: "speech-cloud" },
+    ],
+  },
+  {
+    id: "refinement",
+    name: where.refinement,
+    options: [
+      { name: where.mac, text: where.refinementMac, growth: "refinement-mac" },
+      {
+        name: where.plan,
+        text: where.refinementPlan,
+        growth: "refinement-plan",
+      },
+      {
+        name: where.cloud,
+        text: where.refinementCloud,
+        growth: "refinement-cloud",
+      },
+    ],
+  },
+];
+
+const files = ["anna", "ben", "chloe", "dev"];
+// Broken only between arguments.
+const commands = [
+  "glyvox transcribe ~/Interviews --recursive --profile Clean --output-dir ~/Interviews/text",
+  "glyvox transcribe ~/Interviews --recursive --format srt --output-dir ~/Interviews/subtitles",
+].map((command) => command.split(/ (?=--|~)/));
+const times = ["0:02", "0:06", "0:13", "0:15"];
+
+const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
+  href: href(`/guides/${slug}/`, locale),
+  label,
+});
 ---
 
-<Layout title={copy.title} description={copy.description} home>
+<Layout title={copy.title} description={copy.description}>
   <SiteHeader />
-
-  <main id="main" class="island home">
-    <section class="hero wrap" aria-labelledby="hero-heading">
-      <!-- Exactly one screen tall at every size: the first view is one
-           promise, one sentence, one key with a quiet source link, one
-           requirements line and Home's waveform card, which plays one
-           pretend dictation by itself. Nothing else. -->
-      <div class="hero-stage">
-        <div class="hero-copy">
-          <h1 id="hero-heading">
-            {copy.headline.map((line, index) => (
-              <>
-                {index > 0 && copy.headlineGap}
-                <span class="hero-line" style={`--line: ${index}`}>
-                  <span>{line}</span>
-                </span>
-              </>
-            ))}
-          </h1>
-          <p class="hero-lede">{copy.lede}</p>
-          <div class="hero-actions">
-            <MacDownload locale={locale} />
-            <Button href={siteLinks.source} variant="quiet" icon="external">
-              {copy.source}
-            </Button>
-          </div>
-          <p class="hero-meta">
-            <span class="phone-free">{copy.freeLabel} · </span>
-            {copy.requirements}
-          </p>
+  <main id="main" class="home">
+    <section class="hero wrap" aria-labelledby="promise">
+      <Said
+        as="h1"
+        id="promise"
+        class="display"
+        line={[copy.headline.written, copy.headline.spoken]}
+        phone={copy.headline.phone}
+        caret
+        display
+        max={0.8}
+        room={0.04}
+      />
+      <div class="hero-foot">
+        <Said class="lede" line={copy.lede} room={1.35} />
+        <div class="hero-actions">
+          <MacDownload locale={locale} />
+          <a href={siteLinks.source}>{copy.source}</a>
         </div>
-        <HeroCard locale={locale} />
+        <p class="fine">{copy.requirements}</p>
       </div>
     </section>
 
-    <DictationPreview locale={locale} />
-
-    <AppearancePreview locale={locale} />
-
-    <Section id="features" title={copy.featuresTitle}>
-      <div class="bento highlights">
-        <BentoTile
-          art="agent"
-          id="ai-agents"
-          title={copy.tiles.agent[0]}
-          caption={`${copy.tiles.agent[1]}${gap}`}
-          more={{
-            href: href("/guides/let-ai-agents-use-glyvox/", locale),
-            text: copy.agentMore,
-          }}
-        >
-          <div class="art-agent" lang="en" dir="ltr">
-            <div class="art-field">
-              <p data-typed>
-                glyvox transcribe Interviews --format srt --output-dir .
-                <span class="caret"></span>
-              </p>
-            </div>
-            <Arrow />
-            <ul class="art-files">
-              {["anna.srt", "ben.srt", "chris.srt"].map((file) => (
-                <Chip as="li" tone="strong" class="art-file">
-                  {file}
-                </Chip>
-              ))}
-            </ul>
-          </div>
-        </BentoTile>
-        <BentoTile
-          art="script"
-          id="mixed-language"
-          title={copy.tiles.mixed[0]}
-          caption={copy.tiles.mixed[1]}
-        >
-          <div
-            class="art-profiles"
-            data-outputs={JSON.stringify(
-              mixed.sentences.map((entry) => entry.sentence),
-            )}
-            data-langs={JSON.stringify(
-              mixed.sentences.map((entry) => entry.lang),
-            )}
-          >
-            <ul class="segmented">
-              {mixed.choices.map((choice, index) => (
-                <li
-                  class:list={[index === 0 && "is-selected"]}
-                  lang={choice.lang}
-                >
-                  {choice.label}
-                </li>
-              ))}
-            </ul>
-            <p
-              class="art-output art-mixed"
-              data-output
-              lang={mixed.sentences[0].lang}
-            >
-              {mixed.sentences[0].sentence}
-            </p>
-          </div>
-        </BentoTile>
-        <BentoTile
-          art="vocabulary"
-          title={copy.tiles.vocabulary[0]}
-          caption={copy.tiles.vocabulary[1]}
-        >
-          <div class="art-vocab">
-            <span class="art-wrong" data-wrong>
-              cooper tino
-            </span>
-            <Arrow direction="down" />
-            <Chip tone="strong" class="art-right" data-right>
-              Cupertino
-            </Chip>
-          </div>
-        </BentoTile>
-        <BentoTile
-          art="privacy"
-          id="privacy"
-          title={copy.tiles.privacy[0]}
-          caption={copy.tiles.privacy[1]}
-        >
-          <div class="art-privacy">
-            <div class="art-mac">
-              <span class="art-mac-label">{copy.privacyArt.mac}</span>
-              <div class="art-flow">
-                <span class="art-node">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6.5 9a6.5 6.5 0 0 0 13 0M12 18.5V21"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                    ></path>
-                  </svg>
-                </span>
-                <span class="art-link">
-                  <i data-dot></i>
-                </span>
-                <span class="art-node">{copy.privacyArt.speech}</span>
-                <span class="art-link">
-                  <i data-dot></i>
-                </span>
-                <span class="art-node">{copy.privacyArt.refinement}</span>
-                <span class="art-link">
-                  <i data-dot></i>
-                </span>
-                <span class="art-node">
-                  <span class="caret"></span>
-                </span>
-              </div>
-            </div>
-            <div class="art-cloud">
-              <span class="art-cloud-link"></span>
-              <Chip>{copy.privacyArt.cloud}</Chip>
-            </div>
-          </div>
-        </BentoTile>
+    <!-- The sample: one spoken thought, written for three apps. -->
+    <section class="wrap section-space" id="try" aria-labelledby="try-title">
+      <Said
+        as="h2"
+        id="try-title"
+        class="title"
+        line={ways.title}
+        display
+        max={0.86}
+        room={0.5}
+      />
+      <Said class="lead" line={ways.lead} room={1.6} />
+      <p class="lead no-js">{ways.once}</p>
+      <div class="apps" data-arrive>
+        {ways.apps.map(([name, profile, text]) => (
+          <Surface as="article" class="app">
+            <h3>
+              {name} <span>{app[profile]}</span>
+            </h3>
+            <Said
+              class="letter"
+              line={[text, ways.spoken]}
+              caret
+              ink
+              room={0.4}
+            />
+          </Surface>
+        ))}
       </div>
-      <details class="more-features">
-        <summary data-growth="more">
-          <b>{copy.moreFeatures}</b>
-          <b>{copy.fewerFeatures}</b>
-          <DisclosureIcon />
-        </summary>
-        <div class="bento">
-          <BentoTile
-            art="review"
-            id="review"
-            title={copy.tiles.review[0]}
-            caption={`${copy.tiles.review[1]}${gap}`}
-            more={{
-              href: href("/guides/review-dictation-before-pasting/", locale),
-              text: copy.agentMore,
-            }}
-          >
-            <div class="art-review">
-              <div class="art-field">
-                <p>{copy.reviewArt.spoken}</p>
+      <p class="links" id="review">
+        <a href={guide("review-dictation-before-pasting").href}>
+          {ways.review}
+        </a>
+      </p>
+    </section>
+
+    <section
+      class="wrap section-space"
+      id="mixed-language"
+      aria-labelledby="mixed-title"
+    >
+      <Said
+        as="h2"
+        id="mixed-title"
+        class="title"
+        line={words.title}
+        display
+        max={0.86}
+        room={0.5}
+      />
+      <Said class="lead" line={words.lead} room={1.6} />
+      <div class="rows">
+        {words.lines.map(([lang, written, spoken]) => (
+          <div>
+            <p class="label" lang={lang}>
+              {languageName[lang]}
+            </p>
+            <Said
+              class="big"
+              lang={lang}
+              line={[written, spoken]}
+              ink
+              room={0.9}
+            />
+          </div>
+        ))}
+        <div>
+          <p class="label">{words.heard}</p>
+          <dl class="names">
+            {words.names.map(([heard, name]) => (
+              <div>
+                <dt>{heard}</dt>
+                <Said as="dd" line={[name, `{${heard}}`]} ink room={0.1} />
               </div>
-              <Arrow />
-              <div class="art-review-result">
-                <Chip dot="attention">{copy.reviewArt.flag}</Chip>
-                <div class="art-field">
-                  <!-- prettier-ignore -->
-                  <p>{copy.reviewArt.refined[0]}<span class="art-choice"><mark class="art-mark">{copy.reviewArt.refined[1]}</mark><span class="art-alt">{copy.reviewArt.original}</span></span>{copy.reviewArt.refined[2]}</p>
+            ))}
+          </dl>
+        </div>
+      </div>
+      <p class="links aside">
+        {[guide("mixed-chinese-english-dictation")].map((link) => (
+          <a href={link.href}>{link.label}</a>
+        ))}
+      </p>
+    </section>
+
+    <section
+      class="wrap section-space"
+      id="how-it-works"
+      aria-labelledby="where-title"
+    >
+      <Said
+        as="h2"
+        id="where-title"
+        class="title"
+        line={where.title}
+        display
+        max={0.86}
+        room={0.5}
+      />
+      <div class="rows where">
+        {steps.map((step) => (
+          <div>
+            <p class="label">{step.name}</p>
+            <div>
+              <fieldset class="js-only" data-choice={`where-${step.id}`}>
+                <legend class="visually-hidden">{step.name}</legend>
+                <div class="segmented">
+                  {step.options.map((option, index) => (
+                    <label>
+                      <input
+                        type="radio"
+                        name={`where-${step.id}`}
+                        checked={index === 0}
+                        data-growth={option.growth}
+                        data-text={option.text}
+                      />
+                      {option.name}
+                    </label>
+                  ))}
                 </div>
-              </div>
-            </div>
-          </BentoTile>
-          <BentoTile
-            art="cursor"
-            title={copy.tiles.cursor[0]}
-            caption={copy.tiles.cursor[1]}
-          >
-            <div class="art-cursor">
-              <div class="art-field">
-                <p data-typed>
-                  {copy.typed}
-                  <span class="caret"></span>
-                </p>
-              </div>
-              <Hud
-                label={app.hudRefining}
-                levels={hudLevels}
-                class="art-hud"
-                locale={locale}
-              />
-            </div>
-          </BentoTile>
-          <BentoTile
-            art="shortcut"
-            title={copy.tiles.shortcut[0]}
-            caption={copy.tiles.shortcut[1]}
-          >
-            <Keys keys={["⌃", "⌥"]} size="xl" />
-          </BentoTile>
-          <BentoTile
-            art="profiles"
-            title={copy.tiles.profiles[0]}
-            caption={copy.tiles.profiles[1]}
-          >
-            <div class="art-profiles" data-outputs={JSON.stringify(outputs)}>
-              <ul class="segmented">
-                {profiles.map((profile, index) => (
-                  <li class:list={[index === 0 && "is-selected"]}>{profile}</li>
+              </fieldset>
+              <p
+                class="big morphs js-only"
+                id={`where-${step.id}`}
+                data-ink
+                aria-live="polite"
+              >
+                <span class="written" set:html={step.options[0].text} />
+              </p>
+              <ul class="no-js">
+                {step.options.map((option) => (
+                  <li>
+                    <strong>{option.name}</strong>{" "}
+                    <Fragment set:html={option.text} />
+                  </li>
                 ))}
               </ul>
-              <p class="art-output" data-output>
-                {outputs[0]}
-              </p>
             </div>
-          </BentoTile>
-          <BentoTile
-            art="history"
-            title={copy.tiles.history[0]}
-            caption={copy.tiles.history[1]}
-          >
-            <div
-              class="art-deck"
-              data-texts={JSON.stringify([outputs[0], copy.spoken])}
-            >
-              <span class="art-card art-card-back"></span>
-              <span class="art-card art-card-mid"></span>
-              <div class="art-card art-card-front">
-                <ul class="segmented art-toggle">
-                  <li class="is-selected">{app.refined}</li>
-                  <li>{app.original}</li>
-                </ul>
-                <p data-history>{outputs[0]}</p>
-              </div>
-            </div>
-          </BentoTile>
-          <BentoTile
-            art="fallback"
-            title={copy.tiles.fallback[0]}
-            caption={copy.tiles.fallback[1]}
-          >
-            <div class="art-fallback">
-              <Chip dot="attention">
-                <span
-                  data-status
-                  data-busy={app.refining}
-                  data-failed={app.refinementFailed}
-                >
-                  {app.refinementFailed}
-                </span>
-              </Chip>
-              <div class="art-field">
-                <p data-typed>
-                  {copy.spoken}
-                  <span class="caret"></span>
-                </p>
-              </div>
-            </div>
-          </BentoTile>
-          <BentoTile
-            art="plan"
-            title={copy.tiles.plan[0]}
-            caption={copy.tiles.plan[1]}
-          >
-            <ul class="art-plans">
-              <Chip as="li" tone="strong" dot="ok">
-                Claude Code
-              </Chip>
-              <Chip as="li" dot="inactive">
-                Codex
-              </Chip>
-            </ul>
-          </BentoTile>
+          </div>
+        ))}
+      </div>
+      <p class="links aside">
+        {[
+          guide("local-vs-cloud-dictation"),
+          guide("offline-dictation-on-mac"),
+        ].map((link) => (
+          <a href={link.href}>{link.label}</a>
+        ))}
+      </p>
+    </section>
+
+    <section
+      class="wrap section-space"
+      id="ai-agents"
+      aria-labelledby="agent-title"
+    >
+      <Said
+        as="h2"
+        id="agent-title"
+        class="title"
+        line={agent.title}
+        display
+        max={0.86}
+        room={0.5}
+      />
+      <Said class="lead" line={agent.lead} room={1.6} />
+      <div class="ask aside">
+        <Said line={agent.ask} ink room={0.3} />
+        <div class="commands">
+          {commands.map((command) => (
+            <p>{command.map((part) => [<span>{part}</span>, " "])}</p>
+          ))}
         </div>
-      </details>
-    </Section>
+      </div>
+      <ul class="rows files" data-agent>
+        {files.map((file, index) => (
+          <li>
+            <span class="label">{file}.m4a</span>
+            <Said
+              as="span"
+              class="big"
+              line={agent.files[index]}
+              ink
+              room={0.3}
+            />
+            <span class="made">
+              <span>{file}.txt</span>
+              <span>{file}.srt</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div class="aside">
+        <p class="fine">{agent.note}</p>
+        <p class="links">
+          {[
+            guide("let-ai-agents-use-glyvox", agent.guides[0]),
+            guide("dictate-to-claude-code-and-terminals", agent.guides[1]),
+          ].map((link) => (
+            <a href={link.href}>{link.label}</a>
+          ))}
+        </p>
+      </div>
+    </section>
 
-    <MeetingsSection locale={locale} />
+    <section
+      class="wrap section-space"
+      id="meetings"
+      aria-labelledby="record-title"
+    >
+      <Said
+        as="h2"
+        id="record-title"
+        class="title"
+        line={record.title}
+        display
+        max={0.86}
+        room={0.5}
+      />
+      <Said class="lead" line={record.lead} room={1.6} />
+      <Surface class="sheet">
+        <header>
+          <h3>{record.name}</h3>
+          <span>{record.meta}</span>
+          <span class="formats">
+            <span>txt</span>
+            <span>srt</span>
+            <span>vtt</span>
+          </span>
+        </header>
+        <ol>
+          {record.turns.map((text, index) => (
+            <li>
+              <time>{times[index]}</time>
+              <span>{record.speakers[index % 2]}</span>
+              <span class="big" set:html={text} />
+            </li>
+          ))}
+        </ol>
+      </Surface>
+      <p class="links">
+        {[guide("private-meeting-transcription")].map((link) => (
+          <a href={link.href}>{link.label}</a>
+        ))}
+      </p>
+    </section>
 
-    <InterfaceShowcase locale={locale} />
+    <section
+      class="wrap section-space"
+      id="get-glyvox"
+      aria-labelledby="get-title"
+    >
+      <Said
+        as="h2"
+        id="get-title"
+        class="title"
+        line={download.title}
+        display
+        max={0.86}
+        room={0.5}
+      />
+      <div class="get">
+        <div class="offer">
+          <h3>{download.app}</h3>
+          <p>{download.note}</p>
+          <MacDownload locale={locale} footer />
+          <p class="fine">
+            {download.notarized}{" "}
+            <a href={href("/support/#install", locale)}>{download.help}</a>
+          </p>
+          <h3>{download.setup}</h3>
+          <dl>
+            {download.facts.map(([term, text]) => (
+              <div>
+                <dt>{term}</dt>
+                <dd set:html={text} />
+              </div>
+            ))}
+          </dl>
+        </div>
+        <!-- The real Settings window (scripts/render-app-window.sh), light or
+             dark with the page. -->
+        <div class="window" id="interface">
+          {["light", "dark"].map((appearance) => (
+            <img
+              class={appearance}
+              src={`/app/configuration-${locale === "en" ? "" : `${locale}-`}${appearance}.webp`}
+              alt={download.window}
+              width="784"
+              height="1000"
+              loading="lazy"
+              decoding="async"
+            />
+          ))}
+        </div>
+      </div>
+      <div class="rows build">
+        <div>
+          <h3>{download.build}</h3>
+          <div>
+            <p>{download.buildNote}</p>
+            <a href={siteLinks.build}>{download.buildAction}</a>
+          </div>
+        </div>
+      </div>
+      <p class="links aside">
+        {[
+          guide("free-source-or-official-app"),
+          guide("compare-mac-dictation-apps"),
+        ].map((link) => (
+          <a href={link.href}>{link.label}</a>
+        ))}
+      </p>
+    </section>
 
-    <PipelineStory locale={locale} />
-
-    <Section id="guides" title={copy.guidesTitle}>
-      <GuideLinks locale={locale} />
-    </Section>
-
-    <Section id="questions" title={copy.faqTitle}>
-      <div class="question-list panel">
-        {questions.map(([question, answer]) => (
-          <Disclosure summary={question} growth="faq">
+    <section class="wrap questions" id="questions" aria-labelledby="faq-title">
+      <h2 id="faq-title">{copy.faqTitle}</h2>
+      <div class="question-list">
+        {Object.entries(copy.faq).map(([id, [question, answer]]) => (
+          <Disclosure
+            id={id === "data" ? "privacy" : undefined}
+            summary={question}
+            growth="faq"
+          >
             <p>
               <Rich parts={answer} locale={locale} />
             </p>
           </Disclosure>
         ))}
       </div>
-    </Section>
-
-    <GetGlyvox locale={locale} />
+    </section>
   </main>
-
   <SiteFooter />
-</Layout>
 
-<script>
-  // Native view timelines already handle the reveals. Registering
-  // ScrollTrigger here also forces a page-wide refresh at startup.
-  if (!CSS.supports("animation-timeline: view()")) {
-    void import("../scripts/story");
-  }
-  import "../scripts/sticky";
-  import "../scripts/thread";
-</script>
+  <!-- The page's one gesture: the app's own shortcut, ⌃⌥, held. -->
+  <button
+    class="hold js-only"
+    type="button"
+    aria-pressed="false"
+    aria-label={copy.hold.name}
+    data-growth="play"
+  >
+    {["hold-side", "hold-inside"].map((place) => (
+      <span class={place}>
+        <span class="idle">{copy.hold.idle}</span>
+        <span class="again">{copy.hold.again}</span>
+        <span class="held">{copy.hold.held}</span>
+      </span>
+    ))}
+    <kbd>
+      <b>⌃</b>control
+    </kbd>
+    <kbd>
+      <b>⌥</b>option
+    </kbd>
+  </button>
+
+  <script>
+    // A chunk of its own, so its size stays visible (scripts/check-size.mjs).
+    // If it cannot load, the page shows what it shows without JavaScript.
+    import("../scripts/hero-motion").catch(() =>
+      document.documentElement.classList.remove("js"),
+    );
+  </script>
+</Layout>

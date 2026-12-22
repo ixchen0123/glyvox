@@ -22,8 +22,17 @@ export type LinkTarget =
 /** A sentence with optional links, rendered by components/Rich.astro. */
 export type Rich = (string | { link: LinkTarget; text: string })[];
 
-/** Spoken sample text; fillers are struck through. */
-export type Spoken = (string | { filler: string })[];
+/**
+ * A line as Glyvox writes it and as it was spoken, for the homepage's one
+ * gesture (src/scripts/hero-motion.ts). `written` is what the page says:
+ * trusted HTML, where <wbr>, <br> and .keep only decide line breaks. In
+ * `spoken`, {…} marks words that cleanup removes and | starts a line. Without
+ * the marked words both must read the same, give or take a comma.
+ */
+export type Line = [written: string, spoken: string];
+
+/** The built-in profiles in the homepage's sample (names in data/app.ts). */
+export type SampleProfile = "clean" | "concise" | "summary";
 
 export interface Messages {
   /** The space between two sentences: "" in Chinese and Japanese. */
@@ -56,28 +65,90 @@ export interface Messages {
     license: string;
   };
   home: {
+    /** For structured data and llms.txt. */
     featureList: string[];
     title?: string;
     description?: string;
-    /** One promise; lines only where a sentence breaks (zh). */
-    headline: string[];
-    /** Between headline phrases: " " in spaced scripts. */
-    headlineGap: string;
+    /** The one promise. `phone` is the spoken version's line breaks there. */
+    headline: { written: string; spoken: string; phone: string };
     /** The sentence under the headline that says what Glyvox is. */
-    lede: string;
-    /** The hero's one key: the free download. */
+    lede: Line;
+    /** The key that shows the spoken page: at rest, after one use, held. */
+    hold: { idle: string; again: string; held: string; name: string };
+    /** The hero's one key: the free download, or on phones its link. */
     get: string;
-    /** The hero's quiet link to the source code. */
-    source: string;
-    /** The one small line under the hero's actions: system requirements. */
-    freeLabel: string;
-    requirements: string;
-    guidesTitle: string;
     copyLink: string;
     copied: string;
-    moreFeatures: string;
-    fewerFeatures: string;
-    featuresTitle: string;
+    /** The hero's quiet link to the source code. */
+    source: string;
+    requirements: string;
+    /** One spoken thought, written by three profiles for three apps. */
+    ways: {
+      title: Line;
+      lead: Line;
+      spoken: string;
+      /** The same, quoted, for pages without JavaScript. */
+      once: string;
+      apps: [app: string, profile: SampleProfile, text: string][];
+      /** The link to the guide about Review before pasting. */
+      review: string;
+    };
+    words: {
+      title: Line;
+      lead: Line;
+      lines: [lang: string, ...Line][];
+      heard: string;
+      names: [heard: string, name: string][];
+    };
+    where: {
+      title: Line;
+      speech: string;
+      refinement: string;
+      mac: string;
+      plan: string;
+      cloud: string;
+      speechMac: string;
+      speechCloud: string;
+      refinementMac: string;
+      refinementPlan: string;
+      refinementCloud: string;
+    };
+    agent: {
+      title: Line;
+      lead: Line;
+      ask: Line;
+      /** What each sample file says, in the order of the view's file names. */
+      files: Line[];
+      note: string;
+      /** Links to the agents guide and the Claude Code guide. */
+      guides: [string, string];
+    };
+    record: {
+      title: Line;
+      lead: Line;
+      name: string;
+      meta: string;
+      speakers: [string, string];
+      /** The two speakers take turns. */
+      turns: string[];
+    };
+    /** The close: the download, what setup asks for, then the source build. */
+    download: {
+      title: Line;
+      app: string;
+      note: string;
+      notarized: string;
+      /** The link to Support's installing answers. */
+      help: string;
+      action: string;
+      setup: string;
+      facts: [string, string][];
+      /** The Settings window picture's description. */
+      window: string;
+      build: string;
+      buildNote: string;
+      buildAction: string;
+    };
     faqTitle: string;
     faq: Record<
       | "agents"
@@ -90,156 +161,10 @@ export interface Messages {
       | "apple",
       [string, Rich]
     >;
-    spoken: string;
-    outputs: string[];
-    typed: string;
-    /**
-     * The mixed-language tile. "script" is the app's Chinese script picker
-     * over one sentence; "languages" shows one sentence per language, each
-     * with English terms.
-     */
-    mixed:
-      | { kind: "script"; sentences: [string, string] }
-      | { kind: "languages"; samples: { lang: string; sentence: string }[] };
-    tiles: Record<
-      | "cursor"
-      | "shortcut"
-      | "profiles"
-      | "vocabulary"
-      | "history"
-      | "fallback"
-      | "privacy"
-      | "mixed"
-      | "plan"
-      | "agent"
-      | "review",
-      [string, string]
-    >;
-    /** The agent tile's link to its guide. */
-    agentMore: string;
-    /**
-     * The review tile: spoken words, then the whole cleaned text as the review
-     * shows it (text before the mark, the marked words, text after) and the
-     * panel's summary of places worth checking.
-     */
-    reviewArt: {
-      spoken: string;
-      refined: [before: string, marked: string, after: string];
-      /** The original words offered beside the marked cleanup, as in the app's choice. */
-      original: string;
-      flag: string;
-    };
-    privacyArt: {
-      mac: string;
-      speech: string;
-      refinement: string;
-      cloud: string;
-    };
-  };
-  preview: {
-    title: string;
-    /** Hold (the words before and after the keycaps), let go, the result. */
-    steps: [[string, string], string, string];
-    name: string;
-    said: string;
-    inserts: string;
-    note: string;
-    picker: string;
-    run: string;
-    noscript: string;
-    spoken: Spoken;
-    examples: { clean: string; concise: string; summary: string };
-    stop: string;
-    again: string;
-    placeholder: string;
-  };
-  meetings: {
-    title: string;
-    /** The story's four beats: record, speaker lanes, turns, export. */
-    steps: [string, string, string, string];
-    sample: string;
-    meeting: string;
-    meta: string;
-    turns: [number, string, string][];
-    play: string;
-    export: string;
-    guide: string;
-  };
-  interface: {
-    appearanceTitle: string;
-    tryStyles: string;
-    seeWindow: string;
-    options: string;
-    recording: string;
-    styles: [string, string, string, string, string];
-    material: string;
-    surfaces: [string, string];
-    timer: string;
-    title: string;
-    alt: string;
-    compare: string;
-    half: string;
-    allLight: string;
-    allDark: string;
-    mixed: string;
-    materials: string;
-    caption: string;
-    drag: string;
-    press: [string, string];
-    select: [string, string];
-    travel: [string, string];
-    callouts: Record<
-      | "Carved mark"
-      | "Pressed well"
-      | "Raised button"
-      | "Raised card"
-      | "Engraved divider"
-      | "Reactive capsules",
-      [string, string]
-    >;
-  };
-  pipeline: {
-    title: string;
-    speech: string;
-    refinement: string;
-    insertion: string;
-    where: (stage: string) => string;
-    mac: string;
-    cloud: string;
-    plan: string;
-    speechMac: string;
-    speechCloud: string;
-    refinementMac: string;
-    refinementCloud: string;
-    refinementPlan: string;
-    atCursor: string;
-    insertionLine: string;
-    /** What speech recognition hears: lowercase, with a filler word and
-     * the name misheard as "cooper tino". Words are split on spaces. */
-    heard: string;
-    /** The same words after refinement: filler gone, punctuated, the name
-     * still misheard (the vocabulary fixes it last). */
-    refined: string;
-    /** The vocabulary sample around the corrected name. */
-    fix: [string, string];
-  };
-  /** The close (GetGlyvox.astro): the download, then the source build. */
-  get: {
-    title: string;
-    download: {
-      title: string;
-      note: string;
-      /** Before the link to Support's installing answers. */
-      first: string;
-      help: string;
-      action: string;
-    };
-    source: { title: string; note: string; action: string };
   };
   /**
-   * The guide picker's tile labels (components/GuideLinks.astro): a few
-   * words each, the full guide title stays the link's accessible name where
-   * the guide exists in this language.
+   * Every guide in a few words, for the homepage's links, the footer and
+   * the guides themselves.
    */
   guideLinks: { labels: Record<GuideSlug, string> };
 }

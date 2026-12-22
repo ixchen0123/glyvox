@@ -26,7 +26,7 @@ export const GET: APIRoute = ({ site }) => {
   return new Response(
     `# Glyvox
 
-> ${copy.home.lede}
+> ${copy.home.lede[0]}
 
 ${productFacts()}
 

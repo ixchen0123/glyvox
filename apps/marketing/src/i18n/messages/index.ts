@@ -6,7 +6,7 @@ import { ja } from "./ja";
 import { zhCn } from "./zh-cn";
 import { zhTw } from "./zh-tw";
 
-export type { LinkTarget, Messages, Rich, Spoken } from "./types";
+export type { Line, LinkTarget, Messages, Rich } from "./types";
 
 /** Every page's copy, by language (one file per language). */
 export const messages: Record<Locale, Messages> = {

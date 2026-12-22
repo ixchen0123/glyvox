@@ -37,19 +37,192 @@ export const en: Messages = {
       "Audio and video transcription with optional speaker labels",
       "Optional review that stops only when something is worth checking",
     ],
-    headline: ["Dictation for you", "and your AI\u00a0agents."],
-    headlineGap: " ",
-    lede: "Hold a key, speak in any app, and clean text lands at your cursor. Runs on your Mac or the services you choose. Free and open source.",
+    headline: {
+      written:
+        'Dictation <br>for you <br class="phone">and your <br><span class="keep">AI agents.</span>',
+      spoken:
+        "Dictation{, um, so, like,}|for you {and,} and your|{uh, what’s it called,}|AI agents.",
+      phone:
+        "Dictation{, um,}|{like,} for you|and your{, uh,}|{what’s it called,}|AI agents.",
+    },
+    lede: [
+      "Hold a key, speak in any app, and clean text lands at your cursor. Runs on your Mac or the services you choose. Free and open source.",
+      "Hold a key, speak in any{, like, literally any} app, and{, um,} clean text lands at your cursor. Runs on your Mac{, or, uh,} or the services you choose. Free{, yeah,} and open source.",
+    ],
+    hold: {
+      idle: "Hold to see what was said",
+      again: "Your turn. Hold it.",
+      held: "Let go",
+      name: "Hold to show this page the way it was spoken. Only the picture changes; the text you are reading stays the same.",
+    },
     get: "Download free for Mac",
     copyLink: "Copy Mac download link",
     copied: "Link copied. Open it on your Mac.",
-    moreFeatures: "More dictation features",
-    fewerFeatures: "Show fewer features",
     source: "View on GitHub",
-    freeLabel: "Free",
     requirements: "macOS 15+ on Apple silicon · Notarized by Apple",
-    guidesTitle: "Setup guides",
-    featuresTitle: "What Glyvox handles for you",
+    ways: {
+      title: [
+        "One thought, three ways to write it",
+        "One{, uh,} thought, three{, like, three} ways to write it",
+      ],
+      lead: [
+        "Each app can use its own profile.",
+        "{So} each app can use its{, its} own profile.",
+      ],
+      spoken:
+        "{Um,} let Maya know I’ll send the draft tomorrow morning. {And, uh,} ask if we can move our check-in to two.",
+      once: "Spoken once: “Um, let Maya know I’ll send the draft tomorrow morning. And, uh, ask if we can move our check-in to two.”",
+      apps: [
+        [
+          "Mail",
+          "clean",
+          "Hi Maya, I’ll send the draft tomorrow morning. Could we move our check-in to two?",
+        ],
+        [
+          "Messages",
+          "concise",
+          "Maya, I’ll send the draft tomorrow morning. Can we move our check-in to two?",
+        ],
+        [
+          "Notes",
+          "summary",
+          "Send Maya the draft tomorrow morning. Ask to move the check-in to two.",
+        ],
+      ],
+      review: "Check changes before it pastes",
+    },
+    words: {
+      title: [
+        "Mix languages, keep names right",
+        "Mix{, um,} languages, keep{, like,} names right",
+      ],
+      lead: [
+        "Add a name to Vocabulary once, and Glyvox writes it your way.",
+        "Add a name to{, uh,} Vocabulary once, and Glyvox writes it{, it writes it} your way.",
+      ],
+      lines: [
+        [
+          "zh-Hant",
+          "明天 demo 前先把 API key 換掉，再 push 到 main。",
+          "{呃，}明天 demo 前先把{那個} API key 換掉，{然後}再 push 到 main。",
+        ],
+        [
+          "ja",
+          "demo の前に API key を差し替えて、main に push してください。",
+          "{えっと、}demo の前に{あの、}API key を差し替えて、main に push してください。",
+        ],
+        [
+          "es",
+          "Antes de la demo, cambia la API key y haz push a main.",
+          "{Eh,} antes de la demo, cambia{, este,} la API key y haz push a main.",
+        ],
+      ],
+      heard: "Heard as",
+      names: [
+        ["cooper tino", "Cupertino"],
+        ["clawed code", "Claude Code"],
+        ["post grass", "Postgres"],
+      ],
+    },
+    where: {
+      title: [
+        "You choose where each step runs",
+        "You choose{, like, you choose} where each{, uh,} step runs",
+      ],
+      speech: "Speech",
+      refinement: "Refinement",
+      mac: "This Mac",
+      plan: "Subscription",
+      cloud: "Cloud",
+      speechMac: "Audio never leaves your Mac.",
+      speechCloud: "Audio goes to the provider, on your own API key.",
+      refinementMac: "A local model cleans up the transcript. It stays here.",
+      refinementPlan: "Uses the Claude or ChatGPT plan you already pay for.",
+      refinementCloud: "The transcript goes to the provider you pick.",
+    },
+    agent: {
+      title: [
+        "Your AI agents can use it too",
+        "Your{, um,} AI agents can{, like,} use it too",
+      ],
+      lead: [
+        "Tell Claude Code or Codex what you need. Once you allow it, it runs Glyvox for you.",
+        "Tell Claude Code or{, uh, or} Codex what you need. Once you allow it, it{, like,} runs Glyvox for you.",
+      ],
+      ask: [
+        "Turn the interviews folder into text and subtitles.",
+        "{Okay so, um,} turn the{, the} interviews folder into text and{, uh,} subtitles.",
+      ],
+      files: [
+        [
+          "I kept forgetting what people told me.",
+          "{I, um,} I kept forgetting what people{, like,} told me.",
+        ],
+        [
+          "We moved the launch to Thursday.",
+          "We{, uh,} moved the launch to{, no wait,} Thursday.",
+        ],
+        [
+          "The second version was easier to read.",
+          "The{, the} second version was{, I guess,} easier to read.",
+        ],
+        [
+          "Ask me again after the demo.",
+          "{Um,} ask me again after{, you know,} the demo.",
+        ],
+      ],
+      note: "Sample files. Needs Glyvox 0.33.0 or later, and it is off until you turn it on.",
+      guides: [
+        "Let AI agents use Glyvox",
+        "Dictate to Claude\u00a0Code and Codex",
+      ],
+    },
+    record: {
+      title: [
+        "Turn any recording into a transcript",
+        "Turn any{, uh, any} recording into a{, like,} transcript",
+      ],
+      lead: [
+        "Record in Glyvox or import audio and video.",
+        "Record in Glyvox or{, um,} import audio and video.",
+      ],
+      name: "Podcast interview",
+      meta: "Oct 21 · 42:18",
+      speakers: ["Host", "Guest"],
+      turns: [
+        "So why record every conversation?",
+        "I kept forgetting what people told me.",
+        "And now?",
+        "Now I search them like email.",
+      ],
+    },
+    download: {
+      title: ["Get Glyvox", "Get{, um, just get} Glyvox"],
+      app: "Download the app",
+      note: "Free for Apple silicon Macs with macOS 15 or later. Open the DMG, drag Glyvox to Applications, then launch it to set up your first dictation.",
+      notarized:
+        "Notarized by Apple: checked for malicious software and signed with a Developer ID.",
+      help: "How to install it",
+      action: "Download for Mac",
+      setup: "What setup asks for",
+      facts: [
+        [
+          "A speech model",
+          "Setup downloads one, about 528 MB. The size can vary by language. After that, dictation works offline.",
+        ],
+        [
+          "Two permissions",
+          "Microphone, to hear you. Accessibility, to paste at your cursor.",
+        ],
+        ["One wait", "The first time, the model has to download and load."],
+      ],
+      window:
+        "The Settings window in Glyvox: cards for the microphone and the appearance beside the sidebar.",
+      build: "Build it yourself",
+      buildNote:
+        "The same app from its GPL-3.0 source, to read, change or contribute to. Needs Xcode, and a copy you build doesn’t update itself.",
+      buildAction: "Build instructions",
+    },
     faqTitle: "Questions",
     faq: {
       agents: [
@@ -115,212 +288,6 @@ export const en: Messages = {
           ", including where other apps are better.",
         ],
       ],
-    },
-    // Illustrative outputs for the bento graphics (decorative, sample text).
-    spoken: "Um, tell Maya the, uh, draft is coming tomorrow.",
-    outputs: [
-      "Tell Maya the draft is coming tomorrow.",
-      "Draft to Maya tomorrow.",
-      "Maya gets the draft tomorrow.",
-    ],
-    typed: "Hi Maya, I’ll send the draft tomorrow morning.",
-    mixed: {
-      kind: "languages",
-      samples: [
-        {
-          lang: "es",
-          sentence: "Antes de la demo, cambia la API key y haz push a main.",
-        },
-        {
-          lang: "ja",
-          sentence:
-            "demo の前に API key を差し替えて、main に push してください。",
-        },
-        {
-          lang: "zh-Hant",
-          sentence: "明天 demo 前先把 API key 換掉，再 push 到 main。",
-        },
-        {
-          lang: "fr",
-          sentence: "Avant la démo, change l’API key et fais un push sur main.",
-        },
-      ],
-    },
-    tiles: {
-      cursor: ["Inserts at your cursor", "In whatever app you’re typing in."],
-      shortcut: ["One shortcut", "Hold ⌃⌥, or record your own."],
-      profiles: ["Profiles", "Four built in, each one editable."],
-      vocabulary: ["Vocabulary", "Teach it names and jargon once."],
-      history: ["History", "Search it, flip to the original, copy."],
-      fallback: ["Nothing is lost", "If cleanup fails, the raw text goes in."],
-      privacy: [
-        "Stays on your Mac",
-        "Local models send nothing; keys stay in the Keychain.",
-      ],
-      mixed: [
-        "Your language, English mixed in",
-        "Mix English and technical terms into your sentences. Chinese can come out 繁體 or 简体.",
-      ],
-      plan: [
-        "Your Claude or ChatGPT plan",
-        "Claude Code or Codex, no API key.",
-      ],
-      agent: [
-        "Your AI agents can use it too",
-        "Dictate prompts to Claude Code or Codex. Once you allow it, they can also create profiles, transcribe a folder and export subtitles.",
-      ],
-      review: [
-        "Check before pasting",
-        "Optional, per profile. When a number, negation or name changes, it stops so you can pick the right words before pasting.",
-      ],
-    },
-    agentMore: "See how it works",
-    reviewArt: {
-      spoken: "Update staging. Do not deploy.",
-      refined: ["Update staging. ", "Deploy.", ""],
-      original: "Do not deploy.",
-      flag: "1 place to check",
-    },
-    privacyArt: {
-      mac: "This Mac",
-      speech: "Speech",
-      refinement: "Refinement",
-      cloud: "Cloud, if you choose",
-    },
-  },
-  preview: {
-    title: "One thought, three ways to write it",
-    steps: [
-      ["Hold", "and speak"],
-      "Let go, and Glyvox tidies it",
-      "It lands at your cursor",
-    ],
-    name: "Sample dictation",
-    said: "What you said",
-    inserts: "What you get with refinement",
-    note: "This example uses a script and never turns on your mic. Your first practice shows the transcript. You can turn on refinement afterwards.",
-    picker: "Refinement profile",
-    run: "Run sample",
-    noscript:
-      "Showing the Clean profile. Turn on JavaScript to run the sample.",
-    spoken: [
-      "“",
-      { filler: "Um," },
-      " let Maya know I’ll send the draft tomorrow morning. ",
-      { filler: "And, uh," },
-      " ask if we can move our check-in to two.”",
-    ],
-    examples: {
-      clean:
-        "Hi Maya, I’ll send the draft tomorrow morning. Could we move our check-in to two?",
-      concise:
-        "Maya, I’ll send the draft tomorrow morning. Can we move our check-in to two?",
-      summary:
-        "Send Maya the draft tomorrow morning. Ask to move the check-in to two.",
-    },
-    stop: "Stop",
-    again: "Run again",
-    placeholder: "The text appears here when you let go.",
-  },
-  meetings: {
-    title: "Turn any recording into a transcript",
-    steps: [
-      "Record or import",
-      "Speakers split into lanes",
-      "Written out, turn by turn",
-      "Export to text or subtitles",
-    ],
-    sample: "Sample transcript",
-    meeting: "Podcast interview",
-    meta: "Oct 21 · 42:18 · Whisper Large v3 Turbo",
-    turns: [
-      [1, "0:02", "So why record every conversation?"],
-      [2, "0:06", "I kept forgetting what people told me."],
-      [1, "0:13", "And now?"],
-      [2, "0:15", "Now I search them like email."],
-    ],
-    play: "Play sample",
-    export: "Export",
-    guide: "Transcription guide",
-  },
-  interface: {
-    appearanceTitle: "Make the recording window yours",
-    tryStyles:
-      "Try five animations, switch between raised and flat controls, or hide the timer.",
-    seeWindow: "Compare light and dark modes",
-    title: "A closer look at Glyvox",
-    options:
-      "Choose separate icons for light and dark mode, resize the text, or add color to your recording animation with Disco.",
-    recording: "Recording window",
-    styles: ["Classic", "Cube", "Sonic", "Orbit", "Silk"],
-    material: "Interface style",
-    surfaces: ["Neumorphism", "Flat"],
-    timer: "Show timer",
-    alt: "Glyvox’s Settings page in light mode: a sidebar beside raised cards for the microphone and appearance, including the six recording-window styles.",
-    compare: "Compare light and dark appearance",
-    half: "Half light, half dark",
-    allLight: "All light",
-    allDark: "All dark",
-    mixed: "{light}% light, {dark}% dark",
-    materials: "Materials in the window",
-    caption: "Rendered from the app with the Graphite accent.",
-    drag: "Drag to compare light and dark.",
-    press: ["Keys that press in", "Hold ⌃⌥ on your keyboard to press them."],
-    select: [
-      "Selection that slides",
-      "The well moves first; the icon’s island follows.",
-    ],
-    travel: [
-      "Controls with travel",
-      "Knobs and thumbs slide inside their tracks.",
-    ],
-    callouts: {
-      "Carved mark": ["Carved mark", "Its waveform is cut in."],
-      "Pressed well": ["Pressed well", "The current page sinks in."],
-      "Raised button": ["Raised button", "Controls stand up to press."],
-      "Raised card": ["Raised card", "Each section lifts off the page."],
-      "Engraved divider": ["Engraved divider", "Rows split by a groove."],
-      "Reactive capsules": [
-        "Reactive capsules",
-        "Five styles follow your voice.",
-      ],
-    },
-  },
-  pipeline: {
-    title: "You choose where each step runs",
-    speech: "Speech",
-    refinement: "Refinement",
-    insertion: "Insertion",
-    where: (stage) => `Where ${stage.toLowerCase()} runs`,
-    mac: "This Mac",
-    cloud: "Cloud",
-    plan: "Subscription",
-    speechMac: "Audio never leaves your Mac.",
-    speechCloud: "Audio goes to the provider, on your own API key.",
-    refinementMac: "A local model cleans up the transcript. It stays here.",
-    refinementCloud: "The transcript goes to the provider you pick.",
-    refinementPlan: "Uses the Claude or ChatGPT plan you already pay for.",
-    atCursor: "At your cursor",
-    insertionLine:
-      "Vocabulary fixes names last, then the text goes into the app you’re typing in.",
-    heard: "um meet me in cooper tino at nine",
-    refined: "Meet me in cooper tino at nine.",
-    fix: ["Meet me in", "at nine."],
-  },
-  get: {
-    title: "Get Glyvox",
-    download: {
-      title: "Download the app",
-      note: "Free for Apple silicon Macs with macOS 15 or later. Open the DMG, drag Glyvox to Applications, then launch it to set up your first dictation.",
-      first:
-        "Notarized by Apple: checked for malicious software and signed with a Developer ID.",
-      help: "How to install it",
-      action: "Download for Mac",
-    },
-    source: {
-      title: "Build it yourself",
-      note: "The same app from its GPL-3.0 source, to read, change or contribute to. Needs Xcode, and a copy you build doesn’t update itself.",
-      action: "Build instructions",
     },
   },
   guideLinks: {
