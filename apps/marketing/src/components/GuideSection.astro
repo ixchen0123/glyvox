@@ -1,5 +1,5 @@
 ---
-import { phrases } from "../lib/phrases";
+import Phrases from "./Phrases.astro";
 
 /**
  * One section of a guide or a text page: its heading, then its content at a
@@ -15,9 +15,7 @@ const { id, title, class: className } = Astro.props;
 
 <section class:list={["guide-section", className]} aria-labelledby={id}>
   <h2 id={id}>
-    {phrases(title).flatMap((phrase, index) =>
-      index > 0 ? [<wbr />, phrase] : [phrase],
-    )}
+    <Phrases text={title} />
   </h2>
   <div class="guide-body">
     <slot />

@@ -2,6 +2,7 @@
 import { guidesFor } from "../data/guides";
 import type { Locale } from "../i18n";
 import "../styles/guides.css";
+import Phrases from "./Phrases.astro";
 
 /**
  * The guides as a list, one row each: the title and one line on what it
@@ -30,7 +31,9 @@ const entries = guidesFor(locale).filter((guide) => guide.slug !== exclude);
         aria-labelledby={id(guide.slug)}
         aria-describedby={`guide-${guide.slug}-summary`}
       >
-        <Heading id={id(guide.slug)}>{guide.title}</Heading>
+        <Heading id={id(guide.slug)}>
+          <Phrases text={guide.title} />
+        </Heading>
         <p id={`guide-${guide.slug}-summary`}>{guide.summary}</p>
       </a>
     </li>

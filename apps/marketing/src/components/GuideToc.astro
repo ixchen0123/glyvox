@@ -17,7 +17,10 @@ const sections = [
   ...html.matchAll(
     /<section class="guide-section[^"]*" aria-labelledby="([^"]+)"[^>]*>\s*<h2 id="\1"[^>]*>([\s\S]*?)<\/h2>/g,
   ),
-].map(([, id, title]) => ({ id, title: title.replace(/<[^>]+>/g, "").trim() }));
+].map(([, id, title]) => ({
+  id,
+  title: title.replace(/<(?!wbr)[^>]+>/g, "").trim(),
+}));
 ---
 
 {sections.length >= 3 && (

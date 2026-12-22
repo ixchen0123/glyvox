@@ -270,7 +270,7 @@ and Local releases below.
   intro line. Only the homepage has the hold gesture and ink motion; other pages
   have no entrance or scroll motion. Guide bodies in `src/locales/<code>/guides/`
   date their structured data from Git, so restyle them through CSS, not by editing
-  their markup. Large Japanese headings break between words (`src/lib/phrases.ts`).
+  their markup. Chinese and Japanese headings break between words (`src/lib/phrases.ts`).
   Support quotes the app's catalog labels; add answers rather than squeezing it to
   one screen. Feedback (`/feedback/`,
   AD-154) is the private intake beside GitHub Issues: a form (problem or idea,

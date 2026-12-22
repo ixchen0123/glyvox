@@ -13,6 +13,7 @@ import {
   sourcesOf,
 } from "../lib/source-dates.mjs";
 import { pages } from "../locales";
+import { phraseHeadings } from "../lib/phrases";
 import "../styles/guides.css";
 
 /**
@@ -38,7 +39,7 @@ const article = {
   published: firstCommitted(source),
   modified: lastCommitted(sourcesOf(guide.href, locales)),
 };
-const body = await Astro.slots.render("default");
+const body = phraseHeadings(await Astro.slots.render("default"));
 ---
 
 <Layout

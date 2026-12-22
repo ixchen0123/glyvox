@@ -1,5 +1,5 @@
 ---
-import { phrases } from "../../lib/phrases";
+import Phrases from "../Phrases.astro";
 
 /**
  * A page section: its title, an optional lead, then content. The `above` slot
@@ -51,9 +51,7 @@ const width = [...title].reduce(
       id={headingId}
       class:list={[level === 1 && "page-title", width > 28 && "is-long"]}
     >
-      {phrases(title).flatMap((phrase, index) =>
-        index > 0 ? [<wbr />, phrase] : [phrase],
-      )}
+      <Phrases text={title} />
     </Heading>
     {intro && <p class="lead">{intro}</p>}
   </div>

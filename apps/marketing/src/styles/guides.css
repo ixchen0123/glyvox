@@ -57,11 +57,6 @@
     max-width: var(--measure);
     margin-block-end: 30px;
   }
-  /* Japanese headings break between words (src/lib/phrases.ts). */
-  .guide-section > h2:has(wbr) {
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
   .guide-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

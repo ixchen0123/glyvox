@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import Arrow from "../components/Arrow.astro";
+import Phrases from "../components/Phrases.astro";
 import Button from "../components/ui/Button.astro";
 import Section from "../components/ui/Section.astro";
 import { changelogFor, changelogSourceLabel } from "../data/changelogs";
@@ -128,12 +129,16 @@ const milestones = changelog.filter(
                   isPatch(entry.version) && "visually-hidden",
                 ]}
               >
-                <a href={`#${entry.id}`}>{entry.title}</a>
+                <a href={`#${entry.id}`}>
+                  <Phrases text={entry.title} />
+                </a>
               </h2>
               <ul class="release-changes">
                 {entry.changes.map((change) => (
                   <li>
-                    <h3>{change.title}</h3>
+                    <h3>
+                      <Phrases text={change.title} />
+                    </h3>
                     <p>{change.description}</p>
                   </li>
                 ))}

@@ -7,6 +7,7 @@ import Section from "../components/ui/Section.astro";
 import type { Breadcrumb } from "../lib/seo";
 import { localeOf } from "../i18n";
 import { pages } from "../locales";
+import { phraseHeadings } from "../lib/phrases";
 import "../styles/guides.css";
 
 /**
@@ -22,7 +23,7 @@ interface Props {
 }
 const { title, description, heading, breadcrumbs } = Astro.props;
 const locale = localeOf(Astro.url.pathname);
-const body = await Astro.slots.render("default");
+const body = phraseHeadings(await Astro.slots.render("default"));
 ---
 
 <Layout title={title} description={description} breadcrumbs={breadcrumbs}>

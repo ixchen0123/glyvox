@@ -388,8 +388,8 @@
   :is(.page-title, .title):is(:lang(zh), :lang(ja)) {
     margin-inline-start: -0.03em;
   }
-  /* Titles with <wbr> break only there. */
-  :is(.page-title, .title):has(wbr) {
+  /* Titles with <wbr> (components/Phrases.astro) break only there. */
+  :is(h1, h2, h3, .guide-toc a):has(wbr) {
     word-break: keep-all;
     overflow-wrap: anywhere;
   }

@@ -1,0 +1,12 @@
+---
+import { phrases } from "../lib/phrases";
+
+/** A heading's text with <wbr> between its words (Chinese and Japanese). */
+interface Props {
+  text: string;
+}
+---
+
+{phrases(Astro.props.text).flatMap((phrase, index) =>
+  index > 0 ? [<wbr />, phrase] : [phrase],
+)}
