@@ -122,7 +122,8 @@
       ],
       "counted": {
         "visit": 1,
-        "github": 1
+        "github": 1,
+        "guide": 1
       }
     },
     "/feedback/": {
@@ -293,7 +294,8 @@
       "anchors": ["dictation", "no-analytics", "feedback"],
       "counted": {
         "visit": 1,
-        "github": 1
+        "github": 1,
+        "guide": 1
       }
     },
     "/support/": {

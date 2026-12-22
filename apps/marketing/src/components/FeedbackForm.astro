@@ -2,6 +2,7 @@
 import Button from "./ui/Button.astro";
 import { pages } from "../locales";
 import { href, type Locale } from "../i18n";
+import "../styles/feedback.css";
 
 /**
  * The feedback form. It posts to the site's own Worker (worker/feedback.ts),
@@ -75,13 +76,13 @@ const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
         <span data-kind="problem">{copy.problemLabel}</span>
         <span data-kind="idea">{copy.ideaLabel}</span>
       </label>
-      <p id="feedback-details-hint" class="feedback-hint">
+      <p id="feedback-details-hint" class="feedback-hint fine">
         <span data-kind="problem">{copy.problemHint}</span>
         <span data-kind="idea">{copy.ideaHint}</span>
       </p>
       <textarea
         id="feedback-details"
-        class="feedback-input"
+        class="field"
         name="details"
         rows="7"
         required
@@ -106,7 +107,7 @@ const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
         {copy.images}
         <span class="feedback-optional">{copy.optional}</span>
       </span>
-      <p id="feedback-images-hint" class="feedback-hint">
+      <p id="feedback-images-hint" class="feedback-hint fine">
         {copy.imagesHint}
       </p>
       <ul class="feedback-thumbs" data-images-list hidden></ul>
@@ -125,7 +126,11 @@ const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
           data-images-input
         />
       </label>
-      <p class="feedback-images-status" role="status" data-images-status></p>
+      <p
+        class="feedback-images-status fine"
+        role="status"
+        data-images-status
+      ></p>
     </div>
 
     <div class="feedback-row" data-kind="problem">
@@ -134,12 +139,12 @@ const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
           {copy.version}
           <span class="feedback-optional">{copy.optional}</span>
         </label>
-        <p id="feedback-version-hint" class="feedback-hint">
+        <p id="feedback-version-hint" class="feedback-hint fine">
           {copy.versionHint}
         </p>
         <input
           id="feedback-version"
-          class="feedback-input"
+          class="field"
           name="version"
           maxlength="80"
           autocomplete="off"
@@ -153,12 +158,12 @@ const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
           {copy.mac}
           <span class="feedback-optional">{copy.optional}</span>
         </label>
-        <p class="feedback-hint" aria-hidden="true">
+        <p class="feedback-hint fine" aria-hidden="true">
           &nbsp;
         </p>
         <input
           id="feedback-mac"
-          class="feedback-input"
+          class="field"
           name="mac"
           maxlength="120"
           autocomplete="off"
@@ -173,12 +178,12 @@ const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
         {copy.email}
         <span class="feedback-optional">{copy.optional}</span>
       </label>
-      <p id="feedback-email-hint" class="feedback-hint">
+      <p id="feedback-email-hint" class="feedback-hint fine">
         {copy.emailHint}
       </p>
       <input
         id="feedback-email"
-        class="feedback-input"
+        class="field"
         name="email"
         type="email"
         maxlength="254"
@@ -188,16 +193,16 @@ const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
       />
     </div>
 
-    <p class="feedback-note">
+    <p class="fine">
       {copy.note[0]}
       <a href={privacy}>{copy.note[1]}</a>
       {copy.note[2]}
     </p>
     <div class="feedback-actions">
-      <Button type="submit" variant="primary" data-feedback-submit>
+      <Button type="submit" variant="primary" size="lg" data-feedback-submit>
         {copy.submit}
       </Button>
-      <p class="feedback-status" role="status" data-feedback-status></p>
+      <p class="feedback-status fine" role="status" data-feedback-status></p>
     </div>
   </form>
 </div>
