@@ -75,7 +75,8 @@
     --muted: #5d5d5f; /* secondary text, 6.5:1 */
     --filler: #767678; /* spoken filler words, 4.5:1 */
     --line: #dededf; /* hairlines between rows, card edges */
-    --line-strong: #c5c5c7; /* control edges */
+    --line-strong: #c5c5c7; /* menus, tags, table heads */
+    --edge: #868688; /* keys and fields: 3:1 on paper and on a track */
     --track: #ececee; /* segmented tracks, inline code */
     --thumb: #ffffff;
     /* The caret, the app's system accent. Never text, fills or focus rings. */
@@ -138,6 +139,7 @@
       --filler: light-dark(#767678, #8c8c8e);
       --line: light-dark(#dededf, #2c2c2e);
       --line-strong: light-dark(#c5c5c7, #49494b);
+      --edge: light-dark(#868688, #6a6a6c);
       --track: light-dark(#ececee, #1f1f21);
       --thumb: light-dark(#ffffff, #3b3b3d);
       --accent: light-dark(#007aff, #0a84ff);
@@ -388,8 +390,9 @@
   :is(.page-title, .title):is(:lang(zh), :lang(ja)) {
     margin-inline-start: -0.03em;
   }
-  /* Titles with <wbr> (components/Phrases.astro) break only there. */
-  :is(h1, h2, h3, .guide-toc a):has(wbr) {
+  /* Titles and the line under them, with <wbr> (components/Phrases.astro),
+     break only there. */
+  :is(h1, h2, h3, .lead, .lede, .guide-toc a):has(wbr) {
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
@@ -398,6 +401,7 @@
     font-size: var(--lead);
     line-height: var(--lead-leading);
     letter-spacing: var(--lead-track);
+    text-wrap: balance;
   }
   .big {
     font-size: var(--big);
@@ -433,7 +437,7 @@
     gap: 10px;
     min-height: 40px;
     padding: 0 18px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--edge);
     border-radius: var(--radius-control);
     background: none;
     color: var(--ink);
@@ -701,7 +705,7 @@
   .segmented-thumb,
   .segmented:not(.has-thumb)
     > :is(:has(input:checked), .is-selected, [aria-pressed="true"]) {
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--edge);
     border-radius: var(--radius-thumb);
     background: var(--thumb);
   }
@@ -723,7 +727,7 @@
     width: 100%;
     min-height: 44px;
     padding: 10px 14px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--edge);
     border-radius: var(--radius-control);
     background: var(--paper);
     font-size: var(--step-1);
@@ -995,8 +999,10 @@
     .site-menu-more {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px 24px;
+      justify-content: space-between;
+      gap: 4px 12px;
       margin-block-start: auto;
+      font-size: var(--step-0);
     }
     .site-menu-more a[aria-current] {
       font-weight: 600;
@@ -1040,6 +1046,7 @@
     :root {
       --line: var(--muted);
       --line-strong: var(--ink);
+      --edge: var(--ink);
       --filler: var(--muted);
     }
   }

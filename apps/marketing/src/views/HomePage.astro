@@ -2,6 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import "../styles/home.css";
 import MacDownload from "../components/MacDownload.astro";
+import Phrases from "../components/Phrases.astro";
 import Rich from "../components/Rich.astro";
 import Said from "../components/Said.astro";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -116,7 +117,9 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
         room={0.5}
       />
       <Said class="lead" line={ways.lead} room={1.6} />
-      <p class="lead no-js">{ways.once}</p>
+      <p class="lead no-js">
+        <Phrases text={ways.once} />
+      </p>
       <div class="apps" data-arrive>
         {ways.apps.map(([name, profile, text]) => (
           <Surface as="article" class="app">
@@ -352,6 +355,32 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
       </p>
     </section>
 
+    <!-- The page's one gesture: the app's own shortcut, ⌃⌥, held. Here, after
+         the last sample, because on phones it is a bar that ends with them. -->
+    <button
+      class="hold js-only"
+      type="button"
+      aria-pressed="false"
+      aria-label={copy.hold.name}
+      data-growth="play"
+    >
+      {["hold-side", "hold-inside"].map((place) => (
+        <span class={place}>
+          <span class="idle">{copy.hold.idle}</span>
+          <span class="again">{copy.hold.again}</span>
+          <span class="held">{copy.hold.held}</span>
+        </span>
+      ))}
+      <kbd>
+        <b>⌃</b>
+        <span>control</span>
+      </kbd>
+      <kbd>
+        <b>⌥</b>
+        <span>option</span>
+      </kbd>
+    </button>
+
     <section
       class="wrap section-space"
       id="get-glyvox"
@@ -438,31 +467,6 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
     </section>
   </main>
   <SiteFooter />
-
-  <!-- The page's one gesture: the app's own shortcut, ⌃⌥, held. -->
-  <button
-    class="hold js-only"
-    type="button"
-    aria-pressed="false"
-    aria-label={copy.hold.name}
-    data-growth="play"
-  >
-    {["hold-side", "hold-inside"].map((place) => (
-      <span class={place}>
-        <span class="idle">{copy.hold.idle}</span>
-        <span class="again">{copy.hold.again}</span>
-        <span class="held">{copy.hold.held}</span>
-      </span>
-    ))}
-    <kbd>
-      <b>⌃</b>
-      <span>control</span>
-    </kbd>
-    <kbd>
-      <b>⌥</b>
-      <span>option</span>
-    </kbd>
-  </button>
 
   <script>
     // A chunk of its own, so its size stays visible (scripts/check-size.mjs).

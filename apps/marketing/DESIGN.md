@@ -8,6 +8,7 @@ colors:
   filler: "#767678"
   line: "#dededf"
   line-strong: "#c5c5c7"
+  edge: "#868688"
   track: "#ececee"
   thumb: "#ffffff"
   caret: "#007aff"
@@ -17,6 +18,7 @@ colors:
   dark-filler: "#8c8c8e"
   dark-line: "#2c2c2e"
   dark-line-strong: "#49494b"
+  dark-edge: "#6a6a6c"
   dark-track: "#1f1f21"
   dark-thumb: "#3b3b3d"
   dark-caret: "#0a84ff"
@@ -58,13 +60,15 @@ part on one unlinked page.
 | `--muted`       | `#5d5d5f` | `#a3a3a5` | Secondary text, labels               |
 | `--filler`      | `#767678` | `#8c8c8e` | Words cleanup removes, placeholders  |
 | `--line`        | `#dededf` | `#2c2c2e` | Hairlines, card edges                |
-| `--line-strong` | `#c5c5c7` | `#49494b` | Edges of anything pressable          |
+| `--line-strong` | `#c5c5c7` | `#49494b` | Menus, tags, table heads, the window |
+| `--edge`        | `#868688` | `#6a6a6c` | Edges of keys and fields             |
 | `--track`       | `#ececee` | `#1f1f21` | Segmented tracks, code, hovered rows |
 | `--accent`      | `#007aff` | `#0a84ff` | The caret                            |
 
-All text meets 4.5:1. The page follows the system appearance until the visitor
-uses the light/dark key in the header; the choice stays in the browser and is
-applied before the first paint.
+All text meets 4.5:1. `--edge` meets 3:1 on paper and on a track, because it is
+what shows where to press or type; lines that only divide stay light. The page
+follows the system appearance until the visitor uses the light/dark key in the
+header; the choice stays in the browser and is applied before the first paint.
 
 ## Typography
 
@@ -90,10 +94,11 @@ for titles and keys, 500 for `.big`, 400 for everything else.
 language, so the promise breaks only where `|` says. On phones 700 px high or
 less it gives way to the download, the source link and the requirements.
 
-Every Chinese and Japanese heading breaks between words: homepage titles carry
-`<wbr>`, all others go through `components/Phrases.astro` (`src/lib/phrases.ts`,
-which also handles the `h3` in guide bodies). Numbers follow the page's
-language: Spanish pages take measured values through `src/locales/es/numbers.ts`.
+Every Chinese and Japanese heading, and the line under it, breaks between words:
+homepage titles carry `<wbr>`, all others go through `components/Phrases.astro`
+(`src/lib/phrases.ts`, which also handles the `h3` in guide bodies and the
+homepage's `.lede` and `.lead`). Numbers follow the page's language: Spanish
+pages take measured values through `src/locales/es/numbers.ts`.
 
 ## Layout
 
@@ -165,12 +170,12 @@ recognition really hears it wrong ("cooper tino").
 The key (⌃⌥, the app's own shortcut) stands in the corner of the first screen.
 Once the page scrolls it shrinks into the empty margin beside the content, so it
 never covers text; at 1000 px and below, where the margin is too narrow, it is a
-bar across the bottom. Holding it, on the keyboard or the
-screen, shows the spoken page; a third key, scrolling away or changing the
-appearance lets go. Assistive technology gets one named button whose name says
-that only the look changes. Three profiles, two languages in one sentence, an
-agent's four files and a transcript are examples written by us, not
-measurements.
+bar across the bottom that leaves with the last sample, before Get Glyvox.
+Holding it, on the keyboard or the screen, shows the spoken page; a third key,
+scrolling away or changing the appearance lets go. Assistive technology gets one
+named button whose name says that only the look changes. Three profiles, two
+languages in one sentence, an agent's four files and a transcript are examples
+written by us, not measurements.
 
 ## Motion
 

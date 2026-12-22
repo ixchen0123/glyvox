@@ -53,7 +53,11 @@ const width = [...title].reduce(
     >
       <Phrases text={title} />
     </Heading>
-    {intro && <p class="lead">{intro}</p>}
+    {intro && (
+      <p class="lead">
+        <Phrases text={intro} />
+      </p>
+    )}
   </div>
   <slot />
 </section>

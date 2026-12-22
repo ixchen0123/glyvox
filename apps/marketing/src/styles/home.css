@@ -86,12 +86,16 @@
   }
 
   /* ---- First screen ---- */
+  .home {
+    /* Under the first screen's last line. */
+    --foot: clamp(28px, 4.4svh, 44px);
+  }
   .hero {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     min-height: calc(100svh - var(--header));
-    padding-block: clamp(8px, 2svh, 28px) clamp(28px, 4.4svh, 44px);
+    padding-block: clamp(8px, 2svh, 28px) var(--foot);
   }
   .display {
     margin-inline-start: -0.055em;
@@ -134,6 +138,7 @@
     font-size: var(--lead);
     line-height: var(--lead-leading);
     letter-spacing: var(--lead-track);
+    text-wrap: balance;
   }
   .hero-actions {
     display: flex;
@@ -176,6 +181,7 @@
     width: var(--key);
     height: var(--key);
     padding: 0;
+    border-color: var(--edge);
     border-radius: var(--radius-card);
     background: var(--paper);
     font-size: 13px;
@@ -301,8 +307,9 @@
   .home .fine + .links {
     margin-block-start: 24px;
   }
-  .home .rows > * > .label {
-    padding-block-start: 0.5em;
+  /* A label stands on the line of the text beside it, whatever its size. */
+  .home .rows > * {
+    align-items: baseline;
   }
 
   /* One thought, three apps. */
@@ -426,11 +433,7 @@
   }
   .files > li {
     grid-template-columns: var(--side) minmax(0, 1fr) 200px;
-    align-items: baseline;
     padding-block: 18px;
-  }
-  .home .files .label {
-    padding-block-start: 0;
   }
   .made {
     display: flex;
@@ -594,10 +597,13 @@
       max-width: 30rem;
     }
     /* The margin is too narrow for a key here: a bar under the thumb, the
-       width of the window, that text ends above. */
-    .hero {
-      --bar: 80px;
-      padding-block-end: calc(var(--bar) + 32px);
+       width of the window. It stays with the samples and leaves with the last
+       one, so that it never covers the download or the questions. */
+    .home {
+      --foot: 112px; /* the bar and 32px */
+    }
+    .hero + .section-space {
+      padding-block-start: calc(var(--section) - var(--foot));
     }
     /* Keyboard focus scrolls to above the bar, never behind it. */
     :root.js {
@@ -605,12 +611,14 @@
     }
     .hold,
     .is-down .hold {
-      inset-inline: 0;
+      position: sticky;
+      inset-inline: auto;
       inset-block-end: 0;
       display: flex;
       justify-content: center;
-      width: auto;
+      width: 100%;
       height: auto;
+      margin-block-start: 40px;
       padding: 10px var(--pad) calc(14px + env(safe-area-inset-bottom));
       border-radius: 0;
       background: var(--paper);
@@ -626,7 +634,7 @@
       width: 100%;
       max-width: 26rem;
       height: 56px;
-      border: 1px solid var(--line-strong);
+      border: 1px solid var(--edge);
       border-radius: var(--radius-control);
       font-size: var(--step-1);
       font-weight: 600;
@@ -638,9 +646,6 @@
       border-color: var(--ink);
       background: var(--ink);
       color: var(--paper);
-    }
-    .js .home + .site-footer {
-      padding-block-end: 130px;
     }
     .apps {
       grid-template-columns: minmax(0, 1fr);
@@ -712,9 +717,6 @@
     .aside {
       margin-inline-start: 0;
     }
-    .home .rows > * > .label {
-      padding-block-start: 0;
-    }
     .names {
       grid-template-columns: minmax(0, 1fr);
       gap: 16px;
@@ -771,10 +773,12 @@
      and the requirements end above the bar. --rest is what everything but the
      title takes; the narrowest phones wrap that text onto more lines. */
   @media (max-width: 700px) and (max-height: 700px) {
+    .home {
+      --foot: 76px; /* a lower bar and 12px */
+    }
     .hero {
-      --bar: 64px;
       --rest: max(345px, 750px - 112.5vw);
-      padding-block: 6px calc(var(--bar) + 12px);
+      padding-block-start: 6px;
     }
     .hold,
     .is-down .hold {
@@ -791,7 +795,7 @@
     }
     /* Its requirements line is the longest and wraps first. */
     .display:lang(zh-Hans) {
-      font-size: min(20vw, (100svh - var(--rest) - 30px) / 4.32);
+      font-size: min(20vw, (100svh - var(--rest) - 40px) / 4.32);
     }
     /* Three lines, as in Japanese, instead of five. */
     .display:lang(es) {
