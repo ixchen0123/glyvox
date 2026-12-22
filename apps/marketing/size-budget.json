@@ -1,9 +1,9 @@
 {
-  "html": 20,
-  "css": 24,
-  "js": 12,
-  "later": 170,
+  "html": 12,
+  "css": 9,
+  "js": 4,
+  "later": 16,
   "fonts": 48,
-  "images": 141,
+  "images": 116,
   "heroMotion": 15
 }
