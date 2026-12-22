@@ -16,10 +16,9 @@ import { pages } from "../locales";
 import "../styles/guides.css";
 
 /**
- * A guide page in any language: breadcrumbs, the title alone (no intro line
- * under it), then the guide's sections (GuideSection: a numbered heading and
- * its content on the island) beside "On this page" (GuideToc), then the
- * other guides.
+ * A guide page in any language: the way back to the guides, the title alone
+ * (no intro line), then the guide's sections (GuideSection) beside "On this
+ * page" (GuideToc), then the other guides.
  */
 interface Props {
   guide: Guide;
@@ -49,20 +48,10 @@ const body = await Astro.slots.render("default");
   article={article}
 >
   <SiteHeader />
-  <main id="main" class="island subpage">
-    <Section id="guide" level={1} first title={guide.title}>
-      <nav class="guide-breadcrumbs" aria-label={copy.breadcrumb}>
-        <ol>
-          {breadcrumbs.map((item, index) => (
-            <li>
-              {index === breadcrumbs.length - 1 ? (
-                <span aria-current="page">{item.name}</span>
-              ) : (
-                <a href={item.path}>{item.name}</a>
-              )}
-            </li>
-          ))}
-        </ol>
+  <main id="main">
+    <Section id="guide" level={1} first title={guide.title} class="guide-page">
+      <nav class="guide-crumb fine" aria-label={copy.breadcrumb}>
+        <a href={localizedPath("/guides/", locale)}>{copy.guides}</a>
       </nav>
       <div class="guide-layout">
         <GuideToc html={body} label={copy.onThisPage} />
@@ -72,7 +61,7 @@ const body = await Astro.slots.render("default");
       </div>
     </Section>
     <Section id="related" title={copy.related}>
-      <GuideLinks exclude={guide.slug} locale={locale} />
+      <GuideLinks exclude={guide.slug} headingLevel={3} locale={locale} />
     </Section>
   </main>
   <SiteFooter />

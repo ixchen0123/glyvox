@@ -1,6 +1,6 @@
 // "On this page" (components/GuideToc.astro): the section being read takes
-// aria-current and a raised thumb slides to it on the selection curve (CSS).
-// Without JavaScript the links work and no thumb shows.
+// aria-current, which ends its link in the caret (guides.css). Without
+// JavaScript the links work and none is marked.
 const nav = document.querySelector<HTMLElement>("[data-guide-toc]");
 if (nav) setup(nav);
 
@@ -29,10 +29,6 @@ function setup(nav: HTMLElement) {
       link.setAttribute("aria-current", "location");
       selected = link;
     }
-    const item = link.parentElement!;
-    nav.style.setProperty("--thumb-y", `${item.offsetTop}px`);
-    nav.style.setProperty("--thumb-height", `${item.offsetHeight}px`);
-    nav.dataset.ready = "";
   };
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(update);

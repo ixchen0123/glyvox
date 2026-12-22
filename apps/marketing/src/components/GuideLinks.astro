@@ -1,67 +1,37 @@
 ---
-import GuideGlyph from "./GuideGlyph.astro";
-import { guideGlyphs, guidesFor } from "../data/guides";
+import { guidesFor } from "../data/guides";
 import type { Locale } from "../i18n";
-import { messages } from "../i18n/messages";
 import "../styles/guides.css";
 
 /**
- * The guide picker: one raised tile per guide, each a small graphic in a
- * recessed well over a short label (src/i18n/messages, guideLinks.labels).
- * The whole tile is the link, named by the guide's full title. `detail` (the
- * guide hub) shows the full title as a heading and the one-line summary
- * instead of the label.
+ * The guides as a list, one row each: the title and one line on what it
+ * answers. The whole row is the link, named by the title.
  */
 interface Props {
   exclude?: string;
   headingLevel?: 2 | 3;
   locale?: Locale;
-  detail?: boolean;
 }
 
-const {
-  exclude,
-  headingLevel = 3,
-  locale = "en",
-  detail = false,
-} = Astro.props;
-const labels = messages[locale].guideLinks.labels;
+const { exclude, headingLevel = 3, locale = "en" } = Astro.props;
 const Heading = headingLevel === 2 ? "h2" : "h3";
+// The guide list's own titles are anchors (/guides/#guide-…); under another
+// guide they only name their links.
+const id = (slug: string) =>
+  headingLevel === 2 ? `guide-${slug}` : `guide-${slug}-title`;
 const entries = guidesFor(locale).filter((guide) => guide.slug !== exclude);
-// Balanced desktop rows: up to four across, three when that divides evenly
-// (six guides read as 3 + 3, seven as 4 + 3 with the short row centred).
-const count = entries.length;
-const columns = count <= 4 ? count : count % 3 === 0 && count % 4 !== 0 ? 3 : 4;
 ---
 
-<ul
-  class:list={["guide-links", detail && "guide-links-detail"]}
-  style={`--guide-columns: ${columns}`}
->
+<ul class="guide-list">
   {entries.map((guide) => (
-    <li class="guide-pick">
+    <li>
       <a
-        class="guide-pick-link"
         href={guide.href}
-        aria-label={detail ? undefined : guide.title}
-        aria-labelledby={detail ? `guide-${guide.slug}` : undefined}
-        aria-describedby={detail ? `guide-${guide.slug}-summary` : undefined}
+        aria-labelledby={id(guide.slug)}
+        aria-describedby={`guide-${guide.slug}-summary`}
       >
-        <span class="guide-pick-art">
-          <GuideGlyph kind={guideGlyphs[guide.slug]} locale={locale} />
-        </span>
-        {detail ? (
-          <>
-            <Heading class="guide-pick-title" id={`guide-${guide.slug}`}>
-              {guide.title}
-            </Heading>
-            <p class="guide-pick-summary" id={`guide-${guide.slug}-summary`}>
-              {guide.summary}
-            </p>
-          </>
-        ) : (
-          <span class="guide-pick-label">{labels[guide.slug]}</span>
-        )}
+        <Heading id={id(guide.slug)}>{guide.title}</Heading>
+        <p id={`guide-${guide.slug}-summary`}>{guide.summary}</p>
       </a>
     </li>
   ))}
