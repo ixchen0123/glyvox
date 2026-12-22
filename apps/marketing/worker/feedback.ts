@@ -56,7 +56,7 @@ export interface Feedback {
 type Survey = (typeof config.surveys)["production"];
 
 const codes = new Set(languages.map((language) => language.code));
-const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Plain text: no control characters except line breaks and tabs. */
 function clean(value: unknown, max: number, multiline = false) {

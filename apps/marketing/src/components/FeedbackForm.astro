@@ -2,6 +2,7 @@
 import Button from "./ui/Button.astro";
 import { pages } from "../locales";
 import { href, type Locale } from "../i18n";
+import { emailShape } from "../../worker/feedback";
 import "../styles/feedback.css";
 
 /**
@@ -21,6 +22,8 @@ interface Props {
 const { locale } = Astro.props;
 const copy = pages[locale].feedback;
 const privacy = `${href("/privacy/", locale)}#feedback`;
+// The Worker's own rule, so the browser marks an address it would refuse.
+const emailPattern = emailShape.source.slice(1, -1);
 const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
 ---
 
@@ -186,6 +189,7 @@ const counts = JSON.stringify([0, 1, 2, 3].map(copy.imageCount));
         class="field"
         name="email"
         type="email"
+        pattern={emailPattern}
         maxlength="254"
         autocomplete="email"
         spellcheck="false"

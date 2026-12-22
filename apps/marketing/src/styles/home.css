@@ -599,6 +599,10 @@
       --bar: 80px;
       padding-block-end: calc(var(--bar) + 32px);
     }
+    /* Keyboard focus scrolls to above the bar, never behind it. */
+    :root.js {
+      scroll-padding-block-end: calc(96px + env(safe-area-inset-bottom));
+    }
     .hold,
     .is-down .hold {
       inset-inline: 0;
