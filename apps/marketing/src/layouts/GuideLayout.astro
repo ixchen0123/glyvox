@@ -49,8 +49,8 @@ const body = await Astro.slots.render("default");
 >
   <SiteHeader />
   <main id="main">
-    <Section id="guide" level={1} first title={guide.title} class="guide-page">
-      <nav class="guide-crumb fine" aria-label={copy.breadcrumb}>
+    <Section id="guide" level={1} first title={guide.title}>
+      <nav slot="above" class="guide-crumb fine" aria-label={copy.breadcrumb}>
         <a href={localizedPath("/guides/", locale)}>{copy.guides}</a>
       </nav>
       <div class="guide-layout">

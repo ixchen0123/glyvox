@@ -1,6 +1,9 @@
 ---
+import { phrases } from "../../lib/phrases";
+
 /**
- * A page section: its title, an optional lead, then content. `level={1}` with
+ * A page section: its title, an optional lead, then content. The `above` slot
+ * comes before the title, on the page and for a screen reader. `level={1}` with
  * `first` is a page's own header: every subpage (Guides, Support, Changelog)
  * opens with one, so their titles share one size, inset and width. Long page
  * titles take the smaller of the two page-title sizes.
@@ -42,12 +45,15 @@ const width = [...title].reduce(
   id={id}
   aria-labelledby={headingId}
 >
+  <slot name="above" />
   <div class="section-heading">
     <Heading
       id={headingId}
       class:list={[level === 1 && "page-title", width > 28 && "is-long"]}
     >
-      {title}
+      {phrases(title).flatMap((phrase, index) =>
+        index > 0 ? [<wbr />, phrase] : [phrase],
+      )}
     </Heading>
     {intro && <p class="lead">{intro}</p>}
   </div>

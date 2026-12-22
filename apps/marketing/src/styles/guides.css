@@ -3,12 +3,7 @@
    sits in a box except terminal commands. */
 @layer components {
   /* The way back to the guide list, above the title. */
-  .guide-page {
-    display: flex;
-    flex-direction: column;
-  }
   .guide-crumb {
-    order: -1;
     margin-block-end: var(--space-5);
   }
   .guide-crumb a {
