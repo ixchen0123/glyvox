@@ -16,6 +16,7 @@ export const ja: Messages = {
     get: "Glyvox を入手",
     menu: "メニュー",
     language: "言語",
+    appearance: "ライトとダークを切り替える",
   },
   footer: {
     nav: "フッター",

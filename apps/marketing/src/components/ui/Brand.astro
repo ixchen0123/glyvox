@@ -1,35 +1,18 @@
 ---
 /**
- * The Glyvox mark: the app sidebar's `SidebarBrandMark`
- * (Sources/App/Views/MainWindow.swift), translated value for value. A capsule
- * whose face is the surface it sits on, lifted only by a soft shade down-right
- * and light up-left (outer shadows never paint inside the face), with five
- * waveform strokes and a separate caret carved into it as grooves. No
- * lettering, as in the app. Static: it is a mark, not a meter.
- *
- * Geometry is in the icon's 364-point capsule height: bars 38 wide, 190 × level
- * tall, 30 apart; the caret is 208 tall with 20 more space before it. `size`
- * sets the height: `md` 34px in the header, `sm` 28px (the sidebar's own size)
- * in the footer. Round widths and gaps once per display scale in .brand-mark.
- * Shadow depth scales with the height, as in the app.
+ * The Glyvox mark and lettering, in the header and the footer. The artwork is
+ * one file, src/assets/wordmark.svg: replace that file to change it everywhere.
+ * It draws in `currentColor`, with its caret in `var(--glyvox-caret)`; .wordmark
+ * (global.css) sets the height, and the width follows from the viewBox. The
+ * header has room for a drawing up to five times as wide as it is tall, down
+ * to a 320px window.
  */
-interface Props {
-  size?: "md" | "sm";
-}
+import wordmark from "../../assets/wordmark.svg?raw";
 
-const { size = "md" } = Astro.props;
-const height = size === "md" ? 34 : 28;
-const levels = [0.36, 0.66, 1, 0.72, 0.48];
+const art = wordmark
+  .replace(/<title>[\s\S]*?<\/title>/, "")
+  .replace(/\srole="img"/, "")
+  .replace("<svg ", '<svg aria-hidden="true" ');
 ---
 
-<span
-  class="brand-mark"
-  style={`--mark-h: ${height}px; --mark-d: ${(height / 28).toFixed(3)};`}
-  role="img"
-  aria-label="Glyvox"
->
-  {levels.map((level) => (
-    <span class="brand-groove" style={`--level: ${level}`} />
-  ))}
-  <span class="brand-groove brand-caret"></span>
-</span>
+<span class="wordmark" set:html={art} />

@@ -1,18 +1,9 @@
 ---
 /**
- * A page section: a heading, an optional one-line intro, then content.
- * `level={1}` with `first` makes it a page header (no section gap above): every
- * subpage (Guides, Support, Changelog) opens with one, so their titles share
- * one size, one top inset and the same content width.
- *
- * `sticky` (homepage stories) holds the title one header height below the
- * site header while the section's content scrolls up under it, through the
- * same progressive blur as the header (global.css, src/scripts/sticky.ts).
- *
- * `titleMotion="fade"` makes a held title leave as the visitor leaves the
- * section, when the next section's title comes up into the window, instead of
- * being pushed up with the section's end: it holds while the content plays, then
- * fades, opening and blurring as it goes (motion.css, src/scripts/sticky.ts).
+ * A page section: its title, an optional lead, then content. `level={1}` with
+ * `first` is a page's own header: every subpage (Guides, Support, Changelog)
+ * opens with one, so their titles share one size, inset and width. Long page
+ * titles take the smaller of the two page-title sizes.
  */
 interface Props {
   id?: string;
@@ -20,8 +11,6 @@ interface Props {
   intro?: string;
   level?: 1 | 2;
   first?: boolean;
-  sticky?: boolean;
-  titleMotion?: "fade";
   class?: string;
 }
 
@@ -31,8 +20,6 @@ const {
   intro,
   level = 2,
   first = false,
-  sticky = false,
-  titleMotion,
   class: className,
 } = Astro.props;
 const headingId = `${
@@ -43,35 +30,26 @@ const headingId = `${
     .replace(/^-|-$/g, "")
 }-heading`;
 const Heading = level === 1 ? "h1" : "h2";
+// Chinese and Japanese characters are twice as wide as Latin letters.
+const width = [...title].reduce(
+  (sum, char) => sum + (/[\u2e80-\uffef]/.test(char) ? 2 : 1),
+  0,
+);
 ---
 
 <section
-  class:list={[
-    "section",
-    "wrap",
-    first ? "section-first" : "section-space",
-    sticky && "section-sticky",
-    className,
-  ]}
+  class:list={["wrap", first ? "section-first" : "section-space", className]}
   id={id}
   aria-labelledby={headingId}
-  data-title={sticky ? titleMotion : undefined}
 >
   <div class="section-heading">
-    {sticky && (
-      <div class="header-blur heading-blur" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-    )}
-    <Heading id={headingId} class:list={[level === 1 && "page-title"]}>
+    <Heading
+      id={headingId}
+      class:list={[level === 1 && "page-title", width > 28 && "is-long"]}
+    >
       {title}
     </Heading>
-    {intro && <p>{intro}</p>}
+    {intro && <p class="lead">{intro}</p>}
   </div>
   <slot />
 </section>

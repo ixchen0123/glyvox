@@ -16,6 +16,7 @@ export const zhCn: Messages = {
     get: "获取 Glyvox",
     menu: "菜单",
     language: "语言",
+    appearance: "切换浅色与深色",
   },
   footer: {
     nav: "页脚",

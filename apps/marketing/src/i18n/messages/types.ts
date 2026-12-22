@@ -41,6 +41,8 @@ export interface Messages {
     menu: string;
     /** The language menu's name, in this language. */
     language: string;
+    /** The light and dark key's name. */
+    appearance: string;
   };
   footer: {
     nav: string;

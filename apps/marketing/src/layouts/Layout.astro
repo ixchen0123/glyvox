@@ -3,7 +3,7 @@
 // the system face is missing.
 import "@fontsource-variable/inter";
 import "../styles/global.css";
-import "../styles/motion.css";
+import "../styles/legacy.css";
 import {
   canonicalURL,
   defaultDescription,
@@ -94,12 +94,12 @@ const verification =
     <meta name="description" content={description} />
     <meta
       name="theme-color"
-      content="#f2f2f2"
+      content="#ffffff"
       media="(prefers-color-scheme: light)"
     />
     <meta
       name="theme-color"
-      content="#363636"
+      content="#0e0e0f"
       media="(prefers-color-scheme: dark)"
     />
     <meta name="color-scheme" content="light dark" />
@@ -169,50 +169,24 @@ const verification =
     <title>{title}</title>
     <script is:inline>
       document.documentElement.classList.add("js");
-      // Reserve the 160px scroll runway before the first layout.
-      if (
-        CSS.supports("animation-timeline: scroll()") &&
-        matchMedia("(prefers-reduced-motion: no-preference)").matches
-      )
-        document.documentElement.classList.add("island-scroll");
-      // Between two pages linked in the header, the selection well slides
-      // instead of fading (see the view transition in global.css). This must
-      // run before the first render, where "pagereveal" fires.
-      addEventListener("pagereveal", (event) => {
-        if (!event.viewTransition) return;
-        // The same page in any language (/guides or /<language>/guides).
-        const linked = ["/guides", "/support", "/changelog"];
-        const page = (url) => {
-          try {
-            return new URL(url).pathname
-              .replace(/\/$/, "")
-              .replace(
-                /^\/[a-z]{2}(?:-[a-z]{2})?(?=\/(?:guides|support|changelog)$)/,
-                "",
-              );
-          } catch {
-            return "";
-          }
-        };
-        const from = page(
-          ("navigation" in window
-            ? window.navigation?.activation?.from?.url
-            : undefined) ?? document.referrer,
-        );
-        const to = page(location.href);
-        if (from !== to && linked.includes(from) && linked.includes(to)) {
-          event.viewTransition.types.add("nav-slide");
+      // The visitor's own light or dark choice (src/scripts/site.ts), before
+      // the first paint so the page never flashes the other one.
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+          for (const meta of document.querySelectorAll("[name=theme-color]"))
+            meta.content = theme === "dark" ? "#0e0e0f" : "#ffffff";
         }
-      });
+      } catch {}
     </script>
   </head>
   <body>
     <!--
     THESIS: Speech becomes tidy text at the cursor with one held shortcut.
-    OWN-WORLD: The app window's own material: neutral gray chrome around a rounded island, raised cards and keys, pressed wells.
-    STORY: See it run, choose where each stage runs, learn what leaves the Mac, then download it free or build it from source.
-    FIRST VIEWPORT: A plain promise, the actions, and Home's waveform card from the app.
-    FORM: Achromatic neumorphism lit from the top left, in light and dark; one graphite key for the primary action.
+    OWN-WORLD: A manuscript. Ink on paper, and one blue caret.
+    STORY: Hold to see what was said, let go to read what it becomes; then see where it runs and download it free.
+    FORM: Flat paper, hairlines and white space, in light and dark. Ink fills the one primary action.
     FINISH: No invented release, price, license or measurement. Visible focus, reduced motion, useful without JavaScript.
     -->
     <a class="skip-link" href="#main">
@@ -220,10 +194,9 @@ const verification =
     </a>
     <slot />
     <script>
+      import "../scripts/site";
       import "../scripts/segmented";
-      import "../scripts/island";
       import "../scripts/growth";
-      import "../scripts/flourish";
     </script>
   </body>
 </html>

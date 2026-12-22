@@ -1,21 +1,20 @@
 ---
-import DisclosureIcon from "../DisclosureIcon.astro";
-
-/** A native question-and-answer row. Place several inside a `well` list. */
+/** A native question-and-answer row. Place several inside a `question-list`. */
 interface Props {
   summary: string;
   open?: boolean;
+  id?: string;
   /** The anonymous total that opening it adds to (src/lib/growth.ts). */
   growth?: string;
 }
 
-const { summary, open = false, growth } = Astro.props;
+const { summary, open = false, id, growth } = Astro.props;
 ---
 
-<details open={open}>
+<details open={open} id={id}>
   <summary data-growth={growth}>
     {summary}
-    <DisclosureIcon />
+    <span class="disclosure-icon" aria-hidden="true"></span>
   </summary>
   <div class="details-body">
     <slot />

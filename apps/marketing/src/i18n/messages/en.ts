@@ -14,6 +14,7 @@ export const en: Messages = {
     get: "Get Glyvox",
     menu: "Menu",
     language: "Language",
+    appearance: "Switch between light and dark",
   },
   footer: {
     nav: "Footer",

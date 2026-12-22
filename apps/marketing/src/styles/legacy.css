@@ -1,0 +1,44 @@
+/* TEMPORARY. The neumorphic token names, flattened, so guides.css and
+   changelog.css stay readable while their pages move to the manuscript system.
+   Delete this file and its import in Layout.astro with the last use. */
+@layer legacy {
+  :root {
+    --chrome: var(--paper);
+    --island: var(--paper);
+    --face: var(--paper);
+    --control: var(--paper);
+    --control-hover: var(--track);
+    --pressed: var(--track);
+    --well-soft: var(--paper);
+    --cap: var(--paper);
+    --bar: var(--ink);
+    --quiet: var(--muted);
+    --light: transparent;
+    --shade: transparent;
+    --shade-soft: transparent;
+    --rim: transparent;
+    --hairline: var(--line);
+    --edge: inset 0 0 0 1px var(--line);
+    --raise-hero: 0 0 transparent;
+    --raise-card: 0 0 transparent;
+    --raise-control: 0 0 transparent;
+    --raise-small: 0 0 transparent;
+    --sink-track: inset 0 0 0 1px var(--line);
+    --sink-soft: inset 0 0 0 1px var(--line);
+    --sink-chip: inset 0 0 0 1px var(--line);
+    --sink-section: 0 0 transparent;
+    --press: 0 0 transparent;
+    --press-small: 0 0 transparent;
+    --groove: inset 0 1px 0 var(--line);
+    --fill-card: var(--paper);
+    --fill-control: var(--paper);
+    --fill-cap: var(--paper);
+    --fill-bar: var(--ink);
+    --fill-caret: var(--accent);
+    --font-rounded: var(--font);
+    --radius-well: var(--radius-control);
+    --radius-field: var(--radius-control);
+    --radius-cap: var(--radius-thumb);
+    --gutter: var(--pad);
+  }
+}

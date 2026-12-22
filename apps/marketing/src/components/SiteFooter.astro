@@ -1,34 +1,63 @@
 ---
 import Brand from "./ui/Brand.astro";
+import { guidesFor } from "../data/guides";
 import { license, siteLinks } from "../data/site";
-import { href, localeOf, localizedPath } from "../i18n";
+import { englishPath, href, localeOf, localizedPath } from "../i18n";
 import { messages } from "../i18n/messages";
 
-// The page's language comes from the header's language menu; the footer
-// links to the same pages in this language.
+/**
+ * Every guide by its short name, then the site's other pages, in this page's
+ * language. Guide pages list the other guides themselves, so there the footer
+ * keeps to the site's pages. On the homepage the guides are its #guides.
+ */
 const locale = localeOf(Astro.url.pathname);
 const label = messages[locale].footer;
-const home = messages[locale].header.home;
+const names = messages[locale].guideLinks.labels;
+const path = englishPath(Astro.url.pathname);
+const guides = path.startsWith("/guides/") ? [] : guidesFor(locale);
 const links = [
-  { href: siteLinks.source, label: "GitHub" },
-  { href: siteLinks.build, label: label.build },
-  { href: href("/guides/", locale), label: label.guides },
   { href: href("/support/", locale), label: label.support },
   { href: href("/feedback/", locale), label: label.feedback },
   { href: href("/changelog/", locale), label: label.changelog },
-  { href: `${localizedPath("/", locale)}changelog.xml`, label: label.rss },
+  { href: href("/guides/", locale), label: label.guides },
   { href: href("/privacy/", locale), label: label.privacy },
+  { href: siteLinks.build, label: label.build },
+  { href: siteLinks.source, label: "GitHub" },
   ...(license ? [{ href: license.url, label: label.license }] : []),
+  { href: `${localizedPath("/", locale)}changelog.xml`, label: label.rss },
 ];
 ---
 
 <footer class="site-footer wrap">
-  <a class="brand" href={localizedPath("/", locale)} aria-label={home}>
-    <Brand size="sm" />
-  </a>
-  <nav class="footer-links" aria-label={label.nav}>
-    {links.map((link) => (
-      <a href={link.href}>{link.label}</a>
-    ))}
+  {guides.length > 0 && (
+    <>
+      <h2 id={path === "/" ? "guides" : undefined}>{label.guides}</h2>
+      <nav aria-label={label.guides}>
+        <ul class="footer-links">
+          {guides.map((guide) => (
+            <li>
+              <a href={guide.href}>{names[guide.slug]}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  )}
+  <h2>Glyvox</h2>
+  <nav aria-label={label.nav}>
+    <ul class="footer-links">
+      {links.map((link) => (
+        <li>
+          <a href={link.href}>{link.label}</a>
+        </li>
+      ))}
+    </ul>
   </nav>
+  <a
+    class="brand"
+    href={localizedPath("/", locale)}
+    aria-label={messages[locale].header.home}
+  >
+    <Brand />
+  </a>
 </footer>

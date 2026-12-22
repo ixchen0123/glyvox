@@ -18,6 +18,7 @@ export const zhTw: Messages = {
     get: "取得 Glyvox",
     menu: "選單",
     language: "語言",
+    appearance: "切換淺色與深色",
   },
   footer: {
     nav: "頁尾",
