@@ -472,8 +472,9 @@ and Local releases below.
   including onboarding. It is inset by `Theme.islandInset` (the sidebar's 10-point
   content inset) from the top, trailing and bottom window edges; the sidebar's
   own inset is its leading gutter. Setup has no sidebar and adds the same leading inset. Use `Theme.islandRadius` (12-point continuous
-  corners) and `Theme.islandBackground`: 0.90 white in light mode and 0.15 in
-  dark mode. In both appearances the island must stay darker than the chrome and
+  corners). Flat fills it with `FlatPalette`'s page tone (0.965 light, 0.125 dark);
+  Neumorphism uses `Theme.islandBackground`: 0.90 white in light mode and 0.15 in
+  dark mode. There, in both appearances, the island must stay darker than the chrome and
   at the Home hero's surface gray (light hero 0.90, the same gray; dark hero
   0.18 just above it) so neumorphic elements rise from it. Keep it a mid-tone
   with room for both the white highlight and the shade; never brighten it toward
@@ -522,8 +523,9 @@ and Local releases below.
   outer padding. Read errors offer reload/retry-read, not Retry Saving. Separate
   every Home readiness row
   with `RowDivider`, including rows without a trailing action. `RowDivider` is the
-  only separator inside cards: an engraved groove, a shade line with a highlight
-  line just below it from the same top-left light, never a flat hairline.
+  only separator inside cards: a single hairline in Flat; in Neumorphism an engraved
+  groove, a shade line with a highlight line just below it from the same top-left
+  light, never a flat hairline.
   Section headings use a shared 32-point minimum row height, a 12-point gap to
   their content and 28-point section spacing. Center titles and trailing controls
   vertically within the row, including provider pickers. Inset only the heading
@@ -837,7 +839,24 @@ and Local releases below.
   minimum height or lower sections only when the change reaches them. For a released
   UI fix, verify the app built from the committed release sources, not only the dirty
   workspace.
-- Neumorphism covers the whole window. Page cards and controls use
+- Settings > Appearance > Interface style offers Flat, the default
+  (`InterfaceStyle.standard`, AD-231), then Neumorphism. An unsaved or unreadable
+  choice is Flat; never rewrite a saved one. New users see Flat first, so design and
+  check a page in Flat, light and dark, then confirm it in Neumorphism. Both styles
+  share layout, spacing, type, hit targets and keyboard behavior; only materials
+  differ. `.windowAppearance(from:)` at every window root and panel sets
+  `\.usesFlatSurfaces`; without it Mac views resolve to Flat and the iPhone app, which
+  shares three of these files, to its own neumorphism. Flat takes its tones from
+  `FlatPalette` and draws surfaces with `FlatSurface`: solid neutral fills, one fine
+  even edge (`EdgeBand`, never a solid `strokeBorder` on a wide capsule, which leaves a
+  stray line beside each end), hairline dividers, a solid selection and solid
+  waveform bars. `SurfaceShadows` draws nothing in Flat and floating panels have no
+  window shadow, so anything that floats (microphone picker, review panel, permission
+  guide, recording window) needs its own tone or edge there. Build from the shared soft
+  components, which carry both styles; a sheet's buttons use `SoftButtonStyle` too, never
+  the native bezel. Rules in this file about light, shade, relief, wells and raised or
+  carved parts describe Neumorphism, an option the user can choose; keep them working.
+- In Neumorphism, the material covers the whole window. Page cards and controls use
   `SoftRaisedSurface` from `SoftControls.swift`: the Home hero's light and shade at
   full strength (white highlight up-left, shade down-right), with a shorter reach:
   `Card` sections take the sidebar microphone button's (radius 4, offset 2) and

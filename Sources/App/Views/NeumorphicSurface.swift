@@ -38,7 +38,7 @@ struct FlatSurface<S: InsettableShape>: View {
             .overlay {
                 if pressed { shape.fill(Color.primary.opacity(0.12)) }
                 let opacity = contrast == .increased ? 0.55 : (role == .control ? 0.22 : 0.12)
-                shape.strokeBorder(Color.primary.opacity(opacity), lineWidth: contrast == .increased ? 1 : 0.75)
+                EdgeBand(shape: shape, width: contrast == .increased ? 1 : 0.75).fill(Color.primary.opacity(opacity))
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

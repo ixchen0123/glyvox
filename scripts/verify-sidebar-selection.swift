@@ -76,6 +76,7 @@ enum VerifySidebarSelection {
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .aqua)
         window.contentView = NSHostingView(rootView: SelectionFixture(selection: selection)
+            .environment(\.usesFlatSurfaces, false) // The light and island relief belong to Neumorphism.
             .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight))
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }

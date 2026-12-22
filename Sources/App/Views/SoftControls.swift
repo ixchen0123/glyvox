@@ -429,6 +429,7 @@ struct SoftSwitchStyle: ToggleStyle {
         let configuration: ToggleStyleConfiguration
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.usesFlatSurfaces) private var flatSurfaces
 
         var body: some View {
             let on = configuration.isOn
@@ -441,7 +442,8 @@ struct SoftSwitchStyle: ToggleStyle {
                     SoftInsetTrack(shape: Capsule())
                     Capsule()
                         .fill(Color.accentColor.opacity(0.85))
-                        .padding(1.5)
+                        // The groove around the fill is Neumorphism's inner shade; Flat has none.
+                        .padding(flatSurfaces ? 0 : 1.5)
                         .opacity(on ? 1 : 0)
                     SoftThumb()
                         .frame(width: 18, height: 18)

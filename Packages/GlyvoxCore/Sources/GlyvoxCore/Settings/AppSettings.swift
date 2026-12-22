@@ -33,8 +33,12 @@ public enum HotkeyGesture: Sendable, Equatable, CaseIterable {
 }
 
 /// Surface treatment is independent of the resolved light/dark appearance.
+/// Declared in the order Settings offers them.
 public enum InterfaceStyle: String, Codable, CaseIterable, Sendable {
-    case neumorphism, flat
+    case flat, neumorphism
+
+    /// Used while no readable choice is saved (AD-231).
+    public static let standard = InterfaceStyle.flat
 }
 
 public enum AppearanceMode: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -315,7 +319,7 @@ public final class AppSettings {
         vocabularyBiasesOnDeviceSpeech = Self.load("vocabularyBiasesOnDeviceSpeech", from: defaults) ?? true
         let savedRecordingSeconds: Int = Self.load("maxRecordingSeconds", from: defaults) ?? SpeechInputLimits.defaultRecordingSeconds
         maxRecordingSeconds = SpeechInputLimits.clampedRecordingSeconds(savedRecordingSeconds)
-        interfaceStyle = Self.load("interfaceStyle", from: defaults) ?? .neumorphism
+        interfaceStyle = Self.load("interfaceStyle", from: defaults) ?? .standard
         appearance = Self.load("appearance", from: defaults) ?? .auto
         appIcons = Self.load("appIcons", from: defaults) ?? AppIconPreferences()
         textSize = Self.load("textSize", from: defaults) ?? .standard

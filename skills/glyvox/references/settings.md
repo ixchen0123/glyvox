@@ -11,7 +11,7 @@ the next time Glyvox opens.
 | Key | Takes | Default | What it does |
 | --- | --- | --- | --- |
 | `appearance.theme` | auto, light, dark | `auto` | Light or dark windows; auto follows the Mac. |
-| `appearance.style` | neumorphism, flat | `neumorphism` | Surface style of the window. |
+| `appearance.style` | flat, neumorphism | `flat` | Surface style of the window. |
 | `appearance.text-size` | standard, large, larger | `standard` | Text size in the window. |
 | `appearance.language` | system, en, es, ja, zh-Hans, zh-Hant | `system` | Interface language. Speech languages are separate. Restart. |
 | `appearance.light-icon` | pure-wave, carved-wave, night-wave | `carved-wave` | App icon in light mode. |

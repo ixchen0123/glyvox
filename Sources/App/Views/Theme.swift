@@ -1026,6 +1026,7 @@ private struct SettingsDisclosure: View {
 /// Chrome shared by the window's floating panels. Compact by design: an 8 pt inset,
 /// a 28 pt heading row, and content that brings its own 32 pt rows.
 struct OverlayPanel<Content: View>: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     @FocusState private var closeFocused: Bool
     let title: LocalizedStringResource
     var width: CGFloat
@@ -1063,8 +1064,15 @@ struct OverlayPanel<Content: View>: View {
         }
         .padding(Theme.overlayPadding)
         .frame(width: width)
-        .background(Color(nsColor: .windowBackgroundColor), in: shape)
-        .overlay(shape.strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5))
+        .background {
+            // Without a shadow, Flat needs its own tone and edge above the page's cards.
+            if flatSurfaces {
+                FlatSurface(shape: shape, role: .control)
+            } else {
+                shape.fill(Color(nsColor: .windowBackgroundColor))
+                    .overlay(shape.strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5))
+            }
+        }
         .background {
             SurfaceShadows(shape: shape, shadows: [
                 .init(color: .black.opacity(0.24), radius: 28, x: 6, y: 12),

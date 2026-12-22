@@ -34,7 +34,7 @@ enum SettingsSearchVerification {
         if discoOnly {
             // Start with explicit preferences so returning to the initial
             // choice restores the exact same persistent domain.
-            container.settings.interfaceStyle = .neumorphism
+            container.settings.interfaceStyle = .standard
             container.settings.hudStyle = .classic
             container.settings.hudDiscoEnabled = false
         }
@@ -105,7 +105,7 @@ enum SettingsSearchVerification {
                 if RenderMode.value("INTERFACE_STYLE") == nil {
                     let theme = container.settings.appearance
                     query("interface style", title: "Interface style", file: "interface-style")
-                    for style in [InterfaceStyle.flat, .neumorphism] {
+                    for style in [InterfaceStyle.neumorphism, .flat] {
                         let id = "settings.interfaceStyle.\(style.rawValue)"
                         guard let button = descendants(window).first(where: {
                             value($0, "accessibilityIdentifier") as? String == id

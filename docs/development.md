@@ -84,8 +84,9 @@ section of [PRODUCT.md](PRODUCT.md) before a UI change. The essentials:
   `.toggleStyle(.softSwitch)`, `SoftSlider`, `.softField()` and
   `SettingsNumberStepper`. Reuse `StatusDot`, `RefreshButton`, `OverlayPanel`,
   `NoticeRow`, `InlineNotice` and `APIKeyField` instead of page-specific variants.
-- Neumorphic light always comes from the top left in both appearances. Use
-  `SurfaceShadows` for outer shadows.
+- Flat is the default interface style: check a change there first, then in Neumorphism
+  (`GLYVOX_RENDER_INTERFACE_STYLE=neumorphism`). Neumorphic light always comes from
+  the top left in both appearances. Use `SurfaceShadows` for outer shadows.
 - Buttons and menu items use title case; section headings use sentence case.
   Keep descriptions to one short phrase that helps a decision.
 - Every control has a VoiceOver name and state, section titles are headings,

@@ -28,6 +28,7 @@ struct AccessibilitySteps: View {
 
 /// The draggable tile sits between the file picker and the access instructions.
 struct PermissionGuideView: View {
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
     let guide: PermissionGuide
 
     private var drags: Bool { guide.permission == .accessibility && !guide.isGranted }
@@ -113,7 +114,7 @@ struct PermissionGuideView: View {
     private var switchMark: some View {
         ZStack(alignment: .trailing) {
             SoftInsetTrack(shape: Capsule())
-            Capsule().fill(Color.accentColor.opacity(0.85)).padding(1.5)
+            Capsule().fill(Color.accentColor.opacity(0.85)).padding(flatSurfaces ? 0 : 1.5)
             SoftThumb().frame(width: 18, height: 18).padding(2)
         }
         .frame(width: 38, height: 22)

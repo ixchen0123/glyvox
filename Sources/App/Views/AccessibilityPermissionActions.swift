@@ -90,6 +90,7 @@ struct AccessibilityPermissionHelp: View {
                 }
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
+            .buttonStyle(SoftButtonStyle())
         }
         .padding(24)
         .frame(width: 620, height: 680)

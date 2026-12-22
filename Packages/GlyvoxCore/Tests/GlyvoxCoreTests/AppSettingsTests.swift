@@ -308,7 +308,9 @@ final class AppSettingsTests: XCTestCase {
         do {
             try withDefaults { defaults in
                 let settings = AppSettings(defaults: defaults)
-                XCTAssertEqual(settings.interfaceStyle, .neumorphism)
+                XCTAssertEqual(settings.interfaceStyle, .flat)
+                XCTAssertNil(defaults.data(forKey: "settings.interfaceStyle"), "The default must not be saved as a choice")
+                XCTAssertEqual(InterfaceStyle.allCases, [.flat, .neumorphism], "Settings lists the default first")
                 for value in AppearanceMode.allCases {
                     settings.appearance = value
                     for style in InterfaceStyle.allCases {
@@ -319,7 +321,7 @@ final class AppSettingsTests: XCTestCase {
                     }
                 }
                 defaults.set(Data("\"unknown\"".utf8), forKey: "settings.interfaceStyle")
-                XCTAssertEqual(AppSettings(defaults: defaults).interfaceStyle, .neumorphism)
+                XCTAssertEqual(AppSettings(defaults: defaults).interfaceStyle, .flat)
                 for value in HUDStyle.allCases {
                     settings.hudStyle = value
                     XCTAssertEqual(AppSettings(defaults: defaults).hudStyle, value)

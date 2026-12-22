@@ -71,8 +71,8 @@ components:
 
 Glyvox uses compact navigation, monochrome SF Symbols and quiet selection.
 Settings > Appearance > Interface style changes materials independently of the
-color scheme. The default Neumorphism style uses raised cards and controls lit
-from the top left. Flat uses solid fills and fine edges. The user chose the Codex reference for the sidebar and Profiles
+color scheme. Flat, the default, uses solid fills and fine edges. The optional
+Neumorphism style uses raised cards and controls lit from the top left. The user chose the Codex reference for the sidebar and Profiles
 editor. The editor gives instructions room and places secondary actions in menus.
 
 This record describes the built sidebar, Profiles page and its sheets as inspected
@@ -108,6 +108,11 @@ token and white text for its primary actions. It retains the shared 8-point
 control geometry and top-left lighting in both appearances.
 
 ### Neutral
+
+In Flat, the default, `FlatPalette` sets each tone (light / dark): page 0.965 / 0.125,
+card 1 / 0.175, control 0.975 / 0.235, inset track 0.925 / 0.11, selection
+0.86 / 0.32 and waveform ink 0.33 / 0.77. The levels below are Neumorphism's; the
+chrome is the same in both styles.
 
 Pages sit on `Theme.islandBackground`: white level 0.90 in light mode and 0.15
 in dark mode. In both appearances the island stays darker than the chrome and at
@@ -329,12 +334,15 @@ alignment; the row and trailing controls retain their shared edges.
 
 ## Elevation & Depth
 
-The lighting and relief specifications below describe Neumorphism. Both styles
+Flat is the default. The lighting and relief specifications below describe the
+optional Neumorphism style. Both styles
 share layout, spacing, type, focus indicators, hit targets and keyboard behavior.
 Apply `.windowAppearance(from:)` at each window root so that the sidebar, pages,
 sheets, setup and permission guides share the saved style. In Flat, use neutral
 surface colors, a solid selection, hairline dividers and solid Home waveform
-bars. Keep native system controls and the two style samples in their own material.
+bars. `EdgeBand` draws its fine even edges. With no shadow to separate them, the
+microphone picker takes the control tone and edge, and the review panel and permission
+guide keep an outline. Keep native system controls and the two style samples in their own material.
 
 The floating recording panel follows the style even while visible. Flat uses
 a dark plate, a fine outline and a solid meter well without a panel shadow.

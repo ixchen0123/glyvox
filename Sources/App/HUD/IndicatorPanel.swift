@@ -11,7 +11,7 @@ final class IndicatorPanelController {
     private let pipeline: DictationPipeline
     private let styleProvider: () -> HUDStyle
     private let flatSurfacesProvider: () -> Bool
-    private var currentFlatSurfaces = false
+    private var currentFlatSurfaces = EnvironmentValues().usesFlatSurfaces
     private let discoProvider: () -> Bool
     private let discoIntensityProvider: () -> Double
     private let timerProvider: () -> HUDTimerOptions
@@ -34,7 +34,7 @@ final class IndicatorPanelController {
     private let previewNotice = HUDPreviewNotice()
 
     init(pipeline: DictationPipeline, style: @escaping () -> HUDStyle,
-         flatSurfaces: @escaping () -> Bool = { false },
+         flatSurfaces: @escaping () -> Bool = { EnvironmentValues().usesFlatSurfaces },
          disco: @escaping () -> Bool = { false },
          discoIntensity: @escaping () -> Double = { AppSettings.defaultDiscoIntensity },
          timer: @escaping () -> HUDTimerOptions = { HUDTimerOptions() },
@@ -645,8 +645,8 @@ private struct FlatHUDPlate<S: InsettableShape>: View {
         let solid = opaque || reduceTransparency || increased
         shape.fill(Color(white: light ? 0.97 : 0.145).opacity(solid ? 1 : 0.92))
             .overlay {
-                shape.strokeBorder((light ? Color.black : .white).opacity(increased ? 0.55 : 0.22),
-                                   lineWidth: increased ? 1 : 0.75)
+                EdgeBand(shape: shape, width: increased ? 1 : 0.75)
+                    .fill((light ? Color.black : .white).opacity(increased ? 0.55 : 0.22))
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

@@ -75,7 +75,7 @@ final class DictationReviewPanel: NSPanel {
         panel.title = String(localized: "Review before pasting")
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = settings.effectiveInterfaceStyle != .flat
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false
         panel.isFloatingPanel = true

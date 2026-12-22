@@ -22,8 +22,10 @@ struct BaseSystemPromptEditor: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
+                .primaryButtonStyle()
                 .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
+            .buttonStyle(SoftButtonStyle())
         }
         .padding(Theme.pagePadding)
         .frame(width: 620)
@@ -72,8 +74,10 @@ struct LanguageNotesEditor: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
+                .primaryButtonStyle()
                 .disabled(!hasChanges)
             }
+            .buttonStyle(SoftButtonStyle())
         }
         .padding(Theme.pagePadding)
         .frame(width: 620)
@@ -140,7 +144,7 @@ struct ProfilePromptPreview: View {
             }
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(SoftButtonStyle())
             }
         }
         .padding(Theme.pagePadding)

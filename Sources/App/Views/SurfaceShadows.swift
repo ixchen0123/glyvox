@@ -1,9 +1,33 @@
 import SwiftUI
 
-// Shared with the iOS target and standalone drawing fixtures. Only the Mac
-// window opts in, keeping these primitives independent of the settings store.
+// Shared with the iOS target and standalone drawing fixtures, so these primitives
+// stay independent of the settings store. The Mac's fallback matches
+// `InterfaceStyle.standard`; the iPhone app is Neumorphism only.
+#if os(macOS)
+private let flatByDefault = true
+#else
+private let flatByDefault = false
+#endif
+
 extension EnvironmentValues {
-    @Entry var usesFlatSurfaces = false
+    @Entry var usesFlatSurfaces: Bool = flatByDefault
+}
+
+/// The even band just inside a shape's edge, filled rather than stroked. A solid
+/// `strokeBorder` on a wide capsule leaves a stray vertical line beside each end.
+struct EdgeBand<S: InsettableShape>: Shape {
+    let shape: S
+    let width: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path = shape.path(in: rect)
+        path.addPath(shape.inset(by: width).path(in: rect))
+        return path
+    }
+
+    func fill(_ color: Color) -> some View {
+        fill(color, style: FillStyle(eoFill: true))
+    }
 }
 
 /// Draws independent shadows in SwiftUI's top-left coordinate space.

@@ -250,6 +250,8 @@ struct DictationReviewView: View {
     var canPlay = true
 
     @Environment(\.textScale) private var textScale
+    @Environment(\.usesFlatSurfaces) private var flatSurfaces
+    private let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
     /// 400 points wide, 48 more per Text size step.
     static func width(scale: CGFloat) -> CGFloat {
@@ -283,7 +285,11 @@ struct DictationReviewView: View {
             ReviewKeys(session: session)
             PageSurface(fallback: Theme.islandBackground)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(shape)
+        .overlay {
+            // Neumorphism's panel shadow separates it from the app behind; Flat has a fine edge.
+            if flatSurfaces { EdgeBand(shape: shape, width: 0.75).fill(Color.primary.opacity(0.22)).allowsHitTesting(false).accessibilityHidden(true) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Review before pasting"))
         .onAppear { session.start() }

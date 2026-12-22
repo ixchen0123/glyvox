@@ -27,7 +27,7 @@ enum SpatialHUDVerification {
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.backgroundColor = .clear
-        let flat = RenderMode.value("INTERFACE_STYLE") == InterfaceStyle.flat.rawValue
+        let flat = RenderMode.value("INTERFACE_STYLE") != InterfaceStyle.neumorphism.rawValue
         window.contentView = NSHostingView(rootView: Comparison(input: input).environment(\.usesFlatSurfaces, flat))
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }

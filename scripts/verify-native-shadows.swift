@@ -67,6 +67,7 @@ private enum VerifyNativeShadows {
         for dark in [false, true] {
             for surface in Surface.allCases {
                 let fixture = LightingFixture(surface: surface, legacy: CommandLine.arguments.contains("--legacy"))
+                    .environment(\.usesFlatSurfaces, false) // Only Neumorphism casts light.
                     .environment(\.colorScheme, dark ? .dark : .light)
                     .environment(\.layoutDirection, direction)
                 let host = NSHostingView(rootView: fixture)

@@ -83,7 +83,7 @@ public enum SettingsCatalog {
     public static let all: [SettingSpec] = [
         // Appearance
         SettingSpec("appearance.theme", "Light or dark windows; auto follows the Mac.", .choice(["auto", "light", "dark"]), "auto"),
-        SettingSpec("appearance.style", "Surface style of the window.", .choice(["neumorphism", "flat"]), "neumorphism"),
+        SettingSpec("appearance.style", "Surface style of the window.", .choice(["flat", "neumorphism"]), "flat"),
         SettingSpec("appearance.text-size", "Text size in the window.", .choice(["standard", "large", "larger"]), "standard"),
         SettingSpec("appearance.language", "Interface language. Speech languages are separate.",
                     .choice(["system", "en", "es", "ja", "zh-Hans", "zh-Hant"]), "system", needsRestart: true),

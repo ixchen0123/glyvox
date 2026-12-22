@@ -601,7 +601,7 @@ enum DebugRender {
     }
 
     static func renderHUD(to url: URL) {
-        let flat = ProcessInfo.processInfo.environment["GLYVOX_RENDER_INTERFACE_STYLE"] == InterfaceStyle.flat.rawValue
+        let flat = ProcessInfo.processInfo.environment["GLYVOX_RENDER_INTERFACE_STYLE"] != InterfaceStyle.neumorphism.rawValue
         var samples: [Float] = []
         for i in 0..<DictationPipeline.levelHistoryLength {
             let wave = abs(sin(Double(i) * 0.9))
