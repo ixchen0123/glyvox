@@ -38,7 +38,7 @@ final class MediaDictationTests: XCTestCase {
 
     private func fixture() throws -> (URL, AppSettings, HistoryStore) {
         let suite = "media-dictation-\(UUID())"
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let directory = TestScratch.directory.appendingPathComponent(suite)
         let history = try HistoryStore(directory: directory)
         addTeardownBlock {
             try history.close()

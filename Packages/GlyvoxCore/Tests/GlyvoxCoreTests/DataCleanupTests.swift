@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class DataCleanupTests: XCTestCase {
     private func root() throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-cleanup-\(UUID())")
+        let url = TestScratch.directory.appendingPathComponent("glyvox-cleanup-\(UUID())")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }

@@ -17,7 +17,7 @@ final class IsolatedContainer {
     init(microphoneAllowed: Bool = true, accessibilityAllowed: Bool = true,
          seed: (URL) throws -> Void = { _ in }, remoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
          transcriber: @escaping @Sendable (ASRConfig) -> any Transcriber = { _ in preconditionFailure("App tests never transcribe") }) {
-        root = FileManager.default.temporaryDirectory
+        root = TestScratch.directory
             .appendingPathComponent("glyvox-app-tests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let data = root.appendingPathComponent("data", isDirectory: true)

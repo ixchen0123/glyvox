@@ -46,7 +46,7 @@ final class SilentRecordingTests: XCTestCase {
 
     @MainActor private final class Fixture {
         let suite = "glyvox.silent.\(UUID().uuidString)"
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString)
         let history: HistoryStore
         var pipeline: DictationPipeline!
         let engineBuilds = SilenceCounter()

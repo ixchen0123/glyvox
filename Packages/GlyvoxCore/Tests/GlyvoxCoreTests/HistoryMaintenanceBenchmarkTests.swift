@@ -15,7 +15,7 @@ final class HistoryMaintenanceBenchmarkTests: XCTestCase {
         guard environment["GLYVOX_BENCHMARK"] == "1" else { throw XCTSkip("Opt-in history maintenance benchmark") }
         let count = Int(environment["GLYVOX_BENCHMARK_HISTORY_COUNT"] ?? "") ?? 2000
         let suite = "glyvox.benchmark.\(UUID().uuidString)"
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        let directory = TestScratch.directory.appendingPathComponent(suite, isDirectory: true)
         defer {
             try? FileManager.default.removeItem(at: directory)
             UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)

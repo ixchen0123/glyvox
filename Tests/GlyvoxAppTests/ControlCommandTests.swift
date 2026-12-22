@@ -260,9 +260,12 @@ final class ControlCommandTests: ControlTestCase {
 
     /// Settings' three rows over the same installers the command uses, in a disposable home.
     func testSettingsInstallsTheCommandAndTheSkill() async throws {
-        let home = fixture.root.appendingPathComponent("home"), bin = home.appendingPathComponent("bin")
-        let source = fixture.root.appendingPathComponent("skill"), tool = fixture.root.appendingPathComponent("Glyvox.app/Contents/Helpers/glyvox")
         let files = FileManager.default
+        // The system folder, not TestScratch: the installer refuses an app below /Volumes.
+        let root = files.temporaryDirectory.appendingPathComponent("glyvox-installers-\(UUID().uuidString)")
+        defer { try? files.removeItem(at: root) }
+        let home = root.appendingPathComponent("home"), bin = home.appendingPathComponent("bin")
+        let source = root.appendingPathComponent("skill"), tool = root.appendingPathComponent("Glyvox.app/Contents/Helpers/glyvox")
         for folder in [bin, source, tool.deletingLastPathComponent(), home.appendingPathComponent(".codex/skills/glyvox")] {
             try files.createDirectory(at: folder, withIntermediateDirectories: true)
         }

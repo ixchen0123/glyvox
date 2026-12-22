@@ -214,7 +214,7 @@ final class CLIRefinerOutputTests: XCTestCase {
     }
 
     private func fakeCLI(_ body: String) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
+        let url = TestScratch.directory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
         try ("#!/bin/sh\n" + body + "\n").write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
         return url

@@ -6,7 +6,7 @@ import GRDB
 /// Disposable stores, injected refiners; no network, audio devices or daily data.
 final class MeetingSpeakerSummaryTests: XCTestCase {
     private func directory() throws -> URL {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-SpeakerSummary-\(UUID())")
+        let root = TestScratch.directory.appendingPathComponent("Glyvox-SpeakerSummary-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
         return root

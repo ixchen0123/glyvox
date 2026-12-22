@@ -8,6 +8,7 @@ import io
 import json
 import multiprocessing
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -266,6 +267,51 @@ class ParallelWorkTests(unittest.TestCase):
         tasks = {c["task"] for c in parallel_work.load_claims(self.main)}
         self.assertNotIn("AD-7", tasks)
         self.assertNotIn("AD-6", tasks)
+
+    def test_cleanup_removes_only_the_record_of_a_deleted_worktree(self):
+        shutil.rmtree(self.other)
+        self.assertIn("missing worktree", self.cleanup("--no-prune"))
+        self.assertEqual(len(parallel_work.worktrees(self.main)), 2, "Dry run must not remove anything")
+        self.cleanup("--apply", "--no-prune")
+        self.assertEqual(len(parallel_work.worktrees(self.main)), 1)
+
+    def test_worktree_on_an_unmounted_volume_keeps_its_record_branch_and_claim(self):
+        with redirect_stdout(io.StringIO()):
+            parallel_work.main(["claim", "AD-15", "--branch", "claude/web", "--paths", "apps/site"], root=self.main)
+        deleted = Path(self.temporary.name) / "deleted"
+        run("git", "worktree", "add", "-q", "-b", "claude/deleted", str(deleted), cwd=self.main)
+        shutil.rmtree(deleted)
+        away = str(self.other.resolve())
+        shutil.move(away, away + ".away")
+        with patch.object(parallel_work, "on_unmounted_volume", lambda path: path == away):
+            report = self.cleanup("--apply", "--no-prune")
+            _, status = self.status()
+        self.assertIn("not mounted", report)
+        entry = next(t for t in status["worktrees"] if t["path"] == away)
+        self.assertTrue(entry["unmounted"])
+        self.assertEqual([c["task"] for c in parallel_work.load_claims(self.main)], ["AD-15"])
+        shutil.move(away + ".away", away)
+        self.assertEqual(parallel_work.current_branch(self.other), "claude/web")
+        self.assertEqual({t["branch"] for t in parallel_work.worktrees(self.main)}, {"main", "claude/web"})
+
+    def test_only_paths_below_an_absent_mount_point_are_unmounted(self):
+        self.assertTrue(parallel_work.on_unmounted_volume("/Volumes/Glyvox Absent Volume/work/topic"))
+        self.assertFalse(parallel_work.is_gone("/Volumes/Glyvox Absent Volume/work/topic"))
+        missing = str(Path(self.temporary.name) / "never")
+        self.assertFalse(parallel_work.on_unmounted_volume(missing))
+        self.assertTrue(parallel_work.is_gone(missing))
+        with patch.object(os, "stat", side_effect=PermissionError):
+            self.assertFalse(parallel_work.is_gone(missing), "Denied access says nothing about the folder")
+
+    def test_cleanup_keeps_a_worktree_whose_evidence_could_not_be_copied(self):
+        (self.other / "dist/validation/run").mkdir(parents=True)
+        (self.other / "dist/validation/run/result.json").write_text("{}")
+        target = self.main / "dist/validation/other"
+        target.mkdir(parents=True)
+        (target / "run").write_text("a file where the folder should go")
+        self.assertIn("left in place", self.cleanup("--apply", "--no-prune"))
+        self.assertTrue((self.other / "dist/validation/run/result.json").exists())
+        self.assertEqual(parallel_work.current_branch(self.other), "claude/web")
 
     def test_overlap_matches_parents_and_children(self):
         self.assertEqual(parallel_work.overlaps(["apps"], ["apps/site/page.txt"]), ["apps/site/page.txt"])

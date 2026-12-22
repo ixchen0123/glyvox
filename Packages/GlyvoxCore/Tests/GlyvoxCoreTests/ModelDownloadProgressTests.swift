@@ -174,7 +174,7 @@ final class ModelDownloadProgressTests: XCTestCase {
     }
 
     private func scratch() throws -> URL {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-transfer-\(UUID().uuidString)")
+        let root = TestScratch.directory.appendingPathComponent("glyvox-transfer-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
     }

@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class ProfileStoreTests: XCTestCase {
     private func tempDir() -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("stt-profiles-\(UUID().uuidString)")
+        let url = TestScratch.directory.appendingPathComponent("stt-profiles-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }

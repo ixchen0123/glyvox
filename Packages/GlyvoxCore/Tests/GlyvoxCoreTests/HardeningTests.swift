@@ -14,7 +14,7 @@ final class HardeningTests: XCTestCase {
 
     @MainActor
     func testUnreadableDictionaryIsSetAsideNotOverwritten() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let dir = TestScratch.directory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("dictionary.json")
         try Data("not json".utf8).write(to: file)

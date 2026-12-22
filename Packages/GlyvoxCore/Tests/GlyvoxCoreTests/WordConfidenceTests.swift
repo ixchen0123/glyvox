@@ -95,7 +95,7 @@ final class WordConfidenceTests: XCTestCase {
         XCTAssertEqual(Qwen3TokenConfidence.pretokens("Hello, world 12 it's 你好"),
                        ["Hello", ",", " world", " ", "1", "2", " it", "'s", " 你好"])
 
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let folder = TestScratch.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         // Byte-level forms: "Ġ" is a space; "ä½" and "ł" are the bytes E4 BD and A0 of 你.

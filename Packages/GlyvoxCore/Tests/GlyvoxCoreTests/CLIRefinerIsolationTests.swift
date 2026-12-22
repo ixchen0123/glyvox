@@ -105,7 +105,7 @@ final class CLIRefinerIsolationTests: XCTestCase {
         }
         // ColdAndWarmClaudeRunsGetTheIsolationEnvironmentButKeepTheLogin
         do {
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-cli-isolation-\(UUID().uuidString)")
+            let directory = TestScratch.directory.appendingPathComponent("glyvox-cli-isolation-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }
             let record = directory.appendingPathComponent("env")
@@ -162,7 +162,7 @@ final class CLIRefinerIsolationTests: XCTestCase {
     /// Claude Code.
     func testCodexPrivateHomeLinksOnlyTheLoginAndRulesAnswerTheCLIsOwnText() throws {
         let fileManager = FileManager.default
-        let root = fileManager.temporaryDirectory.appendingPathComponent("glyvox-codex-source-\(UUID().uuidString)")
+        let root = TestScratch.directory.appendingPathComponent("glyvox-codex-source-\(UUID().uuidString)")
         let source = root.appendingPathComponent("codex", isDirectory: true)
         try fileManager.createDirectory(at: source, withIntermediateDirectories: true)
         let home = CodexPrivateHome.location(for: source)
@@ -226,7 +226,7 @@ final class CLIRefinerIsolationTests: XCTestCase {
     }
 
     private func fakeCLI(_ body: String) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
+        let url = TestScratch.directory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
         try ("#!/bin/sh\n" + body + "\n").write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
         return url

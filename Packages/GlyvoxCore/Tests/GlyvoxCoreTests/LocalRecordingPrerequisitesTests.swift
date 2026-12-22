@@ -116,7 +116,7 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
                 let snapshot = environment
                 let suite = "glyvox.local-prerequisites.\(UUID().uuidString)"
                 let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-                let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+                let directory = TestScratch.directory.appendingPathComponent(suite)
                 defer {
                     defaults.removePersistentDomain(forName: suite)
                     try? FileManager.default.removeItem(at: directory)
@@ -223,7 +223,7 @@ private final class StartupFixture {
 
     init(ready: Bool = false) throws {
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         settings = AppSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm = LLMConfig(kind: .none)

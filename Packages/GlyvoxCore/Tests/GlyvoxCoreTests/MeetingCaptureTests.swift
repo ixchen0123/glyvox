@@ -4,7 +4,7 @@ import AVFoundation
 
 final class MeetingCaptureTests: XCTestCase {
     private func directory() throws -> URL {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-MeetingTests-\(UUID())")
+        let root = TestScratch.directory.appendingPathComponent("Glyvox-MeetingTests-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
         return root

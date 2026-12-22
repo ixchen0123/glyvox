@@ -15,7 +15,7 @@ final class ModelArchiveIntegrityTests: XCTestCase {
         XCTAssertEqual(Set(SherpaTranscriber.Model.allCases.compactMap(\.archiveSHA256)).count, SherpaTranscriber.Model.allCases.count)
 
         do {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-integrity-\(UUID())")
+            let root = TestScratch.directory.appendingPathComponent("glyvox-integrity-\(UUID())")
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: root) }
             let archive = root.appendingPathComponent("candidate")
@@ -31,7 +31,7 @@ final class ModelArchiveIntegrityTests: XCTestCase {
             }
         }
 
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-install-integrity-\(UUID())")
+        let root = TestScratch.directory.appendingPathComponent("glyvox-install-integrity-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let installation = root.appendingPathComponent("models")

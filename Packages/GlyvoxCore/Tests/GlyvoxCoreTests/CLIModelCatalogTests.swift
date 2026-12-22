@@ -111,7 +111,7 @@ final class CLIModelCatalogTests: XCTestCase {
     }
 
     private func fakeCLI(_ body: String) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
+        let url = TestScratch.directory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
         try ("#!/bin/sh\n" + body + "\n").write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
         return url
@@ -180,7 +180,7 @@ final class CLIEffortAndIsolationTests: XCTestCase {
     }
 
     func testCodexReplacesCodingInstructionsAndDisablesToolsForArbitraryModel() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-cli-test-\(UUID().uuidString)")
+        let directory = TestScratch.directory.appendingPathComponent("glyvox-cli-test-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let out = directory.appendingPathComponent("result.txt")
@@ -231,7 +231,7 @@ final class CLIEffortAndIsolationTests: XCTestCase {
             let request = RefineRequest(transcript: "嗯 這是一個測試", profile: RefinementProfile.defaults[0], context: .empty, family: .general, dictionary: [])
             for (tool, model, effort) in [(CLIRefiner.Tool.claudeCode, "sonnet", ThinkingEffort.xhigh), (.codex, "gpt-5.6-luna", .xhigh), (.codex, "gpt-6-astra", .ultra)] {
                 let executable = try XCTUnwrap(tool.locate())
-                let wrapper = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-wire-wrapper-\(UUID().uuidString)")
+                let wrapper = TestScratch.directory.appendingPathComponent("glyvox-wire-wrapper-\(UUID().uuidString)")
                 defer { try? FileManager.default.removeItem(at: wrapper) }
                 func quote(_ value: String) -> String { "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'" }
                 try "#!/bin/sh\nexec \(quote(harness)) \(tool.rawValue) \(quote(executable)) \"$@\"\n"

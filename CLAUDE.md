@@ -101,8 +101,12 @@ where releases are made. Keep it on `main`; it is the only checkout of `main`.
 - Do features and fixes in a separate worktree on a branch (`claude/<topic>`,
   `codex/<topic>`) created from the latest `origin/main`. Only a single small
   commit may go directly on `main` in the main folder, with no other session active.
-- In a new worktree, clone the main folder's `Packages/SherpaOnnxKit/Vendor` with
-  `cp -cR` and run `python3 scripts/generate-project.py` (see Structure).
+- On the maintainer's Mac, create new worktrees in the configured external work
+  folder, so their builds and tests write to that drive. While it is not mounted,
+  `parallel_work.py` keeps their records, branches and claims and `status` says so;
+  never run `git worktree prune`, which would drop them.
+- In a new worktree, copy the main folder's `Packages/SherpaOnnxKit/Vendor` with
+  `cp -cR` (`cp -R` to another volume) and run `python3 scripts/generate-project.py` (see Structure).
 - When validated, rebase onto `origin/main`, fast-forward `main` in the main
   folder, then remove the worktree and its branch.
 - Never leave unfinished work in the main folder. Commit it to a `wip/<topic>`
@@ -148,6 +152,11 @@ frameworks, test bundles and the DMG of every release.
   one file at a time, skipping any that do not open: an iCloud file can block
   `grep -r` indefinitely), keep their JSON and notes, and add a line to the
   run's `PRUNED.txt`.
+- macOS rebuilds its Shortcuts index (about 0.5 GB of writes) when an app with a new
+  bundle identifier is registered and after an app is unregistered; App Intents
+  metadata makes no difference. Rebuilding in the same build tree costs nothing, so
+  keep build trees, never run `lsregister -u` on a Debug app, and give fixture apps
+  one fixed identifier.
 - A new kind of bulky output (a new model format, build product or cache
   directory) is added to `prune_artifacts.py`'s lists and to
   `scripts/test-prune-artifacts.py` in the same change.
@@ -1775,6 +1784,11 @@ can cover.
 The scheme's test action runs in English (`language: en`, `region: US` in
 `project.yml`), so tests that compare English copy pass on a Mac set to any
 language; tests of other languages resolve those languages explicitly.
+Test files go in `TestScratch.directory`, never `FileManager.default.temporaryDirectory`:
+it is that folder unless the test bundle or its checkout is on another volume, where it
+is a per-process folder on that volume, removed at exit. Only three kinds of test
+use the system folder: Unix sockets (paths hold 103 bytes), installers (they refuse an
+app below `/Volumes`) and checks of what the app itself leaves there.
 Both test bundles run in parallel test clones (`parallelizable` in `project.yml`,
 `-parallel-testing-enabled YES` in the scripts), so every test owns its fixtures:
 temporary directories, defaults suites, pasteboards and servers, never shared
@@ -1804,7 +1818,9 @@ scripts and docs cite.
   It also runs the whole `GlyvoxAppTests` target; the runner requires executed,
   passing App cases (`app-tests.json`).
 - Tests: `xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation test`
-  (runs `GlyvoxCoreTests` and `GlyvoxAppTests` inside the app's DerivedData). `cd Packages/GlyvoxCore && swift test` also
+  (runs `GlyvoxCoreTests` and `GlyvoxAppTests` inside the app's DerivedData).
+  Add `-collect-test-diagnostics never`, as the moon tasks do: a failing run otherwise
+  archives the whole system log, about 0.6 GB. `cd Packages/GlyvoxCore && swift test` also
   works but builds a second ~6 GB tree in `Packages/GlyvoxCore/.build`.
 - Build: the same command with `build`. Do not pass `-derivedDataPath`: a build tree inside the
   repo duplicates Xcode's and is how the repo grew to 10 GB.

@@ -114,7 +114,7 @@ final class LocalPersistenceTests: XCTestCase {
     }
 
     private func withFolder(_ body: (URL) throws -> Void) throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-persistence-fixture-\(UUID().uuidString)")
+        let folder = TestScratch.directory.appendingPathComponent("glyvox-persistence-fixture-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         try body(folder)

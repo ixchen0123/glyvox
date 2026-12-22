@@ -37,6 +37,7 @@ final class CommandLineSetupTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
+        // The system folder, not TestScratch: the installer refuses an app below /Volumes.
         folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
             .appendingPathComponent("glyvox-command-line-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

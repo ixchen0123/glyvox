@@ -10,7 +10,7 @@ import XCTest
 @MainActor
 final class AppProfileRuleTests: XCTestCase {
     private func tempDir() -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-app-rules-\(UUID().uuidString)")
+        let url = TestScratch.directory.appendingPathComponent("glyvox-app-rules-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
@@ -409,7 +409,7 @@ private final class RuleFixture {
     var onPreflight: (() -> Void)?
 
     init(failSpeechOnce: Bool = false, target: RuleTarget? = nil) throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")

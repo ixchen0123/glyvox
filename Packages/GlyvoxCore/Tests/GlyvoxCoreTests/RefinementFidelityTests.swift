@@ -455,7 +455,7 @@ final class RefinementFidelityTests: XCTestCase {
         /// memory, as while the delivery tail is still saving it.
         init(transcripts: [String], refined: String, historyAvailable: Bool = true) throws {
             suite = "glyvox.refinement-fidelity.\(UUID().uuidString)"
-            directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            directory = TestScratch.directory.appendingPathComponent(suite)
             let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm = LLMConfig(kind: .appleIntelligence)

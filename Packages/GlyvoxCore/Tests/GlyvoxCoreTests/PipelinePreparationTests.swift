@@ -475,7 +475,7 @@ final class PipelinePreparationTests: XCTestCase {
              service: PreparationService? = nil,
              prefixWork: (@Sendable (LLMConfig) async throws -> Void)? = nil) throws {
             suite = "glyvox.pipeline-preparation.\(UUID().uuidString)"
-            directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            directory = TestScratch.directory.appendingPathComponent(suite)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let script = directory.appendingPathComponent("output.sh")
             try Data("#!/bin/sh\nexit 0\n".utf8).write(to: script)

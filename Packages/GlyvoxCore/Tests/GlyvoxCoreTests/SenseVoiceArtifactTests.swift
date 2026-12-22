@@ -80,7 +80,7 @@ final class SenseVoiceArtifactTests: XCTestCase {
             XCTAssertFalse(SherpaTranscriber.Model.fireRed.isSenseVoice)
         }
         do {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-sensevoice-size-\(UUID())")
+            let root = TestScratch.directory.appendingPathComponent("glyvox-sensevoice-size-\(UUID())")
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: root) }
             let candidate = root.appendingPathComponent("candidate")

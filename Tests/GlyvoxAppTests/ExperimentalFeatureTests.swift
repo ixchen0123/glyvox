@@ -3,7 +3,7 @@ import XCTest
 
 final class ExperimentalFeatureTests: XCTestCase {
     @MainActor func testLocalOptIn() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let suite = directory.appendingPathComponent("preferences").path

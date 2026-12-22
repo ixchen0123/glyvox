@@ -18,7 +18,7 @@ final class AudioHistoryTests: XCTestCase {
 
     /// Each phase of a merged scenario starts in its own empty data directory.
     private func useFreshDirectory() throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        directory = TestScratch.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         directories.append(directory)
     }

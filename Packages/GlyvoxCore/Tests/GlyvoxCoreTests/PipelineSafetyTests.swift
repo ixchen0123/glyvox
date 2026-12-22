@@ -5,7 +5,7 @@ import XCTest
 final class PipelineSafetyTests: XCTestCase {
     private func fixture(delay: Double = 0) -> (DictationPipeline, TestRecorder, URL, String) {
         let suite = "glyvox.safety.\(UUID().uuidString)"
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let directory = TestScratch.directory.appendingPathComponent(suite)
         let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm = LLMConfig(kind: .none)
@@ -79,7 +79,7 @@ final class PipelineSafetyTests: XCTestCase {
 
     func testFailedRecordingCanRetryAfterProviderRecovery() async throws {
         let suite = "glyvox.recovery.\(UUID().uuidString)"
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let dir = TestScratch.directory.appendingPathComponent(suite)
         defer { cleanup(dir, suite) }
         let engine = RecoveringSpeech()
         let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
@@ -121,7 +121,7 @@ final class PipelineSafetyTests: XCTestCase {
             XCTAssertLessThan(Date().timeIntervalSince(start), 0.3)
         }
         do {
-            let marker = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let marker = TestScratch.directory.appendingPathComponent(UUID().uuidString)
             defer { try? FileManager.default.removeItem(at: marker) }
             let task = Task {
                 withUnsafeCurrentTask { $0?.cancel() }
@@ -251,7 +251,7 @@ private final class ProfilePipelineFixture {
     let recorder = TestRecorder()
 
     init() throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm = LLMConfig(kind: .none)

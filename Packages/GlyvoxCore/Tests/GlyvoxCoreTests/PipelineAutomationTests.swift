@@ -992,7 +992,7 @@ final class PipelineAutomationTests: XCTestCase {
              permissionGate: AutomationStartupGate? = nil, microphoneGranted: Bool = true, executeScript: Bool = false,
              verbatim: Bool = false) throws {
             suite = "glyvox.pipeline-automation.\(UUID().uuidString)"
-            directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            directory = TestScratch.directory.appendingPathComponent(suite)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             firstScript = directory.appendingPathComponent("first.sh")
             secondScript = directory.appendingPathComponent("second.sh")

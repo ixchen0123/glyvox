@@ -33,7 +33,7 @@ final class HistoryFilterTests: XCTestCase {
     }
 
     func testFindsTranscriptsByTitleRecordingAndVersion() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-library-\(UUID())")
+        let root = TestScratch.directory.appendingPathComponent("glyvox-library-\(UUID())")
         let history = try HistoryStore(directory: root)
         defer { try? history.close(); try? FileManager.default.removeItem(at: root) }
         let samples = [Float](repeating: 0.1, count: 1_600)

@@ -34,7 +34,7 @@ final class CLIProcessTests: XCTestCase {
         }
         // ClaudeFailureKeepsTheMessageAfterLargeMetadata
         do {
-            let script = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-cli-failure-\(UUID())")
+            let script = TestScratch.directory.appendingPathComponent("glyvox-cli-failure-\(UUID())")
             defer { try? FileManager.default.removeItem(at: script) }
             let json = try JSONSerialization.data(withJSONObject: [
                 "duration_api_ms": 0, "metadata": String(repeating: "x", count: 800),

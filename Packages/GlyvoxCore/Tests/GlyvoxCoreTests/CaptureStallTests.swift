@@ -107,7 +107,7 @@ private final class PipelineFixture {
     var frontmost: String?
 
     init(samples: [Float]) throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")

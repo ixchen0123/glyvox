@@ -1404,7 +1404,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         if caretless { editor.range = nil }
         if unreadable { editor.unreadableValue = true; editor.unreadableTextRange = true }
         let suite = "glyvox.delivery-regression.\(UUID().uuidString)"
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let directory = TestScratch.directory.appendingPathComponent(suite)
         let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm.select(refinementFails || refinementEnabled ? .appleIntelligence : .none)
@@ -1501,7 +1501,7 @@ private final class DeliveryPipelineFixture {
             editor.bundleID = Editor.selfDrawingBundleID
             editor.range = nil
         }
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm.select(.none)
@@ -1564,7 +1564,7 @@ private final class RetryDeliveryFixture {
     init(caretless: Bool, bundleID: String, speech: [FlakySpeech.Response] = [.failure, .text(Editor.dictation)]) throws {
         editor.bundleID = bundleID
         if caretless { editor.focusAvailable = false }
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm.select(.none)

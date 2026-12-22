@@ -337,7 +337,7 @@ private final class VocabularyPipelineFixture {
     let pipeline: DictationPipeline
 
     init() throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         settings = AppSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
         settings.asr = ASRConfig(kind: .qwen3, language: "en")
         settings.llm = LLMConfig(kind: .none)

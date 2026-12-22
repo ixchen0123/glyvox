@@ -89,7 +89,7 @@ final class PromptLanguageNotesTests: XCTestCase {
         XCTAssertTrue(PromptBuilder.isRetiredDefault(Self.p18Rules))
         XCTAssertFalse(PromptBuilder.isRetiredDefault(PromptBuilder.defaultBaseRules))
         XCTAssertFalse(PromptBuilder.isRetiredDefault(Self.p15Rules + "\n- Always sign as Ana."))
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for (stored, expected) in [(Self.p15Rules, PromptBuilder.defaultBaseRules), ("Keep it short.", "Keep it short.")] {
@@ -131,7 +131,7 @@ final class PromptLanguageNotesTests: XCTestCase {
         XCTAssertEqual(PromptBuilder.languageNoteID(for: "yue"), "zh")
         XCTAssertNil(PromptBuilder.languageNoteID(for: "nl"))
 
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         // A file written before 0.22 has no notes.

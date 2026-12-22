@@ -59,7 +59,7 @@ final class MobileDictationTests: XCTestCase {
     }
 
     @MainActor func testRecordingChecksSetupThenSavesDeliveredTextToHistory() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("mobile-dictation-\(UUID().uuidString)")
+        let root = TestScratch.directory.appendingPathComponent("mobile-dictation-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let suite = "glyvox.mobile-dictation.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

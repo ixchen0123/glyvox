@@ -52,7 +52,7 @@ final class TranscriptionQueueTests: XCTestCase {
 
     private func fixture() throws -> Fixture {
         let suite = "transcription-queue-\(UUID())"
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let root = TestScratch.directory.appendingPathComponent(suite)
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail("Read a credential"); return nil },
                                     transcriberBuilder: { _ in Speech() }, refinerBuilder: { _ in Cleanup() })
         let fixture = try Fixture(root: root, suite: suite, factory: factory)

@@ -44,7 +44,7 @@ final class MicrophonePermissionTests: XCTestCase {
             let suite = "glyvox.permission-test.\(UUID().uuidString)"
             let defaults = UserDefaults(suiteName: suite)!
             defer { defaults.removePersistentDomain(forName: suite) }
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            let directory = TestScratch.directory.appendingPathComponent(suite)
             let recorder = AudioRecorder()
             let pipeline = DictationPipeline(settings: AppSettings(defaults: defaults),
                 dictionary: DictionaryStore(directory: directory), profiles: ProfileStore(directory: directory),

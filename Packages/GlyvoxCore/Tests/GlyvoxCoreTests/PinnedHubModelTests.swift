@@ -70,7 +70,7 @@ final class PinnedHubModelTests: XCTestCase {
 
     func testTransfersRejectUnsafePathsKeepMatchingFilesAndInstallOnlyVerifiedBytes() async throws {
         do { // UnsafeManifestPathsNeverBecomeTransfers
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pinned-\(UUID().uuidString)")
+            let folder = TestScratch.directory.appendingPathComponent("pinned-\(UUID().uuidString)")
             for path in ["../escape.bin", "/etc/passwd", "a/../../b", ""] {
                 let artifact = try artifact(files: [(path, Data([1]))])
                 XCTAssertThrowsError(try artifact.transferFiles(into: folder), path)
@@ -78,7 +78,7 @@ final class PinnedHubModelTests: XCTestCase {
         }
 
         do { // MatchingExistingFilesAreKeptWithoutDownloading
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pinned-\(UUID().uuidString)")
+            let folder = TestScratch.directory.appendingPathComponent("pinned-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: folder) }
             let weights = Data(repeating: 7, count: 4096), vocab = Data("{}".utf8)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -93,7 +93,7 @@ final class PinnedHubModelTests: XCTestCase {
         }
 
         do { // ChangedExistingFileIsReplacedOnlyByVerifiedBytes
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pinned-\(UUID().uuidString)")
+            let folder = TestScratch.directory.appendingPathComponent("pinned-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: folder) }
             let expected = Data(repeating: 7, count: 64)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -127,7 +127,7 @@ final class PinnedHubModelTests: XCTestCase {
         // AD-074: a missing or malformed bundled manifest must not crash the app at
         // first use. Its downloads fail with an actionable error instead.
         do { // DamagedManifestFailsGracefullyWithActionableError
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }
             func manifest(_ contents: String?) throws -> PinnedHubModelCatalog.Manifest {
@@ -170,7 +170,7 @@ final class PinnedHubModelTests: XCTestCase {
     }
 
     private static func served(_ data: Data) throws -> (URL, URLResponse) {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("served-\(UUID().uuidString)")
+        let file = TestScratch.directory.appendingPathComponent("served-\(UUID().uuidString)")
         try data.write(to: file)
         let response = HTTPURLResponse(url: URL(string: "https://example.invalid")!, statusCode: 200, httpVersion: nil, headerFields: nil)!
         return (file, response)

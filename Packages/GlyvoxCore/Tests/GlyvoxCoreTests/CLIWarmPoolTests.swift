@@ -217,7 +217,7 @@ final class CLIWarmPoolTests: XCTestCase {
 
     private static func makeSession(_ script: String, key: String = "fixture") throws -> CLISession {
         try CLISession(key: key, executable: "/bin/sh", arguments: ["-c", script],
-                       environment: [:], workDir: FileManager.default.temporaryDirectory)
+                       environment: [:], workDir: TestScratch.directory)
     }
 
     private func waitForExit(_ session: CLISession) async throws {

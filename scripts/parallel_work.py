@@ -22,7 +22,8 @@ it. This tool makes that state visible from any checkout:
            origin. `--apply` removes them, first copying each removed worktree's
            dist/validation and dist/releases evidence into the main folder's
            dist/ without overwriting. Unmerged work is never removed; it is
-           listed to merge or park. It then prunes reproducible bulk (models,
+           listed to merge or park. A worktree on a volume that is not mounted
+           is kept with its branch and claim: only its folder is out of reach. It then prunes reproducible bulk (models,
            built apps, old DMGs and test bundles) from the main folder's
            dist/ through prune_artifacts.py, keeping evidence; `--no-prune`
            skips that. Run it at the start and end of every task.
@@ -127,6 +128,23 @@ def worktrees(root: Path = ROOT) -> list[dict]:
     return entries
 
 
+def on_unmounted_volume(path: str) -> bool:
+    """Whether `path` belongs to an external volume that is not mounted now."""
+    parts = Path(path).parts
+    return len(parts) > 2 and parts[1] == "Volumes" and not os.path.ismount(os.path.join(*parts[:3]))
+
+
+def is_gone(path: str) -> bool:
+    """Whether a folder was deleted, not merely out of reach (unmounted volume, denied access)."""
+    try:
+        os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return not on_unmounted_volume(path)
+    except OSError:
+        pass
+    return False
+
+
 def dirty_files(path: str) -> list[str]:
     """Tracked files with uncommitted changes, plus untracked files outside ignored paths."""
     output = git("status", "--porcelain", "--untracked-files=normal", cwd=Path(path)) or ""
@@ -188,11 +206,12 @@ def status(args, root: Path = ROOT) -> int:
     for tree in worktrees(root):
         path = str(Path(tree["path"]).resolve())
         live_paths.add(path)
-        if not Path(path).exists():
+        if is_gone(path):
             continue
         branch = tree.get("branch")
-        dirty = dirty_files(path)
-        entry = {"path": path, "branch": branch, "dirty": dirty, "self": path == here_path}
+        unmounted = on_unmounted_volume(path)
+        dirty = [] if unmounted else dirty_files(path)
+        entry = {"path": path, "branch": branch, "dirty": dirty, "self": path == here_path, "unmounted": unmounted}
         if branch:
             entry["ahead"] = int(git("rev-list", "--count", f"{base}..{branch}", cwd=root) or 0)
             entry["behind"] = int(git("rev-list", "--count", f"{branch}..{base}", cwd=root) or 0)
@@ -243,7 +262,9 @@ def print_report(report: dict, args) -> None:
     for tree in report["worktrees"]:
         mark = " (this checkout)" if tree["self"] else ""
         counts = f"ahead {tree.get('ahead', 0)}, behind {tree.get('behind', 0)}" if tree["branch"] else "detached"
-        print(f"  {tree['path']} [{tree['branch']}] {counts}, {len(tree['dirty'])} uncommitted{mark}")
+        changes = ("volume not mounted, uncommitted files unknown" if tree["unmounted"]
+                   else f"{len(tree['dirty'])} uncommitted")
+        print(f"  {tree['path']} [{tree['branch']}] {counts}, {changes}{mark}")
         for name in tree["dirty"][:12]:
             print(f"      {name}")
         if len(tree["dirty"]) > 12:
@@ -333,7 +354,7 @@ def cleanup_plan(args, root: Path = ROOT) -> dict:
     here = str(Path(git("rev-parse", "--show-toplevel", cwd=root) or root).resolve())
     claims = load_claims(root)
     active = {c.get("branch") for c in claims}
-    plan = {"worktrees": [], "prune": False, "branches": [], "claims": [], "remote": [], "keep": [],
+    plan = {"worktrees": [], "missing": [], "branches": [], "claims": [], "remote": [], "keep": [],
             "claim_snapshot": claims}
     held = set()
     for tree in worktrees(root):
@@ -341,10 +362,13 @@ def cleanup_plan(args, root: Path = ROOT) -> dict:
         branch = tree.get("branch")
         if branch:
             held.add(branch)
-        if not Path(path).exists():
-            plan["prune"] = True
+        if is_gone(path):
+            plan["missing"].append(tree["path"])
             continue
         if path in (primary, here):
+            continue
+        if on_unmounted_volume(path):
+            plan["keep"].append(f"worktree {path} [{branch}]: its volume is not mounted")
             continue
         ref = branch or tree.get("head")
         dirty = dirty_files(path)
@@ -374,7 +398,7 @@ def cleanup_plan(args, root: Path = ROOT) -> dict:
     for claim in claims:
         branch = claim.get("branch")
         exists = bool(branch) and git("rev-parse", "-q", "--verify", f"refs/heads/{branch}", cwd=root) is not None
-        stale = bool(claim.get("worktree")) and not Path(claim["worktree"]).exists()
+        stale = bool(claim.get("worktree")) and is_gone(claim["worktree"])
         done = (exists and not claim.get("parked") and branch not in held and merged(branch, base, root))
         if branch in gone or (branch and not exists) or stale or done:
             plan["claims"].append(claim.get("task"))
@@ -399,13 +423,17 @@ def recently_active(path: str, hours: float) -> bool:
 
 
 def move_evidence(worktree: Path, primary: Path) -> list[str]:
+    """Copies evidence to the main folder; raises when any file did not arrive."""
     moved = []
     for sub in ("validation", "releases"):
         source = worktree / "dist" / sub
         if source.is_dir() and any(source.iterdir()):
             target = primary / "dist" / sub / worktree.name
             target.mkdir(parents=True, exist_ok=True)
+            # `-c` clones, and copies when the worktree is on another volume.
             subprocess.run(["cp", "-cRn", f"{source}/.", str(target)], capture_output=True)
+            if any(not os.path.lexists(target / file.relative_to(source)) for file in source.rglob("*")):
+                raise OSError(f"not all of {source} reached {target}")
             moved.append(str(target))
     return moved
 
@@ -426,25 +454,34 @@ def cleanup(args, root: Path = ROOT) -> int:
         return False
 
     verb = "Removing" if args.apply else "Would remove"
-    nothing = not (plan["worktrees"] or plan["prune"] or plan["branches"] or plan["claims"] or plan["remote"])
+    nothing = not (plan["worktrees"] or plan["missing"] or plan["branches"] or plan["claims"] or plan["remote"])
     if nothing:
         print("Workspace tidy: nothing to clean up.")
+    left = set()
     for tree in plan["worktrees"]:
         if newly_claimed(tree["branch"]):
             continue
         print(f"{verb} worktree {tree['path']} [{tree['branch']}] (merged, clean)")
         if args.apply:
-            for target in move_evidence(Path(tree["path"]), primary):
-                print(f"  kept its evidence in {target}")
+            try:
+                for target in move_evidence(Path(tree["path"]), primary):
+                    print(f"  kept its evidence in {target}")
+            except OSError as error:
+                print(f"  left in place: {error}")
+                left.add(tree["branch"])
+                continue
             if newly_claimed(tree["branch"]):
                 continue
             if git("worktree", "remove", "--force", tree["path"], cwd=root) is None:
                 print(f"  could not remove {tree['path']}; left in place")
-    if plan["prune"]:
-        print(f"{verb.replace('remove', 'prune')} missing worktree records")
-        if args.apply:
-            git("worktree", "prune", cwd=root, check=True)
+    for missing in plan["missing"]:
+        print(f"{verb} the record of missing worktree {missing}")
+        # `git worktree prune` would also drop worktrees on unmounted volumes.
+        if args.apply and git("worktree", "remove", "--force", missing, cwd=root) is None:
+            print("  could not remove it; left in place")
     for name in dict.fromkeys(plan["branches"] + [t["branch"] for t in plan["worktrees"] if t["branch"]]):
+        if name in left:
+            continue
         if args.apply and (not merged(name, args.base, root) or newly_claimed(name)):
             continue
         print(f"{verb} branch {name} (merged into {args.base})")

@@ -17,7 +17,7 @@ final class AppRuleReadinessTests: XCTestCase {
     }
 
     private func fixture() -> (ProfileStore, AppSettings) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-rule-readiness-\(UUID().uuidString)")
+        let dir = TestScratch.directory.appendingPathComponent("glyvox-rule-readiness-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let suite = "glyvox.rule-readiness.\(UUID().uuidString)"
         suites.append(suite)

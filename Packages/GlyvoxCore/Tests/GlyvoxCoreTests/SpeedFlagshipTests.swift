@@ -389,7 +389,7 @@ final class ProfileOutputTests: XCTestCase {
     @MainActor
     func testDuplicationPracticeAndSpeedSettingsPersistence() throws {
         do {
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("speed-profiles-\(UUID())")
+            let directory = TestScratch.directory.appendingPathComponent("speed-profiles-\(UUID())")
             defer { try? FileManager.default.removeItem(at: directory) }
             let store = ProfileStore(directory: directory)
             var clean = store.activeProfile
@@ -442,7 +442,7 @@ final class FileAppendDeliveryTests: XCTestCase {
     private var directory: URL!
 
     override func setUpWithError() throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent("speed-append-\(UUID())")
+        directory = TestScratch.directory.appendingPathComponent("speed-append-\(UUID())")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
@@ -480,7 +480,7 @@ final class FileAppendDeliveryTests: XCTestCase {
 final class SpeedMetricsStoreTests: XCTestCase {
     /// Speed counts persist and stay bounded; History stores flags and the send outcome.
     func testSpeedCountsPersistAndHistoryStoresFlagsAndSendOutcome() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("speed-metrics-\(UUID())")
+        let directory = TestScratch.directory.appendingPathComponent("speed-metrics-\(UUID())")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = SpeedMetricsStore(directory: directory)
@@ -1133,7 +1133,7 @@ private struct SpeedFixture {
 
     init(speech: String, refiner: Bool = false, speechDelay: Double = 0) throws {
         suite = "glyvox.speed.\(UUID().uuidString)"
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .parakeet)

@@ -264,7 +264,7 @@ final class HistoryStoreTests: XCTestCase {
     /// Rows written without a count (by an older version, or before migration)
     /// are still counted from their text, then backfilled when the store opens.
     private func uncountedRowsAreCountedAndBackfilledOnOpen() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let text = "Four words right here"
         do {
@@ -294,7 +294,7 @@ final class HistoryStoreTests: XCTestCase {
 
     /// A database from before `v7-word-count` gains the column and its counts.
     private func wordCountMigrationBackfillsExistingHistory() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         do {
             let store = try HistoryStore(directory: directory)

@@ -42,9 +42,10 @@ final class SkillReferenceTests: XCTestCase {
         // The guide's code blocks are arrays of line strings; a line may continue in the next one.
         let literals = guide.matches(of: /"((?:[^"\\\n]|\\.)*)"/).map { $0.1.replacing("\\\\", with: "\\").replacing("\\\"", with: "\"") }
         let shell = "```sh\n" + literals.joined(separator: "\n") + "\n```"
-        for (page, text) in [("README.md", readme), ("the website guide", shell)] {
+        // The README keeps one example and links the guide for the rest.
+        for (page, text, fewest) in [("README.md", readme, 1), ("the website guide", shell, 2)] {
             let lines = Self.commands(in: text)
-            XCTAssertGreaterThanOrEqual(lines.count, 2, page)
+            XCTAssertGreaterThanOrEqual(lines.count, fewest, page)
             for line in lines {
                 XCTAssertNoThrow(try CommandLineParser.parse(line), "\(page): glyvox \(line.joined(separator: " "))")
             }

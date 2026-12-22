@@ -9,7 +9,7 @@ final class MeetingControllerTests: XCTestCase {
     private var history: HistoryStore!
 
     override func setUp() async throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-meeting-\(UUID().uuidString)")
+        root = TestScratch.directory.appendingPathComponent("glyvox-meeting-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         history = try HistoryStore(directory: root)
     }

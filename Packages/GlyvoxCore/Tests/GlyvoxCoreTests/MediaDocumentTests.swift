@@ -120,7 +120,7 @@ final class MediaDocumentTests: XCTestCase {
     }
 
     private func directory() throws -> URL {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-MediaTests-\(UUID())")
+        let root = TestScratch.directory.appendingPathComponent("Glyvox-MediaTests-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
         return root

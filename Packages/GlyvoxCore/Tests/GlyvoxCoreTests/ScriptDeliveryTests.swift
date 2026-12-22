@@ -80,7 +80,7 @@ private struct ScriptFixture {
     let script: URL
 
     init(body: String, name: String = "delivery.sh", executable: Bool = true) throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-script-test-\(UUID().uuidString)")
+        directory = TestScratch.directory.appendingPathComponent("glyvox-script-test-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         script = directory.appendingPathComponent(name)
         try Data(("#!/bin/sh\nset -eu\n" + body).utf8).write(to: script)

@@ -168,7 +168,7 @@ private final class LanguagePipelineFixture {
     let probe = LanguagePipelineProbe()
 
     init(config: ASRConfig) throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         settings = AppSettings(defaults: defaults)
         settings.asr = config

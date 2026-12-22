@@ -303,7 +303,7 @@ final class HistoryRetranscriptionTests: XCTestCase {
 
         init(speech: HistorySpeech) throws {
             suite = "glyvox.history-retranscription.\(UUID().uuidString)"
-            directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            directory = TestScratch.directory.appendingPathComponent(suite)
             settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm = LLMConfig(kind: .none)

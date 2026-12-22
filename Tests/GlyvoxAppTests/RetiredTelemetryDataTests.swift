@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class RetiredTelemetryDataTests: XCTestCase {
     func testRemovesOnlyTheRetiredSDKFoldersInsideTheGivenRoots() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-retired-telemetry-\(UUID().uuidString)")
+        let root = TestScratch.directory.appendingPathComponent("glyvox-retired-telemetry-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let support = root.appendingPathComponent("Application Support"), caches = root.appendingPathComponent("Caches")
         let bundle = "com.ixchen.glyvox"

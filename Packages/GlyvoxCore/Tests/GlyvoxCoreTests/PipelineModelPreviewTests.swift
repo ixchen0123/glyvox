@@ -269,7 +269,7 @@ final class PipelineModelPreviewTests: XCTestCase {
         init(source: LivePreviewSource, production: Bool = false,
              availability: @escaping @Sendable (ASRConfig) -> String? = { _ in nil }) throws {
             suite = "glyvox.pipeline-model-preview.\(UUID().uuidString)"
-            directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            directory = TestScratch.directory.appendingPathComponent(suite)
             settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm = LLMConfig(kind: .none)

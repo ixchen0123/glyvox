@@ -30,7 +30,7 @@ tasks:
 
   test:
     description: Run GlyvoxCore tests in the app's Xcode build tree.
-    command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile test
+    command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile -collect-test-diagnostics never test
     toolchains: system
     deps: [generate]
 

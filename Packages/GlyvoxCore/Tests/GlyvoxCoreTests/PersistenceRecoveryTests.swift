@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class PersistenceRecoveryTests: XCTestCase {
     func testUnsavedDictionaryDraftCanBeRetriedAfterStorageRecovery() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let folder = TestScratch.directory.appendingPathComponent(UUID().uuidString)
         try Data("blocking file".utf8).write(to: folder)
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = DictionaryStore(directory: folder)
@@ -18,7 +18,7 @@ final class PersistenceRecoveryTests: XCTestCase {
     }
 
     func testUnsavedProfileDraftSurvivesAndRetries() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let folder = TestScratch.directory.appendingPathComponent(UUID().uuidString)
         try Data("blocking file".utf8).write(to: folder)
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = ProfileStore(directory: folder)
@@ -32,7 +32,7 @@ final class PersistenceRecoveryTests: XCTestCase {
     }
 
     func testAliasRemovalPreservesSiblingsAndCanBeUndone() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let folder = TestScratch.directory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = DictionaryStore(directory: folder)
         let entry = DictionaryEntry(term: "Glyvox", aliases: ["gly vox", "glee vox"])

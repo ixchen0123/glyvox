@@ -254,7 +254,7 @@ final class PipelinePreviewTests: XCTestCase {
 
         init() throws {
             suite = "glyvox.pipeline-preview.\(UUID().uuidString)"
-            directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            directory = TestScratch.directory.appendingPathComponent(suite)
             settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm = LLMConfig(kind: .none)

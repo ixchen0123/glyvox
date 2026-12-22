@@ -4,7 +4,7 @@ import XCTest
 
 final class LocalModelCompletenessTests: XCTestCase {
     func testCancellingArchiveExtractionInterruptsBlockedTar() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-archive-fixture-\(UUID().uuidString)")
+        let folder = TestScratch.directory.appendingPathComponent("glyvox-archive-fixture-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let archive = folder.appendingPathComponent("blocked.tar.bz2")
@@ -98,7 +98,7 @@ final class LocalModelCompletenessTests: XCTestCase {
     }
 
     private func withFolder(_ body: (URL) throws -> Void) throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-model-fixture-\(UUID().uuidString)")
+        let folder = TestScratch.directory.appendingPathComponent("glyvox-model-fixture-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         try body(folder)

@@ -164,7 +164,7 @@ final class LatencyFixture {
     private let script: URL
 
     init(destination: PressToCaptureTests.Destination, factory: EngineFactory? = nil, asr: ASRConfig = ASRConfig(kind: .parakeet)) throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        directory = TestScratch.directory.appendingPathComponent(suite, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         script = directory.appendingPathComponent("deliver.sh")
         try "#!/bin/sh\ncat >/dev/null\n".write(to: script, atomically: true, encoding: .utf8)

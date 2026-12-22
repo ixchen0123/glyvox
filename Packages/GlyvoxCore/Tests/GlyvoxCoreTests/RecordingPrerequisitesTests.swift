@@ -22,7 +22,7 @@ final class RecordingPrerequisitesTests: XCTestCase {
             modify(&env)
             let fixture = env
             let suite = "glyvox.preflight.\(UUID().uuidString)"
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            let directory = TestScratch.directory.appendingPathComponent(suite)
             defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
             let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
             settings.asr = ASRConfig(kind: .groq)

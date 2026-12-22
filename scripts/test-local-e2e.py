@@ -171,6 +171,9 @@ def main():
                "test", "-parallel-testing-enabled", "YES", "-resultBundlePath", str(result)]
     if args.unsigned:
         command += UNSIGNED_SETTINGS
+    else:
+        # A failing run otherwise archives the whole system log, about 0.6 GB.
+        command += ["-collect-test-diagnostics", "never"]
     command += credential_free_selection()
     (output / "command.json").write_text(json.dumps(command, indent=2) + "\n")
     print(f"Credential-free regression results: {output}", flush=True)

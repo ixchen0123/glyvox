@@ -184,7 +184,7 @@ private final class ConfigurationFixture {
         asrMs: 0, llmMs: 0, inserted: false) }
 
     init(failSpeechOnce: Bool = false, failRefinement: Bool = false, target: ConfigurationTarget? = nil) throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        directory = TestScratch.directory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         script = directory.appendingPathComponent("delivery-fixture")
         try Data("#!/bin/sh\nexit 1\n".utf8).write(to: script)

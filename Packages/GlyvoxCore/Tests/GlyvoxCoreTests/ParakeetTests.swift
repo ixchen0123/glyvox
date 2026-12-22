@@ -130,7 +130,7 @@ final class ParakeetTests: XCTestCase {
     }
 
     private func temporaryDirectory() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-parakeet-test-\(UUID().uuidString)")
+        let directory = TestScratch.directory.appendingPathComponent("glyvox-parakeet-test-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }

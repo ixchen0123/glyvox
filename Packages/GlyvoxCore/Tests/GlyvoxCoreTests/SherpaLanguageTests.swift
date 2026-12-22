@@ -51,7 +51,7 @@ final class SherpaLanguageTests: XCTestCase {
     /// engine keeps one identity across language changes.
     @MainActor
     func testAdapterRejectsUnsupportedLanguageBeforeModelAccessAndKeepsEngineIdentity() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-sherpa-language-\(UUID().uuidString)")
+        let directory = TestScratch.directory.appendingPathComponent("glyvox-sherpa-language-\(UUID().uuidString)")
         for (model, language) in [(SherpaTranscriber.Model.senseVoice, "fr"), (.fireRed, "ja"), (.parakeet, "zh")] {
             let engine = SherpaTranscriber(model: model, modelDirectory: directory)
             do {

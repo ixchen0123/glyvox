@@ -148,6 +148,9 @@ targets:
           - "Assets.xcassets"
           - "Resources"
       - path: Tests/GlyvoxAppTests
+      # Shared with the core tests: where disposable test files go.
+      - path: Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift
+        group: Tests/GlyvoxAppTests
     dependencies:
       - package: GlyvoxCore
         embed: true
