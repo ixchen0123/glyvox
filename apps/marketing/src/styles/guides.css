@@ -1,543 +1,96 @@
+/* Guides and text pages (Support, Privacy, the guide list) in the manuscript
+   system (global.css): text on paper, set apart by space and hairlines. Nothing
+   sits in a box except terminal commands. */
 @layer components {
-  /* The guide picker (GuideLinks.astro): one raised tile per guide, the
-     whole tile a link, holding a small graphic in a recessed well and a
-     short label. Rows stay balanced: --guide-columns comes from the number
-     of guides, and a short last row is centred. */
-  .guide-links {
-    --gap: 20px;
-    --cols: var(--guide-columns, 3);
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--gap);
-    padding: 0;
-    list-style: none;
-  }
-  .guide-pick {
-    display: flex;
-    flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
-    min-width: 0;
-  }
-  .guide-pick-link {
+  /* The way back to the guide list, above the title. */
+  .guide-page {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    width: 100%;
-    padding: 10px 10px var(--space-4);
-    border-radius: var(--radius-card);
-    background: var(--fill-card);
-    box-shadow: var(--edge), var(--raise-card);
-    transition:
-      translate 240ms var(--ease-out),
-      box-shadow 240ms var(--ease-out),
-      background 160ms ease;
   }
-  /* Pressing sinks the tile into a well, like a key. */
-  .guide-pick-link:active {
-    background: var(--pressed);
-    box-shadow: var(--press);
-    transition-duration: 60ms;
+  .guide-crumb {
+    order: -1;
+    margin-block-end: var(--space-5);
   }
-  .guide-pick-art {
-    display: grid;
-    place-items: center;
-    flex: none;
-    height: 112px;
-    border-radius: var(--radius-well);
-    background: var(--well-soft);
-    box-shadow: var(--sink-soft);
-    overflow: clip;
-  }
-  .guide-pick-label {
-    padding-inline: var(--space-2);
-    font-size: var(--step-1);
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: -0.01em;
-    text-wrap: balance;
-  }
-  /* The guide hub (detail): the full title and its one-line summary. */
-  .guide-links-detail .guide-pick-link {
-    padding-bottom: var(--space-5);
-  }
-  .guide-pick-title,
-  .guide-pick-summary {
-    padding-inline: 10px;
-  }
-  .guide-pick-title {
-    font-size: var(--step-1);
-    line-height: 1.35;
-    letter-spacing: -0.01em;
-  }
-  .guide-pick-summary {
-    margin-top: -6px;
-    color: var(--muted);
-    font-size: var(--step-0);
-    line-height: 1.55;
-  }
-
-  /* Guide graphics (GuideGlyph.astro): the app's parts, lit from the top
-     left; whatever is raised inside the well keeps its shadow clipped there. */
-  .gg {
-    display: grid;
-    place-items: center;
-    gap: var(--space-3);
-    color: var(--muted);
-    font-size: var(--step--1);
-    line-height: 1;
-    white-space: nowrap;
-  }
-  .gg-field,
-  .gg-term,
-  .gg-key {
-    border-radius: 10px;
-    background: var(--fill-control);
-    box-shadow: var(--edge), var(--raise-small);
-    color: var(--ink);
-  }
-  /* Mixed Chinese and English: one mixed phrase over the 繁｜简 picker. */
-  .gg-field {
-    padding: 7px var(--space-3);
-    font-size: var(--step-0);
-    font-weight: 500;
-  }
-  .gg-seg {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--well);
-    box-shadow: var(--sink-track);
-    overflow: clip;
-  }
-  .gg-seg > span:not(.gg-seg-thumb) {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 26px;
-    transition: color 200ms ease;
-  }
-  .gg-seg > span:nth-child(2) {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .gg-seg-thumb {
-    position: absolute;
-    top: 3px;
-    bottom: 3px;
-    left: 3px;
-    width: calc(50% - 3px);
-    border-radius: 7px;
-    background: var(--fill-control);
-    box-shadow:
-      inset 1px 1px 0 var(--rim),
-      1.5px 2px 4px var(--shade),
-      -1px -1.5px 4px var(--light);
-    transition: translate 360ms var(--ease-select);
-  }
-  /* Coding agents: a prompt with the ink caret. */
-  .gg-term {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 14px;
-    font: 500 var(--step-0) / 1 var(--font-mono);
-  }
-  .gg-prompt {
-    color: var(--muted);
-  }
-  .gg-cursor {
-    width: 8px;
-    height: 17px;
-    margin-left: -5px;
-    border-radius: 1.5px;
-    background: var(--ink);
-  }
-  /* Offline: Home's waveform well inside This Mac. */
-  .gg-mac {
-    display: grid;
-    justify-items: center;
-    gap: 9px;
-    padding: 10px var(--space-3) var(--space-3);
-    border-radius: 12px;
-    background: var(--fill-control);
-    box-shadow: var(--edge), var(--raise-control);
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .gg-mac-well {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    height: 34px;
-    padding: 0 10px 0 var(--space-3);
-    border-radius: 999px;
-    background: var(--well);
-    box-shadow: var(--sink-track);
-  }
-  .gg-bar {
-    width: 6px;
-    height: calc(22px * var(--l));
-    border-radius: 3px;
-    background: var(--fill-bar);
-    box-shadow:
-      inset 0.5px 0.5px 0 var(--rim),
-      0.75px 1px 1.5px var(--shade);
-    transition: scale 320ms var(--ease-out);
-  }
-  .gg-caret {
-    width: 3px;
-    height: 24px;
-    margin-left: 3px;
-    border-radius: 2px;
-    background: var(--fill-caret);
-  }
-  /* Local or cloud: the provider board's choice rows, This Mac chosen. */
-  .gg-rows {
-    position: relative;
-    display: grid;
-    width: 132px;
-  }
-  .gg-rows::before {
-    content: "";
-    position: absolute;
-    top: 34px;
-    left: 6px;
-    right: 6px;
-    height: 2px;
-    box-shadow: var(--groove);
-  }
-  .gg-row-well {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 1;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--well-soft);
-    box-shadow:
-      inset 2.5px 2.5px 5px var(--shade-soft),
-      inset -2.5px -2.5px 5px var(--light);
-    overflow: clip;
-    transition: translate 360ms var(--ease-select);
-  }
-  .gg-island {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 8px;
-    background: var(--fill-control);
-    box-shadow:
-      inset 1px 1px 0 var(--rim),
-      1.5px 2px 3px var(--shade),
-      -1px -1.5px 3px var(--light);
-    color: var(--ink);
-  }
-  .gg-island .check {
-    width: 12px;
-    height: 12px;
-  }
-  .gg-row {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    height: 34px;
-    padding: 0 38px 0 10px;
-    font-weight: 500;
-    transition: color 200ms ease;
-  }
-  .gg-row:nth-child(2) {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  /* Download or build: the DMG key and the source key. */
-  .gg-keys {
-    display: flex;
-    gap: 10px;
-  }
-  .gg-key {
-    display: grid;
-    place-items: center;
-    min-width: 50px;
-    height: 40px;
-    padding: 0 10px;
-    box-shadow: var(--edge), var(--raise-control);
-    font: 600 var(--step-1) / 1 var(--font-rounded);
-    transition:
-      box-shadow 200ms var(--ease-out),
-      background 200ms ease;
-  }
-  /* Meeting guide: Transcribe's speaker chips with their timestamps. */
-  .gg-turns {
-    display: grid;
-    gap: var(--space-2);
-  }
-  /* AI agents: the files the glyvox command exports. */
-  .gg-files {
-    display: flex;
-    gap: var(--space-2);
-  }
-  .gg-turn {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .gg-chip {
-    padding: 5px 11px;
-    border-radius: 999px;
-    background: var(--well-soft);
-    box-shadow: var(--sink-chip);
-    font-weight: 500;
-    line-height: 1.3;
-    transition:
-      box-shadow 240ms var(--ease-out),
-      background 240ms ease,
-      color 240ms ease;
-  }
-  .gg-time {
-    font: 500 var(--step--1) / 1 var(--font-rounded);
-    font-variant-numeric: tabular-nums;
-  }
-  /* App comparison: a table's grooved rows, one column in the selection
-     well. */
-  .gg-table {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(4, 28px);
-    grid-auto-rows: 24px;
-    place-items: center;
-  }
-  .gg-table::before,
-  .gg-table::after {
-    content: "";
-    position: absolute;
-    left: -4px;
-    right: -4px;
-    height: 2px;
-    box-shadow: var(--groove);
-  }
-  .gg-table::before {
-    top: 23px;
-  }
-  .gg-table::after {
-    top: 47px;
-  }
-  .gg-col-well {
-    position: absolute;
-    top: -2px;
-    bottom: -2px;
-    left: 0;
-    z-index: 1;
-    width: 28px;
-    border-radius: 9px;
-    background: var(--well-soft);
-    box-shadow:
-      inset 2px 2px 4px var(--shade-soft),
-      inset -2px -2px 4px var(--light);
-    transition: translate 360ms var(--ease-select);
-  }
-  .gg-cell {
-    position: relative;
-    z-index: 2;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--muted), transparent 45%);
-    transition: background 200ms ease;
-  }
-  .gg-cell:nth-child(4n + 2) {
-    background: var(--ink);
-  }
-
-  .guide-breadcrumbs {
-    color: var(--muted);
-    font-size: var(--step--1);
-  }
-  .guide-breadcrumbs ol {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0;
-    list-style: none;
-  }
-  .guide-breadcrumbs li + li::before {
-    content: "/";
-    margin-inline-end: var(--space-2);
-  }
-  .guide-breadcrumbs a,
-  .guide-body :is(p, dd, li) a,
-  .guide-hub-note a {
+  .guide-crumb a {
     text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
-  /* The page under its title: the article, with "On this page" beside it
-     when there are three or more sections (GuideToc). */
+  /* "On this page" in the label column, the article beside it. Text keeps to a
+     reading measure; tables may run on to the page's margin. */
   .guide-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-16);
-    margin-top: var(--space-10);
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    gap: var(--gap);
+    margin-block-start: clamp(64px, 11svh, 110px);
   }
-  .subpage .section-heading + .guide-layout {
-    margin-top: var(--space-13);
-  }
-  .guide-layout:has(> .guide-toc) {
-    grid-template-columns: 208px minmax(0, 1fr);
-  }
-
-  /* "On this page": the section list in a recessed track, sticking below
-     the header; a raised thumb follows the section being read
-     (guide-toc.ts). */
-  .guide-toc {
-    position: sticky;
-    top: 124px;
-    display: grid;
-    gap: var(--space-3);
-  }
-  .guide-toc-label {
-    padding-inline-start: var(--space-3);
-    color: var(--muted);
-    font-size: var(--step--1);
-    font-weight: 600;
-  }
-  .guide-toc-track {
-    position: relative;
-    padding: 6px;
-    border-radius: var(--radius-well);
-    background: var(--well-soft);
-    box-shadow: var(--sink-soft);
-  }
-  .guide-toc-links {
-    position: relative;
-    display: grid;
-    gap: 2px;
-    padding: 0;
-    list-style: none;
-  }
-  .guide-toc-links a {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 10px;
-    min-height: 40px;
-    padding: 10px var(--space-3);
-    border-radius: var(--radius-cap);
-    color: var(--muted);
-    font-size: var(--step--1);
-    line-height: 1.4;
-    transition: color 180ms ease;
-  }
-  .guide-toc-links a:hover,
-  .guide-toc-links a[aria-current] {
-    color: var(--ink);
-  }
-  .guide-toc-links a[aria-current] {
-    font-weight: 600;
-  }
-  .guide-toc-index {
-    font-family: var(--font-rounded);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .guide-toc-thumb {
-    position: absolute;
-    top: 6px;
-    inset-inline: 6px;
-    height: var(--thumb-height, 40px);
-    border-radius: var(--radius-cap);
-    background: var(--fill-control);
-    box-shadow: var(--edge), var(--raise-small);
-    opacity: 0;
-    translate: 0 var(--thumb-y, 0);
-    transition:
-      translate 360ms var(--ease-select),
-      height 360ms var(--ease-select),
-      opacity 180ms ease;
-  }
-  .guide-toc[data-ready] .guide-toc-thumb {
-    opacity: 1;
-  }
-
-  /* Sections follow each other on the island with space, never boxes:
-     a heading, then its content at a reading measure. Where the page lists
-     its sections, each heading carries its number on a small raised
-     keycap, the same number as in the list. */
   .guide-article {
     display: grid;
-    gap: var(--space-18);
-    min-width: 0;
-    counter-reset: guide-section;
+    grid-column: 2;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
   }
-  .guide-section {
-    display: grid;
-    align-content: start;
-    gap: var(--space-6);
-    min-width: 0;
-    counter-increment: guide-section;
+
+  /* The section being read ends in the caret (src/scripts/guide-toc.ts). */
+  .guide-toc {
+    position: sticky;
+    inset-block-start: calc(var(--header) + 28px);
+    align-self: start;
+    max-height: calc(100svh - var(--header) - 56px);
+    overflow-y: auto;
+    font-size: var(--step--1);
+    line-height: 1.4;
   }
-  .guide-section > h2 {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    padding-inline-start: var(--space-1);
-    font-size: var(--step-3);
-    line-height: 1.25;
-    letter-spacing: -0.015em;
-    scroll-margin-top: calc(var(--header) + 24px);
-  }
-  .guide-layout:has(> .guide-toc) .guide-section > h2::before {
-    content: counter(guide-section, decimal-leading-zero);
-    display: grid;
-    place-items: center;
-    flex: none;
-    align-self: center;
-    width: 36px;
-    height: 32px;
-    border-radius: 9px;
-    background: var(--fill-cap);
-    box-shadow: var(--edge), var(--raise-small);
+  .guide-toc p {
+    margin-block-end: 10px;
     color: var(--muted);
-    font: 600 var(--step--1) / 1 var(--font-rounded);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0;
   }
-  /* The column may shrink below a long command, which scrolls in its well. */
+  .guide-toc a {
+    display: block;
+    padding-block: 7px;
+  }
+  .guide-toc a[aria-current]::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-inline: 4px -6px;
+    vertical-align: -0.2em;
+    background: var(--accent);
+  }
+
+  .guide-section > h2 {
+    max-width: var(--measure);
+    margin-block-end: 30px;
+  }
+  /* Japanese headings break between words (src/lib/phrases.ts). */
+  .guide-section > h2:has(wbr) {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
   .guide-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    min-width: 0;
+    gap: 26px;
+    font-size: 19px;
+    line-height: 1.55;
+    letter-spacing: -0.008em;
   }
-  .guide-body > :is(p, ul, ol, dl) {
-    max-width: 70ch;
+  .guide-body:is(:lang(zh), :lang(ja)) {
+    font-size: 18px;
+    line-height: 1.75;
+    letter-spacing: 0;
   }
-  .guide-body :is(p, li, dd) {
-    line-height: 1.7;
+  .guide-body > * {
+    max-width: var(--measure);
   }
-  /* Actions sit apart from the prose above them. */
-  .guide-body > :is(.guide-actions, .support-actions) {
-    margin-top: var(--space-2);
+  .guide-body > h3 {
+    margin-block-start: var(--space-4);
   }
 
-  /* A plain list: each item marked by a small recessed socket. */
+  /* A plain list: a short stroke before each item. */
   .guide-body > ul:not([class]) {
     display: grid;
-    gap: var(--space-2);
-    padding: 0;
-    list-style: none;
+    gap: 12px;
   }
   .guide-body > ul:not([class]) > li {
     position: relative;
@@ -546,194 +99,129 @@
   .guide-body > ul:not([class]) > li::before {
     content: "";
     position: absolute;
-    top: calc(0.85em - 4px);
-    inset-inline-start: 6px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--well);
-    box-shadow: var(--sink-chip);
+    inset-block-start: 0.78em;
+    inset-inline-start: 0;
+    width: 12px;
+    height: 1px;
+    background: var(--muted);
   }
 
-  /* Steps: a raised numbered keycap per step on a recessed rail that runs
-     down the steps. */
-  .guide-steps {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-7);
-    padding: 0;
-    list-style: none;
-    counter-reset: guide-step;
+  /* Steps and labelled facts: rows between hairlines. */
+  .guide-steps,
+  .guide-decisions {
+    border-block-start: 1px solid var(--line);
   }
-  .guide-steps::before {
-    content: "";
-    position: absolute;
-    top: 18px;
-    bottom: 18px;
-    inset-inline-start: 16px;
-    width: 4px;
-    border-radius: 999px;
-    background: var(--well);
-    box-shadow: var(--sink-chip);
+  .guide-steps > li,
+  .guide-decisions > div {
+    padding-block: 22px 24px;
+    border-block-end: 1px solid var(--line);
+  }
+  .guide-steps {
+    counter-reset: step;
   }
   .guide-steps > li {
     position: relative;
-    padding-inline-start: 56px;
-    counter-increment: guide-step;
+    padding-inline-start: 44px;
+    counter-increment: step;
   }
   .guide-steps > li::before {
-    content: counter(guide-step);
+    content: counter(step);
     position: absolute;
-    top: 0;
     inset-inline-start: 0;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--fill-cap);
-    box-shadow: var(--edge), var(--raise-control);
-    font: 600 var(--step-0) / 1 var(--font-rounded);
+    color: var(--muted);
+    font-size: var(--step-2);
+    line-height: 1.35;
     font-variant-numeric: tabular-nums;
   }
-  .guide-steps h3 {
-    padding-top: 6px;
-    font-size: var(--step-1);
-    line-height: 1.3;
-  }
   .guide-steps p {
-    margin-top: var(--space-2);
+    margin-block-start: 8px;
     overflow-wrap: anywhere;
   }
-
   .guide-steps .guide-commands {
-    margin-top: var(--space-4);
+    margin-block-start: 18px;
   }
-  /* Terminal commands: a recessed well that scrolls on its own. */
-  .guide-commands {
-    max-width: 100%;
-    padding: var(--space-4) var(--space-5);
-    border-radius: var(--radius-field);
-    background: var(--well-soft);
-    box-shadow: var(--sink-soft);
+  .guide-decisions > div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 6px 28px;
+  }
+  .guide-decisions dt {
+    font-weight: 600;
+  }
+  .guide-decisions dd {
+    color: var(--muted);
+  }
+  .guide-decisions dd :is(a, code) {
     color: var(--ink);
-    font: 500 var(--step--1) / 1.8 var(--font-mono);
+  }
+
+  /* Terminal commands scroll on their own, so the page never widens. */
+  .guide-commands {
+    padding: 16px 20px;
+    border-radius: var(--radius-control);
+    background: var(--track);
+    font: 400 var(--step--1) / 1.75 var(--font-mono);
+    letter-spacing: 0;
     white-space: pre;
     overflow-x: auto;
   }
   .guide-commands code {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
     font: inherit;
     overflow-wrap: normal;
   }
-  /* What the reader says to an agent: the app's raised text field. */
+
+  /* What the reader says to an agent, at the caret. */
   .guide-request {
-    margin: 0;
-    padding: var(--space-5) var(--space-6);
-    border-radius: var(--radius-card);
-    background: var(--fill-card);
-    box-shadow: var(--edge), var(--raise-card);
-    font-size: var(--step-1);
-    line-height: 1.6;
+    padding-block: var(--space-2) var(--space-4);
+    font-size: var(--big);
+    font-weight: 500;
+    line-height: var(--big-leading);
+    letter-spacing: var(--big-track);
   }
-  .guide-request + .guide-steps {
-    margin-top: 6px;
+  .guide-request > p:last-child::after {
+    content: "";
+    display: inline-block;
+    width: 0.062em;
+    height: 0.8em;
+    margin-inline-start: 0.07em;
+    vertical-align: -0.075em;
+    background: var(--accent);
   }
 
-  /* Choices: one raised card each, side by side where they fit. */
-  .guide-body > .guide-decisions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-    gap: var(--space-4);
+  /* Tables, ruled by hairlines alone. */
+  .guide-body > .guide-table-scroll {
     max-width: none;
-  }
-  /* Four choices read as two rows of two, never three and one. */
-  .guide-body > .guide-decisions:has(> :nth-child(4):last-child) {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  }
-  .guide-decisions > div {
-    display: grid;
-    align-content: start;
-    gap: var(--space-2);
-    padding: 18px var(--space-5) var(--space-5);
-    border-radius: var(--radius-card);
-    background: var(--fill-card);
-    box-shadow: var(--edge), var(--raise-card);
-  }
-  .guide-decisions dt {
-    font-weight: 600;
-    line-height: 1.4;
-  }
-  .guide-decisions dd {
-    color: var(--muted);
-    font-size: var(--step--1);
-    line-height: 1.65;
-  }
-
-  /* Tables and troubleshooting rows sit in a raised panel, their rows
-     divided by grooves, as in the app's settings cards. */
-  .guide-table-scroll {
-    padding: var(--space-2) var(--space-6) var(--space-3);
-    border-radius: var(--radius-card);
-    background: var(--fill-card);
-    box-shadow: var(--edge), var(--raise-card);
     overflow-x: auto;
-    scrollbar-gutter: stable;
     container: guide-table / inline-size;
   }
+  .guide-table-scroll + .guide-table-scroll {
+    margin-block-start: var(--space-8);
+  }
   .guide-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: start;
-    font-size: var(--step-0);
-    line-height: 1.6;
+    letter-spacing: 0;
+  }
+  /* Tables that follow one another line their columns up. */
+  .guide-table-wide {
+    table-layout: fixed;
   }
   .guide-table caption {
-    padding-block: 14px;
+    padding-block-end: 10px;
     text-align: start;
     color: var(--muted);
-    font-size: var(--step--1);
+    font-size: var(--step-0);
   }
-  .guide-table :is(th, td) {
-    padding: var(--space-4);
-    vertical-align: top;
-    text-align: start;
-    overflow-wrap: break-word;
+  .guide-table caption strong {
+    color: var(--ink);
   }
   .guide-table thead th {
-    color: var(--muted);
+    border-block-end-color: var(--line-strong);
     font-size: var(--step--1);
-  }
-  .guide-table :is(th, td):first-child {
-    padding-inline-start: 0;
   }
   .guide-table :is(th, td):last-child {
     padding-inline-end: 0;
   }
-  .guide-table tbody tr {
-    box-shadow: var(--groove);
-  }
   .guide-table th[scope="row"] {
-    width: 22%;
-    font-weight: 600;
-  }
-  /* A command and what it does: each command stays on one line. */
-  .guide-table-pair th[scope="row"] {
-    width: 32%;
-  }
-  /* The comparison table keeps eight readable columns where they fit. In a
-     narrower region each product becomes its own block of labelled rows
-     (the responsive layer), so nothing scrolls sideways or hides. The
-     explicit ARIA roles keep table semantics when the cells are restyled. */
-  .guide-table-wide {
-    min-width: 960px;
-  }
-  .guide-table .cell-label {
-    display: none;
+    width: 18%;
   }
   .guide-table .row-note {
     display: block;
@@ -741,503 +229,85 @@
     font-size: var(--step--1);
     font-weight: 400;
   }
-  .guide-table-wide :is(th, td) {
-    padding-inline: 10px;
-    font-size: var(--step--1);
+  .guide-table .cell-label {
+    display: none;
   }
-  .guide-table-wide th[scope="row"] {
-    width: 12%;
+  /* A command and what it does. */
+  .guide-table-pair {
+    max-width: var(--measure);
   }
-  .guide-body > .question-list {
-    padding: var(--space-1) var(--space-6);
-    border-radius: var(--radius-card);
-    background: var(--fill-card);
-    box-shadow: var(--edge), var(--raise-card);
-    max-width: none;
-  }
-  .guide-body > .guide-sources {
-    display: grid;
-    gap: var(--space-2);
-    padding: 0;
-    list-style: none;
-    color: var(--muted);
-    font-size: var(--step--1);
-  }
-  .guide-sources a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .guide-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px var(--space-5);
-  }
-  /* The hub's foot: the way to Support at the start, Get Glyvox and the
-     changelog at the end, in one recessed strip under the tiles. */
-  .guide-hub-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4) var(--space-8);
-    padding: var(--space-5) var(--space-6);
-    border-radius: var(--radius-card);
-    background: var(--well-soft);
-    box-shadow: var(--sink-soft);
-  }
-  .guide-hub-note {
-    color: var(--muted);
-  }
-  .guide-hub-foot .guide-actions {
-    gap: 10px var(--space-6);
-  }
-  /* Feedback (FeedbackForm.astro): labelled fields straight on the island,
-     no card around them. Fields are raised like keys (SoftControls'
-     softField); the problem/idea choice is a segmented picker whose
-     selection swaps the labels and shows the version fields (CSS only). */
-  .feedback {
-    display: grid;
-    gap: var(--space-6);
-    max-width: 640px;
-  }
-  .feedback-form {
-    display: grid;
-    gap: var(--space-6);
-  }
-  .feedback-kind {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-3);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .feedback-kind > legend {
-    float: left;
-    padding: 0;
-  }
-  .feedback-field {
-    display: grid;
-    align-content: start;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-  .feedback-label {
-    color: var(--ink);
-    font-size: var(--step-0);
-    font-weight: 600;
-    line-height: 1.4;
-  }
-  .feedback-optional {
-    margin-inline-start: 0.3em;
-    color: var(--muted);
+  .guide-table-pair th[scope="row"] {
+    width: 34%;
     font-weight: 400;
   }
-  /* Full-width brackets bring their own space. */
-  .feedback-optional:is(:lang(zh), :lang(ja)) {
-    margin-inline-start: 0;
-  }
-  .guide-body .feedback-hint,
-  .feedback-hint {
-    margin: 0;
-    color: var(--muted);
-    font-size: var(--step--1);
-    line-height: 1.5;
-  }
-  .feedback-input {
-    width: 100%;
-    min-height: 44px;
-    margin-top: var(--space-1);
-    padding: 11px var(--space-4);
-    border: 0;
-    border-radius: var(--radius-field);
-    background: var(--fill-control);
-    color: var(--ink);
-    box-shadow: var(--edge), var(--raise-control);
-    font: inherit;
-    font-size: var(--step-0);
-    line-height: 1.5;
-  }
-  .feedback-input::placeholder {
-    color: var(--muted);
-    opacity: 0.7;
-  }
-  textarea.feedback-input {
-    min-height: 168px;
-    resize: vertical;
-  }
-  .feedback-input:focus-visible {
-    outline-offset: 2px;
-  }
-  .feedback-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-6) var(--space-5);
-  }
-  /* Images: thumbnails on raised tiles, each with a small remove key at its
-     corner, then the Add Images key. With JavaScript the file input is an
-     invisible layer over that key; without it the native input shows. A
-     file dragged over the form outlines the field. */
-  .feedback-images {
-    border-radius: var(--radius-field);
-    outline: 2px dashed transparent;
-    outline-offset: 10px;
-    transition: outline-color 160ms ease;
-  }
-  .feedback-images.is-dropping {
-    outline-color: var(--muted);
-  }
-  .feedback-thumbs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    margin: var(--space-2) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .feedback-thumbs[hidden] {
-    display: none;
-  }
-  .feedback-thumb {
-    position: relative;
-    width: 120px;
-    height: 90px;
-    margin: 0;
-    border-radius: var(--radius-field);
-    background: var(--fill-control);
-    box-shadow: var(--edge), var(--raise-control);
-  }
-  .feedback-thumb img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    object-fit: cover;
-  }
-  .feedback-thumb-remove {
-    position: absolute;
-    top: -8px;
-    inset-inline-end: -8px;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 7px;
-    background: var(--fill-control);
-    color: var(--ink);
-    box-shadow: var(--edge), var(--raise-control);
-    cursor: pointer;
-  }
-  /* A 44 px touch target around the small key. */
-  .feedback-thumb-remove::before {
-    content: "";
-    position: absolute;
-    inset: -10px;
-  }
-  .feedback-thumb-remove:active {
-    background: var(--pressed);
-    box-shadow: var(--press);
-  }
-  .feedback-thumb-remove svg,
-  .feedback-pick svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-  }
-  .feedback-pick {
-    position: relative;
-    justify-self: start;
-    margin-top: var(--space-1);
-    cursor: pointer;
-  }
-  .feedback-pick[hidden] {
-    display: none;
-  }
-  .js .feedback-file {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .js .feedback-file::-webkit-file-upload-button {
-    cursor: pointer;
-  }
-  .feedback-pick:has(.feedback-file:focus-visible) {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
-  }
-  html:not(.js) .feedback-pick {
-    display: contents;
-  }
-  html:not(.js) .feedback-pick > :not(.feedback-file) {
-    display: none;
-  }
-  .guide-body .feedback-images-status,
-  .feedback-images-status {
-    margin: 0;
-    color: var(--muted);
-    font-size: var(--step--1);
-  }
-  .feedback-images-status:empty {
-    display: none;
-  }
-  .feedback-form:has(input[value="problem"]:checked) [data-kind="idea"],
-  .feedback-form:has(input[value="idea"]:checked) [data-kind="problem"] {
-    display: none;
-  }
-  .guide-body .feedback-note,
-  .feedback-note {
-    margin: 0;
-    color: var(--muted);
-    font-size: var(--step--1);
-    line-height: 1.6;
-  }
-  .feedback-actions {
+
+  .guide-actions,
+  .support-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3) var(--space-5);
-  }
-  .feedback-actions .key[disabled] {
-    cursor: progress;
-    opacity: 0.6;
-  }
-  .guide-body .feedback-status,
-  .feedback-status {
-    margin: 0;
-    color: var(--ink);
-    font-size: var(--step--1);
-  }
-  .feedback-status:empty {
-    display: none;
-  }
-  /* A hidden field only bots fill in. */
-  .feedback-trap {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  /* The outcome of a send, shown by :target (#sent, #failed): with
-     JavaScript feedback.ts sets the hash; without it the Worker redirects. */
-  .feedback-outcome:not(:target) {
-    display: none;
-  }
-  .feedback-outcome {
-    scroll-margin-top: calc(var(--header) + 96px);
-  }
-  .feedback-outcome:focus {
-    outline: none;
-  }
-  .feedback-sent {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-  }
-  .guide-body .feedback-sent > p {
-    margin: 0;
-  }
-  .guide-body .feedback-sent-title {
-    color: var(--ink);
+    gap: 12px 28px;
     font-size: var(--step-1);
-    font-weight: 600;
   }
-  .feedback:has(#sent:target) .feedback-form {
-    display: none;
+  .guide-sources {
+    display: grid;
+    gap: 8px;
+    color: var(--muted);
+    font-size: var(--step-0);
+    line-height: 1.5;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
   }
-  .guide-body .feedback-failed {
-    margin: 0;
+  .guide-sources a {
     color: var(--ink);
-    font-weight: 500;
   }
-}
+  .guide-sources time {
+    white-space: nowrap;
+  }
 
-@layer responsive {
-  /* Hover and keyboard focus lift the tile a little and give its graphic
-     one small move; pressing sinks it. Reduced motion keeps both still. */
-  @media (prefers-reduced-motion: no-preference) {
-    .guide-pick-link:is(:hover, :focus-visible) {
-      translate: 0 -2px;
-      box-shadow:
-        var(--edge),
-        5px 7px 18px var(--shade),
-        -4px -5px 18px var(--light);
-    }
-    .guide-pick-link:is(:hover, :focus-visible):active {
-      translate: none;
-      background: var(--pressed);
-      box-shadow: var(--press);
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-seg-thumb {
-      translate: 100% 0;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-seg > span:nth-child(2) {
-      color: var(--muted);
-      font-weight: 400;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-seg > span:nth-child(3) {
-      color: var(--ink);
-      font-weight: 600;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-cursor {
-      animation: gg-blink 1.06s step-end infinite;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-bar {
-      scale: 1 1.25;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-bar:nth-child(2) {
-      transition-delay: 40ms;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-bar:nth-child(3) {
-      transition-delay: 80ms;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-bar:nth-child(4) {
-      transition-delay: 120ms;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-bar:nth-child(5) {
-      transition-delay: 160ms;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-row-well {
-      translate: 0 100%;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-row:nth-child(2) {
-      color: var(--muted);
-      font-weight: 500;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-row:nth-child(3) {
-      color: var(--ink);
-      font-weight: 600;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-key:last-child {
-      background: var(--pressed);
-      box-shadow: var(--press-small);
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-turn:last-child .gg-chip,
-    .guide-pick-link:is(:hover, :focus-visible) .gg-files .gg-chip:last-child {
-      background: var(--fill-control);
-      box-shadow: var(--edge), var(--raise-small);
-      color: var(--ink);
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-col-well {
-      translate: 100% 0;
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-cell:nth-child(4n + 2) {
-      background: color-mix(in srgb, var(--muted), transparent 45%);
-    }
-    .guide-pick-link:is(:hover, :focus-visible) .gg-cell:nth-child(4n + 3) {
-      background: var(--ink);
-    }
+  /* The guides (GuideLinks.astro): one row each, the whole row its link. */
+  .guide-list {
+    border-block-start: 1px solid var(--line);
   }
-  @keyframes gg-blink {
-    50% {
-      opacity: 0;
-    }
+  .guide-list > li {
+    border-block-end: 1px solid var(--line);
   }
-  @media (prefers-contrast: more) {
-    .guide-pick-link:not(:focus-visible),
-    .guide-toc-track,
-    .guide-decisions > div,
-    .guide-table-scroll,
-    .guide-commands,
-    .guide-request,
-    .guide-body > .question-list,
-    .gg-field,
-    .gg-term,
-    .gg-mac,
-    .gg-key {
-      outline: 1px solid color-mix(in srgb, var(--ink), transparent 50%);
-      outline-offset: -1px;
-    }
+  .guide-list a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 6px var(--gap);
+    padding-block: 26px;
+    text-decoration: none;
   }
-  @media (max-width: 1000px) {
-    .guide-links {
-      --cols: min(2, var(--guide-columns, 2));
-    }
+  .guide-list :is(h2, h3) {
+    font-size: var(--step-3);
+    line-height: 1.3;
+    letter-spacing: -0.02em;
   }
-  /* Phones: one tile per row, the graphic beside its label. */
-  @media (max-width: 420px) {
-    .guide-links {
-      --gap: 14px;
-      --cols: 1;
-    }
-    .guide-links:not(.guide-links-detail) .guide-pick-link {
-      flex-direction: row;
-      align-items: center;
-      gap: var(--space-4);
-      padding: var(--space-2) 14px var(--space-2) var(--space-2);
-    }
-    .guide-links:not(.guide-links-detail) .guide-pick-art {
-      width: 144px;
-      height: 96px;
-    }
-    .guide-pick-label {
-      padding-inline: 0;
-      font-size: var(--step-0);
-    }
+  .guide-list :is(h2, h3):is(:lang(zh), :lang(ja)) {
+    letter-spacing: 0;
   }
-  /* Below 1000px "On this page" leaves. */
-  @media (max-width: 1000px) {
-    .guide-layout:has(> .guide-toc) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .guide-toc {
-      display: none;
-    }
+  .guide-list p {
+    max-width: 36rem;
+    color: var(--muted);
   }
-  @media (max-width: 700px) {
-    .guide-article {
-      gap: var(--space-14);
-    }
-    .feedback-row {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .feedback-row .feedback-hint[aria-hidden="true"] {
-      display: none;
-    }
-    .guide-section > h2 {
-      font-size: var(--step-2);
-    }
-    .guide-table-scroll {
-      padding-inline: 18px;
-    }
-    .guide-table {
-      min-width: 520px;
-    }
-    /* Two short columns fit a phone, so they never scroll sideways. */
-    .guide-table-pair {
-      min-width: 0;
-    }
-    .guide-table-pair th[scope="row"] {
-      width: 42%;
-    }
-    .guide-body > .question-list {
-      padding-inline: 18px;
-    }
-    .guide-steps > li {
-      padding-inline-start: 50px;
-    }
+  .guide-list a:hover :is(h2, h3) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
-  @container guide-table (max-width: 959px) {
-    .guide-table.guide-table-wide {
-      display: block;
-      min-width: 0;
-    }
+  .section-heading + .guide-list {
+    margin-block-start: var(--space-16);
+  }
+
+  @container guide-table (max-width: 859px) {
+    /* A narrow window gives each row its own block of labelled lines, so
+       nothing scrolls sideways. The explicit ARIA roles keep the table's
+       meaning. */
+    .guide-table-wide,
     .guide-table-wide :is(caption, tbody, tr, th, td) {
       display: block;
-    }
-    .guide-table-wide caption {
-      padding-bottom: var(--space-1);
     }
     .guide-table-wide thead {
       position: absolute;
@@ -1247,30 +317,88 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
+    .guide-table-wide tbody {
+      border-block-start: 1px solid var(--line-strong);
+    }
     .guide-table-wide tbody tr {
-      padding: 18px 0;
+      padding-block: 20px;
+      border-block-end: 1px solid var(--line);
     }
     .guide-table-wide :is(th, td) {
       padding: 0;
-      font-size: var(--step-0);
+      border: 0;
     }
     .guide-table-wide th[scope="row"] {
       width: auto;
-      margin-bottom: 10px;
-      font-size: var(--step-1);
+      margin-block-end: 10px;
+      font-size: var(--step-2);
     }
     .guide-table-wide td {
       display: grid;
-      grid-template-columns: minmax(6.5em, 30%) minmax(0, 1fr);
-      gap: 14px;
+      grid-template-columns: minmax(6.5em, 26%) minmax(0, 1fr);
+      gap: 16px;
       padding-block: 5px;
     }
     .guide-table-wide .cell-label {
       display: block;
       color: var(--muted);
-      font-size: var(--step--1);
-      font-weight: 600;
-      line-height: 1.85;
+    }
+  }
+  @media (max-width: 1000px) {
+    .guide-list a {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* Phones: "On this page" stands above the article and scrolls with it. */
+  @media (max-width: 700px) {
+    .guide-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-14);
+      margin-block-start: var(--space-12);
+    }
+    .guide-article {
+      grid-column: 1;
+      gap: var(--space-18);
+    }
+    .guide-toc {
+      position: static;
+      max-height: none;
+      font-size: var(--step-0);
+    }
+    .guide-toc a {
+      padding-block: 10px;
+    }
+    .guide-toc a[aria-current]::after {
+      content: none;
+    }
+    .guide-body {
+      font-size: 18px;
+    }
+    .guide-body:is(:lang(zh), :lang(ja)) {
+      font-size: 17px;
+    }
+    .guide-steps > li {
+      padding-inline-start: 32px;
+    }
+    .guide-decisions > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .guide-table th[scope="row"] {
+      width: 34%;
+    }
+    /* Each command stays on one line. */
+    .guide-table-pair th[scope="row"] {
+      width: 50%;
+    }
+    .guide-table-pair code {
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .guide-list a {
+      padding-block: 20px;
+    }
+    .guide-list :is(h2, h3) {
+      font-size: var(--step-2);
     }
   }
 }

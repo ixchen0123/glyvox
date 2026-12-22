@@ -29,27 +29,3 @@ export const guidesFor = (locale: Locale): Guide[] =>
 
 /** The English guides. */
 export const guides = guidesFor("en");
-
-/** Each guide's graphic in the guide picker (GuideGlyph.astro), by slug. */
-export type GuideGlyphKind =
-  | "mixed"
-  | "terminal"
-  | "agent"
-  | "review"
-  | "offline"
-  | "dataflow"
-  | "get"
-  | "speakers"
-  | "compare";
-
-export const guideGlyphs: Record<GuideSlug, GuideGlyphKind> = {
-  "mixed-chinese-english-dictation": "mixed",
-  "dictate-to-claude-code-and-terminals": "terminal",
-  "let-ai-agents-use-glyvox": "agent",
-  "review-dictation-before-pasting": "review",
-  "offline-dictation-on-mac": "offline",
-  "local-vs-cloud-dictation": "dataflow",
-  "free-source-or-official-app": "get",
-  "private-meeting-transcription": "speakers",
-  "compare-mac-dictation-apps": "compare",
-};

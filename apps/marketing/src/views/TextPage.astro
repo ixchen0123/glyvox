@@ -27,7 +27,7 @@ const body = await Astro.slots.render("default");
 
 <Layout title={title} description={description} breadcrumbs={breadcrumbs}>
   <SiteHeader />
-  <main id="main" class="island subpage">
+  <main id="main">
     <Section level={1} first title={heading}>
       <div class="guide-layout">
         <GuideToc html={body} label={pages[locale].chrome.onThisPage} />
