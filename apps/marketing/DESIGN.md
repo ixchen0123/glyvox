@@ -74,19 +74,26 @@ quoted language sets itself: Latin titles are tight (`-0.045em`, line height
 `0.98`), Chinese and Japanese ones a little smaller and looser. Weights are 600
 for titles and keys, 500 for `.big`, 400 for everything else.
 
-| Class or token                      | Latin size                               | Use                                   |
-| ----------------------------------- | ---------------------------------------- | ------------------------------------- |
-| `.display`                          | 72 to 340 px, by window width and height | The promise, homepage only            |
-| `.page-title`, `.is-long`           | 44 to 162, 38 to 116                     | A subpage's one `h1`                  |
-| `.title`                            | 40 to 104                                | Homepage section titles               |
-| `h2`                                | 28 to 42                                 | Sections of a text page               |
-| `.big`                              | 24 to 40                                 | A line that shows rather than tells   |
-| `.lead`                             | 20 (17 on phones)                        | One sentence under a title            |
-| `--step-1`, `--step-0`, `--step--1` | 17, 15, 14                               | Body; labels and controls; fine print |
+| Class or token                      | Latin size                      | Use                                   |
+| ----------------------------------- | ------------------------------- | ------------------------------------- |
+| `.display`                          | 72 to 340 px; smaller on phones | The promise, homepage only            |
+| `.page-title`, `.is-long`           | 44 to 162, 38 to 116            | A subpage's one `h1`                  |
+| `.title`                            | 40 to 104                       | Homepage section titles               |
+| `h2`                                | 28 to 42                        | Sections of a text page               |
+| `.big`                              | 24 to 40                        | A line that shows rather than tells   |
+| `.lead`                             | 20 (17 on phones)               | One sentence under a title            |
+| `--step-1`, `--step-0`, `--step--1` | 17, 15, 14                      | Body; labels and controls; fine print |
 
 14 px is the floor outside key caps. No small heading sits above a title.
-Titles in Chinese and Japanese carry `<wbr>` or go through `src/lib/phrases.ts`
-so they break between words.
+
+`.display` is as large as its longest line and the window's height allow, per
+language, so the promise breaks only where `|` says. On phones 700 px high or
+less it gives way to the download, the source link and the requirements.
+
+Every Chinese and Japanese heading breaks between words: homepage titles carry
+`<wbr>`, all others go through `components/Phrases.astro` (`src/lib/phrases.ts`,
+which also handles the `h3` in guide bodies). Numbers follow the page's
+language: Spanish pages take measured values through `src/locales/es/numbers.ts`.
 
 ## Layout
 
@@ -155,8 +162,10 @@ with Reduce Motion never meet the spoken one. Without its `{…}` the spoken lin
 must read as the written one, and a word appears in both spellings only where
 recognition really hears it wrong ("cooper tino").
 
-The key (⌃⌥, the app's own shortcut) stands in the corner on wide windows and
-is a bar across the bottom on phones. Holding it, on the keyboard or the
+The key (⌃⌥, the app's own shortcut) stands in the corner of the first screen.
+Once the page scrolls it shrinks into the empty margin beside the content, so it
+never covers text; at 1000 px and below, where the margin is too narrow, it is a
+bar across the bottom. Holding it, on the keyboard or the
 screen, shows the spoken page; a third key, scrolling away or changing the
 appearance lets go. Assistive technology gets one named button whose name says
 that only the look changes. Three profiles, two languages in one sentence, an
@@ -175,12 +184,16 @@ and kept under 15 KB (`size-budget.json`).
 - **Ink.** While they move, that copy is blurred and its contrast raised again,
   so edges round off and neighbouring letters flow together. This roundness is
   the site's signature: never trade it for speed. Use CSS `blur()`,
-  `contrast()` and `brightness()` only; Safari draws SVG filters on the CPU. The
+  `contrast()` and `brightness()` only; Safari draws SVG filters on the CPU.
+  Never put `will-change: filter` on that copy: Safari then drops its paper, and
+  the line turns black with jagged edges. The
   paper and ink come from `:root`, and the filtered paper must match the page
   exactly in both appearances.
 - The promise plays once by itself as the page opens, never when loading took
-  over a second. The agent's files arrive when they come on
-  screen. Everything else waits for the visitor.
+  over a second. The three profiles and the agent's files come into view as
+  they were spoken and are then written, the files one by one behind the
+  agent's caret; nothing on screen is ever blank while it waits. Everything
+  else waits for the visitor.
 - Small changes use `--ease-select`, the app's selection curve, for 160 to
   360 ms. Nothing follows the pointer, loops, parallaxes or fades in on scroll.
 - Reduce Motion never moves anything: the button swaps the two texts, choices

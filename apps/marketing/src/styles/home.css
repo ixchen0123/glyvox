@@ -28,19 +28,26 @@
     user-select: none;
     -webkit-user-select: none;
   }
+  /* A title breaks only at its <wbr>; the spoken line has none, and WebKit then
+     breaks anywhere, even before a comma. */
   .probe {
     inset-block-end: auto;
     visibility: hidden;
     line-height: inherit;
+    word-break: normal;
+    line-break: strict;
+    overflow-wrap: break-word;
   }
   /* The layer the ink filter runs on, opaque so that contrast finds edges. Its
-     padding keeps the blur of the outer letters inside. */
+     padding keeps the blur of the outer letters inside. Never a compositing
+     layer of its own (will-change): Safari then runs the filter without
+     clamping between its steps, which turns the paper black and the edges
+     jagged. */
   .wet {
     position: absolute;
     inset: -0.3em;
     padding: 0.3em;
     background: var(--paper);
-    will-change: filter;
   }
   .wet > *,
   .stage > .caret {
@@ -88,16 +95,29 @@
   }
   .display {
     margin-inline-start: -0.055em;
-    font-size: clamp(72px, min(14.4vw, (100svh - 350px) / 2.79), 340px);
+    /* As large as the longest line (6.4em) and the window's height allow. */
+    font-size: clamp(
+      72px,
+      min(var(--content) / 6.45, (100svh - 350px) / 2.79),
+      340px
+    );
     line-height: 0.93;
     letter-spacing: -0.042em;
     text-wrap: initial;
   }
   .display:is(:lang(zh), :lang(ja)) {
     margin-inline-start: -0.03em;
-    font-size: clamp(64px, min(13.4vw, (100svh - 354px) / 3.24), 300px);
+    font-size: clamp(64px, min(13.4vw, (100svh - 354px) / 3.24), 296px);
     line-height: 1.08;
     letter-spacing: -0.02em;
+  }
+  /* The longest line, AI エージェントの, stays in one piece. */
+  .display:lang(ja) {
+    font-size: clamp(
+      64px,
+      min(var(--content) / 7.9, (100svh - 354px) / 3.24),
+      296px
+    );
   }
   .display > .probe {
     line-height: 1;
@@ -125,15 +145,18 @@
     margin-block-start: 16px;
   }
 
-  /* ---- The key: always in the corner, cut like the cards ---- */
+  /* ---- The key ----
+     In the first screen's empty corner, cut like the cards. Past it, text and
+     cards run to the page's margin, so both keys move out into that margin and
+     never lie on them. */
   .hold {
+    --key: 84px;
     position: fixed;
     z-index: 6;
     inset-inline-end: var(--pad);
     inset-block-end: clamp(24px, 4.4svh, 44px);
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    width: calc(2 * var(--key) + 8px);
+    height: var(--key);
     padding: 0;
     border: 0;
     border-radius: var(--radius-card);
@@ -146,27 +169,73 @@
     -webkit-touch-callout: none;
   }
   .hold kbd {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: flex-start;
-    width: 84px;
-    height: 84px;
-    padding: 11px 12px;
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    display: block;
+    width: var(--key);
+    height: var(--key);
+    padding: 0;
     border-radius: var(--radius-card);
     background: var(--paper);
     font-size: 13px;
     font-weight: 500;
     line-height: 1;
+  }
+  .hold kbd:nth-last-child(2) {
+    inset-inline-end: calc(var(--key) + 8px);
+  }
+  .hold kbd :is(b, span) {
+    position: absolute;
+  }
+  .hold kbd b {
+    inset-block-start: 11px;
+    inset-inline-end: 12px;
+    width: 1em;
+    font-size: 21px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .hold kbd span {
+    inset-block-end: 11px;
+    inset-inline-start: 12px;
+  }
+  .hold,
+  .hold kbd,
+  .hold kbd :is(b, span) {
     transition:
+      inset 320ms var(--ease-select),
+      width 320ms var(--ease-select),
+      height 320ms var(--ease-select),
+      border-radius 320ms var(--ease-select),
+      font-size 320ms var(--ease-select),
+      opacity 160ms,
       background 90ms,
       color 90ms,
       border-color 90ms;
   }
-  .hold kbd b {
-    align-self: flex-end;
-    font-size: 21px;
-    font-weight: 500;
+  .is-down .hold {
+    --margin: min(var(--pad), 56px);
+    --key: min(36px, var(--margin) - 10px);
+    inset-inline-end: 0;
+    width: var(--margin);
+    height: calc(2 * var(--key) + 4px);
+    outline-offset: -2px;
+  }
+  .is-down .hold kbd {
+    inset-inline-end: calc((var(--margin) - var(--key)) / 2);
+    border-radius: var(--radius-control);
+  }
+  .is-down .hold kbd:nth-last-child(2) {
+    inset-block-end: calc(var(--key) + 4px);
+  }
+  .is-down .hold kbd b {
+    inset-block-start: calc(50% - 0.5em);
+    inset-inline-end: calc(50% - 0.5em);
+    font-size: 15px;
+  }
+  .is-down .hold kbd span {
+    opacity: 0;
   }
   .hold:hover kbd {
     border-color: var(--ink);
@@ -181,12 +250,14 @@
     display: grid;
   }
   .hold-side {
-    margin-inline-end: 10px;
+    position: absolute;
+    inset-inline-end: calc(100% + 18px);
+    inset-block: 0;
+    align-content: center;
     text-align: end;
+    white-space: nowrap;
   }
-  .hold-inside {
-    display: none;
-  }
+  .hold-inside,
   .is-down .hold-side {
     display: none;
   }
@@ -202,9 +273,6 @@
   .was-said .hold .idle,
   .is-said .hold :is(.idle, .again) {
     opacity: 0;
-  }
-  .js .home + .site-footer {
-    padding-block-end: 172px;
   }
 
   /* ---- Sections ---- */
@@ -368,13 +436,9 @@
     display: flex;
     gap: 14px;
     font-size: var(--step-0);
-    transition: opacity 260ms 260ms;
   }
   .made span + span {
     color: var(--muted);
-  }
-  .files.is-waiting li:not(.is-done) :is(.written, .made) {
-    opacity: 0;
   }
   .files > .walker {
     position: absolute;
@@ -529,12 +593,50 @@
     .hero-foot {
       max-width: 30rem;
     }
+    /* The margin is too narrow for a key here: a bar under the thumb, the
+       width of the window, that text ends above. */
+    .hero {
+      --bar: 80px;
+      padding-block-end: calc(var(--bar) + 32px);
+    }
+    .hold,
+    .is-down .hold {
+      inset-inline: 0;
+      inset-block-end: 0;
+      display: flex;
+      justify-content: center;
+      width: auto;
+      height: auto;
+      padding: 10px var(--pad) calc(14px + env(safe-area-inset-bottom));
+      border-radius: 0;
+      background: var(--paper);
+      transition: none;
+    }
+    .hold kbd,
     .hold-side {
-      position: absolute;
-      right: 0;
-      bottom: 100%;
-      margin: 0 0 8px;
-      white-space: nowrap;
+      display: none;
+    }
+    .hold-inside {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      max-width: 26rem;
+      height: 56px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: var(--step-1);
+      font-weight: 600;
+      transition:
+        background 90ms,
+        color 90ms;
+    }
+    .is-said .hold-inside {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .js .home + .site-footer {
+      padding-block-end: 130px;
     }
     .apps {
       grid-template-columns: minmax(0, 1fr);
@@ -576,16 +678,16 @@
       display: none;
     }
     .hero {
-      padding-block: 14px 112px;
+      padding-block-start: 14px;
     }
     .display {
       font-size: min(21.6vw, 11.6svh);
     }
     .display:lang(es) {
-      font-size: min(19vw, 11.6svh);
+      font-size: min(19vw, 8.7svh);
     }
     .display:is(:lang(zh), :lang(ja)) {
-      font-size: min(20vw, 9.9svh);
+      font-size: min(20vw, 9.6svh);
     }
     /* Seven characters, エージェントの, stay on one line. */
     .display:lang(ja) {
@@ -608,42 +710,6 @@
     }
     .home .rows > * > .label {
       padding-block-start: 0;
-    }
-    /* A bar under the thumb, the width of the window. */
-    .hold {
-      inset-inline: 0;
-      inset-block-end: 0;
-      justify-content: center;
-      padding: 10px 20px calc(14px + env(safe-area-inset-bottom));
-      border-radius: 0;
-      background: var(--paper);
-    }
-    .hold kbd,
-    .hold-side {
-      display: none;
-    }
-    .hold-inside {
-      place-items: center;
-      width: 100%;
-      height: 56px;
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-control);
-      font-size: var(--step-1);
-      font-weight: 600;
-      transition:
-        background 90ms,
-        color 90ms;
-    }
-    .hold-inside {
-      display: grid;
-    }
-    .is-said .hold-inside {
-      border-color: var(--ink);
-      background: var(--ink);
-      color: var(--paper);
-    }
-    .js .home + .site-footer {
-      padding-block-end: 130px;
     }
     .names {
       grid-template-columns: minmax(0, 1fr);
@@ -697,25 +763,51 @@
       padding-block-start: 80px;
     }
   }
-  /* Small phones: the download still fits the first screen. */
+  /* Small phones: the title gives way so that the download, the source link
+     and the requirements end above the bar. --rest is what everything but the
+     title takes; the narrowest phones wrap that text onto more lines. */
   @media (max-width: 700px) and (max-height: 700px) {
     .hero {
-      padding-block-start: 6px;
+      --bar: 64px;
+      --rest: max(345px, 750px - 112.5vw);
+      padding-block: 6px calc(var(--bar) + 12px);
+    }
+    .hold,
+    .is-down .hold {
+      padding-block: 8px calc(8px + env(safe-area-inset-bottom));
+    }
+    .hold-inside {
+      height: 48px;
+    }
+    .display {
+      font-size: min(21.6vw, (100svh - var(--rest)) / 3.72);
+    }
+    .display:lang(zh) {
+      font-size: min(20vw, (100svh - var(--rest) - 14px) / 4.32);
+    }
+    /* Its requirements line is the longest and wraps first. */
+    .display:lang(zh-Hans) {
+      font-size: min(20vw, (100svh - var(--rest) - 30px) / 4.32);
+    }
+    /* Three lines, as in Japanese, instead of five. */
+    .display:lang(es) {
+      font-size: 12.4vw;
+    }
+    .display:lang(es) br.phone {
+      display: none;
     }
     .hero-foot {
       margin-block-start: 10px;
     }
-    .display {
-      font-size: min(21.6vw, 10.8svh);
-    }
-    .display:lang(es) {
-      font-size: min(19vw, 10.8svh);
-    }
-    .display:lang(zh) {
-      font-size: min(20vw, 9.2svh);
-    }
     .lede {
-      margin-block-end: 20px;
+      margin-block-end: 16px;
+      font-size: 16px;
+    }
+    .hero-actions {
+      row-gap: 8px;
+    }
+    .hero-actions + .fine {
+      margin-block-start: 8px;
     }
   }
 }

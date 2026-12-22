@@ -766,15 +766,6 @@ class Block {
         g.key = /^\p{P}$/u.test(g.text) ? null : (map.get(g.key) ?? null);
     this.go("written", { kind: "morph" });
   }
-
-  /** Written from nothing. */
-  grow() {
-    if (still.matches) return;
-    this.begin();
-    for (const g of this.glyphs) g.el.remove();
-    this.glyphs = [];
-    this.go("written", { kind: "morph" });
-  }
 }
 
 // ---- The page ----
@@ -979,76 +970,63 @@ for (const group of all("[data-choice]"))
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+/** The lines of `group` stand as spoken before they come into view, and
+ *  `start` runs once they are on screen. */
+function arrive(group: Element, start: () => void) {
+  const list = all("[data-said]", group).map(blockOf);
+  for (const block of list) block.busy = true;
+  const once = (options: IntersectionObserverInit, act: () => void) =>
+    new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      act();
+    }, options).observe(group);
+  once({ rootMargin: "30% 0px" }, () => {
+    for (const block of list) block.go("said", { instant: true });
+  });
+  once({ rootMargin: "0px 0px -12% 0px", threshold: 0.35 }, start);
+}
+const write = (block: Block) => {
+  block.busy = false;
+  if (!held && block.state === "said") block.go("written");
+};
+
 // The agent's caret goes down the files on its own, writing each one.
 for (const list of all("[data-agent]")) {
   if (still.matches) break;
-  const rows = all("li", list);
+  const cells = all("[data-said]", list);
   const walker = document.createElement("li");
   walker.className = "walker";
   walker.setAttribute("aria-hidden", "true");
   list.append(walker);
-  list.classList.add("is-waiting");
   const walk = (cell: HTMLElement) => {
     const [a, b] = [list, cell].map((el) => el.getBoundingClientRect());
     const line = parseFloat(getComputedStyle(cell).lineHeight);
     walker.style.height = `${line * 0.72}px`;
     walker.style.transform = `translate(${b.left - a.left - 12}px,${b.top - a.top + line * 0.14}px)`;
   };
-  const play = async () => {
-    const cells = rows.map((row) =>
-      row.querySelector<HTMLElement>("[data-said]")!,
-    );
+  arrive(list, async () => {
     walk(cells[0]);
     await wait(300);
     list.classList.add("is-running");
-    for (const [i, cell] of cells.entries()) {
+    for (const cell of cells) {
       walk(cell);
       await wait(330);
-      rows[i].classList.add("is-done");
-      if (!held) blockOf(cell).grow();
+      write(blockOf(cell));
       await wait(260);
     }
-    list.classList.remove("is-waiting", "is-running");
-  };
-  new IntersectionObserver(
-    ([entry], observer) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      void play();
-    },
-    { threshold: 0.35 },
-  ).observe(list);
+    list.classList.remove("is-running");
+  });
 }
 
-// One thought, three apps: as spoken on arrival, then each written its way.
+// One thought, three apps: each written its own way.
 for (const group of all("[data-arrive]")) {
   if (still.matches) break;
-  const list = all("[data-said]", group).map(blockOf);
-  for (const block of list) block.busy = true;
-  new IntersectionObserver(
-    ([entry], observer) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      for (const block of list) block.go("said", { instant: true });
-    },
-    { rootMargin: "30% 0px" },
-  ).observe(group);
-  new IntersectionObserver(
-    ([entry], observer) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      list.forEach((block, i) =>
-        setTimeout(
-          () => {
-            block.busy = false;
-            if (!held && block.state === "said") block.go("written");
-          },
-          900 + i * 150,
-        ),
-      );
-    },
-    { rootMargin: "0px 0px -12% 0px", threshold: 0.35 },
-  ).observe(group);
+  arrive(group, () =>
+    all("[data-said]", group).forEach((cell, i) =>
+      setTimeout(() => write(blockOf(cell)), 900 + i * 150),
+    ),
+  );
 }
 
 const finish = () => {
@@ -1058,9 +1036,9 @@ const finish = () => {
 };
 addEventListener("glyvox:theme", finish);
 
-// The key's label steps aside once the first screen is behind.
-const deep = () =>
-  root.classList.toggle("is-down", scrollY > innerHeight * 0.6);
+// The keys leave the corner before the first section, 120 px or more under the
+// first screen, comes up to them (home.css).
+const deep = () => root.classList.toggle("is-down", scrollY > 120);
 addEventListener("scroll", deep, { passive: true });
 deep();
 
