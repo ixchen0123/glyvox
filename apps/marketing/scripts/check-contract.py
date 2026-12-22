@@ -241,7 +241,7 @@ def main():
     pages = contract["pages"].values()
     print(f"Site contract kept: {len(pages)} pages in {len(contract['languages'])} languages, {sum(len(p['anchors']) for p in pages)} anchors, {sum(len(p['counted']) for p in pages)} counted controls, {len(contract['files'])} files, {len(contract['redirects'])} redirects.")
     if unlisted:
-        print(f"Not listed yet ({len(unlisted)}): {', '.join(unlisted[:8])}{' …' if len(unlisted) > 8 else ''}. Run python3 scripts/check-contract.py --record in the same change.")
+        print(f"Not listed yet ({len(unlisted)}): {', '.join(unlisted[:8])}{' …' if len(unlisted) > 8 else ''}. Run pnpm --filter @glyvox/marketing contract:record in the same change.")
 
 
 if __name__ == "__main__":

@@ -25,6 +25,41 @@ packages share the root `pnpm-lock.yaml`; install dependencies from the root.
 Use `pnpm --filter @glyvox/marketing format` after editing website files.
 The website workflow checks, builds, and dry-runs Wrangler on Linux; it does not deploy.
 
+## Site contract and size budget
+
+`pnpm build:marketing` ends with two checks that let a page be rebuilt without
+quietly breaking what the site already promises:
+
+- `scripts/check-contract.py` compares the build with `site-contract.json`:
+  every page and anchor in every language, the feeds and other discovery files,
+  every `public/_redirects` rule, and every control the anonymous totals count.
+  Anything missing fails. After adding a page, anchor, redirect or counted
+  control, run `pnpm --filter @glyvox/marketing contract:record`; it only adds.
+- To take something away on purpose, delete it from its list and name it under
+  `retired` with a reason and, except for a counted control, the place its
+  visitors go. That place must exist, and a retired page also needs its
+  `_redirects` rules:
+
+  ```json
+  "retired": {
+    "anchors": { "/#old": { "to": "/#new", "why": "Merged into one section" } },
+    "counted": { "/ more": { "why": "Every feature is shown" } }
+  }
+  ```
+
+- A counted control names its action in `data-growth` (`src/lib/growth.ts` lists
+  them; `src/scripts/growth.ts` sends them). Move the attribute along with the
+  control. Downloads, guide links and GitHub links are recognized by address.
+- `scripts/check-size.mjs` holds each homepage to `size-budget.json`, in
+  compressed KB for its HTML, CSS, scripts, scripts loaded on demand, fonts and
+  images. Lower a limit when the page gets lighter; raise one only with a reason
+  in the commit. A new first screen builds its animation program as
+  `src/scripts/hero-motion.ts`, loaded with a dynamic import, under its own
+  `heroMotion` limit of 15 KB.
+
+`pnpm check:marketing` runs both checks' own tests, which break a small site in
+every way they guard against.
+
 ## Cloudflare origin
 
 Initialized on 2026-09-18 with Cloudflare's C3 CLI and its official

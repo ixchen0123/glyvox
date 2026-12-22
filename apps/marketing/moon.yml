@@ -21,6 +21,8 @@ tasks:
       - src/**/*
       - public/**/*
       - scripts/**/*
+      - site-contract.json
+      - size-budget.json
       - astro.config.mjs
       - tsconfig.json
       - package.json

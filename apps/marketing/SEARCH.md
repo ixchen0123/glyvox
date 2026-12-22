@@ -36,7 +36,10 @@ or making claims about search features.
   language lists its own translated paths, so a translation set holds the
   languages that have that page: today every page exists in all five. Every member of a set emits the
   same `hreflang` alternates (each version, plus `x-default` pointing at the
-  English page), including itself; the sitemap's `xhtml:link` alternates
+  English page), including itself. Chinese pages are listed twice, by region
+  (`zh-Hant-TW`, `zh-Hans-CN`) and by script alone (`zh-Hant`, `zh-Hans`, from
+  `script` in `locales.json`), so readers in Hong Kong, Singapore or Malaysia get
+  Chinese rather than the English `x-default`; the sitemap's `xhtml:link` alternates
   (`@astrojs/sitemap` i18n) must match them. The WebSite entity lists every
   language. Add a translation to `locales.json` together with its page and
   its `_redirects` aliases; the language-specific `llms.txt` sections follow from the same data. `check-search.py` enforces

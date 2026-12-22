@@ -388,7 +388,11 @@ and Local releases below.
   checked; recheck rows before changing their dates. Marketing builds validate generated crawlability, canonical URLs,
   sitemap membership, links, feeds and social previews, and title (60) and
   description (160) widths, CJK counting double. Keep `_redirects` aligned
-  with canonical HTML routes. IndexNow defaults to a dry run; submission is a
+  with canonical HTML routes. The build also fails when a page, anchor, redirect or
+  control counted by the anonymous totals listed in `site-contract.json` is missing
+  (retire one there with its destination), or a homepage outgrows `size-budget.json`;
+  see the website README, Site contract and size budget. Chinese pages carry
+  `hreflang` by region and by script alone. IndexNow defaults to a dry run; submission is a
   separate explicit command after publication, never a build side effect.
   `https://dev.glyvox.com` is the development site (`pnpm --filter
   @glyvox/marketing deploy:dev`, Worker environment `dev`, behind Cloudflare
