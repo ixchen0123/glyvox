@@ -13,6 +13,7 @@ import {
   type EjaError,
   type EjaLanguage,
 } from "../../../data/eja-asr";
+import { decimal, percent, size } from "../numbers";
 
 const locale: Locale = "es";
 const guide = guidesFor(locale).find(
@@ -52,7 +53,7 @@ const notes: Record<string, string> = {
   "0.11.0 and earlier": "0.11.0 y anteriores",
 };
 const rate = (error: EjaError) =>
-  `${error.value.toFixed(1)}% (${error.ci[0].toFixed(1)}–${error.ci[1].toFixed(1)})`;
+  `${percent(error.value)} (${decimal(error.ci[0])}–${decimal(error.ci[1])})`;
 const about = (ms: number) => `${Math.round(ms / 10) * 10} ms`;
 const [parakeet, qwen] = ["Parakeet TDT v2", "Qwen3-ASR 1.7B"].map((model) =>
   ejaAsrResults.en.find((row) => row.model === model)!,
@@ -63,12 +64,12 @@ const [senseVoice, cantonese] = ["SenseVoice", "SenseVoice Cantonese"].map(
       ejaAsrResults[code].find((row) => row.model === model)!,
     ),
 );
-const autoRate = (row: EjaAsrResult) => `${row.auto.value.toFixed(1)}%`;
+const autoRate = (row: EjaAsrResult) => percent(row.auto.value);
 const cells = (row: EjaAsrResult) => [
   rate(row.auto),
   row.explicit ? rate(row.explicit) : "Este modelo no lo usa",
   `${row.medianMs} ms`,
-  row.download,
+  size(row.download),
 ];
 const mixedGuide = localizedPath(
   "/guides/mixed-chinese-english-dictation/",

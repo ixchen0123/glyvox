@@ -10,6 +10,7 @@ import {
   type MixedAsrDelta,
 } from "../../../data/mixed-asr";
 import { href, type Locale } from "../../../i18n";
+import { decimal, percent, size, wholePercent } from "../numbers";
 
 /**
  * Mixed Chinese–English dictation, in each language. The numbers come from
@@ -28,10 +29,8 @@ const guide = guidesFor(locale).find(
 )!;
 const study = mixedAsrStudy;
 const followup = mixedAsrFollowup;
-const percent = (value: number) => `${value.toFixed(1)}%`;
-const points = (value: number) => Math.abs(value).toFixed(1);
-const signed = (value: number) =>
-  `${value < 0 ? "−" : "+"}${Math.abs(value).toFixed(1)}`;
+const points = (value: number) => decimal(Math.abs(value));
+const signed = (value: number) => `${value < 0 ? "−" : "+"}${points(value)}`;
 const interval = (delta: MixedAsrDelta) =>
   `intervalo del 95 %: de ${signed(delta.ci[0])} a ${signed(delta.ci[1])}`;
 const qwenGap = followup.qwenVsSenseVoice;
@@ -46,7 +45,7 @@ const [qwenRow, senseVoiceRow, cantoneseRow] = [
 // Sentences with several numbers are assembled here so the page's line
 // breaks never put spaces inside the parentheses.
 const qwenGapText = `Qwen3-ASR 1.7B cometió menos errores que SenseVoice (${percent(qwenRow.mer)} frente a ${percent(senseVoiceRow.mer)}, una diferencia de ${signed(qwenGap.errors.points)} puntos, ${interval(qwenGap.errors)}) y conservó ${points(qwenGap.englishKept.points)} puntos más de palabras en inglés.`;
-const caseText = `La app ahora devuelve a mayúsculas y minúsculas normales el inglés que SenseVoice y FireRedASR2 escriben todo en mayúsculas; por eso la fila del ${study.followup.date} conserva más inglés con su uso original de mayúsculas. El cambio viene de la app, no del modelo: el ajuste fino midió ${followup.cantoneseCaseKeptWithGuards}% en la misma ejecución. La fila de FireRedASR2 es anterior a este cambio.`;
+const caseText = `La app ahora devuelve a mayúsculas y minúsculas normales el inglés que SenseVoice y FireRedASR2 escriben todo en mayúsculas; por eso la fila del ${study.followup.date} conserva más inglés con su uso original de mayúsculas. El cambio viene de la app, no del modelo: el ajuste fino midió ${wholePercent(followup.cantoneseCaseKeptWithGuards)} en la misma ejecución. La fila de FireRedASR2 es anterior a este cambio.`;
 const tieText = `${percent(senseVoiceRow.mer)} frente a ${percent(cantoneseRow.mer)} en habla real (${signed(tie.realErrors.points)} puntos, ${interval(tie.realErrors)}) y ${percent(senseVoiceRow.ttsMer)} frente a ${percent(cantoneseRow.ttsMer)} en las frases al estilo de Taiwán (${signed(tie.ttsErrors.points)} puntos, ${interval(tie.ttsErrors)}).`;
 // The formatter drops the spaces around values written inside a caption.
 const captionText = `Medición propia de Glyvox en un Apple M4 Pro, ${study.date}, y ${study.followup.date} para SenseVoice. «Idioma» en «Detectar automáticamente», escritura tradicional, sin refinamiento. Cuantos menos errores, mejor.`;
@@ -62,12 +61,12 @@ const columns = [
 ];
 const cells = (row: (typeof mixedAsrResults)[number]) => [
   percent(row.mer),
-  `${row.englishKept}%`,
+  wholePercent(row.englishKept),
   percent(row.ttsMer),
-  `${row.ttsCaseKept}%`,
+  wholePercent(row.ttsCaseKept),
   `${row.medianMs} ms`,
-  row.download,
-  row.memory ?? "No comparable",
+  size(row.download),
+  row.memory ? size(row.memory) : "No comparable",
 ];
 ---
 
@@ -90,8 +89,9 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
         <dd>
           Es una descarga de 163 MB, su pico de memoria medido fue de unos 0,9
           GB y fue el más rápido. Es más débil con los términos en inglés: en
-          habla mezclada real conservó el {senseVoiceRow.englishKept}% de ellos,
-          frente al {qwenRow.englishKept}% de Qwen3-ASR 1.7B.
+          habla mezclada real conservó el{" "}
+          {wholePercent(senseVoiceRow.englishKept)} de ellos, frente al{" "}
+          {wholePercent(qwenRow.englishKept)} de Qwen3-ASR 1.7B.
         </dd>
       </div>
       <div>
