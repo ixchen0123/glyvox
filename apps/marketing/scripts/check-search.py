@@ -386,8 +386,6 @@ def check(base_url=None):
             require(status == 200 and "text/html" in headers.get("Content-Type", ""), f"HTTP {route}: expected HTML 200, got {status}.")
             require(not re.search(r"noindex|none|nosnippet|max-snippet:\s*0", headers.get("X-Robots-Tag", ""), re.I), f"HTTP {route}: restrictive X-Robots-Tag.")
             require(Page(body.decode()).hrefs("canonical") == [origin + route], f"HTTP {route}: canonical changed.")
-            # Cloudflare adds its own measuring script to pages (see Privacy).
-            body = re.sub(rb'<script[^>]+src="https://static\.cloudflareinsights\.com/[^>]*></script>\n?', b"", body)
             require(body == (DIST / route.lstrip("/") / "index.html").read_bytes(), f"HTTP {route}: served HTML differs from the checked build.")
             if route != "/":
                 status, headers, _ = fetch(route.rstrip("/"))
