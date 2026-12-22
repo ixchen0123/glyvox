@@ -143,7 +143,7 @@ const cells = (row: EjaAsrResult) => [
     <p>
       Mac の優先言語が日本語など対応する 14 言語のいずれかなら、初回設定では
       Cohere Transcribe 2 Nano が選択されています。ダウンロードは約 528 MB
-      です。 「モデル」には Mac の言語とメモリに応じた候補も表示されます。
+      です。「モデル」には Mac の言語とメモリに応じた候補も表示されます。
     </p>
     <dl class="guide-decisions">
       <div>
@@ -294,8 +294,7 @@ const cells = (row: EjaAsrResult) => [
     <ul>
       <li>
         クリップは Google FLEURS から取った、言語ごとに{" "}
-        {study.utterancesPerLanguage}
-        件の Wikipedia
+        {study.utterancesPerLanguage} 件の Wikipedia
         の文の読み上げで、音声入力そのものではありません。文が長く、名前や数字が多く、言いよどみはほとんどありません。FLEURS
         は話者 ID を公開していません。
       </li>
@@ -322,7 +321,7 @@ const cells = (row: EjaAsrResult) => [
       方法、コーパスの選び方、スクリプト：
       <a href={study.methodURL}>ソースリポジトリの eval/eja-asr</a>
       。ソースのコミット <a href={study.sourceURL}>{study.sourceCommit}</a> (旧
-      ID {study.originalCommit}) で計測しました。元の SenseVoice は
+      ID {study.originalCommit}) で計測しました。元の SenseVoice は{" "}
       {study.followup.date} に同じクリップで、
       <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a> (旧
       ID {study.followup.originalCommit})

@@ -48,6 +48,8 @@ const [qwenRow, senseVoiceRow, cantoneseRow] = [
 const qwenGapText = `Qwen3-ASR 1.7B cometió menos errores que SenseVoice (${percent(qwenRow.mer)} frente a ${percent(senseVoiceRow.mer)}, una diferencia de ${signed(qwenGap.errors.points)} puntos, ${interval(qwenGap.errors)}) y conservó ${points(qwenGap.englishKept.points)} puntos más de palabras en inglés.`;
 const caseText = `La app ahora devuelve a mayúsculas y minúsculas normales el inglés que SenseVoice y FireRedASR2 escriben todo en mayúsculas; por eso la fila del ${study.followup.date} conserva más inglés con su uso original de mayúsculas. El cambio viene de la app, no del modelo: el ajuste fino midió ${followup.cantoneseCaseKeptWithGuards}% en la misma ejecución. La fila de FireRedASR2 es anterior a este cambio.`;
 const tieText = `${percent(senseVoiceRow.mer)} frente a ${percent(cantoneseRow.mer)} en habla real (${signed(tie.realErrors.points)} puntos, ${interval(tie.realErrors)}) y ${percent(senseVoiceRow.ttsMer)} frente a ${percent(cantoneseRow.ttsMer)} en las frases al estilo de Taiwán (${signed(tie.ttsErrors.points)} puntos, ${interval(tie.ttsErrors)}).`;
+// The formatter drops the spaces around values written inside a caption.
+const captionText = `Medición propia de Glyvox en un Apple M4 Pro, ${study.date}, y ${study.followup.date} para SenseVoice. «Idioma» en «Detectar automáticamente», escritura tradicional, sin refinamiento. Cuantos menos errores, mejor.`;
 const columns = [
   "Modelo",
   "Errores, habla mezclada real",
@@ -137,12 +139,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       aria-label="Resultados de los modelos locales con chino e inglés mezclados"
     >
       <table class="guide-table guide-table-wide" role="table">
-        <caption>
-          Medición propia de Glyvox en un Apple M4 Pro,{study.date}, y{" "}
-          {study.followup.date}para SenseVoice. «Idioma» en «Detectar
-          automáticamente», escritura tradicional, sin refinamiento. Cuantos
-          menos errores, mejor.
-        </caption>
+        <caption>{captionText}</caption>
         <thead role="rowgroup">
           <tr role="row">
             {columns.map((column) => (

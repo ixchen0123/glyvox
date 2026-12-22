@@ -49,6 +49,8 @@ const [qwenRow, senseVoiceRow, cantoneseRow] = [
 const qwenGapText = `Qwen3-ASR 1.7B made fewer errors than SenseVoice (${percent(qwenRow.mer)} against ${percent(senseVoiceRow.mer)}, a difference of ${signed(qwenGap.errors.points)} points, ${interval(qwenGap.errors)}) and kept ${points(qwenGap.englishKept.points)} points more English words.`;
 const caseText = `The app now turns SenseVoice’s and FireRedASR2’s all-capitals English back into normal case, which is why the ${study.followup.date} row keeps more English in its original case; the change comes from the app, not the model: the fine-tune measured ${followup.cantoneseCaseKeptWithGuards}% in the same run. The FireRedASR2 row predates this change.`;
 const tieText = `${percent(senseVoiceRow.mer)} against ${percent(cantoneseRow.mer)} on real speech (${signed(tie.realErrors.points)} points, ${interval(tie.realErrors)}) and ${percent(senseVoiceRow.ttsMer)} against ${percent(cantoneseRow.ttsMer)} on the Taiwan-style sentences (${signed(tie.ttsErrors.points)} points, ${interval(tie.ttsErrors)}).`;
+// The formatter drops the spaces around values written inside a caption.
+const captionText = `Glyvox’s own measurement on an Apple M4 Pro, ${study.date}, and ${study.followup.date} for SenseVoice. Language set to Detect Automatically, Traditional script, refinement off. Lower errors are better.`;
 const columns = [
   "Model",
   "Errors, real mixed speech",
@@ -137,12 +139,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       aria-label="Local model results on mixed Chinese and English"
     >
       <table class="guide-table guide-table-wide" role="table">
-        <caption>
-          Glyvox’s own measurement on an Apple M4 Pro,{study.date}, and{" "}
-          {study.followup.date}for SenseVoice. Language set to Detect
-          Automatically, Traditional script, refinement off. Lower errors are
-          better.
-        </caption>
+        <caption>{captionText}</caption>
         <thead role="rowgroup">
           <tr role="row">
             {columns.map((column) => (

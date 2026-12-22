@@ -112,7 +112,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     <p>
       Mac の優先言語が日本語など対応する 14 言語のいずれかなら、初回設定では
       Cohere Transcribe 2 Nano が選択されています。ダウンロードは約 528 MB
-      です。 中国語と英語を混ぜて話すなら、「モデル」で Qwen3-ASR 1.7B
+      です。中国語と英語を混ぜて話すなら、「モデル」で Qwen3-ASR 1.7B
       を選べます。中国語設定でメモリが 8 GB 以下の Mac では、より小さく高速な
       SenseVoice が先に表示されますが、英単語の認識精度は下がります。
     </p>
@@ -176,7 +176,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     </p>
     <p>
       0.11.0 以前は SenseVoice
-      という名前で広東語向けのファインチューニング版をインストールしており、このガイドの
+      という名前で広東語向けのファインチューニング版をインストールしており、このガイドの{" "}
       {study.date} の SenseVoice の数値はそのモデルのもの、つまり SenseVoice
       Cantonese の行です。{retestText}
       {tieText}
@@ -203,11 +203,11 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
         ビルド）で処理しました。整形とアプリのコンテキストはオフ、語彙は空、表記はデフォルトの繁体字です。
       </li>
       <li>
-        実際の発話：ASCEND データセット（CAiRE、CC BY-SA 4.0）の会話の混在文
+        実際の発話：ASCEND データセット（CAiRE、CC BY-SA 4.0）の会話の混在文{" "}
         {study.realUtterances} 件。話者は香港と中国本土の 5 人です。
       </li>
       <li>
-        台湾式：「我等一下把 PR merge 到 main branch」のような職場や開発者の文
+        台湾式：「我等一下把 PR merge 到 main branch」のような職場や開発者の文{" "}
         {study.ttsSentences} 件を、macOS の zh_TW の Meijia
         の声で読み上げました。
       </li>
@@ -222,7 +222,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     </ul>
     <p>
       方法の全体、文ごとの結果、再現の手順は
-      <a href={study.methodURL}>ソースリポジトリの eval/mixed-asr</a>
+      <a href={study.methodURL}>ソースリポジトリの eval/mixed-asr</a>{" "}
       にあります。ソースのコミット{" "}
       <a href={study.sourceURL}>{study.sourceCommit}</a> (旧 ID{" "}
       {study.originalCommit}) で計測し、SenseVoice の追加計測には{" "}
