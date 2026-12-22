@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-35-0": {
+    title: "Aspecto plano de forma predeterminada",
+    changes: [
+      {
+        title: "«Plano» es ahora el estilo predeterminado",
+        description:
+          "Glyvox se abre con el estilo «Plano»: superficies lisas con bordes finos en lugar de relieves con sombras. Si alguna vez elegiste un estilo, no cambia nada. Si nunca lo hiciste, Glyvox se verá distinta después de actualizar. Para volver al anterior, elige «Neumorfismo» en Ajustes > Aspecto > Estilo de interfaz.",
+      },
+      {
+        title: "Bordes más claros y botones iguales en «Plano»",
+        description:
+          "Con el estilo «Plano», el selector de micrófono y la ventana de «Revisar antes de pegar» se distinguen mejor del fondo, las ventanas de prompts y permisos usan los mismos botones que el resto de la app y un interruptor activado ya no deja un contorno sobrante.",
+      },
+      {
+        title: "Textos de la interfaz más naturales",
+        description:
+          "Hemos revisado los textos en español, japonés, chino simplificado y chino tradicional, y algunos botones y ajustes tienen otro nombre. Por ejemplo, «Descargar de memoria» ahora es «Quitar de la memoria», para que no parezca una descarga, y «Apariencia» ahora es «Aspecto».",
+      },
+    ],
+  },
   "0-34-0": {
     title: "Revisar antes de pegar te muestra qué comprobar",
     changes: [
@@ -189,7 +209,7 @@ export const changelog: ChangelogText = {
       {
         title: "Recupera el último dictado",
         description:
-          "Antes de empezar otro dictado, elige Copiar último dictado en la barra de menús para copiar el texto sin pegarlo. El Historial ahora muestra el destino del texto y si Glyvox pulsó Retorno cuando pediste enviarlo.",
+          "Antes de empezar otro dictado, elige Copiar último dictado en la barra de menús para copiar el texto sin pegarlo. El Historial ahora muestra el destino del texto y si Glyvox pulsó Return cuando pediste enviarlo.",
       },
       {
         title: "Ajustes e Historial",
@@ -214,7 +234,7 @@ export const changelog: ChangelogText = {
       {
         title: "Una interfaz plana",
         description:
-          "Ajustes > Apariencia > Estilo de interfaz ofrece la nueva opción «Plano» para todas las ventanas y la ventana de grabación. «Neumorfismo» sigue siendo la opción predeterminada.",
+          "Ajustes > Aspecto > Estilo de interfaz ofrece la nueva opción «Plano» para todas las ventanas y la ventana de grabación. «Neumorfismo» sigue siendo la opción predeterminada.",
       },
       {
         title: "Transcripción de solo texto",
@@ -490,17 +510,17 @@ export const changelog: ChangelogText = {
     ],
   },
   "0-20-0": {
-    title: "Tu idioma, tu Disco",
+    title: "Tu idioma, tus luces disco",
     changes: [
       {
         title: "Elige el idioma de Glyvox",
         description:
-          "Ajustes > Apariencia > Idioma ofrece Predeterminado del sistema y English, Español, 日本語, 简体中文 y 繁體中文. Elige uno y pulsa Reiniciar para cambiar. Los idiomas de voz, las recomendaciones de modelos y el refinamiento siguen los idiomas de tu Mac.",
+          "Ajustes > Aspecto > Idioma ofrece Predeterminado del sistema y English, Español, 日本語, 简体中文 y 繁體中文. Elige uno y pulsa Reiniciar para cambiar. Los idiomas de voz, las recomendaciones de modelos y el refinamiento siguen los idiomas de tu Mac.",
       },
       {
-        title: "Intensidad de Disco",
+        title: "Intensidad de las luces disco",
         description:
-          "Con Disco activado, el control Intensidad de Disco va de Suave a Vivo. Suave mantiene colores pastel, tenues y lentos; Vivo satura antes, reparte más de la paleta por la figura y se mueve más rápido. El punto medio es el aspecto que Disco tenía antes.",
+          "Con «Luces disco» activado, el control «Intensidad de las luces disco» va de Suave a Vivo. Suave mantiene colores pastel, tenues y lentos; Vivo satura antes, reparte más de la paleta por la figura y se mueve más rápido. El punto medio es el aspecto que tenían antes.",
       },
       {
         title: "Diez minutos por defecto",
@@ -674,9 +694,9 @@ export const changelog: ChangelogText = {
     title: "Enviar tras pegar, palabras señaladas y atajos de perfil",
     changes: [
       {
-        title: "Pulsa Retorno cuando el texto ya está pegado",
+        title: "Pulsa Return cuando el texto ya está pegado",
         description:
-          "Mantén Shift mientras grabas, o activa «Enviar automáticamente» en un perfil que uses con chats y agentes de IA, y Glyvox pulsa Retorno una vez cuando el campo original confirma el texto pegado. El envío automático no se hace en navegadores, correo ni apps de chat, el correo nunca se envía, y Esc durante la breve espera deja el texto sin enviar.",
+          "Mantén Shift mientras grabas, o activa «Enviar automáticamente» en un perfil que uses con chats y agentes de IA, y Glyvox pulsa Return una vez cuando el campo original confirma el texto pegado. El envío automático no se hace en navegadores, correo ni apps de chat, el correo nunca se envía, y Esc durante la breve espera deja el texto sin enviar.",
       },
       {
         title: "Palabras que conviene revisar",
@@ -851,7 +871,7 @@ export const changelog: ChangelogText = {
       {
         title: "Ajusta el tamaño del texto",
         description:
-          "Ajustes > Apariencia > Tamaño del texto ofrece Normal, Grande y Máximo, y en los tamaños mayores el texto pasa a otra línea en lugar de cortarse. Cada control tiene ahora un nombre y un estado para VoiceOver.",
+          "Ajustes > Aspecto > Tamaño del texto ofrece Normal, Grande y Máximo, y en los tamaños mayores el texto pasa a otra línea en lugar de cortarse. Cada control tiene ahora un nombre y un estado para VoiceOver.",
       },
       {
         title: "Empieza y guarda dictados más rápido",
@@ -881,7 +901,7 @@ export const changelog: ChangelogText = {
     ],
   },
   "0-10-1": {
-    title: "Recupera modelos atascados y añade los colores Disco",
+    title: "Recupera modelos atascados y añade luces disco",
     changes: [
       {
         title: "Cambia de un modelo de voz atascado",
@@ -891,7 +911,7 @@ export const changelog: ChangelogText = {
       {
         title: "Colores de grabación que responden a tu voz",
         description:
-          "El interruptor guardado Disco añade colores fluidos a Clásico, Cubo, Sónico, Órbita y Seda. La energía de la voz y los acentos de las sílabas dan forma a la paleta, que se asienta en las pausas y se congela durante la entrega. Con «Reducir movimiento», los colores quedan quietos.",
+          "El nuevo interruptor «Luces disco» añade colores fluidos a Clásico, Cubo, Sónico, Órbita y Seda. La energía de la voz y los acentos de las sílabas dan forma a la paleta, que se asienta en las pausas y se congela durante la entrega. Con «Reducir movimiento», los colores quedan quietos.",
       },
     ],
   },
@@ -1081,7 +1101,7 @@ export const changelog: ChangelogText = {
       {
         title: "Empieza tras una pausa de inactividad",
         description:
-          "Al empezar un dictado se vuelve a cargar automáticamente un modelo de voz instalado. Por defecto, los modelos inactivos se descargan de memoria a los 30 minutos, y puedes elegir 5, 10 o 30 minutos, o «Nunca».",
+          "Al empezar un dictado se vuelve a cargar automáticamente un modelo de voz instalado. Por defecto, los modelos inactivos se quitan de la memoria a los 30 minutos, y puedes elegir 5, 10 o 30 minutos, o «Nunca».",
       },
       {
         title: "Mira el progreso real de las descargas",

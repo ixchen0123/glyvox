@@ -46,6 +46,39 @@ export interface ChangelogEntry {
 // and refuses to prepare a release that has none. Give every change a kind
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
+  // Draft for the next release. At release: confirm the version and set the
+  // date to the UTC day of publication.
+  {
+    id: "0-35-0",
+    version: "0.35.0",
+    date: "2026-12-23",
+    title: "A flat look by default",
+    changes: [
+      {
+        title: "Flat is now the default style",
+        description:
+          "Glyvox opens in Flat: plain surfaces with fine edges instead of raised ones with shadows. If you have chosen a style yourself, nothing changes. If you never have, Glyvox looks different after this update. To go back, choose Neumorphism in Settings > Appearance > Interface style.",
+        kind: "improved",
+      },
+      {
+        title: "Clearer edges and matching buttons in Flat",
+        description:
+          "In Flat, the microphone picker and the Review before pasting window stand out from what is behind them, the prompt and permission windows use the same buttons as the rest of the app, and a switch that is on no longer shows a leftover outline.",
+        kind: "improved",
+      },
+      {
+        title: "Interface text that reads more naturally",
+        description:
+          "The Spanish, Japanese, Simplified Chinese and Traditional Chinese interfaces have been reworded, and a few buttons and settings have new names. In Spanish, the button that frees a model from memory no longer reads like a download.",
+        kind: "improved",
+      },
+      // More app changes go here, with the same items in the other four languages.
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
   {
     id: "0-34-0",
     version: "0.34.0",

@@ -5,6 +5,26 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-35-0": {
+    title: "預設外觀改為扁平",
+    changes: [
+      {
+        title: "「扁平」成為預設風格",
+        description:
+          "Glyvox 現在預設使用「扁平」：素色表面配上細邊線，不再有立體的陰影。如果你自己選過介面風格，什麼都不會變；如果從來沒選過，更新後 Glyvox 的外觀會不一樣。想換回來，請到「設定 > 外觀 > 介面風格」選擇「新擬物」。",
+      },
+      {
+        title: "「扁平」的邊界更清楚，按鈕也一致",
+        description:
+          "在「扁平」風格下，麥克風選單與「貼上前確認」視窗和背景分得更清楚，提示詞與權限說明視窗的按鈕和其他地方一致，開啟的開關也不再留下多餘的外框。",
+      },
+      {
+        title: "介面文字更自然",
+        description:
+          "繁體中文、簡體中文、日文與西班牙文的介面文字重新修過，部分按鈕與設定換了名稱。例如「中文字體」改為「中文繁簡體」，模型的「卸載」改為「釋放記憶體」。",
+      },
+    ],
+  },
   "0-34-0": {
     title: "貼上前確認直接告訴你要看哪裡",
     changes: [
@@ -213,9 +233,9 @@ export const changelog: ChangelogText = {
           "第一次打開 Glyvox 時，設定會在自己的視窗中進行：依你的語言選好語音模型，帶你到「系統設定」允許麥克風與輔助使用，最後實際聽寫一次。之後如果缺了什麼，設定會直接從那一步開始。",
       },
       {
-        title: "平面介面",
+        title: "扁平介面",
         description:
-          "「設定 > 外觀 > 介面風格」新增「平面」，會套用到所有視窗與錄音視窗。預設仍是「新擬物」。",
+          "「設定 > 外觀 > 介面風格」新增「扁平」，會套用到所有視窗與錄音視窗。預設仍是「新擬物」。",
       },
       {
         title: "只轉文字",
@@ -479,7 +499,7 @@ export const changelog: ChangelogText = {
       {
         title: "首頁的聽寫耗時",
         description:
-          "新卡片把一次平均聽寫分成說話、轉錄與潤稿，並顯示每 100 字的秒數。「顯示進階數據」列出你用過的每個語音與潤稿模型的速度。",
+          "新卡片把一次平均聽寫分成說話、轉錄與潤稿，並顯示每 100 字的秒數。「顯示進階統計」列出你用過的每個語音與潤稿模型的速度。",
       },
       {
         title: "更整齊的模型列表",
@@ -719,7 +739,7 @@ export const changelog: ChangelogText = {
       {
         title: "符合你語言的預設值",
         description:
-          "在沒有設定中文的 Mac 上全新設定時，不再預設繁體中文字體或台灣的 Apple 語音地區；「中文字體」設定只套用於華語與粵語，也只在選這兩種語言時出現。「即時預覽」會列出 Mac 支援的所有語言。",
+          "在沒有設定中文的 Mac 上全新設定時，不再預設繁體中文或台灣的 Apple 語音地區；「中文繁簡體」設定只套用於華語與粵語，也只在選這兩種語言時出現。「即時預覽」會列出 Mac 支援的所有語言。",
       },
       {
         title: "再為七種語言推薦本機模型",
@@ -789,7 +809,7 @@ export const changelog: ChangelogText = {
       {
         title: "更乾淨的本機逐字稿",
         description:
-          "重複迴圈會被截斷，誤判的語言會重試，SenseVoice 與 FireRedASR2 輸出的英文會改為一般大小寫並加上標點。日文漢字不再被轉成中文字體；潤稿若把日文或韓文變成中文，會改用你的逐字稿。",
+          "重複迴圈會被截斷，誤判的語言會重試，SenseVoice 與 FireRedASR2 輸出的英文會改為一般大小寫並加上標點。日文漢字不再被轉成中文寫法；潤稿若把日文或韓文變成中文，會改用你的逐字稿。",
       },
       {
         title: "會議記得講者名稱",
@@ -809,7 +829,7 @@ export const changelog: ChangelogText = {
       {
         title: "更省記憶體",
         description:
-          "macOS 回報記憶體壓力時，會卸載閒置的本機語音模型，以及 Glyvox 載入的 LM Studio 模型。進行中的聽寫會保留它的模型。",
+          "macOS 回報記憶體壓力時，會從記憶體釋放閒置的本機語音模型，以及 Glyvox 載入的 LM Studio 模型。進行中的聽寫會保留它的模型。",
       },
     ],
   },
@@ -1079,7 +1099,7 @@ export const changelog: ChangelogText = {
       {
         title: "閒置一段時間後直接開始",
         description:
-          "開始聽寫時會自動重新載入已安裝的語音模型。閒置卸載預設為 30 分鐘，也可選 5、10、30 分鐘或「永不」。",
+          "開始聽寫時會自動重新載入已安裝的語音模型。閒置的模型預設 30 分鐘後釋放記憶體，可改為 5 或 10 分鐘，或選「永不」。",
       },
       {
         title: "看見真實的下載進度",
@@ -1114,7 +1134,7 @@ export const changelog: ChangelogText = {
       {
         title: "英文就保持英文",
         description:
-          "只有選擇中文時才會送出中文字體提示，避免自動偵測語音語言時出現不想要的翻譯。",
+          "只有選擇中文時才會送出繁簡體提示，避免自動偵測語音語言時出現不想要的翻譯。",
       },
       {
         title: "更安靜的剪貼簿確認",

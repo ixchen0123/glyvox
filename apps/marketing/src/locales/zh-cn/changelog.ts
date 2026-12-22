@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-35-0": {
+    title: "默认外观改为扁平",
+    changes: [
+      {
+        title: "“扁平”成为默认风格",
+        description:
+          "Glyvox 现在默认使用“扁平”：素色表面配上细边线，不再有立体的阴影。如果你自己选过界面风格，什么都不会变；如果从来没选过，更新后 Glyvox 的外观会不一样。想换回来，请在“设置 > 外观 > 界面风格”中选择“新拟物”。",
+      },
+      {
+        title: "“扁平”的边界更清楚，按钮也一致",
+        description:
+          "在“扁平”风格下，麦克风菜单和“粘贴前确认”窗口与背景分得更清楚，提示词和权限说明窗口的按钮与其他地方一致，打开的开关也不再留下多余的外框。",
+      },
+      {
+        title: "界面文字更自然",
+        description:
+          "简体中文、繁体中文、日语和西班牙语的界面文字重新修改过，部分按钮和设置换了名称。例如模型的“卸载”改为“释放内存”，“重新转录”改为“重试转录”。",
+      },
+    ],
+  },
   "0-34-0": {
     title: "粘贴前确认直接告诉你要看哪里",
     changes: [
@@ -477,7 +497,7 @@ export const changelog: ChangelogText = {
       {
         title: "主页的听写耗时",
         description:
-          "新卡片把一次平均听写分成说话、转录和润色，并显示每 100 词的秒数。“显示进阶数据”列出你用过的每个语音与润色模型的速度。",
+          "新卡片把一次平均听写分成说话、转录和润色，并显示每 100 词的秒数。“显示高级统计”列出你用过的每个语音与润色模型的速度。",
       },
       {
         title: "更整齐的模型列表",
@@ -807,7 +827,7 @@ export const changelog: ChangelogText = {
       {
         title: "更省内存",
         description:
-          "macOS 报告内存压力时，会卸载闲置的本机语音模型，以及 Glyvox 自己加载的 LM Studio 模型。正在进行的听写会保留它的模型。",
+          "macOS 报告内存压力时，会从内存中释放闲置的本机语音模型，以及 Glyvox 自己加载的 LM Studio 模型。正在进行的听写会保留它的模型。",
       },
     ],
   },
@@ -1077,7 +1097,7 @@ export const changelog: ChangelogText = {
       {
         title: "闲置一阵后直接开始",
         description:
-          "开始听写时会自动重新加载已安装的语音模型。闲置卸载默认 30 分钟，可选 5、10、30 分钟或永不。",
+          "开始听写时会自动重新加载已安装的语音模型。闲置的模型默认 30 分钟后释放内存，可改为 5 或 10 分钟，或选“永不”。",
       },
       {
         title: "看到真实的下载进度",
