@@ -527,8 +527,9 @@ def temporary_release_app(app):
     on disk while it ran: Sparkle's installer checks the running app against the
     team of the app on disk, so every update from that copy failed (AD-186)."""
     def unregister():
-        # Exits nonzero when the app was never registered.
-        subprocess.run([LSREGISTER, "-u", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Launch Services records the real path, which differs when the build folder is a
+        # link to another volume. Exits nonzero when the app was never registered.
+        subprocess.run([LSREGISTER, "-u", app.resolve()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def discard():
         unregister()
@@ -602,6 +603,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     # third of the serial time (57 s against 190 s, three clean runs,
     # 2026-10-26). CI keeps test-local-e2e.py serial on its smaller runners.
     logged(debug_build + ["-configuration", "Debug", "test", "-parallel-testing-enabled", "YES",
+                     # A failing run otherwise archives the whole system log, about 0.6 GB.
+                     "-collect-test-diagnostics", "never",
                      "-resultBundlePath", core_results] +
            core_test_selection(source, test_scope), source, output / "build.log", env=test_env)
     verify_resolution(source)

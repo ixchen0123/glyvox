@@ -11,7 +11,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app", type=Path, required=True)
     args = parser.parse_args()
-    app = args.app.resolve(strict=True)
+    # Not resolved: Build/Products may be a link to another volume, without SourcePackages beside it.
+    app = args.app.absolute()
     build = app.parent
     derived = app.parents[3]
     packages = derived / "SourcePackages/checkouts"

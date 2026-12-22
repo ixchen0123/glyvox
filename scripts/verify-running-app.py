@@ -47,6 +47,9 @@ def matching_images(binary, app, images, *, debug):
     home = str(Path.home())
     expected.update(path.replace(home + '/', str(Path.home().parent / '*') + '/', 1)
                     for path in list(expected) if path.startswith(home + '/'))
+    # On another volume, `sample` keeps only the volumes folder and the path from the app on.
+    expected.update('/Volumes/*/' + app.name + path.split('/' + app.name, 1)[1]
+                    for path in list(expected) if path.startswith('/Volumes/') and '/' + app.name + '/' in path)
     return [(uuid.upper(), path) for uuid, path in images if path in expected]
 
 

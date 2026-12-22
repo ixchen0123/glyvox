@@ -105,6 +105,8 @@ where releases are made. Keep it on `main`; it is the only checkout of `main`.
   folder, so their builds and tests write to that drive. While it is not mounted,
   `parallel_work.py` keeps their records, branches and claims and `status` says so;
   never run `git worktree prune`, which would drop them.
+  Never start an app built there with `open`: macOS may ask for access to the drive,
+  even for a copy of it. Run the executable inside the app directly.
 - In a new worktree, copy the main folder's `Packages/SherpaOnnxKit/Vendor` with
   `cp -cR` (`cp -R` to another volume) and run `python3 scripts/generate-project.py` (see Structure).
 - When validated, rebase onto `origin/main`, fast-forward `main` in the main

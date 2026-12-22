@@ -36,6 +36,7 @@ import re
 import select
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -243,6 +244,14 @@ def run_action(app, data, arguments, launcher, timeout):
         return None
 
 
+def on_startup_disk(path):
+    """Whether the path, or its nearest existing parent, is on the volume of the temporary folder."""
+    path = path.resolve()
+    while not path.exists():
+        path = path.parent
+    return path.stat().st_dev == os.stat(tempfile.gettempdir()).st_dev
+
+
 def frontmost_bundle():
     """Frontmost app's bundle ID from LaunchServices (no Accessibility or Automation)."""
     try:
@@ -376,7 +385,11 @@ def plan_cases(targets, prefixes, methods, output, gate_reports=None):
     return cases
 
 
-def access_instructions(app, bundle):
+def access_instructions(app, bundle, launcher):
+    if launcher == "direct":
+        return ("The Debug app ran as a child process, so the app this script runs in needs Accessibility: "
+                "System Settings > Privacy & Security > Accessibility. "
+                "This script never requests, grants or resets the permission.")
     return (f"Grant Accessibility once to the Debug identity, then rerun: System Settings > Privacy & Security > "
             f"Accessibility, turn on \"{app.stem}\" ({bundle}). If it is not listed, use + and choose {app}. "
             "This script never requests, grants or resets the permission.")
@@ -390,8 +403,9 @@ def main(argv=None):
     parser.add_argument("--methods", default=",".join(METHODS), help="comma-separated insertion methods")
     parser.add_argument("--gate-reports", type=Path,
                         help="write TextEdit/Chrome cases here for verify-live-insertion.py (release prepare)")
-    parser.add_argument("--launch", choices=("open", "direct"), default="open",
-                        help="start the Debug app through LaunchServices (default) or as a child process")
+    parser.add_argument("--launch", choices=("open", "direct"),
+                        help="start the Debug app through LaunchServices (default on the startup disk) or as a "
+                             "child process (default, and required, when the app or evidence is on another volume)")
     parser.add_argument("--focus-timeout", type=int, default=180, help="seconds to wait for each prepared field")
     parser.add_argument("--timeout", type=int, default=60, help="seconds for each Debug app action")
     parser.add_argument("--list", action="store_true", help="print installed targets and planned cases only")
@@ -421,6 +435,14 @@ def main(argv=None):
         return 0
     app = args.app.resolve()
     output = args.output.resolve()
+    # Started by `open`, the app answers for its own file access, and macOS may ask the user to
+    # let it read another volume. A copy on the startup disk does not help: a Debug build's
+    # load path names its build folder, so dyld still opens the framework there first.
+    elsewhere = [path for path in (app, output, args.gate_reports) if path and not on_startup_disk(path)]
+    if args.launch == "open" and elsewhere:
+        parser.error(f"--launch open needs everything on the startup disk, or macOS may ask for access "
+                     f"to {elsewhere[0]}; use --launch direct")
+    args.launch = args.launch or ("direct" if elsewhere else "open")
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         parser.error(f"{output} must be empty")
@@ -446,7 +468,7 @@ def main(argv=None):
     elif probe.get("trusted") is not True:
         summary["accessibilityTrusted"] = False
         reason = "Accessibility is not granted to the Debug app"
-        summary["instructions"] = access_instructions(app, probe.get("bundleIdentifier", ""))
+        summary["instructions"] = access_instructions(app, probe.get("bundleIdentifier", ""), args.launch)
         print(f"UNVERIFIED: {reason}.\n{summary['instructions']}", file=sys.stderr)
     else:
         summary["accessibilityTrusted"] = True

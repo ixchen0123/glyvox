@@ -207,6 +207,30 @@ class InsertionMatrixTests(unittest.TestCase):
             code, summary, _ = self.run_matrix(Path(temporary) / 'stale', probe=stale)
             self.assertEqual((code, summary['accessibilityTrusted']), (2, None))
 
+    def testAppsOnAnotherVolumeNeverStartThroughLaunchServices(self):
+        probe = lambda hashes: {'status': 'passed', 'trusted': False, 'binarySHA256': hashes}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.assertTrue(matrix.on_startup_disk(root / 'not/created/yet'))
+            _, summary, _ = self.run_matrix(root / 'here', probe=probe)
+            self.assertEqual(summary['launcher'], 'open')
+            with patch.object(matrix, 'on_startup_disk', return_value=False):
+                _, summary, _ = self.run_matrix(root / 'away', probe=probe)
+                self.assertEqual(summary['launcher'], 'direct')
+                self.assertIn('child process', summary['instructions'])
+                with self.assertRaises(SystemExit):
+                    self.run_matrix(root / 'refused', '--launch', 'open', probe=probe)
+
+    def testRunningAppMatchesItsLoadedFilesOnAnotherVolume(self):
+        spec = importlib.util.spec_from_file_location('running_app', Path(__file__).with_name('verify-running-app.py'))
+        running = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(running)
+        app = Path('/Volumes/Work/Products/Debug/Glyvox Debug.app')
+        core = app / 'Contents/Frameworks/GlyvoxCore.framework/GlyvoxCore'
+        images = [('a', '/Volumes/*/Glyvox Debug.app/Contents/Frameworks/GlyvoxCore.framework/GlyvoxCore'),
+                  ('b', '/Volumes/*/Other.app/Contents/Frameworks/GlyvoxCore.framework/GlyvoxCore')]
+        self.assertEqual(running.matching_images(core, app, images, debug=True), [('A', images[0][1])])
+
     def testTerminalReceiverParsesBracketedPastesAndFocus(self):
         data = (b'\x1b[I' + b'x' + matrix.PASTE_START + 'é text'.encode() + matrix.PASTE_END + b'\x1b[O'
                 + matrix.PASTE_START + b'partial')

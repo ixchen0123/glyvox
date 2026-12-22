@@ -75,7 +75,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertFalse(app.exists())
                 self.assertTrue(framework.exists())
                 self.assertEqual([call.args[0] for call in run.call_args_list],
-                                 [[release.LSREGISTER, '-u', app]] * 3)
+                                 [[release.LSREGISTER, '-u', app.resolve()]] * 3)
 
     def test_prepare_builds_and_packages_inside_the_temporary_app_scope(self):
         source = Path(release.__file__).read_text()

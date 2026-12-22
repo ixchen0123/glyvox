@@ -144,6 +144,10 @@ A quiet room's recording is skipped as silence (AD-143) and leaves no outcome;
 the fixture then reads the pipeline's measured `latestPressToCaptureMs`.
 The report names the default input and whether it is Bluetooth. Launch the app
 with `open -n` so TCC attributes access to the Debug identity, not the shell.
+Only do that with an app and `--e2e-local` directory on the startup disk. From
+another volume, macOS may ask the user to let the app read that volume, and even a
+copy on the startup disk first opens the framework in its build folder; run the
+executable inside the app directly instead, as every other fixture does.
 
 `architecture` exercises all cleanup scopes, old version-1 journals, remote-cleanup
 failure and retry, the lifetime data lease and practice configuration. Remote
@@ -295,7 +299,8 @@ installed. Each case gets a fresh UUID marker and its own `--e2e-local` director
 The Debug app is started through LaunchServices (`open -W -n -g`), so its own
 Accessibility grant applies and the fixture app stays frontmost; `--launch direct`
 runs the executable as a child process, whose permission belongs to the calling
-terminal. The script first runs `--e2e-action accessibility`. When that report
+terminal. When the app or the evidence is on another volume, the script always runs
+it directly and refuses `--launch open`, which could make macOS ask for access. The script first runs `--e2e-action accessibility`. When that report
 says the Debug app is untrusted, or comes from another build, every case is
 UNVERIFIED and nothing is opened. Grant access once: System Settings > Privacy &
 Security > Accessibility, turn on Glyvox Debug (use + and choose the printed app
