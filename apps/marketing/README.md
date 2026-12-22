@@ -106,12 +106,36 @@ does not create or change an Access application. Each environment needs its own
 `--env dev` for the development site).
 
 1. Authenticate Wrangler with the project's account.
-2. From the root, run `pnpm check:marketing`, then
-   `pnpm --filter @glyvox/marketing deploy:check`.
-3. Run `pnpm --filter @glyvox/marketing deploy`. The result is public at once.
-4. Verify that `https://glyvox.com` answers 200 without signing in, that
-   `https://dev.glyvox.com` still redirects to Access, and that the alternate
-   Worker URLs remain disabled.
+2. From the root, run `pnpm --filter @glyvox/marketing run deploy`. The result is
+   public at once. (Without `run`, pnpm starts its own `deploy` command instead.)
+3. Verify that `https://dev.glyvox.com` still redirects to Access and that the
+   alternate Worker URLs remain disabled.
+
+### Checks around a deploy
+
+`deploy` and `deploy:dev` are the only ways to publish the site; a bare
+`wrangler deploy` skips these checks.
+
+- Before: `pnpm run check` and the build run first, and nothing is uploaded unless
+  both pass. `scripts/test-routing.mjs` keeps every Worker endpoint reachable.
+- After: `scripts/check-live.mjs` asks the deployed site for the feedback form's
+  route, the counters, the download redirects, missing pages and files, every
+  language and the release files the download and the app's updater fetch. It sends no
+  feedback and adds nothing to the counters. Failed checks repeat for 25 seconds while
+  the new version spreads.
+- When the site fails, it prints the `wrangler rollback` command for the version
+  before. A missing release file is a GitHub release problem that a rollback cannot
+  fix, so it is reported apart.
+- Exit code 0 is a pass, 1 a failure and 2 "NOT VERIFIED". `deploy:dev` always ends
+  with 2, because Access asks for a sign-in: the deploy worked, but someone has to
+  sign in and look. Never report it as passed.
+- `pnpm run live:check` repeats the checks without deploying, and
+  `node scripts/check-live.mjs <url>` checks a local `wrangler dev`.
+- `python3 scripts/check-search.py --base-url https://glyvox.com` compares every
+  served page with the build in `dist/`.
+
+A new Worker endpoint, download address or language gets its check in
+`scripts/check-live.mjs` in the same change.
 
 Astro uses `https://glyvox.com` for canonical/social URLs, the sitemap, and its
 `robots.txt` reference. `SITE_URL` can override it for a deliberately separate
@@ -138,7 +162,8 @@ same download and source links. The Cloudflare Access application above must cov
 
 - `pnpm --filter @glyvox/marketing build:dev` builds `dist-dev/`.
 - `pnpm --filter @glyvox/marketing deploy:dev:check` adds a Wrangler dry run.
-- `pnpm --filter @glyvox/marketing deploy:dev` builds and deploys it.
+- `pnpm --filter @glyvox/marketing deploy:dev` checks, builds and deploys it, then
+  ends with NOT VERIFIED (see Checks around a deploy).
 
 For **Cloudflare Workers Builds** connected to this monorepo:
 
@@ -146,7 +171,7 @@ For **Cloudflare Workers Builds** connected to this monorepo:
 | ----------------- | ------------------------------------------------------------------------------------------------------ |
 | Root directory    | Repository root                                                                                        |
 | Build command     | `pnpm install --frozen-lockfile && pnpm build:marketing`                                               |
-| Deploy command    | `pnpm --filter @glyvox/marketing exec wrangler deploy`                                                 |
+| Deploy command    | `pnpm --filter @glyvox/marketing run deploy`                                                           |
 | Build variables   | `NODE_VERSION=24.21.0`, `PNPM_VERSION=10.34.5`; production `SITE_URL` defaults to `https://glyvox.com` |
 | Build watch paths | `apps/marketing/**`, root package/workspace/lock files, `.moon/**`, `.prototools`                      |
 
