@@ -244,21 +244,24 @@ and Local releases below.
   language with its own changelog feed). Translated pages quote the app's catalog
   labels for that language. `href()` refuses a missing translation, so nothing
   links to English or carries an "(English)" mark. The language menu (header globe
-  key) is as wide as its names; the footer has no language row. The homepage's
-  Settings window is rendered in every language. No right-to-left language ships yet; styles use logical properties so one can (keep
-  the top-left light and app pictures, the waveform, the HUD and key caps left to
-  right). The homepage's guide picker
-  (`GuideLinks`/`GuideGlyph`) shows one app-part graphic and one short label per
-  guide, labels in `guideLinks.labels` of every language's messages file. Guide and
-  text-page sections are `GuideSection`: a numbered heading on the island at the top
-  left over an unframed body whose material follows its content (never a heading
-  inside a raised card), and guide titles have no intro line. Homepage section titles
-  are centered (`main.home`) and have no intro line; subpages keep their titles and
-  intros at the leading edge. Support is a full page, never a near-fit screen:
-  seven numbered sections (installing, permissions, dictation, models, command line
-  and AI agents, updates and
-  source, reporting) quoting the app's catalog labels, with "On this page" beside them;
-  add answers rather than squeezing it to one screen. Feedback (`/feedback/`,
+  key) is as wide as its names; the footer has no language row. No right-to-left language ships yet; styles use logical properties so one can.
+  The site is a manuscript (AD-230; `DESIGN.md`): ink on white or near-black paper,
+  hairlines and white space, everything flat. Never add a shadow, gradient, raised or
+  carved surface, or a box around prose. The one hue is the blue caret (`--accent`):
+  it marks where text lands and what is current, never text, fills or focus rings.
+  Use the tokens in `src/styles/global.css` and its two breakpoints (1000 and 700 px);
+  colours carry both appearances, so `prefers-color-scheme` only ever swaps a
+  picture. The visitor's own light or dark choice stays in
+  `localStorage` and is never sent. The mark and lettering are one file,
+  `src/assets/wordmark.svg`. Guides, Support and Privacy
+  share `GuideSection` under a large title, with "On this page" in the left column
+  (above the text on phones) and hairline rows instead of cards; guide titles have no
+  intro line. Only the homepage has the hold gesture and ink motion; other pages
+  have no entrance or scroll motion. Guide bodies in `src/locales/<code>/guides/`
+  date their structured data from Git, so restyle them through CSS, not by editing
+  their markup. Large Japanese headings break between words (`src/lib/phrases.ts`).
+  Support quotes the app's catalog labels; add answers rather than squeezing it to
+  one screen. Feedback (`/feedback/`,
   AD-154) is the private intake beside GitHub Issues: a form (problem or idea,
   details, optional version, Mac, email and up to three images) that posts to the Worker's
   `POST /api/feedback` (`worker/feedback.ts`), which validates it, rate-limits by
@@ -269,87 +272,39 @@ and Local releases below.
   reach the survey only as signed links (`worker/feedback-images.ts`). It never loads any analytics or
   tracking code, never forwards the IP and never creates a GitHub issue:
   the maintainer turns actionable messages into issues. Support's reporting
-  section leads to it first and GitHub second; works without JavaScript. The header keys sit one 10 px step apart through the
-  `.header-actions` gap, never margins. Bento tiles play on arrival, repeat twice
-  while on screen, then rest, and hold after a touch (`bento.ts` sets up
-  `.bento:not(.specimens)`); the visitor's ⌃⌥ drives a demo only while the
-  pointer or focus is on it, never from VoiceOver commands elsewhere. The
-  homepage runs hero, sample, appearance preview, features, Transcribe,
-  interface, provider board, Setup guides, Questions, Get Glyvox (AD-188).
-  The hero has four layers (AD-156). Keep the dictation promise ("Dictation
-  for you and your AI agents.", AD-226), a short
-  explanation of the shortcut and local processing, one primary key beside
-  View source and a legible system requirements line. MacDownload links to
+  section leads to it first and GitHub second; works without JavaScript. The
+  homepage has one gesture: while the visitor holds ⌃⌥ or the key in the corner,
+  every line shows how it was spoken; let go, and it is written again (`Said.astro`,
+  `src/scripts/hero-motion.ts`). The written line is always the page's real text and
+  keeps its box, so nothing below moves; motion never delays the headline and may
+  show itself once, on load. Reduce Motion changes the lines without movement, and
+  VoiceOver's ⌃⌥ commands never set it off. Every language writes its own spoken
+  lines in `src/i18n/messages`. The hero-motion program stays a chunk of its own
+  under 15 KB, in CSS and plain DOM: no 3D or animation library. The page runs hero,
+  sample, languages and vocabulary, where each step runs, AI agents, Transcribe,
+  Get Glyvox and Questions; the footer lists every guide.
+  Keep the dictation promise ("Dictation for you and your AI agents.", AD-226), a
+  short explanation of the shortcut and local processing, one primary key and a
+  legible system requirements line in the hero. Samples are scripted and use no
+  microphone. Review before pasting is one feature, never the headline. MacDownload links to
   the latest free Glyvox.dmg. At 700px or less with JavaScript, the hero
   copies the localized public #get-glyvox URL instead, even on dev. Always
   keep a direct download in Get Glyvox. Glyvox is free (AD-172): the site never shows a price, plan,
   trial or checkout, and `/pricing/` in every language redirects to that
-  language's `#get-glyvox`. Get Glyvox offers two cards: the signed download,
+  language's `#get-glyvox`. Get Glyvox offers the signed download,
   which holds the section's one primary key and says it is notarized by Apple, and
   the source build. Every place that offers the download says Notarized by Apple in
-  its language (AD-004); on the hero it joins the `home.requirements` line. The waveform card
-  is only the well with equal insets; the first time it is on screen it plays one
-  pretend dictation by itself (`dictate.ts`, never with Reduce Motion), its pill
-  floating under it with no text line beneath the card. The dictation
-  sample after the hero (DictationPreview, preview.ts) opens with the
-  finished Clean result. The three steps stand over the spoken well, pill
-  and result card. Switch profiles instantly. Play only on request, never
-  from scroll or with Reduce Motion. The example is scripted and uses no
-  microphone. AppearancePreview demonstrates five recording animations,
-  interface style and the timer independently of native settings. Link to
-  the real light/dark window at #interface. The bento scrolls normally and
-  shows one full-width AI agent tile first, linked to its guide, then mixed
-  languages, vocabulary and privacy. Seven other tiles live
-  in one native disclosure, led by a full-width review tile: review before
-  pasting is one feature, never the headline. Transcribe and the provider board use Section
-  sticky. The title holds
-  48 px below the site header (40 px on phones) and, only while held (`.is-held`), over a
-  continuation of the header's progressive blur that eases out across the title
-  band (its veil but not its heavier tint; the heading never animates its own
-  opacity, which would make the band opaque), so content stays visible, blurred,
-  while it scrolls under the title, and `sticky.ts` makes items arrive one at a
-  time as the title settles. A held title stays while its content plays and
-  leaves as the visitor leaves its section (Section `titleMotion`, from
-  `sticky.ts`'s `--leave`: the next section's title coming up into the window),
-  opening and blurring. Transcribe's stage and the provider cards pin under the
-  title where they fit and play their story over a runway, otherwise each plays as
-  it passes; the provider cards never scale. Transcribe's turns are rows in one
-  transcript card, staggered like a conversation (the first speaker's chip and time
-  at the leading edge, the second speaker's at the trailing edge); its export beat
-  is as tall as the transcript, its slots filling down to the guide link on the
-  card's bottom line. Get Glyvox's offers are
-  separate cards and text pages frame no section in a well; headings rise word by
-  word and subpage content rises block by block (`flourish.ts`); nothing in the
-  hero drifts with the pointer. Where WebGL2 is available three.js draws the hero's
-  waveform card (`hero3d.ts`, `hero3d-scene.ts`) as one folded metal ribbon (the
-  app's Silk style), pointed at both ends with no caret object, lit from the top
-  left; near the pointer it opens, ripples and catches a small light, and as the
-  hero scrolls away it comes apart into a three-strand sound wave of grains
-  (reversible). It loads after load and idle on the homepages only, never with
-  Save-Data, and the HTML card keeps its box and stays the pointer target and the
-  fallback. A fine silver thread (`thread.ts`) carries on from the ribbon's end
-  beside the content, 48 px out from its edge, crosses sides only inside the
-  space between two tall sections (never over a title or card) and ends as a
-  bead over Get Glyvox's title, drawn by the scroll, only where the margins are
-  at least 64 px wide. Scroll-driven animations need `cssMinify: "esbuild"`: Lightning
+  its language (AD-004); on the hero it joins the `home.requirements` line. Scroll-driven animations would need `cssMinify: "esbuild"`: Lightning
   CSS folds `animation-timeline` into the `animation` shorthand, which Chrome drops,
-  and `check-search.py` rejects such a build. Reduce Motion and no-JS keep resting
-  frames. The one accent,
-  `--accent` (the app's system blue), marks progress only (the sample's current step and tracks, the Transcribe playhead and beat number, the provider channels). JavaScript packages
+  and `check-search.py` rejects such a build. JavaScript packages
   use the root pnpm workspace and lockfile; do not add nested repositories or lockfiles.
   `pnpm dev:marketing`, `pnpm check:marketing`, `pnpm build:marketing`, and
   `pnpm preview:marketing` run its independent Moon tasks. Website-only changes
   require those checks and desktop/mobile browser verification, not Xcode tests.
-  Keep the hero waveform card 84px below its requirements line, or 60px at viewport
-  widths of 700px or less.
-  The homepage's interface section shows the real Settings window; regenerate
+  Get Glyvox shows the real Settings window, light or dark with the page; regenerate
   `public/app/` with `apps/marketing/scripts/render-app-window.sh` from a Debug
   build of the current release (isolated empty data, grayscale) when that page,
-  the sidebar or materials change; it renders English (`configuration-*`) for the
-  English pages and zh-Hant (`configuration-zh-tw-*`) for `/zh-tw/`.
-  Capture at 784 by 1000 points so the recording choices, Disco and timer row
-  fit; keep the website frame dimensions and bottom-anchored callouts aligned,
-  with per-language callout positions where the layouts differ.
+  the sidebar or materials change; it renders every site language.
   Keep the generated WebP origin sidecars with those screenshots.
   The repository README stays short enough to read in a minute: what Glyvox is, a
   feature list of one line each, getting started, AI agents and the shortest source
@@ -358,19 +313,16 @@ and Local releases below.
   `apps/marketing/readme/` (outside `docs/`, so they never count as an app change
   for a release); regenerate them with `apps/marketing/scripts/render-readme.sh`
   from a Debug build when the pages they show change. They use isolated sample
-  data and one fixture microphone, grayscale, light and dark. At 700px or
-  less, and with reduced motion, the light/dark divider rests at half.
+  data and one fixture microphone, grayscale, light and dark.
   Keep the changelog current with published app releases: one entry per product
   version, dated by the UTC day of GitHub publication, with a release/source link.
   Releases up to 0.28.0 are no longer on GitHub; their entries link to the tagged source.
   Group rebuilds under their version and verify changes against the tagged sources.
   The page and each feature release use a title followed by described change items,
-  without a title summary; a release's title sits above its card, and patch releases
-  show no visible title and stay recessed wells, even when latest. One timeline lists the
-  versions at full width: never add a second version column beside it. The version
+  without a title summary; patch releases show no visible title. One list holds the
+  versions, each with its number and date in the left column. The version
   menu (a native popover on the key in the title row, closed by default) jumps to
-  older releases. Preserve it, reduced-motion behavior and readable content without
-  JavaScript.
+  older releases. Preserve it and readable content without JavaScript.
   Search contracts live in `apps/marketing/SEARCH.md`. Mixed-language accuracy
   statements come only from `eval/mixed-asr` through
   `apps/marketing/src/data/mixed-asr.ts`, quoted as Glyvox's dated own measurement
@@ -430,10 +382,8 @@ and Local releases below.
   Finder uses the bundled Carved Wave icon. Generate exploratory variants only in
   scratch directories. After icon changes, run
   `uv run apps/marketing/scripts/render-brand.py` for the separate capsule wordmarks.
-  The sidebar, Home waveform and website brand keep their capsule and caret.
-  The website's tokens in `apps/marketing/src/styles/global.css` translate `Theme`,
-  `SoftControls`, `NeumorphicSurface` and `HomeHero` values for light and dark; when
-  those change, update the website and its `DESIGN.md` in the same change.
+  The sidebar and Home waveform keep their capsule and caret. The website has its own
+  flat design and does not follow the app's materials.
 
 - Native sidebar branding is `SidebarBrandMark` in `MainWindow.swift`: a compact
   28-point-high raised neumorphic capsule with five waveform bars and a separate
@@ -458,9 +408,7 @@ and Local releases below.
   its symbol aligned to the page leading inset and its center on the heading row;
   it never moves into the titlebar. Always inset the page heading beside the toggle
   so their hit areas stay separate.
-  The website uses this mark too, without lettering: `apps/marketing/src/components/ui/Brand.astro`
-  translates `SidebarBrandMark` value for value (34 px header, 28 px footer); change
-  both together. The outlined `SidebarWordmark.imageset` SVG remains the installer
+  The website has its own wordmark. The outlined `SidebarWordmark.imageset` SVG remains the installer
   wordmark. Regenerate that asset with `swift scripts/render-sidebar-wordmark.swift`;
   keep its capsule strokes and lowercase lettering paths intact.
 
@@ -869,7 +817,7 @@ and Local releases below.
   distance on both axes in opposite directions. Render each face and its edges
   in one `drawingGroup`, cast shadows outside it. Faces are one flat tone, like the
   microphone button: never a gradient across the face, including the tinted
-  prominent fill. This holds for every fill in the app and on the website, large
+  prominent fill. This holds for every fill in the app, large
   or subtle: cards, controls, keycaps, tags, the microphone button, Home's hero
   surface, bars and caret, meter cells, appearance previews, `IconBadge` and the
   recording HUD's capsule and live-text glass. Light and shade (cast and inner

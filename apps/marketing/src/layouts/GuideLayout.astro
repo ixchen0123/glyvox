@@ -60,7 +60,7 @@ const body = await Astro.slots.render("default");
         </article>
       </div>
     </Section>
-    <Section id="related" title={copy.related}>
+    <Section id="related" title={copy.related} class="guide-related">
       <GuideLinks exclude={guide.slug} headingLevel={3} locale={locale} />
     </Section>
   </main>

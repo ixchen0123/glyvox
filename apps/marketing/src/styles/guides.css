@@ -307,8 +307,15 @@
     justify-content: space-between;
     gap: 16px var(--gap);
   }
-  .section-heading + .guide-list {
-    margin-block-start: var(--space-16);
+  /* The other guides, under a heading the size of the article's own. */
+  .guide-related > .section-heading > h2 {
+    margin-inline-start: 0;
+    font-size: var(--heading);
+    line-height: var(--heading-leading);
+    letter-spacing: var(--heading-track);
+  }
+  .guide-related > .guide-list {
+    margin-block-start: var(--space-8);
   }
 
   @container guide-table (max-width: 859px) {
@@ -330,7 +337,12 @@
     .guide-table-wide tbody {
       border-block-start: 1px solid var(--line-strong);
     }
+    /* The labels take the width of the longest, up to where the values still
+       have room. */
     .guide-table-wide tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, max-content) minmax(30%, 1fr);
+      column-gap: 20px;
       padding-block: 20px;
       border-block-end: 1px solid var(--line);
     }
@@ -339,14 +351,15 @@
       border: 0;
     }
     .guide-table-wide th[scope="row"] {
+      grid-column: 1 / -1;
       width: auto;
       margin-block-end: 10px;
       font-size: var(--step-2);
     }
     .guide-table-wide td {
       display: grid;
-      grid-template-columns: minmax(6.5em, 26%) minmax(0, 1fr);
-      gap: 16px;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
       padding-block: 5px;
     }
     .guide-table-wide .cell-label {
@@ -393,11 +406,11 @@
     .guide-decisions > div {
       grid-template-columns: minmax(0, 1fr);
     }
-    .guide-table th[scope="row"] {
+    .guide-table:not(.guide-table-wide) th[scope="row"] {
       width: 34%;
     }
     /* Each command stays on one line. */
-    .guide-table-pair th[scope="row"] {
+    .guide-table.guide-table-pair:not(.guide-table-wide) th[scope="row"] {
       width: 50%;
     }
     .guide-table-pair code {
