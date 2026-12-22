@@ -70,8 +70,8 @@ export const zhTw: Messages = {
         "{然後}每個 App{ 喔，}都能用自己的{那個}模式。",
       ],
       spoken:
-        "{呃，}跟 Maya 說 draft 我明天早上寄給她。{然後那個，}問她 check-in 能不能改到兩點。",
-      once: "只說了一次：「呃，跟 Maya 說 draft 我明天早上寄給她。然後那個，問她 check-in 能不能改到兩點。」",
+        "{呃，}嗨 Maya，我明天早上會把 draft 寄給你。{然後那個，}check-in 可以改到兩點嗎？",
+      once: "只說了一次：「呃，嗨 Maya，我明天早上會把 draft 寄給你。然後那個，check-in 可以改到兩點嗎？」",
       apps: [
         [
           "郵件",
@@ -81,14 +81,15 @@ export const zhTw: Messages = {
         [
           "訊息",
           "concise",
-          'Maya，draft 明天早上寄給你。check-in 能<span class="keep">改到兩點嗎？</span>',
+          'Maya，draft 明早寄給你。check-in 能<span class="keep">改到兩點嗎？</span>',
         ],
         [
           "備忘錄",
           "summary",
-          "明天早上把 draft 寄給 Maya，並請她把 check-in 改到兩點。",
+          '<span class="item">• 明天早上把 draft 寄給 Maya</span><span class="item">• 問 Maya 能不能把 check-in 改到兩點</span>',
         ],
       ],
+      note: "示範例句是預先寫好的。開啟潤稿後，才會拿掉贅字。",
       review: "貼上前先確認改了什麼",
     },
     words: {
@@ -97,8 +98,8 @@ export const zhTw: Messages = {
         "中英{，呃，}混著說，名字{喔，}也寫對",
       ],
       lead: [
-        "人名和術語加進「詞彙」，之後都照你的寫法。",
-        "人名和{那個}術語加進「詞彙」，{然後}之後{就}都照你的寫法。",
+        "人名和術語加進「詞彙」，Glyvox 就知道你要怎麼寫。",
+        "人名和{那個，}術語加進「詞彙」，{呃，}Glyvox 就知道你{，你}要怎麼寫。",
       ],
       lines: [
         [
@@ -114,7 +115,7 @@ export const zhTw: Messages = {
         [
           "ja",
           "demo の前に API key を差し替えてください。",
-          "{えっと、}demo の前に{あの、}API key を差し替えてください。",
+          "{えっと、}demo の前に{、あの、}API key を差し替えてください。",
         ],
       ],
       heard: "聽成",
@@ -149,16 +150,16 @@ export const zhTw: Messages = {
       ],
       ask: [
         '把訪談資料夾<span class="keep">轉成文字和字幕。</span>',
-        "{欸幫我}把{那個}訪談資料夾{，呃，}轉成文字和字幕。",
+        "{欸，}把{那個}訪談資料夾{，呃，}轉成文字和字幕。",
       ],
       files: [
         [
           "別人跟我說過的事，我老是忘記。",
           "{就，}別人跟我說過的事{喔，}我老是忘記。",
         ],
-        ["上線改到星期四。", "{那個}上線{，呃，}改到星期四。"],
-        ["第二版比較好讀。", "{我覺得}第二版{，嗯，}比較好讀{啦}。"],
-        ["demo 結束再問我一次。", "{欸等} demo 結束{，然後}再問我一次。"],
+        ["上線改到星期四。", "{那個}上線改到{星期三，呃，不對，}星期四。"],
+        ["第二版比較好讀。", "{就是}第二版{，嗯，}比較好讀{啦}。"],
+        ["demo 結束再問我一次。", "{欸，}demo 結束{，呃，}再問我一次。"],
       ],
       note: "示範用的虛構檔案。需要 Glyvox 0.33.0 以上，這項功能預設關閉。",
       guides: ["讓 AI agent 操作 Glyvox", "對 Claude\u00a0Code、Codex 口述"],
@@ -183,7 +184,7 @@ export const zhTw: Messages = {
       ],
     },
     download: {
-      title: ["取得 Glyvox", "{就去}取得{那個} Glyvox"],
+      title: ["取得 Glyvox", "{呃，}取得{，取得} Glyvox"],
       app: "下載 App",
       note: "免費使用，適用於搭載 Apple 晶片、macOS 15 以上的 Mac。打開 DMG，把 Glyvox 拖進「應用程式」，再開啟 App 跟著引導練習聽寫。",
       notarized:

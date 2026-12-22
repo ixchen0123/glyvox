@@ -44,12 +44,12 @@ export const es: Messages = {
     headline: {
       written:
         'Dictado para ti <br>y tus <br class="phone">agentes <br><span class="keep">de IA.</span>',
-      spoken: "Dictado{, eh,} para ti|y tus{, este, tus}|agentes de IA.",
-      phone: "Dictado{, eh,}|para ti|y tus{, este,}|agentes de IA.",
+      spoken: "Dictado{, eh,} para ti|y tus{, o sea, tus}|agentes de IA.",
+      phone: "Dictado{, eh,}|para ti|y tus{, o sea,}|agentes de IA.",
     },
     lede: [
       "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece en tu cursor. Funciona en tu Mac o con los servicios que elijas. Gratis y de código abierto.",
-      "Mantén pulsada una tecla, habla en cualquier{, o sea, cualquier} app y{, eh,} el texto limpio aparece en tu cursor. Funciona en tu Mac{, o, este,} o con los servicios que elijas. Gratis{, sí,} y de código abierto.",
+      "Mantén pulsada una tecla, habla en cualquier{, o sea, cualquier} app y{, eh,} el texto limpio aparece en tu cursor. Funciona en tu Mac{, o, bueno,} o con los servicios que elijas. Gratis{, sí,} y de código abierto.",
     ],
     hold: {
       idle: "Mantén pulsado: así se dijo",
@@ -69,11 +69,11 @@ export const es: Messages = {
       ],
       lead: [
         "Cada app puede usar su propio perfil.",
-        "{Pues,} cada app puede usar su{, su} propio perfil.",
+        "{Pues} cada app puede usar su{, su} propio perfil.",
       ],
       spoken:
-        "{Eh,} avísale a Maya que mañana por la mañana le mando el borrador. {Y, este,} pregúntale si podemos pasar la reunión a las dos.",
-      once: "Dicho una sola vez: «Eh, avísale a Maya que mañana por la mañana le mando el borrador. Y, este, pregúntale si podemos pasar la reunión a las dos».",
+        "{Eh,} hola, Maya: mañana por la mañana te envío el borrador. {Y, bueno,} ¿podemos pasar la reunión a las dos?",
+      once: "Dicho una sola vez: «Eh, hola, Maya: mañana por la mañana te envío el borrador. Y, bueno, ¿podemos pasar la reunión a las dos?».",
       apps: [
         [
           "Mail",
@@ -83,35 +83,36 @@ export const es: Messages = {
         [
           "Mensajes",
           "concise",
-          "Maya, mañana por la mañana te mando el borrador. ¿Pasamos la reunión a las dos?",
+          "Maya, te envío el borrador mañana por la mañana. ¿Pasamos la reunión a las dos?",
         ],
         [
           "Notas",
           "summary",
-          "Enviar a Maya el borrador mañana por la mañana. Pedir pasar la reunión a las dos.",
+          '<span class="item">• Enviar a Maya el borrador mañana por la mañana</span><span class="item">• Preguntarle si la reunión puede pasar a las dos</span>',
         ],
       ],
+      note: "Los ejemplos están escritos de antemano. Las muletillas desaparecen al activar el refinamiento.",
       review: "Revisa los cambios antes de pegar",
     },
     words: {
       title: [
-        "Mezcla idiomas y acierta los nombres",
-        "Mezcla{, eh,} idiomas y{, o sea,} acierta los nombres",
+        "Mezcla idiomas, con los nombres bien escritos",
+        "Mezcla{, eh,} idiomas, con los nombres{, o sea,} bien escritos",
       ],
       lead: [
-        "Añade un nombre al Vocabulario una vez y Glyvox lo escribe a tu manera.",
-        "Añade un nombre al{, eh,} Vocabulario una vez y Glyvox lo escribe{, lo escribe} a tu manera.",
+        "Añade un nombre al Vocabulario y Glyvox sabrá cómo lo escribes.",
+        "Añade un nombre al{, eh,} Vocabulario y Glyvox sabrá{, o sea, sabrá} cómo lo escribes.",
       ],
       lines: [
         [
           "es",
           "Antes de la demo, cambia la API key y haz push a main.",
-          "{Eh,} antes de la demo, cambia{, este,} la API key y haz push a main.",
+          "{Bueno,} antes de la demo, cambia{, eh,} la API key y haz push a main.",
         ],
         [
           "ja",
           "demo の前に API key を差し替えて、main に push してください。",
-          "{えっと、}demo の前に{あの、}API key を差し替えて、main に push してください。",
+          "{えっと、}demo の前に{、あの、}API key を差し替えて、main に push してください。",
         ],
         [
           "zh-Hant",
@@ -129,7 +130,7 @@ export const es: Messages = {
     where: {
       title: [
         "Tú eliges dónde se ejecuta cada paso",
-        "Tú eliges{, este,} dónde se ejecuta{, pues,} cada paso",
+        "Tú eliges{, eh, tú eliges} dónde se ejecuta cada paso",
       ],
       speech: "Voz",
       refinement: "Refinamiento",
@@ -148,8 +149,8 @@ export const es: Messages = {
         "Tus agentes de IA{, eh,} también{, o sea,} pueden usarlo",
       ],
       lead: [
-        "Dile a Claude Code o a Codex lo que necesitas. Cuando lo permitas, manejará Glyvox por ti.",
-        "Dile a Claude Code o{, eh, o} a Codex lo que necesitas. Cuando lo permitas,{ pues,} manejará Glyvox por ti.",
+        "Dile a Claude Code o a Codex lo que necesitas. Cuando le des permiso, manejará Glyvox por ti.",
+        "Dile a Claude Code o{, eh, o} a Codex lo que necesitas. Cuando le des permiso,{ pues,} manejará Glyvox por ti.",
       ],
       ask: [
         "Convierte la carpeta de entrevistas en texto y subtítulos.",
@@ -162,15 +163,15 @@ export const es: Messages = {
         ],
         [
           "Pasamos el lanzamiento al jueves.",
-          "Pasamos{, eh,} el lanzamiento{, no, espera,} al jueves.",
+          "Pasamos{, eh,} el lanzamiento{ al miércoles, no, espera,} al jueves.",
         ],
         [
           "La segunda versión se leía mejor.",
-          "La{, la} segunda versión{, creo,} se leía mejor.",
+          "La{, la} segunda versión{, pues,} se leía mejor.",
         ],
         [
           "Pregúntame otra vez después de la demo.",
-          "{Eh,} pregúntame otra vez{, ya sabes,} después de la demo.",
+          "{Eh,} pregúntame otra vez{, bueno,} después de la demo.",
         ],
       ],
       note: "Archivos de ejemplo. Requiere Glyvox 0.33.0 o posterior y está desactivado hasta que lo actives.",

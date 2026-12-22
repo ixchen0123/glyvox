@@ -50,7 +50,7 @@ export const zhCn: Messages = {
     },
     lede: [
       "按住一个键，在任何 App 里说话，整理好的文字就会出现在光标处。可以在 Mac 上运行，也可以用你选择的服务。免费开源。",
-      "{就}按住一个键，在任何{，呃，任何} App 里说话，{然后}整理好的文字就会出现在光标处。可以在 Mac 上运行，{不然}也可以用你选择的服务。{对了，}免费开源。",
+      "{就}按住一个键，在任何{，呃，任何} App 里说话，{然后}整理好的文字就会出现在光标处。可以在 Mac 上运行，{或者}也可以用你选择的服务。{对了，}免费开源。",
     ],
     hold: {
       idle: "按住，看原话",
@@ -70,8 +70,8 @@ export const zhCn: Messages = {
         "{然后}每个 App{ 啊，}都能用自己的{那个}模式。",
       ],
       spoken:
-        "{呃，}跟 Maya 说 draft 我明天早上发给她。{然后那个，}问她 check-in 能不能改到两点。",
-      once: "只说了一次：“呃，跟 Maya 说 draft 我明天早上发给她。然后那个，问她 check-in 能不能改到两点。”",
+        "{呃，}嗨 Maya，我明天早上把 draft 发给你。{然后那个，}check-in 可以改到两点吗？",
+      once: "只说了一次：“呃，嗨 Maya，我明天早上把 draft 发给你。然后那个，check-in 可以改到两点吗？”",
       apps: [
         [
           "邮件",
@@ -81,14 +81,15 @@ export const zhCn: Messages = {
         [
           "信息",
           "concise",
-          'Maya，draft 明天早上发你。check-in 能<span class="keep">改到两点吗？</span>',
+          'Maya，draft 明早发你。check-in 能<span class="keep">改到两点吗？</span>',
         ],
         [
           "备忘录",
           "summary",
-          "明天早上把 draft 发给 Maya，并请她把 check-in 改到两点。",
+          '<span class="item">• 明天早上把 draft 发给 Maya</span><span class="item">• 问 Maya 能不能把 check-in 改到两点</span>',
         ],
       ],
+      note: "示例是预先写好的。开启润色后，才会去掉口头语。",
       review: "粘贴前先确认改了什么",
     },
     words: {
@@ -97,8 +98,8 @@ export const zhCn: Messages = {
         "中英{，呃，}混着说，名字{啊，}也写对",
       ],
       lead: [
-        "人名和术语加进「词汇」，之后都按你的写法。",
-        "人名和{那个}术语加进「词汇」，{然后}之后{就}都按你的写法。",
+        "人名和术语加进「词汇」，Glyvox 就知道你要怎么写。",
+        "人名和{那个，}术语加进「词汇」，{呃，}Glyvox 就知道你{，你}要怎么写。",
       ],
       lines: [
         [
@@ -114,7 +115,7 @@ export const zhCn: Messages = {
         [
           "ja",
           "demo の前に API key を差し替えてください。",
-          "{えっと、}demo の前に{あの、}API key を差し替えてください。",
+          "{えっと、}demo の前に{、あの、}API key を差し替えてください。",
         ],
       ],
       heard: "听成",
@@ -127,7 +128,7 @@ export const zhCn: Messages = {
     where: {
       title: [
         "每一步<wbr>在哪里运行，<wbr>由你决定",
-        "每一步{啊，}在哪里运行，{就，}由你决定",
+        "每一步{啊，}在哪里运行，{就是，}由你决定",
       ],
       speech: "语音识别",
       refinement: "润色",
@@ -141,23 +142,23 @@ export const zhCn: Messages = {
       refinementCloud: "转录文本会发送到你选的服务商。",
     },
     agent: {
-      title: ["AI 智能体<wbr>也能用", "{然后}AI 智能体{啊，其实}也能用"],
+      title: ["AI 智能体<wbr>也能用", "{然后 }AI 智能体{啊，其实}也能用"],
       lead: [
         '告诉 Claude Code 或 Codex 你要什么。你允许后，<span class="keep">它就能操作 Glyvox。</span>',
         "{就}告诉 Claude Code 或{，或} Codex 你要什么。你允许后，它就能{，呃，}操作 Glyvox。",
       ],
       ask: [
         '把访谈文件夹<span class="keep">转成文字和字幕。</span>',
-        "{哎帮我}把{那个}访谈文件夹{，呃，}转成文字和字幕。",
+        "{哎，}把{那个}访谈文件夹{，呃，}转成文字和字幕。",
       ],
       files: [
         [
           "别人跟我说过的事，我总是忘。",
-          "{就，}别人跟我说过的事{啊，}我总是忘。",
+          "{就是，}别人跟我说过的事{啊，}我总是忘。",
         ],
-        ["上线改到星期四。", "{那个}上线{，呃，}改到星期四。"],
-        ["第二版更好读。", "{我觉得}第二版{，嗯，}更好读{吧}。"],
-        ["demo 结束后再问我一次。", "{哎等下} demo 结束后{，然后}再问我一次。"],
+        ["上线改到星期四。", "{那个}上线改到{星期三，呃，不对，}星期四。"],
+        ["第二版更好读。", "{就是}第二版{，嗯，}更好读。"],
+        ["demo 结束后再问我一次。", "{哎，}demo 结束后{，呃，}再问我一次。"],
       ],
       note: "示例文件均为虚构。需要 Glyvox 0.33.0 或更高版本，此功能默认关闭。",
       guides: ["让 AI 智能体操作 Glyvox", "对 Claude\u00a0Code、Codex 口述"],
@@ -182,7 +183,7 @@ export const zhCn: Messages = {
       ],
     },
     download: {
-      title: ["获取 Glyvox", "{就去}获取{那个} Glyvox"],
+      title: ["获取 Glyvox", "{呃，}获取{，获取} Glyvox"],
       app: "下载 App",
       note: "免费使用，适用于搭载 Apple 芯片、macOS 15 及以上的 Mac。打开 DMG，把 Glyvox 拖进「应用程序」，再打开 App 跟随引导练习听写。",
       notarized:

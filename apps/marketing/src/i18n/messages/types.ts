@@ -90,6 +90,8 @@ export interface Messages {
       /** The same, quoted, for pages without JavaScript. */
       once: string;
       apps: [app: string, profile: SampleProfile, text: string][];
+      /** That the examples are written, and what takes the filler words out. */
+      note: string;
       /** The link to the guide about Review before pasting. */
       review: string;
     };

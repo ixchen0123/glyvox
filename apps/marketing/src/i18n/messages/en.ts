@@ -70,8 +70,8 @@ export const en: Messages = {
         "{So} each app can use its{, its} own profile.",
       ],
       spoken:
-        "{Um,} let Maya know I’ll send the draft tomorrow morning. {And, uh,} ask if we can move our check-in to two.",
-      once: "Spoken once: “Um, let Maya know I’ll send the draft tomorrow morning. And, uh, ask if we can move our check-in to two.”",
+        "{Um,} hi Maya, I’ll send the draft tomorrow morning. {And, uh,} could we move our check-in to two?",
+      once: "Spoken once: “Um, hi Maya, I’ll send the draft tomorrow morning. And, uh, could we move our check-in to two?”",
       apps: [
         [
           "Mail",
@@ -81,14 +81,15 @@ export const en: Messages = {
         [
           "Messages",
           "concise",
-          "Maya, I’ll send the draft tomorrow morning. Can we move our check-in to two?",
+          "Maya, draft coming tomorrow morning. Can we move our check-in to two?",
         ],
         [
           "Notes",
           "summary",
-          "Send Maya the draft tomorrow morning. Ask to move the check-in to two.",
+          '<span class="item">• Send Maya the draft tomorrow morning</span><span class="item">• Ask to move the check-in to two</span>',
         ],
       ],
+      note: "These examples are scripted. Filler words go once you turn on refinement.",
       review: "Check changes before it pastes",
     },
     words: {
@@ -97,8 +98,8 @@ export const en: Messages = {
         "Mix{, um,} languages, keep{, like,} names right",
       ],
       lead: [
-        "Add a name to Vocabulary once, and Glyvox writes it your way.",
-        "Add a name to{, uh,} Vocabulary once, and Glyvox writes it{, it writes it} your way.",
+        "Add a name to Vocabulary once, and Glyvox knows how you write it.",
+        "Add a name to{, uh,} Vocabulary once, and Glyvox knows{, like, knows} how you write it.",
       ],
       lines: [
         [
@@ -109,12 +110,12 @@ export const en: Messages = {
         [
           "ja",
           "demo の前に API key を差し替えて、main に push してください。",
-          "{えっと、}demo の前に{あの、}API key を差し替えて、main に push してください。",
+          "{えっと、}demo の前に{、あの、}API key を差し替えて、main に push してください。",
         ],
         [
           "es",
           "Antes de la demo, cambia la API key y haz push a main.",
-          "{Eh,} antes de la demo, cambia{, este,} la API key y haz push a main.",
+          "{Bueno,} antes de la demo, cambia{, eh,} la API key y haz push a main.",
         ],
       ],
       heard: "Heard as",
@@ -160,11 +161,11 @@ export const en: Messages = {
         ],
         [
           "We moved the launch to Thursday.",
-          "We{, uh,} moved the launch to{, no wait,} Thursday.",
+          "We{, uh,} moved the launch to{ Wednesday, no, wait,} Thursday.",
         ],
         [
           "The second version was easier to read.",
-          "The{, the} second version was{, I guess,} easier to read.",
+          "The{, the} second version was{, like,} easier to read.",
         ],
         [
           "Ask me again after the demo.",

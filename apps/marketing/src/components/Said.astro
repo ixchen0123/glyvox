@@ -40,8 +40,9 @@ const {
 // "check-in" never breaks at its hyphen.
 const solid = (text: string) => text.replaceAll("check-in", "check\u2011in");
 // The caret belongs to the last word: inside its .keep, so it never wraps.
-const mark = '<i class="caret"></i>';
 const written = solid(line[0]);
+const stop = /[。？]$/.test(written.replace(/<[^>]+>/g, "")) ? " stop" : "";
+const mark = `<i class="caret${stop}"></i>`;
 const html = !caret
   ? written
   : written.endsWith("</span>")

@@ -133,6 +133,7 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
           </Surface>
         ))}
       </div>
+      <p class="fine">{ways.note}</p>
       <p class="links" id="review">
         <a href={guide("review-dictation-before-pasting").href}>
           {ways.review}

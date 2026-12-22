@@ -274,6 +274,7 @@ class Block {
     if (written.some((spot) => spot.key === "caret")) {
       const caret = document.createElement("i");
       caret.className = "caret";
+      caret.classList.toggle("stop", /[。？]$/.test(probe.textContent!));
       probe.append(caret);
     }
     this.el.append(probe);
