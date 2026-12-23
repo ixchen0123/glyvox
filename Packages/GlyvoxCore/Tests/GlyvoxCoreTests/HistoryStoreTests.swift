@@ -206,7 +206,8 @@ final class HistoryStoreTests: XCTestCase {
         }
 
         let all = try store.overview(now: now, calendar: calendar, pulseLimit: 2, appLimit: 5)
-        XCTAssertEqual(all.stats, HistoryStore.Stats(dictations: 5, words: 15, audioSeconds: 30, apps: 2))
+        XCTAssertEqual(all.stats, HistoryStore.Stats(dictations: 5, words: 15, audioSeconds: 30, apps: 2, hasTypedCharacters: false),
+                       "The older row still waits to be counted for the time saved")
         XCTAssertEqual(all.longestWords, 7, "The uncounted row is the longest")
         XCTAssertEqual(all.topApps.map(\.name), ["Mail", "Notes"], "Earliest name; unnamed rows have no share")
         XCTAssertEqual(all.topApps.map(\.words), [12, 1])
