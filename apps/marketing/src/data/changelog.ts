@@ -119,8 +119,6 @@ export const changelog: ChangelogEntry[] = [
       url: "https://github.com/ixchen0123/glyvox/releases",
     },
   },
-  // Draft for the next release. At release: confirm the version and set the
-  // date to the UTC day of publication.
   {
     id: "0-35-1",
     version: "0.35.1",
@@ -130,7 +128,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Downloads continue where they stopped",
         description:
-          "If you cancel a model download, lose the connection or quit Glyvox, downloading that model again continues instead of starting over. Short interruptions are retried automatically, and a running download shows about how long is left. If a download makes no progress for seven days, Glyvox deletes the unfinished part.",
+          "If you cancel a model download, lose the connection or quit Glyvox, downloading that model again continues instead of starting over. Short interruptions are retried automatically, and a running download shows about how long is left. If a download makes no progress for seven days, Glyvox deletes the unfinished part the next time it opens.",
         kind: "improved",
       },
       {
@@ -154,7 +152,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Editing a long selection no longer loses the rest",
         description:
-          "Glyvox can edit up to 4,000 characters at a time. If you selected more, everything after that disappeared, even when the edit worked. The Edit shortcut now tells you the limit before it starts recording. With Read app context on, dictating over a longer selection copies the result instead of pasting it.",
+          "Glyvox can edit up to 4,000 characters at a time. If you selected more, everything after that disappeared, even when the edit worked. The Edit shortcut now tells you the limit before it starts recording. If you dictate over a longer selection with Read app context and refinement both on, Glyvox copies the result instead of pasting it.",
         kind: "fixed",
       },
       {

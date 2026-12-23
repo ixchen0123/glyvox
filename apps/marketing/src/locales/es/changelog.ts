@@ -64,7 +64,7 @@ export const changelog: ChangelogText = {
       {
         title: "Las descargas continúan donde se quedaron",
         description:
-          "Si cancelas la descarga de un modelo, pierdes la conexión o sales de Glyvox, al descargarlo de nuevo continúa en lugar de empezar de cero. Los cortes breves se reintentan automáticamente y, durante la descarga, ves cuánto falta aproximadamente. Si una descarga no avanza en siete días, Glyvox elimina la parte incompleta.",
+          "Si cancelas la descarga de un modelo, pierdes la conexión o sales de Glyvox, al descargarlo de nuevo continúa en lugar de empezar de cero. Los cortes breves se reintentan automáticamente y, durante la descarga, ves cuánto falta aproximadamente. Si una descarga no avanza en siete días, Glyvox elimina la parte incompleta la próxima vez que se abra.",
       },
       {
         title: "Las descargas fallidas dicen por qué",
@@ -84,7 +84,7 @@ export const changelog: ChangelogText = {
       {
         title: "Editar un texto largo ya no borra el resto",
         description:
-          "Glyvox puede editar hasta 4000 caracteres a la vez. Si seleccionabas más, el resto desaparecía aunque la edición saliera bien. Ahora el atajo de edición te avisa del límite antes de empezar a grabar. Con «Leer el contexto de la app» activado, si dictas con una selección más larga, Glyvox copia el resultado en lugar de pegarlo.",
+          "Glyvox puede editar hasta 4000 caracteres a la vez. Si seleccionabas más, el resto desaparecía aunque la edición saliera bien. Ahora el atajo de edición te avisa del límite antes de empezar a grabar. Con «Leer el contexto de la app» y el refinamiento activados, si dictas con una selección más larga, Glyvox copia el resultado en lugar de pegarlo.",
       },
       {
         title: "El dictado ya no reemplaza texto seleccionado en otro lugar",
