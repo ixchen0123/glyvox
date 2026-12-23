@@ -63,26 +63,13 @@ public enum AudioChunker {
     /// Decodes each chunk in order and joins the non-empty texts. For engines
     /// that only take whole utterances of limited length.
     public static func transcribe(_ samples: [Float], maxSeconds: Double, decode: ([Float]) throws -> String) throws -> String {
-        try transcribeChunks(samples, maxSeconds: maxSeconds, decode: decode) { _, _, _ in }
-    }
-
-    /// Observe accepted parts in the same decoding pass. Use the next actual cut
-    /// or the recording's sample count so skipped text never shifts later times.
-    static func transcribeChunks(
-        _ samples: [Float], maxSeconds: Double, decode: ([Float]) throws -> String,
-        onPart: (Chunk, String, Double) -> Void
-    ) throws -> String {
         try Task.checkCancellation()
-        let chunks = split(samples, maxSeconds: maxSeconds)
         var parts: [String] = []
-        for (index, chunk) in chunks.enumerated() {
+        for chunk in split(samples, maxSeconds: maxSeconds) {
             try Task.checkCancellation()
             let text = try decode(chunk.samples).trimmingCharacters(in: .whitespacesAndNewlines)
             try Task.checkCancellation()
-            guard !text.isEmpty else { continue }
-            parts.append(text)
-            let end = index + 1 < chunks.count ? chunks[index + 1].startSeconds : Double(samples.count) / 16_000
-            onPart(chunk, text, end)
+            if !text.isEmpty { parts.append(text) }
         }
         return join(parts)
     }

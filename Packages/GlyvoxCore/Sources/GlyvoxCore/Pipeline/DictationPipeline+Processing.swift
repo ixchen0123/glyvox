@@ -136,6 +136,11 @@ extension DictationPipeline {
         var isRefined: Bool { llmEngine != nil }
     }
 
+    static func finalText(_ refined: String, snapshot: RecordingSnapshot) -> String {
+        let normalised = ChineseScriptConverter.convert(refined, to: snapshot.asr.effectiveChineseScript)
+        return DictionaryPostProcessor.apply(normalised, entries: snapshot.dictionary)
+    }
+
     func process(samples: [Float], seconds: Double, context: AppContext, target: InsertionTarget?, token: UUID,
                  snapshot: RecordingSnapshot, reviewOnly: Bool = false, delivery: DeliveryPolicy = .normal,
                  live: (any LiveTranscriptSession)? = nil) async {
@@ -149,8 +154,8 @@ extension DictationPipeline {
             discardRefinementPreparation(for: token)
             releaseSpeechSessionPin(for: token)
             // Silent, empty or cancelled sessions end without a notice; never leave
-            // their budget stop behind.
-            if keptBudgetStop?.token == token { keptBudgetStop = nil }
+            // their limit stop behind.
+            if limitStop?.token == token { limitStop = nil }
             Self.log.notice("processing timing totalMs=\(Self.elapsed(since: processingStarted)) preparationWaitMs=\(timings.preparationWaitMs) refinementRequestMs=\(timings.refinementRequestMs) postProcessingMs=\(timings.postProcessingMs) deliveryMs=\(timings.deliveryMs) historyMs=\(timings.historyMs) stopToDeliveryMs=\(timings.stopToDeliveryMs ?? -1) pressToCaptureMs=\(timings.pressToCaptureMs ?? -1)")
         }
         // Silent recordings contain no speech. Recognizers hallucinate on them
@@ -174,20 +179,30 @@ extension DictationPipeline {
         guard isCurrent(token) else { return }
         refinementPreparation?.prefixTask?.cancel()
         lastIssue = nil
+        reviewGaps = transcript.gaps
         guard !transcript.isEmpty else {
             finishWithoutWords(samples, seconds: seconds, silent: false, context: context, target: target, token: token,
                                snapshot: snapshot, reviewOnly: reviewOnly, delivery: delivery)
             return
         }
 
-        // 2. LLM (best effort)
+        // 2. LLM (best effort). A retry keeps its audio when cancelled; a new dictation has
+        // only these words, so they go to History (AD-264).
+        if !reviewOnly, delivery == .normal || delivery == .practice {
+            keepCancelledText = (token, { [weak self, context, timings] in
+                self?.finishDelivery(Self.cancelledReport, transcript: transcript, refinement: RefinementStage(refined: transcript.text),
+                                     final: Self.finalText(transcript.text, snapshot: snapshot), samples: samples, seconds: seconds,
+                                     context: context, target: target, snapshot: snapshot, token: token,
+                                     processingStarted: processingStarted, timings: timings)
+            })
+        }
         let refinement = await refine(transcript, context: context, snapshot: snapshot, token: token, timings: &timings)
+        if keepCancelledText?.token == token { keepCancelledText = nil }
         guard isCurrent(token) else { return }
 
         // 3. Script normalisation, then the dictionary always has the last word.
         let postStarted = ProcessInfo.processInfo.systemUptime
-        let normalised = ChineseScriptConverter.convert(refinement.refined, to: snapshot.asr.effectiveChineseScript)
-        var final = DictionaryPostProcessor.apply(normalised, entries: snapshot.dictionary)
+        var final = Self.finalText(refinement.refined, snapshot: snapshot)
         timings.postProcessingMs = Self.elapsed(since: postStarted)
 
         if reviewOnly {
@@ -246,6 +261,8 @@ extension DictationPipeline {
             }
             speed.reviewed = true
         }
+        // A stop at the limit is explained after delivery, so the window stays for it.
+        speed.stoppedAtLimit = limitStop?.token == token
         holdsRecordingWindow = speed.holdsWindow
 
         // 4. Deliver once, then 5. hand persistence to the delivery tail.
@@ -268,9 +285,11 @@ extension DictationPipeline {
         var request: SendRequest?
         var options = SpeedOptions()
         var reviewed = false
+        /// The speech may break off mid-sentence, so it is pasted and never sent (AD-265).
+        var stoppedAtLimit = false
         // In-memory only. Identical words can have different acoustic evidence.
         var cueIndices: [Int: Int] = [:]
-        var holdsWindow: Bool { !reviewed && (request != nil || (options.showsFlagsAfterDictation && !(flags ?? []).isEmpty)) }
+        var holdsWindow: Bool { stoppedAtLimit || !reviewed && (request != nil || (options.showsFlagsAfterDictation && !(flags ?? []).isEmpty)) }
         static let none = SpeedPlan()
     }
 
@@ -318,11 +337,13 @@ extension DictationPipeline {
     /// `scoresWords` asks engines whose word confidence costs an extra pass
     /// (Qwen3-ASR) to compute it; only a run that can open review needs it.
     func speechHints(for snapshot: RecordingSnapshot, language: String?, scoresWords: Bool = false) -> TranscriptionHints {
-        TranscriptionHints(language: language,
-                           vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
-                           chineseScript: snapshot.asr.effectiveChineseScript,
-                           biasOnDeviceSpeech: snapshot.vocabularyBiasesOnDeviceSpeech,
-                           scoresWords: scoresWords)
+        var hints = TranscriptionHints(language: language,
+                                       vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
+                                       chineseScript: snapshot.asr.effectiveChineseScript,
+                                       biasOnDeviceSpeech: snapshot.vocabularyBiasesOnDeviceSpeech,
+                                       scoresWords: scoresWords)
+        hints.marksGaps = snapshot.marksGaps
+        return hints
     }
 
     /// Recognises speech with the captured configuration. A failure keeps the
@@ -369,16 +390,18 @@ extension DictationPipeline {
     /// Keeps audio that produced no transcript and says why. A retry keeps its own entry.
     private func keepForRetry(_ samples: [Float], issue: String, context: AppContext, target: InsertionTarget?,
                               token: UUID, snapshot: RecordingSnapshot, reviewOnly: Bool) {
-        var message = issue
-        if let budget = keptBudgetStop, budget.token == token {
-            // AD-077: a recording shortened by kept audio says why with its failure too.
-            keptBudgetStop = nil
-            message += " " + keptBudgetStopNotice(seconds: budget.seconds)
-        }
+        let message = explainingLimitStop(issue, token: token)
         let retried = retryingRecovery?.token == token ? retryingRecovery?.id : nil
         retryingRecovery = nil
         retain(samples, context: context, target: target, reviewOnly: reviewOnly, output: snapshot.output, profileApp: snapshot.profileApp, request: snapshot.request, issue: message, replacing: retried)
         fail(message, openRecovery: !reviewOnly)
+    }
+
+    /// AD-077, AD-265: a recording that stopped at its limit says why with its failure too.
+    private func explainingLimitStop(_ failure: String, token: UUID) -> String {
+        guard let stop = limitStop, stop.token == token else { return failure }
+        limitStop = nil
+        return failure + "\n" + stop.notice
     }
 
     /// AD-266: a recording that gave no words never disappears without a reason, and a
@@ -404,9 +427,9 @@ extension DictationPipeline {
             lastIssue = reason
             set(.idle)
         } else if silent, isLong {
-            fail(String(localized: "No sound was heard from \(snapshot.microphone.displayName). Check that it isn’t muted, or choose another microphone.", bundle: .module))
+            fail(explainingLimitStop(String(localized: "No sound was heard from \(snapshot.microphone.displayName). Check that it isn’t muted, or choose another microphone.", bundle: .module), token: token))
         } else if delivery == .practice {
-            fail(String(localized: "No speech was recognized. Try again, a little closer to the microphone.", bundle: .module))
+            fail(explainingLimitStop(String(localized: "No speech was recognized. Try again, a little closer to the microphone.", bundle: .module), token: token))
         } else {
             set(.idle)
         }

@@ -16,6 +16,9 @@ public struct TranscriptionHints: Sendable {
     /// this is on, i.e. when review before pasting will read it. Confidence an
     /// engine returns anyway is always read.
     public var scoresWords: Bool
+    /// Transcribe only: a passage a local model cannot finish becomes a gap in the
+    /// transcript instead of failing all of it (`LocalASRRecovery`).
+    public var marksGaps = false
 
     public init(language: String? = nil, vocabulary: [String] = [], chineseScript: ChineseScript = .auto,
                 biasOnDeviceSpeech: Bool = true, scoresWords: Bool = false) {
@@ -84,6 +87,10 @@ public struct Transcript: Sendable, Equatable {
         var confidence: Double?
     }
     var cues: [Cue] = []
+    /// Speech a local model could not finish. Only with `TranscriptionHints.marksGaps`.
+    public internal(set) var gaps: [TranscriptGap] = []
+    /// With gaps, the text between them, each run with the bounds of its audio.
+    var runs: [Cue] = []
 
     public init(text: String, language: String? = nil, engine: String, latencyMs: Int,
                 adjustments: [TranscriptAdjustment] = []) {

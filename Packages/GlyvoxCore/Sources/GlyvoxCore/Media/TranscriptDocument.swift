@@ -28,6 +28,8 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     public var speakerIntervals: [SpeakerInterval]?
     public var words: [TranscriptWord] = []
     public var turns: [TranscriptTurn] = []
+    /// What the model could not finish. nil without any, and in documents saved before 0.36.0.
+    public var gaps: [TranscriptGap]?
     public var speakerNames: [String: String] = [:]
     public var summary: String?
     /// The template that produced `summary`; nil for summaries made before templates.
@@ -109,11 +111,16 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     }
 
     public func textForCopy(original: Bool) -> String {
-        guard configuration.dictation == nil, !turns.isEmpty else { return original ? originalText : text }
+        guard configuration.dictation == nil, !turns.isEmpty else { return readableText(original: original) }
         let labels = OutputSpeakerLabels(self, original: original)
         // Original copy historically returns the raw words without paragraph formatting.
-        if original && !labels.hasDuplicates { return originalText }
-        return turns.map { turn in
+        if original && !labels.hasDuplicates && !hasGaps { return originalText }
+        return passages.map { passage in
+            guard case .turn(let index) = passage else {
+                if case .gap(let gap) = passage { return gap.mark }
+                return ""
+            }
+            let turn = turns[index]
             let id = original ? turn.originalSpeaker : turn.speaker
             return labels.prefix(id) + (original ? turn.originalText : turn.text)
         }.joined(separator: "\n\n")
@@ -149,7 +156,7 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     /// transcription captured. A whole turn is converted at once, as its edited
     /// text; words, times and the original text stay as recognized.
     public mutating func rebuildTurns() {
-        turns = TranscriptTurn.group(words)
+        turns = TranscriptTurn.group(words, gaps: gaps ?? [])
         guard configuration.chineseScript != nil else { return }
         let speech = configuration.asr
         let script = speech.effectiveChineseScript
@@ -349,14 +356,15 @@ public struct TranscriptTurn: Codable, Identifiable, Sendable, Equatable {
     public var overlapping: Bool
     public var text: String { editedText ?? originalText }
 
-    public static func group(_ words: [TranscriptWord]) -> [Self] { groupedWords(words).map(\.turn) }
+    public static func group(_ words: [TranscriptWord], gaps: [TranscriptGap] = []) -> [Self] { groupedWords(words, gaps: gaps).map(\.turn) }
 
-    /// Each turn with the words it was built from.
-    static func groupedWords(_ words: [TranscriptWord]) -> [(turn: Self, words: [TranscriptWord])] {
+    /// Each turn with the words it was built from. A turn never spans a gap, even a short one.
+    static func groupedWords(_ words: [TranscriptWord], gaps: [TranscriptGap] = []) -> [(turn: Self, words: [TranscriptWord])] {
         var turns: [(turn: Self, words: [TranscriptWord])] = []
         for word in words where word.start.isFinite && word.end.isFinite && word.end >= word.start {
             if let last = turns.last?.turn, last.speaker == word.speaker, word.start - last.end < 1.5,
-               word.end - last.start < 30, last.overlapping == word.overlapping {
+               word.end - last.start < 30, last.overlapping == word.overlapping,
+               !gaps.contains(where: { $0.start >= last.start && $0.start < word.start && $0.end > last.end }) {
                 turns[turns.count - 1].turn.end = max(last.end, word.end)
                 turns[turns.count - 1].turn.originalText += word.text
                 turns[turns.count - 1].words.append(word)

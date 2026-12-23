@@ -915,6 +915,7 @@ struct SearchField: View {
 /// The one status indicator: setup checks, permissions, model and server state.
 struct StatusDot: View {
     enum Tone { case ok, attention, busy, inactive }
+    static let size: CGFloat = 8
     @Environment(\.colorSchemeContrast) private var contrast
     let tone: Tone
 
@@ -924,7 +925,7 @@ struct StatusDot: View {
     var body: some View {
         Circle()
             .fill(color)
-            .frame(width: 8, height: 8)
+            .frame(width: Self.size, height: Self.size)
             .overlay {
                 // Increase Contrast: an edge keeps pale tones (yellow, gray) visible on light surfaces.
                 if contrast == .increased { Circle().strokeBorder(Color.primary.opacity(0.55), lineWidth: 0.75) }

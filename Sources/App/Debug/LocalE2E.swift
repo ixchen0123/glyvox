@@ -388,6 +388,7 @@ enum LocalE2E {
                     report["documentIssue"] = document.issue ?? media.issue ?? ""
                     report["stage"] = document.stage.rawValue
                     report["text"] = document.originalText
+                    report["gaps"] = (document.gaps ?? []).map { ["start": $0.start, "end": $0.end] }
                     report["speakerIntervals"] = (document.speakerIntervals ?? []).map {
                         ["speaker": $0.speaker, "start": $0.start, "end": $0.end] as [String: Any]
                     }

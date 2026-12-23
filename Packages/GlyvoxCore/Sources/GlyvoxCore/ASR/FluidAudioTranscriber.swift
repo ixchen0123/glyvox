@@ -34,21 +34,22 @@ public actor FluidAudioTranscriber: Transcriber {
         let manager = try await loadedManager()
         let started = Date()
         var cues: [Transcript.Cue] = []
-        var offset = 0
-        let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 15) { chunk in
-            let start = Double(offset) / 16_000
-            defer { offset += chunk.count }
-            guard chunk.contains(where: { $0 != 0 }) else { return "" }
-            var state = try TdtDecoderState(decoderLayers: await manager.decoderLayerCount)
-            let result = try await manager.transcribe(Self.decodable(chunk), decoderState: &state)
-            // Each token carries the TDT joint's probability for it (AD-190).
-            cues += WordConfidence.words((result.tokenTimings ?? []).map {
-                .init(text: $0.token, start: start + $0.startTime, end: start + $0.endTime, probability: Double($0.confidence))
-            })
-            return result.text
+        let recovery = LocalASRRecovery(skipsSilence: true, marksGaps: hints.marksGaps)
+        let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 15) { window in
+            try await recovery.decodeAsync(window, using: { part in
+                var state = try TdtDecoderState(decoderLayers: await manager.decoderLayerCount)
+                let result = try await manager.transcribe(Self.decodable(part), decoderState: &state)
+                // Each token carries the TDT joint's probability for it (AD-190).
+                let tokens = (result.tokenTimings ?? []).map {
+                    WordConfidence.Token(text: $0.token, start: $0.startTime, end: $0.endTime, probability: Double($0.confidence))
+                }
+                return LocalASRDecode(text: result.text, tokens: tokens, end: LocalASRDecodeBudget.parakeetEnd(tokenCount: tokens.count))
+            }, onPart: { cues += WordConfidence.words($0.tokens) })
         }
+        recovery.log(engine: id, sampleCount: samples.count)
         var transcript = Transcript(text: text, language: entry.languages.count == 1 ? entry.languages[0] : nil,
                                     engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        recovery.report(in: &transcript)
         transcript.cues = WordConfidence.marked(cues, engine: id)
         return transcript
     }

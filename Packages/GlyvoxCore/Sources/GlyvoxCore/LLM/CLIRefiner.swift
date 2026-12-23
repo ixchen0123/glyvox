@@ -24,6 +24,7 @@ public struct CLIRefiner: Refiner {
     /// isolation option as before.
     let capabilities: CLICapabilities
     private var warmOwner: UUID?
+    var network = NetworkPath.system
 
     public func prepare(_ request: RefineRequest, backend: RefinementPreparationBackend, owner: UUID) async throws -> any Refiner {
         try Task.checkCancellation()
@@ -162,7 +163,21 @@ public struct CLIRefiner: Refiner {
         PromptBuilder.userMessage(for: request)
     }
 
+    /// AD-264: without a network the CLIs keep retrying (Claude Code past the 60-second
+    /// deadline). Their output cannot tell: Claude Code prints nothing while a service
+    /// does not answer, and Codex reports waiting for a network while the Mac has one.
     public func refine(_ request: RefineRequest) async throws -> RefineResult {
+        guard Self.needsNetwork(tool, environment: environment) else { return try await answer(request) }
+        return try await network.run { try await answer(request) }
+    }
+
+    /// Claude Code can be pointed at a server on this Mac, which works offline.
+    static func needsNetwork(_ tool: Tool, environment: [String: String]) -> Bool {
+        guard tool == .claudeCode, let server = environment["ANTHROPIC_BASE_URL"] else { return true }
+        return !ProviderLocation.isLoopback(server)
+    }
+
+    private func answer(_ request: RefineRequest) async throws -> RefineResult {
         let started = Date()
         let systemPrompt = PromptBuilder.systemPrompt(for: request)
         try Task.checkCancellation()
@@ -246,13 +261,11 @@ public struct CLIRefiner: Refiner {
         guard output.status == 0 else {
             // Claude Code's own error result says more than its exit status.
             if tool == .claudeCode, let event = Self.claudeResultEvent(in: output.stdout) {
-                throw RefinerError.http(
-                    status: event.object["api_error_status"] as? Int ?? Int(output.status),
-                    body: Self.claudeFailureMessage(event.line, fallback: Self.lastLine(of: output.stdout)))
+                throw Self.claudeFailure(event.object, Self.claudeFailureMessage(event.line, fallback: Self.lastLine(of: output.stdout)))
             }
             let fallback = tool == .claudeCode && output.stderr.isEmpty
                 ? Self.lastLine(of: output.stdout) : output.stderr + output.stdout
-            throw RefinerError.http(status: Int(output.status), body: String(fallback.prefix(400)))
+            throw RefinerError.toolFailed(name: tool.title, message: String(fallback.prefix(400)))
         }
         guard !output.stdoutTruncated else { throw RefinerError.invalidResponse }
         return output.stdout
@@ -262,7 +275,7 @@ public struct CLIRefiner: Refiner {
     /// line that has one), or a single JSON reply.
     static func claudeResult(fromOutput output: String) throws -> String {
         guard let event = claudeResultEvent(in: output) else {
-            throw RefinerError.http(status: 0, body: String(lastLine(of: output).prefix(400)))
+            throw RefinerError.toolFailed(name: Tool.claudeCode.title, message: String(lastLine(of: output).prefix(400)))
         }
         return try claudeResult(from: event.object, line: event.line)
     }
@@ -286,10 +299,18 @@ public struct CLIRefiner: Refiner {
     /// status Claude Code got, such as 429, when it names one).
     static func claudeResult(from object: [String: Any], line: Data) throws -> String {
         guard object["is_error"] as? Bool != true, let text = object["result"] as? String else {
-            throw RefinerError.http(status: object["api_error_status"] as? Int ?? 0,
-                                    body: claudeFailureMessage(line, fallback: String(decoding: line, as: UTF8.self)))
+            throw claudeFailure(object, claudeFailureMessage(line, fallback: String(decoding: line, as: UTF8.self)))
         }
         return text
+    }
+
+    /// The HTTP status Claude Code got, when its result names one. Its exit code is
+    /// not one: showing it read as "HTTP 1".
+    private static func claudeFailure(_ object: [String: Any], _ message: String) -> RefinerError {
+        guard let status = object["api_error_status"] as? Int else {
+            return .toolFailed(name: Tool.claudeCode.title, message: message)
+        }
+        return .http(status: status, body: message)
     }
 
     /// AD-227: a CLI whose request is refused for a used-up rate or usage limit

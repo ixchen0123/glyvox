@@ -251,7 +251,7 @@ final class MediaDocumentTests: XCTestCase {
         let rms = sqrt(samples.reduce(0.0) { $0 + Double($1 * $1) } / Double(samples.count))
         print("MEDIA_FIXTURE_PCM rms=\(rms) frames=\(samples.count)")
         XCTAssertGreaterThan(rms, 0.05)
-        let words = try await factory.transcribeMediaWindow(samples, offset: 0, config: configuration)
+        let words = try await factory.transcribeMediaWindow(samples, offset: 0, config: configuration).words
         XCTAssertFalse(words.isEmpty)
         XCTAssertTrue(words.map(\.text).joined().lowercased().contains("country"))
         await factory.unloadAll()

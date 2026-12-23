@@ -858,7 +858,7 @@ final class PipelineAutomationTests: XCTestCase {
         // AD-077: a budget-shortened recording whose speech recognition fails keeps
         // the reason it stopped early in the failure and in its recovery issue.
         do { // BudgetStopReasonSurvivesASpeechFailure
-            let fixture = try Fixture(speech: AutomationSpeech([.failure, .failure]))
+            let fixture = try Fixture(speech: AutomationSpeech([.failure, .failure, .text("Recovered words")]))
             defer { fixture.cleanUp() }
             fixture.recorder.sampleCount = 400 * 16_000
             try await recordOnce(fixture)
@@ -875,8 +875,18 @@ final class PipelineAutomationTests: XCTestCase {
             XCTAssertTrue(message.contains("Recording stopped at 0:01"), "The early stop must be explained: \(message)")
             XCTAssertEqual(fixture.pipeline.pendingRecordings.count, 2)
             XCTAssertTrue(try XCTUnwrap(fixture.pipeline.pendingRecordings.last).issue.contains("Recording stopped at 0:01"))
-            XCTAssertNil(fixture.pipeline.keptBudgetStop, "The reason is reported once")
+            XCTAssertNil(fixture.pipeline.limitStop, "The reason is reported once")
             XCTAssertTrue(fixture.probe.scripts.isEmpty)
+
+            // AD-265: retrying that recording later never says it has just reached the limit.
+            var retryNotices: [String?] = []
+            fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] state in
+                if state == .transcribing { retryNotices.append(pipeline?.limitStopNotice) }
+            }
+            fixture.pipeline.retryRecording()
+            try await finished(fixture)
+            XCTAssertEqual(retryNotices, [nil])
+            XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Recovered words"])
         }
     }
 
@@ -972,6 +982,46 @@ final class PipelineAutomationTests: XCTestCase {
             let counts = await engine.counts
             XCTAssertEqual(counts.unloads, 1)
         }
+    }
+
+    /// AD-264: cancelling a slow refinement threw away words that were already recognized.
+    func testCancellingRefinementKeepsTheWordsInHistoryAsNotDelivered() async throws {
+        let refiner = GatedRefiner()
+        let fixture = try Fixture(speech: AutomationSpeech([.text("Final words"), .text("Next words")]), refiner: refiner)
+        defer { refiner.release = true; fixture.cleanUp() }
+        fixture.settings.llm = LLMConfig(kind: .openAICompatible, minWordsForLLM: 0)
+        fixture.settings.audioRetention = .forever
+        fixture.dictionary.add(DictionaryEntry(term: "Glyvox", aliases: ["words"]))
+        try await fixture.pipeline.startFromAutomation()
+        try fixture.pipeline.stopFromAutomation()
+        try await waitUntil("Refinement starts") { fixture.pipeline.state == .refining && refiner.started }
+
+        fixture.pipeline.cancel()
+        XCTAssertEqual(fixture.pipeline.state, .idle)
+        XCTAssertTrue(fixture.pipeline.hasPendingDelivery, "Quit and cleanup see the save from the moment of the cancel")
+        XCTAssertThrowsError(try fixture.pipeline.beginDataMaintenance())
+        await fixture.pipeline.finishPendingDelivery()
+
+        XCTAssertEqual(try fixture.history.count(), 1)
+        let record = try XCTUnwrap(fixture.history.recent().first)
+        XCTAssertEqual(record.rawTranscript, "Final words")
+        XCTAssertEqual(record.finalText, "Final Glyvox", "The dictionary still applies")
+        XCTAssertNil(record.llmEngine)
+        XCTAssertEqual(record.deliveryStatus, .notDelivered)
+        XCTAssertEqual(record.error, "Cancelled before delivery. The text was not pasted.")
+        XCTAssertFalse(try fixture.history.audioSamples(for: record).isEmpty, "Its audio follows the retention setting")
+        XCTAssertTrue(fixture.probe.scripts.isEmpty)
+        XCTAssertEqual(fixture.pipeline.state, .idle, "No notice follows a cancel")
+        XCTAssertNil(fixture.pipeline.lastIssue)
+        XCTAssertNil(fixture.pipeline.copyableDictationID)
+        XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, "A saved dictation is not also kept for retry")
+
+        // A second cancel has nothing left to save, and the next dictation is its own.
+        fixture.pipeline.cancel()
+        refiner.release = true
+        try await recordOnce(fixture)
+        XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Next Glyvox"])
+        XCTAssertEqual(try fixture.history.count(), 2)
     }
 
     func testCommandStopReturnsTheDictationOfItsProfile() async throws {

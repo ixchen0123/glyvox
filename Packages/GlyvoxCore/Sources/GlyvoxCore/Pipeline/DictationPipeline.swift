@@ -202,6 +202,8 @@ public final class DictationPipeline {
         var request = RecordingRequest()
         /// Send and flag choices captured at recording start (AD-104).
         var speed = SpeedOptions()
+        /// Transcribe marks what a model could not finish; dictation fails there.
+        var marksGaps = false
     }
     var recordingAtStart: RecordingSnapshot?
     let sendScript: @Sendable (String, String) async throws -> Void
@@ -226,6 +228,8 @@ public final class DictationPipeline {
     var retryingRecovery: (token: UUID, id: UUID)?
     /// The last session that ended without any words, and whether its audio was kept (AD-266).
     var wordlessSession: (token: UUID, kept: Bool)?
+    /// Gaps of the last review-only run with `marksGaps`.
+    var reviewGaps: [TranscriptGap] = []
     var unsavedHistory: [(record: DictationRecord, samples: [Float]?)] = []
     let historyDirectory: URL?
     public internal(set) var historyStore: HistoryStore?
@@ -238,6 +242,12 @@ public final class DictationPipeline {
     public internal(set) var levelHistory: [Float] = []
     public static let levelHistoryLength = 22
     public internal(set) var recordingStartedAt: Date?
+    /// Seconds from `recordingStartedAt` to the automatic stop, whatever sets it
+    /// (AD-265); nil when nothing is recording.
+    public internal(set) var recordingLimit: TimeInterval?
+    /// Why the dictation being processed stopped by itself. Nil when the user stopped
+    /// it, and for a retry of an older recording.
+    public var limitStopNotice: String? { limitStop?.token == generation ? limitStop?.notice : nil }
     public internal(set) var lastRecordingDuration: TimeInterval = 0
 
     public var onStateChange: ((PipelineState) -> Void)?
@@ -359,9 +369,8 @@ public final class DictationPipeline {
     /// A provider's effective recording limit for the saved setting; tests shorten it.
     var recordingLimitSeconds: (Int, ASRProviderKind) -> Int = { SpeechInputLimits.recordingSeconds($0, for: $1) }
     var minimumRecordingWithinBudget = DictationPipeline.minimumBudgetedRecordingSeconds
-    /// The session whose auto-stop came from the kept-audio budget, with the
-    /// duration it was allowed.
-    var keptBudgetStop: (token: UUID, seconds: Double)?
+    /// The session that stopped at its recording limit, with the reason to show.
+    var limitStop: (token: UUID, notice: String)?
     /// The session whose capture started before its recording state, while the
     /// destination and app context are being read.
     var startingCapture: UUID?
@@ -375,6 +384,9 @@ public final class DictationPipeline {
     /// Delivery is waiting for an earlier unverified paste's receiver window
     /// and has written nothing yet, so it can still be cancelled.
     var deliveryAwaitingClipboard = false
+    /// While refinement runs, saves the words already recognized as not delivered (AD-264).
+    /// `cancel` calls it at once, so nothing can quit or clear History in between.
+    var keepCancelledText: (token: UUID, save: @MainActor () -> Void)?
     /// A delivery has begun writing; its outcome must be recorded, so cancel waits.
     var deliveryCommitted: Bool { state == .inserting && !deliveryAwaitingClipboard }
     var insertionTargetAtStart: InsertionTarget?

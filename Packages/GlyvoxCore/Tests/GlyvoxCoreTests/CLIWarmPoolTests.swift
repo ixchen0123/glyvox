@@ -126,7 +126,7 @@ final class CLIWarmPoolTests: XCTestCase {
             do {
                 _ = try await CLIProcess.blocking { try session.send("text", timeout: 2) }
                 XCTFail("An error result must preserve the raw-transcript fallback")
-            } catch RefinerError.http(_, let body) {
+            } catch RefinerError.toolFailed(_, let body) {
                 XCTAssertEqual(body, "fixture failed")
             }
             try await waitForExit(session)
@@ -138,7 +138,7 @@ final class CLIWarmPoolTests: XCTestCase {
             do {
                 _ = try await CLIProcess.blocking { try session.send("text", timeout: 2) }
                 XCTFail("An error must not become dictation text")
-            } catch RefinerError.http(_, let body) {
+            } catch RefinerError.toolFailed(_, let body) {
                 XCTAssertEqual(body, "Subscription unavailable")
             }
             try await waitForExit(session)

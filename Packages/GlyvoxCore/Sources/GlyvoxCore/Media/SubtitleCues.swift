@@ -12,7 +12,7 @@ struct SubtitleCue: Equatable {
 /// 84 Latin or 32 wide characters. Turns stay as they are everywhere else.
 enum SubtitleCues {
     static func make(_ document: TranscriptDocument) -> [SubtitleCue] {
-        let groups = TranscriptTurn.groupedWords(document.words)
+        let groups = TranscriptTurn.groupedWords(document.words, gaps: document.gaps ?? [])
         var cues: [(cue: SubtitleCue, limit: Int)] = []
         for (index, turn) in document.turns.enumerated() {
             let text = turn.text.map { $0.isNewline ? " " : $0 }

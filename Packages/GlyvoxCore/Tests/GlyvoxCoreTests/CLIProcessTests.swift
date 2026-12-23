@@ -49,8 +49,8 @@ final class CLIProcessTests: XCTestCase {
             do {
                 _ = try await refiner.refine(request)
                 XCTFail("A failed CLI must never return text")
-            } catch RefinerError.http(let status, let message) {
-                XCTAssertEqual(status, 1)
+            } catch RefinerError.toolFailed(let name, let message) {
+                XCTAssertEqual(name, "Claude Code")
                 XCTAssertEqual(message, "Subscription is unavailable. Sign in again.")
             }
         }

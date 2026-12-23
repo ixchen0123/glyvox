@@ -40,7 +40,11 @@ enum WindowID {
 @MainActor
 @Observable
 final class Navigation {
-    var page: Page = .home
+    var page: Page = .home {
+        didSet { if page != .models { scrollsToRefinement = false } }
+    }
+    /// Models opens at its Refinement section, once.
+    var scrollsToRefinement = false
     var sidebarCollapsed = false
     /// A cleanup asked for outside Settings. Settings takes it and opens its own
     /// confirmation, which only a person answers.
@@ -48,6 +52,11 @@ final class Navigation {
     /// A cleanup confirmation is being prepared or is on screen. Its scope must not
     /// change under the person reading it.
     var isConfirmingCleanup = false
+
+    func openRefinement() {
+        page = .models
+        scrollsToRefinement = true
+    }
 }
 
 struct MainWindowView: View {

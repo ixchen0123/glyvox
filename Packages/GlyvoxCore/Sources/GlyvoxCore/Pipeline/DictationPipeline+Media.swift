@@ -20,6 +20,8 @@ public struct MediaDictationRequest: Sendable {
         let raw: String
         let final: String
         let notice: String?
+        /// Relative to the samples it was given.
+        var gaps: [TranscriptGap] = []
     }
 }
 
@@ -40,7 +42,7 @@ extension DictationPipeline {
         let snapshot = RecordingSnapshot(asr: asr, profile: profile, llm: current.llm,
             microphone: current.microphone, output: current.output, baseRules: current.baseRules,
             dictionary: current.dictionary, useAppContext: false, languageNotes: current.languageNotes,
-            vocabularyBiasesOnDeviceSpeech: current.vocabularyBiasesOnDeviceSpeech)
+            vocabularyBiasesOnDeviceSpeech: current.vocabularyBiasesOnDeviceSpeech, marksGaps: true)
         let selection = MediaDictationSelection(profileID: profile.id, engineID: asr.engineID,
             model: asr.modelDisplayName, language: asr.language,
             chineseScript: asr.effectiveChineseScript, uploadsAudio: !asr.runsOnThisMac,
@@ -63,11 +65,11 @@ extension DictationPipeline {
                                  snapshot: snapshot, reviewOnly: true)
             try Task.checkCancellation()
             if let outcome = worker.reviewOutcome {
-                return .init(raw: outcome.raw, final: outcome.final, notice: worker.lastIssue)
+                return .init(raw: outcome.raw, final: outcome.final, notice: worker.lastIssue, gaps: worker.reviewGaps)
             }
             // A file without words is a finished transcript without text, not a failure.
             if worker.wordlessSession == nil, let issue = worker.lastIssue { throw MediaDictationFailure(message: issue) }
-            return .init(raw: "", final: "", notice: nil)
+            return .init(raw: "", final: "", notice: nil, gaps: worker.reviewGaps)
         }
     }
 

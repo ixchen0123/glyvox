@@ -28,14 +28,19 @@ extension WhisperKitTranscriber: LocalASRGuardSupport {
         options.windowClipTime = 0
         options.chunkingStrategy = nil
         options.noSpeechThreshold = nil
-        var detectedLanguage: String?
-        let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { chunk in
-            let results = try await pipe.transcribe(audioArray: chunk, decodeOptions: options)
-            if detectedLanguage == nil { detectedLanguage = results.first?.language }
-            return results.map(\.text).joined(separator: " ")
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
+        let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { window in
+            try await recovery.decodeAsync(window, using: { part in
+                let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
+                return LocalASRDecode(text: results.map(\.text).joined(separator: " "), language: results.first?.language,
+                                      end: Self.end(of: results.flatMap(\.segments), options: options, pipe: pipe))
+            })
         }
-        return Transcript(text: text, language: detectedLanguage, engine: id,
-                          latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        recovery.log(engine: id, sampleCount: samples.count)
+        var transcript = Transcript(text: text, language: recovery.language, engine: id,
+                                    latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        recovery.report(in: &transcript)
+        return transcript
     }
 
     /// Whisper's language distribution for the first 30 seconds: one encoder pass
@@ -105,4 +110,25 @@ private final class LanguageDistributionSampler: TokenSampling, Sendable {
 private struct GreedySamplerBox: @unchecked Sendable {
     let sampler: GreedyTokenSampler
     init(_ sampler: GreedyTokenSampler) { self.sampler = sampler }
+}
+
+extension LocalASRDecodeBudget {
+    /// WhisperKit's `Constants.maxTokenContext`: everything one decode may hold, prompt included.
+    static let whisperContext = 224
+    /// The most prompt tokens WhisperKit keeps before the transcript.
+    static let whisperPrompt = whisperContext / 2 - 1
+
+    /// WhisperKit ends every decode with an end token, whatever stopped it, so the length tells
+    /// (AD-263). `segments` carry the tokens of one or more decodes, told apart by `seek`. A
+    /// decode stopped at a time mark is no loss: WhisperKit goes on from there. Stopped inside
+    /// text, or without any pair of time marks, it skips the rest of its window.
+    static func whisperEnd(_ segments: [TranscriptionSegment], promptTokens: Int, timeTokenBegin: Int) -> LocalASRDecode.End {
+        let limit = whisperContext - (promptTokens > 0 ? 1 + min(promptTokens, whisperPrompt) : 0)
+        for (_, decode) in Dictionary(grouping: segments, by: \.seek) {
+            guard decode.reduce(0, { $0 + $1.tokens.count }) >= limit else { continue }
+            let last = decode.last?.tokens.dropLast().last
+            if decode.count == 1 || (last ?? 0) < timeTokenBegin { return .truncated }
+        }
+        return .complete
+    }
 }

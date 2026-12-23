@@ -30,6 +30,19 @@ equal to them and the request check below reads.
   features list`, which only loads the configuration, and each key it names is
   dropped. A failed help run passes every option and is retried after 30 seconds.
 
+## Is anyone signed in?
+
+Guided setup sends one sample when the user chooses a tool, and saves the choice
+only after a good answer (AD-244). If that request fails, Glyvox asks the tool once
+whether a login is stored: `claude auth status` or `codex login status`, in the same
+environment as the request. It reads only the exit code (1 means signed out) and
+discards the output, which can name the account. Any other code, a slow answer or a
+Claude Code version whose help lists no `auth` command counts as unknown: such a
+version could take the words as a prompt. Nothing asks in the background.
+
+A tool that ends without an answer reports `RefinerError.toolFailed`, never its exit
+code as an HTTP status.
+
 ## Claude Code
 
 Arguments: `-p --output-format stream-json --verbose --system-prompt <Glyvox
@@ -195,6 +208,19 @@ line as it arrives):
 `--fake-status 429` (with `--fake-header` and `--fake-error-type`) makes the
 request check answer every model request that way; `CLIRefinerOutputTests` covers
 the shapes it printed.
+
+## No network ends the run
+
+Without a network Claude Code keeps retrying past the 60-second limit and Codex for about
+13 seconds, and dictation waited for them before it delivered the raw transcript (AD-264).
+`CLIRefiner.refine` therefore follows the system's own network state (`NetworkPath`, which
+sends nothing): with no network the tool is not started, and a loss that lasts one second
+while waiting stops it. Both throw `RefinerError.offline`. A shorter loss, such as changing
+Wi-Fi networks, an unstable network and an unknown state all wait as before.
+
+The tools' output is not used for this. Claude Code prints nothing while a service does not
+answer, and Codex can print `waiting for network` while the Mac has one. Claude Code pointed
+at a server on this Mac (`ANTHROPIC_BASE_URL`) skips the check.
 
 ## Reading the answer
 

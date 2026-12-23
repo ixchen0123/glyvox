@@ -49,10 +49,14 @@ public struct OpenAITranscriber: Transcriber {
             struct Language: Decodable { let code: String }
             let text: String
             let languages: [Language]?
+            let usage: CloudOutputCap.Usage?
         }
-        let reply = try await http.decode(Reply.self, from: makeRequest(samples: samples, hints: hints))
-        return Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
-                          language: reply.languages?.first?.code ?? hints.isoLanguage,
+        let result = try await CloudOutputCap.transcribe(samples, model: model) { samples in
+            let reply = try await http.decode(Reply.self, from: makeRequest(samples: samples, hints: hints))
+            return .init(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
+                         language: reply.languages?.first?.code, usage: reply.usage)
+        }
+        return Transcript(text: result.text, language: result.language ?? hints.isoLanguage,
                           engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
     }
 }

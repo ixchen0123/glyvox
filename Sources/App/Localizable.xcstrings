@@ -357,6 +357,90 @@
         }
       }
     },
+    "%@ has reached its usage limit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha alcanzado su límite de uso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の使用量が上限に達しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已达到用量上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已達用量上限"
+          }
+        }
+      }
+    },
+    "%@ isn’t available right now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está disponible en este momento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は現在使用できません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在无法使用 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在無法使用 %@"
+          }
+        }
+      }
+    },
+    "%@ isn’t signed in" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No has iniciado sesión en %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にログインしていません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 还没登录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 還沒登入"
+          }
+        }
+      }
+    },
     "%@ Live text" : {
       "localizations" : {
         "es" : {
@@ -483,6 +567,34 @@
         }
       }
     },
+    "%@ can be downloaded from another source." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se puede descargar desde otra fuente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は別の提供元からダウンロードできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 可以从另一个来源下载。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 可以從另一個來源下載。"
+          }
+        }
+      }
+    },
     "%@ completed." : {
       "localizations" : {
         "es" : {
@@ -603,6 +715,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載大小 %1$@。%2$@"
+          }
+        }
+      }
+    },
+    "%@ is already on this Mac." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya está en este Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はすでにこの Mac にあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已在这台 Mac 上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已在這台 Mac 上。"
           }
         }
       }
@@ -771,6 +911,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 可能於 %2$@停用。請選擇其他模型。"
+          }
+        }
+      }
+    },
+    "%@ needs the internet. Connect, then retry." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ necesita internet. Conéctate y reinténtalo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にはインターネット接続が必要です。接続してから再試行してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要网络。请连接网络后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要網路。請連線後重試。"
           }
         }
       }
@@ -977,6 +1145,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 個 token"
+          }
+        }
+      }
+    },
+    "%@ took too long to respond" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tardó demasiado en responder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の応答に時間がかかりすぎました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 太久没有响应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 太久沒有回應"
           }
         }
       }
@@ -2249,6 +2445,106 @@
         }
       }
     },
+    "%lld s left" : {
+      "comment" : "Recording window: seconds until the recording stops by itself. Keep it as short as possible.",
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queda %lld s"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quedan %lld s"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り %lld 秒"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩 %lld 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩 %lld 秒"
+          }
+        }
+      }
+    },
+    "%lld seconds left" : {
+      "comment" : "Recording window, VoiceOver: seconds until the recording stops by itself",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld second left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seconds left"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queda %lld segundo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quedan %lld segundos"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り %lld 秒"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩 %lld 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩 %lld 秒"
+          }
+        }
+      }
+    },
     "%lld saved dictations." : {
       "localizations" : {
         "es" : {
@@ -2913,6 +3209,118 @@
         }
       }
     },
+    "Check your connection and retry, or use another option." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa tu conexión y reinténtalo, o usa otra opción."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターネット接続を確認して再試行するか、別の方法を使用してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查网络连接再重试，或改用其他方式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請檢查網路連線再重試，或改用其他方式。"
+          }
+        }
+      }
+    },
+    "Checked and working. You can change or turn this off in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobado: funciona. Puedes cambiarlo o desactivarlo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用できることを確認しました。「モデル」で変更またはオフにできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已确认可以使用。你可以在“模型”中更改或关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已確認可以使用。你可以在「模型」中更改或關閉。"
+          }
+        }
+      }
+    },
+    "Checking %@…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobando %@…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を確認中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查 %@⋯"
+          }
+        }
+      }
+    },
+    "Choose a service and add your key in Models. Your words are sent to that service." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un servicio y añade tu clave en Modelos. Tus palabras se envían a ese servicio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「モデル」でサービスを選択してキーを追加します。テキストはそのサービスに送信されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“模型”中选择服务并添加密钥。文字会发送到那个服务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「模型」選擇服務並加入金鑰。文字會傳送到那個服務。"
+          }
+        }
+      }
+    },
     "Choose Another Model" : {
       "localizations" : {
         "es" : {
@@ -2937,6 +3345,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇其他模型"
+          }
+        }
+      }
+    },
+    "Claude or ChatGPT subscription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripción a Claude o ChatGPT"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude または ChatGPT のサブスクリプション"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 或 ChatGPT 订阅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 或 ChatGPT 訂閱"
           }
         }
       }
@@ -2993,6 +3429,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按 Glyvox 旁邊的 ⓘ，打開「控制整部 Mac 和所有 App」。"
+          }
+        }
+      }
+    },
+    "Couldn’t transcribe this part" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo transcribir esta parte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この部分は文字起こしできませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一段未能识别"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一段沒有辨識到"
           }
         }
       }
@@ -12077,6 +12541,42 @@
         }
       }
     },
+    "DownloadAlternativeUse" : {
+      "comment" : "Button: switches to this model instead of the one that could not be downloaded",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を使用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 %@"
+          }
+        }
+      }
+    },
     "Downloaded" : {
       "localizations" : {
         "es" : {
@@ -14296,6 +14796,34 @@
         }
       }
     },
+    "Install and sign in to Claude Code or Codex on this Mac, then come back here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala Claude Code o Codex en este Mac, inicia sesión y vuelve aquí."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac に Claude Code または Codex をインストールしてログインしてから、ここに戻ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先在这台 Mac 上安装并登录 Claude Code 或 Codex，再回到这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先在這台 Mac 安裝並登入 Claude Code 或 Codex，再回到這裡。"
+          }
+        }
+      }
+    },
     "Interface style" : {
       "localizations" : {
         "es" : {
@@ -14464,6 +14992,90 @@
         }
       }
     },
+    "No internet connection" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión a internet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターネットに接続されていません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有网络连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有網路連線"
+          }
+        }
+      }
+    },
+    "Off · %@ is installed and can be used" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado · puedes usar %@, ya instalado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ · インストール済みの %@ を使用できます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 · 可以使用已安装的 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉 · 可以用已安裝的 %@"
+          }
+        }
+      }
+    },
+    "Open %@, make sure it’s signed in and working, then retry." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre %@, comprueba que has iniciado sesión y que funciona, y reinténtalo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を開き、ログイン済みで正しく動作することを確認してから、再試行してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请打开 %@，确认已登录且能正常使用，再重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請打開 %@，確認已登入且能正常使用，再重試。"
+          }
+        }
+      }
+    },
     "Open Profiles" : {
       "localizations" : {
         "es" : {
@@ -14544,6 +15156,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開模型頁"
+          }
+        }
+      }
+    },
+    "Or use %@ (installed) or an API key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes usar %@ (instalado) o una clave de API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストール済みの %@ や API キーも使用できます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用已安装的 %@，或 API 密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用已安裝的 %@，或 API 金鑰"
+          }
+        }
+      }
+    },
+    "Or use a Claude or ChatGPT subscription, or an API key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes usar una suscripción a Claude o ChatGPT, o una clave de API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude や ChatGPT のサブスクリプション、API キーも使用できます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用 Claude 或 ChatGPT 订阅，或 API 密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用 Claude 或 ChatGPT 訂閱，或 API 金鑰"
+          }
+        }
+      }
+    },
+    "Or use an API key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes usar una clave de API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API キーも使用できます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用 API 密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用 API 金鑰"
+          }
+        }
+      }
+    },
+    "Or use Apple Intelligence or an API key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes usar Apple Intelligence o una clave de API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence や API キーも使用できます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用 Apple Intelligence 或 API 密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用 Apple Intelligence 或 API 金鑰"
           }
         }
       }
@@ -14824,6 +15548,40 @@
         }
       }
     },
+    "Sign in to %@ with your %@ account, then come back and retry." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sign in to %1$@ with your %2$@ account, then come back and retry."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en %1$@ con tu cuenta de %2$@ y vuelve aquí para reintentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ アカウントで %1$@ にログインしてから、ここに戻って再試行してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请用 %2$@ 账户登录 %1$@，再回来重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請用 %2$@ 帳號登入 %1$@，再回來重試。"
+          }
+        }
+      }
+    },
     "Some apps only" : {
       "localizations" : {
         "es" : {
@@ -14960,6 +15718,202 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "警告列的是這個權限能做到的所有事，任何 App 都一樣。只有 macOS 會要你輸入密碼，Glyvox 不會。"
+          }
+        }
+      }
+    },
+    "This is only for speech recognition. In the last step, a Claude or ChatGPT subscription can tidy your words." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí solo eliges el reconocimiento de voz. En el último paso puedes usar una suscripción a Claude o ChatGPT para pulir tus palabras."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここで選ぶのは音声認識だけです。Claude や ChatGPT のサブスクリプションは、最後のステップでテキストを整えるために使用できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里只选择语音识别。Claude 或 ChatGPT 订阅可以在最后一步用来整理文字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡只選語音辨識。Claude 或 ChatGPT 訂閱可以在最後一步用來整理文字。"
+          }
+        }
+      }
+    },
+    "This Mac can’t run Apple Intelligence. You can use one of these instead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac no puede usar Apple Intelligence. Puedes usar una de estas opciones."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac では Apple Intelligence を使用できません。次の方法を使用できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 无法运行 Apple Intelligence，可以用下面的方式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Mac 無法執行 Apple Intelligence，可以用下面的方式。"
+          }
+        }
+      }
+    },
+    "This sends a sample, not your words. It can take up to a minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se envía un ejemplo, no tus palabras. Puede tardar hasta un minuto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信するのは例文で、話した内容ではありません。最長 1 分かかります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送的是示例，不是你说的话。最多等一分钟。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送的是範例，不是你說的話。最多等一分鐘。"
+          }
+        }
+      }
+    },
+    "Tidy your words with %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pule tus palabras con %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ でテキストを整える"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 %@ 整理你的文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 %@ 整理你的文字"
+          }
+        }
+      }
+    },
+    "Try again later, or use another option." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a intentarlo más tarde o usa otra opción."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しばらくしてからもう一度試すか、別の方法を使用してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请稍后再试，或改用其他方式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請稍後再試，或改用其他方式。"
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in System Settings, then come back here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa Apple Intelligence en Ajustes del Sistema y vuelve aquí."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定で Apple Intelligence をオンにしてから、ここに戻ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“系统设置”中开启 Apple 智能（Apple Intelligence），然后回到这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「系統設定」中開啟 Apple Intelligence，然後回到這裡。"
+          }
+        }
+      }
+    },
+    "Use" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用"
           }
         }
       }
@@ -17796,6 +18750,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "很省記憶體，可辨識多種語言。第一次啟動可能要一分鐘左右。"
+          }
+        }
+      }
+    },
+    "Limit reached · Transcribing" : {
+      "comment" : "Recording window status: the recording stopped by itself at its limit",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite alcanzado · Transcribiendo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上限に到達 · 文字起こし中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已到上限 · 转录中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已到上限 · 轉錄中"
           }
         }
       }
@@ -35453,6 +36436,41 @@
         }
       }
     },
+    "Use %@ (%@)" : {
+      "comment" : "Button: model name and download size",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use %1$@ (%2$@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar %1$@ (%2$@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ を使用（%2$@）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 %1$@（%2$@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 %1$@（%2$@）"
+          }
+        }
+      }
+    },
     "Use App Default" : {
       "localizations" : {
         "es" : {
@@ -36940,6 +37958,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的聲音絕不會離開這台 Mac。"
+          }
+        }
+      }
+    },
+    "Your words are sent to %@ and count toward your usage. A sample is sent first to check it works." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus palabras se envían a %@ y cuentan para tu uso. Antes se envía un ejemplo para comprobar que funciona."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストは %@ に送信され、お使いのアカウントの使用量に含まれます。最初に例文を送信して確認します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字会发送到 %@，用量计入你的账户。会先发送一句示例，确认能用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字會傳送到 %@，用量算在你的帳號。會先傳一句範例，確認能用。"
           }
         }
       }

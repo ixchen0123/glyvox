@@ -544,6 +544,40 @@
         }
       }
     },
+    "%@ reported an error%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ reported an error%2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ informó de un error%2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ がエラーを報告しました%2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 报告错误%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 回報錯誤%2$@"
+          }
+        }
+      }
+    },
     "%@; raw text inserted." : {
       "localizations" : {
         "es" : {
@@ -1184,6 +1218,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "90 多種語言"
+          }
+        }
+      }
+    },
+    "[Couldn’t transcribe %@]" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[No se pudo transcribir %@]"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@ は文字起こしできませんでした]"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@ 未能识别]"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@ 沒有辨識到]"
           }
         }
       }
@@ -9461,6 +9523,68 @@
         }
       }
     },
+    "Recording stopped at %@, the longest %@ can transcribe at once. Anything you said after that wasn’t recorded." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Recording stopped at %1$@, the longest %2$@ can transcribe at once. Anything you said after that wasn’t recorded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo a los %1$@, el máximo que %2$@ transcribe de una vez. Lo que dijiste después no se grabó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ が一度に文字起こしできる上限に達したため、%1$@ で録音を停止しました。その後に話した内容は録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已在 %1$@ 停止，因为这是 %2$@ 一次能转录的上限。之后说的话没有录到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已在 %1$@ 停止，因為這是 %2$@ 一次能轉錄的上限。之後說的話沒有錄到。"
+          }
+        }
+      }
+    },
+    "Recording stopped at %@, the maximum in Settings. Anything you said after that wasn’t recorded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo a los %@, el máximo fijado en Ajustes. Lo que dijiste después no se grabó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」の最大録音時間に達したため、%@ で録音を停止しました。その後に話した内容は録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已在 %@ 停止，因为到了“设置”里的最长录音时间。之后说的话没有录到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已在 %@ 停止，因為到了「設定」裡的最長錄音時間。之後說的話沒有錄到。"
+          }
+        }
+      }
+    },
     "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe." : {
       "localizations" : {
         "es" : {
@@ -10629,6 +10753,34 @@
         }
       }
     },
+    "Selected text unchanged. You’re offline." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. No tienes conexión."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。オフラインです"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为没有网络"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為沒有網路"
+          }
+        }
+      }
+    },
     "Send to script" : {
       "localizations" : {
         "es" : {
@@ -10877,6 +11029,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "實色"
+          }
+        }
+      }
+    },
+    "Some parts couldn’t be transcribed. The transcript shows where." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas partes no se pudieron transcribir. La transcripción indica dónde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしできなかった部分があります。文字起こしの中で確認できます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分片段未能识别，转录文本中已标出位置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有些片段沒有辨識到，逐字稿中已標出位置"
+          }
+        }
+      }
+    },
+    "Some parts of the recording couldn’t be transcribed, so this summary may be incomplete." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas partes de la grabación no se pudieron transcribir, por lo que este resumen puede estar incompleto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音に文字起こしできなかった部分があるため、この要約は不完全な可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音中有部分片段未能识别，因此这份摘要可能不完整。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音中有些片段沒有辨識到，因此這份摘要可能不完整。"
           }
         }
       }
@@ -12622,6 +12830,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語音供應商回傳了非預期的回應。"
+          }
+        }
+      }
+    },
+    "The speech provider returned only part of the text. Try again or choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de voz devolvió solo una parte del texto. Vuelve a intentarlo o elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声認識プロバイダがテキストの一部しか返しませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音提供商只返回了部分文字。请再试一次，或在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音供應商只回傳了部分文字。請再試一次，或在「模型」中選擇其他模型。"
           }
         }
       }
@@ -14618,6 +14854,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在這台 Mac 上潤稿需要額外時間。"
+          }
+        }
+      }
+    },
+    "You’re offline" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienes conexión"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインです"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有网络"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有網路"
           }
         }
       }

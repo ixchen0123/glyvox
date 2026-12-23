@@ -70,4 +70,85 @@ final class ModelDownloadStateTests: XCTestCase {
         XCTAssertFalse(speech.downloadRefused)
         XCTAssertTrue(speech.canContinue)
     }
+
+    /// AD-252: another model is offered only for a source that cannot be reached, only where it
+    /// has a second source, and only for the languages it recognizes.
+    func testAnUnreachableSourceOffersSenseVoiceOnlyWhereItCanHelp() throws {
+        let nano = try XCTUnwrap(ASRConfig.firstRunModel(for: "zh")).config
+        let own = ASRConfig(kind: .senseVoiceMultilingual)
+        func offer(_ failed: ASRConfig, after error: any Error = Failure.unreachable, language: String? = "zh-Hant-TW",
+                   _ prepare: (ModelDownloadStore) -> Void = { _ in }) -> ModelDownloadAlternative? {
+            let store = ModelDownloadStore()
+            store.setPreviewFailure(error, for: failed)
+            prepare(store)
+            return .offer(insteadOf: failed, in: store, systemLanguage: language)
+        }
+        let found = try XCTUnwrap(offer(nano))
+        XCTAssertEqual(found.entry.config(from: nano).kind, .senseVoiceMultilingual)
+        // The size of the copy on GitHub, not of the files on the source that is out of reach.
+        XCTAssertEqual(found.bytes, ModelDownloader.backupBytes(for: own))
+
+        for language in ["zh-CN", "yue-HK", "en-US", "ja-JP", "ko-KR"] { XCTAssertNotNil(offer(nano, language: language), language) }
+        for language in ["es-ES", "de-DE", nil] { XCTAssertNil(offer(nano, language: language), language ?? "none") }
+        // A chosen speech language decides, whatever the Mac uses.
+        var spoken = nano
+        spoken.language = "fr"
+        XCTAssertNil(offer(spoken))
+        spoken.language = "ja"
+        XCTAssertNotNil(offer(spoken, language: "es-ES"))
+
+        let others: [any Error] = [Failure.offline, Failure.busy, Failure.incomplete, Failure.checksumMismatch, Failure.unexpectedContent,
+                                   Failure.insufficientSpace(required: 2, missing: 1), CancellationError()]
+        for error in others { XCTAssertNil(offer(nano, after: error), String(describing: error)) }
+        // Both of its sources were tried, or it is the same model.
+        for kind in [ASRProviderKind.fireRed, .haasJa, .senseVoiceMultilingual] { XCTAssertNil(offer(ASRConfig(kind: kind)), kind.rawValue) }
+        XCTAssertNil(offer(nano) { $0.setPreviewProgress(Progress(fraction: 0.1, currentFile: "weights.bin"), for: nano) }, "Trying again")
+        XCTAssertNil(offer(nano) { $0.setPreviewProgress(Progress(fraction: 0.1, currentFile: "weights.bin"), for: own) }, "Already on its way")
+        XCTAssertNil(offer(nano) { $0.setPreviewFailure(Failure.unreachable, for: own) }, "GitHub is out of reach too")
+        XCTAssertNotNil(offer(nano) { $0.setPreviewFailure(CancellationError(), for: own) }, "Stopping it is not a failure")
+    }
+
+    /// The button is the only thing that changes the model, and it leaves the first download alone.
+    func testSetupSwitchesModelOnlyWhenTheButtonIsPressed() throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let container = isolated.container
+        let nano = try XCTUnwrap(ASRConfig.firstRunModel(for: "zh")).config
+        // Installed, so pressing the button starts no transfer.
+        let speech = OnboardingSpeechChoice(isInstalled: { $0.kind == .senseVoiceMultilingual })
+        container.settings.onboarding.chooseSpeech(nano)
+        speech.configure(container)
+        container.downloads.setPreviewFailure(Failure.unreachable, for: speech.localConfig)
+        XCTAssertEqual(speech.localConfig.engineID, nano.engineID)
+        let alternative = try XCTUnwrap(ModelDownloadAlternative.offer(insteadOf: speech.localConfig, in: container.downloads,
+                                                                       systemLanguage: "zh-Hant-TW"))
+        XCTAssertEqual(speech.localConfig.engineID, nano.engineID, "Offering changes nothing")
+        XCTAssertEqual(container.settings.onboarding.chosenSpeech?.engineID, nano.engineID)
+
+        let failed = container.downloads.jobs[nano.engineID]
+        speech.use(alternative, in: container)
+        XCTAssertEqual(speech.localConfig.kind, .senseVoiceMultilingual)
+        XCTAssertEqual(container.settings.onboarding.chosenSpeech?.kind, .senseVoiceMultilingual)
+        XCTAssertEqual(container.downloads.jobs[nano.engineID], failed)
+        XCTAssertNil(container.downloads.jobs[speech.localConfig.engineID])
+    }
+
+    /// Models shows the button once: under the model dictation uses, otherwise under the first
+    /// failed one, and never once SenseVoice is that model.
+    func testModelsShowsTheAlternativeInOneRowOnly() throws {
+        let entries = ModelCatalogue.entries.filter { $0.isDownloadable && ModelDownloader.backupBytes(for: $0.config(from: ASRConfig())) == nil }
+        let base = ASRConfig(kind: .senseVoiceMultilingual, language: "")
+        let listed = Array(entries.prefix(3))
+        XCTAssertEqual(listed.count, 3)
+        let store = ModelDownloadStore()
+        func host(_ selected: ASRConfig) -> String? {
+            ModelDownloadAlternative.host(among: listed, selected: selected, in: store, systemLanguage: "zh-Hant-TW")?.rowID
+        }
+        func using(_ index: Int) -> ASRConfig { listed[index].config(from: base) }
+        XCTAssertNil(host(using(0)), "Nothing failed")
+        for index in [1, 2] { store.setPreviewFailure(Failure.unreachable, for: using(index)) }
+        XCTAssertEqual(host(using(2)), listed[2].id)
+        XCTAssertEqual(host(using(0)), listed[1].id)
+        XCTAssertNil(host(base), "Dictation already uses it")
+    }
 }

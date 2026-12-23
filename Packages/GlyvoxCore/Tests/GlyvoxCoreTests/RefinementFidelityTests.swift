@@ -315,6 +315,19 @@ final class RefinementFidelityTests: XCTestCase {
 
     // MARK: - Pipeline
 
+    /// AD-264: the raw transcript is delivered, and the notice names the missing network.
+    func testWithoutANetworkTheRawTranscriptIsInsertedAndTheNoticeSaysWhy() async throws {
+        for failure: any Error in [RefinerError.offline, URLError(.notConnectedToInternet)] {
+            let fixture = try Fixture(transcript: "Please send the report on Friday", refined: "never", failure: failure)
+            defer { fixture.cleanUp() }
+            fixture.pipeline.processSamples(Fixture.samples, context: fixture.context)
+            try await waitUntilIdle(fixture.pipeline)
+            XCTAssertEqual(fixture.probe.insertedTexts, ["Please send the report on Friday"])
+            XCTAssertEqual(fixture.pipeline.lastIssue, "You’re offline; raw text inserted.")
+            XCTAssertNotNil(try fixture.history.recent().first?.error)
+        }
+    }
+
     /// The pipeline falls back to the raw transcript when refinement repeats history or translates,
     /// and keeps a faithful refinement.
     func testPipelineInsertsRawTranscriptForRepeatOrTranslationAndKeepsFaithfulRefinement() async throws {
@@ -447,13 +460,13 @@ final class RefinementFidelityTests: XCTestCase {
         let probe: Probe
         let context = AppContext(bundleId: "com.openai.codex", appName: "ChatGPT", windowTitle: "ChatGPT")
 
-        init(transcript: String, refined: String) throws {
-            try self.init(transcripts: [transcript], refined: refined)
+        init(transcript: String, refined: String, failure: (any Error)? = nil) throws {
+            try self.init(transcripts: [transcript], refined: refined, failure: failure)
         }
 
         /// `historyAvailable: false` keeps every delivered dictation pending in
         /// memory, as while the delivery tail is still saving it.
-        init(transcripts: [String], refined: String, historyAvailable: Bool = true) throws {
+        init(transcripts: [String], refined: String, historyAvailable: Bool = true, failure: (any Error)? = nil) throws {
             suite = "glyvox.refinement-fidelity.\(UUID().uuidString)"
             directory = TestScratch.directory.appendingPathComponent(suite)
             let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
@@ -464,7 +477,7 @@ final class RefinementFidelityTests: XCTestCase {
             history = try HistoryStore(directory: directory)
             let blockedHistory = directory.appendingPathComponent("history-is-a-file")
             if !historyAvailable { try Data().write(to: blockedHistory) }
-            let refiner = FixedRefiner(text: refined)
+            let refiner = FixedRefiner(text: refined, failure: failure)
             self.refiner = refiner
             let script = SpeechLines(transcripts)
             let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in
@@ -519,10 +532,12 @@ private actor FixedRefiner: Refiner {
     nonisolated let id = "fidelity-test"
     private let text: String
     private(set) var requests: [RefineRequest] = []
-    init(text: String) { self.text = text }
+    private let failure: (any Error)?
+    init(text: String, failure: (any Error)? = nil) { self.text = text; self.failure = failure }
 
     func refine(_ request: RefineRequest) async throws -> RefineResult {
         requests.append(request)
+        if let failure { throw failure }
         return RefineResult(text: text, engine: id, latencyMs: 1, promptVersion: PromptBuilder.version)
     }
 }

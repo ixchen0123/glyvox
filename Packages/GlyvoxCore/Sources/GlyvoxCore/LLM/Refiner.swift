@@ -84,20 +84,29 @@ extension Refiner {
 
 public enum RefinerError: Error, LocalizedError {
     case http(status: Int, body: String)
+    /// A subscription CLI ended without an answer and named no HTTP status. Its exit
+    /// code says nothing to the user, so only its name and own message are kept.
+    case toolFailed(name: String, message: String)
     case invalidResponse
     case incompleteOutput
     case emptyOutput
     case timeout
+    /// The system reports no network (AD-264).
+    case offline
 
     public var errorDescription: String? {
         switch self {
         case .http(let status, let body):
             let detail = ProviderErrorBody.summary(body).map { ": \($0)" } ?? "."
             return String(localized: "Refinement provider returned HTTP \(status)\(detail)", bundle: .module)
+        case .toolFailed(let name, let message):
+            let detail = ProviderErrorBody.summary(message).map { ": \($0)" } ?? "."
+            return String(localized: "\(name) reported an error\(detail)", bundle: .module)
         case .invalidResponse: return String(localized: "The refinement provider returned an unexpected response.", bundle: .module)
         case .incompleteOutput: return String(localized: "The refinement response was incomplete. The original transcript was kept.", bundle: .module)
         case .emptyOutput: return String(localized: "The refinement provider returned empty text.", bundle: .module)
         case .timeout: return String(localized: "Refinement timed out.", bundle: .module)
+        case .offline: return String(localized: "You’re offline.", bundle: .module)
         }
     }
 }

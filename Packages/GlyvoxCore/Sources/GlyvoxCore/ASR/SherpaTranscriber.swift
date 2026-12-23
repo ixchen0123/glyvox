@@ -100,22 +100,19 @@ public actor SherpaTranscriber: Transcriber {
         let started = Date()
         // These are offline (whole-utterance) decoders; long recordings
         // are split at silences so memory and latency stay bounded.
-        // Each window's tokens wait here until the chunker accepts its text,
-        // then move to recording time (AD-190 word confidence).
-        var pending: [WordConfidence.Token] = []
+        // Token times move to recording time for word confidence (AD-190).
         var tokens: [WordConfidence.Token] = []
-        var text = try AudioChunker.transcribeChunks(samples, maxSeconds: Self.chunkSeconds, decode: {
-            let decoded = Self.decode($0, with: recognizer.pointer, hotwords: hotwords)
-            pending = decoded.tokens
-            return decoded.text
-        }, onPart: { chunk, _, _ in
-            tokens += pending.map { token in
-                var token = token
-                token.start += chunk.startSeconds
-                token.end += chunk.startSeconds
-                return token
-            }
-        })
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
+        // Only FireRedASR2 has an output cap; the others read every frame (AD-263).
+        let hasCap = model == .fireRed
+        var text = try AudioChunker.transcribe(samples, maxSeconds: Self.chunkSeconds) { window in
+            try recovery.decode(window, using: { part in
+                let decoded = Self.decode(part, with: recognizer.pointer, hotwords: hotwords)
+                let end = hasCap ? LocalASRDecodeBudget.fireRedEnd(tokenCount: decoded.tokenCount, sampleCount: part.count) : .complete
+                return LocalASRDecode(text: decoded.text, tokens: decoded.tokens, end: end)
+            }, onPart: { tokens += $0.tokens })
+        }
+        recovery.log(engine: id, sampleCount: samples.count)
         var adjustments: [TranscriptAdjustment] = []
         if model.isSenseVoice || model == .fireRed {
             // AD-082: these decoders write English in capitals and never punctuate.
@@ -125,21 +122,27 @@ public actor SherpaTranscriber: Transcriber {
         // Joint-language decoders return no detected language through this API.
         // Do not report an ignored language hint as recognition metadata.
         var transcript = Transcript(text: text, language: configuration.language, engine: id, latencyMs: ms, adjustments: adjustments)
+        recovery.report(in: &transcript)
+        if model.isSenseVoice || model == .fireRed {
+            for index in transcript.runs.indices {
+                transcript.runs[index].text = SpokenTextNormalizer.normalizeCapitalizedOutput(transcript.runs[index].text, vocabulary: hints.vocabulary).0
+            }
+        }
         transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
         return transcript
     }
 
     private static func decode(_ samples: [Float], with recognizer: OpaquePointer, hotwords: String?)
-        -> (text: String, tokens: [WordConfidence.Token]) {
+        -> (text: String, tokens: [WordConfidence.Token], tokenCount: Int) {
         let created = hotwords.map { SherpaOnnxCreateOfflineStreamWithHotwords(recognizer, $0) } ?? SherpaOnnxCreateOfflineStream(recognizer)
-        guard let stream = created else { return ("", []) }
+        guard let stream = created else { return ("", [], 0) }
         defer { SherpaOnnxDestroyOfflineStream(stream) }
         SherpaOnnxAcceptWaveformOffline(stream, 16_000, samples, Int32(samples.count))
         SherpaOnnxDecodeOfflineStream(recognizer, stream)
-        guard let result = SherpaOnnxGetOfflineStreamResult(stream) else { return ("", []) }
+        guard let result = SherpaOnnxGetOfflineStreamResult(stream) else { return ("", [], 0) }
         defer { SherpaOnnxDestroyOfflineRecognizerResult(result) }
         let text = result.pointee.text.map { String(cString: $0) } ?? ""
-        return (text, tokens(of: result.pointee, seconds: Double(samples.count) / 16_000))
+        return (text, tokens(of: result.pointee, seconds: Double(samples.count) / 16_000), Int(result.pointee.count))
     }
 
     /// The result's tokens with their times and probabilities, where the model

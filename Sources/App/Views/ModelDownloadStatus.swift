@@ -39,6 +39,9 @@ enum ModelDownloadState: Equatable {
 }
 
 struct ModelDownloadStatus: View {
+    static let spacing: CGFloat = 8
+    /// Where a failure's text starts, so a line below it lines up.
+    static let failureTextInset = StatusDot.size + spacing
     let state: ModelDownloadState
     /// Shown beside a failure another attempt can fix.
     var retry: (() -> Void)?
@@ -58,7 +61,7 @@ struct ModelDownloadStatus: View {
                 discard
             }
         case .failed(let message, let canRetry):
-            HStack(spacing: 8) {
+            HStack(spacing: Self.spacing) {
                 StatusDot(.attention).accessibilityHidden(true)
                 Text(message).supportingText()
                     .fixedSize(horizontal: false, vertical: true)

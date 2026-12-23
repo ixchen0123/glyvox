@@ -456,7 +456,7 @@ final class MeetingWorkflowTests: XCTestCase {
                 let config = MediaConfiguration(language: model == .apple ? "" : model == .haasJa ? "ja" : "en", localModel: model, appleLocale: "en-US")
                 let speech = SegmentSpeech(ready: true)
                 let engine = factory(speech)
-                let words = try await engine.transcribeMediaWindow(Array(repeating: 0.1, count: 8_000), offset: 12.25, config: config.asr)
+                let words = try await engine.transcribeMediaWindow(Array(repeating: 0.1, count: 8_000), offset: 12.25, config: config.asr).words
                 XCTAssertEqual(words.count, 1, model.title)
                 XCTAssertEqual(words.first?.start, 12.25)
                 XCTAssertEqual(words.first?.end, 12.75)
@@ -479,11 +479,11 @@ final class MeetingWorkflowTests: XCTestCase {
         do { // SilentMediaDoesNotInventTextButQuietSpeechStillRuns
             let speech = SegmentSpeech(ready: false)
             let engine = factory(speech)
-            let empty = try await engine.transcribeMediaWindow([0, -0.0], offset: 0, config: .init(kind: .qwen3))
+            let empty = try await engine.transcribeMediaWindow([0, -0.0], offset: 0, config: .init(kind: .qwen3)).words
             XCTAssertTrue(empty.isEmpty)
             let prepared = await speech.prepares
             XCTAssertEqual(prepared, 0)
-            let quiet = try await engine.transcribeMediaWindow([0.00000001], offset: 0, config: .init(kind: .qwen3))
+            let quiet = try await engine.transcribeMediaWindow([0.00000001], offset: 0, config: .init(kind: .qwen3)).words
             XCTAssertEqual(quiet.count, 1)
         }
     }

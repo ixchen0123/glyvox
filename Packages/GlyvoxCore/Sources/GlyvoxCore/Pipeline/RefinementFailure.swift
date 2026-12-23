@@ -5,6 +5,8 @@ import Foundation
 
 /// Why refinement gave no usable text, as far as a notice needs to tell (AD-261).
 enum RefinementFailure: Equatable, CaseIterable {
+    /// The system reports no network (AD-264).
+    case offline
     /// No connection to the service, including a local server that is not running.
     case unreachable
     case timeout
@@ -18,12 +20,14 @@ enum RefinementFailure: Equatable, CaseIterable {
     init(_ error: any Error) {
         switch error {
         case RefinerError.timeout: self = .timeout
+        case RefinerError.offline: self = .offline
         case RefinerError.http(let status, _) where status == 429 || status == 402: self = .limit
         case RefinerError.invalidResponse, RefinerError.incompleteOutput, RefinerError.emptyOutput: self = .unusable
         case let error as URLError:
             switch error.code {
             case .timedOut: self = .timeout
-            case .notConnectedToInternet, .dataNotAllowed, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost,
+            case .notConnectedToInternet: self = .offline
+            case .dataNotAllowed, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost,
                  .networkConnectionLost, .secureConnectionFailed: self = .unreachable
             default: self = .other
             }

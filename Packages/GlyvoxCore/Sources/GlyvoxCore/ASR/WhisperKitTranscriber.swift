@@ -60,25 +60,35 @@ public actor WhisperKitTranscriber: Transcriber {
             options.promptTokens = Array(tokens.suffix(200))
         }
 
-        var detectedLanguage: String?
         var cues: [Transcript.Cue] = []
-        var offset = 0
-        let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { chunk in
-            let start = Double(offset) / 16_000
-            defer { offset += chunk.count }
-            let results = try await pipe.transcribe(audioArray: chunk, decodeOptions: options)
-            if detectedLanguage == nil { detectedLanguage = results.first?.language }
-            for result in results {
-                for segment in result.segments {
-                    cues += Self.cues(of: segment, tokenizer: pipe.tokenizer, offset: start)
+        // One window can hold several segments; they wait here until its decode is accepted.
+        var segments: [TranscriptionSegment] = []
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
+        let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { window in
+            try await recovery.decodeAsync(window, using: { part in
+                let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
+                segments = results.flatMap(\.segments)
+                return LocalASRDecode(text: results.map(\.text).joined(separator: " "), language: results.first?.language,
+                                      end: Self.end(of: segments, options: options, pipe: pipe))
+            }, onPart: { part in
+                for segment in segments {
+                    cues += Self.cues(of: segment, tokenizer: pipe.tokenizer, offset: part.chunk.startSeconds)
                 }
-            }
-            return results.map(\.text).joined(separator: " ")
+            })
         }
+        recovery.log(engine: id, sampleCount: samples.count)
         let ms = Int(Date().timeIntervalSince(started) * 1000)
-        var transcript = Transcript(text: text, language: detectedLanguage, engine: id, latencyMs: ms)
+        var transcript = Transcript(text: text, language: recovery.language, engine: id, latencyMs: ms)
+        recovery.report(in: &transcript)
         transcript.cues = WordConfidence.marked(cues, engine: id)
         return transcript
+    }
+
+    /// Whether every decode behind `segments` read its audio to the end (AD-263).
+    static func end(of segments: [TranscriptionSegment], options: DecodingOptions, pipe: WhisperKit) -> LocalASRDecode.End {
+        guard let tokenizer = pipe.tokenizer else { return .complete }
+        return LocalASRDecodeBudget.whisperEnd(segments, promptTokens: options.promptTokens?.count ?? 0,
+                                               timeTokenBegin: tokenizer.specialTokens.timeTokenBegin)
     }
 
     /// One cue per word, at the lowest probability among its tokens, from the
@@ -123,7 +133,7 @@ public actor WhisperKitTranscriber: Transcriber {
     }
 
     /// File jobs call this on bounded windows and checkpoint only complete windows.
-    public func transcribeWords(samples: [Float], language: String?, offset: Double) async throws -> [TranscriptWord] {
+    public func transcribeWords(samples: [Float], language: String?, offset: Double) async throws -> MediaWindow {
         let pipe = try await loadedPipe()
         var options = DecodingOptions()
         options.task = .transcribe
@@ -135,15 +145,24 @@ public actor WhisperKitTranscriber: Transcriber {
         options.wordTimestamps = true
         options.windowClipTime = 0
         options.chunkingStrategy = nil
-        try Task.checkCancellation()
-        let results = try await pipe.transcribe(audioArray: samples, decodeOptions: options)
-        try Task.checkCancellation()
-        return results.flatMap { result in result.segments.flatMap { segment -> [TranscriptWord] in
-            if let words = segment.words, !words.isEmpty {
-                return words.map { TranscriptWord(start: offset + Double($0.start), end: offset + Double($0.end), text: $0.word) }
+        var words: [TranscriptWord] = []
+        var segments: [TranscriptionSegment] = []
+        let recovery = LocalASRRecovery(marksGaps: true)
+        _ = try await recovery.decodeAsync(samples, using: { part in
+            let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
+            segments = results.flatMap(\.segments)
+            return LocalASRDecode(text: results.map(\.text).joined(separator: " "), end: Self.end(of: segments, options: options, pipe: pipe))
+        }, onPart: { part in
+            let offset = offset + part.chunk.startSeconds
+            words += segments.flatMap { segment -> [TranscriptWord] in
+                if let words = segment.words, !words.isEmpty {
+                    return words.map { TranscriptWord(start: offset + Double($0.start), end: offset + Double($0.end), text: $0.word) }
+                }
+                return [TranscriptWord(start: offset + Double(segment.start), end: offset + Double(segment.end), text: segment.text)]
             }
-            return [TranscriptWord(start: offset + Double(segment.start), end: offset + Double(segment.end), text: segment.text)]
-        } }
+        })
+        recovery.log(engine: id, sampleCount: samples.count)
+        return MediaWindow(words: words, gaps: recovery.gaps.map { $0.shifted(by: offset) })
     }
 
     /// Internal for the AD-082 output-guard hooks in WhisperKitTranscriber+Guards.swift.

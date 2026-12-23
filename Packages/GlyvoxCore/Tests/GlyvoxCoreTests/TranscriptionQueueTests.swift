@@ -65,7 +65,7 @@ final class TranscriptionQueueTests: XCTestCase {
         return fixture
     }
 
-    private typealias Decode = @Sendable ([Float], Double, ASRConfig) async throws -> [TranscriptWord]
+    private typealias Decode = MediaJobRunner.WindowDecoder
 
     /// The expiry timer asks for an hour and never fires here.
     private func queue(_ f: Fixture, decode: @escaping Decode = { _, _, _ in [] },

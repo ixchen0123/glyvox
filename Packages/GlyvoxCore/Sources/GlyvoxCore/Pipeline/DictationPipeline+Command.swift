@@ -76,6 +76,8 @@ extension DictationPipeline {
             let samples = try await Task.detached(operation: loadSamples).value
             try Task.checkCancellation()
             let result = try await dictation.process(samples) {}
+            // This result is one text without places to mark.
+            guard result.gaps.isEmpty else { throw LocalASRRecovery.incomplete }
             return SavedTranscription(rawText: result.raw, text: result.final, profileID: dictation.selection.profileID,
                                       speechModel: dictation.selection.model, refinement: dictation.selection.refinement,
                                       notice: result.notice)

@@ -16,7 +16,7 @@ extension CommandCatalog {
                                             "What stays in Glyvox afterwards: transcript and audio, the transcript, or nothing.",
                                             defaultText: "all"),
                               Shared.detach, Shared.overwrite],
-                    result: "job: id, state, items[]: name, state, transcript, text, durationSeconds, error; files[]",
+                    result: "job: id, state, items[]: name, state, transcript, text, durationSeconds, notice, gaps[], error; files[]",
                     flags: .streams,
                     notes: "Prints the job ID to stderr first. Control-C cancels the job; losing the connection does not. Never inserts, sends or runs a script.",
                     examples: ["glyvox transcribe interview.m4a --profile Meeting --format txt,srt --output-dir out",

@@ -225,6 +225,34 @@ extension PinnedHubModelTests {
                        ["main.invalid bytes=3-", "backup.invalid bytes=5-"])
         XCTAssertTrue(LocalModels.hasSherpa(model, at: mixedRoot.appendingPathComponent(model.folderName)))
 
+        // AD-252: once the user knows the main source is out of reach, only the archive is asked for,
+        // its size is the whole total, and its failures read as a connection problem.
+        func direct(_ reply: Reply) async -> (error: (any Error)?, hosts: Set<String?>, totals: Set<Int64?>, installed: Bool) {
+            let root = base.appendingPathComponent(UUID().uuidString), totals = Mutex<Set<Int64?>>([])
+            let source = FakeDownloadSource { _, _ in reply }
+            var failure: (any Error)?
+            do {
+                try await ModelDownloader.installSherpaBackup(backup, model: model, root: root,
+                                                              context: source.context(in: root.appendingPathComponent("partials"))) { update in
+                    totals.withLock { _ = $0.insert(update.totalBytes) }
+                }
+            } catch { failure = error }
+            return (failure, Set(source.requests.map { $0.url?.host() }), totals.withLock { $0 },
+                    LocalModels.hasSherpa(model, at: root.appendingPathComponent(model.folderName)))
+        }
+        let straight = await direct(archiveReply)
+        XCTAssertNil(straight.error)
+        XCTAssertEqual(straight.hosts, ["backup.invalid"])
+        XCTAssertEqual(straight.totals, [backup.bytes])
+        XCTAssertTrue(straight.installed)
+        for reply in [Reply.failure(URLError(.timedOut)), .refusal(500), .whole(Data("replaced archive".utf8))] {
+            let outcome = await direct(reply)
+            guard case ModelDownloader.DownloadError.unreachable? = outcome.error else {
+                return XCTFail("\(String(describing: outcome.error))")
+            }
+            XCTAssertFalse(outcome.installed)
+        }
+
         // A changed file, a cancellation, a full disk and a missing file keep the main source's error.
         for reply in [Reply.whole(Data("replaced".utf8)), .failure(CancellationError()), .failure(URLError(.cancelled)),
                       .failure(URLError(.cannotWriteToFile)), .failure(CocoaError(.fileWriteOutOfSpace)), .refusal(404)] {

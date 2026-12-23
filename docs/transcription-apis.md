@@ -165,7 +165,15 @@ visual fixtures only during `--render-window`; no credentials or network calls.
 
 - OpenAI defaults to GPT-Transcribe and also offers both GPT-4o transcription
   variants. GPT-Transcribe uses `languages[]` and `keywords[]`; GPT-4o uses `language`
-  and `prompt`. The separate compatible adapter serves Groq and custom endpoints.
+  and `prompt`. Both GPT-4o variants write at most 2,000 tokens per request and
+  return a cut-off transcript without saying so (AD-267), so `CloudOutputCap`
+  sends recordings over four minutes in even parts, cut at quiet points, at the same
+  time and joins them in order. An answer of 1,900 output tokens or more counts as
+  incomplete: that part is halved and sent again, down to about a minute, then the
+  transcription fails and dictation keeps the recording. A failed or cancelled part
+  fails the whole recording; a part without speech is not sent. The same applies to both models on OpenRouter.
+  GPT-Transcribe stays one request; OpenAI documents no output limit for it, so its
+  reported token use is logged as numbers only. The separate compatible adapter serves Groq and custom endpoints.
   Groq Whisper asks for `verbose_json` and keeps only segments Whisper does not
   rate as non-speech (AD-143), dropping an opening segment that restates the
   script prompt; on silence Whisper otherwise returned subtitle lines. Custom
@@ -175,8 +183,8 @@ visual fixtures only during `--render-window`; no credentials or network calls.
   base64 in `input_audio.data`, `input_audio.format = "wav"`, and a transcription
   model slug. Its Keychain key is shared with OpenRouter refinement. Speech never
   sends refinement's `provider` routing block. The upstream processing timeout is
-  about 60 seconds; long recordings may need segmentation, which Glyvox does not
-  yet add for this endpoint.
+  about 60 seconds; long recordings may need segmentation, which Glyvox adds only
+  for the two GPT-4o models.
 - Exact old OpenAI/Groq presets migrate with their existing Keychain accounts.
   Custom endpoints and custom credential references are preserved.
 - Local engines and refinement profiles remain independent of the speech provider.
@@ -246,7 +254,7 @@ Paid Deepgram/ElevenLabs keyterm add-ons are not enabled automatically. The loca
 dictionary still applies after refinement for every provider. Soniox and OpenAI
 receive bounded dictionary hints through their native request fields.
 
-`TranscriberWireTests` cover native request formats, WAV upload, response decoding,
+`TranscriberWireTests` and `CloudOutputCapTests` cover native request formats, WAV upload, response decoding,
 missing keys, empty audio, malformed replies, HTTP failures, Soniox lifecycle,
 deadline/cancellation cleanup, and cleanup failure. `SpeechPresetTests` cover preset
 selection, migrations, custom endpoint preservation, factory routing and identities.

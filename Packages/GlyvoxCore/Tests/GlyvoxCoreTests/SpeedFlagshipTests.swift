@@ -955,6 +955,70 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(try fixture.history.recent().first?.submitted, false)
     }
 
+    /// AD-265: a recording that stops by itself is pasted, never sent, and says why once the
+    /// text has arrived. Stopping it yourself changes nothing, even just before the limit.
+    func testStopAtTheLimitPastesAndExplainsButNeverSends() async throws {
+        for reviewed in [false, true] {
+            let fixture = try SpeedFixture(speech: reviewed ? "Use user_service" : "Message that breaks off")
+            defer { fixture.cleanUp() }
+            fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+            fixture.setReview(reviewed)
+            fixture.pipeline.reviewBeforePaste = { review, _ in .paste(review.proposed) }
+            fixture.pipeline.recordingLimitSeconds = { _, _ in 1 }
+            var limits: [TimeInterval?] = [], reasons: [String?] = [], held: [Bool] = []
+            fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] state in
+                guard let pipeline, state == .recording || state == .transcribing else { return }
+                limits.append(pipeline.recordingLimit)
+                reasons.append(pipeline.limitStopNotice)
+            }
+            fixture.pipeline.onOutputDelivered = { [weak pipeline = fixture.pipeline] in
+                held.append(pipeline?.holdsRecordingWindow ?? false)
+            }
+            fixture.pipeline.startRecording()
+            try await fixture.finished()
+            let reason = RecordingLimitStop.service(name: fixture.settings.asr.displayName, seconds: 1).notice
+            XCTAssertEqual(limits, [1, nil], "reviewed \(reviewed)")
+            XCTAssertEqual(reasons, [nil, reason], "reviewed \(reviewed)")
+            XCTAssertEqual(held, [true], "The window stays for the reason, reviewed \(reviewed)")
+            XCTAssertEqual(fixture.probe.insertedTexts.count, 1)
+            XCTAssertEqual(fixture.probe.returns, 0, "The speech may break off mid-sentence")
+            XCTAssertEqual(try fixture.history.recent().first?.submitted, false)
+            guard case .notice(let text, let attention) = fixture.pipeline.state else { return XCTFail("The stop must be explained") }
+            XCTAssertEqual(text, reviewed ? reason : reason + "\nPasted, not sent.")
+            XCTAssertTrue(attention)
+            XCTAssertNil(fixture.pipeline.limitStopNotice, "The reason is shown once")
+            XCTAssertFalse(fixture.pipeline.holdsRecordingWindow)
+        }
+
+        // Released first: the limit then falls inside the release grace.
+        let fixture = try SpeedFixture(speech: "Message for the team")
+        defer { fixture.cleanUp() }
+        fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+        fixture.pipeline.keptAudioBudgetSeconds = 0.1
+        fixture.pipeline.minimumRecordingWithinBudget = 0.05
+        var reasons: [String?] = []
+        fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] state in
+            if state == .recording { pipeline?.stopAndProcess() }
+            if state == .transcribing { reasons.append(pipeline?.limitStopNotice) }
+        }
+        fixture.pipeline.startRecording()
+        try await fixture.finished()
+        XCTAssertEqual(reasons, [nil])
+        XCTAssertEqual(fixture.probe.returns, 1)
+        XCTAssertEqual(fixture.pipeline.state, .idle)
+    }
+
+    /// Kept recordings, the speech service and Settings each give their own reason.
+    func testLimitStopNamesWhatSetTheLimit() throws {
+        let fixture = try SpeedFixture(speech: "Unused")
+        defer { fixture.cleanUp() }
+        fixture.settings.maxRecordingSeconds = 300
+        let groq = ASRConfig(kind: .groq)
+        XCTAssertEqual(fixture.pipeline.limitStopReason(allowed: 300, limit: 300, asr: groq), RecordingLimitStop.setting(seconds: 300).notice)
+        XCTAssertEqual(fixture.pipeline.limitStopReason(allowed: 120, limit: 120, asr: groq), RecordingLimitStop.service(name: "Groq", seconds: 120).notice)
+        XCTAssertEqual(fixture.pipeline.limitStopReason(allowed: 90, limit: 300, asr: groq), fixture.pipeline.keptBudgetStopNotice(seconds: 90))
+    }
+
     /// Shift during recording locks a send, but not while the feature is off or Shift
     /// is part of the shortcut.
     func testShiftLocksASendOnlyWhenEnabledAndNotPartOfTheShortcut() async throws {
@@ -1082,7 +1146,7 @@ final class SpeedPipelineTests: XCTestCase {
         ("timeout", ScriptedEditRefiner(answer: nil), .timeout),
         ("limit", ScriptedEditRefiner(failure: RefinerError.http(status: 429, body: "")), .limit),
         ("server error", ScriptedEditRefiner(failure: RefinerError.http(status: 500, body: "internal-detail")), .other),
-        ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet)), .unreachable),
+        ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet)), .offline),
         ("rejected", ScriptedEditRefiner(answer: "<think>The user wants a formal tone."), .unusable),
     ]
 
@@ -1092,6 +1156,7 @@ final class SpeedPipelineTests: XCTestCase {
             (RefinerError.http(status: 429, body: ""), .limit), (RefinerError.http(status: 402, body: ""), .limit),
             (RefinerError.http(status: 401, body: ""), .other), (RefinerError.http(status: 0, body: ""), .other),
             (RefinerError.invalidResponse, .unusable), (RefinerError.incompleteOutput, .unusable), (RefinerError.emptyOutput, .unusable),
+            (RefinerError.offline, .offline), (URLError(.notConnectedToInternet), .offline),
             (URLError(.cannotFindHost), .unreachable), (URLError(.cannotConnectToHost), .unreachable),
             (URLError(.networkConnectionLost), .unreachable), (URLError(.secureConnectionFailed), .unreachable),
             (URLError(.badURL), .other), (CocoaError(.fileNoSuchFile), .other),

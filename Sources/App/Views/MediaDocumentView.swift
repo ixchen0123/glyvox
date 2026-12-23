@@ -90,6 +90,7 @@ struct MediaDocumentActions: View {
         } else if !queued, let issue = document.issue, !needsAudio || audioAvailable == true {
             Text(issue).supportingText().lineLimit(3)
         }
+        if !active, !queued, let notice = document.gapNotice { Text(notice).supportingText() }
         HStack {
             if let selection = document.configuration.dictation {
                 Text(selection.model).supportingText()
@@ -246,7 +247,7 @@ struct MediaDocumentEditor: View {
     }
     private var editable: Bool { !container.pipeline.isBusy && document.stage == .completed && !container.queueOwns(document) }
     private var processing: Bool { container.media?.document?.id == document.id && container.media?.isBusy == true }
-    private var pageCount: Int { (document.turns.count + Self.pageSize - 1) / Self.pageSize }
+    private var pageCount: Int { (document.passages.count + Self.pageSize - 1) / Self.pageSize }
 
     var body: some View {
         let roster = SpeakerRoster(document)
@@ -264,6 +265,7 @@ struct MediaDocumentEditor: View {
                     } else if document.configuration.dictation != nil, let notice = document.issue {
                         Text(notice).supportingText().textSelection(.enabled)
                     }
+                    if !processing, let notice = document.gapNotice { Text(notice).supportingText().textSelection(.enabled) }
                     if let summary = document.summary {
                         PageSection("Summary") {
                             if let template = document.summaryTemplate { Text(template.title).supportingText() }
@@ -463,13 +465,28 @@ struct MediaDocumentEditor: View {
                 }
             } else {
                 Card(spacing: Theme.controlSpacing) {
-                    let indices = Array(document.turns.indices.dropFirst(page * Self.pageSize).prefix(Self.pageSize))
-                    ForEach(indices, id: \.self) { index in
-                        if index != indices.first { RowDivider() }
-                        turn(index, roster: roster)
+                    let passages = Array(document.passages.dropFirst(page * Self.pageSize).prefix(Self.pageSize))
+                    ForEach(passages, id: \.self) { passage in
+                        if passage != passages.first { RowDivider() }
+                        switch passage {
+                        case .turn(let index): turn(index, roster: roster)
+                        case .gap(let gap): self.gap(gap)
+                        }
                     }
                 }
             }
+        }
+    }
+
+    /// Where speech is missing. It can be played, never edited: it is not text.
+    private func gap(_ gap: TranscriptGap) -> some View {
+        HStack(spacing: 10) {
+            Text("Couldn’t transcribe this part").supportingText()
+            Button(gap.timeRange) { seek(gap.start) }
+                .buttonStyle(.plain).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary)
+                .disabled(audioURL == nil || !editable)
+                .fixedSize().help("Play from this timestamp")
+            Spacer(minLength: 0)
         }
     }
 
