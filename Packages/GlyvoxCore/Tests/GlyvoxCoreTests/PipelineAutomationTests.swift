@@ -861,7 +861,7 @@ final class PipelineAutomationTests: XCTestCase {
             try await waitUntil("Recording processed") { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
             XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Budget words"])
             if case .notice(let message, let attention) = fixture.pipeline.state {
-                XCTAssertTrue(message.hasPrefix("Recording stopped at 0:01"), message)
+                XCTAssertTrue(message.hasPrefix("Recording stopped after 0:01"), message)
                 XCTAssertTrue(attention)
             } else {
                 XCTFail("The early stop must be explained")
@@ -886,9 +886,9 @@ final class PipelineAutomationTests: XCTestCase {
                 return XCTFail("The speech failure must be visible")
             }
             XCTAssertTrue(message.hasPrefix("Transcription failed:"), message)
-            XCTAssertTrue(message.contains("Recording stopped at 0:01"), "The early stop must be explained: \(message)")
+            XCTAssertTrue(message.contains("Recording stopped after 0:01"), "The early stop must be explained: \(message)")
             XCTAssertEqual(fixture.pipeline.pendingRecordings.count, 2)
-            XCTAssertTrue(try XCTUnwrap(fixture.pipeline.pendingRecordings.last).issue.contains("Recording stopped at 0:01"))
+            XCTAssertTrue(try XCTUnwrap(fixture.pipeline.pendingRecordings.last).issue.contains("Recording stopped after 0:01"))
             XCTAssertNil(fixture.pipeline.limitStop, "The reason is reported once")
             XCTAssertTrue(fixture.probe.scripts.isEmpty)
 
