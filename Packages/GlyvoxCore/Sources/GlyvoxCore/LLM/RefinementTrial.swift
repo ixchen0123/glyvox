@@ -1,6 +1,5 @@
 #if os(macOS)
 import Foundation
-import Network
 
 /// One sample request to a refinement provider. Settings' Test and guided setup
 /// (AD-244) judge the answer the same way; setup also needs a plain reason when it
@@ -24,10 +23,9 @@ public struct RefinementTrial: Sendable {
         public var errorDescription: String? { violation.message }
     }
 
-    /// Together with the network checks before and after, the minute setup promises.
+    /// Together with the one-second network checks before and after, the minute setup promises.
     static let requestSeconds: TimeInterval = 53
     static let loginSeconds: TimeInterval = 5
-    static let networkSeconds: TimeInterval = 1
 
     var requestSeconds = RefinementTrial.requestSeconds
     private let makeRefiner: @Sendable (LLMConfig) async -> (any Refiner)?
@@ -44,7 +42,7 @@ public struct RefinementTrial: Sendable {
 
     public init(factory: EngineFactory) {
         self.init(makeRefiner: { await factory.refiner(for: $0) },
-                  isOffline: { await Self.macIsOffline() },
+                  isOffline: { await NetworkPath.system.isOffline() },
                   isSignedOut: { await Self.toolIsSignedOut($0) })
     }
 
@@ -63,7 +61,8 @@ public struct RefinementTrial: Sendable {
     /// `CancellationError` when the user cancelled. Finding the model and checking the
     /// tool's version count toward the time limit.
     public func run(_ config: LLMConfig, request: RefineRequest) async throws -> Answer {
-        if await isOffline() { throw Failure.offline }
+        // A provider on this Mac works without a network.
+        if !config.runsOnThisMac, await isOffline() { throw Failure.offline }
         try Task.checkCancellation()
         let make = makeRefiner
         do {
@@ -83,22 +82,14 @@ public struct RefinementTrial: Sendable {
     /// Most certain reason first: a Mac without a network cannot say anything about
     /// the account, and a signed-out tool may only have run into the time limit.
     private func reason(for error: any Error, _ config: LLMConfig) async -> Failure {
-        if await isOffline() { return .offline }
+        if case RefinerError.offline = error { return .offline }
+        if !config.runsOnThisMac, await isOffline() { return .offline }
         if case RefinerError.http(status: 429, body: _) = error { return .limitReached }
         // It answered, so it is signed in.
         if error is Rejected { return .unavailable }
         if await isSignedOut(config) { return .signedOut }
         if case RefinerError.timeout = error { return .timedOut }
         return .unavailable
-    }
-
-    /// Reads the system's own network state; sends nothing. Unknown counts as online.
-    private static func macIsOffline() async -> Bool {
-        let status = try? await OperationDeadline.run(seconds: networkSeconds) {
-            for await path in NWPathMonitor() { return path.status }
-            throw CancellationError()
-        }
-        return status == .unsatisfied
     }
 
     private static func toolIsSignedOut(_ config: LLMConfig) async -> Bool {

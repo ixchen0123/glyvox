@@ -1082,7 +1082,7 @@ final class SpeedPipelineTests: XCTestCase {
         ("timeout", ScriptedEditRefiner(answer: nil), .timeout),
         ("limit", ScriptedEditRefiner(failure: RefinerError.http(status: 429, body: "")), .limit),
         ("server error", ScriptedEditRefiner(failure: RefinerError.http(status: 500, body: "internal-detail")), .other),
-        ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet)), .unreachable),
+        ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet)), .offline),
         ("rejected", ScriptedEditRefiner(answer: "<think>The user wants a formal tone."), .unusable),
     ]
 
@@ -1092,6 +1092,7 @@ final class SpeedPipelineTests: XCTestCase {
             (RefinerError.http(status: 429, body: ""), .limit), (RefinerError.http(status: 402, body: ""), .limit),
             (RefinerError.http(status: 401, body: ""), .other), (RefinerError.http(status: 0, body: ""), .other),
             (RefinerError.invalidResponse, .unusable), (RefinerError.incompleteOutput, .unusable), (RefinerError.emptyOutput, .unusable),
+            (RefinerError.offline, .offline), (URLError(.notConnectedToInternet), .offline),
             (URLError(.cannotFindHost), .unreachable), (URLError(.cannotConnectToHost), .unreachable),
             (URLError(.networkConnectionLost), .unreachable), (URLError(.secureConnectionFailed), .unreachable),
             (URLError(.badURL), .other), (CocoaError(.fileNoSuchFile), .other),

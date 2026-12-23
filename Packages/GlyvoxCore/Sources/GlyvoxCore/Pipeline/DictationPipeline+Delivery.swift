@@ -19,9 +19,9 @@ extension DictationPipeline {
         /// Output reached its destination, confirmed or sent unverified.
         var outputSucceeded = false
         var sentUnverified = false
-        /// Cancelled while an earlier unverified paste still owned the clipboard:
-        /// nothing was written, the session no longer owns the pipeline, and the
-        /// text goes to History as not delivered.
+        /// Cancelled during refinement, or while an earlier unverified paste still
+        /// owned the clipboard: nothing was written, the session no longer owns the
+        /// pipeline, and the text goes to History as not delivered.
         var cancelledBeforeWriting = false
         /// AD-104: why Return was to follow, whether it did, and the flags checked.
         var sendRequest: SendRequest?
@@ -65,8 +65,7 @@ extension DictationPipeline {
             guard isCurrent(token), !Task.isCancelled else {
                 guard delivery == .normal || delivery == .practice else { return nil }
                 timings.deliveryMs = Self.elapsed(since: deliveryStarted)
-                let cancelled = String(localized: "Cancelled before delivery. The text was not pasted.", bundle: .module)
-                return DeliveryReport(notice: cancelled, deliveryError: cancelled, cancelledBeforeWriting: true)
+                return Self.cancelledReport
             }
         }
         var report = DeliveryReport()
@@ -172,6 +171,11 @@ extension DictationPipeline {
         return report
     }
 
+    static var cancelledReport: DeliveryReport {
+        let cancelled = String(localized: "Cancelled before delivery. The text was not pasted.", bundle: .module)
+        return DeliveryReport(notice: cancelled, deliveryError: cancelled, cancelledBeforeWriting: true)
+    }
+
     /// Why a dictation over selected text is copied instead of pasted (AD-261).
     enum KeptSelection {
         case refinementFailed
@@ -208,6 +212,7 @@ extension DictationPipeline {
     /// Nil when no provider was asked.
     static func unchangedSelectionNotice(_ failure: RefinementFailure?) -> String {
         switch failure {
+        case .offline: String(localized: "Selected text unchanged. You’re offline.", bundle: .module)
         case .unreachable: String(localized: "Selected text unchanged. Can’t reach the refinement service.", bundle: .module)
         case .timeout: String(localized: "Selected text unchanged. Refinement took too long.", bundle: .module)
         case .limit: String(localized: "Selected text unchanged. The refinement service reached its usage limit.", bundle: .module)
@@ -290,7 +295,8 @@ extension DictationPipeline {
         holdsRecordingWindow = false
         defer { if keptBudgetStop?.token == token { keptBudgetStop = nil } }
         if refinement.llmError != nil, notice == nil {
-            let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module) : String(localized: "Refinement unavailable", bundle: .module)
+            let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module)
+                : refinement.failure == .offline ? String(localized: "You’re offline", bundle: .module) : String(localized: "Refinement unavailable", bundle: .module)
             notice = report.outputSucceeded
                 ? (output.target == .script ? String(localized: "\(reason); raw text sent to script.", bundle: .module)
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)
@@ -377,7 +383,8 @@ extension DictationPipeline {
             )
             Self.log.notice("delivery tail historyMs=\(timings.historyMs) processingMs=\(timings.processingMs)")
             self.lastOutcomeRecordID = savesHistory ? self.lastSavedRecordID : nil
-            self.lastOutcomeGeneration = token
+            // Never the result of a command waiting for this session.
+            if ownsState { self.lastOutcomeGeneration = token }
             self.lastOutcome = outcome
             self.onOutcome?(outcome)
             if self.deliveryTailID == tailID {

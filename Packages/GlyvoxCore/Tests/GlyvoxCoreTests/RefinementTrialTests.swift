@@ -68,6 +68,11 @@ final class RefinementTrialTests: XCTestCase {
             XCTAssertEqual(calls.requests.withLock { $0 }, 0)
             XCTAssertEqual(calls.logins.withLock { $0 }, 0)
         }
+        // A provider on this Mac works without a network.
+        do {
+            let local = trial(offline: [true]) { "This is a test. Today we need to buy milk." }
+            _ = try await local.run(LLMConfig(kind: .appleIntelligence), request: request)
+        }
         // The network went away during the request.
         do {
             let reason = await failure(trial(offline: [false, true], signedOut: true) { throw RefinerError.timeout })
@@ -120,7 +125,7 @@ final class RefinementTrialTests: XCTestCase {
         let reason = await failure(slow)
         XCTAssertEqual(reason, .timedOut)
         XCTAssertLessThan(Date().timeIntervalSince(started), 10)
-        XCTAssertLessThanOrEqual(RefinementTrial.requestSeconds + RefinementTrial.loginSeconds + 2 * RefinementTrial.networkSeconds, 60, "Setup says up to a minute")
+        XCTAssertLessThanOrEqual(RefinementTrial.requestSeconds + RefinementTrial.loginSeconds + 2 * NetworkPath.system.answerSeconds, 60, "Setup says up to a minute")
 
         let calls = Calls()
         let (running, signal) = AsyncStream.makeStream(of: Void.self)

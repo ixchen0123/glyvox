@@ -209,6 +209,19 @@ line as it arrives):
 request check answer every model request that way; `CLIRefinerOutputTests` covers
 the shapes it printed.
 
+## No network ends the run
+
+Without a network Claude Code keeps retrying past the 60-second limit and Codex for about
+13 seconds, and dictation waited for them before it delivered the raw transcript (AD-264).
+`CLIRefiner.refine` therefore follows the system's own network state (`NetworkPath`, which
+sends nothing): with no network the tool is not started, and a loss that lasts one second
+while waiting stops it. Both throw `RefinerError.offline`. A shorter loss, such as changing
+Wi-Fi networks, an unstable network and an unknown state all wait as before.
+
+The tools' output is not used for this. Claude Code prints nothing while a service does not
+answer, and Codex can print `waiting for network` while the Mac has one. Claude Code pointed
+at a server on this Mac (`ANTHROPIC_BASE_URL`) skips the check.
+
 ## Reading the answer
 
 Only the final answer becomes the refined text, and `PromptBuilder.sanitize` and

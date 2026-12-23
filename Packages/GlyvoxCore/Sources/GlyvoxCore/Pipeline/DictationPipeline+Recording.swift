@@ -433,6 +433,10 @@ extension DictationPipeline {
         if keepPendingReview() != nil { return }
         // Once a write begins, finish recording its outcome before accepting a new session.
         guard !deliveryCommitted else { return }
+        if let kept = keepCancelledText {
+            keepCancelledText = nil
+            kept.save()
+        }
         deliveryAwaitingClipboard = false
         stopPreview()
         generation = UUID()
