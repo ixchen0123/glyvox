@@ -12,7 +12,8 @@ struct TranscriptionQueueSummary: Equatable {
     }
     let title: String
     let phase: Phase
-    var startedAt: Date?
+    /// For the running file. Nil until its speed is measured.
+    var secondsRemaining: Double?
     /// Nil while the total is unknown.
     var progress: Double?
     /// Files after this one.
@@ -20,7 +21,7 @@ struct TranscriptionQueueSummary: Equatable {
 
     var status: String {
         switch phase {
-        case .running(let activity): activity
+        case .running(let activity): TranscriptionProgressText.line(activity, secondsRemaining: secondsRemaining)
         case .paused: String(localized: "Paused; resumes by itself")
         case .waiting: String(localized: "Waiting for other work to finish")
         }
@@ -38,7 +39,7 @@ extension TranscriptionQueueSummary {
         if let activity = queue.activity {
             let others = items.count { $0.id != activity.itemID }
             self.init(title: activity.name, phase: .running(activity: activity.label),
-                      startedAt: items.first { $0.id == activity.itemID }?.startedAt,
+                      secondsRemaining: activity.secondsRemaining,
                       progress: activity.progress, filesAfter: others)
         } else {
             // The file the queue continues with: a started one before new ones.
@@ -190,12 +191,7 @@ struct TranscriptionQueueStatus: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: summary.title).appFont(.body, weight: .semibold)
                     .lineLimit(1).truncationMode(.middle).help(summary.title)
-                HStack(spacing: 6) {
-                    Text(verbatim: summary.status).lineLimit(1)
-                    if case .running = summary.phase, let startedAt = summary.startedAt {
-                        Text(startedAt, style: .timer).monospacedDigit().fixedSize()
-                    }
-                }.supportingText()
+                Text(verbatim: summary.status).monospacedDigit().supportingText().lineLimit(1)
             }
             Spacer(minLength: 0)
             if summary.filesAfter > 0 {
@@ -261,10 +257,10 @@ enum TranscriptionQueuePreview {
     static func summary(_ state: String?) -> TranscriptionQueueSummary? {
         let activity = String(localized: "Transcribing…")
         return switch state {
-        case "running", "mixed": .init(title: long, phase: .running(activity: activity), startedAt: Date(), progress: 0.42, filesAfter: 11)
+        case "running", "mixed": .init(title: long, phase: .running(activity: activity), secondsRemaining: 170, progress: 0.42, filesAfter: 11)
         case "paused", "cleanup": .init(title: long, phase: .paused, filesAfter: 11)
         case "waiting": .init(title: long, phase: .waiting, filesAfter: 1)
-        case "last": .init(title: "Weekly.m4a", phase: .running(activity: activity), startedAt: Date(), progress: 0.8, filesAfter: 0)
+        case "last": .init(title: "Weekly.m4a", phase: .running(activity: activity), secondsRemaining: 40, progress: 0.8, filesAfter: 0)
         default: nil
         }
     }

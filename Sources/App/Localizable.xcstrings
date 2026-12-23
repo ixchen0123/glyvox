@@ -35960,6 +35960,34 @@
         }
       }
     },
+    "Transcription Options…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opciones de transcripción…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしオプション…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录选项…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉錄選項⋯"
+          }
+        }
+      }
+    },
     "Transcripts and recordings in Transcribe are kept" : {
       "localizations" : {
         "es" : {

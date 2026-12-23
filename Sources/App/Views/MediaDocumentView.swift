@@ -65,18 +65,26 @@ struct MediaDocumentActions: View {
         let refresh: Int
     }
     private var active: Bool { container.media?.isBusy == true && container.media?.document?.id == document.id }
+    @ViewBuilder private func time(_ seconds: Double?) -> some View {
+        if let text = TranscriptionProgressText.time(seconds) { Text(verbatim: text).monospacedDigit().supportingText().fixedSize() }
+    }
     var body: some View {
         // Its own card in Transcribe cancels, resumes and retries a queued file.
         let queued = container.queueOwns(document)
         if active {
             HStack {
-                ProgressView(value: container.media?.progress).controlSize(.small)
+                ProgressView(value: container.media?.isRefining == true ? nil : container.media?.progress).controlSize(.small)
+                    .accessibilityLabel(Text(verbatim: container.media?.activity ?? ""))
+                time(container.media?.secondsRemaining)
                 Button(container.media?.isSummarizing == true ? "Cancel" : "Pause") { container.media?.cancel() }.buttonStyle(SoftButtonStyle())
             }
         }
         if let actionIssue { Text(actionIssue).supportingText().textSelection(.enabled) }
         if queued, let activity = container.queueActivity(document) {
-            ProgressView(value: activity.progress).controlSize(.small).accessibilityLabel(Text(verbatim: activity.label))
+            HStack {
+                ProgressView(value: activity.progress).controlSize(.small).accessibilityLabel(Text(verbatim: activity.label))
+                time(activity.secondsRemaining)
+            }
         }
         let needsAudio = document.stage != .completed && !active && !queued
         let recordingID = needsAudio ? document.recordingID : nil

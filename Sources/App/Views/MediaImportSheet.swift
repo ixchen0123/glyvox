@@ -30,7 +30,7 @@ struct MediaImportSheet: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
     let request: MediaImportRequest
-    @State private var textOnly = RenderMode.value("MEDIA_TIMED") != "1"
+    @State private var textOnly: Bool
     @State private var refine = false
     @State private var configuration = MediaConfiguration(identifySpeakers: RenderMode.value("MEDIA_SPEAKERS") == "1")
     @State private var installing = false
@@ -42,6 +42,13 @@ struct MediaImportSheet: View {
     @State private var readinessID = UUID()
     @State private var speakerInstalled = LocalSpeakerDiarizer.isInstalled
     @State private var appleLocales: [String] = []
+
+    /// `withTimestamps` is the choice the sheet last started with.
+    init(request: MediaImportRequest, withTimestamps: Bool) {
+        self.request = request
+        _textOnly = State(initialValue: !withTimestamps && RenderMode.value("MEDIA_TIMED") != "1")
+    }
+
     private var speech: ASRConfig { textOnly ? container.speechConfig : configuration.asr }
     private var local: Bool { textOnly ? speech.runsOnThisMac : configuration.engine == .local }
     private var dictationLanguage: String {
@@ -183,6 +190,7 @@ struct MediaImportSheet: View {
                     guard !container.pipeline.isBusy else { return }
                     let job = textOnly ? container.pipeline.mediaDictation(refine: refining) : nil
                     let configuration = jobConfiguration
+                    container.settings.transcribesWithTimestamps = !textOnly
                     switch request.source {
                     case .recording(let asset): container.media?.transcribeRecording(asset, configuration: configuration, dictation: job)
                     case .file(let url): container.media?.importFile(url, configuration: configuration, dictation: job)
@@ -227,11 +235,8 @@ struct MediaImportSheet: View {
         checking = true
         defer { if readinessID == token { checking = false } }
         let config = speech
-        let ready: Bool
-        if config.kind == .apple {
-            appleLocales = await AppleSpeechTranscriber.supportedLocaleIdentifiers()
-            ready = await AppleSpeechTranscriber(locale: config.effectiveAppleLocale).isReady()
-        } else { ready = LocalModels.isInstalled(config) }
+        if config.kind == .apple { appleLocales = await AppleSpeechTranscriber.supportedLocaleIdentifiers() }
+        let ready = await AppContainer.speechFilesAreReady(config)
         guard !Task.isCancelled, readinessID == token, config.engineID == speech.engineID else { return }
         speechInstalled = ready
         speakerInstalled = LocalSpeakerDiarizer.isInstalled

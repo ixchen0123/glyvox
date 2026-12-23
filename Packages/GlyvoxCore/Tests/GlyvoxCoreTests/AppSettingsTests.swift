@@ -459,6 +459,16 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(AppSettings(defaults: defaults).pinnedSpeechModels, [])
     }
 
+    func testTheLastTranscriptionChoicePersistsWithoutCountingAsSetup() throws {
+        try withDefaults { defaults in
+            XCTAssertFalse(AppSettings(defaults: defaults).transcribesWithTimestamps)
+            AppSettings(defaults: defaults).transcribesWithTimestamps = true
+            let reopened = AppSettings(defaults: defaults)
+            XCTAssertTrue(reopened.transcribesWithTimestamps)
+            XCTAssertFalse(reopened.hadExistingSetup)
+        }
+    }
+
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
         let name = "glyvox-settings-fixture-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
