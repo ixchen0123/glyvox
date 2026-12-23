@@ -12,6 +12,7 @@ export const guideSlugs = [
   "local-vs-cloud-dictation",
   "free-source-or-official-app",
   "private-meeting-transcription",
+  "mac-dictation-not-working",
   "compare-mac-dictation-apps",
 ] as const;
 

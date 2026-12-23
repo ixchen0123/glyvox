@@ -174,6 +174,13 @@ export const ja: PageCopy = {
       summary:
         "通話を録音するかファイルを読み込み、話者を分けて、字幕を書き出します。",
     },
+    "mac-dictation-not-working": {
+      title: "Mac の音声入力ができないときの対処法",
+      description:
+        "Mac 標準の音声入力が反応しない、文字が出ないときの確認手順。設定、ショートカット、マイクのほか、ターミナル、Google ドキュメント、Chrome での対処も説明します。",
+      summary:
+        "Mac の設定を順に確認し、ターミナル、Google ドキュメント、Chrome の場合も説明します。",
+    },
     "compare-mac-dictation-apps": {
       title: "Mac の音声入力アプリ 10 種を比較",
       metaTitle: "Mac の音声入力アプリ比較：Wispr Flow、Glyvox など 10 種",

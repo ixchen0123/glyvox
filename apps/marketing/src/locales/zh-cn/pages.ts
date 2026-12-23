@@ -160,6 +160,12 @@ export const zhCn: PageCopy = {
         "在 Mac 上录下会议的 App 音频和麦克风，或导入录音、视频文件，在本机转成文字，可选择标出发言人。另附所需权限、限制和导出格式。",
       summary: "录下通话或导入文件，标出发言人，再导出字幕。",
     },
+    "mac-dictation-not-working": {
+      title: "Mac 听写没反应、语音输入突然不好使怎么办？",
+      description:
+        "Mac 自带的听写（语音输入）按了没反应，或打不出字？依次检查设置、快捷键、语音控制和麦克风，再看终端、Google 文档和 Chrome 怎么处理。",
+      summary: "依次检查 Mac 的设置，再看终端、Google 文档和 Chrome。",
+    },
     "compare-mac-dictation-apps": {
       title: "十款 Mac 语音输入软件对比",
       metaTitle: "Mac 语音输入软件对比：Typeless、Wispr Flow、Glyvox 等",

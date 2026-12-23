@@ -177,13 +177,14 @@ holds the rules and the parts.
 ## Search and product guides
 
 Each homepage section links to the guides that answer its next question, eight in
-all, and the footer lists all nine on every page; the hub gives each a title and one
+all, and the footer lists all ten on every page; the hub gives each a title and one
 line. The guides: offline setup
 (choosing a model for your language), mixed Chinese and English dictation
 (with the measurement above), dictating prompts into Claude Code, Codex and
 terminals, letting an AI agent run Glyvox through the glyvox command, checking
 changed numbers, negations and names before pasting, local/cloud data flow, downloading
-the app versus building it from source, private meeting transcription, and a dated
+the app versus building it from source, private meeting transcription, what to check
+when the Mac's own Dictation stops working, and a dated
 comparison with VoiceInk, Handy, Typeless and Apple Dictation on macOS 27. The comparison cites each product's own pages
 or source with check dates, says where competitors are better, marks unknown
 cells "Not checked", includes whether each can be downloaded and tried today,
@@ -192,6 +193,12 @@ becomes a block of labelled rows instead of scrolling sideways. Recheck every ro
 its date; never add rankings, reviews or benchmark numbers. Keep their
 answers in static HTML, with descriptive internal links, visible breadcrumbs and
 semantic comparison tables.
+The Dictation help guide fixes Apple's feature first, for readers who never install
+Glyvox; Glyvox gets one short section near the end, with its limits. Each step links the
+Apple, Google or terminal page it comes from (`src/data/mac-dictation.ts`) and uses that
+vendor's own setting names in each language, with the macOS version and check date on the
+page. A cause no official page states stays out. Recheck the links before changing the
+date, Warp's open issue included.
 Cloud refinement can receive enabled app context as well as transcript and
 instructions; some speech providers receive language and vocabulary hints.
 The agent guide and Support's command-line answers follow `docs/cli.md`: command-line

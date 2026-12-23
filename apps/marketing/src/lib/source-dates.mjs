@@ -79,6 +79,8 @@ export function sourcesOf(pathname, codes) {
     ];
     if (guide[1] === "compare-mac-dictation-apps")
       files.push("src/data/comparison.ts");
+    if (guide[1] === "mac-dictation-not-working")
+      files.push("src/data/mac-dictation.ts");
     if (guide[1] === "mixed-chinese-english-dictation")
       files.push("src/data/mixed-asr.ts");
     if (

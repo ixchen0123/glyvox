@@ -259,6 +259,7 @@ export const zhCn: Messages = {
       "local-vs-cloud-dictation": "本机还是云端",
       "free-source-or-official-app": "下载或自己编译",
       "private-meeting-transcription": "在本机转录会议",
+      "mac-dictation-not-working": "自带听写没反应",
       "compare-mac-dictation-apps": "对比 Glyvox",
     },
   },

@@ -259,6 +259,7 @@ export const zhTw: Messages = {
       "local-vs-cloud-dictation": "本機或雲端",
       "free-source-or-official-app": "下載或自行編譯",
       "private-meeting-transcription": "會議轉成逐字稿",
+      "mac-dictation-not-working": "內建聽寫沒反應",
       "compare-mac-dictation-apps": "聽寫比較",
     },
   },

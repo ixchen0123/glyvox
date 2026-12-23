@@ -277,6 +277,7 @@ export const en: Messages = {
       "local-vs-cloud-dictation": "Local or cloud",
       "free-source-or-official-app": "Download or build",
       "private-meeting-transcription": "Transcribe meetings privately",
+      "mac-dictation-not-working": "Mac dictation not working",
       "compare-mac-dictation-apps": "Compare Glyvox",
     },
   },

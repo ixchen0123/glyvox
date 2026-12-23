@@ -282,6 +282,7 @@ export const ja: Messages = {
       "local-vs-cloud-dictation": "ローカルかクラウドか",
       "free-source-or-official-app": "ダウンロードかビルドか",
       "private-meeting-transcription": "会議を Mac で文字起こし",
+      "mac-dictation-not-working": "Mac の音声入力ができない",
       "compare-mac-dictation-apps": "Glyvox を比較",
     },
   },

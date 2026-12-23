@@ -161,6 +161,12 @@ export const zhTw: PageCopy = {
         "在 Mac 上錄下會議的 App 音訊與麥克風，或匯入錄音檔、影片，在本機轉成逐字稿，可選擇標出講者。另說明所需權限、限制與匯出格式。",
       summary: "錄下通話或匯入檔案，標出講者，再匯出字幕。",
     },
+    "mac-dictation-not-working": {
+      title: "Mac 聽寫沒反應、無法使用怎麼辦？",
+      description:
+        "Mac 內建的聽寫（語音輸入）按了沒反應，或打不出字？依序檢查設定、快捷鍵、語音控制與麥克風，再看終端機、Google 文件和 Chrome 怎麼處理。",
+      summary: "依序檢查 Mac 的設定，再看終端機、Google 文件與 Chrome。",
+    },
     "compare-mac-dictation-apps": {
       title: "十款 Mac 語音輸入 App 比較",
       metaTitle: "Mac 語音輸入 App 比較：Typeless、Wispr Flow、Glyvox 等",

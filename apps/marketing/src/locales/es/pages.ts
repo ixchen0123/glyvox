@@ -176,6 +176,13 @@ export const es: PageCopy = {
       summary:
         "Graba una llamada o importa un archivo, etiqueta a los hablantes y exporta subtítulos.",
     },
+    "mac-dictation-not-working": {
+      title: "El dictado del Mac no funciona: qué revisar",
+      description:
+        "¿El dictado de tu Mac no responde o no escribe nada? Revisa el ajuste, el atajo, Control por voz y el micrófono, y luego Terminal, Google Docs y Chrome.",
+      summary:
+        "Revisa en orden los ajustes del Mac y luego Terminal, Documentos de Google y Chrome.",
+    },
     "compare-mac-dictation-apps": {
       title: "Compara diez apps de dictado por voz para Mac",
       metaTitle: "Apps de dictado para Mac: Wispr Flow, Glyvox y ocho más",
