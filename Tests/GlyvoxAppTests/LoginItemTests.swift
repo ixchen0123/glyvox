@@ -93,14 +93,14 @@ final class LoginItemTests: XCTestCase {
     }
 
     func testOnlyAnInstalledCopyRegisters() {
-        let home = URL(fileURLWithPath: "/Users/someone", isDirectory: true)
-        for path in ["/Applications/Glyvox.app", "/Applications/Tools/Glyvox.app", "/Users/someone/Applications/Glyvox.app"] {
+        let home = URL(fileURLWithPath: "/Homes/someone", isDirectory: true)
+        for path in ["/Applications/Glyvox.app", "/Applications/Tools/Glyvox.app", "/Homes/someone/Applications/Glyvox.app"] {
             XCTAssertTrue(LoginItem.canRegister(URL(fileURLWithPath: path), home: home), path)
         }
         for path in ["/Volumes/Glyvox/Glyvox.app", "/Volumes/External/Applications/Glyvox.app",
                      "/private/var/folders/x/AppTranslocation/1/d/Glyvox.app",
-                     "/Users/someone/Library/Developer/Xcode/DerivedData/glyvox/Build/Products/Debug/Glyvox.app",
-                     "/Users/someone/Downloads/Glyvox.app", "/Users/other/Applications/Glyvox.app",
+                     "/Homes/someone/Library/Developer/Xcode/DerivedData/glyvox/Build/Products/Debug/Glyvox.app",
+                     "/Homes/someone/Downloads/Glyvox.app", "/Homes/other/Applications/Glyvox.app",
                      "/ApplicationsOld/Glyvox.app", "/Applications/../Volumes/Glyvox/Glyvox.app",
                      "/Applications/Xcode.app/Contents/Developer/usr/bin"] {
             XCTAssertFalse(LoginItem.canRegister(URL(fileURLWithPath: path), home: home), path)
