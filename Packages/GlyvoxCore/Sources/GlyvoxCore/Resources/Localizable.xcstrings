@@ -1682,7 +1682,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声入力をコピーしました。⌘V でペーストできます"
+            "value" : "音声入力をコピーしました。⌘V でペーストできます。"
           }
         },
         "zh-Hans" : {
@@ -10484,19 +10484,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは %lld 文字を超えているため、変更していません。音声入力の結果をコピーしました"
+            "value" : "選択したテキストは %lld 文字を超えているため、変更していません。音声入力の結果をコピーしました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为超过 %lld 个字符。听写结果已复制"
+            "value" : "选中的文本没有修改，因为超过 %lld 个字符。听写结果已复制。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為超過 %lld 個字元。聽寫結果已拷貝"
+            "value" : "選取的文字沒有修改，因為超過 %lld 個字元。聽寫結果已拷貝。"
           }
         }
       }
@@ -10568,19 +10568,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形サービスに接続できませんでした"
+            "value" : "選択したテキストは変更していません。整形サービスに接続できませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为无法连接润色服务"
+            "value" : "选中的文本没有修改，因为无法连接润色服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為連不上潤稿服務"
+            "value" : "選取的文字沒有修改，因為連不上潤稿服務。"
           }
         }
       }
@@ -10596,19 +10596,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。先に「モデル」で整形のプロバイダを選択してください"
+            "value" : "選択したテキストは変更していません。先に「モデル」で整形のプロバイダを選択してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，请先在“模型”中选择润色提供商"
+            "value" : "选中的文本没有修改，请先在“模型”中选择润色提供商。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，請先在「模型」選擇潤稿供應商"
+            "value" : "選取的文字沒有修改，請先在「模型」選擇潤稿供應商。"
           }
         }
       }
@@ -10624,19 +10624,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形に失敗したため、話した内容をコピーしました"
+            "value" : "選択したテキストは変更していません。整形に失敗したため、話した内容をコピーしました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改。润色失败，你说的话已复制"
+            "value" : "选中的文本没有修改。润色失败，你说的话已复制。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改。潤稿失敗，你說的話已拷貝"
+            "value" : "選取的文字沒有修改。潤稿失敗，你說的話已拷貝。"
           }
         }
       }
@@ -10652,19 +10652,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形に失敗した理由は「履歴」にあります"
+            "value" : "選択したテキストは変更していません。整形に失敗した理由は「履歴」にあります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，润色失败的原因在“历史记录”"
+            "value" : "选中的文本没有修改，润色失败的原因在“历史记录”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，潤稿失敗的原因在「記錄」"
+            "value" : "選取的文字沒有修改，潤稿失敗的原因在「記錄」。"
           }
         }
       }
@@ -10680,19 +10680,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形に時間がかかりすぎました"
+            "value" : "選択したテキストは変更していません。整形に時間がかかりすぎました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为润色太久没有响应"
+            "value" : "选中的文本没有修改，因为润色太久没有响应。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為潤稿太久沒有回應"
+            "value" : "選取的文字沒有修改，因為潤稿太久沒有回應。"
           }
         }
       }
@@ -10708,19 +10708,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形の結果を使用できませんでした"
+            "value" : "選択したテキストは変更していません。整形の結果を使用できませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为润色结果不能用"
+            "value" : "选中的文本没有修改，因为润色结果不能用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為潤稿結果不能用"
+            "value" : "選取的文字沒有修改，因為潤稿結果不能用。"
           }
         }
       }
@@ -10736,19 +10736,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形サービスの利用上限に達しました"
+            "value" : "選択したテキストは変更していません。整形サービスの利用上限に達しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为润色服务已达用量上限"
+            "value" : "选中的文本没有修改，因为润色服务已达用量上限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為潤稿服務已達用量上限"
+            "value" : "選取的文字沒有修改，因為潤稿服務已達用量上限。"
           }
         }
       }
@@ -10764,19 +10764,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。オフラインです"
+            "value" : "選択したテキストは変更していません。オフラインです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为没有网络"
+            "value" : "选中的文本没有修改，因为没有网络。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為沒有網路"
+            "value" : "選取的文字沒有修改，因為沒有網路。"
           }
         }
       }
