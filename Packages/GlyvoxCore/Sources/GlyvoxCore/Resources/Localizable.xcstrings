@@ -4525,7 +4525,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声入力の内容をコピーしました"
+            "value" : "音声入力をコピーしました"
           }
         },
         "zh-Hans" : {
