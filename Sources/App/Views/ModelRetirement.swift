@@ -2,25 +2,26 @@ import GlyvoxCore
 import SwiftUI
 
 extension SpeechModelRetirementNotice {
-    /// Home's sentence: the model, the day and the page that changes it.
+    /// Home's sentence: the model and the day. The button beside it names the page.
     func message(at now: Date) -> String {
         let model = retirement.title, date = retirement.dateText(.long)
         switch use {
         case .appDefault:
             if retirement.hasPassed(at: now) {
-                return String(localized: "\(model) was due to stop working on \(date). Choose another model in Models.")
+                return String(localized: "\(model) may have been retired on \(date). Choose another model.")
             }
             return retirement.isAnnounced
-                ? String(localized: "\(model) stops working on \(date). Choose another model in Models.")
-                : String(localized: "\(model) may stop working on \(date). Choose another model in Models.")
+                ? String(localized: "\(model) stops working on \(date). Choose another model.")
+                : String(localized: "\(model) may stop working on \(date). Choose another model.")
         case .profiles(let names):
-            let profiles = names.formatted(.list(type: .and))
+            // Each name keeps its own quotation marks: “Email” and “Notes” are two profiles.
+            let profiles = names.map { String(localized: "“\($0)”") }.formatted(.list(type: .and))
             if retirement.hasPassed(at: now) {
-                return String(localized: "\(model), used by \(profiles), was due to stop working on \(date). Choose another model in Profiles.")
+                return String(localized: "\(model), used by \(profiles), may have been retired on \(date). Choose another model.")
             }
             return retirement.isAnnounced
-                ? String(localized: "\(model), used by \(profiles), stops working on \(date). Choose another model in Profiles.")
-                : String(localized: "\(model), used by \(profiles), may stop working on \(date). Choose another model in Profiles.")
+                ? String(localized: "\(model), used by \(profiles), stops working on \(date). Choose another model.")
+                : String(localized: "\(model), used by \(profiles), may stop working on \(date). Choose another model.")
         }
     }
 }
@@ -55,7 +56,11 @@ struct ModelRetirementTag: View {
     }
 
     static func detail(_ retirement: SpeechModelRetirement) -> String {
-        String(localized: "The provider may change this date. Checked on \(retirement.checkedText(.long)).")
+        let checked = retirement.checkedText(.long)
+        // Only OpenRouter serves another company's model without a date of its own.
+        return retirement.isAnnounced
+            ? String(localized: "Date as of \(checked). The provider may change it.")
+            : String(localized: "OpenAI’s date as of \(checked). OpenRouter hasn’t announced one.")
     }
 
     var body: some View {
