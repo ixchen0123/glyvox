@@ -3049,7 +3049,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se canceló antes de la entrega. El texto no se pegó."
+            "value" : "Se canceló antes de insertar el texto. No se pegó nada."
           }
         },
         "ja" : {
@@ -6830,7 +6830,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El texto en directo no está disponible para %@. Usa Apple Speech para la vista previa, o un modelo marcado como Texto en directo en Modelos."
+            "value" : "El texto en directo no está disponible para %@. Usa Apple Speech para la vista previa, o un modelo marcado como “Texto en directo” en Modelos."
           }
         },
         "ja" : {
@@ -7335,13 +7335,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se denegó el acceso al micrófono. Actívalo en Ajustes del Sistema > Privacidad y seguridad > Micrófono."
+            "value" : "Se denegó el acceso al micrófono. Actívalo en Ajustes del Sistema → Privacidad y seguridad → Micrófono."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "マイクへのアクセスが拒否されました。システム設定 >「プライバシーとセキュリティ」>「マイク」でオンにしてください。"
+            "value" : "マイクへのアクセスが拒否されました。「システム設定」→「プライバシーとセキュリティ」→「マイク」でオンにしてください。"
           }
         },
         "zh-Hans" : {
@@ -9612,13 +9612,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La grabación se detuvo a los %@ porque las grabaciones pendientes ocupan el resto del límite de memoria. Reinténtalas o descártalas en Glyvox para poder grabar más tiempo."
+            "value" : "La grabación se detuvo al llegar a %@ porque las grabaciones pendientes ocupan el resto del límite de memoria. Reinténtalas o descártalas en Glyvox para poder grabar más tiempo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未処理の録音がメモリ上限の残りを使っているため、%@ 録音したところで停止しました。より長く録音するには、Glyvox で未処理の録音を再試行するか破棄してください。"
+            "value" : "未処理の録音がたまっているため、%@ で録音を停止しました。より長く録音するには、Glyvox で未処理の録音を再試行するか破棄してください。"
           }
         },
         "zh-Hans" : {
@@ -9646,7 +9646,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La grabación se detuvo a los %1$@, el máximo que %2$@ transcribe de una vez. Lo que dijiste después no se grabó."
+            "value" : "La grabación se detuvo al llegar a %1$@, el máximo que %2$@ transcribe de una vez. Lo que dijiste después no se grabó."
           }
         },
         "ja" : {
@@ -9674,7 +9674,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La grabación se detuvo a los %@, el máximo fijado en Ajustes. Lo que dijiste después no se grabó."
+            "value" : "La grabación se detuvo al llegar a %@, el máximo fijado en Ajustes. Lo que dijiste después no se grabó."
           }
         },
         "ja" : {
@@ -10016,7 +10016,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se rechazó descargar %@: apunta fuera de la carpeta de modelos."
+            "value" : "Se rechazó la descarga de %@: apunta fuera de la carpeta de modelos."
           }
         },
         "ja" : {
@@ -10394,7 +10394,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La entrega por script falló o se interrumpió. Puede que ya haya actuado; no se reintentó. Tu texto se conserva en el Historial."
+            "value" : "El envío al script falló o se interrumpió. Puede que el script ya haya actuado; no se reintentó. Tu texto se conserva en el Historial."
           }
         },
         "ja" : {
@@ -10422,7 +10422,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Error en la entrega por script: %@"
+            "value" : "Error en el envío al script: %@"
           }
         },
         "ja" : {
@@ -10450,7 +10450,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se agotó el tiempo de la entrega por script. Puede que el script ya haya actuado sobre el texto; no se reintentó."
+            "value" : "Se agotó el tiempo del envío al script. Puede que el script ya haya actuado sobre el texto; no se reintentó."
           }
         },
         "ja" : {
@@ -10478,13 +10478,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El script terminó con el estado %d."
+            "value" : "El script terminó con el código de salida %d."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリプトは状態 %d で終了しました。"
+            "value" : "スクリプトが終了コード %d で終了しました。"
           }
         },
         "zh-Hans" : {
@@ -10954,13 +10954,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configura el CLI de refinamiento en Modelos o desactívalo."
+            "value" : "Configura el CLI de refinamiento en Modelos o desactiva el refinamiento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「モデル」で整形用の CLI を設定するか、オフにしてください。"
+            "value" : "「モデル」で整形用の CLI を設定するか、整形をオフにしてください。"
           }
         },
         "zh-Hans" : {
@@ -11831,7 +11831,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La entrega del texto ya empezó y no se puede cancelar de forma segura."
+            "value" : "El texto ya se está insertando y no se puede cancelar de forma segura."
           }
         },
         "ja" : {
@@ -13427,13 +13427,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se eliminó el perfil de este atajo. Elige otro perfil en Ajustes > Atajos de teclado."
+            "value" : "Se eliminó el perfil de este atajo. Elige otro perfil en Ajustes → Atajos de teclado."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このショートカットのモードは削除されました。「設定」>「キーボードショートカット」で別のモードを選択してください。"
+            "value" : "このショートカットのモードは削除されました。「設定」→「キーボードショートカット」で別のモードを選択してください。"
           }
         },
         "zh-Hans" : {
@@ -14673,7 +14673,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "そこでは別のテキストが選択されていたため、ペーストしませんでした。"
+            "value" : "入力先で別のテキストが選択されていたため、ペーストしませんでした。"
           }
         },
         "zh-Hans" : {

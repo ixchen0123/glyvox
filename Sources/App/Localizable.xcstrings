@@ -1019,7 +1019,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "100 語あたり %@"
+            "value" : "100 文字あたり %@"
           }
         },
         "zh-Hans" : {
@@ -1384,7 +1384,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 語"
+            "value" : "%@ 文字"
           }
         },
         "zh-Hans" : {
@@ -1412,7 +1412,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 語を音声入力"
+            "value" : "%@ 文字を音声入力"
           }
         },
         "zh-Hans" : {
@@ -1620,7 +1620,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@、%2$lld 語、%3$lld パーセント"
+            "value" : "%1$@、%2$lld 文字、%3$lld パーセント"
           }
         },
         "zh-Hans" : {
@@ -1683,7 +1683,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@、またはアプリごと"
+            "value" : "%@（アプリごとに切り替え）"
           }
         },
         "zh-Hans" : {
@@ -2106,7 +2106,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 語/分"
+            "value" : "%lld 文字/分"
           }
         },
         "zh-Hans" : {
@@ -2219,7 +2219,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld言語"
+            "value" : "%lld 言語"
           }
         },
         "zh-Hans" : {
@@ -2275,7 +2275,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ほかに %lld 件のアプリルールの設定が必要です。"
+            "value" : "ほかに %lld 件のアプリのルールで設定が必要です。"
           }
         },
         "zh-Hans" : {
@@ -2556,7 +2556,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 件の設定手順に対応が必要です"
+            "value" : "未完了の設定が %lld 件あります"
           }
         },
         "zh-Hans" : {
@@ -2676,7 +2676,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 語、%2$lld 語/分、%3$@"
+            "value" : "%1$lld 文字、%2$lld 文字/分、%3$@"
           }
         },
         "zh-Hans" : {
@@ -2822,7 +2822,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ほかに 1 件のアプリルールの設定が必要です。"
+            "value" : "ほかに 1 件のアプリのルールで設定が必要です。"
           }
         },
         "zh-Hans" : {
@@ -2906,7 +2906,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 件の設定手順に対応が必要です"
+            "value" : "未完了の設定が 1 件あります"
           }
         },
         "zh-Hans" : {
@@ -3102,7 +3102,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps de IA confirmadas: %1$lld de %2$lld"
+            "value" : "Dictados confirmados en apps de IA: %1$lld de %2$lld"
           }
         },
         "ja" : {
@@ -5551,7 +5551,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリルールで選ばれるモード「%@」がこのモデルを使用しています。削除する前に「モード」で別のモデルを選択してください。"
+            "value" : "アプリのルールで選ばれるモード「%@」がこのモデルを使用しています。削除する前に「モード」で別のモデルを選択してください。"
           }
         },
         "zh-Hans" : {
@@ -7589,7 +7589,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cancela el dictado actual y descarta su audio sin guardar. La entrega del texto no se puede cancelar una vez iniciada."
+            "value" : "Cancela el dictado actual y descarta su audio sin guardar. Una vez que el texto empieza a insertarse, ya no se puede cancelar."
           }
         },
         "ja" : {
@@ -9354,7 +9354,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No enviar si hay palabras tipo código"
+            "value" : "No enviar si hay palabras que parecen código"
           }
         },
         "ja" : {
@@ -9612,7 +9612,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同じ内容を毎分 40 語で入力した場合との比較"
+            "value" : "同じ内容を毎分 40 文字で入力した場合との比較"
           }
         },
         "zh-Hans" : {
@@ -13652,7 +13652,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "試験的"
+            "value" : "実験的"
           }
         },
         "zh-Hans" : {
@@ -13708,7 +13708,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "試験的なモデル（%lld）"
+            "value" : "実験的なモデル（%lld）"
           }
         },
         "zh-Hans" : {
@@ -14324,7 +14324,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marcados: %1$lld%% de %2$lld dictados"
+            "value" : "Marcados: %1$lld %% de %2$lld dictados"
           }
         },
         "ja" : {
@@ -14352,7 +14352,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa “Salida y automatización” de Ajustes"
+            "value" : "Se aplica “Salida y automatización” de Ajustes"
           }
         },
         "ja" : {
@@ -14380,7 +14380,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sigue la selección de Modelos"
+            "value" : "Se usa el modelo elegido en Modelos"
           }
         },
         "ja" : {
@@ -14857,7 +14857,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si activas Leer el contexto de la app o usas el atajo Editar, Glyvox también lee texto de esa app y lo envía al proveedor de refinamiento que hayas elegido."
+            "value" : "Si activas “Leer el contexto de la app” o usas el atajo “Editar”, Glyvox también lee texto de esa app y lo envía al proveedor de refinamiento que hayas elegido."
           }
         },
         "ja" : {
@@ -16259,7 +16259,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espera tu atajo en la barra de menús, sin abrir ninguna ventana"
+            "value" : "Glyvox espera tu atajo en la barra de menús, sin abrir ninguna ventana"
           }
         },
         "ja" : {
@@ -16830,7 +16830,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ を長押しして開始し、話します。音声入力するたびにバーが 1 本増えます。"
+            "value" : "%@ を長押しして話し始めます。音声入力するたびにバーが 1 本増えます。"
           }
         },
         "zh-Hans" : {
@@ -16859,7 +16859,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ を長押しして開始し、話します。もう一度押すと入力されます。"
+            "value" : "%@ を長押しして話し始め、もう一度押すと入力されます。"
           }
         },
         "zh-Hans" : {
@@ -17336,7 +17336,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si su interruptor ya está activado"
+            "value" : "Si el interruptor de Glyvox ya está activado"
           }
         },
         "ja" : {
@@ -18217,7 +18217,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "そのアプリルールも削除されます。この操作は取り消せません。"
+            "value" : "このモードを使うアプリのルールも削除されます。この操作は取り消せません。"
           }
         },
         "zh-Hans" : {
@@ -19186,7 +19186,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべてのローカルモデルを、プロバイダのフィルタや試験的なモデルとともに表示します。"
+            "value" : "すべてのローカルモデルを、プロバイダのフィルタや実験的なモデルとともに表示します。"
           }
         },
         "zh-Hans" : {
@@ -22283,7 +22283,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語数なし"
+            "value" : "文字数なし"
           }
         },
         "zh-Hans" : {
@@ -22893,7 +22893,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Números, negaciones y nombres que añadió el refinamiento, y palabras tipo código"
+            "value" : "Números, negaciones y nombres que añadió el refinamiento, y palabras que parecen código"
           }
         },
         "ja" : {
@@ -23207,7 +23207,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limpieza en el dispositivo"
+            "value" : "Refinamiento en el dispositivo"
           }
         },
         "ja" : {
@@ -23927,7 +23927,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre otra copia de Glyvox"
+            "value" : "El comando abre otra copia de Glyvox"
           }
         },
         "ja" : {
@@ -24668,7 +24668,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "100 語あたり"
+            "value" : "100 文字あたり"
           }
         },
         "zh-Hans" : {
@@ -30246,7 +30246,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "遅れそうです。10 時に会いましょう！"
+            "value" : "少し遅れます。10 時に着きます！"
           }
         },
         "zh-Hans" : {
@@ -30946,7 +30946,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entrega por script"
+            "value" : "Envío al script"
           }
         },
         "ja" : {
@@ -31260,7 +31260,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "検索結果には試験的なモデルも含まれます。"
+            "value" : "検索結果には実験的なモデルも含まれます。"
           }
         },
         "zh-Hans" : {
@@ -31422,7 +31422,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecciona texto, mantén pulsado y di qué cambiar. Envía la selección a tu proveedor de refinamiento."
+            "value" : "Selecciona texto, mantén pulsado y di qué cambiar. La selección se envía a tu proveedor de refinamiento."
           }
         },
         "ja" : {
@@ -34018,7 +34018,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detiene la grabación y empieza la transcripción. El procesamiento y la entrega del texto continúan después de esta acción."
+            "value" : "Detiene la grabación y empieza la transcripción. El procesamiento y la inserción del texto continúan después de esta acción."
           }
         },
         "ja" : {
@@ -35124,7 +35124,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este perfil no pule el texto. %@ pule los perfiles que usan refinamiento."
+            "value" : "Este perfil no pule el texto. %@ lo hace en los perfiles que usan refinamiento."
           }
         },
         "ja" : {
@@ -35152,7 +35152,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este perfil no pule el texto. Apple Intelligence puede pulir los perfiles que usan refinamiento, en este Mac y sin clave de API."
+            "value" : "Este perfil no pule el texto. Apple Intelligence puede hacerlo en los perfiles que usan refinamiento, en este Mac y sin clave de API."
           }
         },
         "ja" : {
@@ -35180,7 +35180,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este perfil no pule el texto. Apple Intelligence pule los perfiles que usan refinamiento."
+            "value" : "Este perfil no pule el texto. Apple Intelligence lo hace en los perfiles que usan refinamiento."
           }
         },
         "ja" : {
@@ -37693,7 +37693,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語/分"
+            "value" : "文字/分"
           }
         },
         "zh-Hans" : {
@@ -37911,7 +37911,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con “Modelo de voz seleccionado” como fuente de la vista previa en directo, envía el audio al proveedor mientras hablas y después vuelve a enviar la grabación, así que se cobra dos veces"
+            "value" : "Con “Modelo de voz seleccionado” como fuente de la vista previa en directo, el audio se envía al proveedor mientras hablas y después se vuelve a enviar la grabación, así que se cobra dos veces"
           }
         },
         "ja" : {
@@ -37939,7 +37939,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con “Modelo de voz seleccionado” como fuente de la vista previa en directo, envía el audio al proveedor mientras hablas; el texto en directo pasa a ser la transcripción"
+            "value" : "Con “Modelo de voz seleccionado” como fuente de la vista previa en directo, el audio se envía al proveedor mientras hablas; el texto en directo pasa a ser la transcripción"
           }
         },
         "ja" : {
@@ -38029,7 +38029,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語数"
+            "value" : "文字数"
           }
         },
         "zh-Hans" : {
@@ -38281,7 +38281,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声入力すると、ここに速度、語数、節約した時間が表示されます。"
+            "value" : "音声入力すると、ここに速度、文字数、節約した時間が表示されます。"
           }
         },
         "zh-Hans" : {
@@ -38309,7 +38309,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「履歴」を読み込めるようになると、速度、語数、節約した時間が再び表示されます。"
+            "value" : "「履歴」を読み込めるようになると、速度、文字数、節約した時間が再び表示されます。"
           }
         },
         "zh-Hans" : {
@@ -38359,7 +38359,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus palabras se envían a %@ y cuentan para tu uso. Antes se envía un ejemplo para comprobar que funciona."
+            "value" : "Tus palabras se envían a %@ y consumen parte de tu límite de uso. Antes se envía un ejemplo para comprobar que funciona."
           }
         },
         "ja" : {
@@ -39151,7 +39151,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語"
+            "value" : "文字"
           }
         },
         "zh-Hans" : {
@@ -40357,7 +40357,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未処理の録音が複数あります。もう一度録音するには、1つを再試行するか破棄してください。"
+            "value" : "未処理の録音が複数あります。もう一度録音するには、1 つを再試行するか破棄してください。"
           }
         },
         "zh-Hans" : {
