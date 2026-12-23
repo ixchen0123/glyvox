@@ -3,6 +3,61 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-36-0": {
+    title: "设置时就能选用 Claude Code 或 Codex",
+    changes: [
+      {
+        title: "设置向导可以选用 Claude Code 或 Codex",
+        description:
+          "如果这台 Mac 已安装并登录 Claude Code 或 Codex，设置向导的最后一步现在可以直接用它润色，使用你的 Claude 或 ChatGPT 订阅。选用前会说明文字发送到哪里，再发送一句示例，确认能用才会开启润色。不能用时，会告诉你是还没登录、已达到用量上限，还是没有网络。Apple Intelligence 可以使用时，仍会优先推荐它。润色关闭时，“主页”的“打开模型”会直接带你到润色设置。",
+      },
+      {
+        title: "录音停止前会倒计时",
+        description:
+          "听写快到录音上限时，录音窗口会倒计时最后 30 秒。上限是 10 分钟，可以在“设置”中调短。如果录音因此停止，Glyvox 会粘贴已录到的内容，并说明停止的原因，让你知道之后说的话没有录到。这时不会自动发送消息。上限不到两分钟时，倒计时会缩短；不到 20 秒则不倒计时。",
+      },
+      {
+        title: "连不上下载来源时，可以改用其他模型",
+        description:
+          "在 Mac 上运行的语音模型，大多只有一个下载来源，有些网络连不上。遇到这种情况时，设置向导和“模型”现在会提供 SenseVoice，它还可以从另一个来源下载。SenseVoice 能识别中文、粤语、英语、日语和韩语，所以只有用这些语言听写时才会出现按钮。在你点按按钮之前，不会有任何改变。",
+      },
+      {
+        title: "云端语音模型停用前会提醒",
+        description:
+          "OpenAI 预计在 2027 年 2 月 26 日停用 GPT-4o Transcribe 和 GPT-4o Mini Transcribe，Mistral 预计在 2027 年 4 月 30 日停用 Voxtral Mini Transcribe。OpenRouter 上的 Whisper 1 也可能停用。“模型”现在会显示这些日期。如果听写或任何模式使用这些模型，“主页”也会提醒你。Glyvox 不会自动更换模型，请在停用前选择其他模型。",
+      },
+      {
+        title: "没有网络时，不再久等润色",
+        description:
+          "以前没有网络时，用 Claude Code 润色可能要等大约一分钟，用 Codex 也要十几秒，文字才会出现。现在 Glyvox 会马上粘贴未润色的文字，并告诉你没有网络。如果用的是编辑快捷键，选中的文本会保持原样。",
+      },
+      {
+        title: "Claude Code 和 Codex 的错误信息更清楚",
+        description:
+          "Claude Code 或 Codex 出错时，Glyvox 现在会显示工具本身的信息，不再显示“HTTP 1”这类看不出原因的代码。",
+      },
+      {
+        title: "润色途中取消，文字会留在历史记录",
+        description:
+          "以前在润色途中取消听写，已经识别出的文字也会消失。现在文字会留在“历史记录”，并注明已取消，不会粘贴或复制。如果在说话或转录时就取消，仍会丢弃这次听写。",
+      },
+      {
+        title: "有一段识别不出来，转录仍会完成",
+        description:
+          "以前这台 Mac 上的模型如果无法完成文件中的某一段，整份转录就会停在那里，点按“继续”也会停在同一个地方。现在“转录”会标出那一段的时间，并完成其他部分。转录文本和复制的文字会显示哪里有缺，导出的 SRT 字幕会留空，摘要也会注明可能不完整。之前卡住的文件，点按“继续”就能完成。",
+      },
+      {
+        title: "本地模型漏字时不再毫无提示",
+        description:
+          "许多本地模型对每一段声音能写出的文字有上限。说话很密集，或模型卡住不断重复时，后面的文字可能会丢失。从 0.35.1 开始，部分模型会把那一段切短后重新识别。现在 Qwen3-ASR、Whisper 和其他有这种上限的本地模型也会这样做。如果模型还是无法完成听写，Glyvox 会告诉你，并保留录音。",
+      },
+      {
+        title: "用 GPT-4o Transcribe 转录长录音不再缺少结尾",
+        description:
+          "OpenAI 的 GPT-4o Transcribe 和 GPT-4o Mini Transcribe 一次能写出的文字有限，较长的听写或文件可能会缺少结尾，却没有任何提示。现在超过四分钟的录音会在安静的地方切开，分段发送，再按顺序接起来。通过 OpenRouter 使用这两个模型时也一样。如果返回的文字还是不完整，Glyvox 会告诉你，并保留录音。",
+      },
+    ],
+  },
   "0-35-1": {
     title: "模型下载会从中断的地方继续",
     changes: [

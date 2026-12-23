@@ -3,6 +3,61 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-36-0": {
+    title: "Claude Code y Codex en la configuración guiada",
+    changes: [
+      {
+        title: "Elige Claude Code o Codex en la configuración guiada",
+        description:
+          "Si tienes Claude Code o Codex instalado y con la sesión iniciada, el último paso de la configuración guiada ya puede usarlo para pulir tus palabras con tu suscripción a Claude o ChatGPT. Te dice adónde se envían tus palabras, manda un ejemplo y activa el refinamiento solo si funciona. Si no, te indica si falta iniciar sesión, si has alcanzado el límite de uso o si no tienes conexión. Cuando Apple Intelligence está disponible, sigue siendo la primera sugerencia. Con el refinamiento desactivado, «Abrir Modelos» en Inicio te lleva directamente a sus ajustes.",
+      },
+      {
+        title: "Cuenta atrás antes de que se detenga la grabación",
+        description:
+          "Cuando un dictado se acerca al límite, la ventana de grabación muestra una cuenta atrás de los últimos 30 segundos. El límite es de 10 minutos, salvo que lo acortes en Ajustes. Si la grabación se detiene ahí, Glyvox pega lo que dijiste hasta ese momento y te explica por qué se detuvo, para que sepas que el resto no se grabó. En ese caso no envía el mensaje por ti. Con un límite de menos de dos minutos, la cuenta atrás es más corta; con menos de 20 segundos, no aparece.",
+      },
+      {
+        title: "Otro modelo cuando no se puede acceder a la descarga",
+        description:
+          "La mayoría de los modelos de voz que funcionan en tu Mac tienen una sola fuente de descarga, y algunas redes no pueden acceder a ella. Cuando eso pasa, la configuración guiada y Modelos ofrecen ahora SenseVoice, que también se puede descargar desde otra fuente. Reconoce chino, cantonés, inglés, japonés y coreano, así que el botón solo aparece si dictas en uno de esos idiomas. Nada cambia hasta que lo pulsas.",
+      },
+      {
+        title: "Aviso antes de que se retire un modelo de voz en la nube",
+        description:
+          "OpenAI prevé retirar GPT-4o Transcribe y GPT-4o Mini Transcribe el 26 de febrero de 2027, y Mistral prevé retirar Voxtral Mini Transcribe el 30 de abril de 2027. Es posible que Whisper 1 en OpenRouter también deje de funcionar. Modelos muestra ahora estas fechas, e Inicio te avisa si el dictado o alguno de tus perfiles usa uno de esos modelos. Glyvox nunca cambia tu modelo por su cuenta, así que elige otro antes de esa fecha.",
+      },
+      {
+        title: "Sin largas esperas cuando no tienes conexión",
+        description:
+          "Sin conexión, el refinamiento con Claude Code podía hacerte esperar alrededor de un minuto antes de que apareciera el texto, y con Codex, más de diez segundos. Ahora Glyvox lo detecta, pega enseguida tus palabras sin refinar y te avisa de que no tienes conexión. Si usaste el atajo de edición, el texto seleccionado queda como estaba.",
+      },
+      {
+        title: "Errores más claros de Claude Code y Codex",
+        description:
+          "Cuando Claude Code o Codex falla, Glyvox muestra ahora el mensaje de la propia herramienta en lugar de un código como «HTTP 1», que no decía nada sobre la causa.",
+      },
+      {
+        title: "Cancelar durante el refinamiento conserva tus palabras",
+        description:
+          "Si cancelabas un dictado mientras se refinaba, se perdían las palabras ya reconocidas. Ahora quedan en Historial, marcadas como canceladas, y no se pega ni se copia nada. Si cancelas antes, mientras hablas o durante la transcripción, el dictado se descarta como hasta ahora.",
+      },
+      {
+        title: "Transcribir termina el archivo aunque no reconozca una parte",
+        description:
+          "Si un modelo de este Mac no podía terminar una parte del archivo, toda la transcripción se detenía ahí, y con «Reanudar» volvía a detenerse en el mismo punto. Ahora Transcribir marca esa parte con su tiempo y termina el resto. La transcripción y el texto copiado muestran dónde faltan palabras, los subtítulos SRT exportados dejan esa parte vacía y los resúmenes avisan de que pueden estar incompletos. Para terminar un archivo que se quedó atascado, elige «Reanudar».",
+      },
+      {
+        title: "Los modelos locales ya no omiten palabras sin avisar",
+        description:
+          "Muchos modelos locales solo pueden escribir cierta cantidad de texto por cada tramo de audio. Si se decía mucho en poco tiempo, o si el modelo se atascaba repitiendo una frase, podían faltar las palabras siguientes. Desde la versión 0.35.1, algunos modelos vuelven a transcribir ese tramo en fragmentos más cortos. Ahora también lo hacen Qwen3-ASR, Whisper y los demás modelos locales con ese límite. Si aun así no pueden terminar un dictado, Glyvox te avisa y conserva la grabación.",
+      },
+      {
+        title: "GPT-4o Transcribe ya no corta las grabaciones largas",
+        description:
+          "GPT-4o Transcribe y GPT-4o Mini Transcribe, de OpenAI, solo pueden escribir cierta cantidad de texto por solicitud, así que podía faltar el final de un dictado o un archivo largo sin ningún aviso. Ahora Glyvox divide las grabaciones de más de cuatro minutos en momentos de silencio, las envía por partes y une el texto en orden. Lo mismo ocurre con estos modelos en OpenRouter. Si el texto sigue llegando incompleto, Glyvox te avisa y conserva la grabación.",
+      },
+    ],
+  },
   "0-35-1": {
     title: "Las descargas de modelos continúan donde se quedaron",
     changes: [
