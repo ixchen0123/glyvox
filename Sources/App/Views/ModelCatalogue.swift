@@ -444,7 +444,8 @@ struct ModelComparisonColumns<Identity: View, Speed: View, Accuracy: View, Cost:
                 accuracy.frame(width: widths.accuracy, alignment: .leading)
                 cost.frame(width: costWidth, alignment: .leading)
             }
-            if status == nil || !statusCoversAccessory {
+            // Cloud rows have nothing to delete, so their names take that space too.
+            if costColumn == .storage && (status == nil || !statusCoversAccessory) {
                 accessory.frame(width: ModelRowLayout.accessoryWidth)
             }
         }
@@ -505,7 +506,8 @@ enum ModelColumnWidths {
                          widest([String(localized: "Built in")], font(.detail)),
                          // Sizes draw monospaced digits, which are wider than the proportional ones.
                          widest(["888.8 MB"], .monospacedDigitSystemFont(ofSize: TextStyle.scaled(TextStyle.detail.size, by: textScale), weight: .regular))),
-            pricing: max(76 * floor, widest([String(localized: "Pricing")], heading), widest(prices, font(.detail))))
+            // Prices are measured, so a larger text size adds no spare room beside them.
+            pricing: max(76, widest([String(localized: "Pricing")], heading), widest(prices, font(.detail))))
         cache[textScale] = widths
         return widths
     }
@@ -689,7 +691,7 @@ struct CloudModelRow: View {
             Text(model.price).appFont(.detail).monospacedDigit().foregroundStyle(.secondary)
                 .help(model.billing)
         } accessory: {
-            Color.clear.frame(height: 1)
+            EmptyView()
         }
         .padding(Theme.cardPadding)
         .modelRowWell(selected: selected, hovering: hovering)

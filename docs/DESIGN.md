@@ -558,7 +558,10 @@ Each recording has one card. Its header holds the title, one metadata line
 Transcribed, Paused, Not transcribed or the live activity, and an ellipsis
 actions menu. A transcript adds at most a two-line preview. An engraved divider
 separates one player row: play, position, time and the single next step,
-Transcribe, Resume or Open Transcript. The actions menu holds New Transcription,
+Transcribe, Resume or Open Transcript, with Copy beside Open Transcript. Until the
+recording is played the row leaves out the position, since the metadata line has the
+duration. A running transcription shows its progress bar and, once its speed is
+measured, about how long is left. The actions menu holds Transcription Options,
 Transcript Versions (every saved run by version, date and model), recovery
 choices for a paused transcript, Save Audio, Show in Finder and Delete Recording.
 New transcripts take the library title, Recording or Imported Recording, so the
@@ -567,8 +570,9 @@ version remains. Missing audio keeps its transcripts visible with an explicit
 unavailable note in the player row.
 
 Import opens a native audio/video picker; dropping a file opens the same
-Transcribe Recording sheet. A recording's Transcribe action carries that exact
-source into the sheet. Its source label sits above one `SettingsCard` containing
+Transcribe Recording sheet. A recording's Transcribe action starts at once with what
+the sheet preselects; Transcription Options, or Transcribe… when something has to be
+asked first, carries that exact source into the sheet. Its source label sits above one `SettingsCard` containing
 Process audio, the local Model picker, Language and Identify speakers. Reuse
 `SoftPicker`, `.softSwitch` and `RowDivider`. The eight local model choices share
 readiness checks and explicit speech/speaker downloads in this sheet, preserving
