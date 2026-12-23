@@ -948,7 +948,7 @@ struct ModelRow: View {
             if let error {
                 Text(error).appFont(.annotation).foregroundStyle(.orange).padding(.leading, ModelRowLayout.textStart)
             }
-            if let notice = container.languageBlockNotice(for: entry) {
+            if let notice = container.languageBlockNotice(for: entry, installed: installed || RenderMode.isActive) {
                 Text(notice).supportingText().fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, ModelRowLayout.textStart)
                     .accessibilityIdentifier("models.language-block.\(entry.id)")
@@ -1113,6 +1113,7 @@ struct ModelRow: View {
               !container.engineStatus.hasPendingLoad(for: entryConfig.engineID) else { return }
         do {
             try LocalModels.remove(entryConfig)
+            container.languageBlockedModels.remove(entryConfig.engineID)
             error = nil
         } catch {
             self.error = String(localized: "Could not delete the model files: \(error.localizedDescription)")

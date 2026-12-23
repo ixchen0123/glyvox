@@ -89,6 +89,7 @@ extension AppContainer {
         let config = entry.config(from: settings.asr)
         let originalSelection = settings.asr
         let followedAppDefault = profiles.activeProfile.speechModel == nil
+        languageBlockedModels.remove(config.engineID)
         downloads.start(config, fromBackup: fromBackup) { [weak self] in
             guard let self else { return }
             // Completing a background download must not override a newer choice.
@@ -106,15 +107,17 @@ extension AppContainer {
         (chosen.language, chosen.chineseScript, chosen.appleLocale) = (original.language, original.chineseScript, original.appleLocale)
         guard chosen == original else { return }
         if settings.asr.language != original.language, languageBlock(of: entry) != nil {
-            languageBlockedModels.insert(entry.id)
+            languageBlockedModels.insert(entry.config(from: settings.asr).engineID)
         } else {
             entry.select(&settings.asr)
         }
     }
 
     /// Why Models did not switch to a downloaded model, for as long as that is the reason.
-    func languageBlockNotice(for entry: ModelEntry) -> String? {
-        guard languageBlockedModels.contains(entry.id), !entry.isSelected(settings.asr) else { return nil }
+    func languageBlockNotice(for entry: ModelEntry, installed: Bool) -> String? {
+        let id = entry.config(from: settings.asr).engineID
+        guard installed, downloads.jobs[id]?.progress == nil, languageBlockedModels.contains(id),
+              !entry.isSelected(settings.asr) else { return nil }
         return languageBlock(of: entry)
     }
 

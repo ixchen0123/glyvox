@@ -198,8 +198,9 @@ enum DebugRender {
             container.interfaceLanguage.select(InterfaceLanguage.shipped.first { $0.code == code })
         }
         // `<model row ID>/<language>`: a download that the chosen language keeps out of use.
-        if let blocked = env["GLYVOX_RENDER_LANGUAGE_BLOCK"]?.split(separator: "/"), blocked.count == 2 {
-            container.languageBlockedModels = [String(blocked[0])]
+        if let blocked = env["GLYVOX_RENDER_LANGUAGE_BLOCK"]?.split(separator: "/"), blocked.count == 2,
+           let entry = ModelCatalogue.entries.first(where: { $0.id == blocked[0] }) {
+            container.languageBlockedModels = [entry.config(from: container.settings.asr).engineID]
             container.settings.asr.language = String(blocked[1])
         }
         if let stage = env["GLYVOX_RENDER_DOWNLOAD"], !pageName.hasPrefix("onboarding-") {
