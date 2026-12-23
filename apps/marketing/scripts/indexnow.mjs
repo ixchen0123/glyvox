@@ -58,6 +58,7 @@ if (!args.includes("--submit")) {
 } else {
   const get = async (url) => {
     const response = await fetch(url, {
+      headers: { DNT: "1" },
       redirect: "manual",
       signal: AbortSignal.timeout(15_000),
     });

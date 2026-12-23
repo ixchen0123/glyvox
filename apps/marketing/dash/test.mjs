@@ -224,9 +224,10 @@ test("hourly changes: totals only, published files, the hour in progress", async
     hours.site.map(([, totals]) => totals),
     [{ visit: 3 }, { visit: 5 }, { visit: 6 }],
   );
+  const file = (id, count) => ({ id, name: "Glyvox.dmg", count });
   assert.deepEqual(
-    hours.files.map(([, added]) => added),
-    [0, 6],
+    hours.files.map(([, changed]) => changed),
+    [[file(1, 3)], [file(2, 4), file(1, 5)]],
   );
   assert.deepEqual(hours.repo[1][1], { stars: 6, forks: 1, issues: 2, prs: 3 });
   await synchronize(env, new Date(now + 91 * 86400000), ["site"]);
@@ -271,13 +272,24 @@ test("visitor categories under five merge into other before they leave D1", asyn
     assert.ok(!labels.includes(hidden), hidden);
 });
 
-test("Mac downloads are a range where a day's systems are merged or missing", () => {
-  const page = readFileSync(
-    new URL("../scripts/growth/dashboard.html", import.meta.url),
-    "utf8",
+const page = readFileSync(
+  new URL("../scripts/growth/dashboard.html", import.meta.url),
+  "utf8",
+);
+/** Functions of the page's own script, given what they read around them. */
+function pageFunctions(names, scope = {}) {
+  const sources = names.map(
+    (name) =>
+      page.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n {6}\\}`))[0],
   );
-  const [source] = page.match(/function macDownloads\([\s\S]*?\n {6}\}/);
-  const mac = new Function(`return ${source}`)();
+  return new Function(
+    ...Object.keys(scope),
+    `${sources.join("\n")}\nreturn { ${names.join(", ")} };`,
+  )(...Object.values(scope));
+}
+
+test("Mac downloads are a range where a day's systems are merged or missing", () => {
+  const { macDownloads: mac } = pageFunctions(["macDownloads"]);
   // [at most, certain]
   assert.deepEqual(mac(45, { macos: 10, windows: 35 }), [10, 10]);
   assert.deepEqual(mac(21, { macos: 9, linux: 8, other: 4 }), [9, 9]);
@@ -287,4 +299,157 @@ test("Mac downloads are a range where a day's systems are merged or missing", ()
   assert.deepEqual(mac(58, { macos: 10, windows: 35 }), [23, 10]);
   assert.deepEqual(mac(27), [27, 0]);
   assert.deepEqual(mac(0), [0, 0]);
+});
+
+const HOUR = 3600000,
+  DAY = 24 * HOUR;
+const spans = (b, step) => b.to - b.from >= 1.5 * step;
+
+test("a release's own checks are told apart from later downloads", async (t) => {
+  const env = fixture(t);
+  const start = Math.floor(Date.now() / HOUR) * HOUR - 10 * HOUR + 34 * 60000;
+  const published = new Date(start + 0.6 * HOUR).toISOString();
+  const releases = [];
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /\/releases\?/);
+    return Response.json(releases);
+  };
+  const sync = async (hour, counts) => {
+    releases.splice(
+      0,
+      Infinity,
+      ...Object.entries(counts).map(([tag, [plain, versioned]]) => ({
+        tag_name: tag,
+        published_at: tag === "old" ? "2026-01-01T00:00:00Z" : published,
+        assets: [
+          { name: "Glyvox.dmg", id: tag + 1, download_count: plain },
+          { name: `Glyvox-${tag}.dmg`, id: tag + 2, download_count: versioned },
+        ],
+      })),
+    );
+    await synchronize(env, new Date(start + hour * HOUR), ["assets"]);
+  };
+  await sync(0, { old: [10, 20] });
+  // GitHub counts late: the checks of a release can miss its first snapshot.
+  await sync(1, { old: [11, 20], new: [0, 0] });
+  const open = await history(env);
+  assert.deepEqual(open.early, { old1: 10, old2: 20, new1: 0, new2: 0 });
+  await sync(2, { old: [11, 20], new: [5, 7] });
+  await sync(3, { old: [11, 21], new: [6, 7] });
+  // The next snapshots failed.
+  await sync(7, { old: [11, 21], new: [9, 8] });
+
+  const h = await history(env);
+  assert.deepEqual(h.early, { old1: 10, old2: 20, new1: 5, new2: 7 });
+  const { fileBins } = pageFunctions(["fileBins"]);
+  const rows = h.hours.files.map(([at, files]) => [Date.parse(at), files]);
+  const bins = (only) =>
+    fileBins(rows, only, h.early).map((b) => [
+      (b.to - b.from) / HOUR,
+      b.value,
+      b.part,
+    ]);
+  assert.deepEqual(bins("Glyvox.dmg"), [
+    [1, 1, 1],
+    [1, 5, 0],
+    [1, 1, 1],
+    [4, 3, 3],
+  ]);
+  assert.deepEqual(bins(), [
+    [1, 1, 1],
+    [1, 12, 0],
+    [1, 2, 2],
+    [4, 4, 4],
+  ]);
+});
+
+test("files that come, go or return never add their old downloads again", () => {
+  const { fileBins } = pageFunctions(["fileBins"]);
+  const file = (id, count) => ({ id, name: "Glyvox.dmg", count });
+  const values = fileBins([
+    [0, [file(1, 100)]],
+    [1, [file(2, 6)]],
+    [2, [file(1, 103), file(2, 5)]],
+    [3, [file(1, 103), file(2, 7)]],
+  ]).map((b) => [b.value, b.part]);
+  // Without release counts, all a new file had when first seen is uncertain.
+  assert.deepEqual(values, [
+    [6, 0],
+    [3, 3],
+    [1, 1],
+  ]);
+});
+
+test("a period shows missing days as unknown and shares a gap's downloads", () => {
+  const { within } = pageFunctions(["within"], { DAY, spans });
+  const bins = [
+    { from: 2 * DAY, to: 3 * DAY, value: 4, part: 4 },
+    { from: 3 * DAY, to: 5 * DAY, value: 6, part: 5 },
+  ];
+  assert.deepEqual(within(bins, DAY, 5 * DAY, DAY), [
+    { from: DAY, to: 2 * DAY, value: null },
+    ...bins,
+  ]);
+  // Half of the last bin lies outside, so none of it is certain.
+  assert.deepEqual(within(bins, 2 * DAY, 4 * DAY, DAY), [
+    bins[0],
+    { ...bins[1], part: 0 },
+  ]);
+});
+
+test("the download rate needs enough views and few release checks", () => {
+  const days = ["2027-01-01", "2027-01-02", "2027-01-03"];
+  const rate = (bins, views, siteStart = days[0]) =>
+    pageFunctions(["downloadRate"], {
+      metrics: [{ id: "plain" }],
+      dayBins: () =>
+        bins.map(([value, part], i) => ({
+          from: Date.parse(days[i]),
+          to: Date.parse(days[i]) + DAY,
+          value,
+          part,
+        })),
+      known: (all) => all.filter((b) => b.value != null),
+      sum: (all, key = "value") => all.reduce((t, b) => t + b[key], 0),
+      siteDays: new Map(days.map((day, i) => ["visit" + day, views[i]])),
+      siteStart,
+      span: (a, b) => (a === b ? a : a + "–" + b),
+    }).downloadRate(days);
+  const steady = [
+    [4, 4],
+    [3, 3],
+    [5, 5],
+  ];
+  assert.deepEqual(rate(steady, [50, 50, 100]), ["每 100 次瀏覽實際下載 6 次"]);
+  // A day without downloads data leaves its views out too.
+  assert.deepEqual(rate([[4, 4], [null], [5, 5]], [50, 500, 100]), [
+    "每 100 次瀏覽實際下載 6 次",
+  ]);
+  assert.deepEqual(
+    rate(
+      [
+        [4, 4],
+        [8, 3],
+        [5, 5],
+      ],
+      [50, 50, 100],
+    ),
+    ["每 100 次瀏覽實際下載 6–8.5 次"],
+  );
+  assert.deepEqual(rate(steady, [30, 30, 30]), []);
+  assert.deepEqual(
+    rate(
+      [
+        [14, 4],
+        [3, 3],
+        [9, 5],
+      ],
+      [50, 50, 100],
+    ),
+    [],
+  );
+  assert.deepEqual(rate(steady, [50, 50, 100], days[2]), [
+    "每 100 次瀏覽實際下載 5 次",
+  ]);
+  assert.deepEqual(rate(steady, [50, 50, 100], null), []);
 });

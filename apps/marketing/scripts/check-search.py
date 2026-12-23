@@ -366,6 +366,7 @@ def check(base_url=None):
         opener.addheaders = [
             ("User-Agent", "GlyvoxSearchCheck/1.0 (+https://github.com/ixchen0123/glyvox)"),
             ("Accept", "*/*"),
+            ("DNT", "1"),  # Never count this checker, whatever it asks for.
         ]
         def fetch(route, **options):
             try:
@@ -375,11 +376,11 @@ def check(base_url=None):
             with response:
                 return response.code, response.headers, response.read()
         for path in sorted(download_routes | {"/download/readme"}):
-            status, headers, _ = fetch(path, headers={"Sec-Fetch-Mode": "navigate", "DNT": "1"})
+            status, headers, _ = fetch(path, headers={"Sec-Fetch-Mode": "navigate"})
             require(status == 302 and headers.get("Location") == repo + "/releases/latest/download/Glyvox.dmg"
                     and "no-store" in headers.get("Cache-Control", ""), f"HTTP {path}: invalid DMG redirect.")
         status, _, _ = fetch("/api/growth", method="POST", data=b"", headers={
-            "Origin": "https://glyvox.com", "X-Glyvox-Action": "visit/en/home", "DNT": "1"})
+            "Origin": "https://glyvox.com", "X-Glyvox-Action": "visit/en/home"})
         require(status == 204, "Anonymous action endpoint must accept an empty POST with DNT.")
         for route in indexable:
             status, headers, body = fetch(route)

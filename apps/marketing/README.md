@@ -226,6 +226,9 @@ and immutable caching for Astro's hashed assets.
 
 ## UI verification
 
+Look at pages in a local preview or on the development site, never on the production
+site: a browser there adds to its own counts (`GROWTH.md`).
+
 Check the pages a change touches at desktop and phone size, in light and dark,
 in Chrome and in Safari's engine. For the homepage, hold the key (⌃⌥, the
 on-page key, the phone's bar), let go early and late, press a third key,
