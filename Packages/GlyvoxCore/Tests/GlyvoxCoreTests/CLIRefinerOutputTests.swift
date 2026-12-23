@@ -252,6 +252,12 @@ final class CLIRefinerOutputTests: XCTestCase {
             } catch RefinerError.offline {}
             XCTAssertFalse(FileManager.default.fileExists(atPath: cli.path + ".started"))
         }
+        // OnlyClaudeCodeWithAServerOnThisMacWorksWithoutANetwork
+        for (server, local) in [("http://127.0.0.1:4000", true), ("http://localhost:4000/v1", true), ("https://gateway.example", false)] {
+            XCTAssertEqual(CLIRefiner.needsNetwork(.claudeCode, environment: ["ANTHROPIC_BASE_URL": server]), !local, server)
+            XCTAssertTrue(CLIRefiner.needsNetwork(.codex, environment: ["ANTHROPIC_BASE_URL": server]), server)
+        }
+        XCTAssertTrue(CLIRefiner.needsNetwork(.claudeCode, environment: [:]))
         // ALastingLossStopsColdWarmAndCodexRuns
         // Silent tools: Claude Code prints nothing while a service does not answer.
         for (tool, warm) in [(CLIRefiner.Tool.claudeCode, false), (.claudeCode, true), (.codex, false)] {
