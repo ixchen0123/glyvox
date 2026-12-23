@@ -108,6 +108,10 @@ actor CLIWarmPool {
     var shutdownCount = 0
     func shutdown() async { shutdownCount += 1 }
 }
+@MainActor enum CLIRefiner {
+    static var stops: [Bool] = []
+    static func stopRunning(quitting: Bool) async { stops.append(quitting) }
+}
 @MainActor final class LMStudioControl {
     enum Kind { case lmStudio, unmanaged, unreachable }
     struct ModelSnapshot { let server: Kind; let instances: [String] }
@@ -580,6 +584,7 @@ func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
                 await preparation.value
                 await quit.value
                 try require(LMStudioControl.unloadCalls == [.init(url: config.endpoint!, id: "loaded-instance")], "Quit lost or repeated late-instance cleanup")
+                try require(CLIRefiner.stops.last == true, "Quit left an answering CLI running")
                 try require(lifecycle.llmStatus.usedInstances.isEmpty, "Quit retained a successfully cleaned late instance")
             }),
             ("quit preference also protects an instance still loading", {
@@ -636,6 +641,7 @@ func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
                 await preparation.value
                 try await reset.value
                 try require(resetFinished && LMStudioControl.unloadCalls == [.init(url: config.endpoint!, id: "loaded-instance")], "Reset failed to retire pending native preparation")
+                try require(CLIRefiner.stops.last == false, "Reset must stop answering CLIs but let them start again")
             }),
             ("failed preparation is retryable without a stale readiness cache", {
                 let (settings, lifecycle) = fixture()

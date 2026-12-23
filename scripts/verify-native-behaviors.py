@@ -184,6 +184,7 @@ enum HUDStyle: String, CaseIterable {
     var accessReminder: String?
     var recordingLimit: TimeInterval?
     var limitStopNotice: String?
+    var reopensRecordingWindow: Bool { limitStopNotice != nil }
 }
 
 // The capsule, live-text card and its notice are compiled in full from
