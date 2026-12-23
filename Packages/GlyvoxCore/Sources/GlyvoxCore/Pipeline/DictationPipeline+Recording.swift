@@ -273,6 +273,7 @@ extension DictationPipeline {
             return
         }
         startingCapture = nil
+        remindAboutAccess(insertsText: needsInsertion && !practice)
         recordingAtStart = snapshot
         insertionTargetAtStart = insertionTarget
         practiceDeliveryAtStart = practice
@@ -584,7 +585,14 @@ extension DictationPipeline {
         previewSession = nil
     }
 
+    private func remindAboutAccess(insertsText: Bool) {
+        guard insertsText, !previewEnabledForRecording, !remindedAboutAccess, accessibilityAccess() == .someApps else { return }
+        remindedAboutAccess = true
+        accessReminder = String(localized: "Glyvox can control only some apps. Allow all apps in System Settings.", bundle: .module)
+    }
+
     func stopPreview() {
+        accessReminder = nil
         recorder.samplesHandler = nil
         previewGeneration = UUID()
         previewSession?.cancel()

@@ -26,6 +26,8 @@ public enum TextDeliveryStatus: String, Sendable, Codable, CaseIterable {
 public enum InsertionFailure: String, Sendable, Codable, CaseIterable {
     /// Accessibility access is off, so nothing could be validated or pasted.
     case accessibilityOff
+    /// macOS lets Glyvox control only some apps, and not this one.
+    case appNotAllowed
     /// No destination app was captured.
     case noDestination
     /// The destination app quit or could not be brought back.

@@ -13,11 +13,19 @@ permission.
 `AccessibilityAccess` is the only code that asks, and it has three answers. From
 macOS 27.3 a person can allow only some apps. `AXIsProcessTrusted()` may still say yes
 then, but event tap shortcuts (modifier keys alone, fn or a Trigger Delay) hear nothing
-and pasted keys reach only the chosen apps. Glyvox therefore asks about all apps
-(`kAXTrustedCheckTargetAllApplications`) and treats `someApps` as missing: setup, Home,
-the recording check, insertion, shortcuts, context reading, diagnostics and
-`glyvox doctor` say so and explain the fix. Earlier systems answer only `full` or
-`none`. The first call in a process takes about 13 ms, like `AXIsProcessTrusted()`, and
+and keys pasted into any other app disappear without a word. Glyvox therefore asks
+about all apps (`kAXTrustedCheckTargetAllApplications`). Earlier systems answer only
+`full` or `none`. With `someApps`:
+
+- Setup is not complete. Home, Settings, diagnostics and `glyvox doctor` say so and
+  explain the fix; the recording window mentions it once per launch.
+- Recording is not refused, and an ordinary key combination works as before. A shortcut
+  that needs the event tap says that it does not respond.
+- Before pasting, `mayControl` asks about the destination's bundle ID. An app that is
+  not allowed gets no paste: the text stays on the clipboard and History keeps the
+  reason (`appNotAllowed`). Reading context follows the same answer.
+
+The first call in a process takes about 13 ms, like `AXIsProcessTrusted()`, and
 later ones under 0.1 ms. Do not use `CGPreflightPostEventAccess()`: it takes about
 12 ms every time and can keep the answer it gave at launch.
 
@@ -132,7 +140,7 @@ silently reset all permissions as part of an update.
 "Destination changed" means the captured app, window, field or selection no
 longer matches. "Couldn't identify the destination app" means no frontmost app
 could be captured when recording began. Both preserve the text on the clipboard
-for manual paste. The HUD then says only "Dictation copied"; the reason is kept
+for manual paste. The HUD then says only "Dictation copied. Press ⌘V to paste."; the reason is kept
 in History's diagnostic and the log.
 
 Some editors draw their own text and expose no caret through Accessibility:
@@ -183,7 +191,7 @@ caret moved, paste ignored, text differs and so on) that the log and the local
 delivery counters in `speed-metrics.json` record, never with any text.
 
 Ignored, partial, slow or unobservable pastes keep the dictated text on the
-clipboard and show "Dictation copied", with "Paste couldn't be confirmed" as
+clipboard and show the same notice, with "Paste couldn't be confirmed" as
 History's diagnostic. Caretless terminals still receive one paste;
 the lack of read-back prevents false success, not the initial attempt. History
 retains the final text and diagnostic without marking delivery successful.

@@ -31,7 +31,8 @@ import AVFoundation
 
 @MainActor final class SystemPermissions {
     var didRefresh: (() -> Void)?
-    var accessibility = AccessibilityAccess.none
+    var accessibility: AccessibilityAccess
+    init(_ accessibility: AccessibilityAccess = .none) { self.accessibility = accessibility }
     var accessibilityGranted: Bool { accessibility == .full }
 }
 
@@ -82,6 +83,22 @@ enum AppIdentity { static let logSubsystem = "com.ixchen.glyvox.test.hotkeys" }
         service.rehearsing = false
         precondition(service.backend == .carbon && service.isActive, "Leaving practice must restore dictation")
         precondition(!probe.register(replacement), "The shortcut must belong to dictation again")
+        // With access to only some apps, a key combination works and the event tap does not.
+        service.suspended = true
+        let partial = HotkeyService(permissions: SystemPermissions(.someApps))
+        partial.apply(replacement)
+        precondition(partial.backend == .carbon && partial.isActive && !partial.needsAccessibility,
+                     "A key combination needs no access")
+        let fn = Hotkey(keyCode: 63, modifiers: Hotkey.maskSecondaryFn, isModifierOnly: true)
+        for (hotkey, delay) in [(Hotkey.controlOption, 0), (fn, 0), (replacement, 200)] {
+            partial.apply(hotkey, triggerDelayMilliseconds: delay)
+            precondition(partial.backend == .eventTap && !partial.isActive && partial.needsAccessibility && !partial.needsReopen,
+                         "A shortcut without a working event tap must say so")
+            precondition(partial.statusText == "Some apps only. This shortcut doesn’t respond.", partial.statusText)
+        }
+        partial.suspended = true
+        service.suspended = false
+        print("PASS: partial access keeps key combinations and names the shortcuts that cannot respond")
         print("PASS: Carbon suspension, delayed replacement, resume, practice pause and original shortcut release")
     }
 }
@@ -558,7 +575,7 @@ enum HUDStyle: String, CaseIterable {
         for (name, state) in [
             ("short-error", PipelineState.failed("Microphone access denied")),
             ("copied-notice", .notice("Dictation text copied", requiresAttention: false)),
-            ("destination-notice", .notice("Dictation copied"))
+            ("destination-notice", .notice("Dictation copied. Press ⌘V to paste."))
         ] {
             update(state)
             let panel = NSApp.windows.first { $0 is NSPanel && $0.isVisible }!

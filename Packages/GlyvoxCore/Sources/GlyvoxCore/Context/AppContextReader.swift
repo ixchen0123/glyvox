@@ -26,10 +26,6 @@ public final class AppContextReader {
         "org.keepassxc.keepassxc", "com.lastpass.LastPass",
     ]
 
-    public static var isAccessibilityTrusted: Bool {
-        AccessibilityAccess.current == .full
-    }
-
     public func read() -> AppContext {
         if let override { return override() }
         var ctx = AppContext()
@@ -38,7 +34,7 @@ public final class AppContextReader {
         ctx.appName = app.localizedName
         ctx.processID = app.processIdentifier
 
-        guard Self.isAccessibilityTrusted,
+        guard AccessibilityAccess.mayControl(app.bundleIdentifier),
               !Self.privateApps.contains(app.bundleIdentifier ?? "") else { return ctx }
 
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
@@ -101,7 +97,7 @@ public final class AppContextReader {
         ctx.bundleId = app.bundleIdentifier
         ctx.appName = app.localizedName
         ctx.processID = app.processIdentifier
-        guard Self.isAccessibilityTrusted, !Self.privateApps.contains(app.bundleIdentifier ?? "") else { return ctx }
+        guard AccessibilityAccess.mayControl(app.bundleIdentifier), !Self.privateApps.contains(app.bundleIdentifier ?? "") else { return ctx }
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(appElement, 0.3)
         guard let focused: AXUIElement = attribute(appElement, kAXFocusedUIElementAttribute) else { return ctx }

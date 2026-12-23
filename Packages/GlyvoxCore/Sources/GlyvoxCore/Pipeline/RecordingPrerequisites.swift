@@ -20,8 +20,9 @@ public enum RecordingPrerequisites {
     public struct Environment {
         public var microphoneAuthorized: Bool
         public var accessibility: AccessibilityAccess
+        /// Access to some apps is enough to record: the destination is checked before pasting.
         public var accessibilityAuthorized: Bool {
-            get { accessibility == .full }
+            get { accessibility != .none }
             set { accessibility = newValue ? .full : .none }
         }
         public var devices: [Microphone]
@@ -80,9 +81,7 @@ public enum RecordingPrerequisites {
             try reject(String(localized: "Allow microphone access in Settings.", bundle: .module), .permission); return
         }
         guard !insertionEnabled || environment.accessibilityAuthorized else {
-            try reject(environment.accessibility == .someApps
-                ? String(localized: "Glyvox can control only some apps. Allow all apps in System Settings.", bundle: .module)
-                : String(localized: "Allow Accessibility access in Settings.", bundle: .module), .permission); return
+            try reject(String(localized: "Allow Accessibility access in Settings.", bundle: .module), .permission); return
         }
         guard let device = microphone.resolve(in: environment.devices, systemDefaultID: environment.defaultDeviceID) else {
             try reject(String(localized: "Microphone unavailable. Choose an input in Settings.", bundle: .module), .microphone); return

@@ -60,7 +60,7 @@ struct ReadinessChecks {
         guard !container.hotkeys.isActive else { return Check(id: "shortcut", state: .ok, message: "The shortcut is active.") }
         if !container.permissions.accessibilityGranted {
             return Check(id: "shortcut", state: .problem, message: isPartial
-                ? "The shortcut needs access to all apps; macOS allows only some." : "The shortcut needs Accessibility permission.", next: Self.accessibilityPage)
+                ? "This shortcut needs access to all apps; macOS allows only some." : "The shortcut needs Accessibility permission.", next: Self.accessibilityPage)
         }
         return Check(id: "shortcut", state: .problem, message: "The shortcut is not active. Another app may be using it.",
                      next: "Settings > Keyboard shortcuts")
@@ -74,10 +74,13 @@ struct ReadinessChecks {
             default: Check(id: "output", state: .problem, message: "The output script cannot run.", next: "Settings > Output and automation")
             }
         }
+        if isPartial {
+            return Check(id: "output", state: .warning, message: "Text can be inserted only in the apps macOS lets Glyvox control.",
+                         next: Self.accessibilityPage)
+        }
         return readiness.outputReady
             ? Check(id: "output", state: .ok, message: "Text can be inserted at the cursor.")
-            : Check(id: "output", state: .problem, message: isPartial
-                ? "Inserting text needs access to all apps; macOS allows only some." : "Inserting text needs Accessibility permission.", next: Self.accessibilityPage)
+            : Check(id: "output", state: .problem, message: "Inserting text needs Accessibility permission.", next: Self.accessibilityPage)
     }
 
     private var microphone: Check {

@@ -33,7 +33,7 @@ final class SystemPermissionsTests: XCTestCase {
         XCTAssertFalse(replacement.accessibilityGranted)
     }
 
-    /// Allowing only some apps leaves the shortcut and pasting dead, so it is never "granted".
+    /// Allowing only some apps leaves the default shortcut dead, so it is never "granted".
     func testAccessToSomeAppsIsNotAccess() {
         for (all, trusted, expected) in [(true, true, AccessibilityAccess.full), (false, true, .someApps), (false, false, .none),
                                          (true, false, .full)] {
@@ -42,6 +42,17 @@ final class SystemPermissionsTests: XCTestCase {
         // Before macOS 27.3 there is only all or nothing.
         XCTAssertEqual(AccessibilityAccess.resolve(allApplications: nil, trusted: { true }), .full)
         XCTAssertEqual(AccessibilityAccess.resolve(allApplications: nil, trusted: { false }), .none)
+
+        // Each destination is asked about only when the answer depends on it.
+        var asked: [String] = []
+        let chosen = { (id: String) in asked.append(id); return id == "app.chosen" }
+        XCTAssertTrue(AccessibilityAccess.full.covers("app.other", allowed: chosen))
+        XCTAssertFalse(AccessibilityAccess.none.covers("app.chosen", allowed: chosen))
+        XCTAssertFalse(AccessibilityAccess.someApps.covers(nil, allowed: chosen))
+        XCTAssertEqual(asked, [])
+        XCTAssertTrue(AccessibilityAccess.someApps.covers("app.chosen", allowed: chosen))
+        XCTAssertFalse(AccessibilityAccess.someApps.covers("app.other", allowed: chosen))
+        XCTAssertEqual(asked, ["app.chosen", "app.other"])
 
         var access = AccessibilityAccess.someApps
         var prompts = 0

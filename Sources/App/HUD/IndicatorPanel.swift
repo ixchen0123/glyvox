@@ -223,7 +223,7 @@ final class IndicatorPanelController {
             return
         }
         let preview = pipeline.isRecording && pipeline.previewEnabledForRecording
-        previewNotice.present(HUDPreviewNotice.message(for: pipeline))
+        previewNotice.present(HUDPreviewNotice.message(for: pipeline), for: HUDPreviewNotice.seconds(for: pipeline))
         let message = lastVisibleState.hudMessage != nil
         let wasVisible = panel.isVisible
         let size = applyStyle(style, preview: preview)
@@ -309,7 +309,7 @@ struct RecordingHUDView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { onSizeChange?($0) }
         // Follows the pipeline between HUD rebuilds; presenting is idempotent.
         .onChange(of: pipeline.flatMap(HUDPreviewNotice.message(for:)), initial: true) { _, message in
-            if pipeline != nil { previewNotice?.present(message) }
+            if let pipeline { previewNotice?.present(message, for: HUDPreviewNotice.seconds(for: pipeline)) }
         }
     }
 }
@@ -708,19 +708,22 @@ final class HUDPreviewNotice {
 
     /// The notice for a recording whose live-text window stays closed.
     static func message(for pipeline: DictationPipeline) -> String? {
-        pipeline.isRecording && !pipeline.previewEnabledForRecording ? pipeline.previewIssue : nil
+        pipeline.isRecording && !pipeline.previewEnabledForRecording ? pipeline.accessReminder ?? pipeline.previewIssue : nil
     }
+
+    /// The reminder about access is a whole sentence with something to do.
+    static func seconds(for pipeline: DictationPipeline) -> TimeInterval? { pipeline.accessReminder == nil ? nil : 3 }
 
     /// Presenting the same message again keeps its original deadline; a new
     /// recording clears it first, so its notice shows again.
-    func present(_ next: String?) {
+    func present(_ next: String?, for seconds: TimeInterval? = nil) {
         guard next != presented else { return }
         presented = next
         task?.cancel()
         isFading = false
         message = next
         guard next != nil else { return }
-        task = Task { [weak self, visibleFor, fadeFor, sleep] in
+        task = Task { [weak self, visibleFor = seconds ?? visibleFor, fadeFor, sleep] in
             do { try await sleep(visibleFor) } catch { return }
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: fadeFor)) { self?.isFading = true }

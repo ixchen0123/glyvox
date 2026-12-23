@@ -837,6 +837,63 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertFalse(TextInserter.equivalentDeliveredText("a\n\nb", "a\n \nb"), "Whitespace between breaks is still a change")
     }
 
+    /// With access to only some apps macOS drops keys posted to the others without a word. An
+    /// allowed app gets its paste; any other keeps the text on the clipboard, is not brought
+    /// forward and receives nothing, whatever kind of editor it is.
+    func testPartialAccessPastesOnlyIntoAllowedApps() async throws {
+        for selfDrawing in [false, true] {
+            for allowed in [true, false] {
+                let editor = Editor()
+                defer { editor.close() }
+                if selfDrawing { editor.bundleID = Editor.selfDrawingBundleID; editor.range = nil }
+                editor.allowed = allowed
+                let inserter = editor.inserter()
+                let target = await inserter.captureTarget()
+                XCTAssertNotNil(target)
+                if !allowed { editor.frontmostPID = 202 }
+                let result = await inserter.insert(Editor.dictation, target: target)
+                XCTAssertEqual(editor.posts, allowed ? 1 : 0)
+                XCTAssertEqual(result.wasSent, allowed)
+                guard !allowed else { continue }
+                XCTAssertEqual(result.failure, .appNotAllowed)
+                XCTAssertEqual(result.notice, TextInserter.copiedNotice)
+                XCTAssertEqual(result.detail, "Glyvox isn’t allowed in this app.")
+                XCTAssertEqual(editor.activations, 0)
+                // The notice says to press ⌘V, so nothing may put the old clipboard back.
+                XCTAssertFalse(inserter.hasPendingClipboardRestoration)
+                XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
+                let returned = await inserter.pressReturn(target: target)
+                XCTAssertFalse(returned)
+            }
+        }
+
+        // Access taken away after the first check still stops the paste.
+        let editor = Editor()
+        defer { editor.close() }
+        let inserter = editor.inserter()
+        let target = await inserter.captureTarget()
+        editor.onSystemFocusRead = { editor.allowed = false }
+        let result = await inserter.insert(Editor.dictation, target: target)
+        XCTAssertEqual(result.failure, .appNotAllowed)
+        XCTAssertEqual(editor.posts, 0)
+        XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
+    }
+
+    /// Recording is never refused for partial access; the window says so once per launch.
+    func testPartialAccessRemindsOnceWithoutBlockingRecording() async throws {
+        let fixture = try DeliveryPipelineFixture(texts: ["Unused"])
+        defer { fixture.close() }
+        fixture.pipeline.accessibilityAccess = { .someApps }
+        for expected in [true, false] {
+            fixture.pipeline.startRecording()
+            for _ in 0..<200 where !fixture.pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertTrue(fixture.pipeline.isRecording)
+            XCTAssertEqual(fixture.pipeline.accessReminder != nil, expected)
+            fixture.pipeline.cancel()
+            XCTAssertNil(fixture.pipeline.accessReminder)
+        }
+    }
+
     /// Every undelivered outcome names its cause for the local counters, so a
     /// paste the editor ignored is told apart from one it rewrote and from a
     /// destination that changed before anything was posted. The changed
@@ -868,12 +925,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertEqual(foreign.1, 0)
         let untrusted = try await outcome({ _ in }, afterCapture: { $0.trusted = false })
         XCTAssertEqual(untrusted.0.failure, .accessibilityOff)
-        XCTAssertEqual(untrusted.0.notice, "Accessibility is off, text copied")
-        // With access to only some apps macOS may drop the keys silently, so nothing is posted.
-        let partial = try await outcome({ _ in }, afterCapture: { $0.trusted = false; $0.partial = true })
-        XCTAssertEqual(partial.0.failure, .accessibilityOff)
-        XCTAssertEqual(partial.0.notice, "Glyvox can control only some apps. Allow all apps in System Settings.")
-        XCTAssertEqual(partial.1, 0)
+        XCTAssertEqual(untrusted.0.notice, "Accessibility is off. Press ⌘V to paste.")
         let editor = Editor()
         defer { editor.close() }
         let missing = await editor.inserter().insert(Editor.dictation, target: nil)
@@ -909,7 +961,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         editor.focusedWindow = editor.otherWindow
         let result = await inserter.insert(Editor.dictation, target: target)
         XCTAssertFalse(result.didInsert)
-        XCTAssertEqual(result.notice, "Dictation copied", "The HUD only says the text was copied")
+        XCTAssertEqual(result.notice, "Dictation copied. Press ⌘V to paste.", "The HUD only says the text was copied")
         XCTAssertEqual(result.detail, "Destination changed.")
         XCTAssertTrue(editor.pasted.isEmpty)
         XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
@@ -938,7 +990,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
     /// `AXManualAccessibility` but never exposed its caret, keep the previous
     /// outcome: one paste, transcript kept on the clipboard, recovery notice.
     func testOnlySelfDrawingEditorsAreSentUnverified() async throws {
-        let unconfirmed = "Dictation copied"
+        let unconfirmed = "Dictation copied. Press ⌘V to paste."
         for shape in ["finder without field", "finder container", "electron without caret", "self-drawing editor"] {
             let editor = Editor()
             defer { editor.close() }
@@ -1045,7 +1097,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             XCTAssertEqual(fixture.editor.activations, 0, "The old app is not re-activated")
             XCTAssertEqual(fixture.delivered, 0)
             XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), Editor.dictation)
-            XCTAssertEqual(fixture.pipeline.state, .notice("Dictation copied", requiresAttention: false))
+            XCTAssertEqual(fixture.pipeline.state, .notice("Dictation copied. Press ⌘V to paste.", requiresAttention: false))
             XCTAssertFalse(fixture.inserter.hasPendingClipboardRestoration, "Nothing restores over the copied text")
             let record = try XCTUnwrap(fixture.history.recent(limit: 1).first)
             XCTAssertEqual(record.deliveryStatus, .notDelivered)
@@ -1450,8 +1502,8 @@ final class TextDeliveryRegressionTests: XCTestCase {
         if copiedOnly {
             XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
             let notice = unconfirmed
-                ? "Dictation copied"
-                : (copyWithinApp ? "Copied to clipboard" : "Accessibility is off, text copied")
+                ? "Dictation copied. Press ⌘V to paste."
+                : (copyWithinApp ? "Copied to clipboard" : "Accessibility is off. Press ⌘V to paste.")
             XCTAssertEqual(pipeline.state, .notice(notice,
                                                   requiresAttention: !copyWithinApp))
             if unconfirmed {
@@ -1716,7 +1768,8 @@ private final class Editor {
     var systemOwnerPID: Int32 = 101
     var range: CFRange? = CFRange(location: 0, length: 3)
     var trusted = true
-    var partial = false
+    /// Whether macOS allows this app while it allows only some.
+    var allowed = true
     var focusAvailable = true
     var applicationReportsWindow = false
     var alternateRangeOnly = false
@@ -1822,7 +1875,7 @@ private final class Editor {
             guard !self.unreadableTextRange, range.location <= source.length,
                   range.length <= source.length - range.location else { return nil }
             return source.substring(with: NSRange(location: range.location, length: range.length))
-        }, hasPartialAccess: { self.partial })
+        }, mayControl: { _ in self.allowed })
         let inserter = TextInserter(environment: environment)
         inserter.restoreDelay = 0
         inserter.unverifiedRestoreDelay = 0

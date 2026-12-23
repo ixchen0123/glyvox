@@ -13,7 +13,6 @@ final class RecordingPrerequisitesTests: XCTestCase {
         let failures: [(String, (inout RecordingPrerequisites.Environment) -> Void)] = [
             ("microphone", { $0.microphoneAuthorized = false }),
             ("Accessibility", { $0.accessibilityAuthorized = false }),
-            ("only some apps", { $0.accessibility = .someApps }),
             ("unavailable", { $0.devices = [] }),
             ("API key", { $0.readCredential = { _ in nil } }),
             ("locked", { $0.readCredential = { _ in throw CocoaError(.fileReadNoPermission) } }),
@@ -52,6 +51,10 @@ final class RecordingPrerequisitesTests: XCTestCase {
     /// Intelligence availability matter only when refinement is enabled; a ready setup passes.
     func testDirectChecksRejectMissingSetupAndPassReadySetup() throws {
         var env = environment()
+        // Access to some apps still records; the destination is checked before pasting.
+        env.accessibility = .someApps
+        XCTAssertNoThrow(try check(.init(kind: .apple), env: env))
+        env = environment()
         env.installed = { _ in false }
         XCTAssertThrowsError(try check(.init(kind: .qwen3), env: env))
         env = environment()

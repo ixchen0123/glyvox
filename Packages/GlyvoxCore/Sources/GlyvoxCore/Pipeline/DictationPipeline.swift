@@ -120,6 +120,12 @@ public final class DictationPipeline {
     /// briefly as a notice and keeps the window closed.
     public internal(set) var previewIssue: String?
     public internal(set) var previewEnabledForRecording = false
+    /// Said briefly over a recording that inserts text while macOS allows only some apps.
+    /// Once per launch: Home keeps showing it.
+    public internal(set) var accessReminder: String?
+    var remindedAboutAccess = false
+    /// Tests replace it; the recording check reads the same answer.
+    var accessibilityAccess: () -> AccessibilityAccess = { .current }
     /// Profile and speech model whose missing live text the HUD already
     /// announced; cleared when a recording previews, so a later switch back
     /// announces it again.

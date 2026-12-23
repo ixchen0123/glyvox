@@ -195,8 +195,8 @@ final class ControlServerTests: ControlTestCase {
         XCTAssertEqual(partial["permissions"], ["microphone": "granted", "accessibility": "partial"])
         let checks = (try await data("doctor")["checks"]?.arrayValue ?? []).compactMap(\.objectValue)
         let output = try XCTUnwrap(checks.first { $0["id"] == "output" })
-        XCTAssertEqual(output["state"], "problem")
-        XCTAssertEqual(output["message"], "Inserting text needs access to all apps; macOS allows only some.")
+        XCTAssertEqual(output["state"], "warning")
+        XCTAssertEqual(output["message"], "Text can be inserted only in the apps macOS lets Glyvox control.")
         XCTAssertEqual(output["next"], .string(AccessibilityPage.current.path))
     }
 

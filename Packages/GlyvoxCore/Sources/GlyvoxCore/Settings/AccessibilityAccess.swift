@@ -7,8 +7,9 @@ import ApplicationServices
 /// recording, shortcuts, insertion, context reading and every status use this answer.
 ///
 /// From macOS 27.3 a person can allow only some apps. `AXIsProcessTrusted()` may still
-/// say yes then, while the shortcut's event tap hears nothing and pasted keys reach only
-/// the chosen apps, so only access to all apps counts as `full`.
+/// say yes then, while an event tap hears nothing and pasted keys reach only the chosen
+/// apps. Setup asks for `full`; with `someApps` dictation still runs, shortcuts that need
+/// the event tap do not, and `mayControl` decides each destination.
 public enum AccessibilityAccess: String, Sendable {
     case full, someApps, none
 
@@ -16,6 +17,15 @@ public enum AccessibilityAccess: String, Sendable {
     static func resolve(allApplications: (() -> Bool)?, trusted: () -> Bool) -> Self {
         guard let allApplications else { return trusted() ? .full : .none }
         return allApplications() ? .full : trusted() ? .someApps : .none
+    }
+
+    /// `allowed` is asked only when macOS allows some apps; an app without an ID never is.
+    func covers(_ bundleID: String?, allowed: (String) -> Bool) -> Bool {
+        switch self {
+        case .full: true
+        case .someApps: bundleID.map(allowed) ?? false
+        case .none: false
+        }
     }
 }
 
@@ -26,6 +36,15 @@ extension AccessibilityAccess {
     public static var current: Self {
         resolve(allApplications: everyApplication.map { target in { AXIsProcessTrustedWithOptions([target.option: target.value] as CFDictionary) } },
                 trusted: { AXIsProcessTrusted() })
+    }
+
+    /// Whether Glyvox may read and paste into one app. macOS drops keys posted to an app that
+    /// is not allowed without telling anyone, so ask before posting.
+    public static func mayControl(_ bundleID: String?) -> Bool {
+        current.covers(bundleID) { bundleID in
+            guard let everyApplication else { return false }
+            return AXIsProcessTrustedWithOptions([everyApplication.option: bundleID] as CFDictionary)
+        }
     }
 
     /// Shows macOS's own request, for all apps where macOS tells them apart.

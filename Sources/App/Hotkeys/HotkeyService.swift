@@ -92,7 +92,8 @@ final class HotkeyService {
 
         eventTap.hotkey = hotkey
         eventTap.triggerDelayMilliseconds = self.triggerDelayMilliseconds
-        eventTap.start()
+        // Without access to all apps macOS may still create a tap that hears nothing.
+        if permissions.accessibilityGranted { eventTap.start() }
         backend = .eventTap
         refreshEventTapStatus()
     }
@@ -173,7 +174,7 @@ final class HotkeyService {
     /// Why a shortcut that needs the event tap cannot work yet.
     static func missingAccess(_ access: AccessibilityAccess, for hotkey: Hotkey) -> String {
         access == .someApps
-            ? String(localized: AccessibilityInstructions.partialSummary)
+            ? String(localized: "Some apps only. This shortcut doesn’t respond.")
             : String(localized: "Waiting for Accessibility permission (needed for \(hotkey.localizedDisplayString))")
     }
 
