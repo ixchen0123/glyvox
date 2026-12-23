@@ -2603,6 +2603,34 @@
         }
       }
     },
+    "Can’t find that switch? Select Glyvox, click − to remove it, then add it again and click “Override System Protections”." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿No ves ese interruptor? Selecciona Glyvox, haz clic en − para quitarlo, vuelve a añadirlo y haz clic en “Anular protecciones del sistema”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスイッチが見つからない場合は、Glyvox を選択して「−」で削除し、追加し直して「システム保護を上書き」をクリックします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到这个开关时，选中 Glyvox 并点按“−”移除，再重新添加，改为点按“覆盖系统保护”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到這個開關時，選取 Glyvox 並按「－」移除，再重新加入，改按「覆蓋系統防護」。"
+          }
+        }
+      }
+    },
     "Change \"%@\"" : {
       "localizations" : {
         "es" : {
@@ -2655,6 +2683,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇其他模型"
+          }
+        }
+      }
+    },
+    "Click OK on all five items, then “Allow System & App Protection Override”. Enter your Mac login password." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Aceptar” en los cinco puntos y luego en “Permitir anular las protecciones del sistema y las apps”. Escribe la contraseña de inicio de sesión del Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 つの項目すべてで「OK」をクリックし、「システムとアプリの保護の上書きを許可」をクリックして、Mac のログインパスワードを入力します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五个项目都点按“好”，再点按“允许系统与 App 保护覆盖”，最后输入 Mac 的登录密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五個項目都按「好」，再按「允許覆蓋系統與 App 防護」，最後輸入 Mac 的登入密碼。"
+          }
+        }
+      }
+    },
+    "Click ⓘ next to Glyvox and turn on “Control Your Entire Mac and All Apps”." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en ⓘ junto a Glyvox y activa “Controlar todo el Mac y las apps”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox の横にある ⓘ をクリックし、「この Mac 全体とすべてのアプリを制御」をオンにします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按 Glyvox 旁边的 ⓘ，打开“控制整台 Mac 和所有 App”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 Glyvox 旁邊的 ⓘ，打開「控制整部 Mac 和所有 App」。"
+          }
+        }
+      }
+    },
+    "Device Control and Data Access" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control de dispositivos y acceso a datos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスの制御とデータへのアクセス"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制和数据访问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置控制和資料取用"
           }
         }
       }
@@ -3803,6 +3915,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 啟動逾時。請打開 Glyvox，然後再試一次。"
+          }
+        }
+      }
+    },
+    "Glyvox uses it to notice your shortcut, paste at your cursor and check, on this Mac, that the text arrived." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox lo usa para detectar tu atajo, pegar en el cursor y comprobar, en este Mac, que el texto ha llegado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットの検出とカーソル位置へのペースト、ペーストできたかどうかの確認（この Mac 上）に使います。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 用它来检测快捷键、把文字粘贴到光标处，并在这台 Mac 上确认文字已粘贴。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 用它來偵測快速鍵、把文字貼到游標處，並在這台 Mac 上確認文字有貼上。"
           }
         }
       }
@@ -13565,34 +13705,6 @@
         }
       }
     },
-    "Grant Accessibility…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conceder acceso de Accesibilidad…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティを許可…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "授予辅助功能权限…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "授予輔助使用權限⋯"
-          }
-        }
-      }
-    },
     "Granted" : {
       "localizations" : {
         "es" : {
@@ -13649,6 +13761,146 @@
         }
       }
     },
+    "If Glyvox isn’t in the list, click +, then “Choose App…”. Drag the Glyvox icon into the file picker and click Open." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si Glyvox no está en la lista, haz clic en + y en “Seleccionar app…”. Arrastra el icono de Glyvox al selector de archivos y haz clic en “Abrir”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧に Glyvox がない場合は、「＋」→「アプリを選択…」の順にクリックします。Glyvox のアイコンを選択画面にドラッグし、「開く」をクリックします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表中没有 Glyvox 时，点按“+”，再点按“选取 App…”。将 Glyvox 图标拖入文件选择窗口，再点按“打开”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清單裡沒有 Glyvox 時，按「＋」，再按「選擇 App⋯」。把 Glyvox 圖示拖進選檔視窗，再按「打開」。"
+          }
+        }
+      }
+    },
+    "If it still doesn’t respond, reopen Glyvox. Setup continues where you left off." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si sigue sin responder, vuelve a abrir Glyvox. La configuración seguirá donde la dejaste."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "それでも反応しない場合は、Glyvox を開き直してください。設定は続きから再開します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果还是没反应，请重新打开 Glyvox。设置会从这里继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果還是沒反應，請重新打開 Glyvox。設定會從這裡繼續。"
+          }
+        }
+      }
+    },
+    "If you turn on Read app context or use the Edit shortcut, Glyvox also reads text in that app and sends it to the refinement provider you chose." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si activas Leer el contexto de la app o usas el atajo Editar, Glyvox también lee texto de esa app y lo envía al proveedor de refinamiento que hayas elegido."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「アプリのコンテキストを読み取る」をオンにした場合や編集のショートカットを使う場合は、そのアプリのテキストも読み取り、選択した整形のプロバイダに送信します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你开启“读取 App 上下文”或使用编辑快捷键，Glyvox 还会读取那个 App 里的文字，发送给你选择的润色提供商。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你開啟「讀取 App 情境」或使用編輯快速鍵，Glyvox 還會讀取那個 App 裡的文字，傳送給你選的潤稿供應商。"
+          }
+        }
+      }
+    },
+    "In System Settings, go to Privacy & Security → %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes del Sistema, ve a Privacidad y seguridad → %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「システム設定」で「プライバシーとセキュリティ」→「%@」を開きます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“系统设置”中打开“隐私与安全性”→“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「系統設定」中打開「隱私權與安全性」→「%@」。"
+          }
+        }
+      }
+    },
+    "In the warning, click “Override System Protections”, not “Choose Apps”. With only some apps, the default shortcut doesn’t respond and pasting works only in those apps." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la advertencia, haz clic en “Anular protecciones del sistema”, no en “Seleccionar apps”. Con solo algunas apps, el atajo predeterminado no responde y solo se puede pegar en ellas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告が表示されたら、「アプリを選択」ではなく「システム保護を上書き」をクリックします。一部のアプリだけでは、デフォルトのショートカットが反応せず、ペーストもそのアプリに限られます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出现警告时，点按“覆盖系统保护”，不要点按“选取 App”。只授权部分 App 时，默认快捷键没有反应，也只能粘贴到那些 App。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出現警告時，按「覆蓋系統防護」，不要按「選擇 App」。只授權部分 App 時，預設快速鍵沒有反應，也只能貼到那些 App。"
+          }
+        }
+      }
+    },
     "Interface style" : {
       "localizations" : {
         "es" : {
@@ -13673,6 +13925,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "介面風格"
+          }
+        }
+      }
+    },
+    "macOS will show a strong warning, ask you to confirm five items, then ask for your Mac login password. This is normal." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS mostrará una advertencia seria, te pedirá confirmar cinco puntos y después la contraseña de inicio de sesión del Mac. Es lo normal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このあと macOS に強い警告が表示され、5 つの項目の確認と Mac のログインパスワードの入力を求められます。これは通常の手順です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来 macOS 会显示看起来很严重的警告，请你确认五个项目，再输入 Mac 的登录密码。这些都是正常步骤。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來 macOS 會顯示看起來很嚴重的警告，請你確認五個項目，再輸入 Mac 的登入密碼。這些都是正常的步驟。"
           }
         }
       }
@@ -13789,6 +14069,34 @@
         }
       }
     },
+    "Reopen Glyvox" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a abrir Glyvox"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox を開き直す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新打开 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新打開 Glyvox"
+          }
+        }
+      }
+    },
     "ReviewOptionOriginal" : {
       "comment" : "Beside the dictated words in Review before pasting: the words as spoken, before refinement",
       "localizations" : {
@@ -13892,6 +14200,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不加"
+          }
+        }
+      }
+    },
+    "Some apps only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo algunas apps"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のアプリのみ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限部分 App"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只限部分 App"
+          }
+        }
+      }
+    },
+    "Some apps only. The shortcut or pasting may not work." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo algunas apps: el atajo o el pegado pueden fallar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のアプリのみ。ショートカットやペーストに制限あり"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限部分 App，快捷键或粘贴可能没反应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只限部分 App，快速鍵或貼上可能沒反應"
+          }
+        }
+      }
+    },
+    "Some apps only. This shortcut doesn’t respond." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo algunas apps: este atajo no responde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のアプリのみ。このショートカットは反応しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限部分 App，这组快捷键没有反应。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只限部分 App，這組快速鍵沒有反應。"
+          }
+        }
+      }
+    },
+    "The warning lists everything the permission makes possible, for any app. Only macOS asks for your password; Glyvox never does." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La advertencia enumera todo lo que permite este permiso, sea cual sea la app. Solo macOS te pide la contraseña; Glyvox nunca lo hace."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告に並ぶのは、この権限で可能になることのすべてで、どのアプリでも同じです。パスワードを求めるのは macOS だけで、Glyvox が求めることはありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告列出的是这个权限能做到的所有事，任何 App 都一样。只有 macOS 会让你输入密码，Glyvox 不会。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告列的是這個權限能做到的所有事，任何 App 都一樣。只有 macOS 會要你輸入密碼，Glyvox 不會。"
           }
         }
       }
@@ -21143,34 +21563,6 @@
         }
       }
     },
-    "Open Accessibility Settings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir ajustes de Accesibilidad"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティの設定を開く"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开辅助功能设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開輔助使用設定"
-          }
-        }
-      }
-    },
     "Open Glyvox…" : {
       "localizations" : {
         "es" : {
@@ -21419,34 +21811,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開系統設定"
-          }
-        }
-      }
-    },
-    "Open System Settings and enable this copy under Privacy & Security → Accessibility." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Ajustes del Sistema y activa esta copia en Privacidad y seguridad → Accesibilidad."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム設定を開き、「プライバシーとセキュリティ」→「アクセシビリティ」でこの Glyvox をオンにしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开“系统设置”，然后在“隐私与安全性”→“辅助功能”中启用这一份 Glyvox。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開「系統設定」，並在「隱私權與安全性」→「輔助使用」中啟用這一份 Glyvox。"
           }
         }
       }
@@ -30746,34 +31110,6 @@
         }
       }
     },
-    "So Glyvox can type your words into other apps." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para que Glyvox pueda escribir tus palabras en otras apps."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox がほかのアプリにテキストを入力できるようにします。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "让 Glyvox 能把你的文字输入到其他 App。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "讓 Glyvox 能把你的文字輸入到其他 App。"
-          }
-        }
-      }
-    },
     "Soniox" : {
       "localizations" : {
         "es" : {
@@ -35288,6 +35624,34 @@
         }
       }
     },
+    "With only some apps allowed, the default shortcut doesn’t respond and Glyvox can paste only in those apps." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con solo algunas apps permitidas, el atajo predeterminado no responde y Glyvox solo puede pegar en esas apps."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のアプリだけを許可した状態では、デフォルトのショートカットは反応せず、ペーストも許可したアプリでしか使えません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只授权部分 App 时，默认快捷键没有反应，Glyvox 也只能粘贴到那些 App。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只授權部分 App 時，預設快速鍵沒有反應，Glyvox 也只能貼到那些 App。"
+          }
+        }
+      }
+    },
     "WPM" : {
       "localizations" : {
         "es" : {
@@ -37418,34 +37782,6 @@
         }
       }
     },
-    "In System Settings, go to Privacy & Security → System & App Protection Override." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Ajustes del Sistema, ve a Privacidad y seguridad → Anulación de las protecciones del sistema y las apps."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「システム設定」で「プライバシーとセキュリティ」→「システムとアプリの保護の上書き」を開きます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“系统设置”中打开“隐私与安全”→“系统与 App 保护覆盖”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在「系統設定」中打開「隱私權與安全性」→「覆蓋系統與 App 防護」。"
-          }
-        }
-      }
-    },
     "Turn on Glyvox. If it’s missing, click + and choose an app. Drag the Glyvox icon into the file picker and click Open." : {
       "localizations" : {
         "es" : {
@@ -37470,62 +37806,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟 Glyvox 的開關。若清單裡沒有 Glyvox，先按「＋」選擇 App，把 Glyvox 圖示拖進選檔視窗，再按「打開」。"
-          }
-        }
-      }
-    },
-    "For all apps, click “Override System Protections”. This gives Glyvox full control of your Mac. Use “Choose Apps” to limit access." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para usar todas las apps, elige “Anular protecciones del sistema”. Glyvox podrá controlar todo el Mac. Para limitar el acceso, elige “Seleccionar apps”."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてのアプリで使うには「システム保護を上書き」を選びます。Glyvox が Mac を完全に制御できるようになります。対象を限定するには「アプリを選択」を選びます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统询问允许控制哪些 App 时，选“覆盖系统保护”会让 Glyvox 完全控制 Mac。只授权部分 App 时，请选“选取 App”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系統詢問要控制哪些 App 時，選「覆蓋系統防護」可在所有 App 使用，也會讓 Glyvox 完全控制你的 Mac。若只授權部分 App，請選「選擇 App」。"
-          }
-        }
-      }
-    },
-    "For full access, review and allow each Glyvox request, then click “Allow System & App Protection Override”." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para dar acceso completo, revisa y permite cada solicitud de Glyvox. Al final, haz clic en “Permitir anular las protecciones del sistema y las apps”."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フルアクセスを許可する場合は、Glyvox の各リクエストを確認して「許可」を押し、最後に「システムとアプリの保護の上書きを許可」をクリックします。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如需完整授权，逐项确认 Glyvox 的请求并点按“允许”，最后点按“允许系统与 App 保护覆盖”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "若要完整授權，逐一確認 Glyvox 的要求並按「允許」，最後按「允許覆蓋系統與 App 防護」。"
           }
         }
       }

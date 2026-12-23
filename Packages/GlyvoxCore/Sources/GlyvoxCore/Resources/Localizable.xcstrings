@@ -1244,6 +1244,34 @@
         }
       }
     },
+    "Accessibility is off. Press ⌘V to paste." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesibilidad está desactivada. Pulsa ⌘V para pegar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティがオフです。⌘V でペーストできます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能已关闭，按 ⌘V 粘贴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輔助使用已關閉，按 ⌘V 貼上"
+          }
+        }
+      }
+    },
     "API key removed." : {
       "localizations" : {
         "es" : {
@@ -1296,34 +1324,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已儲存 API 金鑰。"
-          }
-        }
-      }
-    },
-    "Accessibility is off, text copied" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accesibilidad desactivada; texto copiado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティがオフのため、テキストをコピーしました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能已关闭，文本已复制"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用已關閉，已拷貝文字"
           }
         }
       }
@@ -1469,6 +1469,62 @@
         }
       }
     },
+    "Dictation copied. Press ⌘V to paste." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado copiado. Pulsa ⌘V para pegarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力をコピーしました。⌘V でペーストできます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写内容已复制，按 ⌘V 粘贴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫內容已拷貝，按 ⌘V 貼上"
+          }
+        }
+      }
+    },
+    "Glyvox can control only some apps. Allow all apps in System Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox solo puede controlar algunas apps. Permite todas en Ajustes del Sistema."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のアプリしか許可されていません。システム設定ですべて許可してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 只能控制部分 App。请到“系统设置”改为所有 App。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 只能控制部分 App。請到「系統設定」改為所有 App。"
+          }
+        }
+      }
+    },
     "Glyvox couldn’t download this model from either of its sources. Check your internet connection, then try again." : {
       "localizations" : {
         "es" : {
@@ -1549,6 +1605,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 已在開始或處理一段錄音。"
+          }
+        }
+      }
+    },
+    "Glyvox isn’t allowed in this app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox no tiene permiso en esta app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリは許可されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 没有此 App 的授权。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 沒有這個 App 的授權。"
           }
         }
       }
@@ -4398,34 +4482,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼上位置已改變。"
-          }
-        }
-      }
-    },
-    "Dictation copied" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictado copiado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力の内容をコピーしました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "听写内容已复制"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "聽寫內容已拷貝"
           }
         }
       }
