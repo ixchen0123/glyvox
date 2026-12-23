@@ -20,7 +20,7 @@ test("only the correct signed Access application and owner can read", async (t) 
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(
       url,
-      "https://lstudlo.cloudflareaccess.com/cdn-cgi/access/certs",
+      "https://example.cloudflareaccess.com/cdn-cgi/access/certs",
     );
     assert.equal(options.redirect, "manual");
     return Response.json({ keys: [{ ...jwk, kid: "test" }] });
@@ -31,11 +31,15 @@ test("only the correct signed Access application and owner can read", async (t) 
     sub: "fixture",
     type: "app",
     email: owner,
-    iss: "https://lstudlo.cloudflareaccess.com",
+    iss: "https://example.cloudflareaccess.com",
     aud: ["4ea6bce0ada252b1f94b2b74031fbd7dadd1f8eb1c220d1877e4d6c606215c6a"],
     exp: Date.now() / 1000 + 60,
   };
-  const check = async (change = {}, invalid = false) => {
+  const env = {
+    OWNER: owner,
+    ACCESS_ISSUER: "https://example.cloudflareaccess.com",
+  };
+  const check = async (change = {}, invalid = false, settings = env) => {
     const data =
       enc({ alg: "RS256", kid: "test" }) + "." + enc({ ...claims, ...change });
     const sig = await crypto.subtle.sign(
@@ -50,7 +54,7 @@ test("only the correct signed Access application and owner can read", async (t) 
             data + "." + Buffer.from(sig).toString("base64url"),
         },
       }),
-      owner,
+      settings,
     );
   };
   assert.equal(await check(), true);
@@ -64,12 +68,23 @@ test("only the correct signed Access application and owner can read", async (t) 
   ])
     assert.equal(await check(change), false);
   assert.equal(await check({}, true), false);
+  // A missing or foreign tenant denies everyone instead of trusting its keys.
+  for (const ACCESS_ISSUER of [
+    undefined,
+    "",
+    "https://example.org",
+    "https://example.cloudflareaccess.com.example.org",
+  ])
+    assert.equal(
+      await check({ iss: ACCESS_ISSUER }, false, { ...env, ACCESS_ISSUER }),
+      false,
+    );
   assert.equal(
     await authorized(
       new Request("https://dash.glyvox.com/", {
         headers: { "Cf-Access-Authenticated-User-Email": owner },
       }),
-      owner,
+      env,
     ),
     false,
   );

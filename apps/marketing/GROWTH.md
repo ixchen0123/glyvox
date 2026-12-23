@@ -8,7 +8,10 @@ Keep workers.dev and previews disabled. The response must never be cached.
 
 Use `apps/marketing` as the working directory for these commands. Initialize
 the private D1 with `pnpm exec wrangler d1 execute glyvox-dashboard --config dash/wrangler.jsonc --remote --file dash/schema.sql`.
-Provision `OWNER` privately at deployment and keep it out of source control.
+Provision `OWNER` and `ACCESS_ISSUER` (the team's `https://<team>.cloudflareaccess.com`
+address) privately with `pnpm exec wrangler secret put <name> --config dash/wrangler.jsonc`
+before deploying, and keep both out of source control. A deploy fails while either is
+missing, and the Worker denies every request without a valid issuer.
 Deploy only this Worker with `pnpm exec wrangler deploy --config dash/wrangler.jsonc`.
 Verify anonymous denial and authenticated refresh on the custom domain.
 

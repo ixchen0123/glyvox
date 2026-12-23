@@ -7,6 +7,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "dash.glyvox.com", "custom_domain": true }],
+  // Deploys stop while either is missing; see GROWTH.md.
+  "secrets": { "required": ["OWNER", "ACCESS_ISSUER"] },
   "triggers": { "crons": ["34 * * * *"] },
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
   "d1_databases": [

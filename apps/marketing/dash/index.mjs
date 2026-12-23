@@ -19,7 +19,7 @@ export default {
     if (url.origin !== "https://dash.glyvox.com" || url.pathname !== "/")
       return empty(404);
     if (!["GET", "HEAD"].includes(request.method)) return empty(405);
-    if (!(await authorized(request, env.OWNER))) return empty(403);
+    if (!(await authorized(request, env))) return empty(403);
     if (request.method === "HEAD") return empty(200);
     try {
       // Bootstrap on first visit and retry only failed sources after a cooldown.
