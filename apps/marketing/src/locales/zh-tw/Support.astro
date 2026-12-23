@@ -42,13 +42,46 @@ const locale: Locale = "zh-tw";
       <p>
         Glyvox
         需要「輔助使用」權限才能貼上文字。請到「系統設定」▸「隱私權與安全性」▸「輔助使用」開啟。從
-        macOS 27.3 起，這一頁改名為「覆蓋系統與 App 防護」。
+        macOS 27.3 起，這一頁改名為「覆蓋系統與 App
+        防護」；請在那裡選「覆蓋系統防護」，不要選「選擇 App」。
       </p>
       <p>
         如果你用不同的簽署重新編譯 App，原本的授權就不再適用。請執行{" "}
         <code>tccutil reset Accessibility com.ixchen.glyvox</code>
         ，再重新授權一次。
       </p>
+    </Disclosure>
+    <Disclosure summary="顯示已授權，但按快速鍵沒反應">
+      <div class="guide-body">
+        <p>
+          從 macOS 27.3 起，你可以讓 Glyvox 控制所有 App，或只控制部分
+          App。只授權部分 App 時，Glyvox
+          可能仍顯示已授權，但快速鍵和貼上都不能用。改法如下：
+        </p>
+        <ol class="guide-steps">
+          <li>打開「系統設定」▸「隱私權與安全性」▸「覆蓋系統與 App 防護」。</li>
+          <li>
+            按 Glyvox 旁邊的 ⓘ，打開「控制整部 Mac 和所有
+            App」。找不到這個開關時，選取 Glyvox 並按「－」，再按「＋」▸「選擇
+            App⋯」重新加入。出現警告時，按「覆蓋系統防護」，不要按「選擇 App」。
+          </li>
+          <li>
+            macOS 請你確認時，五個項目都按「好」，再按「允許覆蓋系統與 App
+            防護」，最後輸入 Mac 的登入密碼。
+          </li>
+          <li>快速鍵還是沒反應時，從選單列結束 Glyvox，再重新打開。</li>
+        </ol>
+        <p>
+          警告看起來很嚴重，因為任何 App 有了這個權限，都能控制整部 Mac。Glyvox
+          用它來偵測快速鍵、把文字貼到游標處，並在你的 Mac
+          上確認文字有貼上。只有開啟「讀取 App
+          情境」或使用編輯快速鍵時，才會讀取更多內容。
+        </p>
+        <p>
+          「隱私權與安全性」裡另有一頁「輔助使用」，那是給螢幕朗讀器這類 App
+          用的，Glyvox 不會出現在那裡。
+        </p>
+      </div>
     </Disclosure>
     <Disclosure summary="沒有錄到聲音">
       <p>

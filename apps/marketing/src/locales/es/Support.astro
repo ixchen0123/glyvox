@@ -43,6 +43,7 @@ const locale: Locale = "es";
         Glyvox necesita Accesibilidad para insertar texto. Actívala en Ajustes
         del Sistema ▸ Privacidad y seguridad ▸ Accesibilidad. Desde macOS 27.3,
         esa página se llama «Anulación de las protecciones del sistema y las
+        apps»: elige ahí «Anular protecciones del sistema», no «Seleccionar
         apps».
       </p>
       <p>
@@ -51,6 +52,48 @@ const locale: Locale = "es";
         <code>tccutil reset Accessibility com.ixchen.glyvox</code> y vuelve a
         concederlo.
       </p>
+    </Disclosure>
+    <Disclosure summary="Dice que tiene permiso, pero el atajo no hace nada">
+      <div class="guide-body">
+        <p>
+          Desde macOS 27.3, puedes dejar que Glyvox controle todas las apps o
+          solo algunas. Con solo algunas, Glyvox puede seguir indicando que
+          tiene permiso, pero ni el atajo ni el pegado funcionan. Para
+          arreglarlo:
+        </p>
+        <ol class="guide-steps">
+          <li>
+            Abre Ajustes del Sistema ▸ Privacidad y seguridad ▸ «Anulación de
+            las protecciones del sistema y las apps».
+          </li>
+          <li>
+            Haz clic en ⓘ junto a Glyvox y activa «Controlar todo el Mac y las
+            apps». Si no encuentras ese interruptor, selecciona Glyvox, haz clic
+            en − y vuelve a añadir la app con + ▸ «Seleccionar app…». Cuando
+            aparezca la advertencia, haz clic en «Anular protecciones del
+            sistema», no en «Seleccionar apps».
+          </li>
+          <li>
+            Cuando macOS te pida confirmar, haz clic en «Aceptar» en los cinco
+            puntos y luego en «Permitir anular las protecciones del sistema y
+            las apps», y escribe la contraseña de inicio de sesión del Mac.
+          </li>
+          <li>
+            Si el atajo sigue sin hacer nada, sal de Glyvox desde la barra de
+            menús y vuelve a abrir la app.
+          </li>
+        </ol>
+        <p>
+          La advertencia es seria porque cualquier app con este permiso puede
+          controlar todo el Mac. Glyvox lo usa para detectar tu atajo, pegar en
+          el cursor y comprobar, en tu Mac, que el texto ha llegado. Solo lee
+          más si activas Leer el contexto de la app o usas el atajo Editar.
+        </p>
+        <p>
+          Privacidad y seguridad tiene también una página llamada Accesibilidad.
+          Es para apps como los lectores de pantalla, y Glyvox no aparece ahí.
+        </p>
+      </div>
     </Disclosure>
     <Disclosure summary="No se graba nada">
       <p>

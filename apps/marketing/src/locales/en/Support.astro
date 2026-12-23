@@ -42,13 +42,54 @@ const locale: Locale = "en";
       <p>
         Glyvox needs Accessibility to insert text. Turn it on in System Settings
         ▸ Privacy & Security ▸ Accessibility. From macOS 27.3, that page is
-        called System & App Protection Override.
+        called System & App Protection Override: choose “Override System
+        Protections” there, not “Choose Apps”.
       </p>
       <p>
         If you rebuilt the app with different signing, the old grant no longer
         applies. Run <code>tccutil reset Accessibility com.ixchen.glyvox</code>,
         then grant it again.
       </p>
+    </Disclosure>
+    <Disclosure summary="It says allowed, but the shortcut does nothing">
+      <div class="guide-body">
+        <p>
+          From macOS 27.3, you can let Glyvox control every app or only some.
+          With only some apps, Glyvox may still say it is allowed, but the
+          shortcut and pasting don’t work. To fix it:
+        </p>
+        <ol class="guide-steps">
+          <li>
+            Open System Settings ▸ Privacy & Security ▸ System & App Protection
+            Override.
+          </li>
+          <li>
+            Click ⓘ next to Glyvox and turn on “Control Your Entire Mac and All
+            Apps”. If you can’t find that switch, select Glyvox and click −,
+            then add it again with + ▸ “Choose App…”. When macOS warns you,
+            click “Override System Protections”, not “Choose Apps”.
+          </li>
+          <li>
+            When macOS asks you to confirm, click OK on all five items, then
+            “Allow System & App Protection Override”, and enter your Mac login
+            password.
+          </li>
+          <li>
+            If the shortcut still does nothing, quit Glyvox from the menu bar
+            and open it again.
+          </li>
+        </ol>
+        <p>
+          The warning is strong because this permission lets any app that has it
+          control your whole Mac. Glyvox uses it to notice your shortcut, paste
+          at your cursor and check, on your Mac, that the text arrived. It reads
+          more only when you turn on Read app context or use the Edit shortcut.
+        </p>
+        <p>
+          Privacy & Security also has a page called Accessibility. That one is
+          for apps such as screen readers, and Glyvox doesn’t appear there.
+        </p>
+      </div>
     </Disclosure>
     <Disclosure summary="Nothing is recorded">
       <p>

@@ -42,13 +42,47 @@ const locale: Locale = "zh-cn";
       <p>
         Glyvox
         需要辅助功能权限才能插入文字。请在「系统设置」▸「隐私与安全性」▸「辅助功能」中开启。从
-        macOS 27.3 起，请在「隐私与安全」▸「系统与 App 保护覆盖」中开启。
+        macOS 27.3 起，请在「隐私与安全」▸「系统与 App
+        保护覆盖」中开启，并选「覆盖系统保护」，不要选「选取 App」。
       </p>
       <p>
         如果你用不同的签名重新编译了 App，之前授予的权限就不再适用。请运行{" "}
         <code>tccutil reset Accessibility com.ixchen.glyvox</code>
         ，然后重新授权。
       </p>
+    </Disclosure>
+    <Disclosure summary="显示已授权，但按快捷键没反应">
+      <div class="guide-body">
+        <p>
+          从 macOS 27.3 起，你可以让 Glyvox 控制所有 App，或只控制部分
+          App。只授权部分 App 时，Glyvox
+          可能仍显示已授权，但快捷键和粘贴都不能用。解决方法：
+        </p>
+        <ol class="guide-steps">
+          <li>打开「系统设置」▸「隐私与安全」▸「系统与 App 保护覆盖」。</li>
+          <li>
+            点按 Glyvox 旁边的 ⓘ，打开「控制整台 Mac 和所有
+            App」。找不到这个开关时，选中 Glyvox 并点按「−」，再点按「+」▸「选取
+            App…」重新添加。出现警告时，点按「覆盖系统保护」，不要点按「选取
+            App」。
+          </li>
+          <li>
+            macOS 请你确认时，五个项目都点按「好」，再点按「允许系统与 App
+            保护覆盖」，最后输入 Mac 的登录密码。
+          </li>
+          <li>快捷键还是没反应时，从菜单栏退出 Glyvox，再重新打开。</li>
+        </ol>
+        <p>
+          警告看起来很严重，因为任何 App 有了这个权限，都能控制整台 Mac。Glyvox
+          用它来检测快捷键、把文字粘贴到光标处，并在你的 Mac
+          上确认文字已粘贴。只有开启「读取 App
+          上下文」或使用编辑快捷键时，才会读取更多内容。
+        </p>
+        <p>
+          「隐私与安全」里另有一页「无障碍」，那是给屏幕朗读器这类 App
+          用的，Glyvox 不会出现在那里。
+        </p>
+      </div>
     </Disclosure>
     <Disclosure summary="什么都没录到">
       <p>
