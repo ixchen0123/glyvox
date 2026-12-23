@@ -67,7 +67,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Transcribe shows progress and the time left",
         description:
-          "With models on this Mac, files shorter than 10 minutes showed no progress at all, and longer ones moved only every 10 minutes of audio. The bar now moves steadily for a file of any length and, once Glyvox knows the speed, shows about how long is left. If refinement or speaker labels still follow, only the progress is shown. Resume continues from the last part that was saved.",
+          "With models on this Mac, Text only showed no progress at all for files shorter than 10 minutes, and moved only every 10 minutes of audio for longer ones. The bar now moves steadily for a file of any length and, once Glyvox knows the speed, shows about how long is left. If refinement or speaker labels still follow, only the progress is shown. Resume continues from the last part that was saved.",
         kind: "improved",
       },
       {

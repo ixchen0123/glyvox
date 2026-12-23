@@ -19,7 +19,7 @@ export const changelog: ChangelogText = {
       {
         title: "Transcribir muestra el progreso y el tiempo restante",
         description:
-          "Con los modelos de este Mac, los archivos de menos de 10 minutos no mostraban ningún progreso, y los más largos solo avanzaban cada 10 minutos de audio. Ahora la barra avanza de forma continua con archivos de cualquier duración y, cuando Glyvox conoce la velocidad, muestra cuánto falta aproximadamente. Si después queda refinar o identificar hablantes, solo se muestra el progreso. Al reanudar, sigue desde la última parte guardada.",
+          "Con los modelos de este Mac, «Solo texto» no mostraba ningún progreso en los archivos de menos de 10 minutos, y en los más largos solo avanzaba cada 10 minutos de audio. Ahora la barra avanza de forma continua con archivos de cualquier duración y, cuando Glyvox conoce la velocidad, muestra cuánto falta aproximadamente. Si después queda refinar o identificar hablantes, solo se muestra el progreso. Al reanudar, sigue desde la última parte guardada.",
       },
       {
         title: "Transcribe una grabación con un clic",

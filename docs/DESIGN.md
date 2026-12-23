@@ -561,7 +561,8 @@ separates one player row: play, position, time and the single next step,
 Transcribe, Resume or Open Transcript, with Copy beside Open Transcript. Until the
 recording is played the row leaves out the position, since the metadata line has the
 duration. A running transcription shows its progress bar and, once its speed is
-measured, about how long is left. The actions menu holds Transcription Options,
+measured, about how long is left. The actions menu holds Transcription Options
+(New Transcription once the recording has a transcript),
 Transcript Versions (every saved run by version, date and model), recovery
 choices for a paused transcript, Save Audio, Show in Finder and Delete Recording.
 New transcripts take the library title, Recording or Imported Recording, so the

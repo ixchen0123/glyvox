@@ -15,7 +15,8 @@ The sheet opens instead when it has something to ask: the model would upload aud
 is not downloaded or cannot run as set up, or the sheet last started With timestamps
 (`AppSettings.transcribesWithTimestamps`, which also preselects it). When that is known
 without reading the disk, the button reads Transcribe…. Transcription Options… in the
-actions menu always opens the sheet, and so do imports. A finished recording offers
+actions menu, named New Transcription… once the recording has a transcript, always opens
+the sheet, and so do imports. A finished recording offers
 Copy beside Open Transcript. Its card shows the playback position only after the
 recording was started; until then the duration is in the metadata line.
 
