@@ -14,7 +14,8 @@ final class CLISession: Sendable {
     private let control = RunCancellation()
     private let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cli")
 
-    init(key: String, executable: String, arguments: [String], environment: [String: String], workDir: URL) throws {
+    init(key: String, executable: String, arguments: [String], environment: [String: String], workDir: URL,
+         tools: CLIToolProcesses = .shared) throws {
         self.key = key
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
@@ -24,7 +25,7 @@ final class CLISession: Sendable {
         process.standardOutput = stdout
         // Never read, so a pipe here could fill and stall the session.
         process.standardError = FileHandle.nullDevice
-        try control.start(process)
+        try control.start(process, in: tools)
     }
 
     var isAlive: Bool { process.isRunning }

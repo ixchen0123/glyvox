@@ -190,7 +190,7 @@ private final class CatalogSession {
         process.standardError = FileHandle.nullDevice
         do {
             try checkDeadline()
-            try process.run()
+            try CLIToolProcesses.shared.start(process)
         } catch {
             close()
             throw error

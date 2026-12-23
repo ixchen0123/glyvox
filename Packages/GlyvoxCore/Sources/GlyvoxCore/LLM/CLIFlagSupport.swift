@@ -92,7 +92,7 @@ actor CLIFlagSupport {
         process.arguments = arguments
         process.environment = CLIRefiner.Tool.environment
         process.currentDirectoryURL = FileManager.default.temporaryDirectory
-        return try? await CLIProcess.run(process, input: "", timeout: timeout)
+        return try? await CLIProcess.run(process, input: "", timeout: timeout, tools: .shared)
     }
 }
 

@@ -3,7 +3,6 @@
 
 import Foundation
 import os
-import Synchronization
 
 /// Refinement through a coding-agent CLI already installed and logged in on this
 /// Mac (Claude Code, Codex). The user's own subscription pays for it, so there
@@ -26,6 +25,7 @@ public struct CLIRefiner: Refiner {
     let capabilities: CLICapabilities
     private var warmOwner: UUID?
     var network = NetworkPath.system
+    var tools = CLIToolProcesses.shared
 
     public func prepare(_ request: RefineRequest, backend: RefinementPreparationBackend, owner: UUID) async throws -> any Refiner {
         try Task.checkCancellation()
@@ -106,10 +106,11 @@ public struct CLIRefiner: Refiner {
         let key = warmKey(systemPrompt: systemPrompt)
         let environment = self.environment
         let executable = self.executable
+        let tools = self.tools
         await CLIWarmPool.shared.prewarm(key: key, owner: owner) {
             let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("glyvox-cli-warm")
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            return try CLISession(key: key, executable: executable, arguments: arguments, environment: environment, workDir: dir)
+            return try CLISession(key: key, executable: executable, arguments: arguments, environment: environment, workDir: dir, tools: tools)
         }
     }
 
@@ -249,17 +250,11 @@ public struct CLIRefiner: Refiner {
         return !URL(fileURLWithPath: home).lastPathComponent.hasPrefix("glyvox-codex-home-")
     }
 
-    private static let running = Mutex<[UUID: Process]>([:])
-
-    /// Stops every request that is running and returns once its process is gone. Quitting needs
-    /// this: the deadline that ends a stuck tool ends with the app, and nobody is left to read
-    /// the answer (AD-279). The caller bounds the wait.
-    public static func stopRunning() async {
-        let processes = running.withLock { Array($0.values) }
-        for process in processes { CLIProcess.stop(process) }
-        while processes.contains(where: \.isRunning), !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(20))
-        }
+    /// Stops every tool Glyvox is running and waits until it is gone. Quitting needs this: the
+    /// deadline that ends a stuck tool ends with the app, and nobody is left to read the answer
+    /// (AD-279). `quitting` also keeps new ones from starting. The caller bounds the wait.
+    public static func stopRunning(quitting: Bool) async {
+        await CLIToolProcesses.shared.stopAll(closing: quitting)
     }
 
     private func run(arguments: [String], input: String, workDir: URL) async throws -> String {
@@ -269,10 +264,7 @@ public struct CLIRefiner: Refiner {
         process.currentDirectoryURL = workDir
         process.environment = environment
         let tool = self.tool
-        let id = UUID()
-        Self.running.withLock { $0[id] = process }
-        defer { Self.running.withLock { $0[id] = nil } }
-        let output = try await CLIProcess.run(process, input: input, timeout: timeout) { line, fromStderr in
+        let output = try await CLIProcess.run(process, input: input, timeout: timeout, tools: tools) { line, fromStderr in
             if let failure = Self.limitFailure(in: line, fromStderr: fromStderr, tool: tool) { throw failure }
         }
         guard output.status == 0 else {

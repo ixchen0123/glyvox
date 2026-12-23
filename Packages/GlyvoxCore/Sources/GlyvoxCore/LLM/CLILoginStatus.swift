@@ -32,7 +32,7 @@ extension CLIRefiner {
         // The same login a refinement request uses.
         process.environment = CLIRefiner(tool: tool, executable: executable, model: "").environment
         process.currentDirectoryURL = FileManager.default.temporaryDirectory
-        return (try? await CLIProcess.run(process, input: "", timeout: timeout).status) == Tool.signedOutStatus
+        return (try? await CLIProcess.run(process, input: "", timeout: timeout, tools: .shared).status) == Tool.signedOutStatus
     }
 }
 

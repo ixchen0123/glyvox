@@ -49,7 +49,8 @@ enum CLIProcess {
     /// every complete stdout and stderr line as it arrives (with whether it came from
     /// stderr); an error it throws stops the process at once, since a CLI retrying a
     /// refused request would otherwise hold the dictation until the deadline.
-    static func run(_ process: Process, input: String, timeout: TimeInterval,
+    /// `tools` keeps track of a subscription tool, so quitting can stop it.
+    static func run(_ process: Process, input: String, timeout: TimeInterval, tools: CLIToolProcesses? = nil,
                     watchLine: (@Sendable (_ line: Data, _ fromStderr: Bool) throws -> Void)? = nil) async throws -> Output {
         try Task.checkCancellation()
         guard timeout.isFinite, timeout > 0 else { throw RefinerError.timeout }
@@ -79,7 +80,7 @@ enum CLIProcess {
                 guard fcntl(inputFD, F_SETNOSIGPIPE, 1) != -1 else { throw Failure.pipeFailure }
                 try checkDeadline(deadline, control: control)
                 do {
-                    try control.start(process)
+                    try control.start(process, in: tools)
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
@@ -220,6 +221,41 @@ enum CLIProcess {
     }
 }
 
+/// The Claude Code and Codex processes Glyvox started, cold and warm, until each has really
+/// ended: a cancelled request returns before a tool that ignores the first signal is gone.
+/// Never holds a tool the user started (AD-279).
+final class CLIToolProcesses: Sendable {
+    static let shared = CLIToolProcesses()
+    private struct State {
+        var isClosed = false
+        var processes: [Process] = []
+    }
+    private let state = Mutex(State())
+
+    /// Launching and closing share one lock, so nothing starts behind `stopAll`.
+    func start(_ process: Process) throws {
+        try state.withLock { state in
+            if state.isClosed { throw CancellationError() }
+            try process.run()
+            state.processes.removeAll { !$0.isRunning }
+            state.processes.append(process)
+        }
+    }
+
+    /// Returns once every process is gone, about a second later for one that ignores the first
+    /// signal, or when the caller's own time limit cancels it. `closing` refuses later launches.
+    func stopAll(closing: Bool) async {
+        let running = state.withLock { state in
+            if closing { state.isClosed = true }
+            return state.processes.filter(\.isRunning)
+        }
+        running.forEach(CLIProcess.stop)
+        while running.contains(where: \.isRunning), !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+}
+
 /// Cancellation and launch share one lock, so an already cancelled run cannot start a child.
 final class RunCancellation: Sendable {
     private let cancelled = Mutex(false)
@@ -232,10 +268,10 @@ final class RunCancellation: Sendable {
         }
     }
 
-    func start(_ process: Process) throws {
+    func start(_ process: Process, in tools: CLIToolProcesses? = nil) throws {
         try cancelled.withLock { (cancelled: inout Bool) throws -> Void in
             if cancelled { throw CancellationError() }
-            try process.run()
+            if let tools { try tools.start(process) } else { try process.run() }
         }
     }
 }
