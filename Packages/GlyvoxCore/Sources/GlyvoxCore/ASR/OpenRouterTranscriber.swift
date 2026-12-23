@@ -55,17 +55,22 @@ public struct OpenRouterTranscriber: Transcriber {
             struct Word: Decodable { let word: String?; let start, end, confidence: Double? }
             let text: String
             let words: WordConfidence.Lenient<Word>?
+            let usage: CloudOutputCap.Usage?
         }
-        let prepared = try preparedRequest(samples: samples, hints: hints)
-        let reply = try await http.decode(Reply.self, from: prepared.request)
-        var transcript = Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
-                                    language: prepared.language, engine: id,
+        let result = try await CloudOutputCap.transcribe(samples, model: model) { samples in
+            let prepared = try preparedRequest(samples: samples, hints: hints)
+            let reply = try await http.decode(Reply.self, from: prepared.request)
+            // Words come back only when the upstream model reports them (AD-190).
+            let cues = WordConfidence.marked(WordConfidence.spokenWords((reply.words?.items ?? []).compactMap { word in
+                guard let text = word.word, let start = word.start, let end = word.end else { return nil }
+                return .init(text: text, start: start, end: end, probability: word.confidence)
+            }), engine: id)
+            return .init(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
+                         language: prepared.language, cues: cues, usage: reply.usage)
+        }
+        var transcript = Transcript(text: result.text, language: result.language, engine: id,
                                     latencyMs: Int(Date().timeIntervalSince(started) * 1000))
-        // Words come back only when the upstream model reports them (AD-190).
-        transcript.cues = WordConfidence.marked(WordConfidence.spokenWords((reply.words?.items ?? []).compactMap { word in
-            guard let text = word.word, let start = word.start, let end = word.end else { return nil }
-            return .init(text: text, start: start, end: end, probability: word.confidence)
-        }), engine: id)
+        transcript.cues = result.cues
         return transcript
     }
 }
