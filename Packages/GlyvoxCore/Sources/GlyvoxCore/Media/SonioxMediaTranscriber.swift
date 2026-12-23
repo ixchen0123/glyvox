@@ -4,9 +4,11 @@ import Foundation
 public struct SonioxMediaTranscriber: Sendable {
     let key: String
     let session: URLSession
+    var clock = CloudSpeechClock.live
+    private static let base = URL(string: "https://api.soniox.com/v1")!
     public init(key: String, session: URLSession? = nil) { self.key = key; self.session = session ?? ProviderTransport.shared }
-    private func request(_ path: String, method: String = "GET") -> URLRequest {
-        var request = URLRequest(url: URL(string: "https://api.soniox.com/v1/")!.appendingPathComponent(path))
+    private func request(_ path: String, method: String) -> URLRequest {
+        var request = URLRequest(url: Self.base.appendingPathComponent(path))
         request.httpMethod = method; request.timeoutInterval = 120
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         return request
@@ -61,31 +63,20 @@ public struct SonioxMediaTranscriber: Sendable {
         }
         guard let jobID else { throw TranscriberError.invalidResponse }
         _ = try checkedID(jobID)
-        let deadline = Date().addingTimeInterval(2 * 60 * 60)
-        var attempts = 0
-        while true {
-            try Task.checkCancellation()
-            guard Date() < deadline else { throw TranscriberError.timedOut }
-            let job: Job
-            do { job = try await http.decode(Job.self, from: request("transcriptions/\(jobID)")); attempts = 0 }
-            catch {
-                if Task.isCancelled { throw CancellationError() }
-                attempts += 1
-                guard attempts <= 3 else { throw error }
-                try await Task.sleep(for: .seconds(Double(attempts * 2)))
-                continue
-            }
+        let reader = CloudSpeechReader(http: http, key: key, deadline: clock.now().addingTimeInterval(2 * 60 * 60),
+                                       attemptTimeout: 120, clock: clock)
+        let jobURL = Self.base.appendingPathComponent("transcriptions/\(jobID)")
+        _ = try await reader.poll(Job.self, jobURL) { job in
             guard job.id == jobID else { throw TranscriberError.invalidResponse }
-            if job.status == "completed" { break }
             if job.status == "error" { throw TranscriberError.providerFailure("Soniox", job.error_message ?? "Transcription failed.") }
-            guard ["queued", "processing"].contains(job.status) else { throw TranscriberError.invalidResponse }
-            try await Task.sleep(for: .seconds(2))
+            guard ["queued", "processing", "completed"].contains(job.status) else { throw TranscriberError.invalidResponse }
+            return job.status == "completed"
         }
         struct Reply: Decodable {
             struct Token: Decodable { var text: String; var start_ms: Double?; var end_ms: Double?; var speaker: String? }
             var tokens: [Token]
         }
-        let reply = try await http.decode(Reply.self, from: request("transcriptions/\(jobID)/transcript"))
+        let reply = try await reader.decode(Reply.self, jobURL.appendingPathComponent("transcript"))
         return reply.tokens.compactMap { token in
             guard let start = token.start_ms, let end = token.end_ms, start.isFinite, end.isFinite,
                   start >= 0, end >= start, !token.text.hasPrefix("<|") else { return nil }

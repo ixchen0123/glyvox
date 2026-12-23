@@ -7,6 +7,7 @@ public struct GeminiTranscriber: Transcriber {
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
     private let pollInterval: TimeInterval
+    var clock = CloudSpeechClock.live
     private static let host = "generativelanguage.googleapis.com"
     private static let base = URL(string: "https://generativelanguage.googleapis.com")!
 
@@ -32,7 +33,7 @@ public struct GeminiTranscriber: Transcriber {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Gemini")
         _ = try payload(fileURI: "", hints: hints)
-        let started = Date(), deadline = Date().addingTimeInterval(timeout)
+        let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
         var fileName: String?
         do {
             let wav = WAVEncoder.encode(samples: samples)
@@ -47,22 +48,22 @@ public struct GeminiTranscriber: Transcriber {
             guard let rawURL = response.value(forHTTPHeaderField: "X-Goog-Upload-URL"), let uploadURL = URL(string: rawURL),
                   uploadURL.scheme == "https", uploadURL.host == Self.host,
                   uploadURL.user == nil, uploadURL.password == nil, uploadURL.port == nil else { throw TranscriberError.invalidResponse }
-            var upload = try CloudSpeechResources.request(uploadURL, method: "POST", key: key, header: "x-goog-api-key", prefix: "", deadline: deadline)
+            var upload = try CloudSpeechResources.request(uploadURL, method: "POST", key: key, header: "x-goog-api-key", prefix: "", deadline: deadline, now: clock.now())
             upload.setValue("0", forHTTPHeaderField: "X-Goog-Upload-Offset")
             upload.setValue("upload, finalize", forHTTPHeaderField: "X-Goog-Upload-Command")
             upload.setValue("audio/wav", forHTTPHeaderField: "Content-Type")
             upload.httpBody = wav
             struct File: Decodable { let name: String; let uri: String; let state: String? }
             struct Uploaded: Decodable { let file: File }
-            var file = try await http.decode(Uploaded.self, from: upload).file
-            guard Self.isFileName(file.name) else { throw TranscriberError.invalidResponse }
-            fileName = file.name
-            let originalName = file.name
-            while file.state == "PROCESSING" {
-                try await CloudSpeechResources.pause(interval: pollInterval, deadline: deadline)
-                let poll = try request("v1beta/\(originalName)", key: key, deadline: deadline)
-                file = try await http.decode(File.self, from: poll)
+            let uploaded = try await http.decode(Uploaded.self, from: upload).file
+            let originalName = uploaded.name
+            guard Self.isFileName(originalName) else { throw TranscriberError.invalidResponse }
+            fileName = originalName
+            let reader = CloudSpeechReader(http: http, key: key, header: "x-goog-api-key", prefix: "", deadline: deadline,
+                                           pollInterval: pollInterval, clock: clock)
+            let file = try await reader.poll(File.self, Self.base.appendingPathComponent("v1beta/\(originalName)"), first: uploaded) { file in
                 guard file.name == originalName else { throw TranscriberError.invalidResponse }
+                return file.state != "PROCESSING"
             }
             guard file.state == nil || file.state == "ACTIVE",
                   let uri = URL(string: file.uri), uri.scheme == "https", uri.host == Self.host,
@@ -95,9 +96,9 @@ public struct GeminiTranscriber: Transcriber {
         }
     }
 
-    private func request(_ path: String, method: String = "GET", key: String, deadline: Date) throws -> URLRequest {
+    private func request(_ path: String, method: String, key: String, deadline: Date) throws -> URLRequest {
         try CloudSpeechResources.request(Self.base.appendingPathComponent(path), method: method, key: key,
-                                         header: "x-goog-api-key", prefix: "", deadline: deadline)
+                                         header: "x-goog-api-key", prefix: "", deadline: deadline, now: clock.now())
     }
 
     private static func isFileName(_ value: String) -> Bool {

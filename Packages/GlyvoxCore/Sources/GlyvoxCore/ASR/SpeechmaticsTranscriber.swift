@@ -6,6 +6,7 @@ public struct SpeechmaticsTranscriber: Transcriber {
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
     private let pollInterval: TimeInterval
+    var clock = CloudSpeechClock.live
     private static let base = URL(string: "https://eu1.asr.api.speechmatics.com/v2")!
 
     public init(apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
@@ -28,12 +29,12 @@ public struct SpeechmaticsTranscriber: Transcriber {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Speechmatics")
         let config = try JSONSerialization.data(withJSONObject: payload(hints: hints))
-        let started = Date(), deadline = Date().addingTimeInterval(timeout)
+        let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
         var jobID: String?
         do {
             struct Created: Decodable { let id: String }
             let form = MultipartForm()
-            var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("jobs"), method: "POST", key: key, deadline: deadline)
+            var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("jobs"), method: "POST", key: key, deadline: deadline, now: clock.now())
             create.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
             create.httpBody = form.body(fields: [("config", String(decoding: config, as: UTF8.self))],
                                         wav: WAVEncoder.encode(samples: samples), fileField: "data_file", jsonFields: ["config"])
@@ -44,22 +45,19 @@ public struct SpeechmaticsTranscriber: Transcriber {
                 struct Job: Decodable { let id: String; let status: String }
                 let job: Job
             }
-            while true {
-                let poll = try CloudSpeechResources.request(Self.base.appendingPathComponent("jobs/\(created.id)"), key: key, deadline: deadline)
-                let job = try await http.decode(Details.self, from: poll).job
+            let reader = CloudSpeechReader(http: http, key: key, deadline: deadline, pollInterval: pollInterval, clock: clock)
+            _ = try await reader.poll(Details.self, Self.base.appendingPathComponent("jobs/\(created.id)")) { details in
+                let job = details.job
                 guard job.id == created.id else { throw TranscriberError.invalidResponse }
-                if job.status == "done" { break }
                 if ["rejected", "deleted", "expired"].contains(job.status) {
                     throw TranscriberError.providerFailure("Speechmatics", String(localized: "The transcription job was \(job.status).", bundle: .module))
                 }
-                guard ["running", "queued"].contains(job.status) else { throw TranscriberError.invalidResponse }
-                try await CloudSpeechResources.pause(interval: pollInterval, deadline: deadline)
+                guard ["running", "queued", "done"].contains(job.status) else { throw TranscriberError.invalidResponse }
+                return job.status == "done"
             }
             var components = URLComponents(url: Self.base.appendingPathComponent("jobs/\(created.id)/transcript"), resolvingAgainstBaseURL: false)!
             components.queryItems = [URLQueryItem(name: "format", value: "txt")]
-            let fetch = try CloudSpeechResources.request(components.url!, key: key, deadline: deadline)
-            let data = try await http.send(fetch)
-            guard let text = String(data: data, encoding: .utf8) else { throw TranscriberError.invalidResponse }
+            guard let text = String(data: try await reader.data(components.url!), encoding: .utf8) else { throw TranscriberError.invalidResponse }
             await cleanup(jobID, key: key)
             jobID = nil
             try Task.checkCancellation()

@@ -9,6 +9,7 @@ public struct AssemblyAITranscriber: Transcriber {
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
     private let pollInterval: TimeInterval
+    var clock = CloudSpeechClock.live
     private let now: @Sendable () -> Date
     private static let base = URL(string: "https://api.assemblyai.com/v2")!
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cloud-speech")
@@ -48,11 +49,11 @@ public struct AssemblyAITranscriber: Transcriber {
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "AssemblyAI")
         // Validate language before uploading audio.
         _ = try payload(audioURL: "", hints: hints)
-        let started = Date(), deadline = Date().addingTimeInterval(timeout)
+        let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
         var jobID: String?
         do {
             struct Upload: Decodable { let upload_url: String }
-            var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("upload"), method: "POST", key: key, prefix: "", deadline: deadline)
+            var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("upload"), method: "POST", key: key, prefix: "", deadline: deadline, now: clock.now())
             upload.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
             upload.httpBody = WAVEncoder.encode(samples: samples)
             let audio = try await http.decode(Upload.self, from: upload).upload_url
@@ -67,20 +68,18 @@ public struct AssemblyAITranscriber: Transcriber {
                 struct Word: Decodable { let text: String?; let start, end: Double?; let confidence: Double? }
                 let words: WordConfidence.Lenient<Word>?
             }
-            var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("transcript"), method: "POST", key: key, prefix: "", deadline: deadline)
+            var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("transcript"), method: "POST", key: key, prefix: "", deadline: deadline, now: clock.now())
             create.setValue("application/json", forHTTPHeaderField: "Content-Type")
             create.httpBody = try JSONSerialization.data(withJSONObject: payload(audioURL: audio, hints: hints))
-            var job = try await http.decode(Job.self, from: create)
-            guard UUID(uuidString: job.id) != nil else { throw TranscriberError.invalidResponse }
-            jobID = job.id
-            while job.status != "completed" {
+            let created = try await http.decode(Job.self, from: create)
+            guard UUID(uuidString: created.id) != nil else { throw TranscriberError.invalidResponse }
+            jobID = created.id
+            let reader = CloudSpeechReader(http: http, key: key, prefix: "", deadline: deadline, pollInterval: pollInterval, clock: clock)
+            let job = try await reader.poll(Job.self, Self.base.appendingPathComponent("transcript/\(created.id)"), first: created) { job in
+                guard job.id == created.id else { throw TranscriberError.invalidResponse }
                 if job.status == "error" { throw TranscriberError.providerFailure("AssemblyAI", job.error ?? "Transcription failed.") }
-                guard ["queued", "processing"].contains(job.status) else { throw TranscriberError.invalidResponse }
-                try await CloudSpeechResources.pause(interval: pollInterval, deadline: deadline)
-                let poll = try CloudSpeechResources.request(Self.base.appendingPathComponent("transcript/\(job.id)"), key: key, prefix: "", deadline: deadline)
-                let next = try await http.decode(Job.self, from: poll)
-                guard next.id == job.id else { throw TranscriberError.invalidResponse }
-                job = next
+                guard ["queued", "processing", "completed"].contains(job.status) else { throw TranscriberError.invalidResponse }
+                return job.status == "completed"
             }
             guard let text = job.text else { throw TranscriberError.invalidResponse }
             // The model that really answered, which History records.

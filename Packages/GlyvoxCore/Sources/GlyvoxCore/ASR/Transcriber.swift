@@ -139,6 +139,8 @@ public enum TranscriberError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .emptyAudio: return String(localized: "No audio was captured.", bundle: .module)
+        case .http(429, _):
+            return String(localized: "The provider's rate or quota limit was reached. Check your account and try again later.", bundle: .module)
         case .http(let status, let body):
             let detail = ProviderErrorBody.summary(body).map { ": \($0)" } ?? "."
             return String(localized: "Speech provider returned HTTP \(status)\(detail)", bundle: .module)
