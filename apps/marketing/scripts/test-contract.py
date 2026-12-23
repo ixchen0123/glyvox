@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every way of losing an address or a counted control must fail the contract."""
+"""Losing an address or a counted control, or linking to a version that does not exist, must fail."""
 
 import copy
 import importlib.util
@@ -109,6 +109,58 @@ class ContractTest(unittest.TestCase):
         module.record(self.contract, self.dist)
         self.assertEqual(self.contract["pages"]["/"]["anchors"], ["try", "more", "new"])
         self.assertTrue(any(re.search("#try is gone", problem) for problem in self.problems()))
+
+
+class ReleaseLinkTest(unittest.TestCase):
+    TAGS = {"v0.33.3-build.832", "v0.34.0-build.861", "v0.34.0-build.863"}
+    CURRENT = [("0.34.0", "/releases/tag/v0.34.0-build.863"), ("0.33.3", "/tree/v0.33.3-build.832")]
+
+    def check(self, entries, tags=TAGS, name="changelog/index.html"):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        page = Path(folder.name) / name
+        page.parent.mkdir(exist_ok=True)
+        links = [(version, module.GITHUB + path) for version, path in entries]
+        page.write_text("".join(f'<a href="{url}">{version}</a>' for version, url in links))
+        changelog = "".join(f'  {{\n    version: "{version}",\n    source: {{\n      url: "{url}",\n    }},\n  }},\n' for version, url in links)
+        return module.check_releases(Path(folder.name), changelog, tags)
+
+    def test_existing_versions_pass(self):
+        self.assertEqual(self.check(self.CURRENT), ([], []))
+
+    def test_a_version_that_does_not_exist_fails(self):
+        for path in ("/releases/tag/v0.34.0", "/tree/v0.34.0-build.99", "/releases/download/v0.34.1-build.870/Glyvox.dmg"):
+            with self.subTest(path):
+                problems, _ = self.check([("0.34.0", path), self.CURRENT[1]])
+                self.assertIn("which is not on GitHub", problems[0])
+        problems, _ = self.check([("0.34.0", "/releases/tag/v0.34.0")], name="changelog.xml")
+        self.assertIn("/changelog.xml links to v0.34.0,", problems[0])
+
+    def test_another_versions_page_fails(self):
+        problems, _ = self.check([("0.34.0", "/releases/tag/v0.33.3-build.832")])
+        self.assertIn("which is not that version (v0.34.0-build.863)", problems[0])
+
+    def test_an_unreleased_version_links_to_the_list(self):
+        problems, notes = self.check([("0.35.0", "/releases"), *self.CURRENT])
+        self.assertEqual(problems, [])
+        self.assertIn("0.35.0 is not released yet", notes[0])
+        problems, _ = self.check([("0.35.0", "/releases/tag/v0.35.0"), *self.CURRENT])
+        self.assertTrue(any("link its entry to" in problem for problem in problems), problems)
+        problems, _ = self.check([self.CURRENT[0], ("0.33.9", "/releases")])
+        self.assertIn("0.33.9 is not on GitHub", problems[0])
+
+    def test_a_released_version_names_the_link_it_needs(self):
+        problems, notes = self.check([("0.34.0", "/releases"), self.CURRENT[1]])
+        self.assertEqual(problems, [])
+        self.assertIn("/releases/tag/v0.34.0-build.863", notes[0])
+        problems, _ = self.check([self.CURRENT[0], ("0.33.3", "/releases")])
+        self.assertIn("0.33.3 is out", problems[0])
+
+    def test_without_tags_only_the_form_counts(self):
+        problems, notes = self.check(self.CURRENT, tags=set())
+        self.assertEqual(problems, [])
+        self.assertIn("only their form was checked", notes[0])
+        self.assertTrue(self.check([("0.34.0", "/releases/tag/v0.34.0")], tags=set())[0])
 
 
 if __name__ == "__main__":

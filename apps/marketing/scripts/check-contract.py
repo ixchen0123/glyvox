@@ -9,12 +9,19 @@ Pages and anchors are named by their English path and hold in every language.
 A missing entry fails. To take one away on purpose, move it to "retired" and
 say where its visitors go ("to") and why ("why"); see README.md, Site contract.
 --record adds what is new. It never removes or changes an entry.
-Uses only Python's stdlib and the built site; no network requests.
+
+It also fails when a link names a Glyvox version that is not on GitHub. An
+entry written before its release links to the list of releases, and the check
+says when its own page exists. GitHub is asked for its version tags; without an
+answer the clone's own tags count, and without those only the form of the links.
+Uses only Python's stdlib.
 """
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -24,6 +31,9 @@ from urllib.parse import unquote, urljoin, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://glyvox.com"
 REPOSITORY = "/ixchen0123/glyvox"
+GITHUB = "https://github.com" + REPOSITORY
+RELEASES = GITHUB + "/releases"
+VERSION_LINK = re.compile(re.escape(GITHUB) + r"/(?:releases/(?:tag|download)|tree|blob)/(v\d[\w.+-]*\w)")
 KINDS = ("pages", "anchors", "files", "redirects", "counted")
 # Not promises: names for assistive technology, and the page chrome.
 PRIVATE_ID = re.compile(r"(^|-)(heading|title|summary|hint|label)$|^stage-")
@@ -224,6 +234,52 @@ def record(contract, dist):
         contract["redirects"].setdefault(source, target)
 
 
+def published_tags():
+    """Every version tag on GitHub, or this clone's when GitHub does not answer."""
+    remote = ["git", "-c", "credential.helper=", "ls-remote", "--tags", GITHUB, "v*"]
+    local = ["git", "for-each-ref", "--format=%(refname)", "refs/tags/v*"]
+    for command in (remote, local):
+        try:
+            answer = subprocess.run(command, cwd=ROOT, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+                                    capture_output=True, text=True, timeout=15)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        tags = set(re.findall(r"refs/tags/(v[\w.+-]+)", answer.stdout))
+        if answer.returncode == 0 and tags:
+            return tags
+    return set()
+
+
+def check_releases(dist, changelog, tags):
+    """Links to versions that do not exist, and what the newest entry still needs."""
+    problems, notes, places = [], [], {}
+    for file in sorted(dist.rglob("*")):
+        if file.suffix in (".html", ".xml", ".txt"):
+            for tag in VERSION_LINK.findall(file.read_text()):
+                places.setdefault(tag, "/" + file.relative_to(dist).as_posix())
+    for tag, place in places.items():
+        if tag not in tags if tags else not re.fullmatch(r"v[\d.]+-build\.\d+", tag):
+            problems.append(f"{place} links to {tag}, which is not on GitHub.")
+    if not tags:
+        return problems, ["Release links: only their form was checked; GitHub did not answer and this clone has no version tags."]
+    entries = re.findall(r'^    version: "([\d.]+)",$.*?^      url: "([^"]+)",$', changelog, re.M | re.S)
+    if not entries:
+        problems.append("src/data/changelog.ts: no version with a link was found.")
+    for index, (version, url) in enumerate(entries):
+        own = sorted((t for t in tags if t.startswith(f"v{version}-build.")), key=lambda t: int(t.rsplit(".", 1)[1]))
+        if not own and index:
+            problems.append(f"{version} is not on GitHub, but a newer version is listed above it.")
+        elif not own and url != RELEASES:
+            problems.append(f"{version} is not released yet: link its entry to {RELEASES} until it is.")
+        elif not own:
+            notes.append(f"{version} is not released yet; its entry links to the list of releases.")
+        elif url == RELEASES:
+            (problems if index else notes).append(f"{version} is out: link its entry to {RELEASES}/tag/{own[-1]}.")
+        elif not any(url.endswith("/" + tag) for tag in own):
+            problems.append(f"{version} links to {url}, which is not that version ({own[-1]}).")
+    return problems, notes
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record", action="store_true", help="Add new pages, anchors, files, redirects and counted controls")
@@ -238,6 +294,10 @@ def main():
     problems, unlisted = check(contract, dist, actions)
     if problems:
         sys.exit("Site contract broken (site-contract.json; README.md, Site contract):\n  " + "\n  ".join(problems))
+    problems, notes = check_releases(dist, (ROOT / "src/data/changelog.ts").read_text(), published_tags())
+    if problems:
+        sys.exit("Release links broken (src/data/changelog.ts):\n  " + "\n  ".join(problems))
+    print("\n".join(["Release links kept.", *notes]))
     pages = contract["pages"].values()
     print(f"Site contract kept: {len(pages)} pages in {len(contract['languages'])} languages, {sum(len(p['anchors']) for p in pages)} anchors, {sum(len(p['counted']) for p in pages)} counted controls, {len(contract['files'])} files, {len(contract['redirects'])} redirects.")
     if unlisted:

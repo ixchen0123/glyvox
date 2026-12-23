@@ -33,6 +33,9 @@ export interface ChangelogEntry {
 // Publication dates: the UTC day of the GitHub release, checked 2026-12-22.
 // Releases up to 0.28.0 are no longer on GitHub: those entries link to the
 // tagged source. Later ones link to their GitHub release ("Release notes").
+// The build number in that link is known only after the release: until then the
+// entry links to https://github.com/ixchen0123/glyvox/releases, and the build
+// says when to replace it. A link to a version that does not exist fails.
 // Descriptions: published notes and commits between the corresponding tags.
 // Releases are free. Those up to 0.28.0 were signed with Apple Development and
 // not notarized; from 0.29.0 they use Developer ID and are notarized by Apple.
@@ -70,7 +73,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.34.0",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.34.0-build.863",
     },
   },
   {
@@ -94,7 +97,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.5",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.5-build.850",
     },
   },
   {
@@ -124,7 +127,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.4",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.33.4-build.846",
     },
   },
   {
