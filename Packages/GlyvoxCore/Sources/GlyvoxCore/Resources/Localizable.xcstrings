@@ -11275,30 +11275,58 @@
         }
       }
     },
-    "The decoder truncated the result. Try a shorter recording." : {
+    "The model didn’t finish transcribing this recording. Choose another model in Models, then retry." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El resultado quedó incompleto. Prueba con una grabación más corta."
+            "value" : "El modelo no terminó de transcribir esta grabación. Elige otro modelo en Modelos y vuelve a intentarlo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結果が途中で切れました。もっと短い録音で試してください。"
+            "value" : "モデルがこの録音の文字起こしを最後まで完了できませんでした。「モデル」で別のモデルを選択してから、再試行してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "结果不完整，后段被截断。请改用较短的录音。"
+            "value" : "模型没有完成这段录音的转录。请在“模型”中选择其他模型，然后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結果不完整，後段遭截斷。請改用較短的錄音。"
+            "value" : "模型沒有完成這段錄音的轉錄。請在「模型」中選擇其他模型，然後重試。"
+          }
+        }
+      }
+    },
+    "The model couldn’t run. Try again or choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo ejecutar el modelo. Vuelve a intentarlo o elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルを実行できませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法运行模型。请再试一次，或在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法執行模型。請再試一次，或在「模型」中選擇其他模型。"
           }
         }
       }
