@@ -40,7 +40,7 @@ export const es: Messages = {
     ],
     title: "Glyvox | Dictado para ti y tus agentes de IA en Mac",
     description:
-      "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece en tu cursor. Tus agentes de IA también pueden usarlo. Gratis y de código abierto.",
+      "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece donde está el cursor. También para tus agentes de IA. Gratis y de código abierto.",
     headline: {
       written:
         'Dictado para ti <br>y tus <br class="phone">agentes <br><span class="keep">de IA.</span>',
@@ -48,8 +48,8 @@ export const es: Messages = {
       phone: "Dictado{, eh,}|para ti|y tus{, o sea,}|agentes de IA.",
     },
     lede: [
-      "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece en tu cursor. Funciona en tu Mac o con los servicios que elijas. Gratis y de código abierto.",
-      "Mantén pulsada una tecla, habla en cualquier{, o sea, cualquier} app y{, eh,} el texto limpio aparece en tu cursor. Funciona en tu Mac{, o, bueno,} o con los servicios que elijas. Gratis{, sí,} y de código abierto.",
+      "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece donde está el cursor. Funciona en tu Mac o con los servicios que elijas. Gratis y de código abierto.",
+      "Mantén pulsada una tecla, habla en cualquier{, o sea, cualquier} app y{, eh,} el texto limpio aparece donde está el cursor. Funciona en tu Mac{, o, bueno,} o con los servicios que elijas. Gratis{, sí,} y de código abierto.",
     ],
     hold: {
       idle: "Mantén pulsado: así se dijo",
@@ -63,7 +63,7 @@ export const es: Messages = {
     linkReason: "Se instala en un Mac",
     copied: "Enlace copiado. Ábrelo en tu Mac.",
     source: "Ver en GitHub",
-    requirements: "macOS 15+ con Apple silicon · Notarizada por Apple",
+    requirements: "macOS 15+ con chip de Apple · Certificada por Apple",
     ways: {
       title: [
         "Una idea, tres formas de escribirla",
@@ -204,9 +204,9 @@ export const es: Messages = {
     download: {
       title: ["Obtener Glyvox", "Obtener{, eh, obtener} Glyvox"],
       app: "Descarga la app",
-      note: "Glyvox es una app de dictado gratuita y de código abierto para Mac con Apple silicon y macOS 15 o posterior. Abre el DMG, arrastra Glyvox a Aplicaciones y abre la app para practicar tu primer dictado.",
+      note: "Glyvox es una app de dictado gratuita y de código abierto para Mac con chip de Apple y macOS 15 o posterior. Abre el DMG, arrastra Glyvox a Aplicaciones y abre la app para practicar tu primer dictado.",
       notarized:
-        "Notarizada por Apple: comprobada en busca de software malicioso y firmada con un Developer ID.",
+        "Certificada por Apple: comprobada en busca de software malicioso y firmada con un Developer ID.",
       help: "Cómo instalarla",
       action: "Descargar para Mac",
       setup: "Qué pide la configuración",
@@ -217,11 +217,11 @@ export const es: Messages = {
         ],
         [
           "Dos permisos",
-          "Micrófono, para oírte. Inserción de texto, para pegar en tu cursor.",
+          "Micrófono, para oírte. Inserción de texto, para pegar en el cursor.",
         ],
       ],
       window:
-        "La ventana de ajustes de Glyvox: tarjetas para el micrófono y la apariencia junto a la barra lateral.",
+        "La ventana de ajustes de Glyvox: tarjetas para el micrófono y el aspecto junto a la barra lateral.",
       build: "Compílala tú",
       buildNote:
         "La misma app desde su código GPL-3.0, para leerla, cambiarla o contribuir. Necesita Xcode, y la copia que compilas no se actualiza sola.",
@@ -232,7 +232,7 @@ export const es: Messages = {
       agents: [
         "¿Claude Code o Codex pueden usar Glyvox?",
         [
-          "Sí, desde la versión 0.33.0. En Ajustes → Línea de comandos y agentes de IA, permite el control desde la línea de comandos e instala el comando y la skill. Tu agente podrá crear un perfil, transcribir una carpeta entera y exportar texto o subtítulos. Está desactivado de forma predeterminada, y el texto que lee el agente puede enviarse a su servicio de IA. Consulta ",
+          "Sí, desde la versión 0.33.0. En Ajustes ▸ Línea de comandos y agentes de IA, permite el control desde la línea de comandos e instala el comando y la skill. Tu agente podrá crear un perfil, transcribir una carpeta entera y exportar texto o subtítulos. Está desactivado de forma predeterminada, y el texto que lee el agente puede enviarse a su servicio de IA. Consulta ",
           { link: "aiAgentsGuide", text: "cómo configurar tu agente de IA" },
           ".",
         ],
@@ -240,7 +240,7 @@ export const es: Messages = {
       review: [
         "¿Puedo revisar el texto antes de pegarlo?",
         [
-          "Sí. En Perfiles, activa Revisar antes de pegar en los perfiles que elijas. Cuando uno de ellos va a pegar en el cursor y Glyvox encuentra algo que conviene comprobar, se detiene y lo marca en la frase: una cifra, negación, nombre o palabra de código que cambió la limpieza, o una palabra de la que el modelo de voz no estaba seguro, si el modelo lo indica. También revisa texto en chino y japonés. Cada marca ofrece la versión limpia y la original; elige una con un clic y pulsa Return para pegar. Si no hay nada que comprobar, el texto se pega directamente. El texto revisado nunca se envía automáticamente. Una palabra mal reconocida con seguridad que la limpieza no tocó no se marca.",
+          "Sí. En Perfiles, activa «Revisar antes de pegar» en los perfiles que elijas. Si uno de ellos va a pegar en el cursor y Glyvox encuentra algo que conviene comprobar, se detiene y lo marca en la frase: una cifra, una negación, un nombre o una palabra que parece código si el refinamiento los cambió, o una palabra de la que el modelo de voz no estaba seguro, si el modelo lo indica. También revisa texto en chino y japonés. Cada marca ofrece la versión refinada y la original; elige una con un clic y pulsa Return para pegar. Si no hay nada que comprobar, el texto se pega directamente. El texto revisado nunca se envía automáticamente. Si el modelo de voz reconoció mal una palabra sin dudar y el refinamiento no la cambió, no se marca.",
         ],
       ],
       offline: [
@@ -262,9 +262,9 @@ export const es: Messages = {
       apple: [
         "¿En qué se diferencia del Dictado de Apple?",
         [
-          "Eliges el modelo de voz, un perfil editable ordena lo que dijiste, aprende tus nombres y términos, y guarda un historial con búsqueda. Mira la ",
-          { link: "comparison", text: "comparación con fecha" },
-          ", incluido dónde otras apps son mejores.",
+          "Eliges el modelo de voz, un perfil editable pule lo que dijiste, y Glyvox recuerda tus nombres y términos y guarda un historial con búsqueda. Mira la ",
+          { link: "comparison", text: "comparación" },
+          ", con la fecha de cada comprobación y lo que otras apps hacen mejor.",
         ],
       ],
     },
