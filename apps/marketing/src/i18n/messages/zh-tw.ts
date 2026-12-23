@@ -183,7 +183,7 @@ export const zhTw: Messages = {
     download: {
       title: ["取得 Glyvox", "{呃，}取得{，取得} Glyvox"],
       app: "下載 App",
-      note: "免費使用，適用於搭載 Apple 晶片、macOS 15 以上的 Mac。打開 DMG，把 Glyvox 拖進「應用程式」，再開啟 App 跟著引導練習聽寫。",
+      note: "Glyvox 是免費開源的聽寫 App，適用於搭載 Apple 晶片、macOS 15 以上的 Mac。打開 DMG，把 Glyvox 拖進「應用程式」，再開啟 App 跟著引導練習聽寫。",
       notarized:
         "已通過 Apple 公證：經過惡意軟體檢查，並以 Developer ID 簽署。",
       help: "如何安裝",

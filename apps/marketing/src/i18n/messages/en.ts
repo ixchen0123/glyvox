@@ -200,7 +200,7 @@ export const en: Messages = {
     download: {
       title: ["Get Glyvox", "Get{, um, just get} Glyvox"],
       app: "Download the app",
-      note: "Free for Apple silicon Macs with macOS 15 or later. Open the DMG, drag Glyvox to Applications, then launch it to set up your first dictation.",
+      note: "Glyvox is a free, open-source dictation app for Apple silicon Macs with macOS 15 or later. Open the DMG, drag Glyvox to Applications, then launch it to set up your first dictation.",
       notarized:
         "Notarized by Apple: checked for malicious software and signed with a Developer ID.",
       help: "How to install it",
