@@ -54,7 +54,7 @@ struct ModelRetirementTag: View {
 
     static func label(_ retirement: SpeechModelRetirement) -> String {
         let date = retirement.dateText(.abbreviated)
-        if retirement.replacement != nil { return String(localized: "Automatic update: \(date)") }
+        if retirement.replacement != nil { return String(localized: "Switches automatically: \(date)") }
         return retirement.isAnnounced ? String(localized: "Retirement: \(date)") : String(localized: "Expected retirement: \(date)")
     }
 
@@ -64,9 +64,10 @@ struct ModelRetirementTag: View {
             return String(localized: "\(replacement.title) takes over on \(retirement.dateText(.long)). You don’t need to do anything. Date as of \(checked). The provider may change it.")
         }
         // Only OpenRouter serves another company's model without a date of its own.
-        return retirement.isAnnounced
-            ? String(localized: "Date as of \(checked). The provider may change it.")
-            : String(localized: "OpenAI’s date as of \(checked). OpenRouter hasn’t announced one.")
+        if let maker = retirement.announcedByMaker {
+            return String(localized: "\(maker)’s date as of \(checked). OpenRouter hasn’t announced one.")
+        }
+        return String(localized: "Date as of \(checked). The provider may change it.")
     }
 
     /// The label with a date that never breaks inside: the narrow column wraps before it.

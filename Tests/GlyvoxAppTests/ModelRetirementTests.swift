@@ -33,19 +33,20 @@ final class ModelRetirementTests: ControlTestCase {
                        "GPT-4o Transcribe, used by “Email”, may have been retired on \(date). Choose another model.")
     }
 
-    /// The details say whose date it is, so only OpenRouter's OpenAI models may lack their own.
+    /// The details say whose date it is, so only OpenRouter's may be the maker's.
     func testDetailsSayWhereTheDateComesFrom() throws {
         let gpt = try retirement(.openAI, "gpt-4o-transcribe"), whisper = try retirement(.openRouter, "openai/whisper-1")
         let checked = gpt.checkedText(.long)
         XCTAssertEqual(ModelRetirementTag.detail(gpt), "Date as of \(checked). The provider may change it.")
         XCTAssertEqual(ModelRetirementTag.detail(whisper), "OpenAI’s date as of \(checked). OpenRouter hasn’t announced one.")
         let soniox = try retirement(.soniox, "stt-async-v5")
-        XCTAssertEqual(ModelRetirementTag.label(soniox), "Automatic update: \(soniox.dateText(.abbreviated))")
+        XCTAssertEqual(ModelRetirementTag.label(soniox), "Switches automatically: \(soniox.dateText(.abbreviated))")
         XCTAssertEqual(ModelRetirementTag.detail(soniox),
                        "Soniox v6 takes over on \(soniox.dateText(.long)). You don’t need to do anything. Date as of \(checked). The provider may change it.")
         for entry in SpeechModelRetirement.all where !entry.isAnnounced {
             XCTAssertEqual(entry.kind, .openRouter)
-            XCTAssertTrue(entry.model.hasPrefix("openai/"), entry.model)
+            let maker = entry.model.hasPrefix("openai/") ? "OpenAI" : "Mistral"
+            XCTAssertEqual(ModelRetirementTag.detail(entry), "\(maker)’s date as of \(checked). OpenRouter hasn’t announced one.")
         }
     }
 

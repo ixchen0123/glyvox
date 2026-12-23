@@ -15496,34 +15496,6 @@
         }
       }
     },
-    "OpenAI’s date as of %@. OpenRouter hasn’t announced one." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fecha de OpenAI consultada el %@. OpenRouter no ha anunciado ninguna."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@時点の OpenAI の提供終了日です。OpenRouter はまだ発表していません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这是 %@查到的 OpenAI 停用日期，OpenRouter 尚未公布。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這是 %@查到的 OpenAI 停用日期，OpenRouter 尚未公告。"
-          }
-        }
-      }
-    },
     "Opens Models" : {
       "localizations" : {
         "es" : {
@@ -40631,34 +40603,6 @@
         }
       }
     },
-    "Automatic update: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualización automática: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動切り替え：%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动更换：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動更換：%@"
-          }
-        }
-      }
-    },
     "%@ takes over on %@. You don’t need to do anything. Date as of %@. The provider may change it." : {
       "localizations" : {
         "es" : {
@@ -40683,6 +40627,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%2$@起自動改用 %1$@，你不必做任何事。這是 %3$@查到的日期，供應商可能更改。"
+          }
+        }
+      }
+    },
+    "Switches automatically: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio automático: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動切り替え：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动更换：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動更換：%@"
+          }
+        }
+      }
+    },
+    "%@’s date as of %@. OpenRouter hasn’t announced one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha de %1$@ consultada el %2$@. OpenRouter no ha anunciado ninguna."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@時点の %1$@ の提供終了日です。OpenRouter はまだ発表していません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是 %2$@查到的 %1$@ 停用日期，OpenRouter 尚未公布。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是 %2$@查到的 %1$@ 停用日期，OpenRouter 尚未公告。"
           }
         }
       }

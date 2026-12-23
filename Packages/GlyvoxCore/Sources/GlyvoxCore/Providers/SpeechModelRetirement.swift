@@ -13,8 +13,9 @@ public struct SpeechModelRetirement: Sendable, Equatable {
     public let title: String
     /// Midnight UTC of the day the model is due to stop working.
     public let date: Date
-    /// False when only the model's maker announced it, not the service in use.
-    public let isAnnounced: Bool
+    /// The model's maker, when only it announced the date and the service in use did not.
+    public let announcedByMaker: String?
+    public var isAnnounced: Bool { announcedByMaker == nil }
     /// The model the provider answers with from that day on. Dictation keeps working and
     /// nobody has to choose again, so only Models and `glyvox doctor` mention these.
     public let replacement: Replacement?
@@ -33,18 +34,19 @@ public struct SpeechModelRetirement: Sendable, Equatable {
         let openAI = URL(string: "https://developers.openai.com/api/docs/deprecations")!
         let mistral = URL(string: "https://docs.mistral.ai/models/")!
         let checked = day(2026, 12, 24)
-        func entry(_ kind: ASRProviderKind, _ model: String, _ title: String, _ date: Date, announced: Bool = true,
+        func entry(_ kind: ASRProviderKind, _ model: String, _ title: String, _ date: Date, maker: String? = nil,
                    replacedBy replacement: Replacement? = nil, _ source: URL) -> Self {
-            Self(kind: kind, model: model, title: title, date: date, isAnnounced: announced, replacement: replacement,
+            Self(kind: kind, model: model, title: title, date: date, announcedByMaker: maker, replacement: replacement,
                  source: source, checkedOn: checked)
         }
         return [
             entry(.openAI, "gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), openAI),
             entry(.openAI, "gpt-4o-mini-transcribe", "GPT-4o Mini Transcribe", day(2027, 2, 26), openAI),
-            // OpenRouter has announced nothing, but only OpenAI serves these there.
-            entry(.openRouter, "openai/whisper-1", "Whisper 1", day(2027, 2, 26), announced: false, openAI),
-            entry(.openRouter, "openai/gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), announced: false, openAI),
-            entry(.openRouter, "openai/gpt-4o-mini-transcribe", "GPT-4o Mini Transcribe", day(2027, 2, 26), announced: false, openAI),
+            // OpenRouter has announced nothing, but only the makers serve these there.
+            entry(.openRouter, "openai/whisper-1", "Whisper 1", day(2027, 2, 26), maker: "OpenAI", openAI),
+            entry(.openRouter, "openai/gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), maker: "OpenAI", openAI),
+            entry(.openRouter, "openai/gpt-4o-mini-transcribe", "GPT-4o Mini Transcribe", day(2027, 2, 26), maker: "OpenAI", openAI),
+            entry(.openRouter, "mistralai/voxtral-mini-transcribe", "Voxtral Mini Transcribe", day(2027, 4, 30), maker: "Mistral", mistral),
             entry(.mistral, "voxtral-mini-latest", "Voxtral Mini Transcribe", day(2027, 4, 30), mistral),
             entry(.soniox, "stt-async-v5", "Soniox v5", day(2027, 2, 1),
                   replacedBy: .init(model: "stt-async-v6", title: "Soniox v6"), soniox),
@@ -78,7 +80,8 @@ public struct SpeechModelRetirement: Sendable, Equatable {
         guard hasPassed(at: now) else { return false }
         switch status {
         case 404, 410: return true
-        case 400, 403, 422: return body.contains(model) || body.contains("model_not_found")
+        // OpenAI answers `model_not_found`, Mistral `invalid_model`, neither always with the name.
+        case 400, 403, 422: return body.contains(model) || body.contains("model_not_found") || body.contains("invalid_model")
         default: return false
         }
     }

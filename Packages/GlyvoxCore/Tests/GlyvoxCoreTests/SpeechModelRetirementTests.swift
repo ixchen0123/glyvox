@@ -16,6 +16,7 @@ final class SpeechModelRetirementTests: XCTestCase {
         XCTAssertEqual(SpeechModelRetirement.all.map { "\($0.kind.rawValue)/\($0.model)" }, [
             "openAI/gpt-4o-transcribe", "openAI/gpt-4o-mini-transcribe",
             "openRouter/openai/whisper-1", "openRouter/openai/gpt-4o-transcribe", "openRouter/openai/gpt-4o-mini-transcribe",
+            "openRouter/mistralai/voxtral-mini-transcribe",
             "mistral/voxtral-mini-latest", "soniox/stt-async-v5", "assemblyAI/universal-3-5-pro",
         ])
         for entry in SpeechModelRetirement.all {
@@ -30,6 +31,7 @@ final class SpeechModelRetirementTests: XCTestCase {
             }
             // OpenRouter has announced nothing itself.
             XCTAssertEqual(entry.isAnnounced, entry.kind != .openRouter)
+            if let maker = entry.announcedByMaker { XCTAssertTrue(entry.source.host?.contains(maker.lowercased()) == true, entry.model) }
             // Only these two providers announced that they switch by themselves.
             XCTAssertEqual(entry.replacement != nil, [.soniox, .assemblyAI].contains(entry.kind))
         }
@@ -93,6 +95,16 @@ final class SpeechModelRetirementTests: XCTestCase {
                 XCTAssertEqual(body, item.body)
             }
             XCTAssertEqual(requests.value, 1)
+        }
+
+        // Mistral's own code for a model that is gone, without its name.
+        let gone = #"{"object":"error","message":"Invalid model","type":"invalid_model","code":"1500"}"#
+        for (kind, model) in [(ASRProviderKind.mistral, "voxtral-mini-latest"), (.openRouter, "mistralai/voxtral-mini-transcribe")] {
+            let voxtral = try retirement(kind, model)
+            for (now, retired) in [(voxtral.date.addingTimeInterval(-1), false), (voxtral.date, true)] {
+                XCTAssertEqual(voxtral.explains(status: 400, body: gone, at: now), retired, model)
+            }
+            XCTAssertFalse(voxtral.explains(status: 400, body: #"{"message":"Invalid audio"}"#, at: voxtral.date))
         }
 
         // A postponed retirement keeps working after the date.
