@@ -50,7 +50,7 @@ extension ModelInfo {
         var notes = [entry.note]
         if let tier = entry.tier { notes.append(tier.detail) }
         notes.append(entry.speed > 0 || entry.accuracy > 0
-                     ? String(localized: "Ratings are Glyvox's relative guidance for local models. Actual speed depends on your Mac.")
+                     ? String(localized: "Ratings are Glyvox's rough comparison of local models. Actual speed depends on your Mac.")
                      : String(localized: "Not benchmarked in Glyvox."))
         self.init(id: entry.id, title: entry.title, subtitle: String(localized: "Runs on this Mac"),
                   facts: facts, notes: notes.filter { !$0.isEmpty }, languages: entry.languageInfo)

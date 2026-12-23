@@ -4146,7 +4146,7 @@
         }
       }
     },
-    "Glyvox's relative guidance for local models." : {
+    "Glyvox's rough comparison of local models." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4174,7 +4174,7 @@
         }
       }
     },
-    "Glyvox's relative guidance for local models. Actual speed depends on your Mac." : {
+    "Glyvox's rough comparison of local models. Actual speed depends on your Mac." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -25067,7 +25067,7 @@
         }
       }
     },
-    "Ratings are Glyvox's relative guidance for local models. Actual speed depends on your Mac." : {
+    "Ratings are Glyvox's rough comparison of local models. Actual speed depends on your Mac." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -26215,7 +26215,7 @@
         }
       }
     },
-    "Recordings Waiting" : {
+    "Recordings to Retry" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -26243,7 +26243,7 @@
         }
       }
     },
-    "Recordings are waiting for retry" : {
+    "Some recordings need a retry" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -27370,7 +27370,7 @@
         }
       }
     },
-    "Removes filler words and fixes punctuation. It runs on this Mac, with no key or download." : {
+    "Removes filler words and fixes punctuation. It runs on this Mac, with no API key or download." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -33492,7 +33492,7 @@
         }
       }
     },
-    "This profile skips tidying. Apple Intelligence can tidy profiles that use refinement, on this Mac with no key." : {
+    "This profile skips tidying. Apple Intelligence can tidy profiles that use refinement, on this Mac with no API key." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {

@@ -921,10 +921,10 @@ struct ModelRow: View {
                 }
             } speed: {
                 ModelMetric(title: String(localized: "Speed"), fraction: entry.speed > 0 ? Double(entry.speed) / 5 : nil, label: entry.speed > 0 ? ModelRating.label(entry.speed) : String(localized: "Not rated"),
-                            detail: entry.speed > 0 ? String(localized: "Glyvox's relative guidance for local models. Actual speed depends on your Mac.") : String(localized: "Not benchmarked in Glyvox."))
+                            detail: entry.speed > 0 ? String(localized: "Glyvox's rough comparison of local models. Actual speed depends on your Mac.") : String(localized: "Not benchmarked in Glyvox."))
             } accuracy: {
                 ModelMetric(title: String(localized: "Accuracy"), fraction: entry.accuracy > 0 ? Double(entry.accuracy) / 5 : nil, label: entry.accuracy > 0 ? ModelRating.label(entry.accuracy) : String(localized: "Not rated"),
-                            detail: (entry.accuracy > 0 ? String(localized: "Glyvox's relative guidance for local models.")
+                            detail: (entry.accuracy > 0 ? String(localized: "Glyvox's rough comparison of local models.")
                                      : String(localized: "Not benchmarked in Glyvox.")) + " " + entry.note)
             } cost: {
                 storageLabel

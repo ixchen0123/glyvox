@@ -681,7 +681,7 @@ struct OnboardingRefinementChoice: View {
         if keepsExactWords {
             return switch llm.kind {
             case .none where offersAppleIntelligence:
-                Text("This profile skips tidying. Apple Intelligence can tidy profiles that use refinement, on this Mac with no key.")
+                Text("This profile skips tidying. Apple Intelligence can tidy profiles that use refinement, on this Mac with no API key.")
             case .none:
                 Text("This profile skips tidying. To tidy words, set up refinement in Models and use a profile that refines.")
             case .appleIntelligence:
@@ -693,7 +693,7 @@ struct OnboardingRefinementChoice: View {
         return switch llm.kind {
         case .none:
             if offersAppleIntelligence {
-                Text("Removes filler words and fixes punctuation. It runs on this Mac, with no key or download.")
+                Text("Removes filler words and fixes punctuation. It runs on this Mac, with no API key or download.")
             } else if available, let unsupportedLanguage {
                 Text("Apple Intelligence can’t write \(unsupportedLanguage) yet. You can set up another way to tidy your words in Models.")
             } else {

@@ -254,7 +254,7 @@ struct SetupReadiness {
         }
         if issues == 1, let blocker = blockers.first {
             switch blocker {
-            case .waitingRecordings: return String(localized: "Recordings are waiting for retry")
+            case .waitingRecordings: return String(localized: "Some recordings need a retry")
             }
         }
         return String(localized: "\(issues) items need attention")
@@ -264,7 +264,7 @@ struct SetupReadiness {
     var footerTitle: LocalizedStringResource {
         guard setupIssueCount == 0, blockers.count == 1, let blocker = blockers.first else { return "Finish Setup" }
         switch blocker {
-        case .waitingRecordings: return "Recordings Waiting"
+        case .waitingRecordings: return "Recordings to Retry"
         }
     }
 

@@ -260,7 +260,7 @@ announce that the model list is visible.
 
 The selected microphone lives in a padded capsule at the bottom of the sidebar,
 above a footer line aligned with its socket: the words dictated, or the setup
-step Home is waiting on (Finish Setup, Recordings Waiting), which opens Home.
+step Home is waiting on (Finish Setup, Recordings to Retry), which opens Home.
 The capsule opens an anchored device list with a checkmark for the selection and
 a ten-cell live level meter at the right of every row. Silence leaves all cells
 empty; increasing input fills one through ten cells. Each device has its own
