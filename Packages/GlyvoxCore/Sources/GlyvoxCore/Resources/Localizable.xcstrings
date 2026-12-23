@@ -425,6 +425,34 @@
         }
       }
     },
+    "%@ may have been retired. Choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que %@ se haya retirado. Elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は提供を終了した可能性があります。別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 可能已停用。请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 可能已停用。請選擇其他模型。"
+          }
+        }
+      }
+    },
     "%@ needs an explicit speech language. Choose a supported language on Models or select a model that detects the language automatically." : {
       "localizations" : {
         "es" : {

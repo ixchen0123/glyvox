@@ -484,8 +484,11 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     public var selectedSpeechModel: SpeechModelInfo? {
         let choices = SpeechModelInfo.models(for: kind)
         if let choice = choices.first(where: { $0.id == model }) { return choice }
-        if kind == .openRouter, !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return OpenRouterSpeechCatalog.placeholder(id: model)
+        if kind == .openRouter {
+            guard model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return OpenRouterSpeechCatalog.placeholder(id: model) }
+            // Saved without a name, it meant the default of that time; a newer
+            // default must not replace it (AD-269).
+            return choices.first { $0.id == "openai/whisper-1" }
         }
         return choices.first
     }
@@ -905,7 +908,7 @@ public struct EndpointPreset: Identifiable, Sendable, Equatable {
               detail: String(localized: "Uses your dictionary as keyword hints with the current transcription model.", bundle: .module), price: "$0.27/hr",
               billingNote: String(localized: "$0.0045 per audio minute. Replaces the older GPT-4o transcription preset.", bundle: .module),
               consoleURL: URL(string: "https://platform.openai.com/api-keys")!, pricingURL: URL(string: "https://developers.openai.com/api/docs/pricing")!),
-        .init(kind: .openRouter, name: "OpenRouter", modelTitle: "Whisper 1", baseURL: "https://openrouter.ai/api/v1",
+        .init(kind: .openRouter, name: "OpenRouter", modelTitle: "Whisper Large v3 Turbo", baseURL: "https://openrouter.ai/api/v1",
               keyRef: "llm.openrouter", purpose: "Choose a hosted speech model",
               detail: String(localized: "Transcribes audio through OpenRouter's speech endpoint with a separate speech model choice.", bundle: .module), price: String(localized: "Varies by model", bundle: .module),
               billingNote: String(localized: "Models have different billing units. Check the selected model's OpenRouter page before use.", bundle: .module),

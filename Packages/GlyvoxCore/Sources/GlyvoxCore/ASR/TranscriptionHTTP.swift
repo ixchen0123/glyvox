@@ -3,8 +3,15 @@ import Foundation
 /// Shared transport only. Each transcriber owns its provider's request/response contract.
 struct TranscriptionHTTP: Sendable {
     let session: URLSession
+    /// The selected model's retirement, which explains a reply that it is gone (AD-269).
+    private let retirement: SpeechModelRetirement?
+    private let now: @Sendable () -> Date
 
-    init(session: URLSession? = nil) { self.session = session ?? ProviderTransport.shared }
+    init(session: URLSession? = nil, kind: ASRProviderKind? = nil, model: String = "", now: @escaping @Sendable () -> Date = { Date() }) {
+        self.session = session ?? ProviderTransport.shared
+        retirement = kind.flatMap { SpeechModelRetirement.of($0, model: model) }
+        self.now = now
+    }
 
     func send(_ request: URLRequest) async throws -> Data {
         try await response(request).0
@@ -15,7 +22,11 @@ struct TranscriptionHTTP: Sendable {
                                                        timeoutError: TranscriberError.timedOut,
                                                        invalidResponse: TranscriberError.invalidResponse)
         guard (200..<300).contains(http.statusCode) else {
-            throw TranscriberError.http(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
+            let body = String(decoding: data, as: UTF8.self)
+            if let retirement, retirement.explains(status: http.statusCode, body: body, at: now()) {
+                throw TranscriberError.modelRetired(retirement.title)
+            }
+            throw TranscriberError.http(status: http.statusCode, body: body)
         }
         return (data, http)
     }

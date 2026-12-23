@@ -68,6 +68,9 @@ extension ModelInfo {
         facts.append(Fact(label: String(localized: "Price"), value: model.price))
         facts.append(Fact(label: String(localized: "Languages"), value: languages.label))
         var notes = [model.qualityDetail, model.speedDetail, model.billing]
+        if let retirement = SpeechModelRetirement.of(preset.kind, model: model.id) {
+            notes.insert(ModelRetirementTag.label(retirement) + "\n" + ModelRetirementTag.detail(retirement), at: 0)
+        }
         if model.wordErrorRate != nil { notes.append(String(localized: "WER is word error rate; lower is better.")) }
         self.init(id: languages.id, title: model.title,
                   subtitle: String(localized: "Hosted by \(preset.name)"),

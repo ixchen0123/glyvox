@@ -27,7 +27,7 @@ final class SpeechPresetTests: XCTestCase {
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .elevenLabs), ["scribe_v2", "scribe_v2_medical"])
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .soniox), ["stt-async-v5"])
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .assemblyAI), ["universal-3-5-pro", "universal-3-6-pro-preview"])
-            XCTAssertEqual(ASRProviderKind.openRouter.preset?.defaultModel, "openai/whisper-1")
+            XCTAssertEqual(ASRProviderKind.openRouter.preset?.defaultModel, "openai/whisper-large-v3-turbo")
         }
         do {
             let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil })

@@ -101,6 +101,25 @@ final class TranscriberWireTests: XCTestCase {
         }
     }
 
+    /// Every transcriber of a retiring model names it in its failures (AD-269).
+    func testRetiredModelsAreNamedByTheirTranscribers() async throws {
+        for entry in SpeechModelRetirement.all {
+            let s = session { _ in (404, "") }
+            defer { s.invalidateAndCancel() }
+            let later: @Sendable () -> Date = { entry.date.addingTimeInterval(3600) }
+            let engine: any Transcriber = switch entry.kind {
+            case .openAI: OpenAITranscriber(model: entry.model, apiKey: "key", session: s, now: later)
+            case .openRouter: OpenRouterTranscriber(model: entry.model, apiKey: "key", session: s, now: later)
+            default: MistralTranscriber(apiKey: "key", session: s, now: later)
+            }
+            XCTAssertEqual(engine.id, "\(entry.kind.rawValue):\(entry.model)")
+            do {
+                _ = try await engine.transcribe(samples: samples, hints: .init())
+                XCTFail("Expected transcription failure")
+            } catch TranscriberError.modelRetired(let title) { XCTAssertEqual(title, entry.title) }
+        }
+    }
+
     func testConnectionChecksUseAuthenticatedGETWithoutAudioForAllProviders() async throws {
         for preset in EndpointPreset.asr {
             for model in SpeechModelInfo.models(for: preset.kind) {

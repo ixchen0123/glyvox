@@ -13,11 +13,33 @@ transcript. Streaming first-token latency is not dictation completion latency.
 | ElevenLabs / `scribe_v2` | Quality-focused option covering 90+ languages and varied accents | $0.22 | No claim of universal best accuracy. Paid keyterms, diarization and audio-event tags are omitted. |
 | OpenAI / `gpt-transcribe` | Current general transcription model with native keyword and language hints | $0.27 | More expensive than Soniox/Groq. Dictionary terms are recognition hints, not guaranteed output. |
 | Deepgram / `nova-3` | Noise robustness and smart formatting for dates, numbers and punctuation | $0.258 | Uses the pre-recorded monolingual rate. Automatic detection chooses the dominant language; it is not multilingual code-switching mode. |
-| OpenRouter / `openai/whisper-1` | One speech-to-text endpoint with a live catalog of transcription-capable models | Varies by model | OpenRouter chooses the upstream host; transcription does not accept chat's provider pinning or fallback controls. Duration and token billing differ by model. |
+| OpenRouter / `openai/whisper-large-v3-turbo` | One speech-to-text endpoint with a live catalog of transcription-capable models | Varies by model | OpenRouter chooses the upstream host; transcription does not accept chat's provider pinning or fallback controls. Duration and token billing differ by model. |
 
 These roles are a product selection based on current provider documentation, not an
 Glyvox accuracy/latency benchmark. Prices exclude taxes, account-specific discounts
 and optional add-ons. Network time, clip length, accent and language affect results.
+
+## Retiring models (AD-269)
+
+Checked December 23, 2026. `SpeechModelRetirement.all` is the only copy of these
+dates in the app; check them against their sources before each release.
+
+| Provider | Model | Due to stop working | Source |
+|---|---|---|---|
+| OpenAI | `gpt-4o-transcribe`, `gpt-4o-mini-transcribe` | February 26, 2027 | [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) |
+| OpenRouter | `openai/whisper-1`, `openai/gpt-4o-transcribe`, `openai/gpt-4o-mini-transcribe` | February 26, 2027, expected: OpenAI announced it, OpenRouter has not | [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) |
+| Mistral | `voxtral-mini-latest` | April 30, 2027 | [Mistral models](https://docs.mistral.ai/models/) |
+
+Models shows the date on the model's row. Home reminds anyone whose app default or
+any profile uses one, and `glyvox doctor` returns a `speech-retirement` warning.
+None of this blocks dictation, counts as a setup problem or changes the selected
+model: a provider may postpone the date. Requests still go out after it. When the
+reply then says the model is missing (HTTP 404 or 410, or a 400, 403 or 422 naming
+it), the error reads "… may have been retired. Choose another model." and the
+recording is kept as after any other failure. Custom servers are not covered.
+
+A retiring model stays in the catalogue, because removing it would silently move
+its users to the provider's first model.
 
 ## Model selection and evidence
 
@@ -42,7 +64,7 @@ OpenRouter's catalog and request contract were checked on September 24, 2026.
 | [Deepgram](https://developers.deepgram.com/docs/models-languages-overview) | Nova-3 · multilingual mode | $0.312 | Code-switching between ten supported languages; excludes Mandarin | Faster than Deepgram Whisper, per provider |
 | [Deepgram](https://developers.deepgram.com/docs/deepgram-whisper-cloud) | `whisper-large` | $0.288 | Hosted Whisper Large v2; alternative recognition to compare against Nova | Slower than Nova, per provider |
 | [Soniox](https://soniox.com/docs/stt/models) | `stt-async-v5` | ≈$0.10 | Mixed-language speech, including Chinese/English | Comparable file latency not published; asynchronous job processing |
-| [OpenRouter](https://openrouter.ai/docs/guides/overview/multimodal/stt) | `openai/whisper-1` and live STT catalog | See live model price | Models must report `transcription` as an output modality; the provider and available models may change | Comparable file latency not published |
+| [OpenRouter](https://openrouter.ai/docs/guides/overview/multimodal/stt) | `openai/whisper-large-v3-turbo` and live STT catalog | See live model price | Models must report `transcription` as an output modality; the provider and available models may change | Comparable file latency not published |
 
 Prices: [OpenAI](https://developers.openai.com/api/docs/pricing),
 [Groq](https://console.groq.com/docs/speech-to-text),
@@ -81,9 +103,9 @@ Chat Completions endpoint used for refinement. Glyvox loads models from
 `GET /api/v1/models?output_modalities=transcription`; the default models query
 does not include them. Only entries declaring transcription output are selectable.
 The live list can be refreshed, and four documented choices remain shown if
-catalog loading fails: `openai/whisper-1` (the default),
-`openai/whisper-large-v3-turbo`, `openai/gpt-transcribe`, and
-`qwen/qwen3-asr-1.7b`. A selected model ID
+catalog loading fails: `openai/whisper-large-v3-turbo` (the default),
+`openai/gpt-transcribe`, `qwen/qwen3-asr-1.7b`, and `openai/whisper-1`, which was
+the default through 0.35 and stays selected for everyone who already uses it. A selected model ID
 survives a catalog refresh or app restart even if it is temporarily absent.
 
 OpenRouter prices some models by audio second and others by tokens. Glyvox links

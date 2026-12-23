@@ -53,7 +53,8 @@ enum GeneralHandlers {
             await container.pipeline.retryHistorySave()
         }
         await ReadinessChecks.refresh(context.container)
-        let checks = ReadinessChecks(container: context.container).all
+        let readiness = ReadinessChecks(container: context.container)
+        let checks = readiness.all + readiness.retirements
         return ControlResult(["ok": .bool(!checks.contains { $0.state == .problem }), "checks": .array(checks.map(\.json))])
     }
 
