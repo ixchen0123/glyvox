@@ -63,8 +63,16 @@ struct ModelRetirementTag: View {
             : String(localized: "OpenAI’s date as of \(checked). OpenRouter hasn’t announced one.")
     }
 
+    /// The label with a date that never breaks inside: the narrow column wraps before it.
+    private var text: String {
+        let date = retirement.dateText(.abbreviated)
+        let whole = date.map { $0 == " " ? "\u{00A0}" : String($0) }.joined(separator: "\u{2060}")
+        return Self.label(retirement).replacingOccurrences(of: date, with: whole)
+    }
+
     var body: some View {
-        Text("\(Image(systemName: "calendar")) \(Self.label(retirement))")
+        Text("\(Image(systemName: "calendar")) \(text)")
+            .accessibilityLabel(Self.label(retirement))
             .appFont(.supporting, weight: .medium)
             .fixedSize(horizontal: false, vertical: true)
             .mutedForeground(0.75)
