@@ -183,7 +183,7 @@ struct DataCleanupProgress: View {
                     // must remain an explicit action, even on a failed journal.
                     if showsProviderRepair {
                         SettingsCard {
-                            Text("Save or approve access to the Soniox key that owns these uploads, then retry cleanup.")
+                            Text("Save the Soniox key used to upload these files, or allow access to it, then retry cleanup.")
                                 .supportingText()
                             ForEach(Array(references.enumerated()), id: \.element) { index, reference in
                                 if index > 0 { RowDivider() }

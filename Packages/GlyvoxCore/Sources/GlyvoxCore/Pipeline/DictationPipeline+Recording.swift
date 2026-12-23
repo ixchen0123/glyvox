@@ -206,7 +206,7 @@ extension DictationPipeline {
         if request.intent == .editSelection {
             let selected = contextReader.readSelection()
             guard selected.hasSelection, let text = selected.selectedText else {
-                fail(String(localized: "Select the text to edit, then hold the Edit shortcut and say what to change.", bundle: .module))
+                fail(String(localized: "No selected text found. Select the text to edit, then try again. If it’s already selected, Glyvox may not have access to this app.", bundle: .module))
                 return
             }
             editContext = selected

@@ -61,7 +61,7 @@ public enum SpeechPreview {
         do {
             let transcriber = try await installedTranscriber(locale: locale)
             guard let targetFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-                throw PreviewIssue(String(localized: "Apple Speech has no available audio format. Reload its language in Models and retry.", bundle: .module))
+                throw PreviewIssue(String(localized: "Apple Speech has no available audio format. Start another recording to retry.", bundle: .module))
             }
             try Task.checkCancellation()
             let converter = try SpeechPreviewConverter(targetFormat: targetFormat)
@@ -313,7 +313,7 @@ actor SpeechPreviewConverter {
         self.targetFormat = targetFormat
         converter = source == targetFormat ? nil : AVAudioConverter(from: source, to: targetFormat)
         if source != targetFormat, converter == nil {
-            throw PreviewIssue(String(localized: "Live preview could not convert audio. Reload Apple Speech in Models and retry.", bundle: .module))
+            throw PreviewIssue(String(localized: "Live preview could not convert audio. Start another recording to retry.", bundle: .module))
         }
     }
 

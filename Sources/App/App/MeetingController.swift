@@ -62,7 +62,7 @@ final class MeetingController {
         do {
             let scan = try MeetingAudioStore.scanDrafts(in: directory)
             drafts = scan.drafts
-            recoveryIssue = scan.unreadable > 0 ? String(localized: "\(scan.unreadable) unfinished recording(s) could not be read. Check folder access. Other recordings can still be recovered; Remove Audio Files in Settings clears unreadable drafts too.") : nil
+            recoveryIssue = scan.unreadable > 0 ? String(localized: "\(scan.unreadable) unfinished recordings could not be read. Check folder access. Other recordings can still be recovered. Remove Audio Files in Settings clears the unreadable ones, but it also deletes all your saved audio.") : nil
         } catch { recoveryIssue = error.localizedDescription }
     }
     func start(applicationID: Int32?, microphoneID: String?, microphone: Bool, microphoneChannel: Int? = nil, sourceName: String = String(localized: "All Apps"), title: String = "") {
