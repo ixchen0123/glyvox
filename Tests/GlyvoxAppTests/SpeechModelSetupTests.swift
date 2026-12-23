@@ -1,0 +1,86 @@
+import GlyvoxControl
+import GlyvoxCore
+import XCTest
+
+/// AD-289: no page or command chooses a cloud speech model for the user, and each says when one is
+/// still needed or no longer listed.
+@MainActor
+final class SpeechModelSetupTests: ControlTestCase {
+    /// Guided setup: Online service, then a provider, then its model, then the key.
+    func testSetupPreselectsNoProviderAndNoModel() {
+        let speech = OnboardingSpeechChoice(isInstalled: { _ in true }, keyPresent: true)
+        speech.configure(container)
+        XCTAssertFalse(speech.useCloud)
+        XCTAssertNil(speech.cloudChoice)
+        speech.useCloud = true
+        XCTAssertNil(speech.preset)
+        XCTAssertNil(speech.credential, "No key is looked up before a provider is chosen")
+        XCTAssertFalse(speech.canContinue)
+
+        speech.cloudChoice = .groq
+        XCTAssertEqual(speech.cloudModel, "")
+        XCTAssertGreaterThan(speech.cloudModels.count, 1)
+        XCTAssertFalse(speech.canContinue, "Groq has several models")
+        speech.cloudModel = "whisper-large-v3"
+        XCTAssertEqual(speech.config.kind, .groq)
+        XCTAssertEqual(speech.config.speechModelID, "whisper-large-v3")
+        XCTAssertTrue(speech.canContinue)
+
+        speech.cloudChoice = .deepgram
+        XCTAssertEqual(speech.cloudModel, "", "Another provider's model is a new choice")
+        XCTAssertFalse(speech.canContinue)
+        speech.cloudChoice = .groq
+        XCTAssertEqual(speech.cloudModel, "whisper-large-v3")
+        speech.cloudChoice = .mistral
+        XCTAssertTrue(speech.canContinue, "A sole model leaves nothing to choose")
+    }
+
+    func testSetupKeepsASavedProviderAndAModelThatIsNotListed() {
+        container.settings.asr.select(.openAI)
+        container.settings.asr.selectModel("gpt-retired")
+        let speech = OnboardingSpeechChoice(isInstalled: { _ in true })
+        speech.configure(container)
+        XCTAssertTrue(speech.useCloud)
+        XCTAssertEqual(speech.cloudChoice, .openAI)
+        XCTAssertEqual(speech.cloudModel, "gpt-retired")
+        XCTAssertEqual(speech.cloudModels.first?.id, "gpt-retired")
+        XCTAssertEqual(speech.config.engineID, container.settings.asr.engineID)
+    }
+
+    func testHomeAsksForAModelBeforeAKeyOrLanguage() {
+        for kind in [ASRProviderKind.groq, .openAICompatible] {
+            container.settings.asr = ASRConfig(kind: kind, language: "en")
+            XCTAssertTrue(container.readiness.speechNeedsModel)
+            XCTAssertEqual(container.readiness.speechDetail, "Model needed")
+            XCTAssertEqual(container.readiness.speechTone, .attention)
+        }
+        container.settings.asr = ASRConfig(kind: .groq, model: "retired", language: "en")
+        XCTAssertFalse(container.readiness.speechNeedsModel)
+        XCTAssertEqual(container.readiness.speechDetail, "API key missing or locked")
+    }
+
+    func testCommandsSayWhichModelIsMissingAndReachOneThatIsNotListed() async throws {
+        container.settings.asr.select(.groq)
+        var models = try await data("models list")
+        XCTAssertEqual(models["default"], .null)
+        XCTAssertEqual(models["active"], .null)
+        XCTAssertFalse(models["models"]?.arrayValue?.contains { $0["inUse"] == true } ?? true)
+        let checks = (try await data("doctor")["checks"]?.arrayValue ?? []).compactMap(\.objectValue)
+        let speech = try XCTUnwrap(checks.first { $0["id"] == "speech" })
+        XCTAssertEqual(speech["state"], "problem")
+        XCTAssertEqual(speech["message"], "Groq has no model chosen.")
+        XCTAssertEqual(speech["next"], "glyvox models list --provider groq")
+
+        container.settings.asr.selectModel("whisper-retired")
+        models = try await data("models list")
+        XCTAssertEqual(models["default"], "groq/whisper-retired")
+        XCTAssertTrue(models["models"]?.arrayValue?.contains { $0["id"] == "groq/whisper-retired" && $0["inUse"] == true } ?? false)
+        container.settings.asr.select(.deepgram)
+        container.settings.asr.selectModel("nova-3")
+        XCTAssertNil(SpeechModelResolver(container).choices.first { $0.id == "groq/whisper-retired" }, "Only models in use are added")
+
+        _ = try await data("models use", ["model": "custom/studio-speech", "base-url": "http://localhost:9000/v1"])
+        XCTAssertEqual(container.settings.asr.speechModelID, "studio-speech")
+        XCTAssertFalse(container.settings.asr.needsModel)
+    }
+}

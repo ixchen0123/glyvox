@@ -641,7 +641,7 @@ struct CloudModelRow: View {
     }
 
     var body: some View {
-        let selected = container.settings.asr.kind == preset.kind && container.settings.asr.model == model.id
+        let selected = container.settings.asr.kind == preset.kind && container.settings.asr.speechModelID == model.id
         let live = ModelSpeechPreview.showsLiveText(rowConfig)
             ? (ModelSpeechPreview.liveTextBecomesTranscript(rowConfig) ? LiveTextBadge.Cloud.becomesTranscript : .billedTwice) : nil
         let languages = languageInfo

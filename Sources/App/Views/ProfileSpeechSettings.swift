@@ -34,14 +34,15 @@ struct ProfileSpeechSettings: View {
         }
     }
 
-    /// Keep a custom endpoint or a saved OpenRouter model selectable even when
-    /// it is not in the built-in catalogue. No model discovery or key reads here.
+    /// Keep a custom endpoint or any saved model selectable even when it is not
+    /// in the built-in catalogue. No model discovery or key reads here.
     private var savedChoices: [Choice] {
         var choices = localChoices + cloudChoices
         var saved: [Choice] = []
         for candidate in [selection, ProfileSpeechModel(config: container.settings.asr)].compactMap({ $0 }) {
-            guard !choices.contains(where: { $0.selection == candidate }) else { continue }
-            let choice = Choice(title: candidate.applying(to: container.settings.asr).displayName, selection: candidate)
+            let config = candidate.applying(to: container.settings.asr)
+            guard !choices.contains(where: { $0.selection == candidate }), candidate == selection || !config.needsModel else { continue }
+            let choice = Choice(title: config.displayName, selection: candidate)
             saved.append(choice)
             choices.append(choice)
         }
@@ -89,10 +90,12 @@ struct ProfileSpeechSettings: View {
 
     private var detail: String {
         if let reason = selection?.unavailableReason { return reason }
+        if config.needsModel { return selection == nil ? RecordingPrerequisites.missingSpeechModel : String(localized: "Model needed") }
         do { _ = try SpeechLanguagePolicy.resolve(config) }
         catch { return error.localizedDescription }
         if needsDownload { return String(localized: "Not installed. Download it in Models before dictating.") }
         if config.kind.isLocal { return String(localized: "Runs on this Mac. Language follows Speech options.") }
+        if config.isModelUnlisted { return ASRConfig.unlistedModelNote }
         let destination = config.kind.preset?.name ?? URL(string: config.baseURL)?.host ?? "your server"
         return String(localized: "Audio is sent to \(destination). Configure access in Models.")
     }

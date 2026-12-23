@@ -2,7 +2,8 @@ import Foundation
 
 /// Dedicated transcription model, using Files and the current Interactions schema.
 public struct GeminiTranscriber: Transcriber {
-    public let id = "gemini:gemini-3.5-transcribe"
+    public var id: String { "gemini:\(model)" }
+    public let model: String
     public let apiKey: String?
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
@@ -10,19 +11,19 @@ public struct GeminiTranscriber: Transcriber {
     private static let host = "generativelanguage.googleapis.com"
     private static let base = URL(string: "https://generativelanguage.googleapis.com")!
 
-    public init(apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
-        self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
+    public init(model: String = "gemini-3.5-transcribe", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
+        self.model = model; self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
         self.pollInterval = pollInterval
     }
 
     public func prepare() async throws {}
 
     func payload(fileURI: String, hints: TranscriptionHints) throws -> [String: Any] {
-        let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .gemini, language: hints.languageCode ?? "auto")).language
+        let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .gemini, model: model, language: hints.languageCode ?? "auto")).language
         var config: [String: Any] = ["mode": ["type": "verbatim"], "language_codes": language.map { [$0] } ?? []]
         let terms = Array(hints.vocabularyTerms.prefix(100))
         if !terms.isEmpty { config["custom_vocabulary"] = terms }
-        return ["model": "gemini-3.5-transcribe", "store": false,
+        return ["model": model, "store": false,
                 "input": [["type": "audio", "uri": fileURI, "mime_type": "audio/wav"]],
                 "generation_config": ["transcription_config": config]]
     }

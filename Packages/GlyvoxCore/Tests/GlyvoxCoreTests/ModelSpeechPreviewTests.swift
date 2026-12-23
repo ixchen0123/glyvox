@@ -234,11 +234,12 @@ final class ModelSpeechPreviewTests: XCTestCase {
         XCTAssertTrue(ModelSpeechPreview.supports(ASRConfig(kind: .senseVoice)))
         XCTAssertTrue(ModelSpeechPreview.supports(ASRConfig(kind: .orukeet)))
         // AD-123: cloud models with a real-time API show live text without a local engine.
-        for kind in [ASRProviderKind.openAI, .soniox, .xAI] {
-            XCTAssertFalse(ModelSpeechPreview.supports(ASRConfig(kind: kind)), kind.rawValue)
-            XCTAssertNil(ModelSpeechPreview.unavailableReason(for: ASRConfig(kind: kind)), kind.rawValue)
-            XCTAssertTrue(ModelSpeechPreview.showsLiveText(ASRConfig(kind: kind)), kind.rawValue)
+        for asr in [ASRConfig(kind: .openAI, model: "gpt-transcribe"), ASRConfig(kind: .soniox), ASRConfig(kind: .xAI)] {
+            XCTAssertFalse(ModelSpeechPreview.supports(asr), asr.engineID)
+            XCTAssertNil(ModelSpeechPreview.unavailableReason(for: asr), asr.engineID)
+            XCTAssertTrue(ModelSpeechPreview.showsLiveText(asr), asr.engineID)
         }
+        XCTAssertEqual(ModelSpeechPreview.unavailableReason(for: ASRConfig(kind: .openAI)), RecordingPrerequisites.missingSpeechModel)
         for kind in [ASRProviderKind.whisperKit, .qwen3, .cohere, .fireRed, .transcribeCpp, .fluidAudio, .groq, .openRouter] {
             XCTAssertFalse(ModelSpeechPreview.supports(ASRConfig(kind: kind)), kind.rawValue)
             XCTAssertNotNil(ModelSpeechPreview.unavailableReason(for: ASRConfig(kind: kind)), kind.rawValue)

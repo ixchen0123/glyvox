@@ -54,7 +54,7 @@ enum ProfileHandlers {
             "refine": .bool(profile.usesLLM),
             "instructions": .string(profile.instructions),
             "task": .string(profile.task),
-            "speechModel": .optional(profile.speechModel.map { SpeechModelResolver.id(of: $0.applying(to: container.settings.asr)) }),
+            "speechModel": .optional(profile.speechModel.flatMap { SpeechModelResolver.chosenID(of: $0.applying(to: container.settings.asr)) }),
             "sendTo": .string(profile.output?.kind.rawValue ?? "default"),
             "file": .optional(profile.output?.kind == .file ? profile.output?.filePath : nil),
             "sendAutomatically": .bool(profile.sendsAutomatically),

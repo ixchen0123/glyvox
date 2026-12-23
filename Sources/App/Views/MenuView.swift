@@ -217,7 +217,9 @@ struct MenuView: View {
 
     private var speechStateLabel: String {
         if container.speechConfig.kind == .apple { return String(localized: "Built in") }
-        guard container.speechConfig.kind.isLocal else { return String(localized: "Cloud") }
+        guard container.speechConfig.kind.isLocal else {
+            return container.speechConfig.needsModel ? String(localized: "Model needed") : String(localized: "Cloud")
+        }
         switch container.engineStatus.state(for: container.speechConfig.engineID) {
         case .notLoaded: return String(localized: "Not loaded")
         case .loading: return String(localized: "Loading…")
@@ -228,7 +230,9 @@ struct MenuView: View {
 
     private var fullSpeechStateLabel: String {
         if container.speechConfig.kind == .apple { return String(localized: "Built in") }
-        guard container.speechConfig.kind.isLocal else { return String(localized: "Cloud") }
+        guard container.speechConfig.kind.isLocal else {
+            return container.speechConfig.needsModel ? String(localized: "Model needed") : String(localized: "Cloud")
+        }
         return container.engineStatus.state(for: container.speechConfig.engineID).label
     }
 

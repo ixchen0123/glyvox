@@ -21,8 +21,8 @@ final class SpeechModelRetirementTests: XCTestCase {
         for entry in SpeechModelRetirement.all {
             XCTAssertEqual(entry.source.scheme, "https")
             XCTAssertLessThan(entry.checkedOn, entry.date)
-            // The model stays in the catalogue: a removed one would silently
-            // become the provider's first model for whoever selected it.
+            // The model stays in the catalogue: a removed one would
+            // read as not in the list for whoever chose it.
             if let listed = SpeechModelInfo.models(for: entry.kind).first(where: { $0.id == entry.model }) {
                 XCTAssertEqual(listed.title, entry.title)
             } else {
@@ -30,8 +30,6 @@ final class SpeechModelRetirementTests: XCTestCase {
             }
             // OpenRouter has announced nothing itself.
             XCTAssertEqual(entry.isAnnounced, entry.kind != .openRouter)
-            // Nobody is sent to a model that is about to go away as well.
-            XCTAssertNotEqual(entry.kind == .mistral ? nil : entry.kind.preset?.defaultModel, entry.model)
         }
         XCTAssertNil(SpeechModelRetirement.of(.openAI, model: "gpt-transcribe"))
         XCTAssertNil(SpeechModelRetirement.of(.openRouter, model: "gpt-4o-transcribe"))
@@ -102,34 +100,41 @@ final class SpeechModelRetirementTests: XCTestCase {
         } catch TranscriberError.http(let status, _) { XCTAssertEqual(status, 404) }
     }
 
-    /// Who used OpenRouter before keeps their model, whether or not they ever
-    /// chose one; only someone who selects it for the first time gets the new default.
-    func testNewOpenRouterDefaultReachesOnlyFirstTimeUsers() throws {
-        let oldDefault = "openai/whisper-1", newDefault = "openai/whisper-large-v3-turbo"
+    /// Who used OpenRouter keeps their model, whether or not they ever chose one; whoever
+    /// selects it for the first time chooses one (AD-289).
+    @MainActor
+    func testOpenRouterKeepsTheModelInUseAndChoosesNoneForNewUsers() throws {
+        let inUse = "openai/whisper-1"
         var fresh = ASRConfig()
         fresh.select(.openRouter)
-        XCTAssertEqual(fresh.model, newDefault)
-        XCTAssertEqual(ASRProviderKind.openRouter.preset?.defaultModel, newDefault)
+        XCTAssertTrue(fresh.needsModel)
 
-        // Saved settings as 0.35 wrote them when OpenRouter was selected.
-        func restored(_ json: String) throws -> ASRConfig { try JSONDecoder().decode(ASRConfig.self, from: Data(json.utf8)) }
-        let inUse = try restored(#"{"kind":"openRouter","model":"openai/whisper-1","modelByProvider":{"openRouter":"openai/whisper-1"}}"#)
-        XCTAssertEqual(inUse.model, oldDefault)
-        XCTAssertEqual(inUse.speechModelID, oldDefault)
+        // Settings as earlier versions wrote them, read by the first launch since AD-289.
+        func restored(_ json: String) throws -> ASRConfig {
+            let suite = "glyvox-retirement-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            defaults.set(Data(json.utf8), forKey: "settings.asr")
+            return AppSettings(defaults: defaults, preferredLanguages: ["en-US"]).asr
+        }
+        for json in [#"{"kind":"openRouter","model":"openai/whisper-1","modelByProvider":{"openRouter":"openai/whisper-1"}}"#,
+                     #"{"kind":"openRouter","model":""}"#, #"{"kind":"openRouter","model":"  ","modelByProvider":{"openRouter":""}}"#] {
+            let config = try restored(json)
+            XCTAssertEqual(config.speechModelID, inUse, json)
+            XCTAssertEqual(config.engineID, "openRouter:\(inUse)", json)
+        }
+        // 0.36.0 started new OpenRouter users on another model, which stays theirs.
+        let newer = "openai/whisper-large-v3-turbo"
+        XCTAssertEqual(try restored("{\"kind\":\"openRouter\",\"model\":\"\(newer)\"}").speechModelID, newer)
 
         // OpenRouter was used earlier; another provider is selected now.
         var earlier = try restored(#"{"kind":"groq","model":"whisper-large-v3-turbo","modelByProvider":{"openRouter":"openai/whisper-1"}}"#)
         earlier.select(.openRouter)
-        XCTAssertEqual(earlier.model, oldDefault)
+        XCTAssertEqual(earlier.speechModelID, inUse)
 
-        // Selected, but saved without a model name.
-        for json in [#"{"kind":"openRouter","model":""}"#, #"{"kind":"openRouter","model":"  ","modelByProvider":{"openRouter":""}}"#] {
-            let blank = try restored(json)
-            XCTAssertEqual(blank.model, oldDefault)
-            XCTAssertEqual(blank.engineID, "openRouter:\(oldDefault)")
-        }
+        // A profile bound to OpenRouter before it named its model.
         let binding = try JSONDecoder().decode(ProfileSpeechModel.self, from: Data(#"{"kind":"openRouter","model":""}"#.utf8))
-        XCTAssertEqual(binding.applying(to: ASRConfig()).speechModelID, oldDefault)
+        XCTAssertEqual(binding.applying(to: ASRConfig()).speechModelID, inUse)
     }
 
     /// Reading and saving settings never moves anyone off a retiring model.

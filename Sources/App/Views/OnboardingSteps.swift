@@ -172,12 +172,30 @@ struct OnboardingSpeechStep: View {
 
     @ViewBuilder private var cloud: some View {
         SettingRow(title: "Provider") {
-            SoftPicker("Provider", selection: $speech.cloudChoice, width: 180) {
-                ForEach(EndpointPreset.asr) { Text($0.name).tag($0.kind) }
+            SoftPicker("Provider", selection: $speech.cloudChoice, width: 230) {
+                if speech.cloudChoice == nil { Text("Choose a Provider").tag(ASRProviderKind?.none) }
+                ForEach(EndpointPreset.asr) { Text($0.name).tag(Optional($0.kind)) }
             }
+            .accessibilityIdentifier("onboarding.speech-provider")
         }
-        RowDivider()
-        SpeechKeyRows(preset: speech.preset, config: speech.config)
+        .task(id: speech.cloudChoice) { await speech.loadOpenRouterModels() }
+        if let preset = speech.preset {
+            RowDivider()
+            SettingRow(title: "Model") {
+                let models = speech.cloudModels
+                if models.count == 1 {
+                    Text(models[0].title).appFont(.body)
+                } else {
+                    SoftPicker("Speech model", selection: $speech.cloudModel, width: 230) {
+                        if speech.cloudModel.isEmpty { Text("Choose a Model").tag("") }
+                        ForEach(models) { Text($0.title).tag($0.id) }
+                    }
+                    .accessibilityIdentifier("onboarding.speech-model")
+                }
+            }
+            RowDivider()
+            SpeechKeyRows(preset: preset, config: speech.config)
+        }
     }
 }
 

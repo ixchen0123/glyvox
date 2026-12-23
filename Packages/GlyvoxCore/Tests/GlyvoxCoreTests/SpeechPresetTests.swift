@@ -18,8 +18,9 @@ final class SpeechPresetTests: XCTestCase {
                 config.select(preset.kind)
                 XCTAssertFalse(config.kind.isLocal)
                 XCTAssertEqual(config.keyRef, preset.keyRef)
-                XCTAssertEqual(config.model, preset.defaultModel)
-                XCTAssertTrue(ModelCatalog.transcriptionModels(for: preset.kind).contains(config.model))
+                let models = ModelCatalog.transcriptionModels(for: preset.kind)
+                XCTAssertEqual(config.model, models.count == 1 ? models[0] : "", "\(preset.name): only a sole model needs no choice")
+                XCTAssertEqual(config.needsModel, models.count > 1, preset.name)
                 XCTAssertTrue(LocalModels.isInstalled(config))
                 XCTAssertNil(LocalModels.folder(for: config))
             }
@@ -27,7 +28,6 @@ final class SpeechPresetTests: XCTestCase {
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .elevenLabs), ["scribe_v2", "scribe_v2_medical"])
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .soniox), ["stt-async-v5"])
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .assemblyAI), ["universal-3-5-pro", "universal-3-6-pro-preview"])
-            XCTAssertEqual(ASRProviderKind.openRouter.preset?.defaultModel, "openai/whisper-large-v3-turbo")
         }
         do {
             let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil })
@@ -99,8 +99,8 @@ final class SpeechPresetTests: XCTestCase {
         }
     }
 
-    /// Legacy supported models are kept and retired ones fall back; old OpenAI/Groq and Scribe v1 settings
-    /// migrate without losing language or local models; custom endpoints, credentials and current configs round-trip.
+    /// Saved models are read as they are, listed or not; old OpenAI/Groq endpoints become their providers without
+    /// losing model, language or local models; custom endpoints, credentials and current configs round-trip.
     func testLegacySettingsMigrateWhileCustomEndpointsAndCurrentConfigsRoundTrip() throws {
         do {
             for (kind, model) in [(ASRProviderKind.openAI, "gpt-4o-mini-transcribe"), (.groq, "whisper-large-v3"), (.elevenLabs, "scribe_v2_medical")] {
@@ -110,7 +110,7 @@ final class SpeechPresetTests: XCTestCase {
             }
             var config = ASRConfig(kind: .soniox, model: "stt-async-v4", modelByProvider: ["soniox": "stt-async-v4"])
             config.select(.soniox)
-            XCTAssertEqual(config.model, "stt-async-v5")
+            XCTAssertEqual(config.model, "stt-async-v4")
         }
         do {
             for (url, key, expected) in [("https://api.openai.com/v1/", "asr.openai", ASRProviderKind.openAI),
@@ -120,7 +120,7 @@ final class SpeechPresetTests: XCTestCase {
                 let config = try JSONDecoder().decode(ASRConfig.self, from: data)
                 XCTAssertEqual(config.kind, expected)
                 XCTAssertEqual(config.keyRef, key)
-                XCTAssertEqual(config.model, expected.preset?.defaultModel)
+                XCTAssertEqual(config.model, "whisper-1")
                 XCTAssertEqual(config.language, "zh")
                 XCTAssertEqual(config.chineseScript, .traditional)
                 XCTAssertEqual(config.qwen3Model, "saved-local-model")
@@ -136,10 +136,6 @@ final class SpeechPresetTests: XCTestCase {
             }
         }
         do {
-            let old = ASRConfig(kind: .elevenLabs, elevenLabsModel: "scribe_v1")
-            let migrated = try JSONDecoder().decode(ASRConfig.self, from: JSONEncoder().encode(old))
-            XCTAssertEqual(migrated.elevenLabsModel, "scribe_v2")
-            XCTAssertEqual(migrated.keyRef, "asr.elevenlabs")
             for preset in EndpointPreset.asr {
                 var config = ASRConfig()
                 config.select(preset.kind)

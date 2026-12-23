@@ -79,6 +79,7 @@ public struct SpeechConnectionChecker: Sendable {
             // /models is public, including when an invalid Bearer token is sent.
             // Authenticate against /key first, then check the filtered catalog.
             guard json["data"] is [String: Any] else { throw SpeechConnectionError.invalidResponse }
+            guard !config.needsModel else { return SpeechConnectionResult(modelAvailable: false) }
             let modelData = try await send(OpenRouterSpeechCatalog.modelsRequest(timeout: timeout))
             guard let catalog = try? JSONSerialization.jsonObject(with: modelData) as? [String: Any],
                   let models = catalog["data"] as? [[String: Any]],
@@ -94,7 +95,9 @@ public struct SpeechConnectionChecker: Sendable {
             guard let models = json[field] as? [[String: Any]], models.allSatisfy({ $0["id"] is String }) else {
                 throw SpeechConnectionError.invalidResponse
             }
-            guard models.contains(where: { ($0["id"] as? String) == config.selectedSpeechModel?.id }) else {
+            // Only the key can be checked before a model is chosen.
+            guard !config.needsModel else { return SpeechConnectionResult(modelAvailable: false) }
+            guard models.contains(where: { ($0["id"] as? String) == config.speechModelID }) else {
                 throw SpeechConnectionError.modelUnavailable
             }
             return SpeechConnectionResult(modelAvailable: true)

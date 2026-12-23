@@ -1,23 +1,24 @@
 import Foundation
 
 public struct SpeechmaticsTranscriber: Transcriber {
-    public let id = "speechmatics:enhanced"
+    public var id: String { "speechmatics:\(model)" }
+    public let model: String
     public let apiKey: String?
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
     private let pollInterval: TimeInterval
     private static let base = URL(string: "https://eu1.asr.api.speechmatics.com/v2")!
 
-    public init(apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
-        self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
+    public init(model: String = "enhanced", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
+        self.model = model; self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
         self.pollInterval = pollInterval
     }
 
     public func prepare() async throws {}
 
     func payload(hints: TranscriptionHints) throws -> [String: Any] {
-        let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .speechmatics, language: hints.languageCode ?? "auto")).language
-        var config: [String: Any] = ["model": "enhanced", "language": language == "zh" ? "cmn" : language ?? "auto"]
+        let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .speechmatics, model: model, language: hints.languageCode ?? "auto")).language
+        var config: [String: Any] = ["model": model, "language": language == "zh" ? "cmn" : language ?? "auto"]
         let terms = hints.vocabularyTerms.prefix(100).map { ["content": String($0.prefix(100))] }
         if !terms.isEmpty { config["additional_vocab"] = terms }
         return ["type": "transcription", "transcription_config": config]

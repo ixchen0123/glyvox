@@ -16,7 +16,7 @@ final class SetupFactsTests: XCTestCase {
 
     private let sense = ASRConfig(kind: .senseVoice, language: "en")
     private let whisper = ASRConfig(kind: .whisperKit, language: "en")
-    private let cloud = ASRConfig(kind: .openAI, language: "en")
+    private let cloud = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
     private let off = LLMConfig(kind: .none)
 
     private func facts(installed: Bool = true, scriptIssue: String? = nil, calls: Calls = Calls()) -> SetupFacts {

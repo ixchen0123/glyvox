@@ -107,9 +107,7 @@ public enum RecordingPrerequisites {
                 try reject(String(localized: "Install the speech model in Models.", bundle: .module), .modelMissing); return
             }
         } else {
-            guard !asr.speechModelID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                try reject(String(localized: "Choose a speech model in Models.", bundle: .module), .modelMissing); return
-            }
+            if asr.needsModel { try reject(missingSpeechModel, .modelMissing) }
             if asr.kind == .openAICompatible { try validateEndpoint(asr.baseURL, stage: "speech") }
             if asr.kind.preset != nil { try requireKey(asr.keyRef, stage: "speech", environment: environment) }
             else { _ = try readKey(asr.keyRef, stage: "speech", environment: environment) }
@@ -125,6 +123,10 @@ public enum RecordingPrerequisites {
             if llm.kind == .openAICompatible { try validateEndpoint(llm.baseURL, stage: "refinement") }
             if llm.needsModel { try reject(missingRefinementModel) }
         }
+    }
+
+    public static var missingSpeechModel: String {
+        String(localized: "Choose a speech model in Models.", bundle: .module)
     }
 
     public static var missingRefinementModel: String {

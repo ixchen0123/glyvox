@@ -16,7 +16,7 @@ import XCTest
             original.outputDestination = .script
             let settings = AppSettings(defaults: defaults)
             let profile = RefinementProfile(name: "Bound", instructions: "",
-                speechModel: ProfileSpeechModel(config: ASRConfig(kind: .openAI)))
+                speechModel: ProfileSpeechModel(config: ASRConfig(kind: .openAI, model: "gpt-transcribe")))
             for _ in 0..<3 {
                 settings.beginOnboardingPractice()
                 XCTAssertTrue(settings.isOnboardingPractice)

@@ -156,6 +156,7 @@ extension ProfileStoreTests {
         do {
             var cloud = ASRConfig()
             cloud.select(.groq)
+            cloud.selectModel("whisper-large-v3")
             let binding = ProfileSpeechModel(config: cloud)
             let effective = binding.applying(to: ASRConfig(kind: .parakeet, baseURL: "http://localhost:1234/v1", apiKeyRef: "custom"))
             XCTAssertEqual(effective.kind, .groq)
@@ -177,7 +178,9 @@ extension ProfileStoreTests {
         }
         do {
             let binding = ProfileSpeechModel(config: ASRConfig(kind: .groq, model: "retired-speech-model"))
-            XCTAssertNotNil(binding.unavailableReason)
+            XCTAssertNil(binding.unavailableReason, "A cloud model that is not listed is sent as saved")
+            XCTAssertEqual(binding.applying(to: ASRConfig()).speechModelID, "retired-speech-model")
+            XCTAssertNotNil(ProfileSpeechModel(config: ASRConfig(kind: .transcribeCpp, model: "retired")).unavailableReason)
             let openRouter = ProfileSpeechModel(config: ASRConfig(kind: .openRouter, model: "custom/new-speech"))
             XCTAssertNil(openRouter.unavailableReason)
             XCTAssertEqual(openRouter.applying(to: ASRConfig()).speechModelID, "custom/new-speech")

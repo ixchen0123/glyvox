@@ -194,7 +194,7 @@ final class MediaDictationTests: XCTestCase {
         let doc = try history.createDocument(asset: asset, title: "Pause", configuration: config)
         let runner = MediaJobRunner(history: history, directory: root, factory: factory,
             windowDecoder: { _, _, _ in XCTFail(); return [] })
-        settings.asr = ASRConfig(kind: .openAI)
+        settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe")
         let other = pipeline.mediaDictation(refine: false)
         XCTAssertTrue(other.selection.uploadsAudio)
         for selection in [nil, other] {

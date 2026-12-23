@@ -24,6 +24,7 @@ struct ModelField: View {
                         .accessibilityLabel(Text(title))
                 } else {
                     SoftPicker(title, selection: $model, width: Theme.fieldWidth) {
+                        if model.isEmpty { Text("Choose a Model").tag("") }
                         ForEach(models, id: \.self) { Text($0).tag($0) }
                         if !model.isEmpty, !models.contains(model) { Text("\(model) (not listed)").tag(model) }
                     }
@@ -58,7 +59,6 @@ struct ModelField: View {
             if speechOnly { ids = ModelCatalog.speechModels(in: ids) }
             models = ids
             status = ids.isEmpty ? String(localized: "Endpoint lists no models.") : String(localized: "\(ids.count) models available")
-            if model.isEmpty, let first = ids.first { model = first }
         } catch {
             guard requestID == token, !Task.isCancelled else { return }
             models = []

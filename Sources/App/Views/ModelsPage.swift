@@ -133,20 +133,20 @@ struct ModelsPage: View {
         cloudProvider == nil || cloudProvider == .openRouter
     }
 
-    private var selectedOpenRouterModelMissing: Bool {
-        container.settings.asr.kind == .openRouter && openRouterCatalogError == nil && !openRouterModels.isEmpty &&
-            !openRouterModels.contains(where: { $0.id == container.settings.asr.model })
+    /// The model in use is not one its provider lists. Dictation still sends it as saved (AD-289).
+    private var selectedModelUnlisted: Bool {
+        let asr = container.settings.asr
+        guard cloudProvider == nil || cloudProvider == asr.kind else { return false }
+        guard asr.kind == .openRouter else { return asr.isModelUnlisted }
+        return openRouterCatalogError == nil && !openRouterModels.isEmpty && !openRouterModels.contains { $0.id == asr.model }
     }
 
+    /// The provider's models, led by the one saved for it when it is not among them.
     private func speechModels(for preset: EndpointPreset.Speech) -> [SpeechModelInfo] {
-        let curated = SpeechModelInfo.models(for: preset.kind)
-        guard preset.kind == .openRouter else { return curated }
-        var models = openRouterModels.isEmpty ? curated : openRouterModels
-        let selectedID = container.settings.asr.kind == .openRouter ? container.settings.asr.model : ""
-        if !selectedID.isEmpty, !models.contains(where: { $0.id == selectedID }),
-           let saved = container.settings.asr.selectedSpeechModel {
-            models.insert(saved, at: 0)
-        }
+        var models = preset.kind == .openRouter && !openRouterModels.isEmpty ? openRouterModels : SpeechModelInfo.models(for: preset.kind)
+        var config = container.settings.asr
+        config.select(preset.kind)
+        if let saved = config.selectedSpeechModel, !models.contains(where: { $0.id == saved.id }) { models.insert(saved, at: 0) }
         return models
     }
 
@@ -335,17 +335,19 @@ struct ModelsPage: View {
         let visible = visibleCloudModels
         return Group {
             VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
-                if showsOpenRouter,
-                   openRouterCatalogError != nil || openRouterLoading || selectedOpenRouterModelMissing {
+                if showsOpenRouter && (openRouterCatalogError != nil || openRouterLoading) || selectedModelUnlisted {
                     VStack(alignment: .leading, spacing: 4) {
-                        if let openRouterCatalogError {
+                        if showsOpenRouter, let openRouterCatalogError {
                             Text(openRouterCatalogError)
-                        } else if openRouterLoading {
+                        } else if showsOpenRouter, openRouterLoading {
                             Text("Loading speech models…")
                         }
-                        if selectedOpenRouterModelMissing {
-                            Label("Saved model unavailable. Choose another.", systemImage: "exclamationmark.triangle")
+                        if selectedModelUnlisted {
+                            Label {
+                                Text(verbatim: "\(container.settings.asr.modelDisplayName): \(ASRConfig.unlistedModelNote)")
+                            } icon: { Image(systemName: "exclamationmark.triangle") }
                                 .foregroundStyle(.orange)
+                                .accessibilityIdentifier("models.unlisted")
                         }
                     }
                     .appFont(.detail)
@@ -430,6 +432,12 @@ struct ModelsPage: View {
                 }
             }
         }
+    }
+}
+
+extension ASRConfig {
+    static var unlistedModelNote: String {
+        String(localized: "Not in the model list. If transcription fails, choose another model.")
     }
 }
 

@@ -80,7 +80,7 @@ func makeTranscriber(_ args: Args) -> any Transcriber {
     }
     if let base = args["url"], args["whisper"] == nil {
         guard let url = URL(string: base) else { die("bad --url") }
-        let model = args["model"] ?? defaults.model
+        guard let model = args["model"] else { die("--model is required with --url") }
         if url.host == "api.openai.com", model == "gpt-transcribe" { return OpenAITranscriber(apiKey: asrKey) }
         return OpenAICompatibleTranscriber(baseURL: url, model: model, apiKey: asrKey)
     }

@@ -1783,6 +1783,34 @@
         }
       }
     },
+    "Glyvox has no price for this model. Check the provider's current rate." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox no tiene el precio de este modelo. Consulta la tarifa actual del proveedor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモデルの料金は Glyvox に登録されていません。プロバイダの現在の料金を確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 没有这个模型的价格。请查看提供商当前的费率。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 沒有這個模型的價格。請查看供應商目前的費率。"
+          }
+        }
+      }
+    },
     "Glyvox is already processing a recording." : {
       "localizations" : {
         "es" : {

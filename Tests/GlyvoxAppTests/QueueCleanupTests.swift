@@ -33,7 +33,7 @@ final class QueueCleanupTests: XCTestCase {
         let engine = engine
         fixture = IsolatedContainer(seed: seed, remoteCleanup: remoteCleanup, transcriber: { _ in Speech(engine: engine) })
         // A cleanup restarts model upkeep, which has nothing to load for a cloud model.
-        container.settings.asr = ASRConfig(kind: .openAI, language: "en")
+        container.settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
         container.settings.llm = LLMConfig(kind: .none)
         container.pipeline.mediaPreflight = { _, _, _ in }
     }

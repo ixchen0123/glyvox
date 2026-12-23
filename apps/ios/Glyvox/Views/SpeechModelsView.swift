@@ -92,9 +92,7 @@ struct SpeechModelsView: View {
             SoftSection(title: "Online with your key") {
                 ForEach(Array(EndpointPreset.asr.enumerated()), id: \.element.id) { index, preset in
                     if index > 0 { RowDivider() }
-                    CloudSpeechRow(preset: preset, isSelected: settings.asr.kind == preset.kind) {
-                        settings.asr.select(preset.kind)
-                    }
+                    CloudSpeechRow(preset: preset)
                 }
             }
             Text("Online services receive the audio of each dictation and bill your account.")
@@ -258,9 +256,44 @@ private struct LocalModelRow: View {
 }
 
 private struct CloudSpeechRow: View {
+    @Environment(AppSettings.self) private var settings
     let preset: EndpointPreset.Speech
-    let isSelected: Bool
-    let select: () -> Void
+
+    private var isSelected: Bool { settings.asr.kind == preset.kind }
+    private var selected: SpeechModelInfo? { isSelected ? settings.asr.selectedSpeechModel : nil }
+
+    /// The provider's models, with a saved one Glyvox does not list.
+    private var models: [SpeechModelInfo] {
+        let listed = SpeechModelInfo.models(for: preset.kind)
+        guard let selected, !listed.contains(where: { $0.id == selected.id }) else { return listed }
+        return [selected] + listed
+    }
+
+    private var detail: String {
+        guard isSelected else { return models.count == 1 ? "\(models[0].title) · \(preset.price)" : preset.price }
+        return selected.map { "\($0.title) · \($0.price)" } ?? String(localized: "Model needed")
+    }
+
+    private func use(_ model: SpeechModelInfo) {
+        settings.asr.select(preset.kind)
+        settings.asr.selectModel(model.id)
+    }
+
+    /// Glyvox recommends no provider's model, so one that has several is used by choosing one.
+    private var modelMenu: some View {
+        Menu {
+            ForEach(models) { model in
+                Button { use(model) } label: {
+                    if model.id == selected?.id { Label(model.title, systemImage: "checkmark") } else { Text(model.title) }
+                }
+            }
+        } label: {
+            Text(selected == nil ? String(localized: "Choose Model") : String(localized: "Change Model"))
+        }
+        .menuStyle(.button)
+        .buttonStyle(.softCompact)
+        .accessibilityLabel(Text("Choose a model from \(preset.name)"))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -268,20 +301,27 @@ private struct CloudSpeechRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(preset.name)
                         .font(.body.weight(.semibold))
-                    Text(verbatim: "\(preset.modelTitle) · \(preset.price)")
+                    Text(detail)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                if isSelected {
+                if models.count > 1 { modelMenu }
+                if selected != nil {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.accentColor)
                         .font(.title2)
                         .accessibilityLabel(Text("In use"))
-                } else {
-                    Button("Use", action: select)
+                } else if models.count == 1 {
+                    Button("Use") { use(models[0]) }
                         .buttonStyle(.softCompact)
                 }
+            }
+            if isSelected, settings.asr.isModelUnlisted {
+                Text("Not in the model list. If transcription fails, choose another model.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             APIKeyField(account: preset.keyRef, consoleURL: preset.consoleURL)
         }

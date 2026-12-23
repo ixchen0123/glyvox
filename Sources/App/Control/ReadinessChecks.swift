@@ -104,6 +104,7 @@ struct ReadinessChecks {
             return problem("The active profile's speech model is no longer available.",
                            "glyvox profiles edit \(Self.quoted(container.effectiveProfile.displayName)) --speech-model default")
         }
+        if config.needsModel { return problem("\(name) has no model chosen.", SpeechModelResolver.chooseCommand(config)) }
         if readiness.speechLanguageIssue != nil {
             return problem("\(name) cannot use the chosen speech language.", "glyvox models show \(id)")
         }
@@ -158,6 +159,7 @@ struct ReadinessChecks {
             case .speechCatalogue: ("its speech model's bundled catalogue is damaged", "Reinstall Glyvox")
             case .speechLanguage: ("its speech model cannot use the chosen language", "glyvox models show \(model)")
             case .speechModelMissing: ("its speech model is not installed", "glyvox models download \(model)")
+            case .speechModelNotChosen: ("its speech provider has no model chosen", SpeechModelResolver.chooseCommand(setup.speech))
             case .speechEndpoint: ("its speech server address is not valid", "glyvox open models")
             case .speechKeyMissing: ("its speech provider has no usable API key", KeyHandlers.setCommand(setup.speech.keyRef))
             case .refinement: ("its refinement is not ready", "glyvox refinement show")

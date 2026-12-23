@@ -302,7 +302,7 @@ final class PermissionGuideTests: XCTestCase {
             let app = isolated.container
             // A custom server needs no key or file. Models are shared by the whole Mac, so the
             // missing one is a model nobody can have installed.
-            app.settings.asr = usableSpeech ? ASRConfig(kind: .openAICompatible)
+            app.settings.asr = usableSpeech ? ASRConfig(kind: .openAICompatible, model: "fixture")
                 : ASRConfig(kind: .whisperKit, whisperModel: "fixture-never-installed")
             app.settings.outputDestination = .cursor
             let progress = app.settings.onboarding
@@ -371,7 +371,7 @@ final class PermissionGuideTests: XCTestCase {
         let isolated = IsolatedContainer(accessibility: .someApps)
         defer { isolated.tearDown() }
         let app = isolated.container
-        app.settings.asr = ASRConfig(kind: .openAICompatible)
+        app.settings.asr = ASRConfig(kind: .openAICompatible, model: "fixture")
         app.settings.outputDestination = .cursor
         app.settings.onboarding.dismiss(missingEssentials: true)
         let history = try XCTUnwrap(app.history)

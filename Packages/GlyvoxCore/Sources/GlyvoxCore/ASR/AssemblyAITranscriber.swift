@@ -19,7 +19,8 @@ public struct AssemblyAITranscriber: Transcriber {
     public func prepare() async throws {}
 
     func payload(audioURL: String, hints: TranscriptionHints) throws -> [String: Any] {
-        guard SpeechModelInfo.models(for: .assemblyAI).contains(where: { $0.id == model }) else {
+        // The one ID known to belong to the WebSocket API only; any other saved model is sent as it is.
+        guard model != "universal-3-6-pro" else {
             throw TranscriberError.providerFailure("AssemblyAI", String(localized: "Unsupported batch model: \(model). Choose a model on Models.", bundle: .module))
         }
         let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .assemblyAI, model: model, language: hints.languageCode ?? "auto")).language

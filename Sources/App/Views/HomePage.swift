@@ -240,6 +240,9 @@ struct HomePage: View {
                 if container.effectiveProfile.speechModel?.unavailableReason != nil {
                     Button("Profiles") { container.navigation.page = .profiles }
                         .buttonStyle(SoftButtonStyle())
+                } else if readiness.speechNeedsModel {
+                    Button("Models") { container.navigation.page = .models }
+                        .buttonStyle(SoftButtonStyle())
                 } else if speechLanguageIssue != nil {
                     Button("Language Settings") { container.navigation.page = .models }
                         .buttonStyle(SoftButtonStyle())
@@ -308,6 +311,12 @@ struct HomePage: View {
             Button("Language Settings") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
         case .speechModelMissing:
             Button("Get Model") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
+        case .speechModelNotChosen:
+            if readiness.appRuleIssues.first?.setup.profile.speechModel == nil {
+                Button("Models") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
+            } else {
+                Button("Profiles") { container.navigation.page = .profiles }.buttonStyle(SoftButtonStyle())
+            }
         case .speechEndpoint, .speechKeyMissing:
             Button("API Key Settings") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
         case .refinement:

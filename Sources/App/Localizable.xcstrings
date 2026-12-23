@@ -1261,6 +1261,34 @@
         }
       }
     },
+    "%@ uses %@, whose speech model hasn't been chosen" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ usa el perfil “%2$@”, cuyo modelo de voz aún no se ha elegido"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ はモード「%2$@」を使用しますが、その音声モデルが選択されていません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 使用“%@”模式，其语音模型尚未选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 使用「%@」模式，其語音模型尚未選擇"
+          }
+        }
+      }
+    },
     "%@ uses %@, whose speech model is no longer available" : {
       "localizations" : {
         "es" : {
@@ -3289,6 +3317,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇模型後才能潤稿"
+          }
+        }
+      }
+    },
+    "Choose a Provider" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir un proveedor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダを選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择提供商"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇供應商"
           }
         }
       }
@@ -15156,6 +15212,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新擬物"
+          }
+        }
+      }
+    },
+    "Not in the model list. If transcription fails, choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No está en la lista de modelos. Si la transcripción falla, elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧にないモデルです。文字起こしに失敗する場合は、別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型列表里没有这个模型。如果转录失败，请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型清單裡沒有這個模型。如果轉錄失敗，請選擇其他模型。"
           }
         }
       }
@@ -30601,34 +30685,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已儲存的媒體工作可以從「轉錄」繼續。未儲存的變更與保留以供重試的音訊將會遺失。進行中的聽寫與下載將會停止。請保持 Glyvox 開啟以完成或儲存你的工作。"
-          }
-        }
-      }
-    },
-    "Saved model unavailable. Choose another." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El modelo guardado no está disponible. Elige otro."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存したモデルを使用できません。別のモデルを選択してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存的模型不可用。请选择其他模型。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已儲存的模型無法使用。請選擇其他模型。"
           }
         }
       }

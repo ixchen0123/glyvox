@@ -349,7 +349,7 @@ final class ControlLibraryTests: XCTestCase {
 
     func testCleanupStopsTheBatchAndClearsWhatItHolds() async throws {
         // A cleanup restarts model upkeep, which has nothing to load for a cloud model.
-        container.settings.asr = ASRConfig(kind: .openAI, language: "en")
+        container.settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
         let queue = try XCTUnwrap(container.mediaQueue)
         _ = try await run("transcribe", ["path": [try staged("done.wav")], "keep": "none"])
         container.pipeline.isCapturingMeeting = true
