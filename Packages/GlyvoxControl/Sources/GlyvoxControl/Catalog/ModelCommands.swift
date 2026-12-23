@@ -29,7 +29,7 @@ extension CommandCatalog {
         CommandSpec("models cancel", "Cancel a download.", arguments: [model], result: "model"),
         CommandSpec("models delete", "Delete a downloaded model's files.", arguments: [model],
                     result: "removed[]: id, name, sizeBytes", flags: .destructive,
-                    notes: "Models in use by the app or a profile are kept."),
+                    notes: "Models in use by the app or a profile are kept. An unfinished download is deleted too."),
         CommandSpec("models load", "Load a local model into memory now.", arguments: [model], result: "model", flags: .streams),
         CommandSpec("models unload", "Free the memory a loaded model uses.",
                     arguments: [ParameterSpec("model", .string, "Model ID or name.", defaultText: "every loaded model")],

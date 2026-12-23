@@ -95,6 +95,9 @@ public actor ModelDownloader {
         case alreadyInProgress
         case incomplete
         case checksumMismatch
+        /// The answer is not the pinned file, such as the page of a network that blocks the
+        /// source. Refused before any of it is written.
+        case unexpectedContent
         case unsafePath(String)
         case unpinned(String)
         /// Free bytes the download needs, and how many are missing.
@@ -112,6 +115,7 @@ public actor ModelDownloader {
             case .alreadyInProgress: return String(localized: "This model is already downloading.", bundle: .module)
             case .incomplete: return String(localized: "The model download is incomplete. Retry to finish the missing files.", bundle: .module)
             case .checksumMismatch: return Self.refused
+            case .unexpectedContent: return String(localized: "Received a different file. Try another network or model.", bundle: .module)
             case .insufficientSpace(let required, let missing):
                 let required = ByteCountFormatter.string(fromByteCount: required, countStyle: .file)
                 let missing = ByteCountFormatter.string(fromByteCount: missing, countStyle: .file)
@@ -133,7 +137,7 @@ public actor ModelDownloader {
             switch self {
             case .checksumMismatch, .unsafePath, .unpinned: return false
             case .download(_, let status): return ![401, 403, 404, 410].contains(status)
-            case .alreadyInProgress, .incomplete, .insufficientSpace, .offline, .unreachable, .busy: return true
+            case .alreadyInProgress, .incomplete, .unexpectedContent, .insufficientSpace, .offline, .unreachable, .busy: return true
             }
         }
     }
@@ -190,14 +194,23 @@ public actor ModelDownloader {
     /// How much of the model `config` selects is on disk, or nil when nothing is. Reads
     /// file sizes only; call it off the main actor.
     public static func savedFraction(of config: ASRConfig) -> Double? {
-        savedFraction(files: (try? files(for: config)) ?? [], archives: archives(for: config), in: LocalModels.partialsFolder)
+        savedFraction(files: (try? files(for: config)) ?? [], archives: archives(for: config), in: LocalModels.partialsFolder,
+                      model: LocalModels.folder(for: config))
     }
 
-    static func savedFraction(files: [ModelDownloadTransfer.File], archives: [SherpaTranscriber.Model.Archive], in folder: URL) -> Double? {
+    /// `model` is the model's own folder. A file outside it, such as the tokenizer every Whisper
+    /// model shares, never makes a model that was not downloaded look unfinished.
+    static func savedFraction(files: [ModelDownloadTransfer.File], archives: [SherpaTranscriber.Model.Archive], in folder: URL,
+                              model: URL? = nil) -> Double? {
         func saved(_ sha256: String, _ size: Int64) -> Int64 { PartialFile.savedBytes(of: sha256, size: size, in: folder) }
         let total = files.reduce(0) { $0 + $1.size }
-        let received = files.reduce(0) { $0 + ($1.isPresent ? $1.size : saved($1.sha256, $1.size)) }
-        let fractions = [total > 0 ? Double(received) / Double(total) : 0]
+        var received: Int64 = 0, own: Int64 = 0
+        for file in files {
+            let bytes = file.isPresent ? file.size : saved(file.sha256, file.size)
+            received += bytes
+            if model.map({ file.destination.path.hasPrefix($0.path + "/") }) ?? true { own += bytes }
+        }
+        let fractions = [total > 0 && own > 0 ? Double(received) / Double(total) : 0]
             + archives.map { Double(saved($0.sha256, $0.bytes)) / Double($0.bytes) }
         return fractions.max().flatMap { $0 > 0 ? min(1, $0) : nil }
     }
@@ -372,8 +385,8 @@ public actor ModelDownloader {
             let before = last.withLock { $0 }
             do {
                 try await downloadSherpaArchive(fallback, model: model, root: root, after: before, context: context, progress: progress)
-            } catch DownloadError.checksumMismatch {
-                // The backup was replaced upstream; the pinned files are still right once reachable.
+            } catch DownloadError.checksumMismatch, DownloadError.unexpectedContent {
+                // The backup was replaced upstream or is blocked; the pinned files are still right once reachable.
                 throw DownloadError.unreachable
             } catch where isUnreachable(error) {
                 if case DownloadError.offline = explained(error) { throw DownloadError.offline }

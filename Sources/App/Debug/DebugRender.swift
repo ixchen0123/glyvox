@@ -485,6 +485,7 @@ enum DebugRender {
         case "busy": fail(.busy)
         case "space": fail(.insufficientSpace(required: 1_100_000_000, missing: 410_000_000))
         case "refused": fail(.checksumMismatch)
+        case "intercepted": fail(.unexpectedContent)
         default: progress(0.42, seconds: 170)
         }
     }

@@ -148,10 +148,16 @@ and from a release archive have different names and are never joined.
 - A retry, or a later download after quitting, asks for the rest with `Range`. A server that
   ignores it, or answers for another place or size, makes the file start over. A joined file
   with a wrong digest is downloaded once more as a whole before `checksumMismatch`.
+- An answer that is not the pinned file, such as the page of a network that blocks the source,
+  fails with `unexpectedContent` before a byte is written: another size, no size while a
+  partial exists, or an HTML page. The partial stays and Retry continues it. Only bytes that
+  were written and fail their digest are deleted.
 - Before any request, the bytes still missing plus 500 MB have to fit on the disk. An
   archive also counts 1.5 times its size for the unpacked files.
 - Partials go when the model is installed or deleted, at reset, and at launch after seven
   days without new data (Mac only). Nothing continues by itself after a relaunch.
+- Paused and failed rows on Mac and iPhone delete what is on disk (`ModelDownloadStore.discard`),
+  and so does `glyvox models delete`.
 
 `ModelDownloadStore.Job` reports a gap (`isStalled`) after ten seconds and the time left from
 the speed of the last ten. Tests script the server with `FakeDownloadSource` and inject the
@@ -163,7 +169,7 @@ Models shows it in place of the rating and size columns, setup above its footer 
 Home on the Speech row, which stays a setup step until the model is installed. A failed
 download of a model dictation does not use only shows Model Not Downloaded in the sidebar
 until Models has been opened. Retry appears only where it can help. Renders take
-`GLYVOX_RENDER_DOWNLOAD=stalled|paused|offline|unreachable|busy|space|refused|preparing|unpacking`
+`GLYVOX_RENDER_DOWNLOAD=stalled|paused|offline|unreachable|busy|space|refused|intercepted|preparing|unpacking`
 for Models and the `onboarding-*-downloading` pages.
 
 ## SenseVoice artifacts

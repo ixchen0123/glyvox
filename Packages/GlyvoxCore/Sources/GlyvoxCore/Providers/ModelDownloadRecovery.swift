@@ -17,6 +17,8 @@ final class PartialFile: Sendable {
         var count: Int64
         var responses = 0
         var joined: Bool
+        /// The server could not continue the saved bytes, so the next request asks for everything.
+        var asksWhole = false
     }
     private let state: Mutex<State>
 
@@ -91,34 +93,40 @@ final class PartialFile: Sendable {
         var request = URLRequest(url: file.url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         // Ranges and sizes count the file's own bytes, never a compressed form.
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-        let count = count
-        if count > 0 { request.setValue("bytes=\(count)-", forHTTPHeaderField: "Range") }
+        let (count, asksWhole) = state.withLock { ($0.count, $0.asksWhole) }
+        if count > 0, !asksWhole { request.setValue("bytes=\(count)-", forHTTPHeaderField: "Range") }
         return request
     }
 
+    /// Asks for the whole file next. The saved bytes stay until a server really sends it.
+    func startOver() { state.withLock { $0.asksWhole = true } }
+
     /// Accepts or refuses a response before any of its bytes. True when the server sends the
-    /// whole file again although a part was asked for, so the bytes received before are gone.
+    /// whole file again, so the bytes received before are gone. A refused response keeps them:
+    /// a network that blocks the source answers with a page of its own.
     func begin(_ response: HTTPURLResponse) throws -> Bool {
-        let count = state.withLock { state in
+        let (count, asksWhole) = state.withLock { state in
             state.responses += 1
-            return state.count
+            return (state.count, state.asksWhole)
         }
+        let isPage = response.mimeType == "text/html"
         switch response.statusCode {
         case 200:
-            // The server's file has another size: it is a different file.
-            if response.value(forHTTPHeaderField: "Content-Encoding") == nil,
-               response.expectedContentLength >= 0, response.expectedContentLength != file.size {
-                throw ModelDownloader.DownloadError.checksumMismatch
+            let hasLength = response.value(forHTTPHeaderField: "Content-Encoding") == nil && response.expectedContentLength >= 0
+            // Without a length, only a download with nothing to lose takes the chance.
+            guard hasLength ? response.expectedContentLength == file.size : count == 0 && !isPage else {
+                throw ModelDownloader.DownloadError.unexpectedContent
             }
             if count > 0 { try reset() }
             return count > 0
-        case 206 where count > 0:
+        case 401 where isPage, 403 where isPage: throw ModelDownloader.DownloadError.unexpectedContent
+        case 206 where count > 0 && !asksWhole:
             guard response.value(forHTTPHeaderField: "Content-Range") == "bytes \(count)-\(file.size - 1)/\(file.size)" else {
                 throw RangeMismatch()
             }
             state.withLock { $0.joined = true }
             return false
-        case 416 where count > 0: throw RangeMismatch()
+        case 416 where count > 0 && !asksWhole: throw RangeMismatch()
         case 206: throw URLError(.badServerResponse)
         default: throw ModelDownloader.DownloadError.download(file: file.name, status: response.statusCode)
         }
@@ -136,7 +144,7 @@ final class PartialFile: Sendable {
 
     func reset() throws {
         try handle.truncate(atOffset: 0)
-        state.withLock { $0.count = 0; $0.joined = false }
+        state.withLock { $0.count = 0; $0.joined = false; $0.asksWhole = false }
     }
 
     func install(at destination: URL) throws {

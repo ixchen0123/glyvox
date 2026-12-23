@@ -8985,6 +8985,34 @@
         }
       }
     },
+    "Received a different file. Try another network or model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se recibió otro archivo. Prueba con otra red u otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のファイルが届きました。別のネットワークかモデルで試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收到的不是这个文件，请换个网络或模型再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收到的不是這個檔案，請換個網路或模型再試。"
+          }
+        }
+      }
+    },
     "Recognizes %@ only." : {
       "localizations" : {
         "es" : {

@@ -86,8 +86,8 @@ extension PinnedHubModelTests {
         } catch ModelDownloader.DownloadError.unpinned {}
     }
 
-    /// A file replaced upstream arrives whole with other bytes, often another size. Both are a
-    /// changed file, not an interrupted one.
+    /// A file replaced upstream arrives whole with other bytes. With another size it is refused
+    /// unread, and could as well be the page of a network that blocks the source.
     @MainActor func testAReplacedFileIsNotInstalledAndDoesNotInviteRetries() async throws {
         let root = TestScratch.directory.appendingPathComponent("replaced-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -104,12 +104,14 @@ extension PinnedHubModelTests {
                 return nil
             } catch { return error as? ModelDownloader.DownloadError }
         }
-        for served in ["replaced upstream", "replaced"] {
-            let error = await install(served)
-            guard case .checksumMismatch? = error else { return XCTFail("\(served): \(String(describing: error))") }
-            XCTAssertEqual(error?.retryCanHelp, false)
-            XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
-        }
+        let otherSize = await install("replaced upstream")
+        guard case .unexpectedContent? = otherSize else { return XCTFail("\(String(describing: otherSize))") }
+        XCTAssertEqual(otherSize?.localizedDescription, "Received a different file. Try another network or model.")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+        let replaced = await install("replaced")
+        guard case .checksumMismatch? = replaced else { return XCTFail("\(String(describing: replaced))") }
+        XCTAssertEqual(replaced?.retryCanHelp, false)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
         let interrupted = await install("rev", declared: 8)
         guard case .incomplete? = interrupted else { return XCTFail("\(String(describing: interrupted))") }
         XCTAssertEqual(interrupted?.retryCanHelp, true)

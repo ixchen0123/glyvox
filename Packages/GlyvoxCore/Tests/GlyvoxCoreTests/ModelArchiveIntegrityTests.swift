@@ -44,8 +44,10 @@ final class ModelArchiveIntegrityTests: XCTestCase {
                                                                 context: source.context(in: partials)) { _ in }
                 XCTFail("Changed model bytes must fail before unpacking")
             } catch {
-                guard case ModelDownloader.DownloadError.checksumMismatch = error else {
-                    return XCTFail("Expected integrity rejection, got \(error)")
+                switch error {
+                case ModelDownloader.DownloadError.unexpectedContent where pinned.bytes != Int64(bytes.count): break
+                case ModelDownloader.DownloadError.checksumMismatch where pinned.bytes == Int64(bytes.count): break
+                default: return XCTFail("Expected integrity rejection, got \(error)")
                 }
             }
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["previous"])

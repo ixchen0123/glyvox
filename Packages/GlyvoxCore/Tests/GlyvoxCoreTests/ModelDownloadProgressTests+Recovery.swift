@@ -202,6 +202,58 @@ extension ModelDownloadProgressTests {
         }
     }
 
+    /// A company network or a proxy answers with its own page. That proves nothing about the
+    /// bytes already saved, so they stay and the next attempt continues them.
+    func testAPageInsteadOfTheFileKeepsWhatWasDownloaded() async throws {
+        typealias Reply = FakeDownloadSource.Reply
+        let page = Data("<html>Blocked</html>".utf8)
+        let refused = Reply(status: 416)
+        for replies in [[Reply.whole(page)],
+                        [Reply(headers: ["Content-Type": "text/html"], body: page)],
+                        [Reply(headers: ["Content-Type": "application/json"], body: page)],
+                        [Reply(status: 403, headers: ["Content-Type": "text/html"], body: page)],
+                        [refused, .whole(page)]] {
+            let fixture = try Fixture()
+            defer { fixture.remove() }
+            try fixture.savePartial(fixture.data.prefix(300))
+            let blocked = FakeDownloadSource(replies)
+            let (error, _) = await fixture.install(from: blocked)
+            guard case ModelDownloader.DownloadError.unexpectedContent? = error else { return XCTFail("\(String(describing: error))") }
+            XCTAssertEqual((error as? ModelDownloader.DownloadError)?.retryCanHelp, true)
+            XCTAssertEqual(blocked.waits.value, [])
+            XCTAssertEqual(try Data(contentsOf: fixture.partial), Data(fixture.data.prefix(300)))
+            XCTAssertNil(fixture.installed)
+
+            let open = FakeDownloadSource { request, _ in .part(of: fixture.data, for: request) }
+            let resumed = await fixture.install(from: open)
+            XCTAssertNil(resumed.error)
+            XCTAssertEqual(open.ranges, ["bytes=300-"])
+            XCTAssertEqual(fixture.installed, fixture.data)
+        }
+
+        // Without anything saved, the page is not written either.
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let (error, _) = await fixture.install(from: FakeDownloadSource([Reply(headers: ["Content-Type": "text/html"], body: page)]))
+        guard case ModelDownloader.DownloadError.unexpectedContent? = error else { return XCTFail("\(String(describing: error))") }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.partial.path))
+    }
+
+    /// Every Whisper model shares one tokenizer; having it is not a part of another model.
+    func testASharedFileDoesNotMakeAModelLookUnfinished() throws {
+        let shared = try Fixture(bytes: 100), model = try Fixture(bytes: 300)
+        defer { shared.remove(); model.remove() }
+        try FileManager.default.createDirectory(at: shared.file.destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try shared.data.write(to: shared.file.destination)
+        func fraction() -> Double? {
+            ModelDownloader.savedFraction(files: [shared.file, model.file], archives: [], in: model.partials,
+                                          model: model.file.destination.deletingLastPathComponent())
+        }
+        XCTAssertNil(fraction())
+        try model.savePartial(model.data.prefix(100))
+        XCTAssertEqual(try XCTUnwrap(fraction()), 0.5, accuracy: 0.0001)
+    }
+
     func testASourceThatNeverAnswersIsLeftAtOnceOnlyWhenThereIsAnother() async throws {
         let fixture = try Fixture()
         defer { fixture.remove() }
@@ -385,6 +437,17 @@ extension ModelDownloadProgressTests {
 
         let nothing = try await store(received: 0, Failure.offline)
         XCTAssertEqual(nothing.jobs[config.engineID]?.failure, "You’re offline.")
+
+        // Deleting the unfinished files leaves nothing to report. A model that arrived is not deleted.
+        for isInstalled in [false, true] {
+            let removed = Locked(0)
+            let store = ModelDownloadStore(download: { _, _ in }, installed: { _ in isInstalled }, remove: { _ in removed.withLock { $0 += 1 } })
+            store.setPreviewFailure(Failure.busy, for: config)
+            try store.discard(config)
+            XCTAssertEqual(removed.value, isInstalled ? 0 : 1)
+            XCTAssertEqual(store.jobs[config.engineID] == nil, !isInstalled)
+            XCTAssertEqual(store.unseenFailures.isEmpty, !isInstalled)
+        }
 
         let stopped = try await store(received: 420, CancellationError())
         XCTAssertEqual(stopped.jobs[config.engineID]?.isCancelled, true)

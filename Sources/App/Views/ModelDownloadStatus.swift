@@ -42,6 +42,8 @@ struct ModelDownloadStatus: View {
     let state: ModelDownloadState
     /// Shown beside a failure another attempt can fix.
     var retry: (() -> Void)?
+    /// Deletes what is on disk. Only where a part of the model is.
+    var discard: Discard?
     @Environment(\.textScale) private var textScale
 
     var body: some View {
@@ -51,7 +53,10 @@ struct ModelDownloadStatus: View {
                 ModelDownloadProgress(progress: progress, isStalled: job.isStalled, secondsRemaining: job.secondsRemaining)
             }
         case .paused(let fraction):
-            PausedDownloadProgress(fraction: fraction)
+            HStack(spacing: 8) {
+                PausedDownloadProgress(fraction: fraction)
+                discard
+            }
         case .failed(let message, let canRetry):
             HStack(spacing: 8) {
                 StatusDot(.attention).accessibilityHidden(true)
@@ -59,15 +64,37 @@ struct ModelDownloadStatus: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if canRetry, let retry { retryButton(retry) }
+                discard
             }
         }
     }
 
-    /// The reason needs the room more than a long translation of the button does.
+    /// Deletes an unfinished download after asking.
+    struct Discard: View {
+        let model: String
+        let action: () -> Void
+        @State private var confirming = false
+
+        var body: some View {
+            Button { confirming = true } label: { Image(systemName: "trash").font(.system(size: 12)) }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Delete unfinished download of \(model)")
+                .accessibilityLabel("Delete unfinished download of \(model)")
+                .confirmationDialog("Delete the unfinished download of \(model)?", isPresented: $confirming, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive, action: action)
+                } message: {
+                    Text("The next download starts over.")
+                }
+        }
+    }
+
+    /// The reason needs the room more than the button's word does, beside a second button or
+    /// in a long translation, so the row never grows.
     private func retryButton(_ action: @escaping () -> Void) -> some View {
         let title = String(localized: "Retry")
         let font = NSFont.systemFont(ofSize: TextStyle.scaled(TextStyle.control.size, by: textScale), weight: .medium)
-        let fits = (title as NSString).size(withAttributes: [.font: font]).width <= 50
+        let fits = discard == nil && (title as NSString).size(withAttributes: [.font: font]).width <= 50
         return Button(action: action) {
             if fits { Text(title) } else { Image(systemName: "arrow.clockwise") }
         }

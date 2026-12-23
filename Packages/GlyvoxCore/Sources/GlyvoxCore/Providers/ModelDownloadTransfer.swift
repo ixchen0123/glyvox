@@ -89,8 +89,7 @@ enum ModelDownloadTransfer {
                         responded = true
                     } catch is PartialFile.RangeMismatch {
                         responded = true
-                        try partial.reset()
-                        report(.restarting, 0)
+                        partial.startOver()
                         continue
                     } catch {
                         try Task.checkCancellation()
@@ -116,6 +115,7 @@ enum ModelDownloadTransfer {
                 }
             }
         } catch {
+            // Only bytes that were written and proved wrong are not worth keeping.
             if case ModelDownloader.DownloadError.checksumMismatch = error { partial.close(keeping: false) } else { partial.close(keeping: true) }
             throw error
         }

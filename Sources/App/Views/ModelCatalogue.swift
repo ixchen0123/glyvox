@@ -884,7 +884,7 @@ struct ModelRow: View {
         let selected = entry.isSelected(settings.asr)
         let download = downloadState
         VStack(alignment: .leading, spacing: 6) {
-            ModelComparisonColumns(status: download.map { AnyView(ModelDownloadStatus(state: $0) { self.download() }) },
+            ModelComparisonColumns(status: download.map { AnyView(ModelDownloadStatus(state: $0, retry: { self.download() }, discard: discard)) },
                                    statusCoversAccessory: download?.isFailed == true) {
                 HStack(spacing: 4) {
                     HStack(spacing: ModelRowLayout.identitySpacing) {
@@ -952,7 +952,7 @@ struct ModelRow: View {
             }.value
             guard !Task.isCancelled else { return }
             (installed, saved) = result
-            if !installed, RenderMode.value("DOWNLOAD") == "paused" { saved = 0.42 }
+            if !installed, !downloading, RenderMode.value("DOWNLOAD") != nil { saved = 0.42 }
             checkingInstallation = false
         }
     }
@@ -1091,6 +1091,21 @@ struct ModelRow: View {
         installed = LocalModels.isInstalled(entryConfig)
         // Home's Speech and App rules rows read measured facts: measure again now.
         Task { await container.setupFacts.refresh(container.setupFactsInputs) }
+    }
+
+    /// Nil while nothing is on disk.
+    private var discard: ModelDownloadStatus.Discard? {
+        guard !installed, progress == nil, saved != nil else { return nil }
+        return ModelDownloadStatus.Discard(model: entry.title) {
+            do {
+                try container.downloads.discard(entryConfig)
+                saved = nil
+                error = nil
+            } catch {
+                self.error = String(localized: "Could not delete the model files: \(error.localizedDescription)")
+            }
+            Task { await container.setupFacts.refresh(container.setupFactsInputs) }
+        }
     }
 
     private func download() {

@@ -28,6 +28,7 @@ public final class ModelDownloadStore {
     @ObservationIgnored private let sleep: @Sendable (Double) async throws -> Void
     @ObservationIgnored private let download: @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void
     @ObservationIgnored private let installed: @Sendable (ASRConfig) -> Bool
+    @ObservationIgnored private let remove: @Sendable (ASRConfig) throws -> Void
 
     public init(
         download: @escaping @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void = { config, progress in
@@ -35,8 +36,10 @@ public final class ModelDownloadStore {
         },
         installed: @escaping @Sendable (ASRConfig) -> Bool = { LocalModels.isInstalled($0) },
         now: @escaping @Sendable () -> Double = { ProcessInfo.processInfo.systemUptime },
-        sleep: @escaping @Sendable (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+        sleep: @escaping @Sendable (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
+        remove: @escaping @Sendable (ASRConfig) throws -> Void = { try LocalModels.remove($0) }
     ) {
+        self.remove = remove
         self.now = now
         self.sleep = sleep
         self.download = download
@@ -140,6 +143,16 @@ public final class ModelDownloadStore {
         guard let task = tasks[config.engineID] else { return }
         jobs[config.engineID]?.cancelling = true
         task.cancel()
+    }
+
+    /// Deletes what an unfinished download left on disk, so a later one starts from zero.
+    /// Does nothing while it runs or once the model is installed.
+    public func discard(_ config: ASRConfig) throws {
+        let id = config.engineID
+        guard tasks[id] == nil, !installed(config) else { return }
+        try remove(config)
+        jobs[id] = nil
+        unseenFailures.remove(id)
     }
 
     public func cancelAll() { for task in tasks.values { task.cancel() } }
