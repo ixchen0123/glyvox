@@ -101,6 +101,12 @@ export const changelog: ChangelogEntry[] = [
         kind: "improved",
       },
       {
+        title: "Better Japanese and Spanish",
+        description:
+          "The Japanese and Spanish text in Glyvox and on this website is more accurate and reads more naturally. In Japanese, statistics now say characters, which is what Glyvox counts, not words.",
+        kind: "improved",
+      },
+      {
         title: "An unfinished instruction no longer replaces your text",
         description:
           "If you were editing selected text by voice and the recording stopped at its limit, Glyvox could replace the selection based on half an instruction. It now leaves your text as it is, copies the result and tells you why.",

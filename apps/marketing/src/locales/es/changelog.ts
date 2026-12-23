@@ -47,6 +47,11 @@ export const changelog: ChangelogText = {
           "La misma situación se describe ahora con las mismas palabras, y los mensajes dicen qué puedes hacer. Además, Glyvox llama al permiso que necesita para pegar por lo que hace, insertar texto, porque las versiones más recientes de macOS lo han movido a otra página de Ajustes del Sistema.",
       },
       {
+        title: "Mejor español y japonés",
+        description:
+          "Los textos en español y japonés de Glyvox y de este sitio web son más precisos y suenan más naturales. En japonés, las estadísticas indican ahora caracteres, que es lo que cuenta Glyvox, y no palabras.",
+      },
+      {
         title: "Una instrucción incompleta ya no sustituye tu texto",
         description:
           "Si editabas con la voz un texto seleccionado y la grabación se detenía al llegar al límite, Glyvox podía sustituirlo a partir de media instrucción. Ahora deja tu texto como estaba, copia el resultado y te explica el motivo.",
