@@ -661,6 +661,16 @@ enum DebugRender {
                                            badge: String(localized: "Send ↩", comment: "Recording window: Return will be pressed after pasting"))),
             ("recording-edit", HUDSnapshot(state: .recording, levels: samples, elapsed: 7.4,
                                            badge: DictationPipeline.editBadge(characters: 32))),
+            // AD-265: the countdown before the limit, its last ten seconds, and the stop.
+            ("recording-ending", HUDSnapshot(state: .recording, levels: samples, elapsed: 576,
+                                             countdown: .init(remaining: 24, lead: 30))),
+            ("recording-ending-soon", HUDSnapshot(state: .recording, levels: samples, elapsed: 593,
+                                                  countdown: .init(remaining: 7, lead: 30))),
+            ("recording-ending-edit", HUDSnapshot(state: .recording, levels: samples, elapsed: 593,
+                                                  countdown: .init(remaining: 7, lead: 30),
+                                                  badge: DictationPipeline.editBadge(characters: 32))),
+            ("transcribing-limit", HUDSnapshot(state: .transcribing, levels: samples, elapsed: 600, stoppedAtLimit: true)),
+            ("notice-limit", HUDSnapshot(state: .notice(RecordingLimitStop.setting(seconds: 600).notice), levels: [], elapsed: 0)),
             ("notice-flags", HUDSnapshot(state: .notice(DictationPipeline.heldNotice([
                 DictationFlag(kind: .identifier, text: "kubectl", snippet: "…run kubectl apply -f…"),
                 DictationFlag(kind: .number, text: "8080", snippet: "…port 8080 on…"),
