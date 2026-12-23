@@ -287,7 +287,9 @@ struct ModelsPage: View {
                         switch item {
                         case let .model(entry, header, role):
                             if let header { LocalModelGroupHeader(header: header) }
-                            ModelRow(entry: entry, role: role)
+                            ModelRow(entry: entry, role: role, listed: {
+                                items.compactMap { if case .model(let entry, _, _) = $0 { entry } else { nil } }
+                            })
                         case let .experimental(count, kept, expanded, searching):
                             ExperimentalModelsDisclosure(count: count, kept: kept, expanded: expanded, searching: searching) {
                                 showsExperimental.toggle()

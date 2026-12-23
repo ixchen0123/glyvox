@@ -34,6 +34,22 @@ struct ModelDownloadAlternative: Equatable {
     }
 }
 
+extension ModelDownloadAlternative {
+    /// The one row of Models that shows the button, however many downloads failed: the model
+    /// dictation uses, otherwise the first one listed. Nil when dictation already uses the
+    /// model on offer. Setup shows one model at a time and needs no such choice.
+    @MainActor
+    static func host(among listed: [ModelEntry], selected: ASRConfig, in downloads: ModelDownloadStore,
+                     systemLanguage: String? = ModelCatalogue.systemLanguage) -> (rowID: String, alternative: Self)? {
+        let failed = listed.compactMap { entry in
+            offer(insteadOf: entry.config(from: selected), in: downloads, systemLanguage: systemLanguage).map { (entry: entry, alternative: $0) }
+        }
+        guard let host = failed.first(where: { $0.entry.isSelected(selected) }) ?? failed.first,
+              !host.alternative.entry.isSelected(selected) else { return nil }
+        return (host.entry.id, host.alternative)
+    }
+}
+
 /// One line under a failed download: why the other model may work, and the button that uses it.
 struct ModelDownloadAlternativeRow: View {
     let alternative: ModelDownloadAlternative

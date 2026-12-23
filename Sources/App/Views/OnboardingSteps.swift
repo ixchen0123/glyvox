@@ -147,10 +147,10 @@ struct OnboardingSpeechStep: View {
         default:
             detail = entry.note
         }
-        // A second source can offer the model at another size than the list names.
-        let total = speech.isDownloading ? speech.download?.progress?.totalBytes : nil
-        let size = total.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .decimal) } ?? entry.downloadSize
-        return String(localized: "\(size) download. \(detail)")
+        // The size helps to decide on a download. Afterwards it could only contradict the
+        // progress, because a second source offers the model at another size.
+        if speech.localInstalled || speech.isDownloading { return detail }
+        return String(localized: "\(entry.downloadSize) download. \(detail)")
     }
 
     /// The system language the recommendation was made for, in the interface language.

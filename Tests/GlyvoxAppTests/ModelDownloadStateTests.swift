@@ -132,4 +132,23 @@ final class ModelDownloadStateTests: XCTestCase {
         XCTAssertEqual(container.downloads.jobs[nano.engineID], failed)
         XCTAssertNil(container.downloads.jobs[speech.localConfig.engineID])
     }
+
+    /// Models shows the button once: under the model dictation uses, otherwise under the first
+    /// failed one, and never once SenseVoice is that model.
+    func testModelsShowsTheAlternativeInOneRowOnly() throws {
+        let entries = ModelCatalogue.entries.filter { $0.isDownloadable && ModelDownloader.backupBytes(for: $0.config(from: ASRConfig())) == nil }
+        let base = ASRConfig(kind: .senseVoiceMultilingual, language: "")
+        let listed = Array(entries.prefix(3))
+        XCTAssertEqual(listed.count, 3)
+        let store = ModelDownloadStore()
+        func host(_ selected: ASRConfig) -> String? {
+            ModelDownloadAlternative.host(among: listed, selected: selected, in: store, systemLanguage: "zh-Hant-TW")?.rowID
+        }
+        func using(_ index: Int) -> ASRConfig { listed[index].config(from: base) }
+        XCTAssertNil(host(using(0)), "Nothing failed")
+        for index in [1, 2] { store.setPreviewFailure(Failure.unreachable, for: using(index)) }
+        XCTAssertEqual(host(using(2)), listed[2].id)
+        XCTAssertEqual(host(using(0)), listed[1].id)
+        XCTAssertNil(host(base), "Dictation already uses it")
+    }
 }

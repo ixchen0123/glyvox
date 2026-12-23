@@ -844,6 +844,8 @@ struct ModelRow: View {
     let entry: ModelEntry
     /// Why the entry is in the compact recommended set, if it is.
     var role: LocalModelShortlist.Role?
+    /// The rows listed with this one, asked for only after a failed download.
+    var listed: () -> [ModelEntry] = { [] }
     @State private var error: String?
     @State private var installed = false
     /// How much of an unfinished download is on disk.
@@ -936,11 +938,13 @@ struct ModelRow: View {
             }
             // A profile with its own model keeps it, so "Use" would change nothing.
             if download?.isFailed == true, container.profiles.activeProfile.speechModel == nil,
-               let alternative = ModelDownloadAlternative.offer(insteadOf: entryConfig, in: container.downloads) {
-                ModelDownloadAlternativeRow(alternative: alternative) { installed in
-                    if installed { alternative.entry.select(&container.settings.asr) } else { container.downloadAndUse(alternative.entry, fromBackup: true) }
+               let host = ModelDownloadAlternative.host(among: listed(), selected: settings.asr, in: container.downloads),
+               host.rowID == entry.id {
+                let other = host.alternative.entry
+                ModelDownloadAlternativeRow(alternative: host.alternative) { installed in
+                    if installed { other.select(&container.settings.asr) } else { container.downloadAndUse(other, fromBackup: true) }
                 }
-                    .padding(.leading, ModelRowLayout.textStart)
+                .padding(.leading, ModelRowLayout.textStart)
             }
         }
         .padding(Theme.cardPadding)
