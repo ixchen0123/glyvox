@@ -36,7 +36,7 @@ the next time Glyvox opens.
 | `output.script` | text | `(empty)` | Full path of the executable script. |
 | `send.with-shift` | on or off | `off` | Press Shift while recording to press Return after the paste. |
 | `send.flagged-words` | show-and-wait, paste-only | `show-and-wait` | When words need a look: list them and wait, or only paste. |
-| `send.hold-for-code-words` | on or off | `on` | Code-like words outside Vocabulary hold the sending. |
+| `send.hold-for-code-words` | on or off | `on` | Don't send if there are code-like words outside Vocabulary. |
 | `send.when-unconfirmed` | on or off | `off` | Send in terminals that cannot confirm a paste. Needs send.with-shift. |
 | `send.show-flags-after-dictation` | on or off | `off` | List flagged words after every dictation. |
 | `preview.enabled` | on or off | `off` | Show text while speaking. |

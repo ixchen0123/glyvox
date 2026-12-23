@@ -121,7 +121,7 @@ public enum SettingsCatalog {
         SettingSpec("send.with-shift", "Press Shift while recording to press Return after the paste.", .boolean, false),
         SettingSpec("send.flagged-words", "When words need a look: list them and wait, or only paste.",
                     .choice(["show-and-wait", "paste-only"]), "show-and-wait"),
-        SettingSpec("send.hold-for-code-words", "Code-like words outside Vocabulary hold the sending.", .boolean, true),
+        SettingSpec("send.hold-for-code-words", "Don't send if there are code-like words outside Vocabulary.", .boolean, true),
         SettingSpec("send.when-unconfirmed", "Send in terminals that cannot confirm a paste. Needs send.with-shift.", .boolean, false),
         SettingSpec("send.show-flags-after-dictation", "List flagged words after every dictation.", .boolean, false),
         // Live preview
