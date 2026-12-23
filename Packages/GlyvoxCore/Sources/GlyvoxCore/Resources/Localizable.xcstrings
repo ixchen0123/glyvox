@@ -12682,6 +12682,34 @@
         }
       }
     },
+    "The speech provider returned only part of the text. Try again or choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de voz devolvió solo una parte del texto. Vuelve a intentarlo o elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声認識プロバイダがテキストの一部しか返しませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音提供商只返回了部分文字。请再试一次，或在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音供應商只回傳了部分文字。請再試一次，或在「模型」中選擇其他模型。"
+          }
+        }
+      }
+    },
     "The summary included the model's reasoning, so it was not saved. Try again or choose another provider." : {
       "localizations" : {
         "es" : {
