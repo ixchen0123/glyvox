@@ -16259,6 +16259,34 @@
         }
       }
     },
+    "The speech model stopped before it finished." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo de voz se detuvo antes de terminar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルが処理の途中で停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型在完成前停止了。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型在完成前就停止了。"
+          }
+        }
+      }
+    },
     "The speech provider couldn’t process the recording. Try again or choose another model in Models." : {
       "localizations" : {
         "en" : {
@@ -17465,6 +17493,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "This short recording wasn’t transcribed or kept. The earlier one is still waiting." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta grabación corta no se transcribió ni se conservó. La anterior sigue pendiente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この短い録音は文字起こしできず、保持もしていません。前の録音は残っています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段短录音没有转成文字，也没有保留。先前那段仍在等待重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段短錄音沒有轉成文字，也沒有保留。先前那段仍在等待重試。"
           }
         }
       }

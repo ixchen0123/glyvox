@@ -65,6 +65,17 @@ public struct MobileDictationResult: Sendable, Equatable, Identifiable {
     }
 }
 
+/// What the user sees of a recording that gave no text and waits for a retry (AD-262).
+/// Its audio stays inside `MobileDictation`, in memory only: never in storage or a log.
+public struct KeptRecording: Sendable, Equatable, Identifiable {
+    public let id: UUID
+    public let seconds: Double
+    /// Why the last attempt gave no text.
+    public internal(set) var reason: String
+    /// Length of the kept recording this one replaced, until the next retry.
+    public internal(set) var replacedSeconds: Double?
+}
+
 /// Where an iOS dictation went. The app cannot paste into other apps; the text
 /// reaches them through the Glyvox keyboard or the clipboard.
 public enum MobileDelivery: Sendable, Equatable {
@@ -116,8 +127,14 @@ public final class MobileDictation {
     public private(set) var levels: [Float] = []
     public private(set) var recordingStartedAt: Date?
     public private(set) var lastResult: MobileDictationResult?
-    /// A failure the user should see; cleared when the next recording starts.
+    /// A failure the user should see; cleared when the next recording starts. The
+    /// failure of a kept recording is in `kept` instead.
     public private(set) var lastError: String?
+    /// The one recording that waits for a retry. Only `retry()` with a result,
+    /// `discardKept()` or a later recording that itself has to be kept ends it:
+    /// starting, cancelling or finishing another recording never does.
+    public private(set) var kept: KeptRecording?
+    public private(set) var isRetrying = false
     /// Called when a recording reaches its limit and stops on its own.
     public var onAutomaticStop: (@MainActor () -> Void)?
 
@@ -131,8 +148,15 @@ public final class MobileDictation {
     private var snapshot: MobileDictationSnapshot?
     private var token = UUID()
     private var limitTask: Task<Void, Never>?
+    /// The engine work of the current attempt, so a cancel frees the model for the next recording.
+    @ObservationIgnored private var processing: Task<MobileDictationResult?, any Error>?
     private var pendingSamples: [Float]?
+    @ObservationIgnored private var keptSamples: [Float] = []
     private static let levelHistoryLength = 48
+    /// A shorter recording is quicker to say again. It never replaces a kept one: "test"
+    /// said to see whether speech works again must not cost a long recording. Without
+    /// words it ends quietly, like an accidental tap (AD-266 uses the same length).
+    static let shortRecordingSeconds: Double = 3
 
     public init(settings: AppSettings, profiles: ProfileStore, dictionary: DictionaryStore,
                 factory: EngineFactory, history: HistoryStore?, recorder: any AudioRecording,
@@ -199,50 +223,136 @@ public final class MobileDictation {
         Self.log.notice("recording started engine=\(snapshot.asr.engineID, privacy: .public)")
     }
 
-    /// Stops recording and processes the capture. Nil for silence, cancellation
-    /// or a speech failure, which `lastError` describes.
+    /// Stops recording and processes the capture. Nil when there is nothing to
+    /// deliver: `kept` or `lastError` says why, except for a cancelled recording
+    /// or a short one without words.
     @discardableResult
     public func stop() async -> MobileDictationResult? {
         guard phase == .recording, let snapshot else { return nil }
         limitTask?.cancel()
         let samples = recorder.stop()
         recorder.levelHandler = nil
+        guard let attempt = await run(samples, snapshot: snapshot) else { return nil }
+        switch attempt {
+        case .text(let result): return result
+        case .noWords: keepWithoutWords(samples)
+        case .failed(let reason): keep(samples, reason: reason)
+        }
+        return nil
+    }
+
+    /// Transcribes the kept recording again with the current setup. Without a
+    /// result, or when cancelled, the recording stays kept.
+    @discardableResult
+    public func retry() async -> MobileDictationResult? {
+        guard phase == .idle, let recording = kept else { return nil }
+        let snapshot = currentSnapshot()
+        self.snapshot = snapshot
+        token = UUID()
+        lastError = nil
+        kept?.replacedSeconds = nil
+        isRetrying = true
+        guard let attempt = await run(keptSamples, snapshot: snapshot), kept?.id == recording.id else { return nil }
+        switch attempt {
+        case .text(let result):
+            discardKept()
+            return result
+        case .noWords: kept?.reason = Self.noWordsReason
+        case .failed(let reason): kept?.reason = reason
+        }
+        return nil
+    }
+
+    /// Drops the kept recording at the user's request. A retry has to end first.
+    public func discardKept() {
+        guard !isRetrying else { return }
+        kept = nil
+        keptSamples = []
+    }
+
+    private enum Attempt {
+        case text(MobileDictationResult)
+        case noWords
+        case failed(String)
+    }
+
+    /// One pass over a capture; nil when it was cancelled meanwhile, whatever it returned.
+    private func run(_ samples: [Float], snapshot: MobileDictationSnapshot) async -> Attempt? {
         let current = token
         phase = .transcribing
         defer {
             if token == current {
                 phase = .idle
                 recordingStartedAt = nil
+                isRetrying = false
+                processing = nil
             }
         }
         do {
-            let result = try await Self.process(samples: samples, snapshot: snapshot, factory: factory,
-                                                owner: current) { [weak self] stage in
-                guard let self, self.token == current else { return }
-                self.phase = stage
+            if let reason = snapshot.profile.speechModel?.unavailableReason { throw RecordingPrerequisiteError(reason) }
+            let factory = factory
+            let work = Task { [weak self] in
+                try await Self.process(samples: samples, snapshot: snapshot, factory: factory, owner: current) { stage in
+                    guard let self, self.token == current else { return }
+                    self.phase = stage
+                }
             }
+            processing = work
+            let result = try await work.value
             guard token == current else { return nil }
+            guard let result else { return .noWords }
             pendingSamples = snapshot.keepsAudio ? samples : nil
             lastResult = result
-            return result
-        } catch is CancellationError {
-            return nil
+            return .text(result)
         } catch {
             guard token == current else { return nil }
-            lastError = error.localizedDescription
-            Self.log.error("dictation failed: \(error.localizedDescription, privacy: .public)")
-            return nil
+            // An engine unloaded while it works also ends as cancelled, but the user
+            // cancelled nothing: the recording must not disappear.
+            let reason = error is CancellationError
+                ? String(localized: "The speech model stopped before it finished.", bundle: .module)
+                : error.localizedDescription
+            Self.log.error("dictation failed: \(reason, privacy: .public)")
+            return .failed(reason)
         }
     }
 
+    /// AD-266's rule on the phone: sound without words may be speech the model missed,
+    /// so it is kept; silence has nothing to recognize and only says so.
+    private func keepWithoutWords(_ samples: [Float]) {
+        guard Self.seconds(samples) >= Self.shortRecordingSeconds else { return }
+        if AudioActivity.isSilent(samples) {
+            lastError = String(localized: "No sound was heard in this recording.", bundle: .module)
+        } else {
+            keep(samples, reason: Self.noWordsReason)
+        }
+    }
+
+    /// Keeps a finished recording that gave no text, in place of the one kept before.
+    private func keep(_ samples: [Float], reason: String) {
+        let seconds = Self.seconds(samples)
+        guard kept == nil || seconds >= Self.shortRecordingSeconds else {
+            lastError = String(localized: "This short recording wasn’t transcribed or kept. The earlier one is still waiting.", bundle: .module)
+            return
+        }
+        kept = KeptRecording(id: UUID(), seconds: seconds, reason: reason, replacedSeconds: kept?.seconds)
+        keptSamples = samples
+        Self.log.notice("recording kept for retry seconds=\(Int(seconds))")
+    }
+
+    private static func seconds(_ samples: [Float]) -> Double { Double(samples.count) / AudioRecorder.sampleRate }
+    private static var noWordsReason: String { String(localized: "No speech was recognized.", bundle: .module) }
+
     /// Discards the recording in progress or ignores a result still processing.
+    /// A kept recording stays, also when its retry is the work cancelled here.
     public func cancel() {
         limitTask?.cancel()
+        processing?.cancel()
         token = UUID()
         if recorder.isRecording { recorder.cancel() }
         recorder.levelHandler = nil
         phase = .idle
         recordingStartedAt = nil
+        isRetrying = false
         snapshot = nil
     }
 
@@ -341,7 +451,7 @@ public final class MobileDictation {
         // Silent recordings contain no speech; recognizers hallucinate on them
         // (AD-143), so nothing reaches delivery or history.
         guard !AudioActivity.isSilent(samples) else { return nil }
-        let seconds = Double(samples.count) / AudioRecorder.sampleRate
+        let seconds = seconds(samples)
         let asr = snapshot.asr
         let language = try SpeechLanguagePolicy.resolve(asr)
         try SpeechInputLimits.validate(sampleCount: samples.count, for: asr.kind)

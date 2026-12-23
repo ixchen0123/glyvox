@@ -111,9 +111,312 @@ final class MobileDictationTests: XCTestCase {
             XCTAssertNil(none)
         }
     }
+
+    /// AD-262: a failure keeps the audio, and a retry uses the setup of that moment.
+    @MainActor func testFailedRecordingWaitsForARetryWithTheCurrentSetup() async throws {
+        let kit = try KeptFixture()
+        defer { kit.remove() }
+        kit.speech.value = .failure("Provider unavailable")
+        try await kit.dictate(seconds: 5)
+        let kept = try XCTUnwrap(kit.dictation.kept)
+        XCTAssertEqual(kept.seconds, 5, accuracy: 0.01)
+        XCTAssertEqual(kept.reason, KeptFixture.reason("Provider unavailable"))
+        XCTAssertNil(kept.replacedSeconds)
+        XCTAssertNil(kit.dictation.lastError, "the card shows this failure; it must not appear twice")
+        XCTAssertEqual(kit.dictation.phase, .idle)
+        XCTAssertEqual(try kit.history.count(), 0)
+        XCTAssertTrue(try kit.storedAudio().isEmpty, "kept audio is never written to storage")
+
+        kit.speech.value = .text("open gly vox tomorrow")
+        kit.settings.audioRetention = .forever
+        kit.dictionary.add(DictionaryEntry(term: "Glyvox", aliases: ["gly vox"]))
+        let result = try await XCTUnwrapAsync(await kit.dictation.retry())
+        XCTAssertEqual(result.final, "open Glyvox tomorrow")
+        XCTAssertEqual(result.audioSeconds, 5, accuracy: 0.01)
+        XCTAssertNil(kit.dictation.kept)
+        XCTAssertFalse(kit.dictation.isRetrying)
+        XCTAssertEqual(kit.dictation.lastResult?.id, result.id)
+        let saved = try XCTUnwrap(kit.dictation.record(result, delivery: .copied))
+        XCTAssertEqual(try kit.history.audioSamples(for: saved).count, 5 * 16_000, "History follows the audio setting")
+        let nothing = await kit.dictation.retry()
+        XCTAssertNil(nothing)
+    }
+
+    /// AD-262: only a later recording that has to be kept itself replaces the kept one.
+    @MainActor func testOnlyAFailedRecordingReplacesTheKeptOne() async throws {
+        let kit = try KeptFixture()
+        defer { kit.remove() }
+        kit.speech.value = .failure("Provider unavailable")
+        try await kit.dictate(seconds: 60)
+        let kept = try XCTUnwrap(kit.dictation.kept)
+
+        do { // StartingAndCancellingARecordingKeepsIt
+            try kit.dictation.start()
+            XCTAssertEqual(kit.dictation.kept, kept)
+            kit.dictation.cancel()
+            XCTAssertEqual(kit.dictation.kept, kept)
+        }
+
+        do { // ARecordingRefusedAtTheStartKeepsIt
+            kit.recorder.startError = .noAudio("Fixture")
+            XCTAssertThrowsError(try kit.dictation.start())
+            kit.recorder.startError = nil
+            XCTAssertEqual(kit.dictation.kept, kept)
+        }
+
+        do { // CancellingWhileTheNextOneIsProcessedKeepsIt, whatever its late outcome
+            for late in [SpeechScript.failure("Too late"), .text("too late")] {
+                let gate = Gate()
+                kit.speech.value = .held(gate, then: late)
+                kit.recorder.seconds = 20
+                try kit.dictation.start()
+                async let stopped = kit.dictation.stop()
+                await gate.reached()
+                XCTAssertEqual(kit.dictation.kept, kept, "still undecided, so nothing is replaced")
+                kit.dictation.cancel()
+                gate.open()
+                let result = await stopped
+                XCTAssertNil(result)
+                XCTAssertEqual(kit.dictation.kept, kept)
+            }
+        }
+
+        do { // ALaterSuccessKeepsIt
+            kit.speech.value = .text("the next one works")
+            let result = try await XCTUnwrapAsync(await kit.dictate(seconds: 5))
+            XCTAssertEqual(result.final, "the next one works")
+            XCTAssertEqual(kit.dictation.kept, kept)
+        }
+
+        do { // SilenceAndShortRecordingsKeepIt
+            kit.recorder.level = 0
+            try await kit.dictate(seconds: 30)
+            XCTAssertEqual(kit.dictation.kept, kept)
+            XCTAssertEqual(kit.dictation.lastError, "No sound was heard in this recording.")
+            kit.recorder.level = 0.1
+            kit.speech.value = .text("")
+            try await kit.dictate(seconds: 1)
+            XCTAssertEqual(kit.dictation.kept, kept)
+            XCTAssertNil(kit.dictation.lastError)
+            kit.speech.value = .failure("Still unavailable")
+            try await kit.dictate(seconds: 1)
+            XCTAssertEqual(kit.dictation.kept, kept)
+            XCTAssertEqual(kit.dictation.lastError, "This short recording wasn’t transcribed or kept. The earlier one is still waiting.")
+        }
+
+        do { // ALaterFailureReplacesItAndSaysSo
+            try await kit.dictate(seconds: 12)
+            let replacement = try XCTUnwrap(kit.dictation.kept)
+            XCTAssertNotEqual(replacement.id, kept.id)
+            XCTAssertEqual(replacement.seconds, 12, accuracy: 0.01)
+            XCTAssertEqual(replacement.replacedSeconds ?? 0, 60, accuracy: 0.01)
+            XCTAssertEqual(replacement.reason, KeptFixture.reason("Still unavailable"))
+            kit.speech.value = .text("retried")
+            let result = try await XCTUnwrapAsync(await kit.dictation.retry())
+            XCTAssertEqual(result.audioSeconds, 12, accuracy: 0.01, "the retry reads the new audio")
+        }
+    }
+
+    /// AD-262: a retry gives up the recording only for a result.
+    @MainActor func testRetryKeepsTheRecordingUntilItHasAResult() async throws {
+        let kit = try KeptFixture()
+        defer { kit.remove() }
+        kit.speech.value = .failure("Provider unavailable")
+        try await kit.dictate(seconds: 40)
+        try await kit.dictate(seconds: 5)
+        let kept = try XCTUnwrap(kit.dictation.kept)
+        XCTAssertNotNil(kept.replacedSeconds)
+
+        do { // AnotherFailureUpdatesTheReason
+            kit.speech.value = .failure("Check the key")
+            let result = await kit.dictation.retry()
+            XCTAssertNil(result)
+            XCTAssertEqual(kit.dictation.kept?.id, kept.id)
+            XCTAssertEqual(kit.dictation.kept?.reason, KeptFixture.reason("Check the key"))
+            XCTAssertNil(kit.dictation.kept?.replacedSeconds, "the replaced recording is old news after a retry")
+            XCTAssertFalse(kit.dictation.isRetrying)
+        }
+
+        do { // NoWordsKeepsIt
+            kit.speech.value = .text("  ")
+            let result = await kit.dictation.retry()
+            XCTAssertNil(result)
+            XCTAssertEqual(kit.dictation.kept?.id, kept.id)
+            XCTAssertEqual(kit.dictation.kept?.reason, "No speech was recognized.")
+        }
+
+        do { // AnEngineThatStopsByItselfKeepsIt
+            kit.speech.value = .cancelled
+            let result = await kit.dictation.retry()
+            XCTAssertNil(result)
+            XCTAssertEqual(kit.dictation.kept?.reason, "The speech model stopped before it finished.")
+        }
+
+        do { // CancellingKeepsItAndALateResultIsIgnored
+            let gate = Gate()
+            kit.speech.value = .held(gate, then: .text("too late"))
+            async let retried = kit.dictation.retry()
+            await gate.reached()
+            XCTAssertTrue(kit.dictation.isRetrying)
+            XCTAssertThrowsError(try kit.dictation.start(), "one recording at a time")
+            let second = await kit.dictation.retry()
+            XCTAssertNil(second)
+            kit.dictation.discardKept()
+            XCTAssertNotNil(kit.dictation.kept, "a retry has to end before its audio can go")
+            kit.dictation.cancel()
+            XCTAssertFalse(kit.dictation.isRetrying)
+            XCTAssertEqual(kit.dictation.phase, .idle)
+            gate.open()
+            let result = await retried
+            XCTAssertNil(result)
+            XCTAssertEqual(kit.dictation.kept?.id, kept.id)
+            XCTAssertNil(kit.dictation.lastResult)
+            XCTAssertTrue(gate.wasCancelled, "a cancelled retry frees the model for the next recording")
+        }
+
+        do { // DiscardDropsIt
+            kit.dictation.discardKept()
+            XCTAssertNil(kit.dictation.kept)
+            kit.speech.value = .text("nothing left")
+            let result = await kit.dictation.retry()
+            XCTAssertNil(result)
+        }
+    }
+
+    /// AD-266 on the phone: sound without words is kept from three seconds on.
+    @MainActor func testRecordingWithoutWordsIsKeptUnlessShortOrSilent() async throws {
+        let kit = try KeptFixture()
+        defer { kit.remove() }
+
+        do { // AShortOneEndsQuietly
+            kit.speech.value = .text("")
+            try await kit.dictate(seconds: 2)
+            XCTAssertNil(kit.dictation.kept)
+            XCTAssertNil(kit.dictation.lastError)
+        }
+
+        do { // SilenceSaysSoAndKeepsNothing
+            kit.recorder.level = 0
+            try await kit.dictate(seconds: 10)
+            XCTAssertNil(kit.dictation.kept)
+            XCTAssertEqual(kit.dictation.lastError, "No sound was heard in this recording.")
+        }
+
+        do { // SoundWithoutWordsIsKept
+            kit.recorder.level = 0.1
+            try await kit.dictate(seconds: 3)
+            XCTAssertEqual(kit.dictation.kept?.reason, "No speech was recognized.")
+            XCTAssertNil(kit.dictation.lastError)
+            kit.dictation.discardKept()
+        }
+
+        do { // AShortFailureIsKeptWhenNothingElseWaits
+            kit.speech.value = .cancelled
+            try await kit.dictate(seconds: 1)
+            XCTAssertEqual(kit.dictation.kept?.reason, "The speech model stopped before it finished.")
+        }
+    }
 }
 
 // MARK: - Fixtures
+
+/// What the fixture engine does with the next audio it gets.
+private indirect enum SpeechScript: Sendable {
+    case text(String)
+    case failure(String)
+    /// An engine unloaded during its work.
+    case cancelled
+    /// Waits inside the engine, so a test can act while the audio is processed.
+    case held(Gate, then: SpeechScript)
+}
+
+/// Holds a fixture engine: `reached` returns once it works, `open` lets it finish.
+private final class Gate: Sendable {
+    private let arrival = AsyncStream<Void>.makeStream()
+    private let release = AsyncStream<Void>.makeStream()
+    private let cancelled = Locked(false)
+    var wasCancelled: Bool { cancelled.value }
+    func reached() async { for await _ in arrival.stream { return } }
+    func open() { release.continuation.finish() }
+    func hold() async {
+        arrival.continuation.yield()
+        for await _ in release.stream {}
+        cancelled.value = Task.isCancelled
+    }
+}
+
+private struct ScriptedSpeech: Transcriber {
+    let id: String
+    let script: Locked<SpeechScript>
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        var next = script.value
+        if case .held(let gate, let then) = next {
+            await gate.hold()
+            next = then
+        }
+        switch next {
+        case .text(let text): return Transcript(text: text, language: "en", engine: id, latencyMs: 1)
+        case .failure(let reason): throw FixtureFailure(errorDescription: reason)
+        case .cancelled, .held: throw CancellationError()
+        }
+    }
+    func prepare() async throws {}
+}
+
+private struct FixtureFailure: LocalizedError { let errorDescription: String? }
+
+/// A whole phone dictation with a scripted engine and disposable stores.
+@MainActor
+private final class KeptFixture {
+    let speech = Locked<SpeechScript>(.text("hello"))
+    let recorder = FixtureRecorder()
+    let settings: AppSettings
+    let dictionary: DictionaryStore
+    let history: HistoryStore
+    let dictation: MobileDictation
+    private let root = TestScratch.directory.appendingPathComponent("kept-recording-\(UUID().uuidString)")
+    private let suite = "glyvox.kept-recording.\(UUID().uuidString)"
+
+    init() throws {
+        let script = speech
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
+        settings.asr = ASRConfig(kind: .apple)
+        settings.llm = LLMConfig(kind: .none)
+        dictionary = DictionaryStore(directory: root)
+        history = try HistoryStore(directory: root)
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
+                                    transcriberBuilder: { ScriptedSpeech(id: $0.engineID, script: script) })
+        dictation = MobileDictation(settings: settings, profiles: ProfileStore(directory: root), dictionary: dictionary,
+                                    factory: factory, history: history, recorder: recorder, environment: {
+            RecordingPrerequisites.Environment(
+                microphoneAuthorized: true, accessibilityAuthorized: false,
+                devices: [Microphone(id: 1, uid: "fixture", name: "Fixture")], defaultDeviceID: 1,
+                readCredential: { _ in nil }, installed: { _ in true }, appleIntelligenceUnavailable: { nil })
+        })
+    }
+
+    /// What the user reads when the engine reports `detail`: the next step first, its own words last.
+    static func reason(_ detail: String) -> String {
+        "The model couldn’t run. Try again or choose another model in Models. (\(detail))"
+    }
+
+    @discardableResult
+    func dictate(seconds: Double) async throws -> MobileDictationResult? {
+        recorder.seconds = seconds
+        try dictation.start()
+        return await dictation.stop()
+    }
+
+    /// Audio files anywhere in the fixture's data folder.
+    func storedAudio() throws -> [String] {
+        try FileManager.default.subpathsOfDirectory(atPath: root.path).filter { $0.hasSuffix(".wav") }
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: root)
+        TestScratch.removeDefaults(suite)
+    }
+}
 
 private func XCTUnwrapAsync<T>(_ value: T?, file: StaticString = #filePath, line: UInt = #line) async throws -> T {
     try XCTUnwrap(value, file: file, line: line)
@@ -168,9 +471,15 @@ private struct Fixture {
 /// Unchecked: driven only by the MainActor flow under test.
 private final class FixtureRecorder: AudioRecording, @unchecked Sendable {
     var isRecording = false
+    var seconds: Double = 1
+    var level: Float = 0.1
+    var startError: AudioRecorderError?
     var levelHandler: (@Sendable (Float) -> Void)?
     var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
-    func start(microphone: MicrophonePreference) throws { isRecording = true }
-    func stop() -> [Float] { isRecording = false; return [Float](repeating: 0.1, count: 16_000) }
+    func start(microphone: MicrophonePreference) throws {
+        if let startError { throw startError }
+        isRecording = true
+    }
+    func stop() -> [Float] { isRecording = false; return [Float](repeating: level, count: Int(seconds * 16_000)) }
     func cancel() { isRecording = false }
 }
