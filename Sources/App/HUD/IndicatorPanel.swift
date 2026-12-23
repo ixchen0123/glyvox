@@ -137,8 +137,9 @@ final class IndicatorPanelController {
             dismiss()
         case .failed, .notice:
             // Successful delivery already started the exit. Recovery details
-            // remain on Home; late notices must not reopen the capsule.
-            if case .notice = state, dismissalID != nil { return }
+            // remain on Home; late notices must not reopen the capsule, except the
+            // reason a recording stopped by itself after a review closed it (AD-265).
+            if case .notice = state, dismissalID != nil, pipeline.hudLimit.stopNotice == nil { return }
             // Appearance changes must neither restart the deadline nor reopen
             // a message that has already timed out.
             if !isStateChange {
@@ -363,9 +364,7 @@ struct HUDRecordingLimit: Equatable {
 }
 
 extension DictationPipeline {
-    /// The pipeline does not publish its limit yet, so nothing counts down until this
-    /// returns its values.
-    var hudLimit: HUDRecordingLimit { HUDRecordingLimit() }
+    var hudLimit: HUDRecordingLimit { HUDRecordingLimit(seconds: recordingLimit, stopNotice: limitStopNotice) }
 }
 
 /// Live text floats above the capsule. The newest lines stay crisp at the

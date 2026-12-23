@@ -1,4 +1,5 @@
-import GlyvoxCore
+import AppKit
+@testable import GlyvoxCore
 import SwiftUI
 import XCTest
 
@@ -85,6 +86,37 @@ final class RecordingLimitCountdownTests: XCTestCase {
         }
         XCTAssertEqual(widths.count, 1, "\(widths)")
         XCTAssertGreaterThan(widths.first ?? 0, 94)
+    }
+
+    /// VoiceOver hears the reason once, after the microphone is off, and only for a
+    /// recording that stopped by itself. No recording window opens here.
+    @MainActor
+    func testReasonIsSpokenOnceAndNeverWhileRecording() {
+        let fixture = IsolatedContainer()
+        defer { fixture.tearDown() }
+        let clipboard = NSPasteboard.withUniqueName()
+        defer { clipboard.releaseGlobally() }
+        let pipeline = fixture.container.pipeline
+        var spoken: [String] = []
+        let panel = IndicatorPanelController(pipeline: pipeline, style: { .none }, messagePasteboard: clipboard,
+                                             announce: { text, _ in spoken.append(text) })
+        panel.update(for: .recording)
+        panel.update(for: .transcribing)
+        XCTAssertEqual(spoken, [], "The user stopped this one")
+
+        panel.update(for: .recording)
+        pipeline.limitStop = (pipeline.generation, "Reason")
+        XCTAssertEqual(pipeline.hudLimit.stopNotice, "Reason")
+        panel.update(for: .recording, isStateChange: false)
+        XCTAssertEqual(spoken, [])
+        panel.update(for: .transcribing)
+        panel.update(for: .transcribing, isStateChange: false)
+        panel.update(for: .refining)
+        XCTAssertEqual(spoken, ["Reason"])
+
+        pipeline.limitStop = (UUID(), "Older recording")
+        XCTAssertNil(pipeline.hudLimit.stopNotice)
+        pipeline.limitStop = nil
     }
 
     /// The label changes only for a recording that stopped by itself, and only while transcribing.

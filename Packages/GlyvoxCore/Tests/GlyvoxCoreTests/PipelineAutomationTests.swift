@@ -858,7 +858,7 @@ final class PipelineAutomationTests: XCTestCase {
         // AD-077: a budget-shortened recording whose speech recognition fails keeps
         // the reason it stopped early in the failure and in its recovery issue.
         do { // BudgetStopReasonSurvivesASpeechFailure
-            let fixture = try Fixture(speech: AutomationSpeech([.failure, .failure]))
+            let fixture = try Fixture(speech: AutomationSpeech([.failure, .failure, .text("Recovered words")]))
             defer { fixture.cleanUp() }
             fixture.recorder.sampleCount = 400 * 16_000
             try await recordOnce(fixture)
@@ -875,8 +875,18 @@ final class PipelineAutomationTests: XCTestCase {
             XCTAssertTrue(message.contains("Recording stopped at 0:01"), "The early stop must be explained: \(message)")
             XCTAssertEqual(fixture.pipeline.pendingRecordings.count, 2)
             XCTAssertTrue(try XCTUnwrap(fixture.pipeline.pendingRecordings.last).issue.contains("Recording stopped at 0:01"))
-            XCTAssertNil(fixture.pipeline.keptBudgetStop, "The reason is reported once")
+            XCTAssertNil(fixture.pipeline.limitStop, "The reason is reported once")
             XCTAssertTrue(fixture.probe.scripts.isEmpty)
+
+            // AD-265: retrying that recording later never says it has just reached the limit.
+            var retryNotices: [String?] = []
+            fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] state in
+                if state == .transcribing { retryNotices.append(pipeline?.limitStopNotice) }
+            }
+            fixture.pipeline.retryRecording()
+            try await finished(fixture)
+            XCTAssertEqual(retryNotices, [nil])
+            XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Recovered words"])
         }
     }
 

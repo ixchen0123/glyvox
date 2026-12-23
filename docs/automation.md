@@ -52,6 +52,7 @@ Return is pressed only after a paste that the original field confirmed, and only
 - The cancel window counts from the release and overlaps processing: 1 second for a Shift-locked send, 0.5 seconds for an automatic one. Esc during it keeps the paste and sends nothing.
 - Editors that draw their own text (Warp, Zed, Ghostty and similar) cannot confirm a paste. A Shift-locked send presses Return there only with **Send in terminals that can't confirm**; automatic sends never do.
 - Email apps never send with Return. Return is posted with no modifier flags after waiting briefly for held keys, and only while focus is still in the original field.
+- A recording that stopped by itself at its limit is pasted and never sent, since the speech may break off mid-sentence.
 
 History stores the flags (`flags`, JSON), the request (`sendRequest`: `shift` or `auto`) and whether Return was pressed (`submitted`).
 
