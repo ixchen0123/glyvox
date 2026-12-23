@@ -222,6 +222,8 @@ public final class DictationPipeline {
         var profileApp: String? = nil
         /// A profile or Edit shortcut's request, so a retry uses the same profile.
         var request = RecordingRequest()
+        /// The recording ended before the person did, at its limit or with its microphone.
+        var isCutShort = false
     }
     var recoveries: [Recovery] = []
     /// The recovery an explicit retry is processing, keyed by its generation.

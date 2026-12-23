@@ -510,7 +510,7 @@ extension DictationPipeline {
                 let request = self.recordingAtStart?.request ?? RecordingRequest()
                 self.cancel()
                 let message = reason.localizedDescription + (samples.isEmpty ? "" : " " + String(localized: "Captured audio is kept for retry.", bundle: .module))
-                if !samples.isEmpty { self.retain(samples, context: context, target: target, output: output, profileApp: profileApp, request: request, issue: message) }
+                if !samples.isEmpty { self.retain(samples, context: context, target: target, output: output, profileApp: profileApp, request: request, issue: message, isCutShort: true) }
                 self.fail(message, openRecovery: !samples.isEmpty)
             }
         }
