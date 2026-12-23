@@ -49,23 +49,25 @@ public actor GGUFTranscriber: Transcriber {
         let native = try await loadedModel()
         let started = Date()
         let readsWords = readsWords
-        let output = try await GGUFRecovery.transcribe(samples, windowSeconds: native.windowSeconds) { part in
-            let cancellation = NativeCancellation()
-            return try await withTaskCancellationHandler {
-                try Task.checkCancellation()
-                let worker = Task.detached(priority: .userInitiated) {
-                    try native.decode(part, language: language, readsWords: readsWords, cancellation: cancellation)
-                }
-                return try await worker.value
-            } onCancel: { cancellation.cancel() }
+        let recovery = LocalASRRecovery(skipsSilence: true)
+        var tokens: [WordConfidence.Token] = []
+        let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: native.windowSeconds) { window in
+            try await recovery.decodeAsync(window, using: { part in
+                let cancellation = NativeCancellation()
+                return try await withTaskCancellationHandler {
+                    try Task.checkCancellation()
+                    let worker = Task.detached(priority: .userInitiated) {
+                        try native.decode(part, language: language, readsWords: readsWords, cancellation: cancellation)
+                    }
+                    return try await worker.value
+                } onCancel: { cancellation.cancel() }
+            }, onPart: { tokens += $0.tokens })
         }
-        if output.extraDecodes > 0 {
-            Self.log.notice("engine=\(self.id, privacy: .public) recovered early stop extraDecodes=\(output.extraDecodes) extraSeconds=\(output.spentSeconds) audioSeconds=\(Double(samples.count) / 16_000)")
-        }
+        recovery.log(engine: id, sampleCount: samples.count)
         let fixedLanguage = entry.supportedLanguages.count == 1 ? entry.supportedLanguages[0] : nil
-        var transcript = Transcript(text: output.text, language: output.language ?? language ?? fixedLanguage, engine: id,
+        var transcript = Transcript(text: text, language: recovery.language ?? language ?? fixedLanguage, engine: id,
                                     latencyMs: Int(Date().timeIntervalSince(started) * 1000))
-        transcript.cues = WordConfidence.marked(WordConfidence.words(output.tokens), engine: id)
+        transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
         return transcript
     }
 
@@ -141,7 +143,7 @@ private final class NativeModel: Sendable {
     }
     deinit { transcribe_model_free(pointer) }
 
-    func decode(_ samples: [Float], language: String?, readsWords: Bool, cancellation: NativeCancellation) throws -> GGUFDecode {
+    func decode(_ samples: [Float], language: String?, readsWords: Bool, cancellation: NativeCancellation) throws -> LocalASRDecode {
         // The C API permits only one in-flight compute operation per model.
         runLock.lock()
         defer { runLock.unlock() }
@@ -170,7 +172,7 @@ private final class NativeModel: Sendable {
         let status = language.map { $0.withCString { run($0) } } ?? run(nil)
         if cancellation.isCancelled || transcribe_was_aborted(session) { throw CancellationError() }
         // Both early ends keep a readable partial transcript.
-        let end: GGUFDecode.End
+        let end: LocalASRDecode.End
         switch status {
         case TRANSCRIBE_ERR_OUTPUT_TRUNCATED: end = .truncated
         case TRANSCRIBE_ERR_OUTPUT_REPETITION: end = .repetition
@@ -180,7 +182,7 @@ private final class NativeModel: Sendable {
         }
         let text = transcribe_full_text(session).map { String(cString: $0) } ?? ""
         let detected = transcribe_detected_language(session).map { String(cString: $0) }
-        var result = GGUFDecode(text: text, language: detected?.isEmpty == false ? detected : nil, end: end)
+        var result = LocalASRDecode(text: text, language: detected?.isEmpty == false ? detected : nil, end: end)
         if readsWords { result.tokens = Self.tokens(of: session) }
         return result
     }

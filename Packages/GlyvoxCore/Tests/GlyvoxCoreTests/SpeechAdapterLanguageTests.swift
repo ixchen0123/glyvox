@@ -43,6 +43,13 @@ final class SpeechAdapterLanguageTests: XCTestCase {
                 XCTAssertTrue(error.localizedDescription.localizedCaseInsensitiveContains("language"))
                 XCTAssertFalse(error is TranscriberError, "Language validation must precede model loading")
             }
+            // The decode itself refuses too, should that check ever let nothing through.
+            for missing in [nil, ""] {
+                XCTAssertThrowsError(try CohereTranscriber.explicitLanguage(missing, model: "m")) {
+                    XCTAssertEqual($0 as? SpeechLanguageError, .automaticUnavailable(model: "m"))
+                }
+            }
+            XCTAssertEqual(try CohereTranscriber.explicitLanguage("ja", model: "m"), "ja")
         }
     }
 }

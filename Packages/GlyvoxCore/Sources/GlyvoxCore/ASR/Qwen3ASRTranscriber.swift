@@ -69,6 +69,7 @@ public actor Qwen3ASRTranscriber: Transcriber {
         let started = Date()
         // The options of the decode whose text was kept, so the score reads the same prompt.
         var used = options
+        let recovery = LocalASRRecovery()
         let result = try Self.decodeChunks(samples, decode: { chunk in
             // AD-082: a decoder loop stops at a duration-scaled cap, not 1,024 tokens.
             var chunkOptions = options
@@ -77,12 +78,17 @@ public actor Qwen3ASRTranscriber: Transcriber {
                 used = $1
                 return model.transcribe(audio: $0, sampleRate: 16_000, options: $1)
             }
-        }, score: tokenizer.map { tokenizer in
+        }, end: { chunk, text in
+            LocalASRDecodeBudget.qwenEnd(text, maxTokens: LocalASRDecodeBudget.qwenMaxTokens(sampleCount: chunk.count)) {
+                self.wordTokenizer().map { Qwen3TokenConfidence.encode(text, tokenizer: $0).count }
+            }
+        }, recovery: recovery, score: tokenizer.map { tokenizer in
             { chunk, text, end in
                 Qwen3TokenConfidence.tokens(model: model, tokenizer: tokenizer, audio: chunk.samples, options: used,
                                             text: text, start: chunk.startSeconds, end: end)
             }
         })
+        recovery.log(engine: id, sampleCount: samples.count)
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         var transcript = Transcript(text: result.text, language: language, engine: id, latencyMs: ms)
         transcript.cues = WordConfidence.marked(result.cues, engine: id)
@@ -94,25 +100,33 @@ public actor Qwen3ASRTranscriber: Transcriber {
     /// `score` turns a window's text into word cues with confidence; a window
     /// it cannot score keeps one cue for the whole window. Qwen has no word
     /// times, so word cues spread the window evenly and stay approximate.
+    /// `end` says whether a decode reached its cap; `recovery` then halves that window (AD-263).
     static func decodeChunks(_ samples: [Float], decode: ([Float]) throws -> String,
+                             end: ([Float], String) -> LocalASRDecode.End = { _, _ in .complete },
+                             recovery: LocalASRRecovery = LocalASRRecovery(),
                              score: ((AudioChunker.Chunk, String, Double) -> [WordConfidence.Token]?)? = nil) throws
         -> (text: String, cues: [Transcript.Cue]) {
         var cues: [Transcript.Cue] = []
-        let text = try AudioChunker.transcribeChunks(samples, maxSeconds: 25, decode: decode) { chunk, part, end in
-            // Preserve decoder output, but never anchor a replay to digital silence.
-            guard chunk.samples.contains(where: { $0 != 0 }) else { return }
-            if let tokens = score?(chunk, part, end) {
-                let words = WordConfidence.words(tokens)
-                if !words.isEmpty {
-                    cues += words.map { word in
-                        var word = word
-                        word.isApproximate = true
-                        return word
+        let text = try AudioChunker.transcribe(samples, maxSeconds: 25) { window in
+            try recovery.decode(window, using: { part in
+                let text = try decode(part)
+                return LocalASRDecode(text: text, end: end(part, text))
+            }, onPart: { part in
+                // Preserve decoder output, but never anchor a replay to digital silence.
+                guard part.chunk.samples.contains(where: { $0 != 0 }) else { return }
+                if let tokens = score?(part.chunk, part.text, part.endSeconds) {
+                    let words = WordConfidence.words(tokens)
+                    if !words.isEmpty {
+                        cues += words.map { word in
+                            var word = word
+                            word.isApproximate = true
+                            return word
+                        }
+                        return
                     }
-                    return
                 }
-            }
-            cues.append(.init(text: part, start: chunk.startSeconds, end: end, isApproximate: true))
+                cues.append(.init(text: part.text, start: part.chunk.startSeconds, end: part.endSeconds, isApproximate: true))
+            })
         }
         try Task.checkCancellation()
         return (text, cues)
@@ -160,7 +174,7 @@ public actor Qwen3ASRTranscriber: Transcriber {
         return SpeechVocabulary.echoesTerms(text, terms: terms) ? decode(chunk, plain) : text
     }
 
-    /// The model folder's own tokenizer, loaded once. The model keeps its copy private.
+    /// The model folder's own tokenizer, loaded when first needed. The model keeps its copy private.
     private func wordTokenizer() -> Qwen3Tokenizer? {
         if let tokenizer { return tokenizer }
         tokenizer = Qwen3TokenConfidence.tokenizer(

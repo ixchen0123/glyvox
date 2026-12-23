@@ -157,7 +157,8 @@ public actor EngineFactory {
             } else {
                 let result = try await engine.transcribe(samples: samples, hints: .init(language: language, chineseScript: config.effectiveChineseScript))
                 // Measured audio-segment bounds, never invented times for individual words.
-                // AD-082: a decoder loop inside a media window is cut to one occurrence.
+                // AD-082: a decoder loop inside a media window is cut to one occurrence. The
+                // engine already failed if it stopped before the end of the audio (AD-263).
                 let text = TranscriptRepetition.trimmed(result.text) ?? result.text
                 words = result.isEmpty ? [] : [.init(start: offset, end: offset + Double(samples.count) / 16_000,
                                                       text: Self.segmentText(text), timing: .segment)]

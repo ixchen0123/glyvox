@@ -28,16 +28,9 @@ freeing itself. The abort callback bridges task cancellation; an aborted prefix
 is rejected. Audio is cut at quiet points to at most 25 seconds, or the
 artifact's smaller hard cap. Exact digital silence skips decode.
 
-A decoder can get stuck repeating one phrase and stop before the end of a window
-(`OUTPUT_TRUNCATED` or `OUTPUT_REPETITION`). Decoding the same audio again gives
-the same result, so `GGUFRecovery` halves that window at the quietest point of its
-middle third, and halves again while a part of 6 seconds or more still gets stuck.
-Other windows are not decoded again, and the model and language stay the same. A
-shorter part that still stops early fails the transcription with a localized message
-and keeps the recording: speech after the stop was never decoded, so its text, even
-with the loop cut to one copy, could lack words the user said. Recovery
-may add at most 30 seconds of decoding per transcription. Engine messages are
-English and go to the log only.
+Decoders can stop before the end of a window; see Output caps below. The runtime
+reports `OUTPUT_TRUNCATED` or `OUTPUT_REPETITION`. Engine messages are English and
+go to the log only.
 
 Language coverage comes from the exact model, not the runtime family. Canary,
 Cohere Transcribe 03-2026 and Arabic, and multilingual Granite require explicit
@@ -76,6 +69,38 @@ FluidAudio 0.18.7 is built with `traits: []` in `Packages/GlyvoxCore/Package.swi
 NemoTextProcessing engine. Its text to speech bundles pronunciation files made
 with GPL-3.0-or-later eSpeak NG; `acknowledgements.py check-app --app <Glyvox.app>`
 refuses an app that contains them, and CI and release preparation run it.
+
+## Output caps
+
+A decoder that gets stuck repeating one phrase, or meets speech too dense for its
+output cap, stops before the end of its window. What was said after that is never
+decoded, so cutting the loop to one copy would hide missing speech. Whether the
+decoder reached its cap decides, never the text: people repeat themselves too, and a
+cap can cut speech that repeats nothing.
+
+`LocalASRRecovery` serves every local engine. Decoding the same audio again gives the
+same result, so it halves that window at the quietest point of its middle third, and
+halves again while a part of 6 seconds or more still stops early. Other windows are
+decoded once, as before, and the model and language stay the same. A shorter part that
+still stops early fails the transcription with a localized message and keeps the
+recording. Recovery may add 30 seconds of decoding per transcription, or twice what
+the stopped windows took on slower models.
+
+| Engine | Cap for one decode | How Glyvox knows |
+| --- | --- | --- |
+| GGUF | Set by the runtime | Its status code |
+| Qwen3-ASR (MLX) | 16 tokens per second plus 48, at most 1,024 | The runtime returns only text. Text long enough to have filled the cap is counted with the model's tokenizer; 90% of the cap counts as reached |
+| Cohere Transcribe 2B (MLX) | 512 tokens | The runtime returns only text. Text that long is decoded once more with a cap of 504; a different result was cut |
+| Whisper (Core ML) | 224 tokens with prompt and time marks | Tokens per decode. A decode stopped at a time mark goes on from there by itself |
+| FireRedASR2 | 8 tokens per second | The result's token count |
+| Parakeet (Core ML) | 150 tokens per 15 seconds | The result's token timings |
+
+SenseVoice, Parakeet, Orukeet and Haas-ja on sherpa-onnx read every audio frame and
+have no such cap, so live text that becomes the transcript is not affected. The
+estimate that spares ordinary speech the extra Qwen and Cohere checks was compared
+with both tokenizers on the reference texts and transcripts of `eval/mixed-asr`,
+`eval/eja-asr` and `eval/intl-asr`. Check the caps against the runtime's source when
+a pin moves.
 
 ## Pinned Qwen3-ASR and Whisper downloads
 
