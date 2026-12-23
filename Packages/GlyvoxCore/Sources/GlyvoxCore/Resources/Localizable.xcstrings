@@ -1418,6 +1418,34 @@
         }
       }
     },
+    "Script delivery failed or was interrupted. It may already have acted; it was not retried." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El envío al script falló o se interrumpió. Puede que el script ya haya actuado; no se reintentó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリプトへの送信が失敗または中断されました。スクリプトはすでに実行された可能性があるため、再試行していません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送到脚本时失败或中断。脚本可能已经执行；不会重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "腳本傳送失敗或中斷。腳本可能已經執行；不會重試。"
+          }
+        }
+      }
+    },
     "Text insertion isn’t allowed." : {
       "localizations" : {
         "es" : {
@@ -10445,34 +10473,6 @@
         }
       }
     },
-    "Script delivery failed or was interrupted. It may already have acted; it was not retried. Your text is kept in History." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El envío al script falló o se interrumpió. Puede que el script ya haya actuado; no se reintentó. Tu texto se conserva en el Historial."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スクリプトへの送信が失敗または中断されました。スクリプトはすでに実行された可能性があるため、再試行していません。テキストは「履歴」に保存されています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发送到脚本时失败或中断。脚本可能已经执行；不会重试。你的文本保留在“历史记录”中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "腳本傳送失敗或中斷。腳本可能已經執行；不會重試。你的文字保留在「記錄」中。"
-          }
-        }
-      }
-    },
     "Script delivery failed: %@" : {
       "localizations" : {
         "es" : {
@@ -13086,30 +13086,30 @@
         }
       }
     },
-    "The text could not be added to the file. Your text is kept in History." : {
+    "The text could not be added to the file." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo añadir el texto al archivo. Tu texto se conserva en el Historial."
+            "value" : "No se pudo añadir el texto al archivo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "テキストをファイルに追加できませんでした。テキストは「履歴」に残っています。"
+            "value" : "テキストをファイルに追加できませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法将文本添加到文件。文本保留在“历史记录”中。"
+            "value" : "无法将文本添加到文件。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法將文字加入檔案。文字保留在「記錄」中。"
+            "value" : "無法將文字加入檔案。"
           }
         }
       }
@@ -13558,6 +13558,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個語音模型無法在這部裝置上使用。請在「模型」中選擇其他模型。"
+          }
+        }
+      }
+    },
+    "This text could not be saved in History. Copy it from Home in Glyvox before you quit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este texto no se pudo guardar en el Historial. Cópialo desde Inicio en Glyvox antes de salir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このテキストは「履歴」に保存できませんでした。終了する前に、Glyvox の「ホーム」からコピーしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段文本无法保存到“历史记录”。退出 Glyvox 前，请到“主页”复制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段文字無法存進「記錄」。結束 Glyvox 前，請到「首頁」拷貝。"
           }
         }
       }

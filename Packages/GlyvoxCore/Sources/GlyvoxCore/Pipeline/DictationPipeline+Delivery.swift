@@ -31,8 +31,39 @@ extension DictationPipeline {
         var flags: [DictationFlag]?
         /// The text went only to History (AD-296): why, shown once it is saved there.
         var savedOnly: String?
+        /// Adding to a file or running a script failed. Whether History has the text is
+        /// known only after saving, so the notice waits for it (AD-299).
+        var failure: (summary: String, reason: String)?
         /// The recording stopped at its limit, so Return did not follow the paste (AD-265).
         var unsentAtLimit = false
+
+        mutating func fail(_ summary: String, _ error: any Error) {
+            failure = (summary, error.localizedDescription)
+            deliveryError = summary + " " + error.localizedDescription
+        }
+
+        /// Says where the text is, so it is shown only once saving has finished.
+        var waitsForSave: Bool { reviewDraft || savedOnly != nil || failure != nil }
+        /// The text reached neither its destination nor the clipboard.
+        @MainActor var leftTextBehind: Bool {
+            !outputSucceeded && ![TextInserter.copiedNotice, TextInserter.unconfirmedNotice].contains(notice)
+        }
+
+        /// The notice of a delivery that waited for its save.
+        @MainActor func notice(isSaved: Bool) -> String? {
+            let kept = String(localized: "Your text is kept in History.", bundle: .module)
+            if let savedOnly { return savedOnly + " " + (isSaved ? kept : DictationPipeline.unsavedHistoryNotice) }
+            if let failure { return [failure.summary, isSaved ? kept : DictationPipeline.unsavedTextNotice, failure.reason].joined(separator: " ") }
+            return isSaved ? notice : DictationPipeline.unsavedHistoryNotice
+        }
+    }
+
+    static var unsavedHistoryNotice: String {
+        String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module)
+    }
+    /// For text that is nowhere else: neither delivered nor on the clipboard.
+    static var unsavedTextNotice: String {
+        String(localized: "This text could not be saved in History. Copy it from Home in Glyvox before you quit.", bundle: .module)
     }
 
     /// A script can have external side effects, so it is never retried and never
@@ -163,16 +194,14 @@ extension DictationPipeline {
                     try await appendToFile(final, path, target?.bundleID.flatMap(Self.appName(bundleID:)))
                     report.outputSucceeded = true
                 } catch {
-                    report.deliveryError = String(localized: "The text could not be added to the file. Your text is kept in History.", bundle: .module) + " " + error.localizedDescription
-                    report.notice = report.deliveryError
+                    report.fail(String(localized: "The text could not be added to the file.", bundle: .module), error)
                 }
             case .script:
                 do {
                     try await sendScript(final, output.scriptPath)
                     report.outputSucceeded = true
                 } catch {
-                    report.deliveryError = String(localized: "Script delivery failed or was interrupted. It may already have acted; it was not retried. Your text is kept in History.", bundle: .module) + " " + error.localizedDescription
-                    report.notice = report.deliveryError
+                    report.fail(String(localized: "Script delivery failed or was interrupted. It may already have acted; it was not retried.", bundle: .module), error)
                 }
             }
         }
@@ -319,7 +348,7 @@ extension DictationPipeline {
         var noticeRequiresAttention = report.noticeRequiresAttention
         holdsRecordingWindow = false
         defer { if limitStop?.token == token { limitStop = nil } }
-        if refinement.llmError != nil, notice == nil, report.savedOnly == nil {
+        if refinement.llmError != nil, notice == nil, !report.waitsForSave {
             let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module)
                 : refinement.failure == .offline ? String(localized: "You’re offline", bundle: .module)
                 : refinement.failure == .model ? String(localized: "Refinement model unavailable", bundle: .module)
@@ -386,9 +415,10 @@ extension DictationPipeline {
         // A cancelled session no longer owns the state, the HUD or the last
         // issue, which a newer session may already use.
         let ownsState = !report.cancelledBeforeWriting
-        if let stop = limitStop, stop.token == token {
-            // The recording ended by itself: say so before any delivery notice.
-            notice = [stop.notice, notice].compactMap { $0 }.joined(separator: "\n")
+        // The recording ended by itself: say so before any delivery notice.
+        let recordingNotice = limitStop?.token == token ? limitStop?.notice : nil
+        if let recordingNotice {
+            notice = [recordingNotice, notice].compactMap { $0 }.joined(separator: "\n")
             noticeRequiresAttention = true
         }
         let historyStarted = ProcessInfo.processInfo.systemUptime
@@ -403,19 +433,11 @@ extension DictationPipeline {
             var timings = timings
             await previousTail?.value
             if savesHistory { await self.retryHistorySave() }
-            let isSaved = pending.recordID != nil
-            if report.reviewDraft || report.savedOnly != nil, ownsState, self.generation == token, self.state == .idle {
+            if ownsState, self.generation == token, !self.state.isBusy {
                 // The next recording can start while this tail runs. Never
-                // overwrite its HUD or announce a memory-only draft as saved.
-                self.explainsAfterSaving = report.refusedPaste || report.savedOnly != nil
-                defer { self.explainsAfterSaving = false }
-                let warning = String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module)
-                if let reason = report.savedOnly {
-                    let kept = String(localized: "Your text is kept in History.", bundle: .module)
-                    self.publishDeliveryNotice(reason + " " + (isSaved ? kept : warning), requiresAttention: true)
-                } else {
-                    self.publishDeliveryNotice(isSaved ? notice : warning, requiresAttention: !isSaved || noticeRequiresAttention)
-                }
+                // overwrite its HUD or announce a memory-only text as saved.
+                self.explainSaving(report, notice: notice, recordingNotice: recordingNotice, savesHistory: savesHistory,
+                                   isSaved: pending.recordID != nil, requiresAttention: noticeRequiresAttention)
             }
             timings.historyMs = Self.elapsed(since: historyStarted)
             timings.processingMs = Self.elapsed(since: processingStarted)
@@ -436,12 +458,34 @@ extension DictationPipeline {
             }
         }
         guard ownsState else { return }
-        publishDeliveryNotice(report.reviewDraft || report.savedOnly != nil ? nil : notice, requiresAttention: noticeRequiresAttention)
+        publishDeliveryNotice(report.waitsForSave ? nil : notice, requiresAttention: noticeRequiresAttention)
     }
 
-    private func publishDeliveryNotice(_ notice: String?, requiresAttention: Bool) {
+    /// What only the finished save can tell: where a text that waited for it is, and, once
+    /// until saving works again, that History cannot be saved (AD-299). A text that is
+    /// nowhere else is mentioned every time.
+    private func explainSaving(_ report: DeliveryReport, notice: String?, recordingNotice: String?, savesHistory: Bool,
+                               isSaved: Bool, requiresAttention: Bool) {
+        defer { explainsAfterSaving = false }
+        if report.waitsForSave {
+            explainsAfterSaving = !report.reviewDraft || report.refusedPaste || recordingNotice != nil
+            let text = [recordingNotice, report.notice(isSaved: isSaved)].compactMap { $0 }.joined(separator: "\n")
+            publishDeliveryNotice(text, requiresAttention: !isSaved || !report.reviewDraft || requiresAttention)
+            if !isSaved { saidHistoryIsUnsaved = true }
+        } else if savesHistory, !isSaved {
+            let leftBehind = insertionEnabled && report.leftTextBehind
+            guard leftBehind || !saidHistoryIsUnsaved else { return }
+            explainsAfterSaving = true
+            let warning = leftBehind ? Self.unsavedTextNotice : Self.unsavedHistoryNotice
+            // Home already shows the storage error in a card of its own.
+            publishDeliveryNotice([notice, warning].compactMap { $0 }.joined(separator: "\n"), requiresAttention: true, issue: notice)
+            saidHistoryIsUnsaved = true
+        }
+    }
+
+    private func publishDeliveryNotice(_ notice: String?, requiresAttention: Bool, issue: String?? = nil) {
         if let notice {
-            lastIssue = notice
+            lastIssue = issue ?? notice
             set(.notice(notice, requiresAttention: requiresAttention))
             resetLater(after: 3)
         } else {

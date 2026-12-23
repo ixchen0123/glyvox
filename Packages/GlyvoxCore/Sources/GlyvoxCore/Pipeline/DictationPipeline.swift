@@ -253,6 +253,8 @@ public final class DictationPipeline {
         }
     }
     var unsavedHistory: [UnsavedDictation] = []
+    /// The user was told that History cannot be saved; false again once it can (AD-299).
+    var saidHistoryIsUnsaved = false
     let historyDirectory: URL?
     public internal(set) var historyStore: HistoryStore?
     public internal(set) var lastOutcome: DictationOutcome?

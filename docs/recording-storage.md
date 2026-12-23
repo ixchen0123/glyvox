@@ -12,6 +12,13 @@ legacy `audioFilename` field remains a mirrored compatibility field. New saves
 create the WAV, asset and dictation under one SQLite writer lease; failed inserts
 remove their new sidecar.
 
+A dictation whose save fails stays in memory with its audio, and every later save tries
+the whole queue again. The recording window says so once; it says it again only after a
+save has worked in between (AD-299). A text that also reached no destination and is not
+on the clipboard is mentioned every time, and a failed file or script waits for the save
+before it says where the text is. Text and audio still share one save, so a `Recordings`
+folder that cannot be written keeps the text in memory too.
+
 | Operation | Text | Managed audio |
 |---|---|---|
 | `deleteHistoryKeepingAudio` | Remove all | Preserve assets and files |

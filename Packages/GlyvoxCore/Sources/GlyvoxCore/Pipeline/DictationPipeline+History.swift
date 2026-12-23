@@ -53,6 +53,7 @@ extension DictationPipeline {
                 if let id = pending.recoveryID { recoveries.removeAll { $0.info.id == id } }
             }
             historyStorageError = nil
+            saidHistoryIsUnsaved = false
         } catch {
             historyStorageError = String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module) + " " + error.localizedDescription
         }

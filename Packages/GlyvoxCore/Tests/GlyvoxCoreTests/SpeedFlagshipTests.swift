@@ -822,6 +822,59 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(f.probe.returns, 0)
     }
 
+    /// AD-299: History that cannot be saved is said once, until it can be saved again. A text
+    /// that is nowhere else is mentioned every time, and never as kept in History.
+    func testHistoryThatCannotBeSavedIsSaidOnceAndNeverClaimsToHoldTheText() async throws {
+        let f = try SpeedFixture(speech: "Message for the team")
+        defer { f.cleanUp() }
+        let file = f.directory.appendingPathComponent("notes.md")
+        var breaksFile = false
+        var notices: [String] = []
+        f.pipeline.onStateChange = { [weak pipeline = f.pipeline] state in
+            if state == .transcribing, breaksFile { try? FileManager.default.createDirectory(at: file, withIntermediateDirectories: true) }
+            guard case .notice(let text, _) = state else { return }
+            notices.append(text)
+            XCTAssertEqual(pipeline?.reopensRecordingWindow, true, "The window already closed after the paste")
+        }
+        let unsaved = "History could not be saved. Your unsaved dictations remain in memory."
+        try f.history.refuseDictations(true)
+        for _ in 0..<3 { try await f.dictate() }
+        XCTAssertEqual(notices, [unsaved])
+        XCTAssertEqual(f.probe.insertedTexts.count, 3)
+        XCTAssertNil(f.pipeline.lastIssue, "Home shows the storage error in its own card")
+        XCTAssertNotNil(f.pipeline.historyStorageError)
+
+        breaksFile = true
+        f.setActiveProfile(output: ProfileOutput(kind: .file, filePath: file.path), sendsAutomatically: false)
+        for _ in 0..<2 {
+            try? FileManager.default.removeItem(at: file)
+            try await f.dictate()
+            XCTAssertTrue(notices.last?.hasPrefix("The text could not be added to the file. This text could not be saved in History. Copy it from Home in Glyvox before you quit. ") == true, notices.last ?? "")
+        }
+        XCTAssertEqual(notices.count, 3)
+
+        try f.history.refuseDictations(false)
+        try FileManager.default.removeItem(at: file)
+        try await f.dictate()
+        XCTAssertTrue(notices.last?.hasPrefix("The text could not be added to the file. Your text is kept in History. ") == true, notices.last ?? "")
+        let saved = try f.history.recent()
+        XCTAssertEqual(saved.count, 6)
+        XCTAssertFalse(saved.compactMap(\.error).contains { $0.contains("History") })
+
+        breaksFile = false
+        f.setActiveProfile(output: nil, sendsAutomatically: false)
+        try f.history.refuseDictations(true)
+        try await f.dictate()
+        XCTAssertEqual(notices.last, unsaved, "Saving worked in between, so this is new")
+        XCTAssertEqual(notices.count, 5)
+
+        var report = DictationPipeline.DeliveryReport()
+        report.notice = TextInserter.copiedNotice
+        XCTAssertFalse(report.leftTextBehind, "The text is on the clipboard")
+        report.notice = TextInserter.refusedPasteNotice
+        XCTAssertTrue(report.leftTextBehind)
+    }
+
     func testDraftAndUnavailableReviewerNeverWriteToClipboardOrTarget() async throws {
         for available in [false, true] {
             let f = try SpeedFixture(speech: "Use user_service")
