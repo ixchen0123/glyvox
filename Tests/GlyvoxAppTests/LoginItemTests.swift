@@ -132,19 +132,22 @@ final class LoginItemTests: XCTestCase {
         XCTAssertFalse(LoginItem.canRegister(home.appendingPathComponent("Applications/Glyvox.app"), home: home))
     }
 
-    /// Setup turns it on in advance only for a new installation macOS has no answer for.
-    func testSetupSuggestsItOnlyToNewUsers() {
+    /// Setup leaves it off until the person turns it on. Were it to start on, that would
+    /// reach only a new installation macOS has no answer for.
+    func testSetupLeavesItOffAndShowsWhatIsAlreadySet() {
         let system = FakeSystem()
         let item = LoginItem(service: system.service, canRegister: true)
-        XCTAssertTrue(item.suggestion(firstSetup: true))
-        XCTAssertFalse(item.suggestion(firstSetup: false), "Someone who already uses Glyvox")
+        XCTAssertFalse(item.suggestion(firstSetup: true), "The person turns it on")
+        XCTAssertFalse(item.suggestion(firstSetup: false))
+        XCTAssertTrue(item.suggestion(firstSetup: true, startsOn: true))
+        XCTAssertFalse(item.suggestion(firstSetup: false, startsOn: true), "Someone who already uses Glyvox")
         system.state = .needsApproval
         item.refresh()
-        XCTAssertFalse(item.suggestion(firstSetup: true), "Turned off in System Settings before")
+        XCTAssertFalse(item.suggestion(firstSetup: true, startsOn: true), "Turned off in System Settings before")
         system.state = .on
         item.refresh()
         XCTAssertTrue(item.suggestion(firstSetup: false), "Shows what is already set")
-        XCTAssertFalse(LoginItem(service: FakeSystem().service, canRegister: false).suggestion(firstSetup: true))
+        XCTAssertFalse(LoginItem(service: FakeSystem().service, canRegister: false).suggestion(firstSetup: true, startsOn: true))
         XCTAssertEqual(system.calls, [], "Suggesting registers nothing")
     }
 

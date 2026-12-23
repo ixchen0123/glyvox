@@ -85,9 +85,13 @@ final class LoginItem {
 
     func openSettings() { service.openSettings() }
 
+    /// Whether a new installation's last setup step starts with the switch on.
+    /// The one place to change it (AD-241).
+    static let startsOnInFirstSetup = false
+
     /// What the last step of setup shows before the person touches the switch.
-    func suggestion(firstSetup: Bool) -> Bool {
-        isOn || (firstSetup && state == .off && canRegister)
+    func suggestion(firstSetup: Bool, startsOn: Bool = LoginItem.startsOnInFirstSetup) -> Bool {
+        isOn || (startsOn && firstSetup && state == .off && canRegister)
     }
 
     /// Only a copy in an Applications folder of this Mac: one opened from a disk image, another

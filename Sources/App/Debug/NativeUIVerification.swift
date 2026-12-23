@@ -549,8 +549,8 @@ enum NativeUIVerification {
         }
     }
 
-    /// AD-241: a first setup suggests Open at login but asks macOS only when it finishes,
-    /// never from Set Up Later, and stays open with the reason when macOS refuses.
+    /// AD-241: a first setup leaves Open at login off. Once turned on there, macOS is asked
+    /// only when setup finishes, never from Set Up Later, and a refusal keeps setup open.
     private static func verifySetupLoginItem(directory: URL) {
         func setup(_ login: LoginStandIn, ready: Bool, check: (AppContainer, NSWindow) -> Void) {
             let suite = "glyvox.native-ui.login.\(UUID())"
@@ -584,18 +584,27 @@ enum NativeUIVerification {
             precondition(!container.settings.onboarding.isPresented && skipped.registrations == 0, "Set Up Later registers nothing")
         }
 
-        let accepted = LoginStandIn()
-        setup(accepted, ready: true) { container, window in
-            precondition(accepted.registrations == 0, "Showing the suggestion registers nothing")
+        let untouched = LoginStandIn()
+        setup(untouched, ready: true) { container, window in
             capture(window, to: directory.appendingPathComponent("onboarding-ready-login.png"))
             precondition(press(id: "onboarding.continue", in: window))
-            precondition(accepted.registrations == 1 && container.loginItem.isOn, "Finishing applies the suggestion")
+            precondition(untouched.registrations == 0 && !container.loginItem.isOn, "Off until the person turns it on")
+            precondition(!container.settings.onboarding.isPresented && container.navigation.page == .home)
+        }
+
+        let accepted = LoginStandIn()
+        setup(accepted, ready: true) { container, window in
+            precondition(press(id: "login-item.switch", in: window))
+            precondition(accepted.registrations == 0, "Turning it on registers nothing before setup finishes")
+            precondition(press(id: "onboarding.continue", in: window))
+            precondition(accepted.registrations == 1 && container.loginItem.isOn, "Finishing applies the choice")
             precondition(!container.settings.onboarding.isPresented && container.navigation.page == .home)
         }
 
         let refused = LoginStandIn()
         refused.refuses = true
         setup(refused, ready: true) { container, window in
+            precondition(press(id: "login-item.switch", in: window))
             precondition(press(id: "onboarding.refinement-models", in: window))
             precondition(refused.registrations == 1 && container.loginItem.issue == .failed)
             precondition(container.settings.onboarding.isPresented && container.navigation.page == .history,
@@ -605,7 +614,7 @@ enum NativeUIVerification {
             precondition(refused.registrations == 1 && !container.loginItem.isOn, "The switch went back to off")
             precondition(!container.settings.onboarding.isPresented && container.navigation.page == .models)
         }
-        print("NATIVE_UI_PASS setup-login-item later-registers-nothing finish-applies refusal-keeps-setup-open")
+        print("NATIVE_UI_PASS setup-login-item later-registers-nothing off-by-default finish-applies refusal-keeps-setup-open")
     }
 
     private static func verifyNotices(directory: URL) {
