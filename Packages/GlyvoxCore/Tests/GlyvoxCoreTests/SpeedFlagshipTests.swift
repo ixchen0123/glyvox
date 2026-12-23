@@ -1077,6 +1077,116 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertNil(try fixture.history.recent().first?.flags)
     }
 
+    /// Ways refinement ends without a usable answer (AD-261).
+    private static let unusableRefinements: [(name: String, refiner: ScriptedEditRefiner)] = [
+        ("timeout", ScriptedEditRefiner(answer: nil)),
+        ("error", ScriptedEditRefiner(failure: RefinerError.http(status: 429, body: ""))),
+        ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet))),
+        ("rejected", ScriptedEditRefiner(answer: "<think>The user wants a formal tone.")),
+    ]
+
+    /// AD-261: a failed edit pasted the spoken instruction over the selected text.
+    func testAFailedEditLeavesTheSelectionAndTheClipboardAlone() async throws {
+        let unchanged = DictationPipeline.unchangedSelectionNotice
+        for (name, refiner) in Self.unusableRefinements {
+            for retried in [false, true] {
+                let label = "\(name) retried=\(retried)"
+                let fixture = try SpeedFixture(speech: "Make it formal", refinement: refiner)
+                defer { fixture.cleanUp() }
+                if name == "timeout" { fixture.settings.llm.timeoutSeconds = 0.2 }
+                fixture.clipboard.clearContents()
+                fixture.clipboard.setString("Before", forType: .string)
+                let selection = AppContext(bundleId: "com.apple.TextEdit", appName: "TextEdit", selectedText: "hey whats up", processID: 101)
+                if retried {
+                    fixture.pipeline.retain(Array(repeating: 0.125, count: 16_000), context: selection, target: nil,
+                                            request: RecordingRequest(intent: .editSelection), issue: "Speech failed")
+                    fixture.pipeline.retryRecording()
+                } else {
+                    fixture.context.value = selection
+                    fixture.pipeline.startRecording(RecordingRequest(intent: .editSelection))
+                    try await waitUntil("recording") { fixture.pipeline.isRecording }
+                    fixture.pipeline.stopAndProcess()
+                }
+                try await fixture.finished()
+                XCTAssertTrue(fixture.probe.insertedTexts.isEmpty, "\(label): the instruction must never replace the selection")
+                XCTAssertEqual(fixture.clipboard.string(forType: .string), "Before", label)
+                XCTAssertEqual(fixture.probe.returns, 0, label)
+                let notice = try XCTUnwrap(fixture.pipeline.lastIssue, label)
+                XCTAssertTrue(notice.hasPrefix(unchanged), "\(label): \(notice)")
+                XCTAssertGreaterThan(notice.count, unchanged.count + 1, "\(label): the notice names the reason")
+                let record = try XCTUnwrap(fixture.history.recent().first, label)
+                XCTAssertEqual(record.finalText, "Make it formal", "\(label): the instruction stays in History")
+                XCTAssertEqual(record.deliveryStatus, .notDelivered, label)
+                XCTAssertTrue(record.error?.contains(unchanged) == true, label)
+                XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, label)
+            }
+        }
+    }
+
+    /// The paths that never ask a provider count as well: here refinement was turned off before a retry.
+    func testAnEditWithoutRefinementLeavesTheSelectionAlone() async throws {
+        let fixture = try SpeedFixture(speech: "Make it formal", refiner: true)
+        defer { fixture.cleanUp() }
+        fixture.clipboard.clearContents()
+        fixture.clipboard.setString("Before", forType: .string)
+        fixture.pipeline.retain(Array(repeating: 0.125, count: 16_000), context: AppContext(selectedText: "hey whats up"), target: nil,
+                                request: RecordingRequest(intent: .editSelection), issue: "Speech failed")
+        fixture.settings.llm = LLMConfig(kind: .none)
+        fixture.pipeline.retryRecording()
+        try await fixture.finished()
+        XCTAssertTrue(fixture.probe.insertedTexts.isEmpty)
+        XCTAssertEqual(fixture.clipboard.string(forType: .string), "Before")
+        XCTAssertTrue(fixture.pipeline.lastIssue?.hasPrefix(DictationPipeline.unchangedSelectionNotice) == true)
+        XCTAssertEqual(try fixture.history.recent().first?.deliveryStatus, .notDelivered)
+    }
+
+    /// With Read app context on, a dictation over selected text may be an instruction or a
+    /// replacement. When refinement fails nobody can tell, so the text is copied.
+    func testAFailedDictationOverASelectionIsCopiedInsteadOfPasted() async throws {
+        for (name, refiner) in Self.unusableRefinements {
+            let fixture = try SpeedFixture(speech: "Please make this more formal", refinement: refiner)
+            defer { fixture.cleanUp() }
+            if name == "timeout" { fixture.settings.llm.timeoutSeconds = 0.2 }
+            fixture.settings.useAppContext = true
+            // Review must not offer to paste over the selection either.
+            fixture.setReview(true)
+            fixture.pipeline.reviewBeforePaste = { _, _ in XCTFail("\(name): review opened"); return .draft("") }
+            fixture.context.value = AppContext(bundleId: "com.openai.chat", appName: "ChatGPT", selectedText: "hey whats up", processID: 101)
+            try await fixture.dictate()
+            XCTAssertTrue(fixture.probe.insertedTexts.isEmpty, name)
+            XCTAssertEqual(fixture.clipboard.string(forType: .string), "Please make this more formal", name)
+            XCTAssertEqual(fixture.pipeline.lastIssue, TextInserter.copiedNotice, name)
+            let record = try XCTUnwrap(fixture.history.recent().first, name)
+            XCTAssertEqual(record.deliveryStatus, .notDelivered, name)
+            XCTAssertNotNil(record.error, "\(name): History keeps the reason")
+        }
+    }
+
+    /// Ordinary dictation keeps its promise: a refinement failure still inserts the raw text. So
+    /// does a selection with refinement off, where the words only ever replace it.
+    func testAFailedDictationWithoutASelectionStillInsertsTheRawText() async throws {
+        let speech = "Please send the report on Friday"
+        for (name, refiner) in Self.unusableRefinements {
+            for readsContext in [false, true] {
+                let fixture = try SpeedFixture(speech: speech, refinement: refiner)
+                defer { fixture.cleanUp() }
+                if name == "timeout" { fixture.settings.llm.timeoutSeconds = 0.2 }
+                fixture.settings.useAppContext = readsContext
+                fixture.context.value = AppContext(bundleId: "com.openai.chat", appName: "ChatGPT", selectedText: readsContext ? nil : "never read",
+                                                   processID: 101)
+                try await fixture.dictate()
+                XCTAssertEqual(fixture.probe.insertedTexts, [speech], "\(name) context=\(readsContext)")
+                XCTAssertEqual(try fixture.history.recent().first?.deliveryStatus, .delivered, name)
+            }
+        }
+        let fixture = try SpeedFixture(speech: speech)
+        defer { fixture.cleanUp() }
+        fixture.settings.useAppContext = true
+        fixture.context.value = AppContext(bundleId: "com.openai.chat", appName: "ChatGPT", selectedText: "hey whats up", processID: 101)
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.insertedTexts, [speech])
+    }
+
     func testDeliveryCountsWithoutReasonsStillDecode() throws {
         let json = #"{"delivered":4,"sentUnverified":1,"notDelivered":2}"#
         let counts = try JSONDecoder().decode(SpeedMetricsSnapshot.DeliveryCounts.self, from: Data(json.utf8))
@@ -1131,13 +1241,14 @@ private struct SpeedFixture {
     /// Disposable: copy-only delivery never touches the user's clipboard.
     let clipboard = NSPasteboard.withUniqueName()
 
-    init(speech: String, refiner: Bool = false, speechDelay: Double = 0) throws {
+    /// `refinement` replaces the refiner that echoes the selection.
+    init(speech: String, refiner: Bool = false, refinement: (any Refiner)? = nil, speechDelay: Double = 0) throws {
         suite = "glyvox.speed.\(UUID().uuidString)"
         directory = TestScratch.directory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .parakeet)
-        settings.llm = LLMConfig(kind: refiner ? .openAICompatible : .none)
+        settings.llm = LLMConfig(kind: refiner || refinement != nil ? .openAICompatible : .none)
         settings.useAppContext = false
         settings.livePreviewEnabled = false
         settings.outputDestination = .cursor
@@ -1149,7 +1260,7 @@ private struct SpeedFixture {
         let transcriber = SpeedSpeech(text: speech, delay: speechDelay)
         self.speech = transcriber
         var refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)?
-        if refiner { refinerBuilder = { _ in EchoEditRefiner() } }
+        if refiner || refinement != nil { refinerBuilder = { _ in refinement ?? EchoEditRefiner() } }
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
                                     transcriberBuilder: { _ in transcriber }, refinerBuilder: refinerBuilder)
         profiles = ProfileStore(directory: directory)
@@ -1276,5 +1387,20 @@ private final class EchoEditRefiner: Refiner, Sendable {
     let id = "speed-edit-refiner"
     func refine(_ request: RefineRequest) async throws -> RefineResult {
         RefineResult(text: "EDITED: " + (request.context.selectedText ?? "none"), engine: id, latencyMs: 0, promptVersion: "fixture")
+    }
+}
+
+/// Answers with fixed text, fails, or (without either) never answers.
+private struct ScriptedEditRefiner: Refiner {
+    let id = "speed-scripted-refiner"
+    var answer: String?
+    var failure: (any Error)?
+    func refine(_ request: RefineRequest) async throws -> RefineResult {
+        if let failure { throw failure }
+        guard let answer else {
+            try await Task.sleep(for: .seconds(60))
+            throw CancellationError()
+        }
+        return RefineResult(text: answer, engine: id, latencyMs: 0, promptVersion: "fixture")
     }
 }

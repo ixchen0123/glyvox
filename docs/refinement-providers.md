@@ -17,7 +17,8 @@ providers as fallback** to prefer it while letting OpenRouter try other hosts.
 Account-level OpenRouter restrictions still apply. A saved provider that leaves
 the catalog stays selected with an explanation; it is never silently reset.
 Refinement failures continue to insert the raw transcript through the existing
-pipeline fallback.
+pipeline fallback. Text Glyvox knows is selected is never replaced by it: the Edit
+shortcut changes nothing, and a dictation with Read app context on is copied.
 Selecting a provider sets `provider.order`, which takes precedence over the
 automatic sorting of `:nitro` and `:floor` model variants.
 

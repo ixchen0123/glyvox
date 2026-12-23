@@ -35,7 +35,9 @@ then delivery (cursor, clipboard, file or script), and finally history.
   native API contract; a new refinement wire needs a request-shape test in
   `RefinerWireTests`.
 - **Refinement is best-effort.** Any refinement error, timeout, incomplete
-  response or fidelity failure must still deliver the raw transcript. Keep the
+  response or fidelity failure must still deliver the raw transcript, except over
+  selected text: a failed Edit changes nothing, and a dictation whose context holds a
+  selection is copied instead of pasted (AD-261). Keep the
   one-time minimal-body retry after a provider rejects an optional field.
   `DictionaryPostProcessor.apply` runs last, after refinement.
 - **Local models never download by themselves.** They load only from the app's

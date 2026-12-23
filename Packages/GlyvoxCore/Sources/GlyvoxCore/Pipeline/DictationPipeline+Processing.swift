@@ -118,7 +118,8 @@ extension DictationPipeline {
 
     // MARK: - Processing
 
-    /// One session's refinement result. Any failure keeps the raw transcript.
+    /// One session's refinement result. Any failure keeps the raw transcript; for an edit
+    /// that is the spoken instruction, which is never delivered (`unchangedSelection`).
     struct RefinementStage {
         var refined: String
         var llmMs = 0
@@ -127,6 +128,8 @@ extension DictationPipeline {
         var skipReason: String?
         var llmError: String?
         var llmRejected = false
+        /// False for every failure, rejection and skipped refinement: `refined` is the raw transcript.
+        var isRefined: Bool { llmEngine != nil }
     }
 
     func process(samples: [Float], seconds: Double, context: AppContext, target: InsertionTarget?, token: UUID,
@@ -194,13 +197,25 @@ extension DictationPipeline {
             return
         }
 
+        // AD-261: without a refined answer an edit has only the spoken instruction, which
+        // would replace the selected text. Nothing is pasted or copied; History keeps it.
+        if snapshot.request.intent == .editSelection, !refinement.isRefined {
+            finishDelivery(Self.unchangedSelection(refinement), transcript: transcript, refinement: refinement, final: final,
+                           samples: samples, seconds: seconds, context: context, target: target, snapshot: snapshot,
+                           token: token, processingStarted: processingStarted, timings: timings)
+            return
+        }
+        // Words spoken over a selection may be an instruction or its replacement. Only the
+        // failed refinement could tell, so they are copied instead of pasted over it.
+        let keepsSelection = refinement.llmError != nil && context.hasSelection && snapshot.output.target == .cursor
+
         // AD-104: flag high-risk words and decide whether Return follows delivery.
         var speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery,
                               token: token, sampleCount: samples.count)
         // AD-190: with review on, a cursor dictation stops only for something to
         // check, with its answers. Rewording alone pastes as if review were off.
         // Edits, practice and retries never open it.
-        if opensReview(snapshot, delivery: delivery, reviewOnly: reviewOnly),
+        if !keepsSelection, opensReview(snapshot, delivery: delivery, reviewOnly: reviewOnly),
            let flags = speed.flags,
            case let review = DictationReview(transcript: transcript, final: final, flags: flags,
                                              sampleCount: samples.count, cueIndices: speed.cueIndices,
@@ -234,7 +249,7 @@ extension DictationPipeline {
         // 4. Deliver once, then 5. hand persistence to the delivery tail.
         guard let report = await deliver(final, output: snapshot.output, target: target, token: token,
                                          delivery: delivery, stopRequested: stopRequested, speed: speed,
-                                         timings: &timings) else {
+                                         keepsSelection: keepsSelection, timings: &timings) else {
             holdsRecordingWindow = false
             return
         }

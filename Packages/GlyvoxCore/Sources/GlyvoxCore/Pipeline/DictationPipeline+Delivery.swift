@@ -37,9 +37,10 @@ extension DictationPipeline {
     /// dictation's text and audio still reach History, marked not delivered
     /// (`cancelledBeforeWriting`). An unreviewed retry keeps its audio for
     /// another attempt. An edited retry must preserve the user's text as well.
+    /// `keepsSelection` copies instead of pasting over the text the user selected.
     func deliver(_ final: String, output: OutputSnapshot, target: InsertionTarget?, token: UUID,
                  delivery: DeliveryPolicy, stopRequested: TimeInterval?, speed: SpeedPlan = .none,
-                 timings: inout DictationTimings) async -> DeliveryReport? {
+                 keepsSelection: Bool = false, timings: inout DictationTimings) async -> DeliveryReport? {
         set(.inserting)
         let deliveryStarted = ProcessInfo.processInfo.systemUptime
         if insertionEnabled, delivery == .copyOnly || output.target == .cursor || output.target == .copy {
@@ -78,8 +79,9 @@ extension DictationPipeline {
             if let stopRequested { stopToDeliveryMs = Self.elapsed(since: stopRequested) }
             self.onOutputDelivered?()
         }
-        if insertionEnabled, delivery == .copyOnly {
+        if insertionEnabled, delivery == .copyOnly || keepsSelection {
             // Neither a paste nor the recording's saved script: copy for the user.
+            if speed.request != nil { report.submitted = false }
             let result = inserter.copyOnly(final, notice: TextInserter.copiedNotice, requiresAttention: false)
             report.notice = result.notice
             report.noticeRequiresAttention = result.noticeRequiresAttention
@@ -158,6 +160,17 @@ extension DictationPipeline {
         if let stopToDeliveryMs { timings.stopToDeliveryMs = stopToDeliveryMs }
         timings.deliveryMs = Self.elapsed(since: deliveryStarted)
         return report
+    }
+
+    static var unchangedSelectionNotice: String { String(localized: "The selected text was not changed.", bundle: .module) }
+
+    /// An edit without a usable answer (AD-261): why the selection stayed as it was.
+    static func unchangedSelection(_ refinement: RefinementStage) -> DeliveryReport {
+        let unchanged = unchangedSelectionNotice
+        let needsRefinement = String(localized: "The Edit shortcut needs refinement. Choose a refinement provider in Models.", bundle: .module)
+        // History already stores the refinement error itself.
+        return DeliveryReport(notice: unchanged + " " + (refinement.llmError ?? needsRefinement),
+                              deliveryError: refinement.llmError == nil ? unchanged + " " + needsRefinement : unchanged)
     }
 
     /// AD-104: after a delivered paste, press Return when the request allows it,
