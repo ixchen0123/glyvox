@@ -67,13 +67,13 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Transcribe shows progress and the time left",
         description:
-          "With models on this Mac, files shorter than 10 minutes showed no progress at all, and longer ones moved only every 10 minutes of audio. The bar now moves steadily for a file of any length and, once Glyvox knows the speed, shows about how long is left. Resume starts the bar where the transcription stopped.",
+          "With models on this Mac, files shorter than 10 minutes showed no progress at all, and longer ones moved only every 10 minutes of audio. The bar now moves steadily for a file of any length and, once Glyvox knows the speed, shows about how long is left. If refinement or speaker labels still follow, only the progress is shown. Resume continues from the last part that was saved.",
         kind: "improved",
       },
       {
         title: "Transcribe a recording with one click",
         description:
-          "Transcribe on a recording now starts right away, with the speech model you dictate with. Glyvox asks first only when the audio would leave your Mac, the model isn’t ready, or you chose With timestamps last time. For other choices, open Transcription Options in the recording’s menu. Finished recordings have a Copy button, so you no longer have to open the transcript.",
+          "Transcribe on a recording now starts right away and gives you plain text, with the speech model you dictate with. Glyvox asks first only when the audio would leave your Mac, the model isn’t ready, or you chose With timestamps last time. For other choices, open Transcription Options in the recording’s menu. Finished recordings have a Copy button, so you no longer have to open the transcript.",
         kind: "improved",
       },
       {
@@ -83,15 +83,21 @@ export const changelog: ChangelogEntry[] = [
         kind: "improved",
       },
       {
-        title: "Soniox and AssemblyAI models that update automatically",
+        title: "Choose your own online speech model",
         description:
-          "Soniox will replace Soniox v5 with v6 on February 1, 2027, and AssemblyAI plans to replace Universal-3.5 Pro with AssemblyAI-STT-3.7 on March 1, 2027. Models now shows these dates. You don’t need to do anything: dictation keeps working. Earlier versions of Glyvox will report AssemblyAI’s change as an error, so update before then if you use it.",
+          "Glyvox no longer picks a model for you when you start using an online speech service that offers several, or your own server. Choose one in Models or during setup. If you already use one, nothing changes.",
+        kind: "improved",
+      },
+      {
+        title: "Soniox and AssemblyAI models that switch automatically",
+        description:
+          "Soniox will replace Soniox v5 with v6 on February 1, 2027, and AssemblyAI plans to replace Universal-3.5 Pro with AssemblyAI-STT-3.7 on March 1, 2027. Models now shows these dates. You don’t need to do anything: dictation should keep working. Earlier versions of Glyvox will report AssemblyAI’s change as an error, so update before then if you use it. If you use Voxtral Mini Transcribe through OpenRouter, Glyvox now warns you that it may stop working on April 30, 2027.",
         kind: "improved",
       },
       {
         title: "Shorter, more consistent messages",
         description:
-          "The same situation is now always described in the same words, and messages say what you can do next. Glyvox also calls the permission it needs for pasting by what it does, inserting text, because newer versions of macOS moved it to another page in System Settings.",
+          "The same situation is now described in the same words, and messages say what you can do next. Glyvox also calls the permission it needs for pasting by what it does, inserting text, because newer versions of macOS moved it to another page in System Settings.",
         kind: "improved",
       },
       {
@@ -110,6 +116,19 @@ export const changelog: ChangelogEntry[] = [
         title: "Quitting Glyvox also stops Claude Code and Codex",
         description:
           "If you quit Glyvox while it was testing refinement or waiting for an answer, Claude Code or Codex could keep running in the background. Glyvox now stops the ones it started. Those you opened yourself are not affected.",
+        kind: "fixed",
+      },
+      {
+        title: "Your saved online speech model stays yours",
+        description:
+          "If Glyvox no longer listed the online model you had saved, it used another one without telling you. It now uses the model exactly as you saved it, and Models tells you that it isn’t in the list.",
+        kind: "fixed",
+      },
+      {
+        title:
+          "Brief connection problems no longer end an online transcription",
+        description:
+          "While AssemblyAI, Gemini, Speechmatics or Soniox worked on a recording, one refused status check or a short connection loss made the whole transcription fail. Glyvox now waits and checks again.",
         kind: "fixed",
       },
       {

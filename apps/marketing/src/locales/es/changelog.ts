@@ -19,12 +19,12 @@ export const changelog: ChangelogText = {
       {
         title: "Transcribir muestra el progreso y el tiempo restante",
         description:
-          "Con los modelos de este Mac, los archivos de menos de 10 minutos no mostraban ningún progreso, y los más largos solo avanzaban cada 10 minutos de audio. Ahora la barra avanza de forma continua con archivos de cualquier duración y, cuando Glyvox conoce la velocidad, muestra cuánto falta aproximadamente. Al reanudar, la barra empieza donde se detuvo la transcripción.",
+          "Con los modelos de este Mac, los archivos de menos de 10 minutos no mostraban ningún progreso, y los más largos solo avanzaban cada 10 minutos de audio. Ahora la barra avanza de forma continua con archivos de cualquier duración y, cuando Glyvox conoce la velocidad, muestra cuánto falta aproximadamente. Si después queda refinar o identificar hablantes, solo se muestra el progreso. Al reanudar, sigue desde la última parte guardada.",
       },
       {
         title: "Transcribe una grabación con un clic",
         description:
-          "«Transcribir» en una grabación empieza ahora de inmediato, con el modelo de voz con el que dictas. Glyvox solo pregunta antes si el audio va a salir de tu Mac, si el modelo no está listo o si la última vez elegiste «Con marcas de tiempo». Para otras opciones, abre «Opciones de transcripción» en el menú de la grabación. Las grabaciones terminadas tienen un botón «Copiar», así que ya no hace falta abrir la transcripción.",
+          "«Transcribir» en una grabación empieza ahora de inmediato, con el modelo de voz con el que dictas, y te da solo el texto. Glyvox solo pregunta antes si el audio va a salir de tu Mac, si el modelo no está listo o si la última vez elegiste «Con marcas de tiempo». Para otras opciones, abre «Opciones de transcripción» en el menú de la grabación. Las grabaciones terminadas tienen un botón «Copiar», así que ya no hace falta abrir la transcripción.",
       },
       {
         title: "Cambia el idioma mientras se descarga un modelo",
@@ -32,14 +32,19 @@ export const changelog: ChangelogText = {
           "Si cambiabas el idioma de voz durante una descarga, Glyvox no pasaba al modelo nuevo ni explicaba por qué. Ahora lo hace si el modelo admite el idioma nuevo. Si no lo admite, Modelos te explica el motivo y qué puedes hacer.",
       },
       {
-        title: "Modelos de Soniox y AssemblyAI que se actualizan solos",
+        title: "Elige tu propio modelo de voz en línea",
         description:
-          "Soniox sustituirá Soniox v5 por la v6 el 1 de febrero de 2027, y AssemblyAI prevé sustituir Universal-3.5 Pro por AssemblyAI-STT-3.7 el 1 de marzo de 2027. Modelos muestra ahora estas fechas. No tienes que hacer nada: el dictado seguirá funcionando. Las versiones anteriores de Glyvox tratarán el cambio de AssemblyAI como un error, así que actualiza antes de esa fecha si lo usas.",
+          "Glyvox ya no elige un modelo por ti cuando empiezas a usar un servicio de voz en línea que ofrece varios, o tu propio servidor. Elige uno en Modelos o durante la configuración. Si ya usas uno, no cambia nada.",
+      },
+      {
+        title: "Modelos de Soniox y AssemblyAI que cambian solos",
+        description:
+          "Soniox sustituirá Soniox v5 por la v6 el 1 de febrero de 2027, y AssemblyAI prevé sustituir Universal-3.5 Pro por AssemblyAI-STT-3.7 el 1 de marzo de 2027. Modelos muestra ahora estas fechas. No tienes que hacer nada: el dictado debería seguir funcionando. Las versiones anteriores de Glyvox tratarán el cambio de AssemblyAI como un error, así que actualiza antes de esa fecha si lo usas. Si usas Voxtral Mini Transcribe a través de OpenRouter, Glyvox te avisa ahora de que puede dejar de funcionar el 30 de abril de 2027.",
       },
       {
         title: "Mensajes más breves y coherentes",
         description:
-          "La misma situación se describe ahora siempre con las mismas palabras, y los mensajes dicen qué puedes hacer. Además, Glyvox llama al permiso que necesita para pegar por lo que hace, insertar texto, porque las versiones más recientes de macOS lo han movido a otra página de Ajustes del Sistema.",
+          "La misma situación se describe ahora con las mismas palabras, y los mensajes dicen qué puedes hacer. Además, Glyvox llama al permiso que necesita para pegar por lo que hace, insertar texto, porque las versiones más recientes de macOS lo han movido a otra página de Ajustes del Sistema.",
       },
       {
         title: "Una instrucción incompleta ya no sustituye tu texto",
@@ -55,6 +60,17 @@ export const changelog: ChangelogText = {
         title: "Al salir de Glyvox también se detienen Claude Code y Codex",
         description:
           "Si salías de Glyvox mientras probaba el refinamiento o esperaba una respuesta, Claude Code o Codex podían seguir funcionando en segundo plano. Ahora Glyvox detiene los que ha iniciado. Los que abres tú no se ven afectados.",
+      },
+      {
+        title: "Tu modelo de voz en línea guardado se respeta",
+        description:
+          "Si el modelo en línea que habías guardado ya no estaba en la lista de Glyvox, se usaba otro sin avisarte. Ahora se usa tal como lo guardaste, y Modelos te indica que no está en la lista.",
+      },
+      {
+        title:
+          "Un breve problema de conexión ya no interrumpe una transcripción en línea",
+        description:
+          "Mientras AssemblyAI, Gemini, Speechmatics o Soniox procesaban una grabación, bastaba una consulta de estado rechazada o un breve corte de conexión para que fallara toda la transcripción. Ahora Glyvox espera y vuelve a consultar.",
       },
       {
         title: "Se acabó el «<unk>» en tu texto",

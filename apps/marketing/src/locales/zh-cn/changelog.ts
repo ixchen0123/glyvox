@@ -4,10 +4,10 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
   "0-37-0": {
-    title: "登录 Mac 时自动打开 Glyvox",
+    title: "可以设置登录 Mac 时打开 Glyvox",
     changes: [
       {
-        title: "登录 Mac 时自动打开 Glyvox",
+        title: "可以设置登录 Mac 时打开 Glyvox",
         description:
           "Glyvox 现在可以在你登录 Mac 时自动打开。它会在菜单栏等你按快捷键，不会打开窗口，开始听写后才加载语音模型。请到“设置”的“行为”中开启“登录时打开”，也可以在设置向导的最后一步开启。默认是关闭的。",
       },
@@ -19,12 +19,12 @@ export const changelog: ChangelogText = {
       {
         title: "转录时显示进度和剩余时间",
         description:
-          "以前用这台 Mac 上的模型转录，10 分钟以内的文件完全没有进度，较长的文件也要每处理完 10 分钟的音频才更新一次。现在不论文件多长，进度都会持续更新；测出速度后，还会显示大约还要多久。点按“继续”时，进度会从上次停下的地方开始。",
+          "以前用这台 Mac 上的模型转录，10 分钟以内的文件完全没有进度，较长的文件也要每处理完 10 分钟的音频才更新一次。现在不论文件多长，进度都会持续更新；测出速度后，还会显示大约还要多久。后面还要润色或识别发言人时，只显示进度。点按“继续”时，会从上次保存的分段接着处理。",
       },
       {
         title: "录音点按一下就开始转录",
         description:
-          "在录音上点按“转录”，现在会直接用你听写时的语音模型开始。只有音频会发送到这台 Mac 以外、模型还不能用，或你上次选了“带时间戳”时，才会先询问。需要其他选项时，请从录音的菜单打开“转录选项”。转录完成后可以直接点按“复制”，不必先打开转录文本。",
+          "在录音上点按“转录”，现在会直接用你听写时的语音模型开始，转成纯文字。只有音频会发送到这台 Mac 以外、模型还不能用，或你上次选了“带时间戳”时，才会先询问。需要其他选项时，请从录音的菜单打开“转录选项”。转录完成后可以直接点按“复制”，不必先打开转录文本。",
       },
       {
         title: "下载模型途中可以更改语言",
@@ -32,9 +32,14 @@ export const changelog: ChangelogText = {
           "以前在下载途中更改语音语言，下载完成后不会换用新模型，也没有说明原因。现在只要模型支持新的语言，就会照常换用。如果不支持，“模型”会说明原因和处理方法。",
       },
       {
-        title: "Soniox 和 AssemblyAI 的模型会自动更新",
+        title: "在线语音模型由你自己选择",
         description:
-          "Soniox 将在 2027 年 2 月 1 日把 Soniox v5 换成 v6，AssemblyAI 预计在 2027 年 3 月 1 日把 Universal-3.5 Pro 换成 AssemblyAI-STT-3.7。“模型”现在会显示这些日期。你无需操作，听写会照常运行。较旧的 Glyvox 会把 AssemblyAI 的更换当成错误，如果你使用 AssemblyAI，请在那之前更新。",
+          "第一次使用提供多个模型的在线语音服务，或你自己的服务器时，Glyvox 不再替你决定模型。请在“模型”或设置向导中选择一个。已经在使用的人不受影响。",
+      },
+      {
+        title: "Soniox 和 AssemblyAI 会自动更换模型",
+        description:
+          "Soniox 将在 2027 年 2 月 1 日把 Soniox v5 换成 v6，AssemblyAI 预计在 2027 年 3 月 1 日把 Universal-3.5 Pro 换成 AssemblyAI-STT-3.7。“模型”现在会显示这些日期。你无需操作，听写应该会照常运行。较旧的 Glyvox 会把 AssemblyAI 的更换当成错误，如果你使用 AssemblyAI，请在那之前更新。如果你通过 OpenRouter 使用 Voxtral Mini Transcribe，Glyvox 现在也会提醒你，它可能在 2027 年 4 月 30 日停用。",
       },
       {
         title: "提示更简短，说法也一致",
@@ -49,12 +54,22 @@ export const changelog: ChangelogText = {
       {
         title: "确认后没有粘贴时会告诉你",
         description:
-          "开启“粘贴前确认”时，如果点按了“粘贴”，但输入框在这段时间已经改变，以前不会有任何提示。现在录音窗口会重新出现，告诉你文字在哪里。",
+          "开启“粘贴前确认”时，如果点按了“粘贴”，但输入栏在这段时间已经改变，以前不会有任何提示。现在录音窗口会重新出现，告诉你文字在哪里。",
       },
       {
         title: "退出 Glyvox 时，也会停止 Claude Code 和 Codex",
         description:
           "以前在测试润色或等待回复时退出 Glyvox，Claude Code 或 Codex 可能还会在后台运行。现在 Glyvox 会停止由它启动的工具，不会影响你自己打开的。",
+      },
+      {
+        title: "已保存的在线语音模型不再被换掉",
+        description:
+          "以前如果你保存的在线模型已不在 Glyvox 的列表里，Glyvox 会改用另一个，而且没有告诉你。现在会按你保存的模型使用，“模型”也会说明它不在列表里。",
+      },
+      {
+        title: "连接短暂出问题时，在线转录不再失败",
+        description:
+          "以前在等待 AssemblyAI、Gemini、Speechmatics 或 Soniox 处理录音时，只要一次查询进度被拒绝，或连接短暂中断，整次转录就会失败。现在 Glyvox 会稍等再查询。",
       },
       {
         title: "文字里不再出现“<unk>”",

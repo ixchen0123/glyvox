@@ -14,7 +14,7 @@ same numbers.
 | Remove History | Text, context, statistics, pending text saves, remembered meeting speaker names, and the transcription queue's finished jobs and held results | Independent recording assets, files still waiting in the queue, settings and models |
 | Remove Audio Files | Managed audio, in-memory recovery samples and the queue's copies of its files; unfinished files become cancelled | Saved and pending text, the job list with its results, settings and models |
 | Remove History and Audio Files | Both preceding scopes, with every queued job | Settings, profiles, vocabulary, keys, models and permissions |
-| Reset App | Both scopes, app files/models/caches, preferences, profiles, vocabulary, every Keychain item under the app's services current app permission decisions and the login item | Installed app, external originals and exported copies |
+| Reset App | Both scopes, app files/models/caches, preferences, profiles, vocabulary, every Keychain item under the app's services, current app permission decisions and the login item | Installed app, external originals and exported copies |
 
 Reset targets the shared Glyvox app-data directory. It clears preferences for
 Glyvox, Debug and legacy Transcribar and marks legacy import complete, so old
