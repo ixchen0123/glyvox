@@ -19,9 +19,9 @@ extension DictationPipeline {
         /// Output reached its destination, confirmed or sent unverified.
         var outputSucceeded = false
         var sentUnverified = false
-        /// Cancelled while an earlier unverified paste still owned the clipboard:
-        /// nothing was written, the session no longer owns the pipeline, and the
-        /// text goes to History as not delivered.
+        /// Cancelled during refinement, or while an earlier unverified paste still
+        /// owned the clipboard: nothing was written, the session no longer owns the
+        /// pipeline, and the text goes to History as not delivered.
         var cancelledBeforeWriting = false
         /// AD-104: why Return was to follow, whether it did, and the flags checked.
         var sendRequest: SendRequest?
@@ -65,8 +65,7 @@ extension DictationPipeline {
             guard isCurrent(token), !Task.isCancelled else {
                 guard delivery == .normal || delivery == .practice else { return nil }
                 timings.deliveryMs = Self.elapsed(since: deliveryStarted)
-                let cancelled = String(localized: "Cancelled before delivery. The text was not pasted.", bundle: .module)
-                return DeliveryReport(notice: cancelled, deliveryError: cancelled, cancelledBeforeWriting: true)
+                return Self.cancelledReport
             }
         }
         var report = DeliveryReport()
@@ -170,6 +169,11 @@ extension DictationPipeline {
         if let stopToDeliveryMs { timings.stopToDeliveryMs = stopToDeliveryMs }
         timings.deliveryMs = Self.elapsed(since: deliveryStarted)
         return report
+    }
+
+    static var cancelledReport: DeliveryReport {
+        let cancelled = String(localized: "Cancelled before delivery. The text was not pasted.", bundle: .module)
+        return DeliveryReport(notice: cancelled, deliveryError: cancelled, cancelledBeforeWriting: true)
     }
 
     /// Why a dictation over selected text is copied instead of pasted (AD-261).
@@ -379,7 +383,8 @@ extension DictationPipeline {
             )
             Self.log.notice("delivery tail historyMs=\(timings.historyMs) processingMs=\(timings.processingMs)")
             self.lastOutcomeRecordID = savesHistory ? self.lastSavedRecordID : nil
-            self.lastOutcomeGeneration = token
+            // Never the result of a command waiting for this session.
+            if ownsState { self.lastOutcomeGeneration = token }
             self.lastOutcome = outcome
             self.onOutcome?(outcome)
             if self.deliveryTailID == tailID {

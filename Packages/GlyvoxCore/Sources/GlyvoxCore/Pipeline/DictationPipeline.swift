@@ -375,6 +375,9 @@ public final class DictationPipeline {
     /// Delivery is waiting for an earlier unverified paste's receiver window
     /// and has written nothing yet, so it can still be cancelled.
     var deliveryAwaitingClipboard = false
+    /// While refinement runs, saves the words already recognized as not delivered (AD-264).
+    /// `cancel` calls it at once, so nothing can quit or clear History in between.
+    var keepCancelledText: (token: UUID, save: @MainActor () -> Void)?
     /// A delivery has begun writing; its outcome must be recorded, so cancel waits.
     var deliveryCommitted: Bool { state == .inserting && !deliveryAwaitingClipboard }
     var insertionTargetAtStart: InsertionTarget?

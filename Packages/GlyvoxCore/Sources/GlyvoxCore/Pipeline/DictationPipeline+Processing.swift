@@ -136,6 +136,11 @@ extension DictationPipeline {
         var isRefined: Bool { llmEngine != nil }
     }
 
+    static func finalText(_ refined: String, snapshot: RecordingSnapshot) -> String {
+        let normalised = ChineseScriptConverter.convert(refined, to: snapshot.asr.effectiveChineseScript)
+        return DictionaryPostProcessor.apply(normalised, entries: snapshot.dictionary)
+    }
+
     func process(samples: [Float], seconds: Double, context: AppContext, target: InsertionTarget?, token: UUID,
                  snapshot: RecordingSnapshot, reviewOnly: Bool = false, delivery: DeliveryPolicy = .normal,
                  live: (any LiveTranscriptSession)? = nil) async {
@@ -180,14 +185,23 @@ extension DictationPipeline {
             return
         }
 
-        // 2. LLM (best effort)
+        // 2. LLM (best effort). A retry keeps its audio when cancelled; a new dictation has
+        // only these words, so they go to History (AD-264).
+        if !reviewOnly, delivery == .normal || delivery == .practice {
+            keepCancelledText = (token, { [weak self, context, timings] in
+                self?.finishDelivery(Self.cancelledReport, transcript: transcript, refinement: RefinementStage(refined: transcript.text),
+                                     final: Self.finalText(transcript.text, snapshot: snapshot), samples: samples, seconds: seconds,
+                                     context: context, target: target, snapshot: snapshot, token: token,
+                                     processingStarted: processingStarted, timings: timings)
+            })
+        }
         let refinement = await refine(transcript, context: context, snapshot: snapshot, token: token, timings: &timings)
+        if keepCancelledText?.token == token { keepCancelledText = nil }
         guard isCurrent(token) else { return }
 
         // 3. Script normalisation, then the dictionary always has the last word.
         let postStarted = ProcessInfo.processInfo.systemUptime
-        let normalised = ChineseScriptConverter.convert(refinement.refined, to: snapshot.asr.effectiveChineseScript)
-        var final = DictionaryPostProcessor.apply(normalised, entries: snapshot.dictionary)
+        var final = Self.finalText(refinement.refined, snapshot: snapshot)
         timings.postProcessingMs = Self.elapsed(since: postStarted)
 
         if reviewOnly {
