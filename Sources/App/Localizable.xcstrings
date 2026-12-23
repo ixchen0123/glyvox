@@ -2829,6 +2829,34 @@
         }
       }
     },
+    "Couldn’t transcribe this part" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo transcribir esta parte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この部分は文字起こしできませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一段未能识别"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一段沒有辨識到"
+          }
+        }
+      }
+    },
     "Delete the unfinished download of %@?" : {
       "localizations" : {
         "es" : {

@@ -1160,6 +1160,34 @@
         }
       }
     },
+    "[Couldn’t transcribe %@]" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[No se pudo transcribir %@]"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@ は文字起こしできませんでした]"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@ 未能识别]"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@ 沒有辨識到]"
+          }
+        }
+      }
+    },
     "A hosted GPT-Transcribe option for comparing recognition on your own audio." : {
       "localizations" : {
         "es" : {
@@ -10849,6 +10877,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "實色"
+          }
+        }
+      }
+    },
+    "Some parts couldn’t be transcribed. The transcript shows where." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas partes no se pudieron transcribir. La transcripción indica dónde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしできなかった部分があります。文字起こしの中で確認できます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分片段未能识别，转录文本中已标出位置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有些片段沒有辨識到，逐字稿中已標出位置"
+          }
+        }
+      }
+    },
+    "Some parts of the recording couldn’t be transcribed, so this summary may be incomplete." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas partes de la grabación no se pudieron transcribir, por lo que este resumen puede estar incompleto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音に文字起こしできなかった部分があるため、この要約は不完全な可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音中有部分片段未能识别，因此这份摘要可能不完整。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音中有些片段沒有辨識到，因此這份摘要可能不完整。"
           }
         }
       }

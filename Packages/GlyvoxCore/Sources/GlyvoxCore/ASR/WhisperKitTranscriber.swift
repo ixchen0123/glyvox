@@ -63,7 +63,7 @@ public actor WhisperKitTranscriber: Transcriber {
         var cues: [Transcript.Cue] = []
         // One window can hold several segments; they wait here until its decode is accepted.
         var segments: [TranscriptionSegment] = []
-        let recovery = LocalASRRecovery()
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { window in
             try await recovery.decodeAsync(window, using: { part in
                 let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
@@ -79,6 +79,7 @@ public actor WhisperKitTranscriber: Transcriber {
         recovery.log(engine: id, sampleCount: samples.count)
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         var transcript = Transcript(text: text, language: recovery.language, engine: id, latencyMs: ms)
+        recovery.report(in: &transcript)
         transcript.cues = WordConfidence.marked(cues, engine: id)
         return transcript
     }
@@ -132,7 +133,7 @@ public actor WhisperKitTranscriber: Transcriber {
     }
 
     /// File jobs call this on bounded windows and checkpoint only complete windows.
-    public func transcribeWords(samples: [Float], language: String?, offset: Double) async throws -> [TranscriptWord] {
+    public func transcribeWords(samples: [Float], language: String?, offset: Double) async throws -> MediaWindow {
         let pipe = try await loadedPipe()
         var options = DecodingOptions()
         options.task = .transcribe
@@ -146,7 +147,7 @@ public actor WhisperKitTranscriber: Transcriber {
         options.chunkingStrategy = nil
         var words: [TranscriptWord] = []
         var segments: [TranscriptionSegment] = []
-        let recovery = LocalASRRecovery()
+        let recovery = LocalASRRecovery(marksGaps: true)
         _ = try await recovery.decodeAsync(samples, using: { part in
             let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
             segments = results.flatMap(\.segments)
@@ -161,7 +162,7 @@ public actor WhisperKitTranscriber: Transcriber {
             }
         })
         recovery.log(engine: id, sampleCount: samples.count)
-        return words
+        return MediaWindow(words: words, gaps: recovery.gaps.map { $0.shifted(by: offset) })
     }
 
     /// Internal for the AD-082 output-guard hooks in WhisperKitTranscriber+Guards.swift.

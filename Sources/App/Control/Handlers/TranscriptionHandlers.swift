@@ -263,6 +263,7 @@ enum TranscriptionHandlers {
         value["durationSeconds"] = .number(document.completedSeconds)
         // A finished file without a word must not pass for a transcript.
         if isEmpty(document) { value["notice"] = .string(noWords) }
+        value["gaps"] = TranscriptOutput.gaps(document)
         if withText { value["text"] = .string(TranscriptOutput.plainText(document, original: false)) }
         return .object(value)
     }

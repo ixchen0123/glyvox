@@ -174,6 +174,7 @@ extension DictationPipeline {
         guard isCurrent(token) else { return }
         refinementPreparation?.prefixTask?.cancel()
         lastIssue = nil
+        reviewGaps = transcript.gaps
         guard !transcript.isEmpty else {
             finishWithoutWords(samples, seconds: seconds, silent: false, context: context, target: target, token: token,
                                snapshot: snapshot, reviewOnly: reviewOnly, delivery: delivery)
@@ -318,11 +319,13 @@ extension DictationPipeline {
     /// `scoresWords` asks engines whose word confidence costs an extra pass
     /// (Qwen3-ASR) to compute it; only a run that can open review needs it.
     func speechHints(for snapshot: RecordingSnapshot, language: String?, scoresWords: Bool = false) -> TranscriptionHints {
-        TranscriptionHints(language: language,
-                           vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
-                           chineseScript: snapshot.asr.effectiveChineseScript,
-                           biasOnDeviceSpeech: snapshot.vocabularyBiasesOnDeviceSpeech,
-                           scoresWords: scoresWords)
+        var hints = TranscriptionHints(language: language,
+                                       vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
+                                       chineseScript: snapshot.asr.effectiveChineseScript,
+                                       biasOnDeviceSpeech: snapshot.vocabularyBiasesOnDeviceSpeech,
+                                       scoresWords: scoresWords)
+        hints.marksGaps = snapshot.marksGaps
+        return hints
     }
 
     /// Recognises speech with the captured configuration. A failure keeps the

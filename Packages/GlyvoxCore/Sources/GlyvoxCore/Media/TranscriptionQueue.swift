@@ -405,9 +405,10 @@ public final class TranscriptionQueue {
             try write(JSONEncoder().encode(document), to: resultURL(item.id))
         }
         if let input = item.input { try? FileManager.default.removeItem(at: inputsDirectory.appendingPathComponent(input)) }
+        let notices = [document.issue, document.gapNotice].compactMap { $0 }
         edit(job.id, item.id) {
             $0.state = .done; $0.finishedAt = now(); $0.input = nil; $0.documentID = document.id
-            $0.holdsResult = keep == .none; $0.notice = document.issue
+            $0.holdsResult = keep == .none; $0.notice = notices.isEmpty ? nil : notices.joined(separator: " ")
         }
         // The result is safe before anything is removed; launch repeats a removal
         // that a crash interrupted.

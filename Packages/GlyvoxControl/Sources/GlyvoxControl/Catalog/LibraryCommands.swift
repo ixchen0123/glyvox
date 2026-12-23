@@ -40,7 +40,7 @@ extension CommandCatalog {
         CommandSpec("transcripts show", "Show a transcript.", arguments: [transcript],
                     options: [ParameterSpec("version", .string, "Version ID.", defaultText: "the newest"),
                               ParameterSpec("original", .flag, "Show the words before edits."), Shared.timestamps],
-                    result: "transcript: id, title, createdAt, versions[], speakers[], passages[], text, summary"),
+                    result: "transcript: id, title, createdAt, versions[], speakers[], passages[], text, summary, gaps[] when some speech could not be transcribed"),
         CommandSpec("transcripts export", "Export a transcript.", arguments: [transcript],
                     options: [ParameterSpec("version", .string, "Version ID.", defaultText: "the newest"),
                               ParameterSpec("original", .flag, "Export the words before edits."), Shared.format,

@@ -316,6 +316,7 @@ private struct MeetingLibraryCard: View {
             Text(document.noSpeechMessage(audioAvailable: playableAsset != nil)).supportingText()
         }
         if let issue = document.issue, !processing, !queued { Text(issue).supportingText().lineLimit(2).textSelection(.enabled) }
+        if let notice = document.gapNotice, !processing, !queued { Text(notice).supportingText().lineLimit(2) }
     }
 
     /// The player and the single next step for this recording.

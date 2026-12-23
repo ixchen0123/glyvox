@@ -27,6 +27,11 @@ import Foundation
                 value.words[index].overlapping = false
             }
         }
+        if RenderMode.value("MEDIA_GAP") == "1" {
+            // Five seconds the model could not finish, between two speakers.
+            for index in value.words.indices.suffix(2) { value.words[index].start += 5; value.words[index].end += 5 }
+            value.gaps = [.init(start: 9.8, end: 15.2)]
+        }
         value.rebuildTurns()
         return value
     }
@@ -43,7 +48,7 @@ import Foundation
     static func seed(_ history: HistoryStore) throws {
         let asset = try history.saveRecording(samples: Array(repeating: 0, count: 20 * 16_000), source: .imported)
         var saved = try history.createDocument(asset: asset, title: document.title, configuration: document.configuration)
-        saved.words = document.words; saved.turns = document.turns; saved.speakerNames = document.speakerNames
+        saved.words = document.words; saved.turns = document.turns; saved.gaps = document.gaps; saved.speakerNames = document.speakerNames
         saved.stage = .completed; saved.transcriptionComplete = true; saved.diarizationComplete = true
         _ = try history.updateDocument(saved)
         // Names only, as the editor's Recent menu offers them.
@@ -57,7 +62,7 @@ import Foundation
                                              createdAt: now.addingTimeInterval(-86_400))
         for title in ["Planning review · Original", "Planning review"] {
             var saved = try history.createDocument(asset: older, title: title, configuration: .init(language: "en", localModel: .qwenSmall))
-            saved.words = document.words; saved.turns = document.turns; saved.speakerNames = document.speakerNames
+            saved.words = document.words; saved.turns = document.turns; saved.gaps = document.gaps; saved.speakerNames = document.speakerNames
             saved.stage = .completed; saved.transcriptionComplete = true; saved.diarizationComplete = true
             _ = try history.updateDocument(saved)
         }

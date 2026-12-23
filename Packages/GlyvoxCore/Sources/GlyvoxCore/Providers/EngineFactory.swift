@@ -137,7 +137,7 @@ public actor EngineFactory {
 
     public func mediaCredential(for reference: String) throws -> String? { try credentialReader(reference) }
 
-    public func transcribeMediaWindow(_ samples: [Float], offset: Double, config: ASRConfig) async throws -> [TranscriptWord] {
+    public func transcribeMediaWindow(_ samples: [Float], offset: Double, config: ASRConfig) async throws -> MediaWindow {
         let language = try SpeechLanguagePolicy.resolve(config).language
         guard config.kind.isLocal else { throw MediaError.unsupportedModel }
         // Exact digital silence contains no speech; do not let generative models invent a segment.
@@ -151,21 +151,27 @@ public actor EngineFactory {
             let engine = try await self.prepareExclusive(config, forMedia: true)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
-            let words: [TranscriptWord]
+            let window: MediaWindow
             if let whisper = engine as? WhisperKitTranscriber {
-                words = try await whisper.transcribeWords(samples: samples, language: language, offset: offset)
+                window = try await whisper.transcribeWords(samples: samples, language: language, offset: offset)
             } else {
-                let result = try await engine.transcribe(samples: samples, hints: .init(language: language, chineseScript: config.effectiveChineseScript))
+                var hints = TranscriptionHints(language: language, chineseScript: config.effectiveChineseScript)
+                hints.marksGaps = true
+                let result = try await engine.transcribe(samples: samples, hints: hints)
                 // Measured audio-segment bounds, never invented times for individual words.
                 // AD-082: a decoder loop inside a media window is cut to one occurrence. The
-                // engine already failed if it stopped before the end of the audio (AD-263).
-                let text = TranscriptRepetition.trimmed(result.text) ?? result.text
-                words = result.isEmpty ? [] : [.init(start: offset, end: offset + Double(samples.count) / 16_000,
-                                                      text: Self.segmentText(text), timing: .segment)]
+                // engine already marked what it could not finish (AD-263).
+                let whole = Transcript.Cue(text: result.text, start: 0, end: Double(samples.count) / 16_000)
+                let runs = result.gaps.isEmpty ? [whole] : result.runs
+                window = MediaWindow(words: runs.compactMap { run in
+                    guard !run.text.allSatisfy(\.isWhitespace) else { return nil }
+                    return .init(start: offset + run.start, end: offset + run.end,
+                                 text: Self.segmentText(TranscriptRepetition.trimmed(run.text) ?? run.text), timing: .segment)
+                }, gaps: result.gaps.map { $0.shifted(by: offset) })
             }
             try Task.checkCancellation()
             await self.markUsed(engine.id)
-            return words
+            return window
         }
     }
 

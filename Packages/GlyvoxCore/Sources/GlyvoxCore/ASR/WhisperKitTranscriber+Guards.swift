@@ -28,7 +28,7 @@ extension WhisperKitTranscriber: LocalASRGuardSupport {
         options.windowClipTime = 0
         options.chunkingStrategy = nil
         options.noSpeechThreshold = nil
-        let recovery = LocalASRRecovery()
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { window in
             try await recovery.decodeAsync(window, using: { part in
                 let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
@@ -37,8 +37,10 @@ extension WhisperKitTranscriber: LocalASRGuardSupport {
             })
         }
         recovery.log(engine: id, sampleCount: samples.count)
-        return Transcript(text: text, language: recovery.language, engine: id,
-                          latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        var transcript = Transcript(text: text, language: recovery.language, engine: id,
+                                    latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        recovery.report(in: &transcript)
+        return transcript
     }
 
     /// Whisper's language distribution for the first 30 seconds: one encoder pass

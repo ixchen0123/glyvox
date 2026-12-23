@@ -69,7 +69,7 @@ public actor Qwen3ASRTranscriber: Transcriber {
         let started = Date()
         // The options of the decode whose text was kept, so the score reads the same prompt.
         var used = options
-        let recovery = LocalASRRecovery()
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
         let result = try Self.decodeChunks(samples, decode: { chunk in
             // AD-082: a decoder loop stops at a duration-scaled cap, not 1,024 tokens.
             var chunkOptions = options
@@ -91,6 +91,7 @@ public actor Qwen3ASRTranscriber: Transcriber {
         recovery.log(engine: id, sampleCount: samples.count)
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         var transcript = Transcript(text: result.text, language: language, engine: id, latencyMs: ms)
+        recovery.report(in: &transcript)
         transcript.cues = WordConfidence.marked(result.cues, engine: id)
         return transcript
     }

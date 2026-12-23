@@ -49,7 +49,7 @@ public actor GGUFTranscriber: Transcriber {
         let native = try await loadedModel()
         let started = Date()
         let readsWords = readsWords
-        let recovery = LocalASRRecovery(skipsSilence: true)
+        let recovery = LocalASRRecovery(skipsSilence: true, marksGaps: hints.marksGaps)
         var tokens: [WordConfidence.Token] = []
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: native.windowSeconds) { window in
             try await recovery.decodeAsync(window, using: { part in
@@ -67,6 +67,7 @@ public actor GGUFTranscriber: Transcriber {
         let fixedLanguage = entry.supportedLanguages.count == 1 ? entry.supportedLanguages[0] : nil
         var transcript = Transcript(text: text, language: recovery.language ?? language ?? fixedLanguage, engine: id,
                                     latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        recovery.report(in: &transcript)
         transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
         return transcript
     }

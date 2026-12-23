@@ -102,7 +102,7 @@ public actor SherpaTranscriber: Transcriber {
         // are split at silences so memory and latency stay bounded.
         // Token times move to recording time for word confidence (AD-190).
         var tokens: [WordConfidence.Token] = []
-        let recovery = LocalASRRecovery()
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
         // Only FireRedASR2 has an output cap; the others read every frame (AD-263).
         let hasCap = model == .fireRed
         var text = try AudioChunker.transcribe(samples, maxSeconds: Self.chunkSeconds) { window in
@@ -122,6 +122,12 @@ public actor SherpaTranscriber: Transcriber {
         // Joint-language decoders return no detected language through this API.
         // Do not report an ignored language hint as recognition metadata.
         var transcript = Transcript(text: text, language: configuration.language, engine: id, latencyMs: ms, adjustments: adjustments)
+        recovery.report(in: &transcript)
+        if model.isSenseVoice || model == .fireRed {
+            for index in transcript.runs.indices {
+                transcript.runs[index].text = SpokenTextNormalizer.normalizeCapitalizedOutput(transcript.runs[index].text, vocabulary: hints.vocabulary).0
+            }
+        }
         transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
         return transcript
     }

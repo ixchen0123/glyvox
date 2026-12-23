@@ -34,7 +34,7 @@ public actor FluidAudioTranscriber: Transcriber {
         let manager = try await loadedManager()
         let started = Date()
         var cues: [Transcript.Cue] = []
-        let recovery = LocalASRRecovery(skipsSilence: true)
+        let recovery = LocalASRRecovery(skipsSilence: true, marksGaps: hints.marksGaps)
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 15) { window in
             try await recovery.decodeAsync(window, using: { part in
                 var state = try TdtDecoderState(decoderLayers: await manager.decoderLayerCount)
@@ -49,6 +49,7 @@ public actor FluidAudioTranscriber: Transcriber {
         recovery.log(engine: id, sampleCount: samples.count)
         var transcript = Transcript(text: text, language: entry.languages.count == 1 ? entry.languages[0] : nil,
                                     engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+        recovery.report(in: &transcript)
         transcript.cues = WordConfidence.marked(cues, engine: id)
         return transcript
     }
