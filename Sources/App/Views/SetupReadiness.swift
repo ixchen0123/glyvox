@@ -53,6 +53,9 @@ final class SetupFacts {
         var scriptIssue: String?
         var appleIntelligenceIssue: String?
         var cliMissing = false
+        /// Installed subscription CLIs, looked for only while refinement is off so
+        /// setup and Home can offer them. Empty until measured, never "checking".
+        var subscriptionTools: [LLMProviderKind] = []
         /// Installed state of each measured `Inputs.ruleSpeech` model; an
         /// unmeasured model is absent and `pending` holds `.ruleSpeech`.
         var ruleSpeech: [RuleSpeech] = []
@@ -121,6 +124,11 @@ final class SetupFacts {
             values.cliMissing = known(.cli, { $0.llm.kind == kind && $0.llm.cliPaths[kind.rawValue] == inputs.llm.cliPaths[kind.rawValue] },
                                       \.cliMissing) ?? false
         }
+        if inputs.llm.kind == .none {
+            values.subscriptionTools = measurements.first {
+                $0.inputs.llm.kind == .none && $0.inputs.llm.cliPaths == inputs.llm.cliPaths
+            }?.values.subscriptionTools ?? []
+        }
         for config in inputs.ruleSpeech {
             let installed = measurements.lazy.compactMap { measurement -> Bool? in
                 if measurement.inputs.speech == config { return measurement.values.speechInstalled }
@@ -150,6 +158,7 @@ final class SetupFacts {
         values.scriptIssue = inputs.scriptPath.flatMap { ScriptDelivery.unavailableReason(path: $0) }
         if inputs.llm.kind == .appleIntelligence { values.appleIntelligenceIssue = AppleIntelligenceRefiner.unavailableReason }
         values.cliMissing = inputs.llm.kind.isCLI && inputs.llm.cliExecutable == nil
+        if inputs.llm.kind == .none { values.subscriptionTools = SubscriptionTools.installed(inputs.llm) }
         values.ruleSpeech = inputs.ruleSpeech.map { RuleSpeech(config: $0, installed: LocalModels.isInstalled($0)) }
         return values
     }
@@ -448,7 +457,12 @@ struct SetupReadiness {
 
     var refinementDetail: String {
         let llm = container.settings.llm
-        guard llm.kind != .none, container.effectiveProfile.usesLLM else { return String(localized: "Off · original transcript") }
+        guard llm.kind != .none, container.effectiveProfile.usesLLM else {
+            if container.effectiveProfile.usesLLM, let tool = facts.subscriptionTools.first {
+                return String(localized: "Off · \(tool.shortTitle) is installed and can be used")
+            }
+            return String(localized: "Off · original transcript")
+        }
         if llm.kind == .appleIntelligence {
             if facts.pending.contains(.appleIntelligence) { return String(localized: "Checking Apple Intelligence…") }
             return facts.appleIntelligenceIssue ?? String(localized: "On-device · \(container.effectiveProfile.displayName)")

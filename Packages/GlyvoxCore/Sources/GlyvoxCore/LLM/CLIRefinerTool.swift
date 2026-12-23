@@ -18,6 +18,14 @@ extension CLIRefiner {
             }
         }
 
+        /// A product name, the same in every language.
+        public var title: String {
+            switch self {
+            case .claudeCode: return "Claude Code"
+            case .codex: return "Codex"
+            }
+        }
+
         /// Offline suggestions only. The picker normally discovers models from the CLI.
         public var modelSuggestions: [String] {
             switch self {

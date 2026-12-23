@@ -225,8 +225,26 @@ struct RefinementSettings: View {
             testResult = String(localized: "Refinement is off")
             return
         }
-        let req = RefineRequest(
-            transcript: RefinementSample.transcript(for: container.speechConfig),
+        do {
+            let answer = try await RefinementTrial.answer(from: refiner, to: RefinementSample.request(for: container))
+            let r = answer.result
+            guard testID == token, !Task.isCancelled else { return }
+            let host = config.kind == .openRouter
+                ? " · " + (r.servedBy.map { String(localized: "Served by \($0)") } ?? String(localized: "Provider not reported"))
+                : ""
+            testResult = String(localized: "OK in \(r.latencyMs) ms\(host): \(answer.text.prefix(60))")
+        } catch {
+            guard testID == token, !Task.isCancelled else { return }
+            testResult = String(localized: "Failed. \(error.localizedDescription)")
+        }
+    }
+}
+
+extension RefinementSample {
+    /// The sample as the active profile would refine it, without context or Vocabulary.
+    @MainActor static func request(for container: AppContainer) -> RefineRequest {
+        RefineRequest(
+            transcript: transcript(for: container.speechConfig),
             profile: container.profiles.activeProfile,
             baseRules: container.profiles.baseRules,
             context: .empty, family: .general, dictionary: [],
@@ -234,26 +252,6 @@ struct RefinementSettings: View {
             speechLanguages: container.speechConfig.refinementLanguages(),
             languageNoteOverrides: container.profiles.languageNotes
         )
-        do {
-            let r = try await refiner.refine(req)
-            guard testID == token, !Task.isCancelled else { return }
-            // The same check dictation applies, so a provider that writes its reasoning
-            // into the answer fails here instead of looking healthy.
-            let allowsLanguageChange = !req.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            let checked = RefinementFidelity.check(output: r.text, transcript: req.transcript, recentDictations: [],
-                                                   allowsLanguageChange: allowsLanguageChange)
-            if let violation = checked.violation {
-                testResult = String(localized: "Failed. \(violation.message)")
-                return
-            }
-            let host = config.kind == .openRouter
-                ? " · " + (r.servedBy.map { String(localized: "Served by \($0)") } ?? String(localized: "Provider not reported"))
-                : ""
-            testResult = String(localized: "OK in \(r.latencyMs) ms\(host): \(checked.text.prefix(60))")
-        } catch {
-            guard testID == token, !Task.isCancelled else { return }
-            testResult = String(localized: "Failed. \(error.localizedDescription)")
-        }
     }
 }
 

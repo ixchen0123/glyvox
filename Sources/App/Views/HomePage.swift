@@ -265,7 +265,11 @@ struct HomePage: View {
         RowDivider()
         HealthRow(tone: refinementTone, title: "Refinement", detail: readiness.refinementDetail) {
             if refinementTone == .attention {
-                Button(readiness.refinementNeedsKey ? "Add API Key" : "Models") { container.navigation.page = .models }
+                Button(readiness.refinementNeedsKey ? "Add API Key" : "Models") { container.navigation.openRefinement() }
+                    .buttonStyle(SoftButtonStyle())
+            } else if container.settings.llm.kind == .none {
+                // Off is a valid choice; turning it on starts with a provider, not a profile.
+                Button("Open Models") { container.navigation.openRefinement() }
                     .buttonStyle(SoftButtonStyle())
             } else {
                 Button("Profiles") { container.navigation.page = .profiles }.buttonStyle(SoftButtonStyle())

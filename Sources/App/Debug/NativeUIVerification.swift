@@ -501,11 +501,15 @@ enum NativeUIVerification {
         // Injected availability: the fixture never depends on this Mac's Apple Intelligence.
         setenv("GLYVOX_RENDER_APPLE_INTELLIGENCE", "available", 1)
         defer { unsetenv("GLYVOX_RENDER_APPLE_INTELLIGENCE") }
+        // Injected too: this Mac's own Claude Code or Codex is never looked for or started.
+        setenv("GLYVOX_RENDER_CLI_TOOLS", "claudeCode", 1)
+        defer { unsetenv("GLYVOX_RENDER_CLI_TOOLS") }
         next(.done)
         precondition(settings.onboarding.isComplete && settings.onboarding.isPresented && !settings.isOnboardingPractice)
         precondition(text(find(id: "onboarding.ready-instruction", in: window)).contains("use your shortcut"))
         capture(window, to: directory.appendingPathComponent("onboarding-ready.png"))
         precondition(settings.llm.kind == .none, "Practice restores refinement off before Ready")
+        precondition(text(window).contains("Or use Claude Code (installed) or an API key"), "Other ways stay one line below")
         precondition(press(id: "onboarding.use-apple-intelligence", in: window)); pump()
         precondition(settings.llm.kind == .appleIntelligence, "One click chooses on-device refinement")
         precondition(text(find(id: "onboarding.refinement", in: window)).contains("Apple Intelligence tidies your words"))

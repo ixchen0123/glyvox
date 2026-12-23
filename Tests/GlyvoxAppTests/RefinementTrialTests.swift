@@ -1,0 +1,110 @@
+import Foundation
+import GlyvoxControl
+@testable import GlyvoxCore
+import XCTest
+
+/// AD-244: setup saves a subscription only after a good answer. Stand-in refiners only;
+/// nothing starts Claude Code or Codex.
+@MainActor
+final class OnboardingRefinementTrialTests: XCTestCase {
+    private struct StubRefiner: Refiner {
+        let id = "stub"
+        let answer: @Sendable (RefineRequest) async throws -> String
+        func refine(_ request: RefineRequest) async throws -> RefineResult {
+            RefineResult(text: try await answer(request), engine: id, latencyMs: 1, promptVersion: "test")
+        }
+    }
+
+    private func trial(_ answer: @escaping @Sendable (RefineRequest) async throws -> String) -> RefinementTrial {
+        RefinementTrial(makeRefiner: { _ in StubRefiner(answer: answer) }, isOffline: { false }, isSignedOut: { _ in false })
+    }
+
+    func testOnlyAGoodAnswerIsSavedAndEverythingElseLeavesRefinementAlone() async {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let container = isolated.container
+        container.settings.llm.select(.none)
+        let off = container.settings.llm
+        let choice = OnboardingRefinementTrial()
+
+        // Failed: nothing saved, and the press is not repeated.
+        choice.start(.codex, in: container, using: trial { _ in throw RefinerError.http(status: 429, body: "") })
+        XCTAssertEqual(choice.phase, .checking(.codex))
+        XCTAssertEqual(container.settings.llm, off, "Nothing is saved while checking")
+        await choice.finished()
+        XCTAssertEqual(choice.phase, .failed(.codex, .limitReached))
+        XCTAssertEqual(container.settings.llm, off)
+
+        // Cancelled: back to the choice.
+        let (running, signal) = AsyncStream.makeStream(of: Void.self)
+        choice.start(.claudeCode, in: container, using: trial { request in
+            signal.yield()
+            try? await Task.sleep(for: .seconds(30))
+            return request.transcript
+        })
+        for await _ in running { break }
+        choice.cancel()
+        XCTAssertEqual(choice.phase, .idle)
+        XCTAssertEqual(container.settings.llm, off)
+
+        // Another choice made during the check stays.
+        choice.start(.claudeCode, in: container, using: trial { $0.transcript })
+        container.settings.llm.select(.appleIntelligence)
+        await choice.finished()
+        XCTAssertEqual(choice.phase, .idle)
+        XCTAssertEqual(container.settings.llm.kind, .appleIntelligence)
+        container.settings.llm.select(.none)
+
+        // Answered: saved.
+        choice.start(.claudeCode, in: container, using: trial { $0.transcript })
+        await choice.finished()
+        XCTAssertEqual(choice.phase, .confirmed(.claudeCode))
+        XCTAssertEqual(container.settings.llm.kind, .claudeCode)
+    }
+
+    /// Home names a found tool only once it was measured, only while refinement is off and
+    /// only for a profile that refines.
+    func testHomeNamesAFoundToolOnlyWhileRefinementIsOff() async {
+        let facts = SetupFacts(measurer: { inputs in
+            var values = SetupFacts.Values()
+            if inputs.llm.kind == .none { values.subscriptionTools = [.claudeCode] }
+            return values
+        }, measuresDuringRenders: false)
+        let off = SetupFacts.Inputs(speech: ASRConfig(kind: .openAI, language: "en"), llm: LLMConfig(kind: .none))
+        XCTAssertEqual(facts.values(for: off).subscriptionTools, [])
+        XCTAssertTrue(facts.values(for: off).pending.isEmpty, "Looking for tools is never a setup step")
+        await facts.refresh(off)
+        XCTAssertEqual(facts.values(for: off).subscriptionTools, [.claudeCode])
+        // Another speech model keeps the answer until its own refresh lands.
+        var other = off
+        other.speech = ASRConfig(kind: .groq, language: "en")
+        XCTAssertEqual(facts.values(for: other).subscriptionTools, [.claudeCode])
+        other.llm.select(.claudeCode)
+        XCTAssertEqual(facts.values(for: other).subscriptionTools, [])
+    }
+
+    func testOpeningRefinementIsForgottenWhenAnotherPageOpens() {
+        let navigation = Navigation()
+        navigation.openRefinement()
+        XCTAssertEqual(navigation.page, .models)
+        XCTAssertTrue(navigation.scrollsToRefinement)
+        navigation.page = .history
+        XCTAssertFalse(navigation.scrollsToRefinement)
+    }
+
+    /// `glyvox` never sends subscription users to an API key, and never repeats a tool's
+    /// own message, which can hold the text that was sent.
+    func testCommandFailuresMatchHowTheProviderSignsIn() throws {
+        let tool = LLMConfig(kind: .claudeCode), cloud = LLMConfig(kind: .openAI)
+        let refused = try XCTUnwrap(RefinementRun.failure(RefinerError.http(status: 401, body: ""), tool) as? ControlError)
+        XCTAssertEqual(refused.code, .setupRequired)
+        XCTAssertFalse("\(refused.message) \(refused.next ?? "")".lowercased().contains("key"))
+        let ended = try XCTUnwrap(RefinementRun.failure(RefinerError.toolFailed(name: "Codex", message: "secret words"), tool) as? ControlError)
+        XCTAssertEqual(ended.code, .internal)
+        XCTAssertFalse(ended.message.contains("secret words"))
+        XCTAssertFalse(ended.message.contains("HTTP"))
+        let key = try XCTUnwrap(RefinementRun.failure(RefinerError.http(status: 401, body: ""), cloud) as? ControlError)
+        XCTAssertEqual(key.code, .setupRequired)
+        XCTAssertTrue(key.message.contains("API key"))
+    }
+}

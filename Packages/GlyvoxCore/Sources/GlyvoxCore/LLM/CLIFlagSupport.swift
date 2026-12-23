@@ -12,6 +12,9 @@ struct CLICapabilities: Equatable, Sendable {
     var flags: Set<String>?
     /// Codex `-c` keys this version reports as unknown configuration fields.
     var rejectedOverrides: Set<String> = []
+    /// Claude Code's help lists its `auth` command. A version without it would take
+    /// `auth status` as a prompt and send it.
+    var hasAuthCommand = false
 }
 
 /// Reads `CLICapabilities` once per executable file (resolved path, size and
@@ -41,6 +44,7 @@ actor CLIFlagSupport {
         }
         let flags = Self.parse(help.stdout)
         var result = CLICapabilities(flags: flags.isEmpty ? nil : flags)
+        if tool == .claudeCode { result.hasAuthCommand = Self.listsAuthCommand(help.stdout) }
         if tool == .codex {
             result.rejectedOverrides = await Self.rejectedCodexOverrides(executable: executable, timeout: timeout)
         }
@@ -52,6 +56,10 @@ actor CLIFlagSupport {
     static func parse(_ help: String) -> Set<String> {
         let pattern = #/--[a-z0-9][a-z0-9-]*/#
         return Set(help.matches(of: pattern).map { String($0.output) })
+    }
+
+    static func listsAuthCommand(_ help: String) -> Bool {
+        help.contains(#/^\s+auth\b/#.anchorsMatchLineEndings())
     }
 
     static func overrideKey(_ override: String) -> String {

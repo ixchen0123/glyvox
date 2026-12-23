@@ -30,6 +30,19 @@ equal to them and the request check below reads.
   features list`, which only loads the configuration, and each key it names is
   dropped. A failed help run passes every option and is retried after 30 seconds.
 
+## Is anyone signed in?
+
+Guided setup sends one sample when the user chooses a tool, and saves the choice
+only after a good answer (AD-244). If that request fails, Glyvox asks the tool once
+whether a login is stored: `claude auth status` or `codex login status`, in the same
+environment as the request. It reads only the exit code (1 means signed out) and
+discards the output, which can name the account. Any other code, a slow answer or a
+Claude Code version whose help lists no `auth` command counts as unknown: such a
+version could take the words as a prompt. Nothing asks in the background.
+
+A tool that ends without an answer reports `RefinerError.toolFailed`, never its exit
+code as an HTTP status.
+
 ## Claude Code
 
 Arguments: `-p --output-format stream-json --verbose --system-prompt <Glyvox
