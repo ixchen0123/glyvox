@@ -79,6 +79,10 @@ const mixedGuide = localizedPath(
 
 <GuideLayout guide={guide}>
   <GuideSection id="requirements" title="Qué necesitas">
+    <p>
+      Con un modelo de voz local, Glyvox convierte tu voz en texto en tu Mac sin
+      conexión a internet. Para configurarlo necesitas:
+    </p>
     <ul>
       <li>Un Mac con Apple silicon y macOS 15 o posterior.</li>
       <li>Glyvox instalado, con los permisos de Micrófono y Accesibilidad.</li>
@@ -117,16 +121,21 @@ const mixedGuide = localizedPath(
         <p>
           Abre Modelos y elige un modelo local que admita tu idioma. Glyvox solo
           descarga modelos cuando se lo pides. Un modelo instalado se carga solo
-          cuando empiezas a dictar.
+          cuando empiezas a dictar. Si tu red no puede acceder a la descarga, es
+          posible que Modelos te ofrezca SenseVoice desde otra fuente, para
+          chino, cantonés, inglés, japonés y coreano.
         </p>
       </li>
       <li>
         <h3>Elige una limpieza local, u omítela</h3>
         <p>
-          En Modelos → Refinamiento, elige Apple Intelligence en un sistema
-          compatible, o conecta LM Studio u Ollama ejecutándose en este Mac.
-          Para pasar de voz a texto sin limpieza con IA, desactiva «Refinar
-          transcripción» en tu perfil activo, en Perfiles.
+          En una instalación nueva, el refinamiento está desactivado. Para
+          limpiar el texto en este Mac, abre Modelos → Refinamiento y elige
+          Apple Intelligence en un sistema compatible, o conecta LM Studio u
+          Ollama ejecutándose en este Mac y elige uno de sus modelos. Glyvox no
+          los ha comparado, así que no recomienda ninguno. Para pasar de voz a
+          texto sin limpieza con IA, deja el refinamiento desactivado o
+          desactiva «Refinar transcripción» en tu perfil activo, en Perfiles.
         </p>
       </li>
       <li>
@@ -347,6 +356,10 @@ const mixedGuide = localizedPath(
       para procesar tu dictado. Las primeras descargas y las actualizaciones de
       la app son actividades de red aparte. Un endpoint personalizado en otro
       equipo no es procesamiento en este Mac.
+    </p>
+    <p>
+      Si refinas con un servicio en línea, Claude Code o Codex, Glyvox pega tus
+      palabras sin refinar cuando no tienes conexión.
     </p>
     <p>
       Lee{" "}

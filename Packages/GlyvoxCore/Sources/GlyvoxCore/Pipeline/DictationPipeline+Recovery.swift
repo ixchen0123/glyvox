@@ -68,7 +68,7 @@ extension DictationPipeline {
     /// Shown when a recording stopped at the kept-audio budget instead of its limit.
     func keptBudgetStopNotice(seconds: Double) -> String {
         let duration = Duration.seconds(seconds.rounded()).formatted(.time(pattern: .minuteSecond))
-        return String(localized: "Recording stopped at \(duration) because recordings waiting for retry use the rest of the memory limit. Retry or discard them in Glyvox for longer recordings.", bundle: .module)
+        return String(localized: "Recording stopped after \(duration) because recordings waiting for retry use the rest of the memory limit. Retry or discard them in Glyvox for longer recordings.", bundle: .module)
     }
 
     /// Review old audio without insertion, clipboard changes, or duplicate history.

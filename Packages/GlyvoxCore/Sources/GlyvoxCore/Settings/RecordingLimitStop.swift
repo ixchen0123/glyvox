@@ -14,9 +14,9 @@ public enum RecordingLimitStop: Equatable, Sendable {
     public var notice: String {
         switch self {
         case .setting(let seconds):
-            String(localized: "Recording stopped at \(Self.time(seconds)), the maximum in Settings. Anything you said after that wasn’t recorded.", bundle: .module)
+            String(localized: "Recording stopped after \(Self.time(seconds)), the maximum in Settings. Anything you said after that wasn’t recorded.", bundle: .module)
         case .service(let name, let seconds):
-            String(localized: "Recording stopped at \(Self.time(seconds)), the longest \(name) can transcribe at once. Anything you said after that wasn’t recorded.", bundle: .module)
+            String(localized: "Recording stopped after \(Self.time(seconds)), the longest \(name) can transcribe at once. Anything you said after that wasn’t recorded.", bundle: .module)
         }
     }
 

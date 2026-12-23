@@ -37,6 +37,7 @@ TextInsertionTests TextDeliveryRegressionTests AppContextTests PromptBuilderTest
 HighRiskFlagsTests SendDecisionTests SpeedPipelineTests
 SilentRecordingTests PressToCaptureTests RefinementFidelityTests LocalizationCatalogTests
 EngineFactoryLeaseTests MemoryPressureTests OnboardingProgressTests
+RefinementModelChoiceTests CLIDefaultModelTests
 """.split()
 CASES = """
 AppIdentityTests/testDefaultsMigrationPreservesNewValuesAndRunsOnlyOnce

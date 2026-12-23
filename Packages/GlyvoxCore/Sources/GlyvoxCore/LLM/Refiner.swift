@@ -93,6 +93,18 @@ public enum RefinerError: Error, LocalizedError {
     case timeout
     /// The system reports no network (AD-264).
     case offline
+    /// The user has not chosen a model yet (AD-284).
+    case modelNotChosen
+    /// Codex did not report which model it uses by default, and a request without a name
+    /// would carry Codex's own tools and instructions (AD-227).
+    case codexDefaultUnknown
+    /// The provider answered that it does not serve this model.
+    case modelUnavailable(String)
+
+    /// A refused request: one whose model the provider does not serve gets its own case.
+    static func refused(status: Int, body: String, model: String) -> RefinerError {
+        MissingModelReply.matches(status: status, body: body, model: model) ? .modelUnavailable(model) : .http(status: status, body: body)
+    }
 
     public var errorDescription: String? {
         switch self {
@@ -107,6 +119,10 @@ public enum RefinerError: Error, LocalizedError {
         case .emptyOutput: return String(localized: "The refinement provider returned empty text.", bundle: .module)
         case .timeout: return String(localized: "Refinement timed out.", bundle: .module)
         case .offline: return String(localized: "You’re offline.", bundle: .module)
+        case .modelNotChosen: return RecordingPrerequisites.missingRefinementModel
+        case .codexDefaultUnknown: return String(localized: "Can’t read Codex’s default model. Choose a model in Models.", bundle: .module)
+        case .modelUnavailable(let model):
+            return String(localized: "The provider doesn’t offer the model \(model). Choose another refinement model in Models.", bundle: .module)
         }
     }
 }

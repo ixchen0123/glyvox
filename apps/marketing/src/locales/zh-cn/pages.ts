@@ -14,9 +14,9 @@ export const zhCn: PageCopy = {
     action: "返回首页",
   },
   hub: {
-    title: "Mac 听写设置与模型指南 | Glyvox",
+    title: "Mac 语音输入设置与模型指南 | Glyvox",
     description:
-      "Glyvox 实用指南：离线听写、中英混说、Claude Code 和终端、本机或云端模型、会议转录、App 对比，以及下载还是自己编译怎么选。",
+      "Glyvox 实用指南：离线语音输入、中英文混合、Claude Code 和终端、隐私与本机模型、会议录音转文字，以及语音输入软件对比。",
     heading: "听写指南",
     help: ["已经设置好却出了问题？", "检查权限、快捷键和常见问题。"],
     get: "获取 Glyvox",
@@ -118,53 +118,59 @@ export const zhCn: PageCopy = {
       summary: "发现疑点才停下来，选对字再粘贴。",
     },
     "offline-dictation-on-mac": {
-      title: "在 Mac 上设置离线听写",
+      title: "在 Mac 上设置离线语音输入",
       description:
-        "为 Glyvox 设置本机语音识别和可选的本机 AI 润色。了解 Mac 的要求、该选哪个模型、Glyvox 自己对英语、日语和韩语的测量，以及权限和模式。",
+        "不联网也能在 Mac 上把语音转成文字：Glyvox 的本机模型怎么选、需要什么 Mac、权限怎么设，AI 润色也能留在本机。附英语、日语和韩语实测。",
       summary: "为你的语言选一个语音模型，让润色也留在本机，完成第一次听写。",
     },
     "mixed-chinese-english-dictation": {
-      title: "在 Mac 上中英混着说：本机模型怎么选",
+      title: "中英文混合语音输入：Mac 本机模型怎么选",
       description:
-        "一句话里夹着英文术语，该选哪个本机语音模型？Glyvox 自行测量了各模型的错误率、英文词保留率、下载大小、内存和速度。",
+        "一句话夹着英文术语，不用切换语言也能识别。Glyvox 自行测量了各本机语音模型的错误率、英文词保留率、下载大小、内存和速度。",
       summary: "中英混说该用哪个本机模型，附 Glyvox 的实测取舍。",
     },
     "dictate-to-claude-code-and-terminals": {
-      title: "用语音给 Claude Code、Codex 和终端输入提示词",
+      title: "Claude Code 中文语音输入，Codex 和终端也能用",
       description:
-        "在 Mac 上用语音输入 Claude Code 和 Codex 提示词。对比内置 /voice 与 Glyvox，按 App 设置模式，粘贴前确认改动。",
+        "Claude Code 内置的 /voice 没有列出中文。说明如何在 Mac 上用 Glyvox 以中文语音输入 Claude Code、Codex 和终端，并在粘贴前确认。",
       summary: "对比内置 /voice 与 Glyvox，粘贴前确认改动，按 App 切换模式。",
     },
     "let-ai-agents-use-glyvox": {
-      title: "让 AI 智能体使用 Glyvox",
-      metaTitle: "让 AI 智能体用命令行操作 Glyvox 转录录音",
+      title: "用 Claude Code 或 Codex 把录音转成文字",
       description:
-        "让 Claude Code 或 Codex 创建 Glyvox 模式、转录整个文件夹并导出字幕。说明怎么打开、智能体能看到什么，以及使用限制。",
+        "让 Claude Code 或 Codex 用 Glyvox 把整个文件夹的录音转成文字并导出字幕。说明怎么打开、智能体能看到什么，以及使用限制。",
       summary: "一句话就能创建模式、转录整个文件夹并拿到字幕。",
     },
     "local-vs-cloud-dictation": {
-      title: "听写用本机还是云端",
+      title: "语音输入的隐私：用本机还是云端模型",
       description:
-        "比较 Glyvox 的本机与云端语音识别和润色选项。选择设置之前，先看清音频、转录文本和已开启的 App 上下文会去哪里。",
+        "语音输入时，声音和文字会发送到哪里？逐一说明 Glyvox 本机与云端的每种组合发送什么、发给谁，以及怎样让两者都留在 Mac 上。",
       summary: "看清每种模型组合下，你的音频和文字会去哪里。",
     },
     "free-source-or-official-app": {
       title: "下载 Glyvox 还是自己编译？",
+      metaTitle: "免费开源的 Mac 语音输入：下载 Glyvox 或自己编译",
       description:
         "Glyvox 免费开源。比较已签名、会自动更新的下载版，以及用 Xcode 自己编译、可以修改代码或参与贡献的版本。",
       summary: "两种都免费。比较安装、第一次打开、更新和能修改的范围。",
     },
     "private-meeting-transcription": {
-      title: "在自己的 Mac 上把会议转成转录稿",
+      title: "Mac 会议录音转文字，在本机处理",
       description:
-        "在「转录」页面录下会议的 App 音频和麦克风，或导入文件，在 Mac 上转录，可选择标出发言人。另附所需权限、限制和导出格式。",
+        "在 Mac 上录下会议的 App 音频和麦克风，或导入录音、视频文件，在本机转成文字，可选择标出发言人。另附所需权限、限制和导出格式。",
       summary: "录下通话或导入文件，标出发言人，再导出字幕。",
     },
-    "compare-mac-dictation-apps": {
-      title: "Glyvox 与另外九款听写工具对比",
-      metaTitle: "Glyvox 与 Wispr Flow、Superwhisper、VoiceInk 等对比",
+    "mac-dictation-not-working": {
+      title: "Mac 听写没反应、语音输入突然不好使怎么办？",
       description:
-        "比较 Glyvox、Wispr Flow、Superwhisper、MacWhisper、VoiceInk、FluidVoice、OpenWhispr 等工具的费用、本地处理、文件转录和支持设备。",
+        "Mac 自带的听写（语音输入）按了没反应，或打不出字？依次检查设置、快捷键、语音控制和麦克风，再看终端、Google 文档和 Chrome 怎么处理。",
+      summary: "依次检查 Mac 的设置，再看终端、Google 文档和 Chrome。",
+    },
+    "compare-mac-dictation-apps": {
+      title: "十款 Mac 语音输入软件对比",
+      metaTitle: "Mac 语音输入软件对比：Typeless、Wispr Flow、Glyvox 等",
+      description:
+        "比较 Mac 自带听写、Typeless、Wispr Flow、Superwhisper、VoiceInk、MacWhisper、Glyvox 等十款工具的费用、本地处理、文件转录和支持设备。",
       summary: "比较十款工具的费用、本地处理、文件转录和支持设备。",
     },
   },

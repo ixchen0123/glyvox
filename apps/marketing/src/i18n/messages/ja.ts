@@ -60,6 +60,8 @@ export const ja: Messages = {
     },
     get: "Mac 版を無料ダウンロード",
     copyLink: "Mac 版のリンクをコピー",
+    shareLink: "リンクを Mac に送る",
+    linkReason: "Mac に入れて使います",
     copied: "コピーしました。Mac で開いてください",
     source: "GitHub で見る",
     requirements: "macOS 15 以降・Apple シリコン・Apple の公証済み",
@@ -205,7 +207,7 @@ export const ja: Messages = {
     download: {
       title: ["Glyvox を入手", "{えっと、}Glyvox を入手"],
       app: "アプリをダウンロード",
-      note: "macOS 15 以降の Apple シリコン搭載 Mac で無料で使えます。DMG を開き、Glyvox を「アプリケーション」にドラッグして起動すると、音声入力の練習ができます。",
+      note: "Glyvox は、macOS 15 以降の Apple シリコン搭載 Mac で使える、無料でオープンソースの音声入力アプリです。DMG を開き、Glyvox を「アプリケーション」にドラッグして起動すると、音声入力の練習ができます。",
       notarized:
         "Apple の公証済み。悪意のあるソフトウェアの検査を受け、Developer ID で署名されています。",
       help: "インストールの方法",
@@ -247,7 +249,7 @@ export const ja: Messages = {
       offline: [
         "オフラインで使えますか？",
         [
-          "はい。まずローカルの音声モデルをダウンロードしてください。整形をオフにするか、整形にもローカルモデルを使うと、オフラインで音声入力できます。",
+          "はい。まずローカルの音声モデルをダウンロードしてください。整形をオフにするか、整形にもローカルモデルを使うと、オフラインで音声入力できます。整形にオンラインサービス、Claude Code、Codex を使っている場合、オフラインのときは整形していないテキストをそのままペーストします。",
           { link: "offlineGuide", text: "言語に合うモデル" },
           "もご覧ください。",
         ],
@@ -280,6 +282,7 @@ export const ja: Messages = {
       "local-vs-cloud-dictation": "ローカルかクラウドか",
       "free-source-or-official-app": "ダウンロードかビルドか",
       "private-meeting-transcription": "会議を Mac で文字起こし",
+      "mac-dictation-not-working": "Mac の音声入力ができない",
       "compare-mac-dictation-apps": "Glyvox を比較",
     },
   },

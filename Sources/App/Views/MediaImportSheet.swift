@@ -64,6 +64,7 @@ struct MediaImportSheet: View {
             if textOnly {
                 if let reason = container.effectiveProfile.speechModel?.unavailableReason { return reason }
                 _ = try SpeechLanguagePolicy.resolve(speech)
+                if refining, container.settings.llm.needsModel { return RecordingPrerequisites.missingRefinementModel }
             } else { try jobConfiguration.validate() }
             return nil
         } catch { return error.localizedDescription }

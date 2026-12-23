@@ -134,8 +134,23 @@ const locale: Locale = "en";
     </Disclosure>
     <Disclosure summary="A dictation failed">
       <p>
-        Glyvox keeps the recording when speech recognition fails. Choose Retry
-        or Discard Recording on Home, or Recover Last Dictation in the menu bar.
+        Glyvox keeps the recording when speech recognition fails. It also keeps
+        a recording of three seconds or more if it hears sound but recognizes no
+        words. Choose Retry or Discard Recording on Home, or Recover Last
+        Dictation in the menu bar.
+      </p>
+      <p>
+        If you cancel while your words are being refined, they stay in History
+        and aren’t pasted. If you cancel earlier, the dictation is discarded.
+      </p>
+    </Disclosure>
+    <Disclosure summary="The recording stopped by itself">
+      <p>
+        A dictation can last up to 10 minutes. It stops sooner if Maximum
+        recording in Settings ▸ Behavior is set lower, or if long recordings are
+        still waiting on Home. The recording window counts down first, then
+        Glyvox pastes what you said until that point without sending it. For a
+        longer recording, use Record Audio in Transcribe.
       </p>
     </Disclosure>
     <Disclosure summary="The first dictation takes a minute">
@@ -150,6 +165,15 @@ const locale: Locale = "en";
 
 <GuideSection id="models" title="Models and languages">
   <div class="question-list">
+    <Disclosure summary="Filler words stay in my text">
+      <p>
+        Refinement removes them, and it is off until you choose a provider. In
+        Models ▸ Refinement, choose Apple Intelligence, or another provider and
+        one of its models. Glyvox hasn’t compared those models, so it doesn’t
+        recommend one. In Profiles, check that Refine transcript is on for your
+        profile; Verbatim never refines.
+      </p>
+    </Disclosure>
     <Disclosure summary="Local refinement is slow">
       <p>
         Reasoning models can think for 10 to 60 seconds before a one-line
@@ -167,9 +191,14 @@ const locale: Locale = "en";
     </Disclosure>
     <Disclosure summary="A model download stopped">
       <p>
-        Downloads keep running when you switch pages. Glyvox checks every file
-        before installing it and never uses an unfinished download: start it
-        again in Models.
+        Downloads keep running when you switch pages. If one stops, start it
+        again in Models, and it continues where it left off. Glyvox checks every
+        file before installing it and never uses an unfinished download.
+      </p>
+      <p>
+        If your network can’t reach the download, Models may offer SenseVoice,
+        which has a second source. It recognizes Chinese, Cantonese, English,
+        Japanese and Korean.
       </p>
     </Disclosure>
   </div>

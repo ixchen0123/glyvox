@@ -21,7 +21,10 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="example" title="From a folder of recordings to subtitles">
-    <p>Say you have a folder of interviews. You tell your agent:</p>
+    <p>
+      Claude Code and Codex can transcribe recordings by running Glyvox on your
+      Mac. Say you have a folder of interviews. You tell your agent:
+    </p>
     <blockquote class="guide-request">
       <p>
         Make a Glyvox profile for interviews that keeps every answer and drops
@@ -196,7 +199,10 @@ const guide = guidesFor(locale).find(
             <th scope="row">
               <code>glyvox doctor</code>
             </th>
-            <td>Checks the setup and says what is missing.</td>
+            <td>
+              Checks the setup, says what is missing and warns you before a
+              cloud speech model you use is retired.
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -227,7 +233,8 @@ const guide = guidesFor(locale).find(
     </div>
     <p>
       Add <code>--help</code> to any command for its options, or{" "}
-      <code>--json</code> for output a script can read.
+      <code>--json</code> for output a script can read. If part of a recording
+      couldn’t be transcribed, <code>gaps</code> in that output lists the times.
     </p>
   </GuideSection>
 

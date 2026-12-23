@@ -136,6 +136,9 @@ struct ReadinessChecks {
         case .attention:
             if llm.kind == .appleIntelligence { return problem("Apple Intelligence is not available.", "System Settings > Apple Intelligence & Siri") }
             if readiness.refinementNeedsKey { return problem("\(llm.displayName) has no usable API key.", KeyHandlers.setCommand(llm.keyRef)) }
+            if readiness.refinementNeedsModel {
+                return problem("\(llm.displayName) has no model chosen.", "glyvox refinement models")
+            }
             if llm.kind.isCLI, llm.cliExecutable == nil { return problem("The \(llm.kind.title) command was not found.", "glyvox refinement show") }
             return problem("\(llm.displayName) does not answer.", "glyvox refinement test")
         default:

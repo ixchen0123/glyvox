@@ -145,6 +145,19 @@ replies in Traditional Chinese left English, Japanese and Spanish dictations in
 their languages but wrote both Simplified samples in Traditional Chinese with
 Chinese script on Auto.
 
+### Always a named model
+
+Only the per-run catalogue keeps Codex's own tools and multi-agent instructions out,
+and it describes one named model. So every request passes both `--model` and
+`model_catalog_json`. When the user has not chosen a model, Glyvox names the default
+that `model/list` reports. It asks when recording starts, waits for the answer within
+the refinement deadline and remembers it until that installation changes. When Codex
+does not report a default, Glyvox never starts `codex exec`: the raw transcript is
+delivered and the message asks for a model. Checked with a fake reply on codex-cli
+0.178.0: without a name it added `<multi_agent_role>` and `<multi_agent_mode>`.
+
+Claude Code needs no name: without `--model` every isolation option stays the same.
+
 ### Cannot be switched off (codex-cli 0.178.0)
 
 - Request metadata: `client_metadata` (installation, session, thread and turn IDs)
@@ -216,7 +229,8 @@ Without a network Claude Code keeps retrying past the 60-second limit and Codex 
 `CLIRefiner.refine` therefore follows the system's own network state (`NetworkPath`, which
 sends nothing): with no network the tool is not started, and a loss that lasts one second
 while waiting stops it. Both throw `RefinerError.offline`. A shorter loss, such as changing
-Wi-Fi networks, an unstable network and an unknown state all wait as before.
+Wi-Fi networks, an unstable network and an unknown state all wait as before. Asking Codex
+for its default model (`CLIModelCatalog`) stops the same way; an answer it gave before stands.
 
 The tools' output is not used for this. Claude Code prints nothing while a service does not
 answer, and Codex can print `waiting for network` while the Mac has one. Claude Code pointed

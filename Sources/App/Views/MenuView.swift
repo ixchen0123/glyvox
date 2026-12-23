@@ -78,6 +78,9 @@ struct MenuView: View {
                 Text(String(localized: "Off for this profile"))
                 Button(String(localized: "Profile Settings…")) { show(.profiles) }
                 Divider()
+            } else if container.settings.llm.needsModel {
+                Text(String(localized: "Choose a refinement model"))
+                Divider()
             } else if refinementUnavailable {
                 Text(String(localized: "Refinement unavailable")).help(llmDetail)
                 Text(String(localized: "Dictation will use raw text"))
@@ -201,6 +204,7 @@ struct MenuView: View {
 
     private var refinementLabel: String {
         guard upcoming.profile.usesLLM, container.settings.llm.kind != .none else { return String(localized: "Off") }
+        if container.settings.llm.needsModel { return String(localized: "Model needed") }
         return refinementUnavailable ? String(localized: "Unavailable") : container.settings.llm.kind.shortTitle
     }
 
@@ -266,6 +270,7 @@ struct MenuView: View {
     }
 
     private var llmStateLabel: String {
+        if container.settings.llm.needsModel { return String(localized: "Model needed") }
         if container.settings.llm.kind == .appleIntelligence {
             return AppleIntelligenceRefiner.unavailableReason == nil ? String(localized: "On-device") : String(localized: "Unavailable")
         }

@@ -24,7 +24,10 @@ const guide = guidesFor(locale).find(
     id="example"
     title="De una carpeta de grabaciones a los subtítulos"
   >
-    <p>Imagina que tienes una carpeta con entrevistas. Le dices a tu agente:</p>
+    <p>
+      Claude Code y Codex pueden transcribir grabaciones usando Glyvox en tu
+      Mac. Imagina que tienes una carpeta con entrevistas. Le dices a tu agente:
+    </p>
     <blockquote class="guide-request">
       <p>
         Crea en Glyvox un perfil para entrevistas que conserve todas las
@@ -201,7 +204,10 @@ const guide = guidesFor(locale).find(
             <th scope="row">
               <code>glyvox doctor</code>
             </th>
-            <td>Comprueba la configuración e indica qué falta.</td>
+            <td>
+              Comprueba la configuración, indica qué falta y avisa antes de que
+              se retire un modelo de voz en la nube que usas.
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -232,7 +238,9 @@ const guide = guidesFor(locale).find(
     </div>
     <p>
       Añade <code>--help</code> a cualquier comando para ver sus opciones, o{" "}
-      <code>--json</code> para obtener un formato que pueda leer un script.
+      <code>--json</code> para obtener un formato que pueda leer un script. Si
+      una parte de la grabación no se pudo transcribir, <code>gaps</code> indica
+      ahí los tiempos.
     </p>
   </GuideSection>
 

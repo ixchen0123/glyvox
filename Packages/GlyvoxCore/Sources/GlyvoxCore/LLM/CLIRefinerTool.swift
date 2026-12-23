@@ -26,11 +26,12 @@ extension CLIRefiner {
             }
         }
 
-        /// Offline suggestions only. The picker normally discovers models from the CLI.
+        /// Shown until the CLI has listed its models. Claude Code's are aliases it resolves itself;
+        /// Codex has none, and naming a model that may be retired helps nobody.
         public var modelSuggestions: [String] {
             switch self {
             case .claudeCode: return ["default", "best", "fable", "sonnet", "opus", "haiku", "sonnet[1m]", "opus[1m]", "opusplan"]
-            case .codex: return ["gpt-6-astra", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5"]
+            case .codex: return []
             }
         }
 

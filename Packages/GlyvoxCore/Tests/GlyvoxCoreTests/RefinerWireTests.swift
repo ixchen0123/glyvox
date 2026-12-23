@@ -75,6 +75,7 @@ final class RefinerWireTests: XCTestCase {
                 (.gemini, "GeminiRefiner"),
             ] {
                 config.select(kind)
+                config.model = "fixture-model"
                 let refiner = await factory.refiner(for: config)
                 XCTAssertEqual(String(describing: Swift.type(of: refiner!)), expected, "\(kind)")
                 if let chat = refiner as? OpenAICompatibleRefiner {
@@ -87,10 +88,9 @@ final class RefinerWireTests: XCTestCase {
             XCTAssertNil(off)
         }
         do {
-            var config = LLMConfig()
-            config.model = "google/gemma-4-26b-a4b-qat"
+            var config = LLMConfig(kind: .openAICompatible, model: "google/gemma-4-26b-a4b-qat")
             config.select(.anthropic)
-            XCTAssertEqual(config.model, LLMProviderKind.anthropic.defaultModel)
+            XCTAssertEqual(config.model, "", "Glyvox recommends no provider's model")
             config.model = "claude-opus-5"
             config.select(.openAICompatible)
             XCTAssertEqual(config.model, "google/gemma-4-26b-a4b-qat")
@@ -99,6 +99,25 @@ final class RefinerWireTests: XCTestCase {
             // Cloud providers use their own endpoint, the editable one stays local.
             XCTAssertEqual(config.endpoint?.host, "api.anthropic.com")
             XCTAssertEqual(config.keyRef, "llm.anthropic")
+        }
+    }
+
+    /// A retired or mistyped model is named instead of shown as a bare HTTP error (AD-284).
+    func testAMissingModelIsReportedByEveryWire() async {
+        for wire in ["chat", "anthropic", "gemini"] {
+            let fixture = RefinerCompatibilityFixture(mode: .modelMissing, wire: wire)
+            defer { fixture.close() }
+            let refiner: any Refiner = switch wire {
+            case "anthropic": AnthropicRefiner(baseURL: fixture.url, model: "fixture", apiKey: "k", session: fixture.session)
+            case "gemini": GeminiRefiner(baseURL: fixture.url, model: "fixture", apiKey: "k", session: fixture.session)
+            default: fixture.chat()
+            }
+            do {
+                _ = try await refiner.refine(fixture.request())
+                XCTFail(wire)
+            } catch RefinerError.modelUnavailable(let model) {
+                XCTAssertEqual(model, "fixture")
+            } catch { XCTFail("\(wire): \(error)") }
         }
     }
 

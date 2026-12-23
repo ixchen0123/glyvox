@@ -21,7 +21,11 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="example" title="從整個資料夾的錄音到字幕">
-    <p>假設你有一個資料夾，裡面都是訪談錄音。你跟 AI agent 說：</p>
+    <p>
+      Claude Code 和 Codex 可以操作你 Mac 上的
+      Glyvox，把錄音檔轉成文字。假設你有一個資料夾，裡面都是訪談錄音。你跟 AI
+      agent 說：
+    </p>
     <blockquote class="guide-request">
       <p>
         幫我在 Glyvox
@@ -171,7 +175,9 @@ const guide = guidesFor(locale).find(
             <th scope="row">
               <code>glyvox doctor</code>
             </th>
-            <td>檢查設定，指出還缺什麼。</td>
+            <td>
+              檢查設定，指出還缺什麼；你使用的雲端語音模型即將停用時，也會提醒。
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -202,7 +208,9 @@ const guide = guidesFor(locale).find(
     </div>
     <p>
       在任何指令後面加上 <code>--help</code> 可以查看選項；加上{" "}
-      <code>--json</code> 會輸出腳本能讀取的格式。
+      <code>--json</code>{" "}
+      會輸出腳本能讀取的格式。如果錄音有一段無法轉錄，輸出裡的 <code>gaps</code>{" "}
+      會列出時間。
     </p>
   </GuideSection>
 

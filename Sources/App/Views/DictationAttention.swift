@@ -130,7 +130,8 @@ extension DictationAttention {
         case .speechModelUnchosen: .speechModelUnchosen
         case .speechEndpoint: .speechEndpoint
         case .speechKeyMissing, .speechKeyLocked: .speechKey
-        case .appleIntelligence, .refinementKeyMissing, .refinementKeyLocked, .refinementCLI, .refinementEndpoint: .refinement
+        case .appleIntelligence, .refinementKeyMissing, .refinementKeyLocked, .refinementCLI, .refinementEndpoint,
+             .refinementModelUnchosen: .refinement
         }
     }
 }

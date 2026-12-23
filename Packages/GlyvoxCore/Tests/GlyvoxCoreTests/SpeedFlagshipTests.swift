@@ -1165,6 +1165,8 @@ final class SpeedPipelineTests: XCTestCase {
         ("limit", ScriptedEditRefiner(failure: RefinerError.http(status: 429, body: "")), .limit),
         ("server error", ScriptedEditRefiner(failure: RefinerError.http(status: 500, body: "internal-detail")), .other),
         ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet)), .offline),
+        ("missing model", ScriptedEditRefiner(failure: RefinerError.modelUnavailable("retired")), .model),
+        ("no Codex default", ScriptedEditRefiner(failure: RefinerError.codexDefaultUnknown), .codexDefault),
         ("rejected", ScriptedEditRefiner(answer: "<think>The user wants a formal tone."), .unusable),
     ]
 
@@ -1180,6 +1182,8 @@ final class SpeedPipelineTests: XCTestCase {
             (URLError(.badURL), .other), (CocoaError(.fileNoSuchFile), .other),
         ]
         for (error, failure) in expected { XCTAssertEqual(RefinementFailure(error), failure, "\(error)") }
+        for error in [RefinerError.modelNotChosen, .modelUnavailable("old")] { XCTAssertEqual(RefinementFailure(error), .model, "\(error)") }
+        XCTAssertEqual(RefinementFailure(RefinerError.codexDefaultUnknown), .codexDefault)
         let notices = RefinementFailure.allCases.map(DictationPipeline.unchangedSelectionNotice) + [DictationPipeline.unchangedSelectionNotice(nil)]
         XCTAssertEqual(Set(notices).count, notices.count)
         XCTAssertTrue(notices.allSatisfy { !$0.contains("⌘V") })
@@ -1504,7 +1508,7 @@ private struct SpeedFixture {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.asr = ASRConfig(kind: .parakeet)
-        settings.llm = LLMConfig(kind: refiner || refinement != nil ? .openAICompatible : .none)
+        settings.llm = LLMConfig(kind: refiner || refinement != nil ? .openAICompatible : .none, model: "fixture-model")
         settings.useAppContext = false
         settings.livePreviewEnabled = false
         settings.outputDestination = .cursor

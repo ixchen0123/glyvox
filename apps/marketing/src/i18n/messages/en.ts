@@ -57,6 +57,8 @@ export const en: Messages = {
     },
     get: "Download free for Mac",
     copyLink: "Copy Mac download link",
+    shareLink: "Send the link to your Mac",
+    linkReason: "It installs on a Mac",
     copied: "Link copied. Open it on your Mac.",
     source: "View on GitHub",
     requirements: "macOS 15+ on Apple silicon · Notarized by Apple",
@@ -200,7 +202,7 @@ export const en: Messages = {
     download: {
       title: ["Get Glyvox", "Get{, um, just get} Glyvox"],
       app: "Download the app",
-      note: "Free for Apple silicon Macs with macOS 15 or later. Open the DMG, drag Glyvox to Applications, then launch it to set up your first dictation.",
+      note: "Glyvox is a free, open-source dictation app for Apple silicon Macs with macOS 15 or later. Open the DMG, drag Glyvox to Applications, then launch it to set up your first dictation.",
       notarized:
         "Notarized by Apple: checked for malicious software and signed with a Developer ID.",
       help: "How to install it",
@@ -242,7 +244,7 @@ export const en: Messages = {
       offline: [
         "Does it work offline?",
         [
-          "Yes. Download a local speech model first. You can dictate offline with cleanup off, or use a local model for cleanup too. See ",
+          "Yes. Download a local speech model first. You can dictate offline with cleanup off, or use a local model for cleanup too. If cleanup uses an online service, Claude Code or Codex, your words are pasted without it while you’re offline. See ",
           { link: "offlineGuide", text: "which model fits your language" },
           ".",
         ],
@@ -275,6 +277,7 @@ export const en: Messages = {
       "local-vs-cloud-dictation": "Local or cloud",
       "free-source-or-official-app": "Download or build",
       "private-meeting-transcription": "Transcribe meetings privately",
+      "mac-dictation-not-working": "Mac dictation not working",
       "compare-mac-dictation-apps": "Compare Glyvox",
     },
   },

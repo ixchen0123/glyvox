@@ -159,7 +159,7 @@ private struct Fixture {
                  samples: [Float] = [Float](repeating: 0.1, count: 16_000)) async throws -> MobileDictationResult? {
         let profile = try XCTUnwrap(RefinementProfile.defaults.first { $0.id == profileID })
         let snapshot = MobileDictationSnapshot(asr: ASRConfig(kind: .apple), profile: profile,
-                                               llm: LLMConfig(kind: .openAI), baseRules: PromptBuilder.defaultBaseRules,
+                                               llm: LLMConfig(kind: .openAI, model: "fixture-model"), baseRules: PromptBuilder.defaultBaseRules,
                                                dictionary: dictionary)
         return try await MobileDictation.process(samples: samples, snapshot: snapshot, factory: factory)
     }

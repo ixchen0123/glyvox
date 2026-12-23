@@ -106,7 +106,8 @@ public actor LMStudioControl {
             "context_length": Self.dictationContextLength,
         ])
         let (data, response) = try await session.data(for: req)
-        try Self.validate(response, data: data)
+        do { try Self.validate(response, data: data) }
+        catch RefinerError.http(let status, let body) { throw RefinerError.refused(status: status, body: body, model: modelKey) }
         struct Reply: Decodable { let instance_id: String }
         return try JSONDecoder().decode(Reply.self, from: data).instance_id
     }

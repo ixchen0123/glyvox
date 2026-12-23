@@ -287,7 +287,7 @@ struct MediaDocumentEditor: View {
                 .padding([.bottom, .horizontal], Theme.pagePadding)
                 .padding(.top, Theme.controlSpacing)
         }
-        .frame(width: 680, height: 580)
+        .frame(width: 680, height: RenderMode.value("HEIGHT").flatMap(Double.init) ?? 580)
         .background { PageSurface(fallback: Theme.islandBackground) }
         .interactiveDismissDisabled(dirty)
         .onChange(of: document.title) { _, _ in otherChanges = true }
@@ -599,8 +599,10 @@ struct MediaDocumentEditor: View {
                 } label: {
                     Text("Summarize  \(Image(systemName: "chevron.down"))")
                 }
-                .disabled(!editable || dirty)
-                .help(dirty ? "Save changes before summarizing" : "Create a summary with your refinement provider")
+                .disabled(!editable || dirty || container.settings.llm.needsModel)
+                .help(dirty ? String(localized: "Save changes before summarizing")
+                      : container.settings.llm.needsModel ? RecordingPrerequisites.missingRefinementModel
+                      : String(localized: "Create a summary with your refinement provider"))
             }
             Button("Save Changes") { save() }.primaryButtonStyle().disabled(!dirty || !editable)
                 .keyboardShortcut("s", modifiers: .command)

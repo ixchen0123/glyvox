@@ -14,6 +14,11 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="data-flow" title="What leaves your Mac?">
+    <p>
+      When speech recognition and refinement both run on your Mac, neither your
+      audio nor your text goes to a model provider. A cloud step sends what it
+      needs to the provider you choose:
+    </p>
     <div
       class="guide-table-scroll"
       tabindex="0"

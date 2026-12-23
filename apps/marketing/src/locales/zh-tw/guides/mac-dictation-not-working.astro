@@ -1,0 +1,240 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import Button from "../../../components/ui/Button.astro";
+import { guidesFor } from "../../../data/guides";
+import {
+  dictationHelp,
+  dictationHelpChecked,
+} from "../../../data/mac-dictation";
+import { href, type Locale } from "../../../i18n";
+
+// The English page (src/locales/en) states what this guide may claim.
+const locale: Locale = "zh-tw";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "mac-dictation-not-working",
+)!;
+const help = dictationHelp(locale);
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="start" title="按了沒反應，聽寫沒有啟動">
+    <p>
+      Mac
+      內建的聽寫（語音輸入）沒反應時，先檢查三件事：「系統設定」→「鍵盤」裡的「聽寫」是否開啟、你按的快捷鍵是否和那裡的「快速鍵」一樣、「語音控制」是否關閉。有啟動但打不出字，請看
+      <a href="#no-text">麥克風與語言</a>；只有某個 App 不行，請看
+      <a href="#terminal">終端機</a>、<a href="#google-docs">Google 文件</a>或{" "}
+      <a href="#chrome">Chrome</a>。
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>開啟聽寫</h3>
+        <p>
+          選擇「蘋果」選單 →「系統設定」→「鍵盤」，找到「聽寫」並開啟。
+          <a href={help.keyboard}>Apple 的「鍵盤」設定說明</a>
+        </p>
+      </li>
+      <li>
+        <h3>試試從選單啟動</h3>
+        <p>
+          在要輸入文字的地方按一下，再從選單列選擇「編輯」→「啟動聽寫」。這樣可以用的話，只要處理快速鍵就好。
+          <a href={help.dictate}>Apple 的聽寫說明</a>
+        </p>
+      </li>
+      <li>
+        <h3>檢查快速鍵</h3>
+        <p>
+          在「鍵盤」設定的「聽寫」裡，「快速鍵」選單會顯示用哪些按鍵啟動，可以改選別的或選「自訂」。用麥克風鍵的話，按一下就要放開，按住會啟動
+          Siri。快速鍵如果是 fn 鍵或地球鍵，也要看「按下 fn
+          鍵來」的設定，同一個鍵也可能用來更改輸入方式或顯示表情符號。
+          <a href={help.dictate}>Apple 的快速鍵設定步驟</a>
+        </p>
+      </li>
+      <li>
+        <h3>關閉語音控制</h3>
+        <p>
+          打開「系統設定」→「輔助使用」→「語音控制」。「語音控制」開啟時，無法使用標準的「聽寫」。
+          <a href={help.voiceControl}>Apple 的「語音控制」說明</a>
+        </p>
+      </li>
+      <li>
+        <h3>檢查螢幕使用時間</h3>
+        <p>
+          這台 Mac
+          如果有「螢幕使用時間」限制，請到「系統設定」→「螢幕使用時間」→「內容與隱私權」→「App
+          與功能限制」，看「Siri
+          與聽寫」是否允許。在「家人共享」群組裡，要由家長或監護人更改。
+          <a href={help.screenTime}>Apple 的「螢幕使用時間」說明</a>
+        </p>
+      </li>
+    </ol>
+  </GuideSection>
+
+  <GuideSection id="no-text" title="有啟動，但打不出字">
+    <ol class="guide-steps">
+      <li>
+        <h3>選對麥克風</h3>
+        <p>
+          在「鍵盤」設定的「聽寫」裡看「麥克風來源」，選你正在用的麥克風，或選「自動」。沒有內建麥克風的
+          Mac 要接外接麥克風。
+          <a href={help.troubleshoot}>Apple 的聽寫檢查清單</a>
+        </p>
+      </li>
+      <li>
+        <h3>調高輸入音量</h3>
+        <p>
+          到「系統設定」→「聲音」→「輸入」，選取那支麥克風並調高輸入音量，也確認麥克風沒有被東西擋住。
+          <a href={help.soundInput}>Apple 的聲音輸入說明</a>
+        </p>
+      </li>
+      <li>
+        <h3>選對語言</h3>
+        <p>
+          在「聽寫」的「語言」旁按「編輯」，選取你說的語言和地區。選了好幾種時，按游標旁邊的語言就能切換。不是每種語言都支援。
+          <a href={help.languages}>Apple 的聽寫支援語言列表</a>
+        </p>
+      </li>
+      <li>
+        <h3>確認網路連線</h3>
+        <p>
+          「鍵盤」設定裡，「聽寫」下方的文字會說明語音是否在這台 Mac
+          上處理。如果不是，聽寫就需要網路。
+          <a href={help.troubleshoot}>Apple 的聽寫檢查清單</a>
+        </p>
+      </li>
+    </ol>
+    <p>聽寫自己停下來可能是正常的：30 秒沒有偵測到語音就會停止。</p>
+  </GuideSection>
+
+  <GuideSection id="terminal" title="終端機不能用聽寫">
+    <p>
+      Apple 說明，聽寫可以用在<a href={help.dictate}>任何可輸入文字的位置</a>
+      。在「終端機」裡，先按一下視窗，讓游標停在提示字元後面，再選擇「編輯」→「啟動聽寫」。「終端機」可以用、其他終端機
+      App 卻不行時，請看那個 App：
+    </p>
+    <ul>
+      <li>
+        kitty：請更新。0.46.0 加入聽寫，0.46.1 修正無法用 fn 鍵啟動的問題。
+        <a href={help.kitty}>kitty 的更新紀錄</a>
+      </li>
+      <li>
+        iTerm2：請更新。3.7.0 的版本說明寫著語音聽寫已經可以使用。
+        <a href={help.iterm}>iTerm2 的版本說明</a>
+      </li>
+      <li>
+        Ghostty：請更新。從 1.4.0 起，聽寫的文字會當成打字輸入，不再當成貼上。
+        <a href={help.ghostty}>Ghostty 的版本說明</a>
+      </li>
+      <li>
+        Warp：有人回報聽寫的文字不會出現，我們查證時
+        <a href={help.warpIssue}>這個問題還沒解決</a>。Warp 有
+        <a href={help.warpVoice}>自己的語音輸入</a>。
+      </li>
+    </ul>
+    <p>
+      在 Claude Code 裡也可以用內建的 /voice，但它沒有列出中文，請看{" "}
+      <a
+        href={
+          href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+          "#voice"
+        }
+      >
+        /voice 支援的語言
+      </a>
+      。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="google-docs" title="Google 文件不能用聽寫">
+    <p>
+      Google 文件（Google Docs）有自己的「語音輸入」，由瀏覽器控制。Mac
+      的聽寫在文件裡沒反應時，可以改用它。
+      <a href={help.docs}>Google 的語音輸入說明</a>
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>使用支援的瀏覽器</h3>
+        <p>用最新版的 Chrome、Edge 或 Safari 打開文件。</p>
+      </li>
+      <li>
+        <h3>開始語音輸入</h3>
+        <p>選擇「工具」→「語音輸入」，按一下麥克風開始說話，說完再按一次。</p>
+      </li>
+      <li>
+        <h3>系統聽不到你的聲音</h3>
+        <p>
+          移到安靜的地方、接上外接麥克風，或調整輸入音量。麥克風完全沒反應時，請檢查{" "}
+          <a href="#chrome">Chrome 的權限</a>。
+        </p>
+      </li>
+    </ol>
+    <p>公司或學校帳號如果沒有語音輸入，可能是管理員關閉了這項功能。</p>
+  </GuideSection>
+
+  <GuideSection id="chrome" title="Chrome 不能用聽寫">
+    <p>
+      先在「文字編輯」試試 Mac 內建的聽寫。那裡也不行的話，請回到
+      <a href="#start">前面的檢查步驟</a>
+      ；只有某個網頁不行時，可以先在「文字編輯」聽寫，再把文字複製過去。
+    </p>
+    <p>
+      有自己麥克風按鈕的網站不一樣，例如 Google 文件的「語音輸入」，需要 macOS
+      和 Chrome 都允許使用麥克風。
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>在 macOS 允許 Chrome</h3>
+        <p>
+          打開「系統設定」→「隱私權與安全性」→「麥克風」，開啟 Google
+          Chrome，然後重新啟動 Chrome。
+          <a href={help.microphoneAccess}>Apple 的麥克風權限說明</a>
+        </p>
+      </li>
+      <li>
+        <h3>在 Chrome 允許網站</h3>
+        <p>
+          在 Chrome
+          選擇「更多」→「設定」→「隱私權和安全性」→「網站設定」→「麥克風」，選取你用的麥克風。網站如果列在不允許的清單裡，點進去把「麥克風」改成「允許」。
+          <a href={help.chrome}>Google 的 Chrome 麥克風步驟</a>
+        </p>
+      </li>
+    </ol>
+    <p>由公司或學校管理的 Chrome，只有網路管理員能更改這些設定。</p>
+  </GuideSection>
+
+  <GuideSection id="glyvox" title="什麼時候改用 Glyvox">
+    <p>
+      照上面做就修好的話，繼續用內建的聽寫就好，它本來就在你的 Mac
+      裡。本站介紹的免費 App Glyvox，適合用在聽寫一直失效的 App，例如
+      Warp：按住快速鍵說話再放開，文字就會貼到任何能貼上文字的 Mac App。Glyvox
+      也有限制：
+    </p>
+    <ul>
+      <li>需要搭載 Apple 晶片、macOS 15 以上的 Mac，並先下載語音模型。</li>
+      <li>
+        需要「麥克風」與「輔助使用」權限，從 macOS 27.3
+        起，允許後者之前會先出現警告。請看
+        <a href={href("/guides/offline-dictation-on-mac/", locale) + "#setup"}>
+          要開啟哪些權限
+        </a>
+        。
+      </li>
+      <li>文字在你說完後才貼上，不會邊說邊出現在游標處。</li>
+      <li>麥克風故障、被擋住或音量太小時，Glyvox 一樣聽不到。</li>
+    </ul>
+    <div class="guide-actions">
+      <Button href={href("/#get-glyvox", locale)} icon="right">
+        取得 Glyvox
+      </Button>
+    </div>
+  </GuideSection>
+
+  <GuideSection id="versions" title="適用的 macOS 版本與查證日期">
+    <p>
+      以上內容於{" "}
+      <time datetime={dictationHelpChecked}>{dictationHelpChecked}</time>{" "}
+      對照文中連結的 Apple、Google 與各 App 官方頁面。設定名稱以 macOS 27
+      為準，Apple 為 macOS 26 和 15 寫的說明也是同樣的步驟。
+    </p>
+  </GuideSection>
+</GuideLayout>

@@ -7,6 +7,9 @@ public enum AppIdentity {
     public static let logSubsystem = "com.ixchen.glyvox"
     private static let migrationKey = "glyvox.legacyDefaultsImported"
 
+    /// Whether an earlier launch already looked for them.
+    static func importedLegacyDefaults(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: migrationKey) }
+
     /// Copy once, preserving any values already saved under the new identity.
     public static func importLegacyDefaults(into defaults: UserDefaults, legacy: [String: Any]) {
         guard !defaults.bool(forKey: migrationKey) else { return }

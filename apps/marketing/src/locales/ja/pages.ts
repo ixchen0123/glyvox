@@ -127,7 +127,7 @@ export const ja: PageCopy = {
     "offline-dictation-on-mac": {
       title: "Mac でオフライン音声入力を設定する",
       description:
-        "ローカルの音声認識と任意のローカル整形で Glyvox を設定。Mac の要件、モデルの選び方、権限、モードを確認できます。",
+        "インターネットなしで、Mac のローカルで音声を文字にします。Glyvox のモデルの選び方、Mac の要件、権限、整形もローカルに残す設定を説明します。",
       summary:
         "お使いの言語に合う音声モデルを選び、整形もローカルにして、最初の音声入力をします。",
     },
@@ -139,45 +139,53 @@ export const ja: PageCopy = {
         "標準中国語と英語の混在に向いたローカルモデルを、Glyvox 独自の計測から選びます。",
     },
     "dictate-to-claude-code-and-terminals": {
-      title: "Claude Code、Codex、ターミナルにプロンプトを音声入力する",
-      metaTitle: "Claude Code、Codex、ターミナルに音声入力 | Glyvox",
+      title: "Claude Code と Codex に日本語で音声入力する",
+      metaTitle: "Claude Code と Codex に Mac から日本語で音声入力 | Glyvox",
       description:
-        "Mac で Claude Code や Codex に音声入力。標準の /voice と Glyvox の比較、アプリ別の設定、ペースト前の確認方法を紹介します。",
+        "Mac のターミナルで Claude Code や Codex に日本語で音声入力する方法。標準の /voice と Glyvox の違い、アプリ別の設定、ペースト前の確認を紹介します。",
       summary:
         "標準の /voice との比較、アプリ別の設定、ペースト前の確認方法を紹介します。",
     },
     "let-ai-agents-use-glyvox": {
-      title: "AI エージェントから Glyvox を使う",
-      metaTitle: "AI エージェントから Glyvox のコマンドラインを使う",
+      title: "Claude Code や Codex で音声ファイルを文字起こしする",
+      metaTitle: "Claude Code や Codex で音声ファイルを文字起こし | Glyvox",
       description:
-        "Claude Code や Codex に頼んで、モードの作成、フォルダの文字起こし、字幕の書き出しを行う方法。オンにする手順と、エージェントに見える内容、制限も説明します。",
+        "Claude Code や Codex に頼み、フォルダの音声ファイルを Glyvox で文字起こしして字幕を書き出す方法。オンにする手順、エージェントに見える内容、制限も説明します。",
       summary: "ひとつの依頼で、モード作成からフォルダの字幕化まで。",
     },
     "local-vs-cloud-dictation": {
-      title: "ローカルとクラウドの音声入力を選ぶ",
+      title: "音声入力のセキュリティ：ローカルとクラウドの違い",
       description:
-        "Glyvox のローカルとクラウドの音声認識と整形の選択肢を比べます。構成を選ぶ前に、音声、文字起こし、オンにしたアプリのコンテキストの送信先を確認できます。",
+        "音声入力の音声とテキストはどこへ送られる？Glyvox のローカルとクラウドの組み合わせごとに、送る内容と送信先、どちらも Mac に残す方法を説明します。",
       summary: "モデルの組み合わせごとに、音声とテキストの行き先を確認します。",
     },
     "free-source-or-official-app": {
       title: "ダウンロードか、ソースからビルドするか",
+      metaTitle: "オープンソースの Mac 音声入力 Glyvox：入手方法の違い",
       description:
         "Glyvox は無料のオープンソースです。自動でアップデートされる署名済みのダウンロード版と、コードの変更や貢献ができる Xcode でのビルドを比べます。",
       summary:
         "どちらも無料です。インストール、初回の起動、アップデート、変更できる範囲を比べます。",
     },
     "private-meeting-transcription": {
-      title: "Mac で会議をプライベートに文字起こしする",
+      title: "Mac の会議録音をローカルで文字起こしする",
       description:
-        "会議のアプリ音声とマイクを録音、またはファイルを読み込み、Mac 上で文字起こし。話者ラベルや書き出しも確認できます。",
+        "会議のアプリ音声とマイクを録音、または音声・動画ファイルを読み込み、Mac のローカルで文字起こし。話者ラベルや書き出しも説明します。",
       summary:
         "通話を録音するかファイルを読み込み、話者を分けて、字幕を書き出します。",
     },
-    "compare-mac-dictation-apps": {
-      title: "Glyvox とほかの音声入力アプリ 9 種を比較",
-      metaTitle: "Glyvox、Wispr Flow、Superwhisper などを比較",
+    "mac-dictation-not-working": {
+      title: "Mac の音声入力ができないときの対処法",
       description:
-        "Glyvox、Wispr Flow、Superwhisper、MacWhisper、VoiceInk、FluidVoice、OpenWhispr などを料金、ローカル処理、ファイル、対応デバイスで比較。",
+        "Mac 標準の音声入力が反応しない、文字が出ないときの確認手順。設定、ショートカット、マイクのほか、ターミナル、Google ドキュメント、Chrome での対処も説明します。",
+      summary:
+        "Mac の設定を順に確認し、ターミナル、Google ドキュメント、Chrome の場合も説明します。",
+    },
+    "compare-mac-dictation-apps": {
+      title: "Mac の音声入力アプリ 10 種を比較",
+      metaTitle: "Mac の音声入力アプリ比較：Wispr Flow、Glyvox など 10 種",
+      description:
+        "Mac 標準の音声入力、Wispr Flow、Superwhisper、Typeless、VoiceInk、Glyvox など 10 種を、料金、ローカル処理、ファイル、対応デバイスで比較。",
       summary:
         "10 種のアプリの料金、ローカル処理、ファイル、対応デバイスを比較します。",
     },

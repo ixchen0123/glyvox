@@ -9,12 +9,12 @@ export const changelog: ChangelogText = {
       {
         title: "Elige Claude Code o Codex en la configuración guiada",
         description:
-          "Si tienes Claude Code o Codex instalado y con la sesión iniciada, el último paso de la configuración guiada ya puede usarlo para pulir tus palabras con tu suscripción a Claude o ChatGPT. Te dice adónde se envían tus palabras, manda un ejemplo y activa el refinamiento solo si funciona. Si no, te indica si falta iniciar sesión, si has alcanzado el límite de uso o si no tienes conexión. Cuando Apple Intelligence está disponible, sigue siendo la primera sugerencia. Con el refinamiento desactivado, «Abrir Modelos» en Inicio te lleva directamente a sus ajustes.",
+          "Si tienes Claude Code o Codex instalado y con la sesión iniciada, el último paso de la configuración guiada ya puede usarlo para pulir tus palabras con tu suscripción a Claude o ChatGPT. Te dice adónde se envían tus palabras, manda un ejemplo y activa el refinamiento solo si funciona. Si no, te dice el motivo siempre que puede; por ejemplo, que falta iniciar sesión, que has alcanzado el límite de uso o que no tienes conexión. Cuando Apple Intelligence está disponible, sigue siendo la primera sugerencia. Con el refinamiento desactivado, «Abrir Modelos» en Inicio te lleva directamente a sus ajustes.",
       },
       {
         title: "Cuenta atrás antes de que se detenga la grabación",
         description:
-          "Cuando un dictado se acerca al límite, la ventana de grabación muestra una cuenta atrás de los últimos 30 segundos. El límite es de 10 minutos, salvo que lo acortes en Ajustes. Si la grabación se detiene ahí, Glyvox pega lo que dijiste hasta ese momento y te explica por qué se detuvo, para que sepas que el resto no se grabó. En ese caso no envía el mensaje por ti. Con un límite de menos de dos minutos, la cuenta atrás es más corta; con menos de 20 segundos, no aparece.",
+          "Cuando un dictado se acerca al límite, la ventana de grabación muestra una cuenta atrás de los últimos 30 segundos. El límite es de 10 minutos, salvo que lo acortes en Ajustes. También puede ser menor si hay grabaciones pendientes en Inicio. Si la grabación se detiene ahí, Glyvox pega lo que dijiste hasta ese momento y te explica por qué se detuvo, para que sepas que el resto no se grabó. En ese caso no envía el mensaje por ti. Con un límite de menos de dos minutos, la cuenta atrás es más corta; con menos de 20 segundos, no aparece.",
       },
       {
         title: "Otro modelo cuando no se puede acceder a la descarga",
@@ -24,10 +24,10 @@ export const changelog: ChangelogText = {
       {
         title: "Aviso antes de que se retire un modelo de voz en la nube",
         description:
-          "OpenAI prevé retirar GPT-4o Transcribe y GPT-4o Mini Transcribe el 26 de febrero de 2027, y Mistral prevé retirar Voxtral Mini Transcribe el 30 de abril de 2027. Es posible que Whisper 1 en OpenRouter también deje de funcionar. Modelos muestra ahora estas fechas, e Inicio te avisa si el dictado o alguno de tus perfiles usa uno de esos modelos. Glyvox nunca cambia tu modelo por su cuenta, así que elige otro antes de esa fecha.",
+          "OpenAI prevé retirar GPT-4o Transcribe y GPT-4o Mini Transcribe el 26 de febrero de 2027, y Mistral prevé retirar Voxtral Mini Transcribe el 30 de abril de 2027. Es posible que en OpenRouter también dejen de funcionar los dos modelos GPT-4o y Whisper 1. Modelos muestra ahora estas fechas, e Inicio te avisa si el dictado o alguno de tus perfiles usa uno de esos modelos. Glyvox nunca cambia tu modelo por su cuenta, así que elige otro antes de esa fecha.",
       },
       {
-        title: "Sin largas esperas cuando no tienes conexión",
+        title: "El refinamiento ya no te hace esperar sin conexión",
         description:
           "Sin conexión, el refinamiento con Claude Code podía hacerte esperar alrededor de un minuto antes de que apareciera el texto, y con Codex, más de diez segundos. Ahora Glyvox lo detecta, pega enseguida tus palabras sin refinar y te avisa de que no tienes conexión. Si usaste el atajo de edición, el texto seleccionado queda como estaba.",
       },
@@ -58,13 +58,33 @@ export const changelog: ChangelogText = {
       },
     ],
   },
+  "0-35-2": {
+    title: "Tú eliges el modelo de refinamiento",
+    changes: [
+      {
+        title: "Tú eliges el modelo de refinamiento",
+        description:
+          "Antes, Glyvox ponía un modelo por ti en cada proveedor de refinamiento. No los ha comparado ni recomienda uno sobre otro, así que ahora, la primera vez que usas un proveedor, eliges entre los modelos que ofrece. Claude Code y Codex también pueden usar su propio modelo predeterminado. El proveedor y el modelo que ya usas no cambian, y Glyvox recuerda tu modelo en cada proveedor.",
+      },
+      {
+        title: "El refinamiento empieza desactivado en instalaciones nuevas",
+        description:
+          "En una instalación nueva, Glyvox inserta el texto tal como lo reconoce el modelo de voz hasta que eliges un proveedor de refinamiento en Modelos. La configuración guiada sigue ofreciendo Apple Intelligence si tu Mac es compatible.",
+      },
+      {
+        title: "Glyvox avisa si un modelo no está disponible",
+        description:
+          "Si un proveedor no ofrece tu modelo, por ejemplo porque lo ha retirado, Glyvox te dice cuál es y te pide que elijas otro. El dictado se inserta igualmente, sin refinar. Modelos también indica si tu modelo no aparece en la lista del proveedor.",
+      },
+    ],
+  },
   "0-35-1": {
     title: "Las descargas de modelos continúan donde se quedaron",
     changes: [
       {
         title: "Las descargas continúan donde se quedaron",
         description:
-          "Si cancelas la descarga de un modelo, pierdes la conexión o sales de Glyvox, al descargarlo de nuevo continúa en lugar de empezar de cero. Los cortes breves se reintentan automáticamente y, durante la descarga, ves cuánto falta aproximadamente. Si una descarga no avanza en siete días, Glyvox elimina la parte incompleta.",
+          "Si cancelas la descarga de un modelo, pierdes la conexión o sales de Glyvox, al descargarlo de nuevo continúa en lugar de empezar de cero. Los cortes breves se reintentan automáticamente y, durante la descarga, ves cuánto falta aproximadamente. Si una descarga no avanza en siete días, Glyvox elimina la parte incompleta la próxima vez que se abra.",
       },
       {
         title: "Las descargas fallidas dicen por qué",
@@ -84,7 +104,7 @@ export const changelog: ChangelogText = {
       {
         title: "Editar un texto largo ya no borra el resto",
         description:
-          "Glyvox puede editar hasta 4000 caracteres a la vez. Si seleccionabas más, el resto desaparecía aunque la edición saliera bien. Ahora el atajo de edición te avisa del límite antes de empezar a grabar. Con «Leer el contexto de la app» activado, si dictas con una selección más larga, Glyvox copia el resultado en lugar de pegarlo.",
+          "Glyvox puede editar hasta 4000 caracteres a la vez. Si seleccionabas más, el resto desaparecía aunque la edición saliera bien. Ahora el atajo de edición te avisa del límite antes de empezar a grabar. Con «Leer el contexto de la app» y el refinamiento activados, si dictas con una selección más larga, Glyvox copia el resultado en lugar de pegarlo.",
       },
       {
         title: "El dictado ya no reemplaza texto seleccionado en otro lugar",

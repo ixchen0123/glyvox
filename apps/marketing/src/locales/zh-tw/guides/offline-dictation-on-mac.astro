@@ -69,6 +69,10 @@ const cells = (row: EjaAsrResult) => [
 
 <GuideLayout guide={guide}>
   <GuideSection id="requirements" title="需要準備什麼？">
+    <p>
+      裝好本機語音模型後，Glyvox 不連網也能在 Mac
+      上把語音轉成文字。設定前請準備：
+    </p>
     <ul>
       <li>搭載 Apple 晶片、macOS 15 以上的 Mac。</li>
       <li>已安裝 Glyvox，並允許「麥克風」與「輔助使用」權限。</li>
@@ -101,15 +105,19 @@ const cells = (row: EjaAsrResult) => [
         <h3>下載並選擇本機語音模型</h3>
         <p>
           打開「模型」，選一個支援你語言的本機模型。Glyvox
-          只在你要求時才下載模型；已安裝的模型會在你開始聽寫時自動載入。
+          只在你要求時才下載模型；已安裝的模型會在你開始聽寫時自動載入。如果你的網路連不上下載來源，「模型」可能會提供
+          SenseVoice，從另一個來源下載，適合中文、粵語、英文、日文和韓文。
         </p>
       </li>
       <li>
         <h3>選擇本機潤稿，或不潤稿</h3>
         <p>
-          在「模型」→「潤稿」中，系統支援時可選 Apple Intelligence，或連接在這台
-          Mac 上執行的 LM Studio 或 Ollama。只要語音轉文字、不用 AI
-          潤稿的話，到「模式」中為目前的模式關閉「為逐字稿潤稿」。
+          全新安裝時，潤稿是關閉的。要在這台 Mac
+          上潤稿，請到「模型」→「潤稿」：系統支援時可選 Apple
+          Intelligence，或連接在這台 Mac 上執行的 LM Studio 或
+          Ollama，再選一個模型。Glyvox
+          沒有比較過這些模型，所以不推薦哪一個。只要語音轉文字、不用 AI
+          潤稿的話，讓潤稿保持關閉，或到「模式」中為目前的模式關閉「為逐字稿潤稿」。
         </p>
       </li>
       <li>
@@ -305,6 +313,10 @@ const cells = (row: EjaAsrResult) => [
     <p>
       本機語音辨識與本機潤稿處理聽寫時不需要雲端模型。第一次下載與 App
       更新則是另外的網路活動。位於另一台電腦的自訂端點，不算在這台 Mac 上處理。
+    </p>
+    <p>
+      如果用線上服務、Claude Code 或 Codex 潤稿，沒有網路時 Glyvox
+      會直接貼上未潤稿的文字。
     </p>
     <p>
       混用本機與雲端引擎之前，先看看

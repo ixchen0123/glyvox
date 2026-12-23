@@ -19,6 +19,8 @@ public enum EngineSetupIssue: Equatable, Sendable {
     case refinementKeyLocked
     case refinementCLI
     case refinementEndpoint
+    /// A provider without a chosen model (AD-284).
+    case refinementModelUnchosen
 
     public var message: String {
         switch self {
@@ -32,6 +34,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .refinementKeyLocked: String(localized: "Refinement key locked. Use Allow Access in Models.", bundle: .module)
         case .refinementCLI: String(localized: "Set up the refinement CLI in Models, or turn it Off.", bundle: .module)
         case .refinementEndpoint: String(localized: "Check the refinement endpoint in Models.", bundle: .module)
+        case .refinementModelUnchosen: RecordingPrerequisites.missingRefinementModel
         }
     }
 
@@ -39,7 +42,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         switch self {
         case .speechCatalogue, .speechModelMissing, .speechModelUnchosen: .init(message, kind: .modelMissing)
         case .speechKeyMissing, .speechKeyLocked, .refinementKeyMissing, .refinementKeyLocked: .init(message, kind: .credential)
-        case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint: .init(message)
+        case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen: .init(message)
         }
     }
 }
@@ -110,7 +113,7 @@ public struct EngineSetupFacts {
             switch key(llm.keyRef) {
             case .locked: return .issue(.refinementKeyLocked)
             case .missing: return .issue(.refinementKeyMissing)
-            case nil: return .checking
+            case nil: return llm.needsModel ? .issue(.refinementModelUnchosen) : .checking
             case .saved: break
             }
         }
@@ -118,6 +121,6 @@ public struct EngineSetupFacts {
             guard let installed = cliInstalled(llm) else { return .checking }
             if !installed { return .issue(.refinementCLI) }
         }
-        return .ready
+        return llm.needsModel ? .issue(.refinementModelUnchosen) : .ready
     }
 }

@@ -22,7 +22,8 @@ const guide = guidesFor(locale).find(
 <GuideLayout guide={guide}>
   <GuideSection id="example" title="フォルダいっぱいの録音を字幕にする">
     <p>
-      インタビューの録音が入ったフォルダがあるとします。エージェントにこう頼みます。
+      Claude Code や Codex は、Mac の Glyvox
+      を動かして音声ファイルを文字起こしできます。たとえば、インタビューの録音が入ったフォルダがあるとします。エージェントにこう頼みます。
     </p>
     <blockquote class="guide-request">
       <p>
@@ -186,7 +187,9 @@ const guide = guidesFor(locale).find(
             <th scope="row">
               <code>glyvox doctor</code>
             </th>
-            <td>設定を調べ、足りないものを知らせます。</td>
+            <td>
+              設定を調べ、足りないものを知らせます。使っているクラウドの音声モデルが終了する予定のときも知らせます。
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -217,7 +220,9 @@ const guide = guidesFor(locale).find(
     </div>
     <p>
       どのコマンドも、<code>--help</code> を付けるとオプションを確認でき、
-      <code>--json</code> を付けるとスクリプトで読める形式で出力されます。
+      <code>--json</code>{" "}
+      を付けるとスクリプトで読める形式で出力されます。文字起こしできなかった部分があると、その時間が{" "}
+      <code>gaps</code> に入ります。
     </p>
   </GuideSection>
 

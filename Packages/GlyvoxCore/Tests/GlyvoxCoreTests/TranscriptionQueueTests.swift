@@ -447,7 +447,7 @@ final class TranscriptionQueueTests: XCTestCase {
 
     func testProfileAndOverridesApplyToTheJobOnly() async throws {
         let f = try fixture()
-        f.settings.llm = LLMConfig(kind: .openAI)
+        f.settings.llm = LLMConfig(kind: .openAI, model: "fixture-model")
         f.dictionary.add(.init(term: "Glyvox", aliases: ["glide vox"]))
         let checked = Locked<[String]>([])
         let pipeline = DictationPipeline(settings: f.settings, dictionary: f.dictionary, profiles: f.profiles, history: f.history,

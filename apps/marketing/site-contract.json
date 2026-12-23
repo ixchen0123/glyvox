@@ -116,7 +116,9 @@
         "0-1-1",
         "initial-source",
         "0-35-0",
-        "0-35-1"
+        "0-35-1",
+        "0-35-2",
+        "0-36-0"
       ],
       "counted": {
         "visit": 1,
@@ -138,7 +140,8 @@
         "guide-local-vs-cloud-dictation",
         "guide-free-source-or-official-app",
         "guide-private-meeting-transcription",
-        "guide-compare-mac-dictation-apps"
+        "guide-compare-mac-dictation-apps",
+        "guide-mac-dictation-not-working"
       ],
       "counted": {
         "visit": 1,
@@ -310,6 +313,24 @@
         "visit": 1,
         "github": 1,
         "download/support": 1,
+        "guide": 1
+      }
+    },
+    "/guides/mac-dictation-not-working/": {
+      "anchors": [
+        "guide",
+        "start",
+        "no-text",
+        "terminal",
+        "google-docs",
+        "chrome",
+        "glyvox",
+        "versions",
+        "related"
+      ],
+      "counted": {
+        "visit": 1,
+        "github": 1,
         "guide": 1
       }
     }
@@ -497,7 +518,17 @@
     "/ja/guides/private-meeting-transcription": "/ja/guides/private-meeting-transcription/ 301",
     "/ja/guides/private-meeting-transcription/index.html": "/ja/guides/private-meeting-transcription/ 301",
     "/ja/guides/compare-mac-dictation-apps": "/ja/guides/compare-mac-dictation-apps/ 301",
-    "/ja/guides/compare-mac-dictation-apps/index.html": "/ja/guides/compare-mac-dictation-apps/ 301"
+    "/ja/guides/compare-mac-dictation-apps/index.html": "/ja/guides/compare-mac-dictation-apps/ 301",
+    "/guides/mac-dictation-not-working": "/guides/mac-dictation-not-working/ 301",
+    "/guides/mac-dictation-not-working/index.html": "/guides/mac-dictation-not-working/ 301",
+    "/zh-tw/guides/mac-dictation-not-working": "/zh-tw/guides/mac-dictation-not-working/ 301",
+    "/zh-tw/guides/mac-dictation-not-working/index.html": "/zh-tw/guides/mac-dictation-not-working/ 301",
+    "/zh-cn/guides/mac-dictation-not-working": "/zh-cn/guides/mac-dictation-not-working/ 301",
+    "/zh-cn/guides/mac-dictation-not-working/index.html": "/zh-cn/guides/mac-dictation-not-working/ 301",
+    "/es/guides/mac-dictation-not-working": "/es/guides/mac-dictation-not-working/ 301",
+    "/es/guides/mac-dictation-not-working/index.html": "/es/guides/mac-dictation-not-working/ 301",
+    "/ja/guides/mac-dictation-not-working": "/ja/guides/mac-dictation-not-working/ 301",
+    "/ja/guides/mac-dictation-not-working/index.html": "/ja/guides/mac-dictation-not-working/ 301"
   },
   "retired": {
     "pages": {},

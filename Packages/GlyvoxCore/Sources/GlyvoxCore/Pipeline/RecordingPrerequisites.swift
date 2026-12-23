@@ -112,6 +112,10 @@ public enum RecordingPrerequisites {
         if refinementEnabled, let issue = facts.refinement(llm).issue { throw issue.error }
     }
 
+    public static var missingRefinementModel: String {
+        String(localized: "Choose a refinement model in Models, or turn refinement Off.", bundle: .module)
+    }
+
     /// An HTTP(S) URL with a host; readiness uses the same test.
     public static func isValidEndpoint(_ value: String) -> Bool {
         guard let url = URL(string: value), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),

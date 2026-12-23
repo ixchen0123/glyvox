@@ -19,6 +19,9 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="requirements" title="需要准备什么？">
+    <p>
+      Glyvox 可以在 Mac 上录下会议，或导入录音、视频文件，转成文字。你需要：
+    </p>
     <ul>
       <li>搭载 Apple 芯片、macOS 15 或更高版本的 Mac。</li>
       <li>
@@ -87,7 +90,8 @@ const guide = guidesFor(locale).find(
       </li>
       <li>
         Whisper
-        保留逐词时间，其他本机模型提供分段时间。转录中断后可以点按「继续」，从上次完成的分段接着处理。
+        保留逐词时间，其他本机模型提供分段时间。转录中断后可以点按「继续」，从上次完成的分段接着处理。本机模型无法完成某一段时，Glyvox
+        会标出那一段的时间，并完成其他部分。
       </li>
       <li>
         Parakeet 不支持中文。中文或中英混说，请选择支持的模型，例如 Qwen3-ASR。
@@ -143,6 +147,10 @@ const guide = guidesFor(locale).find(
       你的修改与原文并存，可以在「已编辑」和「原始」之间切换；「复制」和「导出」使用当前显示的版本。可导出
       TXT、JSON、SRT 或
       VTT，字幕保留每段发言的时间和发言人。点选时间戳即可从那里播放录音。
+    </p>
+    <p>
+      如果有一段无法转录，转录稿和 TXT 会标出时间，JSON 会在 <code>gaps</code>{" "}
+      中列出。SRT 会留空，VTT 只写在播放器不会显示的注释里。
     </p>
     <p>
       「转录」页面的录音和导入文件不受听写音频保留设置的影响，会一直保留到你删除音频为止；删除转录稿不会删除录音。

@@ -31,16 +31,25 @@ final class EngineSetupTests: XCTestCase {
     }
 
     func testRefinement() {
+        let groq = LLMConfig(kind: .groq, model: "m")
         XCTAssertEqual(facts(key: .missing, apple: nil, cli: false).refinement(LLMConfig(kind: .none)), .ready)
-        XCTAssertEqual(facts(key: nil).refinement(LLMConfig(kind: .groq)), .checking)
-        XCTAssertEqual(facts(key: .missing).refinement(LLMConfig(kind: .groq)), .issue(.refinementKeyMissing))
-        XCTAssertEqual(facts(key: .locked).refinement(LLMConfig(kind: .groq)), .issue(.refinementKeyLocked))
+        XCTAssertEqual(facts(key: nil).refinement(groq), .checking)
+        XCTAssertEqual(facts(key: .missing).refinement(groq), .issue(.refinementKeyMissing))
+        XCTAssertEqual(facts(key: .locked).refinement(groq), .issue(.refinementKeyLocked))
         XCTAssertEqual(facts(apple: nil).refinement(LLMConfig(kind: .appleIntelligence)), .checking)
         XCTAssertEqual(facts(apple: .unavailable("Off")).refinement(LLMConfig(kind: .appleIntelligence)), .issue(.appleIntelligence("Off")))
         XCTAssertEqual(facts(cli: nil).refinement(LLMConfig(kind: .codex)), .checking)
         XCTAssertEqual(facts(cli: false).refinement(LLMConfig(kind: .codex)), .issue(.refinementCLI))
-        XCTAssertEqual(facts(key: .missing).refinement(LLMConfig(kind: .openAICompatible)), .ready)
+        XCTAssertEqual(facts(key: .missing).refinement(LLMConfig(kind: .openAICompatible, model: "m")), .ready)
         XCTAssertEqual(facts().refinement(LLMConfig(kind: .openAICompatible, baseURL: "not a server")), .issue(.refinementEndpoint))
+        // Without a model (AD-284): a missing or locked key comes first, one still being
+        // looked for does not hide it. Command-line tools choose their own.
+        let unchosen = LLMConfig(kind: .groq)
+        XCTAssertEqual(facts().refinement(unchosen), .issue(.refinementModelUnchosen))
+        XCTAssertEqual(facts(key: nil).refinement(unchosen), .issue(.refinementModelUnchosen))
+        XCTAssertEqual(facts(key: .missing).refinement(unchosen), .issue(.refinementKeyMissing))
+        XCTAssertEqual(facts().refinement(LLMConfig(kind: .openAICompatible)), .issue(.refinementModelUnchosen))
+        XCTAssertEqual(facts().refinement(LLMConfig(kind: .codex)), .ready)
     }
 
     /// The recording check refuses with the shared judgement's own message.
@@ -59,5 +68,6 @@ final class EngineSetupTests: XCTestCase {
         XCTAssertEqual(refusal(custom, LLMConfig(kind: .groq)), EngineSetupIssue.refinementKeyMissing.message)
         XCTAssertEqual(refusal(custom, LLMConfig(kind: .appleIntelligence)), "Off")
         XCTAssertEqual(refusal(custom, LLMConfig(kind: .openAICompatible, baseURL: "not a server")), EngineSetupIssue.refinementEndpoint.message)
+        XCTAssertEqual(refusal(custom, LLMConfig(kind: .openAICompatible)), RecordingPrerequisites.missingRefinementModel)
     }
 }

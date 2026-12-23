@@ -21,7 +21,11 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="example" title="从一整个文件夹的录音到字幕">
-    <p>假设你有一个文件夹，里面全是访谈录音。你对 AI 智能体说：</p>
+    <p>
+      Claude Code 和 Codex 可以操作你 Mac 上的
+      Glyvox，把录音转成文字。假设你有一个文件夹，里面全是访谈录音。你对 AI
+      智能体说：
+    </p>
     <blockquote class="guide-request">
       <p>
         帮我在 Glyvox
@@ -170,7 +174,9 @@ const guide = guidesFor(locale).find(
             <th scope="row">
               <code>glyvox doctor</code>
             </th>
-            <td>检查设置，指出还缺什么。</td>
+            <td>
+              检查设置，指出还缺什么；你使用的云端语音模型即将停用时，也会提醒。
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -201,7 +207,9 @@ const guide = guidesFor(locale).find(
     </div>
     <p>
       在任何命令后面加上 <code>--help</code> 可以查看选项；加上{" "}
-      <code>--json</code> 会输出脚本能读取的格式。
+      <code>--json</code>{" "}
+      会输出脚本能读取的格式。如果录音有一段无法转录，输出里的 <code>gaps</code>{" "}
+      会列出时间。
     </p>
   </GuideSection>
 

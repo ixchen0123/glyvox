@@ -83,10 +83,12 @@ struct RefinementSettings: View {
     @ViewBuilder
     private var localServerRows: some View {
         @Bindable var settings = container.settings
-        SettingRow(title: "Model status", detail: statusSubtitle) {
+        SettingRow(title: "Model status", detail: llm.needsModel ? String(localized: "Choose a model below") : statusSubtitle) {
             HStack(spacing: 8) {
-                StatusDot(statusTone)
+                StatusDot(llm.needsModel ? .attention : statusTone)
                 switch container.models.llmStatus.state {
+                case _ where llm.needsModel:
+                    EmptyView()
                 case .loaded:
                     Button("Unload") { container.models.unloadLLM() }.buttonStyle(SoftButtonStyle())
                 case .notLoaded, .failed:
@@ -104,9 +106,7 @@ struct RefinementSettings: View {
                 get: { EndpointPreset.llm.first { $0.baseURL == settings.llm.baseURL }?.name ?? String(localized: "Custom") },
                 set: { name in
                     guard let p = EndpointPreset.llm.first(where: { $0.name == name }) else { return }
-                    settings.llm.baseURL = p.baseURL
-                    settings.llm.model = p.defaultModel
-                    settings.llm.apiKeyRef = p.keyRef
+                    settings.llm.select(p)
                 }
             ), width: Theme.fieldWidth) {
                 ForEach(EndpointPreset.llm) { Text($0.name).tag($0.name) }
@@ -317,6 +317,8 @@ struct RefinementModelRow: View {
     @Environment(AppContainer.self) private var container
     @State private var models: [String] = []
     @State private var cliModels: [CLIModelInfo] = []
+    /// `models` is the provider's own answer, not a suggestion.
+    @State private var listed = false
     @State private var status = ""
     @State private var loading = false
     @State private var customModel = false
@@ -367,20 +369,26 @@ struct RefinementModelRow: View {
     var body: some View {
         @Bindable var settings = container.settings
         Group {
-            SettingRow(title: "Model", detail: status.isEmpty ? nil : status) {
+            SettingRow(title: "Model", detail: modelDetail) {
                 HStack(spacing: 6) {
                     if models.isEmpty || customModel {
-                        TextField("Model ID or alias", text: $settings.llm.model)
+                        TextField(tool == nil ? String(localized: "Model ID or alias") : String(localized: "Model ID, or empty for its default"),
+                                  text: $settings.llm.model)
                             .softField().frame(width: Theme.fieldWidth)
                             .accessibilityLabel("Model ID or alias")
                     } else {
                         SoftPicker("Model", selection: $settings.llm.model, width: Theme.fieldWidth) {
-                            if tool != nil { Text("CLI default").tag("") }
+                            if tool != nil {
+                                Text("Default set by \(llm.kind.shortTitle)").tag("")
+                            } else if llm.model.isEmpty {
+                                Text("Choose a Model").tag("")
+                            }
                             ForEach(models, id: \.self) { id in
                                 Text(modelTitle(id)).tag(id)
                             }
                             if !settings.llm.model.isEmpty, !models.contains(settings.llm.model) {
-                                Text("\(settings.llm.model) (custom)").tag(settings.llm.model)
+                                // The row's description says when it is missing from the list.
+                                Text(settings.llm.model).tag(settings.llm.model)
                             }
                         }
                     }
@@ -427,6 +435,16 @@ struct RefinementModelRow: View {
         }
     }
 
+    /// The provider's list has arrived without the chosen model. It is reported, never replaced:
+    /// a list can lag, and the choice is the user's (AD-284).
+    private var isUnlisted: Bool { listed && !models.isEmpty && !llm.model.isEmpty && !models.contains(llm.model) }
+
+    private var modelDetail: String? {
+        if !status.isEmpty { return status }
+        if isUnlisted { return String(localized: "Not in the provider’s list. If refinement fails, choose another model.") }
+        return llm.needsModel ? String(localized: "Choose a model to use refinement") : nil
+    }
+
     private func modelTitle(_ id: String) -> String {
         guard let info = cliModels.first(where: { $0.id == id }) else { return id }
         return info.title + (info.hidden ? String(localized: " (hidden)") : "")
@@ -435,12 +453,15 @@ struct RefinementModelRow: View {
     private var taskKey: String { "\(llm.kind.rawValue)|\(llm.baseURL)|\(llm.keyRef)|\(llm.cliExecutable ?? "")" }
 
     private func refresh() async {
+        // `GLYVOX_RENDER_MODELS=<id>,<id>` stands in for the provider's list.
+        if let ids = RenderMode.value("MODELS")?.split(separator: ",").map(String.init) { (models, listed) = (ids, true) }
         guard !RenderMode.isActive else { return }
         guard !RenderMode.excludesCredentials || llm.kind.isCLI else { return }
         let key = taskKey
         let config = llm
         loading = true
         models = config.kind.cliTool?.modelSuggestions ?? []
+        listed = false
         cliModels = []
         status = String(localized: "Loading models…")
         defer { if key == taskKey, !Task.isCancelled { loading = false } }
@@ -456,11 +477,9 @@ struct RefinementModelRow: View {
             }
             guard key == taskKey, !Task.isCancelled else { return }
             models = ids
+            listed = true
             cliModels = info
             status = ids.isEmpty ? String(localized: "No models listed; enter a model ID.") : ""
-            if !config.kind.isCLI, container.settings.llm.model.isEmpty, let first = ids.first {
-                container.settings.llm.model = first
-            }
         } catch {
             guard key == taskKey, !Task.isCancelled else { return }
             status = config.kind.isCLI

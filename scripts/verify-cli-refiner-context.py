@@ -303,7 +303,7 @@ def claude_command(executable: str, variant: str, model: str | None, overrides: 
         groups = [g for g in groups if g[0] not in ("--tools", "--restricted")]
     args = [executable, "-p", "--output-format", "stream-json", "--verbose", "--system-prompt", CLAUDE_SYSTEM_TEXT]
     args += [part for group in groups for part in group]
-    args += ["--model", model or "sonnet", "--effort", "low"] + EXTRA_CLAUDE_ARGS
+    args += (["--model", model] if model else []) + ["--effort", "low"] + EXTRA_CLAUDE_ARGS
     if WARM:
         # The app's warm session (CLIWarmPool): the prompt arrives later as one stream-json line.
         args += ["--input-format", "stream-json"]
@@ -322,9 +322,8 @@ def claude_command(executable: str, variant: str, model: str | None, overrides: 
     return args, env
 
 
-def codex_command(executable: str, variant: str, work: Path, model: str | None) -> tuple[list[str], dict]:
+def codex_command(executable: str, variant: str, work: Path, model: str) -> tuple[list[str], dict]:
     spec = SPEC["codex"]
-    model = model or "gpt-6-astra"
     (work / "instructions.txt").write_text(SYSTEM_TEXT)
     entry = {
         "slug": model, "display_name": model, "description": "Dictation refinement",
@@ -434,7 +433,7 @@ def check_claude(model_requests: list[dict], variant: str) -> tuple[list[str], l
     return problems, unavoidable_found, summary
 
 
-def check_codex(model_requests: list[dict], analytics: int, variant: str) -> tuple[list[str], list[str], dict]:
+def check_codex(model_requests: list[dict], analytics: int, variant: str, model: str) -> tuple[list[str], list[str], dict]:
     private = SPEC["codex"]["privateHome"]
     problems, unavoidable_found = [], []
     posts = [r for r in model_requests if r["method"] == "POST"]
@@ -445,6 +444,8 @@ def check_codex(model_requests: list[dict], analytics: int, variant: str) -> tup
     if not posts:
         return problems, unavoidable_found, {}
     body = posts[0]["body"] or {}
+    if body.get("model") != model:
+        problems.append(f"model: expected {model}, saw {body.get('model')}")
     if body.get("tools"):
         problems.append(f"tools sent: {[t.get('name') or t.get('type') for t in body['tools']]}")
     if (body.get("instructions") or "") not in ("", SYSTEM_TEXT):
@@ -546,7 +547,7 @@ def run_tool(tool: str, mode: str, variant: str, model: str | None, claude_env: 
     if tool == "claude":
         problems, unavoidable, summary = check_claude([r for r in model_requests if r["method"] == "POST"], variant)
     else:
-        problems, unavoidable, summary = check_codex(model_requests, analytics, variant)
+        problems, unavoidable, summary = check_codex(model_requests, analytics, variant, model)
     if result.returncode != 0 or not reply.strip():
         problems.append(f"CLI exit {result.returncode}: {mask((result.stderr or result.stdout)[-300:])}")
     other = sorted({r["path"] for r in capture.requests if not model_path(r["path"])})
@@ -570,7 +571,8 @@ def main() -> int:
     parser.add_argument("--mode", choices=["fake", "live"], default="fake")
     parser.add_argument("--variant", choices=["current", "previous", "with-tools"], default="current",
                         help="previous: the arguments before AD-227; with-tools: Claude Code without --tools \"\"")
-    parser.add_argument("--model", help="model passed to the CLI (default: sonnet / gpt-6-astra, the Codex default in CLIRefiner)")
+    parser.add_argument("--model", help="model passed to the CLI. Without it Claude Code uses its own default, and Codex, "
+                             "which the app always gives a name, a made-up one in fake mode")
     parser.add_argument("--claude-env", action="append", default=[], metavar="KEY=VALUE",
                         help="experiment: set (or with an empty value remove) a Claude Code variable")
     parser.add_argument("--inherit", action="store_true",
@@ -601,7 +603,10 @@ def main() -> int:
     tools = ["claude", "codex"] if options.tool == "all" else [options.tool]
     if options.mode == "live" and len(tools) > options.max_calls:
         parser.error("--max-calls is lower than the number of live runs")
-    reports = [run_tool(tool, options.mode, options.variant, options.model, options.claude_env) for tool in tools]
+    if options.mode == "live" and "codex" in tools and not options.model:
+        parser.error("--mode live needs --model for Codex")
+    reports = [run_tool(tool, options.mode, options.variant, options.model or ("glyvox-check" if tool == "codex" else None),
+                        options.claude_env) for tool in tools]
     for report in reports:
         print(f"{report['tool']} {report.get('version', '')}: {report['status'].upper()}")
         for problem in report.get("problems", []):

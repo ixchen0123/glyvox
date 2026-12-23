@@ -240,6 +240,8 @@ struct OnboardingRefinementChoice: View {
             if let recommendedTool { return String(localized: "Tidy your words with \(recommendedTool.shortTitle)") }
             return String(localized: "Let AI tidy your words")
         case .appleIntelligence: return String(localized: "Apple Intelligence tidies your words")
+        case _ where llm.needsModel:
+            return String(localized: "Choose a model to tidy your words with \(llm.providerDisplayName)")
         default: return String(localized: "Your words are tidied by \(llm.displayName)")
         }
     }

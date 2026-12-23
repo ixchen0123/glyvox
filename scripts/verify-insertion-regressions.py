@@ -97,6 +97,10 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testPartialAccessPastesWhenTheAnswerIsUnclear()',
     'TextDeliveryRegressionTests/testPartialAccessNeverSendsUnverifiedToASelfDrawingEditorThatIsNotAllowed()',
     'TextDeliveryRegressionTests/testOnlyTextThatWasNeverPastedAsksForAnotherPaste()',
+    # Text selected in a field found only at delivery is never replaced (AD-261).
+    'TextDeliveryRegressionTests/testTextSelectedInAFieldFoundAtDeliveryIsNeverReplaced()',
+    'TextDeliveryRegressionTests/testAnAppLevelPasteNeverReplacesASelectionThatAppeared()',
+    'TextDeliveryRegressionTests/testAnEditIsNeverPastedIntoAFieldFoundAtDelivery()',
 )
 
 

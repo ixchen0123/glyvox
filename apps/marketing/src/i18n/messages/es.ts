@@ -59,6 +59,8 @@ export const es: Messages = {
     },
     get: "Descargar gratis para Mac",
     copyLink: "Copiar enlace para Mac",
+    shareLink: "Enviar el enlace a tu Mac",
+    linkReason: "Se instala en un Mac",
     copied: "Enlace copiado. Ábrelo en tu Mac.",
     source: "Ver en GitHub",
     requirements: "macOS 15+ con Apple silicon · Notarizada por Apple",
@@ -202,7 +204,7 @@ export const es: Messages = {
     download: {
       title: ["Obtener Glyvox", "Obtener{, eh, obtener} Glyvox"],
       app: "Descarga la app",
-      note: "Gratis para Mac con Apple silicon y macOS 15 o posterior. Abre el DMG, arrastra Glyvox a Aplicaciones y abre la app para practicar tu primer dictado.",
+      note: "Glyvox es una app de dictado gratuita y de código abierto para Mac con Apple silicon y macOS 15 o posterior. Abre el DMG, arrastra Glyvox a Aplicaciones y abre la app para practicar tu primer dictado.",
       notarized:
         "Notarizada por Apple: comprobada en busca de software malicioso y firmada con un Developer ID.",
       help: "Cómo instalarla",
@@ -244,7 +246,7 @@ export const es: Messages = {
       offline: [
         "¿Funciona sin conexión?",
         [
-          "Sí. Descarga primero un modelo de voz local. Para dictar sin conexión, desactiva el refinamiento o usa también un modelo local para ese paso. Mira ",
+          "Sí. Descarga primero un modelo de voz local. Para dictar sin conexión, desactiva el refinamiento o usa también un modelo local para ese paso. Si refinas con un servicio en línea, Claude Code o Codex, tus palabras se pegan sin refinar cuando no tienes conexión. Mira ",
           { link: "offlineGuide", text: "qué modelo va mejor con tu idioma" },
           ".",
         ],
@@ -277,6 +279,7 @@ export const es: Messages = {
       "local-vs-cloud-dictation": "Local o en la nube",
       "free-source-or-official-app": "Descargar o compilar",
       "private-meeting-transcription": "Reuniones en privado",
+      "mac-dictation-not-working": "El dictado no funciona",
       "compare-mac-dictation-apps": "Compara Glyvox",
     },
   },

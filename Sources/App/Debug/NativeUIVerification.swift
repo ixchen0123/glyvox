@@ -250,7 +250,7 @@ enum NativeUIVerification {
         profile.speechModel = nil
         profile.usesLLM = false
         container.profiles.update(profile)
-        container.settings.llm.select(.openAICompatible)
+        container.settings.llm = LLMConfig(kind: .openAICompatible, model: "readiness-fixture")
         for (name, config) in [("parakeet-zh", ASRConfig(kind: .parakeet, language: "zh")),
                                ("cohere-auto", ASRConfig(kind: .cohere, language: ""))] {
             container.settings.asr = config
@@ -565,6 +565,7 @@ enum NativeUIVerification {
             precondition(!container.loginItem.usesSystem && settings.onboarding.isFirstSetup)
             // A provider is already chosen, so the refinement card offers Open Models.
             settings.llm.select(.openAI)
+            settings.llm.model = "native-ui-model"
             settings.onboarding.present()
             if ready {
                 settings.onboarding.move(to: .practice)

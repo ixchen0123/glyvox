@@ -153,7 +153,7 @@ public struct CLIRefiner: Refiner {
             }
             if fastMode { args += ["-c", #"service_tier="fast""#] }
             args += codexIsolationArguments(outputFile: outputFile)
-            args += ["--model", codexModel]
+            args += ["--model", model]
             args.append("-")  // prompt on stdin
             return args
         }
@@ -169,8 +169,14 @@ public struct CLIRefiner: Refiner {
     /// deadline). Their output cannot tell: Claude Code prints nothing while a service
     /// does not answer, and Codex reports waiting for a network while the Mac has one.
     public func refine(_ request: RefineRequest) async throws -> RefineResult {
-        guard Self.needsNetwork(tool, environment: environment) else { return try await answer(request) }
-        return try await network.run { try await answer(request) }
+        do {
+            guard Self.needsNetwork(tool, environment: environment) else { return try await answer(request) }
+            return try await network.run { try await answer(request) }
+        } catch RefinerError.http(let status, let body) {
+            throw RefinerError.refused(status: status, body: body, model: model)
+        } catch RefinerError.toolFailed(_, let message) where MissingModelReply.matches(status: 1, body: message, model: model) {
+            throw RefinerError.modelUnavailable(model)
+        }
     }
 
     /// Claude Code can be pointed at a server on this Mac, which works offline.
@@ -180,6 +186,8 @@ public struct CLIRefiner: Refiner {
     }
 
     private func answer(_ request: RefineRequest) async throws -> RefineResult {
+        // Only the catalogue for one named model keeps Codex's own tools and instructions out (AD-227).
+        guard tool != .codex || !model.isEmpty else { throw RefinerError.codexDefaultUnknown }
         let started = Date()
         let systemPrompt = PromptBuilder.systemPrompt(for: request)
         try Task.checkCancellation()
@@ -271,6 +279,11 @@ public struct CLIRefiner: Refiner {
             // Claude Code's own error result says more than its exit status.
             if tool == .claudeCode, let event = Self.claudeResultEvent(in: output.stdout) {
                 throw Self.claudeFailure(event.object, Self.claudeFailureMessage(event.line, fallback: Self.lastLine(of: output.stdout)))
+            }
+            // Codex prints its settings and the prompt before the reason.
+            let errors = tool == .codex ? output.stderr.split(whereSeparator: \.isNewline).filter { $0.hasPrefix("ERROR") } : []
+            guard errors.isEmpty else {
+                throw RefinerError.toolFailed(name: tool.title, message: String(errors.joined(separator: "\n").prefix(400)))
             }
             let fallback = tool == .claudeCode && output.stderr.isEmpty
                 ? Self.lastLine(of: output.stdout) : output.stderr + output.stdout

@@ -172,7 +172,8 @@ export function pageStructuredData({
     graph.push({
       "@type": "TechArticle",
       "@id": new URL("#article", canonical).href,
-      headline: title,
+      // The heading people see, without the site name in <title>.
+      headline: breadcrumbs.at(-1)?.name ?? title,
       description,
       inLanguage: languageTag[locale],
       mainEntityOfPage: { "@id": pageID },

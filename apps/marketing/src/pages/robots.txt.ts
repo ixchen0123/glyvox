@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { siteEnvironment } from "../data/site";
 
-// Search policies checked 2026-10-05. Named groups document discovery intent;
+// Search policies checked 2026-12-23. Named groups document discovery intent;
 // the wildcard keeps the existing access for training and user-triggered agents.
 // https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec
 // https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a

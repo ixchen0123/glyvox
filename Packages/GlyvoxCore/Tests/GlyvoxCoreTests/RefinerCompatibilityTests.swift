@@ -246,7 +246,7 @@ final class RefinerCompatibilityTests: XCTestCase {
 }
 
 final class RefinerCompatibilityFixture: Sendable {
-    enum Mode: Sendable { case unsupported, failure, incomplete, malformed, supported, requiresOptions }
+    enum Mode: Sendable { case unsupported, failure, incomplete, malformed, supported, requiresOptions, modelMissing }
     private struct State: Sendable {
         var mode: Mode
         /// Request bodies stay Data under the lock; JSON objects are decoded per read.
@@ -313,6 +313,7 @@ final class RefinerCompatibilityFixture: Sendable {
         if mode == .failure || mode == .unsupported && optional || mode == .incomplete && optional || mode == .requiresOptions && !optional {
             return (400, Data(#"{"error":{"message":"Unsupported option"}}"#.utf8))
         }
+        if mode == .modelMissing { return (404, Data(#"{"error":{"message":"The model `fixture` does not exist"}}"#.utf8)) }
         if mode == .malformed { return (200, Data("invalid JSON fixture".utf8)) }
         let response: String
         if wire == "anthropic" { response = #"{"content":[{"type":"text","text":"Complete original words"}],"stop_reason":"\#(mode == .incomplete ? "max_tokens" : "end_turn")"}"# }

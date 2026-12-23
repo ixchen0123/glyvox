@@ -68,6 +68,10 @@ const cells = (row: EjaAsrResult) => [
 
 <GuideLayout guide={guide}>
   <GuideSection id="requirements" title="What you need">
+    <p>
+      With a local speech model, Glyvox turns speech into text on your Mac
+      without an internet connection. To set it up, you need:
+    </p>
     <ul>
       <li>An Apple silicon Mac running macOS 15 or later.</li>
       <li>Glyvox installed, with Microphone and Accessibility permissions.</li>
@@ -103,16 +107,20 @@ const cells = (row: EjaAsrResult) => [
         <p>
           Open Models and choose a local model that supports your language.
           Glyvox downloads models only when you request them. An installed model
-          loads automatically when you start dictating.
+          loads automatically when you start dictating. If your network can’t
+          reach the download, Models may offer SenseVoice from another source,
+          for Chinese, Cantonese, English, Japanese and Korean.
         </p>
       </li>
       <li>
         <h3>Choose local cleanup, or skip it</h3>
         <p>
-          In Models → Refinement, choose Apple Intelligence on a supported
-          system, or connect LM Studio or Ollama running locally on this Mac.
-          For speech-to-text without AI cleanup, turn off Refine transcript for
-          your active profile in Profiles.
+          On a new installation, refinement is off. To clean up on this Mac,
+          open Models → Refinement and choose Apple Intelligence on a supported
+          system, or connect LM Studio or Ollama running locally and choose one
+          of its models. Glyvox hasn’t compared them, so it doesn’t recommend
+          one. For speech-to-text without AI cleanup, leave refinement off, or
+          turn off Refine transcript for your active profile in Profiles.
         </p>
       </li>
       <li>
@@ -329,6 +337,10 @@ const cells = (row: EjaAsrResult) => [
       your dictation. Initial downloads and app updates are separate network
       activities. A custom endpoint on another computer is not processing on
       this Mac.
+    </p>
+    <p>
+      If refinement uses an online service, Claude Code or Codex, Glyvox pastes
+      your words without it while you are offline.
     </p>
     <p>
       Read{" "}

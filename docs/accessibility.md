@@ -220,7 +220,7 @@ changed destinations, dropped/partial/delayed paste, cancellation, clipboard
 ownership and context-off/refined pipeline delivery to History.
 
 Both `pnpm test:local` and release preparation inspect the actual xcresult with
-`verify-insertion-regressions.py`. All 76 mandatory insertion cases must execute
+`verify-insertion-regressions.py`. Every mandatory insertion case must execute
 and pass; missing, skipped and failed cases block the run. Release preparation
 also checks live TextEdit and Chrome insertion for both persisted preferences.
 `verify-live-insertion.py` requires the actual resulting text, one callback, no

@@ -80,7 +80,8 @@ cap can cut speech that repeats nothing.
 
 `LocalASRRecovery` serves every local engine. Decoding the same audio again gives the
 same result, so it halves that window at the quietest point of its middle third, and
-halves again while a part of 6 seconds or more still stops early. Other windows are
+halves again while a part of 6 seconds or more still stops early, or comes back without
+words although it holds sound: Whisper can judge a half full of speech to be silence. Other windows are
 decoded once, as before, and the model and language stay the same. A shorter part that
 still stops early fails the transcription with a localized message and keeps the
 recording; Transcribe marks it and goes on instead (`media-transcription.md`). Recovery may add 30 seconds of decoding per transcription, or twice what

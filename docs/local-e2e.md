@@ -33,7 +33,7 @@ Keychain items; readiness tests use a disposable container with injected
 permissions and a dictation boundary that refuses to record. The runner requires
 at least one executed App case and no unsuccessful ones (`app-tests.json`).
 Before accepting a successful Xcode exit, it checks the actual xcresult with
-`verify-insertion-regressions.py`. All 76 mandatory insertion cases must be present
+`verify-insertion-regressions.py`. Every mandatory insertion case must be present
 and Passed, including the production capture-to-paste and context-off pipeline
 fixtures. Ignored/partial/unobservable pastes into a field with a caret must
 retain recovery text without reporting delivery; delayed reads, cancellation,

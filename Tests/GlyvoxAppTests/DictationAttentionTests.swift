@@ -125,6 +125,9 @@ final class DictationAttentionTests: XCTestCase {
     func testRefinementWarnsOnlyWhenItRefusesRecording() {
         withContainer { container in
             container.settings.llm.select(.openAICompatible)
+            XCTAssertEqual(container.readiness.attention, .refinement, "no model is chosen (AD-284)")
+            XCTAssertEqual(container.readiness.detail(of: .refinement), RecordingPrerequisites.missingRefinementModel)
+            container.settings.llm.model = "fixture-model"
             container.models.llmStatus.set(.unreachable)
             XCTAssertEqual(container.readiness.refinementTone, .attention)
             XCTAssertNil(container.readiness.attention)
@@ -132,6 +135,7 @@ final class DictationAttentionTests: XCTestCase {
             XCTAssertEqual(container.readiness.attention, .refinement)
 
             container.settings.llm.select(.groq)
+            container.settings.llm.model = "fixture-model"
             XCTAssertNil(container.readiness.attention, "the key has not been looked for yet")
             container.credentialPresence.setPreview(speech: true, refinement: false, for: container)
             XCTAssertEqual(container.readiness.attention, .refinement)
@@ -199,6 +203,7 @@ final class DictationAttentionTests: XCTestCase {
         withContainer { container in
             // The chosen profile refines without a key; Mail's keeps exact words.
             container.settings.llm.select(.groq)
+            container.settings.llm.model = "fixture-model"
             container.credentialPresence.setPreview(speech: true, refinement: false, for: container)
             container.profiles.addAppRule(.app(bundleID: mail.bundleID), profileID: RefinementProfile.verbatimID, appName: mail.name)
             container.frontmostApp.override(mail)

@@ -75,6 +75,10 @@ final class ControlCommandTests: ControlTestCase {
         let verbatim = await error("refine", ["text": "hello there", "profile": "Verbatim"])
         XCTAssertEqual(verbatim?.code, .invalidArgument)
         container.settings.llm.select(.anthropic)
+        let modelless = await error("refine", ["text": "hello there"])
+        XCTAssertEqual(modelless?.code, .setupRequired)
+        XCTAssertNotNil(modelless?.next)
+        container.settings.llm.model = "fixture-model"
         let keyless = await error("refine", ["text": "hello there"])
         XCTAssertEqual(keyless?.next, "glyvox keys set llm.anthropic")
     }
@@ -173,7 +177,15 @@ final class ControlCommandTests: ControlTestCase {
     // MARK: Refinement
 
     func testRefinementSettingsFollowTheProvider() async throws {
-        let shown = try await data("refinement set", ["provider": "anthropic", "timeout": 45, "minimum-words": 5])
+        let off = container.settings.llm
+        for provider in ["anthropic", "lm-studio", "ollama"] {
+            let refusal = await error("refinement set", ["provider": .string(provider)])
+            XCTAssertEqual(refusal?.code, .setupRequired, provider)
+            XCTAssertTrue(refusal?.next?.hasPrefix("glyvox refinement models") == true, provider)
+            XCTAssertEqual(container.settings.llm, off, "A refused command changes nothing")
+        }
+        let shown = try await data("refinement set", ["provider": "anthropic", "model": "claude-fixture", "timeout": 45, "minimum-words": 5])
+        XCTAssertEqual(shown["needsModel"], false)
         XCTAssertEqual(container.settings.llm.kind, .anthropic)
         XCTAssertEqual(container.settings.llm.timeoutSeconds, 45)
         XCTAssertEqual(container.settings.llm.minWordsForLLM, 5)
@@ -190,9 +202,12 @@ final class ControlCommandTests: ControlTestCase {
         XCTAssertEqual(nothing?.code, .invalidArgument)
         XCTAssertEqual(container.settings.llm, before)
 
-        _ = try await data("refinement set", ["provider": "openRouter", "routing": "groq", "allow-fallbacks": false])
+        _ = try await data("refinement set", ["provider": "openRouter", "model": "maker/fixture", "routing": "groq", "allow-fallbacks": false])
         XCTAssertEqual(container.settings.llm.openRouterRouting.providerID, "groq")
         XCTAssertFalse(container.settings.llm.openRouterRouting.allowFallbacks)
+
+        let remembered = try await data("refinement set", ["provider": "anthropic"])
+        XCTAssertEqual(remembered["model"], "claude-fixture", "A model used before needs no --model")
 
         _ = try await data("refinement off")
         XCTAssertEqual(container.settings.llm.kind, .none)

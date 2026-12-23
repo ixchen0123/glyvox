@@ -427,7 +427,7 @@ final class PipelineAutomationTests: XCTestCase {
             let fakeCLI = fixture.directory.appendingPathComponent("failing-codex")
             try Data("#!/bin/sh\nexit 17\n".utf8).write(to: fakeCLI)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fakeCLI.path)
-            fixture.settings.llm = LLMConfig(kind: .codex, cliPaths: ["codex": fakeCLI.path], minWordsForLLM: 0)
+            fixture.settings.llm = LLMConfig(kind: .codex, model: "fixture-model", cliPaths: ["codex": fakeCLI.path], minWordsForLLM: 0)
 
             try await fixture.pipeline.startFromAutomation()
             try fixture.pipeline.stopFromAutomation()
@@ -443,6 +443,20 @@ final class PipelineAutomationTests: XCTestCase {
             XCTAssertEqual(record.outputSucceeded, true)
             XCTAssertNotNil(record.error)
             XCTAssertNotNil(fixture.pipeline.lastIssue)
+        }
+
+        do { // AMissingModelDeliversRawTranscriptAndNamesTheModel
+            let fixture = try Fixture(refiner: MissingModelRefiner())
+            defer { fixture.cleanUp() }
+            fixture.settings.llm = LLMConfig(kind: .openAI, model: "retired-model", minWordsForLLM: 0)
+            try await fixture.pipeline.startFromAutomation()
+            try fixture.pipeline.stopFromAutomation()
+            try await finished(fixture)
+            XCTAssertEqual(fixture.probe.scripts, [.init(text: "Final words", path: fixture.firstScript.path)])
+            let record = try XCTUnwrap(fixture.history.recent().first)
+            XCTAssertEqual(record.finalText, "Final words")
+            XCTAssertEqual(record.error?.contains("retired-model"), true, record.error ?? "No error")
+            XCTAssertEqual(fixture.settings.llm.model, "retired-model", "The user's choice is never replaced")
         }
 
         do { // RefinementPreparationKeepsCapturedSettingsWhenSelectionChanges
@@ -847,7 +861,7 @@ final class PipelineAutomationTests: XCTestCase {
             try await waitUntil("Recording processed") { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
             XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Budget words"])
             if case .notice(let message, let attention) = fixture.pipeline.state {
-                XCTAssertTrue(message.hasPrefix("Recording stopped at 0:01"), message)
+                XCTAssertTrue(message.hasPrefix("Recording stopped after 0:01"), message)
                 XCTAssertTrue(attention)
             } else {
                 XCTFail("The early stop must be explained")
@@ -872,9 +886,9 @@ final class PipelineAutomationTests: XCTestCase {
                 return XCTFail("The speech failure must be visible")
             }
             XCTAssertTrue(message.hasPrefix("Transcription failed:"), message)
-            XCTAssertTrue(message.contains("Recording stopped at 0:01"), "The early stop must be explained: \(message)")
+            XCTAssertTrue(message.contains("Recording stopped after 0:01"), "The early stop must be explained: \(message)")
             XCTAssertEqual(fixture.pipeline.pendingRecordings.count, 2)
-            XCTAssertTrue(try XCTUnwrap(fixture.pipeline.pendingRecordings.last).issue.contains("Recording stopped at 0:01"))
+            XCTAssertTrue(try XCTUnwrap(fixture.pipeline.pendingRecordings.last).issue.contains("Recording stopped after 0:01"))
             XCTAssertNil(fixture.pipeline.limitStop, "The reason is reported once")
             XCTAssertTrue(fixture.probe.scripts.isEmpty)
 
@@ -898,7 +912,7 @@ final class PipelineAutomationTests: XCTestCase {
             let fixture = try Fixture(speech: AutomationSpeech([.failure, .text("Recovered three words"), .text("Recovered three words")]),
                                       refiner: refiner)
             defer { fixture.cleanUp() }
-            fixture.settings.llm = LLMConfig(kind: .openAICompatible)
+            fixture.settings.llm = LLMConfig(kind: .openAICompatible, model: "fixture-model")
             try await recordOnce(fixture)
             let kept = try XCTUnwrap(fixture.pipeline.latestPendingDictation)
             fixture.pipeline.retryRecording(kept.id)
@@ -989,7 +1003,7 @@ final class PipelineAutomationTests: XCTestCase {
         let refiner = GatedRefiner()
         let fixture = try Fixture(speech: AutomationSpeech([.text("Final words"), .text("Next words")]), refiner: refiner)
         defer { refiner.release = true; fixture.cleanUp() }
-        fixture.settings.llm = LLMConfig(kind: .openAICompatible, minWordsForLLM: 0)
+        fixture.settings.llm = LLMConfig(kind: .openAICompatible, model: "test-model", minWordsForLLM: 0)
         fixture.settings.audioRetention = .forever
         fixture.dictionary.add(DictionaryEntry(term: "Glyvox", aliases: ["words"]))
         try await fixture.pipeline.startFromAutomation()
@@ -1078,7 +1092,7 @@ final class PipelineAutomationTests: XCTestCase {
             let refiner = GatedRefiner()
             let fixture = try Fixture(refiner: refiner)
             defer { refiner.release = true; fixture.cleanUp() }
-            fixture.settings.llm = LLMConfig(kind: .openAICompatible, minWordsForLLM: 0)
+            fixture.settings.llm = LLMConfig(kind: .openAICompatible, model: "fixture-model", minWordsForLLM: 0)
             try await fixture.pipeline.startFromAutomation()
             let waiting = Task { try await fixture.pipeline.finishFromAutomation() }
             try await waitUntil("Refinement starts") { refiner.started }
@@ -1244,6 +1258,11 @@ final class PipelineAutomationTests: XCTestCase {
             UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
         }
     }
+}
+
+private struct MissingModelRefiner: Refiner {
+    let id = "missing-model"
+    func refine(_ request: RefineRequest) async throws -> RefineResult { throw RefinerError.modelUnavailable("retired-model") }
 }
 
 private enum AutomationTestError: Error, LocalizedError {

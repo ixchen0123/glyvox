@@ -1,0 +1,292 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import Button from "../../../components/ui/Button.astro";
+import { guidesFor } from "../../../data/guides";
+import {
+  dictationHelp,
+  dictationHelpChecked,
+} from "../../../data/mac-dictation";
+import { href, type Locale } from "../../../i18n";
+
+// The English page (src/locales/en) states what this guide may claim.
+const locale: Locale = "es";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "mac-dictation-not-working",
+)!;
+const help = dictationHelp(locale);
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="start" title="El dictado no se inicia">
+    <p>
+      Si el dictado de tu Mac no funciona, comprueba primero tres cosas: que
+      esté activado en Ajustes del Sistema → Teclado, que pulses el atajo que
+      aparece ahí y que Control por voz esté desactivado. Si se inicia pero no
+      escribe nada, revisa el <a href="#no-text">micrófono y el idioma</a>. Si
+      solo falla en una app, ve a <a href="#terminal">Terminal</a>,{" "}
+      <a href="#google-docs">Documentos de Google</a> o{" "}
+      <a href="#chrome">Chrome</a>.
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>Activa Dictado</h3>
+        <p>
+          Elige el menú Apple → Ajustes del Sistema → Teclado, busca Dictado y
+          actívalo. <a href={help.keyboard}>Ajustes del teclado, según Apple</a>
+        </p>
+      </li>
+      <li>
+        <h3>Inícialo desde el menú</h3>
+        <p>
+          Haz clic donde quieras el texto y elige Edición → Iniciar dictado en
+          la barra de menús. Si así funciona, solo tienes que arreglar el atajo.{" "}
+          <a href={help.dictate}>Página de Apple sobre Dictado</a>
+        </p>
+      </li>
+      <li>
+        <h3>Revisa el atajo</h3>
+        <p>
+          En los ajustes de Teclado, el menú «Atajo» de Dictado muestra con qué
+          teclas se inicia; en macOS 15 se llama «Función rápida». Elige otro o
+          «Personalizar». Si usas la tecla del micrófono, púlsala y suéltala: si
+          la mantienes pulsada, se abre Siri. Si tu atajo es la tecla fn o la
+          del globo terráqueo, mira también «Pulsar la tecla fn para», porque
+          esa tecla puede cambiar la fuente de entrada o mostrar emojis.{" "}
+          <a href={help.dictate}>Cómo configurar el atajo, según Apple</a>
+        </p>
+      </li>
+      <li>
+        <h3>Desactiva Control por voz</h3>
+        <p>
+          Abre Ajustes del Sistema → Accesibilidad → Control por voz. Mientras
+          Control por voz está activado, el dictado estándar no está disponible.{" "}
+          <a href={help.voiceControl}>Página de Apple sobre Control por voz</a>
+        </p>
+      </li>
+      <li>
+        <h3>Comprueba Tiempo de uso</h3>
+        <p>
+          Si este Mac tiene restricciones de Tiempo de uso, abre Ajustes del
+          Sistema → Tiempo de uso → Contenido y privacidad → Restricciones de
+          apps y de funciones y mira si «Siri y Dictado» está permitido. En un
+          grupo «En familia» lo cambia el padre, la madre o quien ejerza la
+          tutela.{" "}
+          <a href={help.screenTime}>Página de Apple sobre Tiempo de uso</a>
+        </p>
+      </li>
+    </ol>
+  </GuideSection>
+
+  <GuideSection id="no-text" title="Se inicia, pero no escribe nada">
+    <ol class="guide-steps">
+      <li>
+        <h3>Elige el micrófono correcto</h3>
+        <p>
+          En los ajustes de Teclado, mira «Fuente del micrófono» en Dictado.
+          Elige el micrófono con el que hablas o «Automático». Un Mac sin
+          micrófono integrado necesita uno externo.{" "}
+          <a href={help.troubleshoot}>Lista de comprobación de Apple</a>
+        </p>
+      </li>
+      <li>
+        <h3>Sube el volumen de entrada</h3>
+        <p>
+          En Ajustes del Sistema → Sonido → Entrada, selecciona ese micrófono y
+          sube el volumen de entrada. Comprueba que nada lo tape.{" "}
+          <a href={help.soundInput}>Entrada de sonido, según Apple</a>
+        </p>
+      </li>
+      <li>
+        <h3>Elige el idioma en el que hablas</h3>
+        <p>
+          En Dictado, haz clic en Editar junto a Idiomas y selecciona tu idioma
+          y región. Si has elegido varios, haz clic en el idioma que aparece
+          junto al cursor para cambiar. No se admiten todos los idiomas.{" "}
+          <a href={help.languages} hreflang="en">
+            Idiomas de Dictado, en la página de Apple en inglés
+          </a>
+        </p>
+      </li>
+      <li>
+        <h3>Comprueba la conexión a internet</h3>
+        <p>
+          El texto que aparece bajo Dictado en los ajustes de Teclado indica si
+          tu voz se procesa en este Mac. Si no es así, Dictado necesita
+          internet.{" "}
+          <a href={help.troubleshoot}>Lista de comprobación de Apple</a>
+        </p>
+      </li>
+    </ol>
+    <p>
+      Si el dictado se detiene solo, puede ser normal: termina tras 30 segundos
+      sin voz.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="terminal" title="El dictado no funciona en Terminal">
+    <p>
+      Apple dice que Dictado funciona en{" "}
+      <a href={help.dictate}>cualquier sitio donde puedas escribir</a>. En
+      Terminal, haz clic en la ventana para que el cursor esté en la línea de
+      comandos y elige Edición → Iniciar dictado. Si ahí funciona y en otra app
+      de terminal no, mira esa app:
+    </p>
+    <ul>
+      <li>
+        kitty: actualízala. La versión 0.46.0 añadió Dictado y la 0.46.1
+        corrigió que no se iniciara con la tecla fn.{" "}
+        <a href={help.kitty}>Cambios de kitty</a>
+      </li>
+      <li>
+        iTerm2: actualízala. Las notas de la 3.7.0 dicen que el dictado por voz
+        ya funciona. <a href={help.iterm}>Notas de iTerm2</a>
+      </li>
+      <li>
+        Ghostty: actualízala. Desde la 1.4.0, el texto dictado llega como si lo
+        escribieras, no como texto pegado.{" "}
+        <a href={help.ghostty}>Notas de Ghostty</a>
+      </li>
+      <li>
+        Warp: un informe de que el texto dictado no aparece{" "}
+        <a href={help.warpIssue}>seguía abierto</a> cuando lo comprobamos. Warp
+        tiene <a href={help.warpVoice}>su propia entrada por voz</a>.
+      </li>
+    </ul>
+    <p>
+      En Claude Code también puedes usar su propio /voice. Mira{" "}
+      <a
+        href={
+          href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+          "#voice"
+        }
+      >
+        qué idiomas admite /voice
+      </a>
+      .
+    </p>
+  </GuideSection>
+
+  <GuideSection
+    id="google-docs"
+    title="El dictado no funciona en Documentos de Google"
+  >
+    <p>
+      Documentos de Google (Google Docs) tiene su propia escritura por voz, que
+      controla el navegador. Úsala cuando el dictado del Mac no responda en un
+      documento.{" "}
+      <a href={help.docs}>Página de Google sobre la escritura por voz</a>
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>Usa un navegador compatible</h3>
+        <p>Abre el documento en la última versión de Chrome, Edge o Safari.</p>
+      </li>
+      <li>
+        <h3>Inicia la escritura por voz</h3>
+        <p>
+          Elige Herramientas → Escribir por voz, haz clic en el micrófono y
+          habla. Haz clic otra vez al terminar.
+        </p>
+      </li>
+      <li>
+        <h3>Si no te oye bien</h3>
+        <p>
+          Ve a una habitación silenciosa, conecta un micrófono externo o ajusta
+          el volumen de entrada. Si el micrófono no hace nada, revisa{" "}
+          <a href="#chrome">los permisos de Chrome</a>.
+        </p>
+      </li>
+    </ol>
+    <p>
+      Si tu cuenta del trabajo o del centro educativo no ofrece la escritura por
+      voz, puede que el administrador la haya desactivado.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="chrome" title="El dictado no funciona en Chrome">
+    <p>
+      Prueba primero el dictado del Mac en TextEdit. Si ahí tampoco funciona,
+      vuelve a <a href="#start">las primeras comprobaciones</a>. Si solo falla
+      en una página web, dicta en TextEdit y copia el texto.
+    </p>
+    <p>
+      Los sitios con su propio botón de micrófono, como la escritura por voz de
+      Documentos de Google, son otro caso: necesitan permiso de macOS y de
+      Chrome.
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>Permite Chrome en macOS</h3>
+        <p>
+          Abre Ajustes del Sistema → Privacidad y seguridad → Micrófono y activa
+          Google Chrome. Después, reinicia Chrome.{" "}
+          <a href={help.microphoneAccess}>
+            Página de Apple sobre el acceso al micrófono
+          </a>
+        </p>
+      </li>
+      <li>
+        <h3>Permite el sitio web en Chrome</h3>
+        <p>
+          En Chrome, elige Más → Configuración → Privacidad y seguridad →
+          Configuración de sitios → Micrófono. Selecciona el micrófono que usas.
+          Si el sitio aparece entre los no permitidos, ábrelo y cambia Micrófono
+          a «Permitir».{" "}
+          <a href={help.chrome}>Pasos de Google para el micrófono en Chrome</a>
+        </p>
+      </li>
+    </ol>
+    <p>
+      Si tu trabajo o centro educativo gestiona Chrome, solo el administrador de
+      red puede cambiar estos ajustes.
+    </p>
+  </GuideSection>
+
+  <GuideSection id="glyvox" title="Cuándo usar Glyvox en su lugar">
+    <p>
+      Si esto arregló el dictado, sigue usándolo: ya viene con tu Mac. Glyvox,
+      la app gratuita de este sitio, sirve cuando escribes en una app donde el
+      dictado falla siempre, como Warp. Mantienes pulsado un atajo, hablas y lo
+      sueltas, y pega el texto en cualquier app de Mac en la que puedas pegar.
+      También tiene límites:
+    </p>
+    <ul>
+      <li>
+        Necesita un Mac con Apple silicon y macOS 15 o posterior, y un modelo de
+        voz que descargas antes.
+      </li>
+      <li>
+        Necesita los permisos de Micrófono y Accesibilidad, y desde macOS 27.3
+        aparece una advertencia antes de conceder el segundo. Mira{" "}
+        <a href={href("/guides/offline-dictation-on-mac/", locale) + "#setup"}>
+          qué tienes que activar
+        </a>
+        .
+      </li>
+      <li>El texto llega cuando terminas de hablar, no palabra por palabra.</li>
+      <li>
+        Si el micrófono está averiado o tapado, o su volumen es demasiado bajo,
+        Glyvox tampoco te oye.
+      </li>
+    </ul>
+    <div class="guide-actions">
+      <Button href={href("/#get-glyvox", locale)} icon="right">
+        Obtener Glyvox
+      </Button>
+    </div>
+  </GuideSection>
+
+  <GuideSection
+    id="versions"
+    title="Versiones de macOS y fecha de comprobación"
+  >
+    <p>
+      Comprobado el{" "}
+      <time datetime={dictationHelpChecked}>{dictationHelpChecked}</time> en las
+      páginas de Apple, Google y cada app enlazadas arriba. Los ajustes llevan
+      sus nombres de macOS 27; las guías de Apple para macOS 26 y 15 dan los
+      mismos pasos.
+    </p>
+  </GuideSection>
+</GuideLayout>

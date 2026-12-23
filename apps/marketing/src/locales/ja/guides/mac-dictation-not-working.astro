@@ -1,0 +1,265 @@
+---
+import GuideLayout from "../../../layouts/GuideLayout.astro";
+import GuideSection from "../../../components/GuideSection.astro";
+import Button from "../../../components/ui/Button.astro";
+import { guidesFor } from "../../../data/guides";
+import {
+  dictationHelp,
+  dictationHelpChecked,
+} from "../../../data/mac-dictation";
+import { href, type Locale } from "../../../i18n";
+
+// The English page (src/locales/en) states what this guide may claim.
+const locale: Locale = "ja";
+const guide = guidesFor(locale).find(
+  (entry) => entry.slug === "mac-dictation-not-working",
+)!;
+const help = dictationHelp(locale);
+---
+
+<GuideLayout guide={guide}>
+  <GuideSection id="start" title="音声入力が始まらないとき">
+    <p>
+      Mac 標準の音声入力ができないときは、まず次の 3
+      つを確認します。「システム設定」→「キーボード」で「音声入力」がオンになっているか、そこに表示されたショートカットを押しているか、「音声コントロール」がオフになっているかです。始まるのに文字が出ない場合は
+      <a href="#no-text">マイクと言語</a>、特定のアプリだけで使えない場合は
+      <a href="#terminal">ターミナル</a>、
+      <a href="#google-docs">Google ドキュメント</a>、
+      <a href="#chrome">Chrome</a> の項目をご覧ください。
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>音声入力をオンにする</h3>
+        <p>
+          アップルメニュー
+          →「システム設定」→「キーボード」と選択し、「音声入力」をオンにします。
+          <a href={help.keyboard}>Apple の「キーボード」設定の説明</a>
+        </p>
+      </li>
+      <li>
+        <h3>メニューから始めてみる</h3>
+        <p>
+          文字を入力する場所をクリックし、メニューバーで「編集」→「音声入力を開始」と選択します。これで使えるなら、直すのはショートカットだけです。
+          <a href={help.dictate}>Apple の音声入力の説明</a>
+        </p>
+      </li>
+      <li>
+        <h3>ショートカットを確認する</h3>
+        <p>
+          「キーボード」設定の「音声入力」にある「ショートカット」で、どのキーで始まるかを確認します。別のキーや「カスタマイズ」も選べます。マイクキーは押してすぐ放します。押したままにすると
+          Siri が起動します。fn
+          キーや地球儀キーを使う場合は「fnキーを押して」の設定も確認してください。同じキーが入力ソースの変更や絵文字の表示に使われることがあります。
+          <a href={help.dictate}>Apple のショートカットの設定手順</a>
+        </p>
+      </li>
+      <li>
+        <h3>音声コントロールをオフにする</h3>
+        <p>
+          「システム設定」→「アクセシビリティ」→「音声コントロール」を開きます。音声コントロールがオンの間は、標準の音声入力を使えません。
+          <a href={help.voiceControl}>Apple の音声コントロールの説明</a>
+        </p>
+      </li>
+      <li>
+        <h3>スクリーンタイムを確認する</h3>
+        <p>
+          この Mac
+          にスクリーンタイムの制限がある場合は、「システム設定」→「スクリーンタイム」→「コンテンツとプライバシー」→「アプリと機能の制限」で、「Siriと音声入力」が許可されているか確認します。ファミリー共有グループでは、親または保護者が変更します。
+          <a href={help.screenTime}>Apple のスクリーンタイムの説明</a>
+        </p>
+      </li>
+    </ol>
+  </GuideSection>
+
+  <GuideSection id="no-text" title="始まるのに文字が出ないとき">
+    <ol class="guide-steps">
+      <li>
+        <h3>使うマイクを選ぶ</h3>
+        <p>
+          「キーボード」設定の「音声入力」で「マイクの入力元」を確認し、話しかけているマイクか「自動」を選びます。内蔵マイクのない
+          Mac には外付けマイクが必要です。
+          <a href={help.troubleshoot}>Apple の音声入力の確認項目</a>
+        </p>
+      </li>
+      <li>
+        <h3>入力音量を上げる</h3>
+        <p>
+          「システム設定」→「サウンド」→「入力」でそのマイクを選び、入力音量を上げます。マイクがふさがれていないことも確認してください。
+          <a href={help.soundInput}>Apple のサウンド入力の説明</a>
+        </p>
+      </li>
+      <li>
+        <h3>話す言語に合わせる</h3>
+        <p>
+          「音声入力」の「言語」の横にある「編集」をクリックし、話す言語と地域を選びます。複数選んだ場合は、カーソルの横に表示される言語をクリックして切り替えます。対応していない言語もあります。
+          <a href={help.languages}>Apple の音声入力の対応言語一覧</a>
+        </p>
+      </li>
+      <li>
+        <h3>インターネット接続を確認する</h3>
+        <p>
+          「キーボード」設定の「音声入力」の下に、音声をこの Mac
+          で処理しているかどうかが表示されます。Mac
+          で処理していない場合は、インターネット接続が必要です。
+          <a href={help.troubleshoot}>Apple の音声入力の確認項目</a>
+        </p>
+      </li>
+    </ol>
+    <p>
+      音声入力が途中で止まるのは、正常な動作の場合もあります。30
+      秒間音声が検出されないと自動で停止します。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="terminal" title="ターミナルで音声入力できないとき">
+    <p>
+      Apple によると、音声入力は
+      <a href={help.dictate}>テキストを入力できる場所ならどこでも</a>
+      使えます。「ターミナル」ではウインドウをクリックしてカーソルをプロンプトに置き、「編集」→「音声入力を開始」と選択します。「ターミナル」で使えて、ほかのターミナルアプリで使えない場合は、そのアプリを確認します。
+    </p>
+    <ul>
+      <li>
+        kitty：アップデートします。0.46.0 で音声入力に対応し、0.46.1 で fn
+        キーから始められない問題が修正されました。
+        <a href={help.kitty}>kitty の変更履歴</a>
+      </li>
+      <li>
+        iTerm2：アップデートします。3.7.0
+        のリリースノートに、音声入力が動作するようになったとあります。
+        <a href={help.iterm}>iTerm2 のリリースノート</a>
+      </li>
+      <li>
+        Ghostty：アップデートします。1.4.0
+        から、音声入力の文字がペーストではなくキー入力として届きます。
+        <a href={help.ghostty}>Ghostty のリリースノート</a>
+      </li>
+      <li>
+        Warp：音声入力の文字が表示されないという報告は、確認した時点で
+        <a href={help.warpIssue}>未解決</a>でした。Warp には
+        <a href={help.warpVoice}>独自の音声入力</a>があります。
+      </li>
+    </ul>
+    <p>
+      Claude Code では標準の /voice も使えます。
+      <a
+        href={
+          href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+          "#voice"
+        }
+      >
+        /voice の対応言語
+      </a>
+      をご覧ください。
+    </p>
+  </GuideSection>
+
+  <GuideSection
+    id="google-docs"
+    title="Google ドキュメントで音声入力できないとき"
+  >
+    <p>
+      Google ドキュメントには、ブラウザが制御する独自の音声入力があります。Mac
+      の音声入力がドキュメント上で反応しないときは、こちらを使えます。
+      <a href={help.docs}>Google の音声入力の説明</a>
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>対応ブラウザを使う</h3>
+        <p>最新の Chrome、Edge、Safari のどれかでドキュメントを開きます。</p>
+      </li>
+      <li>
+        <h3>音声入力を始める</h3>
+        <p>
+          「ツール」→「音声入力」と選び、マイクをクリックして話します。終わったらもう一度クリックします。
+        </p>
+      </li>
+      <li>
+        <h3>声を認識しないとき</h3>
+        <p>
+          静かな部屋に移るか、外付けマイクを接続するか、入力音量を調整します。マイクがまったく反応しない場合は{" "}
+          <a href="#chrome">Chrome の権限</a>を確認してください。
+        </p>
+      </li>
+    </ol>
+    <p>
+      職場や学校のアカウントで音声入力を使えない場合は、管理者がオフにしている可能性があります。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="chrome" title="Chrome で音声入力できないとき">
+    <p>
+      まず「テキストエディット」で Mac
+      標準の音声入力を試します。そこでも使えない場合は
+      <a href="#start">最初の確認項目</a>に戻ってください。特定の Web
+      ページだけで使えない場合は、「テキストエディット」で入力してから文字をコピーします。
+    </p>
+    <p>
+      Google
+      ドキュメントの音声入力のように、独自のマイクボタンがあるサイトでは、macOS
+      と Chrome の両方の許可が必要です。
+    </p>
+    <ol class="guide-steps">
+      <li>
+        <h3>macOS で Chrome を許可する</h3>
+        <p>
+          「システム設定」→「プライバシーとセキュリティ」→「マイク」を開き、Google
+          Chrome をオンにして、Chrome を再起動します。
+          <a href={help.microphoneAccess}>Apple のマイクへのアクセスの説明</a>
+        </p>
+      </li>
+      <li>
+        <h3>Chrome でサイトを許可する</h3>
+        <p>
+          Chrome
+          で「その他」→「設定」→「プライバシーとセキュリティ」→「サイトの設定」→「マイク」と選び、使うマイクを選択します。使用を許可しないサイトの一覧に入っている場合は、サイト名を選んで「マイク」を「許可」に変えます。
+          <a href={help.chrome}>Google の Chrome のマイク設定手順</a>
+        </p>
+      </li>
+    </ol>
+    <p>
+      職場や学校が管理する Chrome
+      では、ネットワーク管理者だけがこの設定を変更できます。
+    </p>
+  </GuideSection>
+
+  <GuideSection id="glyvox" title="Glyvox を使うとよい場合">
+    <p>
+      ここまでの手順で直ったら、そのまま標準の音声入力を使ってください。Mac
+      に最初から入っています。このサイトで紹介している無料アプリ Glyvox は、Warp
+      のように音声入力がうまく動かないアプリで文字を入力するときに役立ちます。ショートカットを押したまま話して離すと、ペーストできる
+      Mac アプリならどこにでも文字を入れます。Glyvox にも制限があります。
+    </p>
+    <ul>
+      <li>
+        macOS 15 以降を搭載した Apple シリコンの Mac
+        が必要で、先に音声モデルをダウンロードします。
+      </li>
+      <li>
+        マイクとアクセシビリティの権限が必要です。macOS 27.3
+        以降では、アクセシビリティを許可する前に警告が表示されます。
+        <a href={href("/guides/offline-dictation-on-mac/", locale) + "#setup"}>
+          オンにする権限
+        </a>
+        をご覧ください。
+      </li>
+      <li>文字は話し終えてから入ります。話している途中には入りません。</li>
+      <li>
+        マイクが故障している、ふさがれている、音量が小さすぎる場合は、Glyvox
+        も音声を聞き取れません。
+      </li>
+    </ul>
+    <div class="guide-actions">
+      <Button href={href("/#get-glyvox", locale)} icon="right">
+        Glyvox を入手
+      </Button>
+    </div>
+  </GuideSection>
+
+  <GuideSection id="versions" title="対象の macOS と確認日">
+    <p>
+      <time datetime={dictationHelpChecked}>{dictationHelpChecked}</time>{" "}
+      に、上でリンクした
+      Apple、Google、各アプリの公式ページで確認しました。設定名は macOS 27
+      のものです。macOS 26 と 15 向けの Apple の説明も同じ手順です。
+    </p>
+  </GuideSection>
+</GuideLayout>

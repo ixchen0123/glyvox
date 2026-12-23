@@ -60,6 +60,8 @@ export const zhCn: Messages = {
     },
     get: "免费下载 Mac 版",
     copyLink: "复制 Mac 下载页链接",
+    shareLink: "把链接传到 Mac",
+    linkReason: "要装在 Mac 上",
     copied: "链接已复制，请在 Mac 上打开",
     source: "在 GitHub 查看源码",
     requirements: "macOS 15 及以上、Apple 芯片 · 已通过 Apple 公证",
@@ -183,7 +185,7 @@ export const zhCn: Messages = {
     download: {
       title: ["获取 Glyvox", "{呃，}获取{，获取} Glyvox"],
       app: "下载 App",
-      note: "免费使用，适用于搭载 Apple 芯片、macOS 15 及以上的 Mac。打开 DMG，把 Glyvox 拖进「应用程序」，再打开 App 跟随引导练习听写。",
+      note: "Glyvox 是免费开源的听写 App，适用于搭载 Apple 芯片、macOS 15 及以上的 Mac。打开 DMG，把 Glyvox 拖进「应用程序」，再打开 App 跟随引导练习听写。",
       notarized:
         "已通过 Apple 公证：经过恶意软件检查，并以 Developer ID 签名。",
       help: "如何安装",
@@ -224,7 +226,7 @@ export const zhCn: Messages = {
       offline: [
         "可以离线使用吗？",
         [
-          "可以。先下载本机语音模型，关闭润色就能离线听写。需要整理文字时，也可以选择本机润色模型。看看",
+          "可以。先下载本机语音模型，关闭润色就能离线听写。需要整理文字时，也可以选择本机润色模型。如果用在线服务、Claude Code 或 Codex 润色，没有网络时会直接粘贴未润色的文字。看看",
           { link: "offlineGuide", text: "哪个模型适合你的语言" },
           "。",
         ],
@@ -257,6 +259,7 @@ export const zhCn: Messages = {
       "local-vs-cloud-dictation": "本机还是云端",
       "free-source-or-official-app": "下载或自己编译",
       "private-meeting-transcription": "在本机转录会议",
+      "mac-dictation-not-working": "自带听写没反应",
       "compare-mac-dictation-apps": "对比 Glyvox",
     },
   },

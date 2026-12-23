@@ -81,7 +81,12 @@ const voiceRows = [
 
 <GuideLayout guide={guide}>
   <GuideSection id="voice" title="用内置的 /voice 还是 Glyvox？">
-    <p>Claude Code 有自己的听写功能：输入 /voice，再按住空格键说话。</p>
+    <p>
+      Claude Code 内置的语音输入是 /voice：输入
+      /voice，再按住空格键说话。它支持的 20
+      种语言里没有中文。要用中文说提示词，可以用 Glyvox：在 Mac
+      上按住快捷键说话，文字就会粘贴到终端里的 Claude Code、Codex，或其他 App。
+    </p>
     <div
       class="guide-table-scroll"
       tabindex="0"
@@ -131,6 +136,15 @@ const voiceRows = [
       。
     </p>
     <p>
+      如果是 Mac 自带的听写在终端里没反应，请看
+      <a
+        href={href("/guides/mac-dictation-not-working/", locale) + "#terminal"}
+      >
+        要检查什么
+      </a>
+      。
+    </p>
+    <p>
       /voice 的内容依据{" "}
       <a href={claudeVoice.url}>Claude Code 语音听写官方页面</a>，核查于{" "}
       <time datetime={claudeVoice.checked}>{claudeVoice.checked}</time>。
@@ -143,7 +157,7 @@ const voiceRows = [
         默认只粘贴一次，由你决定是否按 Return。可另行开启按 Shift 发送。受支持的
         AI
         聊天和编程助手必须确认粘贴成功才能自动发送。在无法确认粘贴的终端中，需要额外允许才能用
-        Shift 发送。
+        Shift 发送。因为到了录音上限而停止的听写，一律不会替你发送。
       </li>
       <li>
         Terminal 和 iTerm2 会提供光标和文字，Glyvox
@@ -198,8 +212,10 @@ const voiceRows = [
       <li>
         <h3>在「模型」中选择</h3>
         <p>
-          在「模型」的「润色」中选择 Claude Code 或 Codex。模型列表来自你安装的
-          CLI，旁边可以调「思考强度」；越低越快，也越省套餐用量。
+          在「模型」的「润色」中选择 Claude Code 或 Codex，再从你安装的 CLI
+          提供的列表中选一个模型，或沿用 CLI
+          自己的默认模型。旁边可以调「思考强度」；越低越快，也越省套餐用量。如果已经安装其中一个，也可以在设置向导的最后一步选用，Glyvox
+          会先用一句示例确认能用。
         </p>
       </li>
       <li>
@@ -262,7 +278,9 @@ const voiceRows = [
               转录文本、模式指令和词汇，通过你的 CLI 账户发送给 Anthropic 或
               OpenAI；开启「读取 App 上下文」时，还包括 App
               名称、窗口标题、选中的文字、光标附近的文字，以及同一 App
-              中最近几次听写里的术语。CLI 在你的 Mac 上运行，模型却不在本机。
+              中最近几次听写里的术语。设置向导和「模型」中的「测试」发送的是一句示例，不是你说的话；一起发送的有
+              Glyvox 和模式的指令，不含 App 上下文和词汇。CLI 在你的 Mac
+              上运行，模型却不在本机。
             </td>
           </tr>
           <tr>

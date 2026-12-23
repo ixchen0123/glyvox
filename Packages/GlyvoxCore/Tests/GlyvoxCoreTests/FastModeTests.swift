@@ -172,6 +172,7 @@ final class FastModeTests: XCTestCase {
         for kind in [LLMProviderKind.anthropic, .openAI, .openRouter, .gemini] {
             var config = LLMConfig()
             config.select(kind)
+            config.model = "fixture-model"
             config.fastMode = true
             let refiner = await factory.refiner(for: config)
             let fast = (refiner as? AnthropicRefiner)?.fastMode ?? (refiner as? OpenAICompatibleRefiner)?.fastMode ?? (refiner as? GeminiRefiner)?.fastMode

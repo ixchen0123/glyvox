@@ -205,7 +205,8 @@ final class ModelLifecycle {
     private func prepareLLMBackend(config: LLMConfig, followsSelection: Bool) async throws -> RefinementPreparationBackend {
         try Task.checkCancellation()
         guard !llmStopping else { throw CancellationError() }
-        guard config.kind == .openAICompatible, config.endpoint != nil else { return .unmanaged }
+        // Without a chosen model there is nothing to load or warm up.
+        guard config.kind == .openAICompatible, config.endpoint != nil, !config.needsModel else { return .unmanaged }
         let waiter = UUID()
         let token: UUID
         let task: Task<RefinementPreparationBackend, Error>
