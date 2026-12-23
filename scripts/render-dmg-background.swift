@@ -24,11 +24,27 @@ let layout = try JSONDecoder().decode(Layout.self, from: Data(contentsOf: root.a
 let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "dist/dmg-artwork", isDirectory: true)
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
-// AppKit rasterizes SVGs at their declared dimensions. Request enough pixels for
-// the 126 pt wordmark at 2x before SwiftUI receives the image.
-let wordmarkSource = try String(contentsOf: root.appendingPathComponent("Sources/App/Assets.xcassets/SidebarWordmark.imageset/wordmark.svg"), encoding: .utf8)
-let wordmarkSVG = wordmarkSource.replacingOccurrences(of: "width=\"108\" height=\"24\"", with: "width=\"504\" height=\"112\"")
-let wordmark = NSImage(data: Data(wordmarkSVG.utf8))!
+// AppKit rasterizes an SVG at its declared size, so declare four times the size shown before
+// SwiftUI receives the image. The size comes from the file: a new wordmark must not turn blurry.
+let wordmarkBox = CGSize(width: 126, height: 28)
+let wordmark: NSImage = try {
+    let file = root.appendingPathComponent("Sources/App/Assets.xcassets/SidebarWordmark.imageset/wordmark.svg")
+    let svg = try XMLDocument(contentsOf: file)
+    func length(_ name: String) -> CGFloat? {
+        svg.rootElement()?.attribute(forName: name)?.stringValue.flatMap(Double.init).map { CGFloat($0) }
+    }
+    guard let width = length("width"), let height = length("height"), width > 0, height > 0 else {
+        fatalError("\(file.path) needs a width and a height in plain numbers")
+    }
+    let scale = 4 * min(wordmarkBox.width / width, wordmarkBox.height / height)
+    let size = CGSize(width: width * scale, height: height * scale)
+    svg.rootElement()?.attribute(forName: "width")?.stringValue = "\(size.width)"
+    svg.rootElement()?.attribute(forName: "height")?.stringValue = "\(size.height)"
+    guard let image = NSImage(data: svg.xmlData), abs(image.size.width - size.width) < 1, abs(image.size.height - size.height) < 1 else {
+        fatalError("\(file.path) could not be drawn at \(size)")
+    }
+    return image
+}()
 
 func color(_ hex: UInt32) -> Color {
     Color(.sRGB, red: Double((hex >> 16) & 255) / 255,
@@ -88,7 +104,7 @@ struct InstallerBackground: View {
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(ink)
-                .frame(width: 126, height: 28)
+                .frame(width: wordmarkBox.width, height: wordmarkBox.height)
                 .position(x: layout.width / 2, y: 51)
 
             Text("Welcome to Glyvox.")
