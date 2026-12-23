@@ -49,7 +49,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-35-1",
     version: "0.35.1",
-    date: "2026-12-24",
+    date: "2026-12-23",
     title: "Model downloads continue where they stopped",
     changes: [
       {
