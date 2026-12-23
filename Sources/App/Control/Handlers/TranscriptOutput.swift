@@ -175,6 +175,7 @@ extension ControlContext {
             throw ControlError(.setupRequired, "The profile “\(profile.displayName)” refines its text, but no refinement provider is chosen. Choose one, or add --no-refine.",
                                next: "glyvox refinement providers")
         }
+        if expectsRefinement, !timestamps, container.settings.llm.needsModel { throw RefinementRun.missingModel(container.settings.llm) }
         return TranscriptionJobOptions(profileID: profile.id, speechModel: model, language: language,
                                        refine: arguments.bool("refine") ?? profile.usesLLM,
                                        timestamps: timestamps, identifySpeakers: speakers,

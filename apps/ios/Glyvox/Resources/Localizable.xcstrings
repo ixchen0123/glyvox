@@ -281,6 +281,34 @@
         }
       }
     },
+    "Choose a model to use refinement." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un modelo para usar el refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形を使うにはモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择模型后才能润色。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇模型後才能潤稿。"
+          }
+        }
+      }
+    },
     "Delete the unfinished download of %@?" : {
       "localizations" : {
         "es" : {
@@ -2461,6 +2489,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有密鑰"
+          }
+        }
+      }
+    },
+    "Not in the provider’s list. If refinement fails, choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No está en la lista del proveedor. Si el refinamiento falla, elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダの一覧にないモデルです。整形に失敗する場合は、別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商的列表里没有这个模型。如果润色失败，请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商的清單裡沒有這個模型。如果潤稿失敗，請選擇其他模型。"
           }
         }
       }

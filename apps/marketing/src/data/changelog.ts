@@ -46,11 +46,10 @@ export interface ChangelogEntry {
 // and refuses to prepare a release that has none. Give every change a kind
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
-  // Draft of 0.36.0. At release: set the date to the UTC day of publication.
   {
     id: "0-36-0",
     version: "0.36.0",
-    date: "2026-12-25",
+    date: "2026-12-24",
     title: "Claude Code and Codex in guided setup",
     changes: [
       {
@@ -112,6 +111,36 @@ export const changelog: ChangelogEntry[] = [
         description:
           "OpenAI’s GPT-4o Transcribe and GPT-4o Mini Transcribe can write only so much text per request, so the end of a long dictation or file could be missing without a notice. Glyvox now sends recordings over four minutes in parts, split at quiet points, and joins the text in order. This also applies to these models on OpenRouter. If the text still comes back incomplete, Glyvox tells you and keeps the recording.",
         kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
+    id: "0-35-2",
+    version: "0.35.2",
+    date: "2026-12-23",
+    title: "You choose the refinement model",
+    changes: [
+      {
+        title: "You choose the refinement model",
+        description:
+          "Glyvox used to fill in a model for every refinement provider. It hasn’t compared them and doesn’t recommend one over another, so the first time you use a provider, you now choose from the models it offers. Claude Code and Codex can also use their own default. The provider and model you already use stay as they are, and Glyvox remembers your model for each provider.",
+        kind: "improved",
+      },
+      {
+        title: "Refinement starts off on a new Mac",
+        description:
+          "On a new installation, Glyvox inserts your words as the speech model wrote them until you choose a refinement provider in Models. Guided setup still offers Apple Intelligence where your Mac supports it.",
+        kind: "improved",
+      },
+      {
+        title: "Glyvox says when a model isn’t available",
+        description:
+          "If a provider doesn’t offer your model, for example because it was retired, Glyvox names the model and asks you to choose another one. Your dictation is still inserted without refinement. Models also shows when your model is missing from the provider’s list.",
+        kind: "improved",
       },
     ],
     source: {
@@ -194,7 +223,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.35.1-build.972",
     },
   },
   {

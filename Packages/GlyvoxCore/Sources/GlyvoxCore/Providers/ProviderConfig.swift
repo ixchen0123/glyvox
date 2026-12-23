@@ -141,23 +141,6 @@ public enum LLMProviderKind: String, Codable, CaseIterable, Sendable, Identifiab
         }
     }
 
-    /// Starting point only; the model picker lists what the endpoint actually serves.
-    public var defaultModel: String {
-        switch self {
-        case .openAICompatible: return "google/gemma-4-26b-a4b-qat"
-        case .openAI: return "gpt-4.1-mini"
-        case .anthropic: return "claude-haiku-4-5-20251001"
-        case .gemini: return "gemini-2.5-flash"
-        case .openRouter: return "google/gemini-2.5-flash"
-        case .cerebras: return "qwen-3.8-27b"
-        case .groq: return "openai/gpt-oss-20b"
-        // Empty means "whatever the CLI itself is set to".
-        case .claudeCode: return "sonnet"
-        case .codex: return "gpt-6-astra"
-        case .appleIntelligence, .none: return ""
-        }
-    }
-
     /// Keychain account holding this provider's key.
     public var keyRef: String {
         switch self {
@@ -593,13 +576,20 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     }
 }
 
+/// Glyvox recommends no provider's model (AD-284): refinement starts off, and a
+/// provider that serves several models waits for the user to choose one.
 public struct LLMConfig: Codable, Sendable, Equatable {
     public var kind: LLMProviderKind
     /// Endpoint of the local / self-hosted server. Cloud providers use their own.
     public var baseURL: String
+    /// Empty until the user chooses one; for Claude Code and Codex that means the tool's own default.
     public var model: String
-    /// Last model used per provider, so switching providers back and forth keeps each choice.
+    /// Last model used per provider, and per server address (`serverKey`), so switching back
+    /// and forth keeps each choice.
     public var modelByProvider: [String: String]
+    /// A server saved without a model before AD-284. Some servers run one model whatever the
+    /// request says, so that setup keeps working.
+    public var serverWithoutModel: String?
     /// Resolved executable path per CLI provider, so a non-standard install is only found once.
     public var cliPaths: [String: String]
     /// Keychain account for the local / self-hosted server (cloud keys come from the provider).
@@ -622,9 +612,9 @@ public struct LLMConfig: Codable, Sendable, Equatable {
     }
 
     public init(
-        kind: LLMProviderKind = .openAICompatible,
+        kind: LLMProviderKind = .none,
         baseURL: String = LLMProviderKind.openAICompatible.defaultBaseURL,
-        model: String = LLMProviderKind.openAICompatible.defaultModel,
+        model: String = "",
         modelByProvider: [String: String] = [:],
         cliPaths: [String: String] = [:],
         apiKeyRef: String = LLMProviderKind.openAICompatible.keyRef,
@@ -653,8 +643,12 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         self.openRouterRoutingByModel = openRouterRoutingByModel
     }
 
+    /// What settings saved before AD-284 mean where they say nothing: refinement ran through
+    /// LM Studio with this model unless the user changed it. Never a default for new setups.
+    static let beforeModelChoice = LLMConfig(kind: .openAICompatible, model: "google/gemma-4-26b-a4b-qat")
+
     private enum CodingKeys: String, CodingKey {
-        case kind, baseURL, model, modelByProvider, cliPaths, apiKeyRef, temperature, timeoutSeconds, minWordsForLLM, thinkingEffort, effortByProvider
+        case kind, baseURL, model, modelByProvider, serverWithoutModel, cliPaths, apiKeyRef, temperature, timeoutSeconds, minWordsForLLM, thinkingEffort, effortByProvider
         case fastMode, fastModeByProvider, openRouterRoutingByModel
         /// Removed setting, still read from older stored configs.
         case disableThinking
@@ -662,11 +656,12 @@ public struct LLMConfig: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let d = LLMConfig()
+        let d = Self.beforeModelChoice
         kind = try c.decodeIfPresent(LLMProviderKind.self, forKey: .kind) ?? d.kind
         baseURL = try c.decodeIfPresent(String.self, forKey: .baseURL) ?? d.baseURL
         model = try c.decodeIfPresent(String.self, forKey: .model) ?? d.model
         modelByProvider = try c.decodeIfPresent([String: String].self, forKey: .modelByProvider) ?? d.modelByProvider
+        serverWithoutModel = try c.decodeIfPresent(String.self, forKey: .serverWithoutModel)
         cliPaths = try c.decodeIfPresent([String: String].self, forKey: .cliPaths) ?? d.cliPaths
         apiKeyRef = try c.decodeIfPresent(String.self, forKey: .apiKeyRef) ?? d.apiKeyRef
         temperature = try c.decodeIfPresent(Double.self, forKey: .temperature) ?? d.temperature
@@ -710,14 +705,39 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         return tool.locate()
     }
 
-    /// Switches provider, remembering the model chosen for the one being left.
+    /// Refinement cannot run until the user chooses a model.
+    public var needsModel: Bool {
+        guard kind.isCloud || kind == .openAICompatible, model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        return kind.isCloud || baseURL != serverWithoutModel
+    }
+
+    /// Marks a server that settings saved before AD-284 use without a model.
+    mutating func keepServerWithoutModel() {
+        if (kind == .openAICompatible ? model : modelByProvider[LLMProviderKind.openAICompatible.rawValue]) == "" {
+            serverWithoutModel = baseURL
+        }
+    }
+
+    private static func serverKey(_ baseURL: String) -> String { "\(LLMProviderKind.openAICompatible.rawValue) \(baseURL)" }
+
+    /// Changes to another server, with the model last used there or none.
+    public mutating func select(_ server: EndpointPreset) {
+        apiKeyRef = server.keyRef
+        guard server.baseURL != baseURL else { return }
+        modelByProvider[Self.serverKey(baseURL)] = model
+        baseURL = server.baseURL
+        model = modelByProvider[Self.serverKey(baseURL)] ?? ""
+    }
+
+    /// Switches provider, remembering the model chosen for the one being left. A provider
+    /// chosen for the first time has none.
     public mutating func select(_ newKind: LLMProviderKind) {
         guard newKind != kind else { return }
         modelByProvider[kind.rawValue] = model
         effortByProvider[kind.rawValue] = thinkingEffort
         fastModeByProvider[kind.rawValue] = fastMode
         kind = newKind
-        model = modelByProvider[newKind.rawValue] ?? newKind.defaultModel
+        model = modelByProvider[newKind.rawValue] ?? ""
         thinkingEffort = effortByProvider[newKind.rawValue] ?? .off
         fastMode = fastModeByProvider[newKind.rawValue] ?? false
         if newKind == .openAICompatible, baseURL.isEmpty { baseURL = newKind.defaultBaseURL }
@@ -729,6 +749,7 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         try c.encode(baseURL, forKey: .baseURL)
         try c.encode(model, forKey: .model)
         try c.encode(modelByProvider, forKey: .modelByProvider)
+        try c.encodeIfPresent(serverWithoutModel, forKey: .serverWithoutModel)
         try c.encode(cliPaths, forKey: .cliPaths)
         try c.encode(apiKeyRef, forKey: .apiKeyRef)
         try c.encode(temperature, forKey: .temperature)
@@ -858,15 +879,14 @@ public struct EndpointPreset: Identifiable, Sendable, Equatable {
     public var id: String { name }
     public let name: String
     public let baseURL: String
-    public let defaultModel: String
     public let keyRef: String
 
     /// Local / self-hosted servers for the OpenAI-compatible kind.
     public static let llm: [EndpointPreset] = [
         .init(name: String(localized: "LM Studio (local)", bundle: .module), baseURL: LLMProviderKind.openAICompatible.defaultBaseURL,
-              defaultModel: LLMProviderKind.openAICompatible.defaultModel, keyRef: LLMProviderKind.openAICompatible.keyRef),
-        .init(name: String(localized: "Ollama (local)", bundle: .module), baseURL: "http://localhost:11434/v1", defaultModel: "qwen3:8b", keyRef: "llm.ollama"),
-        .init(name: String(localized: "Custom", bundle: .module), baseURL: "http://localhost:8000/v1", defaultModel: "", keyRef: "llm.custom"),
+              keyRef: LLMProviderKind.openAICompatible.keyRef),
+        .init(name: String(localized: "Ollama (local)", bundle: .module), baseURL: "http://localhost:11434/v1", keyRef: "llm.ollama"),
+        .init(name: String(localized: "Custom", bundle: .module), baseURL: "http://localhost:8000/v1", keyRef: "llm.custom"),
     ]
 
     /// Curated file-transcription APIs. OpenRouter rates vary by model and

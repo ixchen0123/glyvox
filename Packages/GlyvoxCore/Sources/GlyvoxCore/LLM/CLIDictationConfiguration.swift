@@ -25,8 +25,6 @@ extension CLIRefiner {
         "analytics.enabled=false",
     ] + codexDisabledFeatures.map { "features.\($0)=false" }
 
-    var codexModel: String { model.isEmpty ? Tool.codex.modelSuggestions[0] : model }
-
     /// Appended to the refinement rules when the CLI still adds text of its own
     /// (AD-227): Claude Code always sends an identity sentence, a reminder with the
     /// account email and an environment message, and Codex sends the user's global
@@ -68,7 +66,7 @@ extension CLIRefiner {
         try systemPrompt.write(to: directory.appendingPathComponent("instructions.txt"), atomically: true, encoding: .utf8)
         let levels = supportedEfforts?.filter { $0 != .ultra } ?? [effectiveEffort].compactMap { $0 }
         let entry: [String: Any] = [
-            "slug": codexModel, "display_name": codexModel, "description": "Dictation refinement",
+            "slug": model, "display_name": model, "description": "Dictation refinement",
             "supported_reasoning_levels": levels.map { ["effort": $0 == .off ? "none" : $0.rawValue, "description": $0.title] },
             "default_reasoning_level": effectiveEffort.map { $0 == .off ? "none" : $0.rawValue } ?? "low",
             "visibility": "list", "supported_in_api": true, "priority": 0,

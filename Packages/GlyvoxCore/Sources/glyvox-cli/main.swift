@@ -89,10 +89,11 @@ func makeTranscriber(_ args: Args) -> any Transcriber {
 
 func makeRefiner(_ args: Args) -> any Refiner {
     let defaults = LLMConfig()
+    guard let model = args["llm-model"] else { die("--llm-model is required") }
     guard let url = URL(string: args["llm-url"] ?? defaults.baseURL) else { die("bad --llm-url") }
     return OpenAICompatibleRefiner(
         baseURL: url,
-        model: args["llm-model"] ?? defaults.model,
+        model: model,
         apiKey: args["llm-key"] ?? ProcessInfo.processInfo.environment["GLYVOX_LLM_KEY"],
         timeout: Double(args["timeout"] ?? "60") ?? 60
     )

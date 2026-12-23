@@ -1759,7 +1759,7 @@ private final class DeliveryPipelineFixture {
         settings.llm.select(.none)
         settings.useAppContext = false
         settings.livePreviewEnabled = false
-        if edited != nil { settings.llm = LLMConfig(kind: .openAICompatible) }
+        if edited != nil { settings.llm = LLMConfig(kind: .openAICompatible, model: "fixture-model") }
         history = try HistoryStore(directory: directory)
         inserter = editor.inserter()
         let script = SpeechScript(texts)

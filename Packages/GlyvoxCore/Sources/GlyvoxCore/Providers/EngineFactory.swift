@@ -188,12 +188,26 @@ public actor EngineFactory {
         guard config.kind != .none else { return nil }
         if let refinerBuilder { return refinerBuilder(config) }
         if config.kind == .appleIntelligence { return AppleIntelligenceRefiner(timeout: config.timeoutSeconds) }
+        if config.needsModel { return CredentialFailureEngine(id: "no-model", error: RefinerError.modelNotChosen) }
         if let tool = config.kind.cliTool {
             #if os(macOS)
             guard let executable = config.cliExecutable else { return nil }
-            let models = try? await CLIModelCatalog.shared.models(tool: tool, executable: executable, timeout: 3)
-            let info = CLIModelInfo.selected(config.model, in: models ?? [])
-            let model = tool == .codex && config.model.isEmpty ? info?.id ?? config.kind.defaultModel : config.model
+            let chosen = config.model.trimmingCharacters(in: .whitespacesAndNewlines)
+            // Codex always gets its default by name: the catalogue that keeps its own tools and
+            // instructions out describes one named model (AD-227). Dictation asks when recording
+            // starts. The lookup ends just inside refinement's own deadline, so its reason is the one shown.
+            let needsName = tool == .codex && chosen.isEmpty
+            var models: [CLIModelInfo] = []
+            do {
+                models = try await CLIModelCatalog.shared.models(tool: tool, executable: executable, needsDefault: needsName,
+                                                                 timeout: needsName ? max(config.timeoutSeconds, 60) - 5 : 3)
+            } catch RefinerError.offline {
+                return CredentialFailureEngine(id: "offline", error: RefinerError.offline)
+            } catch {}
+            let info = CLIModelInfo.selected(chosen, in: models)
+            guard let model = needsName ? info?.id : chosen else {
+                return CredentialFailureEngine(id: "codex-default-unknown", error: RefinerError.codexDefaultUnknown)
+            }
             let capabilities = await CLIFlagSupport.shared.capabilities(tool: tool, executable: executable)
             return CLIRefiner(tool: tool, executable: executable, model: model, effort: config.thinkingEffort,
                               timeout: max(config.timeoutSeconds, 60), supportedEfforts: info?.dictationEfforts,

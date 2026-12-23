@@ -123,7 +123,12 @@ public enum RecordingPrerequisites {
                 try reject(String(localized: "Set up the refinement CLI in Models, or turn it Off.", bundle: .module)); return
             }
             if llm.kind == .openAICompatible { try validateEndpoint(llm.baseURL, stage: "refinement") }
+            if llm.needsModel { try reject(missingRefinementModel) }
         }
+    }
+
+    public static var missingRefinementModel: String {
+        String(localized: "Choose a refinement model in Models, or turn refinement Off.", bundle: .module)
     }
 
     /// An HTTP(S) URL with a host; readiness uses the same test.

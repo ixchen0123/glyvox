@@ -84,6 +84,18 @@ final class CLIModelCatalogTests: XCTestCase {
         }
     }
 
+    /// The CLI may exit before Glyvox writes to it. That is a failed lookup, not a SIGPIPE that ends the app.
+    func testACLIThatExitsAtOnceIsAFailedLookup() async throws {
+        let script = try fakeCLI("exec 0<&-; exit 1")
+        defer { try? FileManager.default.removeItem(at: script) }
+        for _ in 0..<20 {
+            do {
+                _ = try await CLIModelCatalog.discover(tool: .codex, executable: script.path, timeout: 2)
+                XCTFail("There was no answer")
+            } catch {}
+        }
+    }
+
     func testSilentOrCancelledDiscoveryStopsWaiting() async throws {
         // SilentCLIHasBoundedTimeout
         do {

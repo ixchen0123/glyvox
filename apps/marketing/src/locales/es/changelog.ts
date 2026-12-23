@@ -58,6 +58,26 @@ export const changelog: ChangelogText = {
       },
     ],
   },
+  "0-35-2": {
+    title: "Tú eliges el modelo de refinamiento",
+    changes: [
+      {
+        title: "Tú eliges el modelo de refinamiento",
+        description:
+          "Antes, Glyvox ponía un modelo por ti en cada proveedor de refinamiento. No los ha comparado ni recomienda uno sobre otro, así que ahora, la primera vez que usas un proveedor, eliges entre los modelos que ofrece. Claude Code y Codex también pueden usar su propio modelo predeterminado. El proveedor y el modelo que ya usas no cambian, y Glyvox recuerda tu modelo en cada proveedor.",
+      },
+      {
+        title: "El refinamiento empieza desactivado en instalaciones nuevas",
+        description:
+          "En una instalación nueva, Glyvox inserta el texto tal como lo reconoce el modelo de voz hasta que eliges un proveedor de refinamiento en Modelos. La configuración guiada sigue ofreciendo Apple Intelligence si tu Mac es compatible.",
+      },
+      {
+        title: "Glyvox avisa si un modelo no está disponible",
+        description:
+          "Si un proveedor no ofrece tu modelo, por ejemplo porque lo ha retirado, Glyvox te dice cuál es y te pide que elijas otro. El dictado se inserta igualmente, sin refinar. Modelos también indica si tu modelo no aparece en la lista del proveedor.",
+      },
+    ],
+  },
   "0-35-1": {
     title: "Las descargas de modelos continúan donde se quedaron",
     changes: [

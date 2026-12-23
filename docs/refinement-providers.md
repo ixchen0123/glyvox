@@ -1,5 +1,29 @@
 # Cloud refinement providers
 
+## Choosing a model
+
+Glyvox recommends no provider's model (AD-284). A new installation starts with
+refinement off, and `LLMConfig` has no built-in model for any provider.
+
+- Cloud providers and self-hosted servers start without a model. The picker says
+  **Choose a Model** and lists what the provider reports. Until one is chosen,
+  `LLMConfig.needsModel` blocks recording the way a missing key does, LM Studio
+  loads and warms nothing, and Home, the menu, app rules, Transcribe, summaries,
+  `glyvox doctor` and the commands all say so. `glyvox refinement set --provider`
+  needs `--model` the first time.
+- Claude Code and Codex without a model use the tool's own default. For Codex,
+  Glyvox names the default that `model/list` reports; when Codex reports none,
+  nothing is sent to it ([CLI details](cli-refinement-context.md)).
+- The model is remembered per provider and per server address.
+- Setups from before 0.35.2 keep their provider and model, including models Glyvox
+  once filled in. A setup that never saved a choice ran LM Studio with Gemma, so
+  its first launch writes that down once (`LLMConfig.beforeModelChoice`). A
+  self-hosted server saved without a model keeps working without one.
+- `MissingModelReply` recognizes each provider's answer that it does not serve the
+  model. The raw transcript is delivered and the message names the model. When the
+  provider's list lacks the chosen model, its description says so and the choice is never replaced:
+  a list can lag behind, and some providers accept names they do not list.
+
 ## OpenRouter provider selection
 
 In Models → Refinement, select OpenRouter and a model, then choose its inference
@@ -61,17 +85,17 @@ a model and press Test. Keys use `llm.cerebras` and `llm.groq` in the existing
 Glyvox Keychain service. The Groq speech key is separate. Each provider remembers
 its model and thinking preference when switching or restarting.
 
-| Provider | Base URL | Default model |
-|---|---|---|
-| Cerebras | `https://api.cerebras.ai/v1` | `qwen-3.8-27b` |
-| Groq | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` |
+| Provider | Base URL |
+|---|---|
+| Cerebras | `https://api.cerebras.ai/v1` |
+| Groq | `https://api.groq.com/openai/v1` |
 
 Both use Bearer authentication, GET `/models`, and POST `/chat/completions`.
 The model picker excludes known Groq speech, moderation and tool-using systems.
 Custom model IDs remain available. Account-specific model access is determined by
 the provider. Test sends the built-in sample text and may incur API usage.
 
-The default Cerebras model supports disabling reasoning. Groq GPT-OSS requires
+Cerebras `qwen-3.8-27b` supports disabling reasoning. Groq GPT-OSS requires
 at least low effort, so Off maps to low and the UI explains this.
 `HostedReasoning` lists the levels each model accepts; model IDs it does not list
 omit reasoning options.
@@ -84,7 +108,7 @@ Existing Local / self-hosted configurations migrate to Groq only when both their
 URL and key reference exactly match the former built-in preset. Their model,
 effort and existing `llm.groq` key survive. Custom URLs/key references are unchanged.
 
-Contracts and default model availability checked on September 21, 2026:
+Contracts and model availability checked on September 21, 2026:
 
 - [Cerebras model catalog](https://inference-docs.cerebras.ai/models/overview)
 - [Cerebras chat completions](https://inference-docs.cerebras.ai/api-reference/chat-completions)

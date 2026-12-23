@@ -86,7 +86,7 @@ public struct GeminiRefiner: Refiner {
                 if http.statusCode == 400 { (data, http) = try await send(makeRequest(full)) }
             }
             guard (200..<300).contains(http.statusCode) else {
-                throw RefinerError.http(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
+                throw RefinerError.refused(status: http.statusCode, body: String(decoding: data, as: UTF8.self), model: model)
             }
             struct Reply: Decodable {
                 struct Candidate: Decodable {

@@ -163,7 +163,9 @@ written to a temporary sibling and renamed; an existing file is refused unless
   connection. `refinement load` and `unload` act on LM Studio models.
 - `models` and `refinement set` reach every stored speech and refinement option:
   custom servers, base URLs, OpenRouter routing, temperature, timeout, speech
-  language, Apple locale and Chinese script.
+  language, Apple locale and Chinese script. A refinement provider used for the
+  first time needs `--model`; without one the command fails and points to
+  `refinement models`.
 - `microphones use --channel` chooses the input channel.
 - `profiles reset --all --yes` is the app's Reset All, with custom profiles and
   rules in its preview. `prompts show --profile <name>` prints the whole prompt

@@ -119,10 +119,7 @@ where releases are made. Keep it on `main`; it is the only checkout of `main`.
 
 ### Disk hygiene
 
-`dist/` (ignored) holds evidence, not inputs. It reached 22 GB because every
-run copied reproducible bulk into itself: downloaded speech models (10 GB),
-built apps, exported source trees with `node_modules` and vendored
-frameworks, test bundles and the DMG of every release.
+`dist/` (ignored) holds evidence, not inputs.
 
 - Evidence (reports, JSON, logs, renders, notes, small audio fixtures) stays
   where it was written: vault records cite it by path, so never rename, move,
@@ -765,8 +762,9 @@ and Local releases below.
   read or missing store shows History Unavailable and an error-aware Recent card.
   Home's readiness card, hero and the sidebar footer share `SetupReadiness`, which
   also reports the pipeline's blocker (`DictationBlocker`): full kept-recording
-  bounds (retry or discard). The footer opens Home (Finish Setup, or Recordings
-  Waiting when that is the only issue). File and system
+  bounds (retry or discard). The footer opens Home (Finish Setup, or Recordings to
+  Retry when that is the only issue), or Models after a failed download of a model
+  dictation does not use (Model Not Downloaded). File and system
   checks behind readiness come from `SetupFacts`, measured off the main actor,
   never in view bodies; readiness reads only stored results (up to eight recent
   ones per input combination), and a fact not yet measured shows as Checking
@@ -1086,6 +1084,13 @@ and Local releases below.
   downloads fail with a localized reinstall message while installed models keep
   working. The Models table is data in
   `ModelCatalogue`; installed, loaded, download and delete all derive from each entry's `select`.
+  Interrupted downloads continue (AD-243, `docs/local-speech-models.md`): an unfinished file
+  stays in `Models/.downloads/<SHA-256>.partial`, named after the finished file's digest so
+  bytes from two sources are never joined, and enters a model folder only after its size and
+  digest match. An answer that is not the pinned file is refused unread and keeps the partial.
+  People delete one through `ModelDownloadStore.discard`; launch deletes those idle for seven
+  days. Nothing resumes by itself after a relaunch. Tests inject the pauses, limits, free space
+  and clock (`ModelDownloadTransfer.Context`, `FakeDownloadSource`).
   Model downloads report received bytes during each file, and Whisper includes tokenizer
   files in its byte total. Preparing, verification and unpacking use an indeterminate
   indicator; never assign made-up percentages to these stages. Models and onboarding
@@ -1094,10 +1099,17 @@ and Local releases below.
   and bar together over 0.2 seconds, without extrapolating during network pauses;
   Reduce Motion updates directly. Keep callbacks ordered and bound pending UI updates.
 - Refinement providers are native, not shims: `LLMProviderKind` carries the endpoint, Keychain
-  key ref, default model and `wire` (OpenAI chat, Anthropic messages, Gemini generateContent),
+  key ref and `wire` (OpenAI chat, Anthropic messages, Gemini generateContent),
   and `EngineFactory.refiner` switches on the wire. A new provider is a new case plus, for a new
   wire, a `Refiner` and a request-shape test in `RefinerWireTests` (a wrong field name otherwise
   only shows up as a 400 mid-dictation). Cloud keys live under `llm.<provider>` in the Keychain.
+- Glyvox recommends no refinement model (AD-284). `LLMConfig()` is off; a provider or
+  server used for the first time has no model, and `needsModel` blocks it everywhere a
+  missing key does. Never add a default, preselect the first listed model or replace a
+  saved one. `LLMConfig.beforeModelChoice` only interprets settings saved before 0.35.2.
+  Claude Code may run without a model. Codex always gets `--model` and
+  `model_catalog_json`; when `model/list` reports no default, never start `codex exec`.
+  `MissingModelReply` names a model the provider does not offer.
 - Apple Intelligence refinement uses Foundation Models on macOS 26+ with a fresh
   on-device session per dictation. Check system availability before recording;
   never read a key or contact an endpoint for it. Keep the shared prompts and
@@ -1198,7 +1210,8 @@ and Local releases below.
   keeps the same caretless focus for 250 ms. Accept one valid `AXSelectedTextRanges`
   entry when the singular attribute is unsupported; unknown selections never match
   a captured caret.
-  A destination captured without a field and caret (the user had not clicked one yet) is captured again just before delivery (`TextInserter.refreshedTarget`, at most 0.4 s, never for self-drawing editors, retries or practice); a field and caret found then receive the paste. Wait briefly for the original field and selection to settle before delivery,
+  A destination captured without a field and caret (the user had not clicked one yet) is captured again just before delivery (`TextInserter.refreshedTarget`, at most 0.4 s, never for self-drawing editors, retries or practice); a field and caret found then receive the paste, unless text is selected there. It was never meant to be
+  replaced, so the dictation is copied without asking for ⌘V (`InsertionFailure.selectedText`, AD-261). Wait briefly for the original field and selection to settle before delivery,
   including when the same app is already frontmost. Before recording begins,
   follow an in-flight app switch within one 1.5-second capture deadline and require
   the field and caret to remain stable across run-loop turns. Prefer the system
@@ -1211,7 +1224,7 @@ and Local releases below.
   web/native focus, changed destinations, cancellation and context-off pipeline
   delivery through History.
   Local and release core runs must pass `verify-insertion-regressions.py` against
-  their actual xcresult; its 76 mandatory insertion cases cannot be missing or skipped.
+  their actual xcresult; its mandatory insertion cases cannot be missing or skipped.
   A posted paste is not delivery confirmation. Read back the expected text from
   the original field before reporting success or restoring the old clipboard;
   compare the full value or the inserted UTF-16 range with the resulting caret.
@@ -1260,7 +1273,12 @@ and Local releases below.
   Reject incomplete refinement responses and bound discovery, model loading and
   compatibility retries by one end-to-end refinement deadline.
 - The LLM is best-effort. Any change to `DictationPipeline` must keep the fallback:
-  LLM error or timeout still inserts the raw transcript.
+  LLM error or timeout still inserts the raw transcript. Selected text is the exception
+  (AD-261). An edit without a refined result pastes and copies nothing, says why in one
+  sentence and is saved as not delivered. A dictation whose context holds a selection is
+  copied instead of pasted when refinement fails or the selection is over
+  `AppContext.maximumSelectionCharacters` (4,000). With refinement off, words still replace
+  the selection, as typing would.
 - Read app context defaults to off when no choice is saved; preserve saved on/off
   choices. Reading context can turn dictation into selected-text editing, so it
   requires opt-in. Browser URL metadata is captured as HTTP(S) origin only: scheme,
@@ -1525,7 +1543,9 @@ of both windows. Once the menu-bar label supplies window actions, `presentLaunch
 chooses exactly one window, including the main window for a working or skipped
 setup. A new user sees only the setup window. Unfinished first runs resume
 at the saved step. Returning users see setup at the missing model, key or
-permission step. The menu-bar icon has one Glyvox Settings command. Explicit
+permission step. Access to only some apps does not open it for someone who finished
+setup or has a dictation delivered to another app in History
+(`dictatesWithPartialAccess`, AD-253); Home explains the limit. The menu-bar icon has one Glyvox Settings command. Explicit
 page navigation, including History, recovery and Command-comma, puts off
 active setup and opens the chosen page directly. Settings > Permissions > Guided setup reopens the guide.
 Set Up Later answers only what is missing then (`skippedMissing`): launches stay
@@ -1691,37 +1711,7 @@ patch; focused fixes increment the patch. Reserve an unchanged display version
 for rebuilds or packaging-only revisions. The Git-derived build number never
 substitutes for a product-version bump. Update `project.yml`, run XcodeGen and
 commit the regenerated `Sources/App/Info.plist`. See the version policy in
-`docs/updates.md`; the provider, recovery and interface overhaul is 0.2.0.
-Apple Intelligence, saved audio, live preview and dictation automation are 0.3.0.
-Guided onboarding and official-build licensing are 0.4.0.
-Profiles by app, live text from local models, Simplified Chinese and the
-English/Japanese/Korean recommendations are 0.12.0.
-Spanish and Japanese interfaces, language-neutral internationalization (defaults,
-prompts, guards, layouts that fit translations, right-to-left readiness) and the
-measured per-language speech recommendations are 0.14.0.
-Official-build opt-in usage data and crash reports are 0.13.0 (removed in 0.27.0).
-Send after pasting, flagged words, profile destinations and the profile and
-Edit shortcuts are 0.15.0.
-Live text styles, lines and size, the Live text model badge and the single
-Speech models table are 0.16.0.
-Live text animations and live text that keeps scrolling are 0.17.0.
-The Transcribe page (formerly Meetings) is 0.18.0.
-Live text that becomes the transcript when it matches the model, and cloud live
-text through providers' real-time APIs, are 0.19.0.
-The in-app interface language, Disco intensity and the 600-second default
-recording limit are 0.20.0.
-Home's dictation timing with per-model speeds and the tidier model rows are 0.21.0.
-Editable language notes and the shorter p19 base prompt are 0.22.0.
-Thinking effort beside the model, per model, for every refinement provider is 0.23.0.
-Fast mode for refinement providers, where the selected model offers one, is 0.24.0.
-Seven new local speech models (transcribe.cpp 0.6.0, sherpa-onnx 2.0.4) are 0.25.0.
-Free official builds, with the trial, license keys and Polar removed, are 0.26.0.
-Removing all usage analytics (the opt-in usage data, crash reports and the website's
-analytics) is 0.27.0.
-The Glyvox name, bundle identifier and download address, and Oruk Fourier 2B, are 0.28.0.
-Guided first-run setup in its own window, the Flat interface style and text-only
-transcription are 0.29.0.
-The `glyvox` command, its agent skill and the transcription queue are 0.33.0.
+`docs/updates.md`; the changelog records what each version added.
 
 When API-key or credential testing is explicitly excluded, prepare with
 `--test-scope credential-free` and push with
@@ -1930,12 +1920,8 @@ scripts and docs cite.
 - Use `/usr/bin/log`, not `log`: zsh has a `log` builtin.
 - Microphone capture on macOS uses the recorder's own AUHAL input unit
   (`CaptureUnit`, AD-163), never `AVAudioEngine`: input on, output off and the
-  selected device set before the unit initializes. `AVAudioEngine` always opened
-  the system default input, wrapped it in a `CADefaultDeviceAggregate` and
-  re-selected that aggregate by itself when the default reconfigured, so a
-  Bluetooth headset left as the default after unplugging the Scarlett switched to
-  its call profile on every dictation and took the selected MacBook microphone
-  back ("The microphone input changed", or no audio), even after relaunching.
+  selected device set before the unit initializes. `AVAudioEngine` always opens the
+  system default input and re-selects it by itself (`docs/microphones.md`).
   Never open, follow or re-route to the default device; System Default resolves
   to a device once at start. Listen to the capturing device only (alive, rate,
   input channels) on the main queue, recover the same device on a fresh unit
@@ -2022,7 +2008,11 @@ scripts and docs cite.
   engines keep working.
   Decode on a worker with one native compute operation per loaded model; retain the
   model until sessions end, signal cancellation through the abort callback and reject
-  aborted/truncated prefixes. Native diarization is off; Transcribe owns SpeakerKit
+  aborted prefixes. When a decoder stops early (`OUTPUT_TRUNCATED`, `OUTPUT_REPETITION`),
+  `GGUFRecovery` halves only that window at a quiet point, with the same model and language,
+  for at most 30 extra seconds. A part under 6 seconds that still stops early fails and keeps
+  the recording: speech after the stop was never decoded (AD-254). Engine messages go to the
+  log only. Native diarization is off; Transcribe owns SpeakerKit
   and reports segment timing for GGUF models. Auto requires the exact model's language
   policy, including explicit source language for Canary, Cohere and Granite.
   Whisper choices are defined by `WhisperModelVariant`; keep Models, Profiles, language
@@ -2144,9 +2134,9 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
 - At most two profile shortcuts and one Edit shortcut (`HotkeyService.applyExtras`,
   one Carbon or event-tap channel each; duplicates are refused). A profile
   shortcut replaces app rules and the captured-destination follow. The Edit
-  shortcut needs refinement, refuses to open the microphone without a selection,
-  edits with Clean's instructions when the profile skips refinement, always
-  replaces the selection at the cursor and never sends or flags.
+  shortcut needs refinement, refuses to open the microphone without a selection or
+  with one too long to refine, edits with Clean's instructions when the profile skips
+  refinement, replaces the selection at the cursor and never sends or flags.
 - `SpeedMetricsStore` keeps `speed-metrics.json` beside History: accepted and
   ignored presses, capture timing by input transport and cursor delivery outcomes
   per destination bundle ID, undelivered ones by `InsertionFailure`. Counts only, never sent; History cleanup and Reset
@@ -2297,6 +2287,10 @@ windows keep skipping only exact digital silence. Groq Whisper requests
 `verbose_json` and drops segments Whisper rates as non-speech (no-speech
 probability above 0.8, or above 0.6 with average log probability below -1) and an
 opening segment that continues the script prompt; custom endpoints keep `json`.
+A recording of 3 seconds or more without words never ends in silence (AD-266,
+`wordlessNoticeSeconds`): with sound it is kept for retry and counts as a kept recording,
+without sound the notice names the microphone. A retry without words keeps its recording;
+practice and History's review always say why.
 
 Microphone dictation has a hard 600-second maximum. Keep Settings and persisted
 settings within `SpeechInputLimits.recordingSecondsRange` (10–600 seconds), with the

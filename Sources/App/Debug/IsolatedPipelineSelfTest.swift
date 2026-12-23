@@ -20,7 +20,7 @@ enum IsolatedPipelineSelfTest {
             do {
                 let settings = AppSettings(defaults: defaults)
                 settings.asr = ASRConfig(kind: .parakeet, appleLocale: "en-US")
-                settings.llm.select(.groq)
+                settings.llm = LLMConfig(kind: .groq, model: "selftest-fixture")
                 settings.useAppContext = false
                 let history = try HistoryStore(directory: directory)
                 let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in

@@ -289,7 +289,13 @@ public final class AppSettings {
 
     /// `preferredLanguages` only chooses defaults for settings that were never saved,
     /// such as the Chinese script of a new setup.
-    public init(defaults: UserDefaults = .standard, preferredLanguages: [String] = SystemLanguages.preferred) {
+    public convenience init(defaults: UserDefaults = .standard, preferredLanguages: [String] = SystemLanguages.preferred) {
+        self.init(defaults: defaults, preferredLanguages: preferredLanguages, launchedBefore: Self.launchedBefore(defaults))
+    }
+
+    /// `launchedBefore` tells an earlier version's setup from a new installation when nothing
+    /// in Settings was ever changed.
+    init(defaults: UserDefaults, preferredLanguages: [String] = SystemLanguages.preferred, launchedBefore: Bool) {
         self.defaults = defaults
         #if os(macOS)
         // The iPhone app never had the old identifier, and may read only its own defaults.
@@ -303,7 +309,9 @@ public final class AppSettings {
         onboarding = OnboardingProgress(defaults: defaults, existingSetup: existingSetup)
         let systemSpeech = ASRConfig.systemDefault(preferredLanguages: preferredLanguages)
         asr = Self.load("asr", from: defaults) ?? systemSpeech
-        llm = Self.load("llm", from: defaults) ?? LLMConfig()
+        // Someone still in their first guided setup has not used refinement yet.
+        let isSettingUp = defaults.data(forKey: "onboarding.progress") != nil && !onboarding.hasBeenDismissed && !onboarding.isComplete
+        llm = Self.loadRefinement(from: defaults, usedBefore: existingSetup || (launchedBefore && !isSettingUp))
         hotkey = Self.load("hotkey", from: defaults) ?? .controlOption
         hotkeyBehavior = Self.load("hotkeyBehavior", from: defaults) ?? .hold
         triggerDelayMilliseconds = HotkeyTriggerState.clampedDelay(
@@ -354,21 +362,62 @@ public final class AppSettings {
         endOnboardingPractice()
     }
 
+    /// Every version under this identifier leaves its import mark at the first launch, whatever
+    /// the user does next, and earlier ones kept their preferences under the old identifier.
+    private static func launchedBefore(_ defaults: UserDefaults) -> Bool {
+        if defaults.data(forKey: "onboarding.progress") != nil { return true }
+        #if os(macOS)
+        guard defaults === UserDefaults.standard else { return false }
+        return AppIdentity.importedLegacyDefaults(defaults)
+            || defaults.persistentDomain(forName: AppIdentity.legacyBundleID)?.isEmpty == false
+        #else
+        return false
+        #endif
+    }
+
+    /// Kept outside the `settings.` keys, so it never counts as an existing setup.
+    nonisolated static let refinementStartsOffKey = "refinement.startsOff"
+
+    /// AD-284: refinement starts off. Before that a setup without a saved choice ran LM Studio,
+    /// so once, at the first launch of a version that starts off, that choice is written down.
+    private static func loadRefinement(from defaults: UserDefaults, usedBefore: Bool) -> LLMConfig {
+        let isFirstLaunch = !defaults.bool(forKey: refinementStartsOffKey)
+        defaults.set(true, forKey: refinementStartsOffKey)
+        guard let data = defaults.data(forKey: "settings.llm") else {
+            guard isFirstLaunch, usedBefore else { return LLMConfig() }
+            store(LLMConfig.beforeModelChoice, "settings.llm", in: defaults)
+            return .beforeModelChoice
+        }
+        // Unreadable data stays as it is, and means what it meant before.
+        guard var saved = try? JSONDecoder().decode(LLMConfig.self, from: data) else { return .beforeModelChoice }
+        guard isFirstLaunch else { return saved }
+        let before = saved
+        saved.keepServerWithoutModel()
+        if saved != before { store(saved, "settings.llm", in: defaults) }
+        if let data = defaults.data(forKey: practiceRestoreKey), var practice = try? JSONDecoder().decode(PracticeSettings.self, from: data) {
+            practice.llm.keepServerWithoutModel()
+            store(practice, practiceRestoreKey, in: defaults)
+        }
+        return saved
+    }
+
+    private static let practiceRestoreKey = "onboarding.restore"
+
     private struct PracticeSettings: Codable {
         var llm: LLMConfig
         var output: TextOutputDestination
     }
 
     private var practiceRestore: PracticeSettings? {
-        defaults.data(forKey: "onboarding.restore").flatMap { try? JSONDecoder().decode(PracticeSettings.self, from: $0) }
+        defaults.data(forKey: Self.practiceRestoreKey).flatMap { try? JSONDecoder().decode(PracticeSettings.self, from: $0) }
     }
 
     /// Keep returning users' setup, including script destinations, recoverable
     /// even if the app quits during the exercise. New users keep the basic setup.
     public func beginOnboardingPractice() {
-        if (hadExistingSetup || onboarding.hasBeenDismissed), defaults.data(forKey: "onboarding.restore") == nil,
+        if (hadExistingSetup || onboarding.hasBeenDismissed), defaults.data(forKey: Self.practiceRestoreKey) == nil,
            let data = try? JSONEncoder().encode(PracticeSettings(llm: llm, output: outputDestination)) {
-            defaults.set(data, forKey: "onboarding.restore")
+            defaults.set(data, forKey: Self.practiceRestoreKey)
         }
         llm.select(.none)
         outputDestination = .cursor
@@ -380,7 +429,7 @@ public final class AppSettings {
         guard let saved = practiceRestore else { return }
         llm = saved.llm
         outputDestination = saved.output
-        defaults.removeObject(forKey: "onboarding.restore")
+        defaults.removeObject(forKey: Self.practiceRestoreKey)
     }
 
     /// Setup's one-click refinement choice is the user's own saved setting. Practice
@@ -393,7 +442,7 @@ public final class AppSettings {
         }
         var saved = practiceRestore ?? PracticeSettings(llm: llm, output: outputDestination)
         saved.llm.select(kind)
-        if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: "onboarding.restore") }
+        if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: Self.practiceRestoreKey) }
     }
 
     /// Practice uses its explicitly chosen speech setup without changing the
@@ -420,9 +469,11 @@ public final class AppSettings {
         return base.appendingPathComponent("Glyvox", isDirectory: true)
     }
 
-    private func persist<T: Encodable>(_ key: String, _ value: T) {
+    private func persist<T: Encodable>(_ key: String, _ value: T) { Self.store(value, "settings.\(key)", in: defaults) }
+
+    private static func store<T: Encodable>(_ value: T, _ key: String, in defaults: UserDefaults) {
         guard let data = try? JSONEncoder().encode(value) else { return }
-        defaults.set(data, forKey: "settings.\(key)")
+        defaults.set(data, forKey: key)
     }
 
     private static func load<T: Decodable>(_ key: String, from defaults: UserDefaults) -> T? {

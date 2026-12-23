@@ -31,10 +31,7 @@ actor CLIFlagSupport {
     init(now: @escaping @Sendable () -> Date = Date.init) { self.now = now }
 
     func capabilities(tool: CLIRefiner.Tool, executable: String, timeout: TimeInterval = 3) async -> CLICapabilities {
-        let resolved = URL(fileURLWithPath: executable).resolvingSymlinksInPath()
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: resolved.path) else { return CLICapabilities() }
-        let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
-        let key = "\(tool.rawValue)|\(resolved.path)|\(attributes[.size] as? Int ?? 0)|\(modified)"
+        guard let key = tool.installationKey(executable) else { return CLICapabilities() }
         if let cached = cache[key] { return cached }
         // A failed read is retried after 30 seconds, like the model catalogue.
         if let failed = failedAt[key], now().timeIntervalSince(failed) < 30 { return CLICapabilities() }
@@ -93,6 +90,16 @@ actor CLIFlagSupport {
         process.environment = CLIRefiner.Tool.environment
         process.currentDirectoryURL = FileManager.default.temporaryDirectory
         return try? await CLIProcess.run(process, input: "", timeout: timeout)
+    }
+}
+
+extension CLIRefiner.Tool {
+    /// Changes when the command is updated or another file answers for it; nil when there is none.
+    func installationKey(_ executable: String) -> String? {
+        let resolved = URL(fileURLWithPath: executable).resolvingSymlinksInPath()
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: resolved.path) else { return nil }
+        let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        return "\(rawValue)|\(resolved.path)|\(attributes[.size] as? Int ?? 0)|\(modified)"
     }
 }
 

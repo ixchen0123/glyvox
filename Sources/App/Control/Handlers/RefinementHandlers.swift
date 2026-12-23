@@ -6,9 +6,9 @@ import GlyvoxCore
 struct RefinementServer {
     let id: String
     let name: String
-    let baseURL: String
-    let model: String
-    let keyRef: String
+    let preset: EndpointPreset
+    var baseURL: String { preset.baseURL }
+    var keyRef: String { preset.keyRef }
 
     static let all = EndpointPreset.llm.map { preset in
         let id = preset.keyRef.replacingOccurrences(of: "llm.", with: "")
@@ -17,8 +17,7 @@ struct RefinementServer {
         case "ollama": "Ollama"
         default: "Custom server"
         }
-        return RefinementServer(id: id == "lmstudio" ? "lm-studio" : id == "custom" ? "custom-server" : id, name: name,
-                                baseURL: preset.baseURL, model: preset.defaultModel, keyRef: preset.keyRef)
+        return RefinementServer(id: id == "lmstudio" ? "lm-studio" : id == "custom" ? "custom-server" : id, name: name, preset: preset)
     }
 }
 
@@ -59,6 +58,7 @@ enum RefinementHandlers {
         return [
             "provider": .string(config.kind.rawValue), "name": .string(RefinementNames.name(config.kind)),
             "model": .optional(config.kind == .none ? nil : config.model),
+            "needsModel": .bool(config.needsModel),
             "effort": .optional((ability.efforts.isEmpty ? nil : config.thinkingEffort.supported(in: ability.efforts))?.rawValue),
             "efforts": .strings(ability.efforts.map(\.rawValue)),
             "fastMode": .bool(config.fastMode && ability.fastMode), "fastModeSupported": .bool(ability.fastMode),
@@ -96,7 +96,7 @@ enum RefinementHandlers {
             config.select(kind)
             let key = await keyState(config, container)
             var problem: ControlError?
-            do { try RefinementRun.checkUsable(config, container) } catch { problem = error }
+            do { try RefinementRun.checkUsable(config, container, needsModel: false) } catch { problem = error }
             rows.append([
                 "id": .string(kind.rawValue), "name": .string(RefinementNames.name(kind)), "active": .bool(kind == active),
                 "location": .string(kind.isCloud || kind.isCLI ? "cloud" : "local"), "needsKey": .bool(kind.requiresKey),
@@ -112,7 +112,7 @@ enum RefinementHandlers {
         let container = context.container
         var config = container.settings.llm
         if let query = context.arguments.string("provider") { try choose(query, &config) }
-        try RefinementRun.checkUsable(config, container)
+        try RefinementRun.checkUsable(config, container, needsModel: false)
         var rows: [JSONValue] = []
         if let tool = config.kind.cliTool, let executable = config.cliExecutable {
             do {
@@ -163,11 +163,7 @@ enum RefinementHandlers {
         let choice = try ControlMatch.one(query, in: kinds + servers, kind: "provider", next: "glyvox refinement providers",
                                           id: \.id, names: { [$0.name] }, describe: { ["id": .string($0.id), "name": .string($0.name)] })
         config.select(choice.kind)
-        if let server = choice.server, config.apiKeyRef != server.keyRef || config.baseURL != server.baseURL {
-            config.baseURL = server.baseURL
-            config.model = server.model
-            config.apiKeyRef = server.keyRef
-        }
+        if let server = choice.server { config.select(server.preset) }
     }
 
     private static func set(_ context: ControlContext) async throws -> ControlResult {
@@ -192,6 +188,8 @@ enum RefinementHandlers {
             guard !model.isEmpty || kind.isCLI else { throw ControlError.invalid("Give a model ID.", next: "glyvox refinement models") }
             config.model = model
         }
+        // Glyvox picks no model for a provider (AD-284); one used before is remembered.
+        if arguments.has("provider") || arguments.has("base-url"), config.needsModel { throw RefinementRun.missingModel(config) }
         if arguments.has("routing") || arguments.has("allow-fallbacks") {
             guard kind == .openRouter else { throw refuse("routing") }
             var routing = config.openRouterRouting
@@ -282,6 +280,7 @@ enum RefinementHandlers {
             throw ControlError(.unsupported, "Only a model in LM Studio is loaded and unloaded. The provider is \(RefinementNames.name(config.kind)).",
                                next: "glyvox refinement set --provider lm-studio")
         }
+        guard !config.needsModel else { throw RefinementRun.missingModel(config) }
         return config
     }
 

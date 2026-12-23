@@ -11,7 +11,7 @@ final class PipelineLanguageTests: XCTestCase {
             for config in [ASRConfig(kind: .cohere), ASRConfig(kind: .parakeet, language: "zh")] {
                 let fixture = try LanguagePipelineFixture(config: config)
                 defer { fixture.cleanUp() }
-                fixture.settings.llm = LLMConfig(kind: .openAI)
+                fixture.settings.llm = LLMConfig(kind: .openAI, model: "fixture-model")
 
                 do {
                     try await fixture.pipeline.startFromAutomation()

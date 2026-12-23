@@ -1615,6 +1615,90 @@
         }
       }
     },
+    "Can’t read Codex’s default model. Choose a model in Models" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer el modelo predeterminado de Codex. Elige un modelo en Modelos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex のデフォルトモデルを読み取れません。「モデル」でモデルを選択してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取 Codex 的默认模型，请在“模型”中选择模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取 Codex 的預設模型，請在「模型」選擇模型"
+          }
+        }
+      }
+    },
+    "Can’t read Codex’s default model. Choose a model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer el modelo predeterminado de Codex. Elige un modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex のデフォルトモデルを読み取れません。「モデル」でモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取 Codex 的默认模型，请在“模型”中选择模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取 Codex 的預設模型，請在「模型」選擇模型。"
+          }
+        }
+      }
+    },
+    "Choose a refinement model in Models, or turn refinement Off." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un modelo de refinamiento en Modelos o desactiva el refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「モデル」で整形モデルを選択するか、整形をオフにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“模型”中选择润色模型，或关闭润色。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「模型」選擇潤稿模型，或關閉潤稿。"
+          }
+        }
+      }
+    },
     "Connecting…" : {
       "localizations" : {
         "es" : {
@@ -6176,6 +6260,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "LM Studio（本機）"
+          }
+        }
+      }
+    },
+    "Refinement model unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelo de refinamiento no disponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形モデルを使用できません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用润色模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用潤稿模型"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. Can’t read Codex’s default model. Choose a model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. No se puede leer el modelo predeterminado de Codex. Elige un modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。Codex のデフォルトモデルを読み取れないため、「モデル」でモデルを選択してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为无法读取 Codex 的默认模型。请在“模型”中选择模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為無法讀取 Codex 的預設模型。請在「模型」選擇模型"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. Choose another refinement model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. Elige otro modelo de refinamiento en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。「モデル」で別の整形モデルを選択してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，请在“模型”中选择其他润色模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，請在「模型」選擇其他潤稿模型"
           }
         }
       }
@@ -12382,6 +12550,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "供應商未公布可比較的檔案轉錄延遲。上傳與網路時間也會影響等待時間。"
+          }
+        }
+      }
+    },
+    "The provider doesn’t offer the model %@. Choose another refinement model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor no ofrece el modelo %@. Elige otro modelo de refinamiento en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダはモデル「%@」を提供していません。「モデル」で別の整形モデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商没有提供“%@”这个模型。请在“模型”中选择其他润色模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商沒有提供「%@」這個模型。請在「模型」選擇其他潤稿模型。"
           }
         }
       }

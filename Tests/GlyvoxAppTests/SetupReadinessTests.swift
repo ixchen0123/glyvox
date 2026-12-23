@@ -25,6 +25,16 @@ final class SetupReadinessTests: XCTestCase {
         }
 
         withContainer { container in
+            XCTAssertEqual(container.settings.llm.kind, .none, "A new setup starts with refinement off")
+            container.settings.llm.select(.openAICompatible)
+            XCTAssertTrue(container.readiness.refinementNeedsModel)
+            XCTAssertEqual(container.readiness.refinementTone, .attention)
+            XCTAssertTrue(container.readiness.refinementDetail.contains("Model needed"), container.readiness.refinementDetail)
+            container.profiles.setActive(RefinementProfile.verbatimID)
+            XCTAssertFalse(container.readiness.refinementNeedsModel, "Verbatim uses no model")
+        }
+
+        withContainer { container in
             container.settings.asr = ASRConfig(kind: .senseVoice, language: "en")
             let readiness = container.readiness
             XCTAssertEqual(readiness.speechTone, .busy)
