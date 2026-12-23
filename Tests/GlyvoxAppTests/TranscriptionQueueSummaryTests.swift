@@ -51,7 +51,7 @@ final class TranscriptionQueueSummaryTests: XCTestCase {
         XCTAssertTrue(running.isRunning)
         XCTAssertEqual(running.title, "One.m4a")
         XCTAssertEqual(running.filesAfter, 2, "Counts every job's files, without the current one")
-        XCTAssertNotNil(running.startedAt)
+        XCTAssertNil(running.secondsRemaining, "No time before the speed is measured")
 
         gate.open = false
         // The queue sees the closed gate on the main actor before its setup returns.

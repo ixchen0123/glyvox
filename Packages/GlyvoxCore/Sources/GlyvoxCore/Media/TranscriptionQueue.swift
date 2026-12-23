@@ -26,6 +26,8 @@ public final class TranscriptionQueue {
         public let label: String
         /// Nil while loading or preparing; otherwise 0 to 1 for this file.
         public let progress: Double?
+        /// For this file. Nil until its speed has been measured.
+        public let secondsRemaining: Double?
         public let documentID: String?
     }
 
@@ -84,7 +86,7 @@ public final class TranscriptionQueue {
     public var activity: Activity? {
         guard let running else { return nil }
         return Activity(jobID: running.jobID, itemID: running.itemID, name: running.name, label: runner.activity,
-                        progress: runner.progress, documentID: runner.document?.id)
+                        progress: runner.progress, secondsRemaining: runner.secondsRemaining, documentID: runner.document?.id)
     }
     /// Files not finished yet, including the current one.
     public var remainingCount: Int { jobs.reduce(0) { $0 + $1.items.count { !$0.state.isFinished } } }

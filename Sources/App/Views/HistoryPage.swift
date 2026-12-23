@@ -420,7 +420,7 @@ private struct HistoryRecordRow: View {
                 }
             }
             .sheet(isPresented: Binding(get: { state.showMediaImport }, set: { state.showMediaImport = $0 })) {
-                if let asset = entry.asset { MediaImportSheet(request: .recording(asset)).environment(container) }
+                if let asset = entry.asset { MediaImportSheet(request: .recording(asset), withTimestamps: container.settings.transcribesWithTimestamps).environment(container) }
             }
             .sheet(isPresented: Binding(get: { state.showMedia }, set: { state.showMedia = $0 })) {
                 if let document = entry.document { MediaDocumentEditor(initial: document).environment(container) }

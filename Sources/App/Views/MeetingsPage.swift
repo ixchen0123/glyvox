@@ -14,6 +14,8 @@ struct MeetingsPage: View {
     @State private var loadID = UUID()
     @State private var presentation: Presentation?
     @State private var playback = makeHistoryPlayback()
+    /// The recording whose model files are being checked before it starts.
+    @State private var startingID: String?
     private let pageSize = 100
 
     enum Presentation: Identifiable {
@@ -41,7 +43,7 @@ struct MeetingsPage: View {
                     remove: { result in attempt { try $0.remove(jobID: result.id) } })
             }
             // The window's own work keeps its card while the queue waits for it.
-            if let media = container.media, media.isBusy, queue?.isRunning != true { MeetingJobStatus(media: media) }
+            if let job = activeJob, queue?.isRunning != true { MeetingJobStatus(job: job) { container.media?.cancel() } }
             if let message = issue ?? container.media?.issue {
                 InlineNotice(message) {
                     Button("Dismiss") { issue = nil; container.media?.clearIssue() }
@@ -65,7 +67,9 @@ struct MeetingsPage: View {
                 LazyVStack(spacing: Theme.controlSpacing) {
                     ForEach(entries) { entry in
                         MeetingLibraryCard(entry: entry, playback: playback,
-                            transcribe: { asset in playback.stop(); presentation = .transcription(.recording(asset)) },
+                            starting: startingID != nil,
+                            transcribe: { asset in start(asset) },
+                            configure: { asset in playback.stop(); presentation = .transcription(.recording(asset)) },
                             open: { document in playback.stop(); presentation = .document(document) },
                             report: { issue = $0 })
                     }
@@ -93,7 +97,7 @@ struct MeetingsPage: View {
         }
         .sheet(item: $presentation) { item in
             switch item {
-            case .transcription(let request): MediaImportSheet(request: request).environment(container)
+            case .transcription(let request): MediaImportSheet(request: request, withTimestamps: container.settings.transcribesWithTimestamps).environment(container)
             case .document(let document): MediaDocumentEditor(initial: document).environment(container)
             }
         }
@@ -121,6 +125,23 @@ struct MeetingsPage: View {
         .onDisappear { playback.stop() }
     }
 
+    private var activeJob: MeetingJobStatus.Job? {
+        #if DEBUG
+        if let state = RenderMode.value("MEDIA_JOB") { return MeetingJobStatus.Job(preview: state) }
+        #endif
+        return container.media.flatMap { $0.isBusy ? MeetingJobStatus.Job($0) : nil }
+    }
+    /// One press starts the recording; the setup sheet opens only when it has something to ask.
+    private func start(_ asset: RecordingAsset) {
+        guard startingID == nil, !container.pipeline.isBusy else { return }
+        playback.stop()
+        startingID = asset.id
+        Task {
+            defer { startingID = nil }
+            guard await !container.startTranscription(of: asset), presentation == nil, !container.pipeline.isBusy else { return }
+            presentation = .transcription(.recording(asset))
+        }
+    }
     private var queueSummary: TranscriptionQueueSummary? {
         #if DEBUG
         if let state = RenderMode.value("QUEUE") { return TranscriptionQueuePreview.summary(state) }
@@ -194,24 +215,50 @@ struct MeetingsPage: View {
 
 /// The import or transcription in progress, with its own pause or cancel action.
 private struct MeetingJobStatus: View {
-    let media: MediaJobRunner
+    struct Job {
+        var title: String
+        var activity: String
+        /// Nil while the stage has no measurable length.
+        var progress: Double?
+        var secondsRemaining: Double?
+        var canPause = true
+    }
+    let job: Job
+    let stop: () -> Void
     var body: some View {
         Card(spacing: Theme.controlSpacing) {
             HStack(spacing: Theme.controlSpacing) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(media.document?.title ?? "Preparing Recording…").appFont(.body, weight: .semibold).lineLimit(1)
-                    HStack(spacing: 6) {
-                        Text(media.isRefining ? String(localized: "Refining…") : media.activity).lineLimit(1)
-                        Text(media.startedAt, style: .timer).monospacedDigit().fixedSize()
-                    }.supportingText()
+                    Text(verbatim: job.title).appFont(.body, weight: .semibold).lineLimit(1)
+                    Text(verbatim: TranscriptionProgressText.line(job.activity, secondsRemaining: job.secondsRemaining))
+                        .monospacedDigit().supportingText().lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Button(media.document == nil || media.isSummarizing ? "Cancel" : "Pause") { media.cancel() }
+                Button(job.canPause ? "Pause" : "Cancel", action: stop)
                     .buttonStyle(SoftButtonStyle())
             }
-            ProgressView(value: media.progress).controlSize(.small)
+            ProgressView(value: job.progress).controlSize(.small)
+                .accessibilityLabel(Text(verbatim: job.title))
         }.accessibilityIdentifier("meetings.active-job")
     }
+}
+
+extension MeetingJobStatus.Job {
+    @MainActor init(_ media: MediaJobRunner) {
+        self.init(title: media.document?.title ?? String(localized: "Preparing Media…"),
+                  activity: media.isRefining ? String(localized: "Refining…") : media.activity,
+                  // A full bar that waits for refinement would look stuck.
+                  progress: media.isRefining ? nil : media.progress, secondsRemaining: media.secondsRemaining,
+                  canPause: media.document != nil && !media.isSummarizing)
+    }
+    #if DEBUG
+    /// `GLYVOX_RENDER_MEDIA_JOB=running|resumed|last` shows the card without a job.
+    init(preview state: String) {
+        self.init(title: "Planning review", activity: TranscriptDocument.Stage.transcribing.title,
+                  progress: state == "resumed" ? 0.64 : state == "last" ? 0.93 : 0.19,
+                  secondsRemaining: state == "resumed" ? nil : state == "last" ? 25 : 170)
+    }
+    #endif
 }
 
 /// One recording: what it is, where its transcript stands, and its audio.
@@ -220,7 +267,11 @@ private struct MeetingLibraryCard: View {
     @Environment(AppContainer.self) private var container
     let entry: MeetingLibraryEntry
     let playback: RecordingPlayback
+    /// A recording on this page is about to start.
+    let starting: Bool
     let transcribe: (RecordingAsset) -> Void
+    /// Opens the setup sheet, whatever it would start with.
+    let configure: (RecordingAsset) -> Void
     let open: (TranscriptDocument) -> Void
     let report: (String) -> Void
     @State private var exporting = false
@@ -319,7 +370,7 @@ private struct MeetingLibraryCard: View {
         if let notice = document.gapNotice, !processing, !queued { Text(notice).supportingText().lineLimit(2) }
     }
 
-    /// The player and the single next step for this recording.
+    /// The player and the next step for this recording: its text, once there is one.
     private var footer: some View {
         HStack(spacing: 10) {
             if let asset = playableAsset {
@@ -329,6 +380,10 @@ private struct MeetingLibraryCard: View {
                 Spacer(minLength: 0)
             }
             primaryAction.fixedSize()
+            if let document, document.stage == .completed, !document.text.isEmpty, !processing, !queued {
+                CopyTranscriptButton { document.textForCopy(original: false) }.fixedSize()
+                    .accessibilityIdentifier("meeting.copy.\(document.id)")
+            }
         }
     }
 
@@ -342,8 +397,8 @@ private struct MeetingLibraryCard: View {
                     .accessibilityIdentifier("meeting.open.\(document.id)")
             }
         } else if let asset = playableAsset {
-            Button("Transcribe…") { transcribe(asset) }
-                .buttonStyle(SoftButtonStyle()).disabled(busy || queued)
+            Button(container.transcriptionAsksFirst ? "Transcribe…" : "Transcribe") { transcribe(asset) }
+                .buttonStyle(SoftButtonStyle()).disabled(busy || queued || starting)
                 .accessibilityIdentifier("meeting.transcribe.\(asset.id)")
         }
     }
@@ -362,9 +417,10 @@ private struct MeetingLibraryCard: View {
                 }
                 Divider()
             }
-            if let asset = playableAsset, document != nil {
-                Button("New Transcription…") { transcribe(asset) }.disabled(busy || queued)
-                    .accessibilityIdentifier("meeting.transcribe.\(asset.id)")
+            if let asset = playableAsset {
+                Button(document == nil ? "Transcription Options…" : "New Transcription…") { configure(asset) }
+                    .disabled(busy || queued || starting)
+                    .accessibilityIdentifier("meeting.configure.\(asset.id)")
             }
             if entry.documents.count > 1 {
                 Menu("Transcript Versions") {
@@ -374,7 +430,7 @@ private struct MeetingLibraryCard: View {
                 }
             }
             if let asset = playableAsset {
-                if document != nil || entry.documents.count > 1 { Divider() }
+                Divider()
                 Button(exporting ? "Saving Audio…" : "Save Audio…") { save(asset) }.disabled(exporting)
                     .accessibilityIdentifier("recording.save.\(asset.id)")
                 Button("Show in Finder") { reveal(asset) }
@@ -414,7 +470,8 @@ private struct MeetingLibraryCard: View {
     }
 }
 
-/// Play/pause, position and time. Only the playing card observes the playback clock.
+/// Play/pause, then position and time once this recording was started. Only that
+/// card observes the playback clock; the duration is in the metadata line.
 private struct MeetingPlaybackRow: View {
     let asset: RecordingAsset
     let playback: RecordingPlayback
@@ -437,13 +494,7 @@ private struct MeetingPlaybackRow: View {
             if active {
                 HistoryPlaybackProgress(playback: playback)
             } else {
-                SoftSlider(title: "Playback position", value: .constant(0), range: 0...max(0.01, asset.duration), step: 0.1,
-                           valueDescription: { HistoryRecordingControls.position($0, of: asset.duration) }, timeline: true)
-                    .disabled(true)
-                    .help("Play the recording to seek")
-                Text(verbatim: WritingDirection.leftToRight(String(localized: "0:00 / \(HistoryRecordingControls.time(asset.duration))")))
-                    .appFont(.caption2).monospacedDigit().foregroundStyle(.secondary).fixedSize()
-                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
             }
         }
         .environment(\.layoutDirection, .leftToRight)

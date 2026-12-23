@@ -325,7 +325,7 @@ enum DebugRender {
                     } else if pageName.hasPrefix("meeting-") {
                         MeetingSheet().ignoresSafeArea()
                     } else if pageName == "media-import" {
-                        MediaImportSheet(request: .file(URL(fileURLWithPath: "/tmp/Interview.m4a"))).ignoresSafeArea()
+                        MediaImportSheet(request: .file(URL(fileURLWithPath: "/tmp/Interview.m4a")), withTimestamps: false).ignoresSafeArea()
                     } else if pageName == "media-editor" {
                         MediaDocumentEditor(initial: quietDocument ?? MediaPreview.document).ignoresSafeArea()
                     } else if pageName == "model-languages" {

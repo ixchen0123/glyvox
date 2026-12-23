@@ -5,9 +5,36 @@ Imported audio and video become `TranscriptDocument` records in Transcribe.
 inserts text at the cursor or adds to dictation statistics. The import sheet
 captures the output type and processing choices for that job.
 Its immutable presentation payload contains the chosen file or recording, so the
-first opening cannot race an empty selection. Each recording has a direct
-Transcribe action; further transcriptions create versions without replacing text.
-An active-job card remains visible even when search or pagination hides its row.
+first opening cannot race an empty selection. Further transcriptions create versions
+without replacing text. An active-job card remains visible even when search or
+pagination hides its row.
+
+Transcribe on a recording starts at once with what the sheet preselects: Text only,
+the active profile's speech model and no refinement (`AppContainer.startTranscription`).
+The sheet opens instead when it has something to ask: the model would upload audio,
+is not downloaded or cannot run as set up, or the sheet last started With timestamps
+(`AppSettings.transcribesWithTimestamps`, which also preselects it). When that is known
+without reading the disk, the button reads Transcribe…. Transcription Options… in the
+actions menu always opens the sheet, and so do imports. A finished recording offers
+Copy beside Open Transcript. Its card shows the playback position only after the
+recording was started; until then the duration is in the metadata line.
+
+## Progress and time left
+
+Local models report each finished window through `DecodeProgress`, a task-local value
+that `AudioChunker` calls (Apple Speech: the end time of each result). `MediaJobRunner`
+binds it around every decode, so files shorter than one section show progress too.
+Reports only move the display: checkpoints, section bounds and Resume are unchanged.
+The bar never moves back when audio is decoded twice, starts at the checkpoint on
+Resume, and shows no percentage before the first window. Cloud requests report nothing
+until a section is saved.
+
+The time left (`TranscriptionPace`) appears once at least three seconds of decoding are
+measured and follows the last minute's speed. Loading the model, skipped silence and the
+part finished before Resume never count as speed. It stays hidden while refinement or
+speaker detection still follows, whose length is unknown. There is no elapsed time. The
+wording is the model downloads' own (`DownloadText`), and `transcribe` queue cards and
+the transcript editor show the same line.
 
 ## Input and storage
 
@@ -48,7 +75,8 @@ starts off and is offered when the active profile and provider support it.
 Original keeps recognition output and Edited starts with the processed result.
 The sheet distinguishes local processing from provider uploads, identifies the
 selected model and explains the time cost of loading, speaker analysis and refinement.
-Model examples are indicative. The active job shows its stage and elapsed time.
+Model examples are indicative. The active job shows its stage, progress and, once
+measured, the time left.
 
 The worker receives one recording up to ten minutes. Longer inputs use bounded
 reads and quiet cuts, checkpointing each completed section with its exact frame

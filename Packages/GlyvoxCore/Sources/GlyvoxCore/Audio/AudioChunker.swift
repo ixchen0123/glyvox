@@ -65,11 +65,15 @@ public enum AudioChunker {
     public static func transcribe(_ samples: [Float], maxSeconds: Double, decode: ([Float]) throws -> String) throws -> String {
         try Task.checkCancellation()
         var parts: [String] = []
+        var decoded = 0
+        DecodeProgress.report?(0)
         for chunk in split(samples, maxSeconds: maxSeconds) {
             try Task.checkCancellation()
             let text = try decode(chunk.samples).trimmingCharacters(in: .whitespacesAndNewlines)
             try Task.checkCancellation()
             if !text.isEmpty { parts.append(text) }
+            decoded += chunk.samples.count
+            DecodeProgress.report?(Double(decoded) / Double(max(1, samples.count)))
         }
         return join(parts)
     }
@@ -85,11 +89,15 @@ public enum AudioChunker {
         try Task.checkCancellation()
         let chunks = split(samples, maxSeconds: maxSeconds)
         var parts: [String] = []
+        var decoded = 0
+        DecodeProgress.report?(0)
         for chunk in chunks {
             try Task.checkCancellation()
             let text = try await decode(chunk.samples).trimmingCharacters(in: .whitespacesAndNewlines)
             try Task.checkCancellation()
             if !text.isEmpty { parts.append(text) }
+            decoded += chunk.samples.count
+            DecodeProgress.report?(Double(decoded) / Double(max(1, samples.count)))
         }
         return join(parts)
     }

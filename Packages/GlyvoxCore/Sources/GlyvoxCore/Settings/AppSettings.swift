@@ -268,6 +268,13 @@ public final class AppSettings {
         didSet { defaults.set(showsAllLocalModels, forKey: Self.showsAllLocalModelsKey) }
     }
     static let showsAllLocalModelsKey = "models.showsAllLocalModels"
+    /// AD-288: whether Transcribe's setup sheet last started With timestamps. It opens
+    /// that way again, and Transcribe on a recording then opens it instead of starting.
+    /// A view preference outside the `settings.` keys, like the one above.
+    public var transcribesWithTimestamps: Bool {
+        didSet { defaults.set(transcribesWithTimestamps, forKey: Self.transcribesWithTimestampsKey) }
+    }
+    static let transcribesWithTimestampsKey = "transcribe.withTimestamps"
     /// AD-124: speech models pinned to the top of Models' lists, by stable ID:
     /// `ModelEntry.id` for local models, "<preset id>/<model id>" for cloud ones.
     /// A view preference outside the `settings.` keys, so it never counts as an
@@ -351,6 +358,7 @@ public final class AppSettings {
         microphone = Self.load("microphone", from: defaults) ?? .systemDefault
         meetingSummaryTemplate = Self.load("meetingSummaryTemplate", from: defaults) ?? .default
         showsAllLocalModels = defaults.bool(forKey: Self.showsAllLocalModelsKey)
+        transcribesWithTimestamps = defaults.bool(forKey: Self.transcribesWithTimestampsKey)
         pinnedSpeechModels = Set(defaults.stringArray(forKey: Self.pinnedSpeechModelsKey) ?? [])
         defaults.removeObject(forKey: Self.retiredTelemetryConsentKey)
         if savedHUDStyle == "mini" {

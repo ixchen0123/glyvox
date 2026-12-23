@@ -106,12 +106,18 @@ public actor AppleSpeechTranscriber: Transcriber {
         try Task.checkCancellation()
         let buffer = try Self.convert(sourceBuffer, to: targetFormat)
 
+        let duration = Double(samples.count) / 16_000
         let collector = Task<(String, [WordConfidence.Token]), Error> {
             var text = ""
             var tokens: [WordConfidence.Token] = []
+            DecodeProgress.report?(0)
             for try await result in transcriber.results {
                 text += String(result.text.characters)
                 tokens += Self.tokens(of: result.text)
+                // The analyzer takes the whole recording at once and finishes it passage by passage.
+                if result.range.end.isNumeric, !Task.isCancelled {
+                    DecodeProgress.report?(min(1, max(0, result.range.end.seconds / duration)))
+                }
             }
             return (text, tokens)
         }

@@ -187,6 +187,7 @@ public enum SettingsCatalog {
         "llm.openRouterRoutingByModel": "refinement set --routing",
         "microphone": "microphones use",
         "pinnedSpeechModels": "models pin",
+        "transcribesWithTimestamps": "The window's last choice; a command states its own: transcribe --timestamps",
         "insertionMethod": "Both saved values paste the same way, and the window no longer offers them.",
         "hadExistingSetup": "A fact about this launch.",
         "onboarding": "Guided setup belongs to a person.",

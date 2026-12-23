@@ -5,7 +5,6 @@ import Observation
 public final class MediaJobRunner {
     public private(set) var document: TranscriptDocument?
     public private(set) var isBusy = false
-    public private(set) var startedAt = Date()
     public private(set) var isRefining = false
     private var activityLabel = String(localized: "Preparing Media", bundle: .module)
     public var activity: String {
@@ -19,6 +18,9 @@ public final class MediaJobRunner {
     /// Activity labels are localized; compare the job kind instead.
     public private(set) var isSummarizing = false
     public private(set) var progress: Double?
+    /// Nil until this run has measured its speed, and while a later stage of
+    /// unknown length (refinement, speaker detection) still follows.
+    public private(set) var secondsRemaining: Double?
     public private(set) var issue: String?
     /// References for explicit access repair after cleanup fails; never key values.
     public private(set) var cleanupKeyReferences: [String] = []
@@ -44,12 +46,18 @@ public final class MediaJobRunner {
     @ObservationIgnored private let refinerProvider: RefinerProvider?
     /// The script for a new timed transcription whose configuration names none.
     @ObservationIgnored private let chineseScript: @MainActor () -> ChineseScript?
+    @ObservationIgnored private let now: @Sendable () -> Double
+    @ObservationIgnored private var pace = TranscriptionPace()
+    /// Decoder reports arrive on their own task; one from an earlier run is ignored.
+    @ObservationIgnored private var runID = UUID()
     public init(history: HistoryStore, directory: URL, factory: EngineFactory,
                 credentialReader: @escaping @Sendable (String) async throws -> String? = { try Keychain.read($0) },
                 windowDecoder: WindowDecoder? = nil, speakerDecoder: SpeakerDecoder? = nil,
                 remoteCleanup: RemoteCleanup? = nil, refinerProvider: RefinerProvider? = nil,
-                windowTimeout: TimeInterval = 180, chineseScript: @escaping @MainActor () -> ChineseScript? = { nil }) {
+                windowTimeout: TimeInterval = 180, chineseScript: @escaping @MainActor () -> ChineseScript? = { nil },
+                now: @escaping @Sendable () -> Double = { ProcessInfo.processInfo.systemUptime }) {
         self.chineseScript = chineseScript
+        self.now = now
         self.refinerProvider = refinerProvider
         self.windowTimeout = windowTimeout
         self.windowDecoder = windowDecoder ?? { samples, offset, config in
@@ -167,18 +175,49 @@ public final class MediaJobRunner {
     }
 
     private func begin() {
-        startedAt = Date()
+        runID = UUID(); pace = TranscriptionPace(); secondsRemaining = nil
         activityLabel = String(localized: "Preparing Media", bundle: .module)
         isSummarizing = false; isRefining = false
         document = nil; issue = nil; progress = nil; outcome = nil
         isBusy = true; onBusyChanged?(true)
     }
-    private func end() { if outcome == nil { outcome = .completed }; isRefining = false; isBusy = false; progress = nil; task = nil; onBusyChanged?(false); onChange?() }
+    private func end() { if outcome == nil { outcome = .completed }; isRefining = false; isBusy = false; progress = nil; secondsRemaining = nil; task = nil; onBusyChanged?(false); onChange?() }
     private func persist(_ edit: (inout TranscriptDocument) -> Void) async throws {
         guard var current = document else { throw MediaError.unavailable }
         edit(&current)
         let pending = current; let history = history
         document = try await Task.detached { try history.updateDocument(pending) }.value
+    }
+    /// Shows a checkpoint's finished part before any of the rest is decoded.
+    private func continueProgress(from decoded: Double, of duration: Double) {
+        progress = decoded > 0 ? min(1, decoded / duration) : nil
+        secondsRemaining = nil
+        pace = TranscriptionPace()
+    }
+    /// Audio decoded so far. Progress never goes back, even when a window is decoded twice.
+    private func advance(to decoded: Double, of duration: Double, at time: Double) {
+        progress = max(progress ?? 0, min(1, decoded / duration))
+        pace.add(decoded, at: time)
+        secondsRemaining = hasUnmeasuredStage ? nil : pace.secondsRemaining(of: duration)
+    }
+    private var hasUnmeasuredStage: Bool {
+        guard let document else { return true }
+        let configuration = document.configuration
+        if let dictation = configuration.dictation { return dictation.refinement != nil }
+        return configuration.identifySpeakers && !document.diarizationComplete
+    }
+    /// Follows the decoder through `seconds` of audio that start at `offset`.
+    private func decodeReport(offset: Double, seconds: Double, of duration: Double) -> @Sendable (Double) -> Void {
+        let runID = runID, now = now
+        return { [weak self] share in
+            let time = now()
+            Task { @MainActor in
+                guard let self, self.isBusy, self.runID == runID else { return }
+                // Zero comes once the model is loaded, so loading never counts as decoding.
+                if share <= 0 { self.pace.begin(at: offset, now: time) }
+                else { self.advance(to: offset + share * seconds, of: duration, at: time) }
+            }
+        }
     }
     /// A transcript of nothing but gaps is a failure. It starts over on Resume.
     private func refuseOnlyGaps() async throws {
@@ -188,10 +227,11 @@ public final class MediaJobRunner {
     }
     // Includes queueing and the existing 120-second model load budget. A late
     // decoder can only return words, never update a paused or resumed document.
-    private func decodeWindow(_ samples: [Float], offset: Double, config: ASRConfig) async throws -> MediaWindow {
+    private func decodeWindow(_ samples: [Float], offset: Double, config: ASRConfig, of duration: Double) async throws -> MediaWindow {
+        let report = decodeReport(offset: offset, seconds: Double(samples.count) / 16_000, of: duration)
         do {
             return try await OperationDeadline.run(seconds: windowTimeout) { [windowDecoder] in
-                try await windowDecoder(samples, offset, config)
+                try await DecodeProgress.$report.withValue(report) { try await windowDecoder(samples, offset, config) }
             }
         } catch RefinerError.timeout {
             throw TranscriberError.timedOut
@@ -217,6 +257,7 @@ public final class MediaJobRunner {
     private func runDictation(_ request: MediaDictationRequest, url: URL, duration: Double) async throws {
         activityLabel = TranscriptDocument.Stage.transcribing.title
         try await persist { $0.stage = .transcribing; $0.issue = nil }
+        continueProgress(from: document?.completedSeconds ?? 0, of: duration)
         let limit = Double(SpeechInputLimits.recordingSecondsRange.upperBound)
         while let current = document, current.completedSeconds < duration {
             try Task.checkCancellation()
@@ -229,12 +270,15 @@ public final class MediaJobRunner {
             guard !samples.isEmpty else { throw MediaError.invalidAudio }
             let end = Double(Int((offset * 16_000).rounded()) + samples.count) / 16_000
             isRefining = false
+            let report = decodeReport(offset: offset, seconds: end - offset, of: duration)
             let result: MediaDictationRequest.Result
             do {
                 result = try await OperationDeadline.run(seconds: EngineFactory.sessionPinProcessingSeconds) { [weak self] in
-                    try await request.process(samples) { [weak self] in
-                        guard let self, self.isBusy, self.document?.id == current.id else { return }
-                        self.isRefining = true
+                    try await DecodeProgress.$report.withValue(report) {
+                        try await request.process(samples) { [weak self] in
+                            guard let self, self.isBusy, self.document?.id == current.id else { return }
+                            self.isRefining = true
+                        }
                     }
                 }
             } catch RefinerError.timeout { throw TranscriberError.timedOut }
@@ -249,7 +293,9 @@ public final class MediaJobRunner {
                 $0.addGaps(result.gaps.map { $0.shifted(by: offset) })
                 if let notice = result.notice { $0.issue = notice }
             }
-            progress = min(1, end / duration)
+            // Without a decoder report this section was silent, or a provider handled all of it.
+            pace.skip(to: end, now: now())
+            advance(to: end, of: duration, at: now())
         }
         try Task.checkCancellation()
         try await refuseOnlyGaps()
@@ -305,6 +351,7 @@ public final class MediaJobRunner {
                 try await persist { $0.words = words; $0.completedSeconds = asset.duration; $0.transcriptionComplete = true; $0.rebuildTurns() }
             } else {
                 let segments = speechOnly ? speechTurns : segmentTiming ? MediaSegmentPlan.make(duration: asset.duration, speakers: []) : []
+                continueProgress(from: document?.completedSeconds ?? 0, of: asset.duration)
                 var languageLock = MediaLanguageLock(words: document?.words ?? [])
                 while let current = document, Int((current.completedSeconds * 16_000).rounded()) < Int((asset.duration * 16_000).rounded()) {
                     try Task.checkCancellation()
@@ -323,7 +370,7 @@ public final class MediaJobRunner {
                     let chunk = segmentTiming ? samples : AudioChunker.split(samples, maxSeconds: 25, minTailSeconds: 0).first!.samples
                     let seconds = Double(chunk.count) / 16_000
                     let config = languageLock.config(for: initial.configuration.asr, seconds: seconds)
-                    let window = try await decodeWindow(chunk, offset: offset, config: config)
+                    let window = try await decodeWindow(chunk, offset: offset, config: config, of: asset.duration)
                     var words = window.words
                     let wasLocked = languageLock.language != nil
                     languageLock.observe(words.map(\.text).joined(), seconds: seconds)
@@ -337,7 +384,7 @@ public final class MediaJobRunner {
                                 try MediaAudioWindow.read(url, from: word.start, maximumSeconds: word.end - word.start)
                             }.value
                             let redone = languageLock.config(for: initial.configuration.asr, seconds: Double(audio.count) / 16_000)
-                            let text = try await decodeWindow(audio, offset: word.start, config: redone)
+                            let text = try await decodeWindow(audio, offset: word.start, config: redone, of: asset.duration)
                             // Part of the passage is no better than the text it has.
                             if text.gaps.isEmpty, let first = text.words.first { revised[index].text = first.text }
                         }
@@ -361,7 +408,7 @@ public final class MediaJobRunner {
                         $0.completedSeconds = Double(frame + chunk.count) / 16_000
                         $0.rebuildTurns()
                     }
-                    progress = min(1, (document?.completedSeconds ?? 0) / asset.duration)
+                    advance(to: document?.completedSeconds ?? 0, of: asset.duration, at: now())
                 }
                 try await refuseOnlyGaps()
                 try await persist { $0.transcriptionComplete = true; $0.rebuildTurns() }
@@ -382,7 +429,7 @@ public final class MediaJobRunner {
     private func identifySpeakers(url: URL, asset: RecordingAsset, documentID: String) async throws -> [SpeakerInterval] {
         activityLabel = String(localized: "Identifying Speakers", bundle: .module)
         try await persist { $0.stage = .identifyingSpeakers; $0.issue = nil }
-        progress = nil
+        progress = nil; secondsRemaining = nil
         await factory.unloadAll()
         let result: [SpeakerInterval]
         if let speakerDecoder { result = try await speakerDecoder(url, asset.duration) }
