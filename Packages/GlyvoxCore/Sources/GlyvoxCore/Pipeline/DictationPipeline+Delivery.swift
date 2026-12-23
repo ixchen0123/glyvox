@@ -357,7 +357,8 @@ extension DictationPipeline {
         // A cancelled session no longer owns the state, the HUD or the last
         // issue, which a newer session may already use.
         let ownsState = !report.cancelledBeforeWriting
-        if let stop = limitStop, stop.token == token {
+        let stop = limitStop?.token == token ? limitStop : nil
+        if let stop {
             // The recording ended by itself: say so before any delivery notice.
             notice = [stop.notice, notice].compactMap { $0 }.joined(separator: "\n")
             noticeRequiresAttention = true
@@ -377,6 +378,10 @@ extension DictationPipeline {
             if report.reviewDraft, ownsState, self.generation == token, self.state == .idle {
                 // The next recording can start while this tail runs. Never
                 // overwrite its HUD or announce a memory-only draft as saved.
+                // The review closed the recording window, which opens again only
+                // while the reason a recording stopped by itself is set (AD-265).
+                self.limitStop = stop
+                defer { self.limitStop = nil }
                 if savesHistory && !self.hasUnsavedDictations && self.historyStorageError == nil {
                     self.publishDeliveryNotice(notice, requiresAttention: noticeRequiresAttention)
                 } else {

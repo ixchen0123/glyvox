@@ -1008,6 +1008,29 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(fixture.pipeline.state, .idle)
     }
 
+    /// AD-190, AD-265: a draft's receipt arrives after History has saved it. The recording window,
+    /// which the review closed, opens again only while the reason for the stop is still set.
+    func testStopAtTheLimitIsExplainedWhenAReviewKeepsTheDraft() async throws {
+        let fixture = try SpeedFixture(speech: "Use user_service")
+        defer { fixture.cleanUp() }
+        fixture.setReview(true)
+        fixture.pipeline.reviewBeforePaste = { review, _ in .draft(review.proposed) }
+        fixture.pipeline.recordingLimitSeconds = { _, _ in 1 }
+        var receipts: [String] = [], reasons: [String?] = []
+        fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] state in
+            guard case .notice(let text, _) = state else { return }
+            receipts.append(text)
+            reasons.append(pipeline?.limitStopNotice)
+        }
+        fixture.pipeline.startRecording()
+        try await fixture.finished()
+        let reason = RecordingLimitStop.service(name: fixture.settings.asr.displayName, seconds: 1).notice
+        XCTAssertEqual(receipts, [reason + "\nDraft kept in History. Nothing was pasted or sent."])
+        XCTAssertEqual(reasons, [reason], "The window needs the reason to open again")
+        XCTAssertNil(fixture.pipeline.limitStopNotice, "The reason is shown once")
+        XCTAssertEqual(fixture.probe.insertedTexts, [])
+    }
+
     /// AD-264, AD-265: offline at the limit, the notice says why it stopped, that the text is
     /// raw and that it was not sent. None of these hides another.
     func testStopAtTheLimitWhileOfflineKeepsEveryReason() async throws {
