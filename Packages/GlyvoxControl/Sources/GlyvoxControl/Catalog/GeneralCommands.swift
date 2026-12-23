@@ -18,7 +18,7 @@ extension CommandCatalog {
                     options: [ParameterSpec("period", .choice(["today", "week", "all"]), "Period to count.",
                                             defaultText: "all")],
                     result: "period, dictations, words, speakingSeconds, wordsPerMinute, minutesSaved, longestWords, activeDays, streakDays, apps[]: id, name, words; stages: speaking, transcription, refinement; speechModels[], refinementModels[]: name, location, dictations, averageSeconds, secondsPer100Words; measurements",
-                    notes: "Measurements cover every period: what Settings shows about shortcut presses, capture and sending."),
+                    notes: "minutesSaved is an estimate, and null while an update counts older dictations. Measurements cover every period: what Settings shows about shortcut presses, capture and sending."),
         CommandSpec("open", "Open a page of the Glyvox window and bring it forward.",
                     arguments: [ParameterSpec("page", .choice(pages), "Page to open.", required: true)],
                     result: "page", examples: ["glyvox open models"]),

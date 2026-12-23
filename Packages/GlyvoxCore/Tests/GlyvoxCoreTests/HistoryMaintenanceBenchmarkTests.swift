@@ -76,6 +76,58 @@ final class HistoryMaintenanceBenchmarkTests: XCTestCase {
         }
     }
 
+    /// AD-293: the first launch after the update opens a large history without
+    /// reading it; the counting that follows runs in the background.
+    func testFirstOpenAndBackgroundCountingWithLargeHistory() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["GLYVOX_BENCHMARK"] == "1" else { throw XCTSkip("Opt-in history maintenance benchmark") }
+        let count = Int(environment["GLYVOX_BENCHMARK_HISTORY_COUNT"] ?? "") ?? 2000
+        let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let text = String(repeating: "請把會議改到星期四下午，然後通知設計團隊。", count: 8)
+        do {
+            let store = try HistoryStore(directory: directory)
+            try await store.dbQueue.write { db in
+                for _ in 0..<count {
+                    var row = DictationRecord(mode: "clean", family: "document", rawTranscript: text, refinedText: text, finalText: text,
+                                              asrEngine: "benchmark", audioSeconds: 6, asrMs: 1, llmMs: 0, inserted: true)
+                    row.wordCount = 160
+                    try row.insert(db)
+                }
+                try db.execute(sql: """
+                    DROP INDEX dictation_untyped;
+                    ALTER TABLE dictation DROP COLUMN chineseCharacters;
+                    ALTER TABLE dictation DROP COLUMN japaneseCharacters;
+                    DELETE FROM grdb_migrations WHERE identifier = 'v12-typed-characters';
+                    """)
+            }
+            try store.close()
+        }
+        var started = ContinuousClock.now
+        let store = try HistoryStore(directory: directory)
+        let openMs = Self.milliseconds(ContinuousClock.now - started)
+        started = .now
+        let counting = Task { try await store.countTypedCharacters() }
+        var slowestSaveMs = 0.0
+        for _ in 0..<15 {
+            let saved = ContinuousClock.now
+            try store.save(record(text: Self.sentence, date: Date()))
+            slowestSaveMs = max(slowestSaveMs, Self.milliseconds(ContinuousClock.now - saved))
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try await counting.value
+        let countMs = Self.milliseconds(ContinuousClock.now - started)
+        XCTAssertNotNil(try store.stats().minutesSaved)
+        try store.close()
+        started = .now
+        let reopened = try HistoryStore(directory: directory)
+        let reopenMs = Self.milliseconds(ContinuousClock.now - started)
+        try reopened.close()
+        let result = ["historyCount": Double(count), "firstOpenMs": openMs, "laterOpenMs": reopenMs,
+                      "backgroundCountMs": countMs, "slowestSaveDuringCountMs": slowestSaveMs]
+        print("HISTORY_COUNT_BENCHMARK " + String(decoding: try JSONSerialization.data(withJSONObject: result, options: .sortedKeys), as: UTF8.self))
+    }
+
     private func record(text: String, date: Date) -> DictationRecord {
         DictationRecord(createdAt: date, appBundleId: "com.example.editor", appName: "Editor", mode: "clean",
                         family: "document", rawTranscript: text, refinedText: text, finalText: text,

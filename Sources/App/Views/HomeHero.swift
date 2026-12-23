@@ -50,8 +50,11 @@ struct HomeHero: View {
                     HeroMetric(value: stats.wordsPerMinute.formatted(), unit: String(localized: "WPM"), label: "Average speed")
                     HeroMetric(value: stats.words.formatted(), label: "Words")
                     HeroMetric(value: stats.apps.formatted(), label: "Apps used")
-                    HeroMetric(value: saved.value, unit: saved.unit, label: "Saved \(periodPhrase)")
-                        .help("Compared with typing the same words at 40 WPM")
+                    // Keeps its column while older dictations are counted, then appears in place.
+                    HeroMetric(value: saved?.value ?? "", unit: saved?.unit, label: "Saved \(periodPhrase)", note: "Estimate")
+                        .help("Estimate, based on typing \(HistoryStore.Stats.typedWordsPerMinute) words, \(HistoryStore.Stats.typedChineseCharactersPerMinute) Chinese characters or \(HistoryStore.Stats.typedJapaneseCharactersPerMinute) Japanese characters a minute")
+                        .opacity(saved == nil ? 0 : 1)
+                        .accessibilityHidden(true, isEnabled: saved == nil)
                 }
                 // History decides between metrics and the first-run headline; never flash zeros.
                 .opacity(isReady ? 1 : 0)
@@ -162,8 +165,8 @@ struct HomeHero: View {
         select(nil)
     }
 
-    private var saved: (value: String, unit: String) {
-        let minutes = stats.minutesSaved
+    private var saved: (value: String, unit: String)? {
+        guard let minutes = stats.minutesSaved else { return nil }
         if minutes >= 60 { return ((Double(minutes) / 60).formatted(.number.precision(.fractionLength(1))),
                                      String(localized: "h", comment: "Hours unit after a number")) }
         return (minutes.formatted(), String(localized: "min", comment: "Minutes unit after a number"))
@@ -537,6 +540,7 @@ struct HeroMetric: View {
     let value: String
     var unit: String? = nil
     let label: LocalizedStringResource
+    var note: LocalizedStringResource? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -559,6 +563,7 @@ struct HeroMetric: View {
                 // Wraps rather than truncates at larger text sizes (已節省（全部時間）).
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+            if let note { Text(note).supportingText() }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

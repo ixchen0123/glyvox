@@ -72,3 +72,17 @@ total refreshes after each save and deletion without scaling with history. The
 column is nullable so an older app version can still insert rows: totals count
 those rows from their text through the partial `dictation_uncounted` index, and
 opening the store backfills them. Measurements are in `history-performance.md`.
+
+Home's time saved estimates how long typing the same text would take (AD-293):
+Chinese at 60 characters a minute, Japanese at 90, everything else at 40 words.
+`chineseCharacters` and `japaneseCharacters` store how many of `wordCount` are
+such characters. Each sentence or line decides for itself: with kana its kanji
+count as Japanese (`ChineseScriptConverter.containsKana`), otherwise as Chinese,
+so a Japanese sentence without any kana counts as Chinese. Store counts, never
+seconds: a better speed then changes one constant in `HistoryStore.Stats`.
+
+Migration `v12-typed-characters` only adds the columns. After launch
+`countTypedCharacters` fills older rows, and rows written by an older app version,
+in small batches from newest to oldest. Until every row in a period is counted,
+its `minutesSaved` is nil and Home leaves that column blank, so the number never
+appears too high and then shrinks.

@@ -32,7 +32,7 @@ enum StatsHandlers {
             "period": .string(period),
             "dictations": .int(overview.stats.dictations), "words": .int(overview.stats.words),
             "speakingSeconds": .number(overview.stats.audioSeconds), "wordsPerMinute": .number(Double(overview.stats.wordsPerMinute)),
-            "minutesSaved": .number(Double(overview.stats.minutesSaved)), "longestWords": .int(overview.longestWords),
+            "minutesSaved": .optional(overview.stats.minutesSaved.map(Double.init)), "longestWords": .int(overview.longestWords),
             "activeDays": .int(overview.activeDays), "streakDays": .int(overview.streakDays),
             "apps": .array(overview.topApps.map { ["id": .optional($0.bundleId), "name": .string($0.name), "words": .int($0.words)] }),
             "stages": ["speaking": stage(stages.speaking), "transcription": stage(stages.transcription), "refinement": stage(stages.refinement)],

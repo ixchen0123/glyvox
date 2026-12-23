@@ -115,6 +115,8 @@ final class AppContainer {
     @ObservationIgnored private var appIconController: AppIconController?
     private var indicator: IndicatorPanelController?
     private var audioCleanupTask: Task<Void, Never>?
+    /// AD-293: counts older dictations once for the time saved; Home waits for it.
+    private(set) var typedCharactersTask: Task<Void, Never>?
 
     init(settings suppliedSettings: AppSettings? = nil, dataDirectory: URL? = nil,
          mediaRemoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
@@ -299,6 +301,14 @@ final class AppContainer {
         if !cleanup.blocksWork && dataLease != nil && !isolatedData {
             Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }
         }
+        if !cleanup.blocksWork, dataLease != nil, let history {
+            let log = Self.log
+            typedCharactersTask = Task.detached(priority: .utility) {
+                do { try await history.countTypedCharacters() } catch is CancellationError {} catch {
+                    log.error("dictations not counted: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
         audioCleanupTask = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.pipeline.pruneSavedAudio()
@@ -389,6 +399,7 @@ final class AppContainer {
         // Before its tool is stopped: a failed check would start the tool again to ask about the login.
         refinementTrial?.cancel()
         audioCleanupTask?.cancel()
+        typedCharactersTask?.cancel()
         controlServer.stop()
     }
 

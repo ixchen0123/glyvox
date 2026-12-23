@@ -269,7 +269,8 @@ final class HistoryStoreTests: XCTestCase {
         let expected = texts.map(DictationPipeline.approximateWordCount)
         XCTAssertEqual(try store.totalWords(), expected.reduce(0, +))
         let all = try store.stats(now: now)
-        XCTAssertEqual(all, HistoryStore.Stats(dictations: 4, words: expected.reduce(0, +), audioSeconds: 24, apps: 2))
+        XCTAssertEqual(all, HistoryStore.Stats(dictations: 4, words: expected.reduce(0, +), audioSeconds: 24, apps: 2,
+                                               chineseCharacters: 11, japaneseCharacters: 0))
         // The period filter is the same as before: the last `days` days from now.
         let recent = try store.stats(days: 3, now: now)
         XCTAssertEqual(recent.dictations, 2)
@@ -310,6 +311,121 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertEqual(uncounted, 0)
         XCTAssertEqual(try reopened.totalWords(), 10)
         try reopened.close()
+    }
+
+    /// AD-293: Chinese and Japanese characters are told apart sentence by sentence,
+    /// stay within the word count, and are typed at their own speeds.
+    func testTimeSavedTypesEachScriptAtItsOwnSpeed() throws {
+        let cases: [(text: String, words: Int, chinese: Int, japanese: Int)] = [
+            ("會議改到星期四下午", 9, 9, 0),
+            ("会議を木曜日の午後に変更します。", 15, 0, 15),
+            ("請把 API 文件更新到 v2", 9, 7, 0),
+            // A long text in both languages is never judged as a whole.
+            ("今天開會討論預算。会議は午後三時からです。\n東京でも確認します", 28, 8, 20),
+            ("今天開會討論預算\n会議は午後三時からです", 19, 8, 11),
+            ("Ship the build today.", 4, 0, 0),
+            ("회의를 목요일로 옮겼어요", 3, 0, 0),
+            ("Reunión el jueves", 3, 0, 0),
+            // The middle dot in a Chinese name is not kana.
+            ("卡爾・馬克思", 6, 6, 0),
+            ("・", 1, 0, 0),
+            // Half-width katakana mark Japanese but count as words.
+            ("ｶﾒﾗを確認", 4, 0, 3),
+            ("", 0, 0, 0),
+        ]
+        for item in cases {
+            XCTAssertEqual(ApproximateWordCount.of(item.text), item.words, item.text)
+            let typed = ApproximateWordCount.typedCharacters(in: item.text)
+            XCTAssertEqual(typed.chinese, item.chinese, item.text)
+            XCTAssertEqual(typed.japanese, item.japanese, item.text)
+            XCTAssertLessThanOrEqual(typed.chinese + typed.japanese, item.words, item.text)
+        }
+
+        // Ten minutes of typing each, less a minute of speech.
+        let texts = [String(repeating: "字", count: 600), String(repeating: "かな", count: 450),
+                     String(repeating: "word ", count: 400), String(repeating: "단어 ", count: 400)]
+        let all = try HistoryStore(inMemory: true)
+        for text in texts {
+            let store = try HistoryStore(inMemory: true)
+            for store in [store, all] {
+                var record = dictation(text)
+                record.audioSeconds = 60
+                try store.save(record)
+            }
+            XCTAssertEqual(try store.stats().minutesSaved, 9, String(text.prefix(4)))
+        }
+        XCTAssertEqual(try all.stats().minutesSaved, 36)
+        XCTAssertEqual(try all.overview().stats, try all.stats())
+        XCTAssertEqual(HistoryStore.Overview.empty.stats.minutesSaved, 0)
+        // Speaking slower than typing saves nothing.
+        XCTAssertEqual(HistoryStore.Stats(dictations: 1, words: 40, audioSeconds: 600, apps: 1).minutesSaved, 0)
+    }
+
+    /// AD-293: opening a history from before `v12-typed-characters` reads no
+    /// transcript. The time saved stays unknown until a period's rows are counted,
+    /// and rows an older version writes later are counted the same way.
+    func testOlderDictationsAreCountedInTheBackground() async throws {
+        let directory = TestScratch.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let now = Date()
+        let old = String(repeating: "字", count: 120)
+        do {
+            let store = try HistoryStore(directory: directory)
+            for _ in 0..<5 { try store.save(dictation(old, date: now.addingTimeInterval(-30 * 86_400))) }
+            try await store.dbQueue.write { db in
+                try db.execute(sql: """
+                    DROP INDEX dictation_untyped;
+                    ALTER TABLE dictation DROP COLUMN chineseCharacters;
+                    ALTER TABLE dictation DROP COLUMN japaneseCharacters;
+                    DELETE FROM grdb_migrations WHERE identifier = 'v12-typed-characters';
+                    """)
+            }
+            try store.close()
+        }
+        let store = try HistoryStore(directory: directory)
+        func uncounted() throws -> Int? {
+            try store.dbQueue.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM dictation WHERE chineseCharacters IS NULL") }
+        }
+        XCTAssertEqual(try uncounted(), 5, "Opening must leave the counting to the background")
+        try store.save(dictation(old, date: now))
+        XCTAssertNil(try store.stats(now: now).minutesSaved)
+        XCTAssertNil(try store.overview(now: now).stats.minutesSaved)
+        XCTAssertEqual(try store.stats(now: now).words, 720, "Other totals do not wait")
+        // A period whose rows are all counted is already right.
+        XCTAssertEqual(try store.stats(days: 7, now: now).minutesSaved, 1)
+
+        // Stopping halfway, as quitting does, keeps the rest for the next launch.
+        let cancelled = Task { try await store.countTypedCharacters(batchSize: 1, pause: .seconds(60)) }
+        while try uncounted() == 5 { await Task.yield() }
+        cancelled.cancel()
+        _ = await cancelled.result
+        XCTAssertEqual(try uncounted(), 4)
+        XCTAssertNil(try store.stats(now: now).minutesSaved)
+
+        try await store.countTypedCharacters(batchSize: 2, pause: .zero)
+        XCTAssertEqual(try uncounted(), 0)
+        // 720 characters take 12 minutes; six dictations of six seconds.
+        XCTAssertEqual(try store.stats(now: now).minutesSaved, 11)
+        XCTAssertEqual(try store.overview(now: now).stats, try store.stats(now: now))
+
+        // An older app version stores a word count but not the new columns.
+        try await store.dbQueue.write { db in
+            try db.execute(sql: """
+                INSERT INTO dictation (createdAt, mode, family, rawTranscript, refinedText, finalText,
+                                       asrEngine, audioSeconds, asrMs, llmMs, inserted, wordCount)
+                VALUES (?, 'clean', 'document', ?, ?, ?, 'old', 6, 1, 1, 1, 120)
+                """, arguments: [now, old, old, old])
+        }
+        XCTAssertNil(try store.stats(now: now).minutesSaved)
+        try await store.countTypedCharacters(pause: .zero)
+        XCTAssertEqual(try store.stats(now: now).minutesSaved, 13)
+
+        // Deleted dictations leave the total.
+        let ids = try store.recent().compactMap(\.id)
+        for id in ids.prefix(5) { try store.delete(id: id) }
+        XCTAssertEqual(try store.stats(now: now).chineseCharacters, 240)
+        XCTAssertEqual(try store.stats(now: now).minutesSaved, 3)
+        try store.close()
     }
 
     /// A database from before `v7-word-count` gains the column and its counts.

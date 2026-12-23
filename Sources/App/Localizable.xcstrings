@@ -3854,6 +3854,62 @@
         }
       }
     },
+    "Estimate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimación"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推定値"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "估算值"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "估計值"
+          }
+        }
+      }
+    },
+    "Estimate, based on typing %lld words, %lld Chinese characters or %lld Japanese characters a minute" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimación basada en escribir %lld palabras, %lld caracteres chinos o %lld caracteres japoneses por minuto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 分間の入力を、単語は %lld 語、中国語は %lld 文字、日本語は %lld 文字とした推定値です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "估算值，按每分钟输入 %lld 个单词、%lld 个汉字或 %lld 个日文字符计算"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "估計值，以每分鐘打 %lld 個單字、%lld 個中文字或 %lld 個日文字元計算"
+          }
+        }
+      }
+    },
     "Expected retirement: %@" : {
       "localizations" : {
         "es" : {
@@ -9625,34 +9681,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指令與代理程式可以開啟麥克風"
-          }
-        }
-      }
-    },
-    "Compared with typing the same words at 40 WPM" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparado con escribir las mismas palabras a 40 PPM"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同じ内容を毎分 40 文字で入力した場合との比較"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "与以每分钟 40 字的速度输入相同内容相比"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "與以每分鐘 40 字輸入相同內容相比"
           }
         }
       }

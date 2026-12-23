@@ -80,6 +80,13 @@ struct HomePage: View {
                        options: Period.allCases.map { ($0, $0.title) })
         }
         .task(id: period) { await reload() }
+        // The time saved appears once older dictations are counted (AD-293).
+        .task(id: overview.stats.hasTypedCharacters) {
+            guard !overview.stats.hasTypedCharacters, let counting = container.typedCharactersTask else { return }
+            await counting.value
+            guard !Task.isCancelled else { return }
+            await reload()
+        }
         .refreshesSetupCredentials(container)
         .onChange(of: container.pipeline.lastOutcome) { _, _ in Task { await reload() } }
     }

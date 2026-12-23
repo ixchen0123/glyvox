@@ -36,6 +36,12 @@ public struct DictationRecord: Codable, Sendable, Identifiable, Hashable, Fetcha
     /// is saved so totals never decode every transcript. Nil for rows written
     /// before migration `v7-word-count` or by an older app version.
     public internal(set) var wordCount: Int?
+    /// AD-293: how many of `wordCount` are Chinese and Japanese characters
+    /// (`ApproximateWordCount.typedCharacters`), for the time typing would take.
+    /// Nil until `countTypedCharacters` reaches a row from before migration
+    /// `v12-typed-characters` or from an older app version.
+    public internal(set) var chineseCharacters: Int?
+    public internal(set) var japaneseCharacters: Int?
     /// AD-104: JSON array of `DictationFlag`; nil when not checked (older rows,
     /// edits, practice), `[]` when checked and clean.
     public var flags: String?
@@ -301,6 +307,15 @@ public final class HistoryStore: Sendable {
         migrator.registerMigration("v11-recording-title") { db in
             try db.alter(table: RecordingAsset.databaseTableName) { t in t.add(column: "title", .text) }
         }
+        migrator.registerMigration("v12-typed-characters") { db in
+            // Columns only: reading every transcript here would delay the first
+            // launch, so `countTypedCharacters` fills them in the background.
+            try db.alter(table: DictationRecord.databaseTableName) { t in
+                t.add(column: "chineseCharacters", .integer)
+                t.add(column: "japaneseCharacters", .integer)
+            }
+            try db.execute(sql: "CREATE INDEX dictation_untyped ON dictation(id) WHERE chineseCharacters IS NULL")
+        }
         try migrator.migrate(dbQueue)
         // Rows an older version inserted after the migration have no count yet.
         try dbQueue.write { db in try Self.backfillWordCounts(db) }
@@ -340,6 +355,35 @@ public final class HistoryStore: Sendable {
         }
     }
 
+    /// Counts the Chinese and Japanese characters of rows that have no such counts
+    /// yet, newest first, so recent periods are complete soonest. Small batches
+    /// leave the database free for saves in between; text is read outside a write.
+    /// Until a period's rows are all counted, its `minutesSaved` is nil.
+    public func countTypedCharacters(batchSize: Int = 200, pause: Duration = .milliseconds(5)) async throws {
+        var before = Int64.max
+        while true {
+            try Task.checkCancellation()
+            let last = before
+            let rows = try await dbQueue.read { db in
+                try Row.fetchAll(db, sql: """
+                    SELECT id, finalText FROM dictation
+                    WHERE chineseCharacters IS NULL AND id < ? ORDER BY id DESC LIMIT ?
+                    """, arguments: [last, batchSize]).map { (id: $0["id"] as Int64, text: $0["finalText"] as String) }
+            }
+            guard let oldest = rows.last?.id else { return }
+            let counts = rows.map { row in
+                let typed = ApproximateWordCount.typedCharacters(in: row.text)
+                return (id: row.id, chinese: typed.chinese, japanese: typed.japanese)
+            }
+            try await dbQueue.write { db in
+                let update = try db.makeStatement(sql: "UPDATE dictation SET chineseCharacters = ?, japaneseCharacters = ? WHERE id = ?")
+                for row in counts { try update.execute(arguments: [row.chinese, row.japanese, row.id]) }
+            }
+            before = oldest
+            try await Task.sleep(for: pause)
+        }
+    }
+
     @discardableResult
     public func save(_ record: DictationRecord, samples: [Float]? = nil) throws -> DictationRecord {
         try audioLock.withLock {
@@ -348,6 +392,9 @@ public final class HistoryStore: Sendable {
             r.audioFilename = nil
             r.recordingID = nil
             r.wordCount = DictationPipeline.approximateWordCount(r.finalText)
+            let typed = ApproximateWordCount.typedCharacters(in: r.finalText)
+            r.chineseCharacters = typed.chinese
+            r.japaneseCharacters = typed.japanese
             var writtenURL: URL?
             do {
                 return try dbQueue.write { db in
@@ -814,10 +861,44 @@ public final class HistoryStore: Sendable {
         public var words: Int
         public var audioSeconds: Double
         public var apps: Int
+        /// How many of `words` are Chinese and Japanese characters (AD-293).
+        public var chineseCharacters = 0
+        public var japaneseCharacters = 0
+        /// Whether every row in the period has those counts.
+        public var hasTypedCharacters = true
+
+        /// Typing speeds behind `minutesSaved`, chosen from published measurements
+        /// so the estimate stays modest. Words cover every other language.
+        public static let typedWordsPerMinute = 40
+        public static let typedChineseCharactersPerMinute = 60
+        public static let typedJapaneseCharactersPerMinute = 90
+
         /// Words per minute of speech.
         public var wordsPerMinute: Int { audioSeconds > 1 ? Int(Double(words) / (audioSeconds / 60)) : 0 }
-        /// Typing the same words at 40 wpm minus the time spent speaking.
-        public var minutesSaved: Int { max(0, Int(Double(words) / 40 - audioSeconds / 60)) }
+        /// Estimated time to type the same text minus the time spent speaking. Nil
+        /// while older rows wait for `countTypedCharacters`: never a figure that
+        /// shrinks once they are counted.
+        public var minutesSaved: Int? {
+            guard hasTypedCharacters else { return nil }
+            let typing = Double(words - chineseCharacters - japaneseCharacters) / Double(Self.typedWordsPerMinute)
+                + Double(chineseCharacters) / Double(Self.typedChineseCharactersPerMinute)
+                + Double(japaneseCharacters) / Double(Self.typedJapaneseCharactersPerMinute)
+            return max(0, Int(typing - audioSeconds / 60))
+        }
+    }
+
+    /// The totals behind `stats` and `overview`, so both report the same figures.
+    private static let totalsColumns = """
+        COUNT(*) AS dictations, COALESCE(SUM(wordCount), 0) AS words,
+        COALESCE(SUM(chineseCharacters), 0) AS chinese, COALESCE(SUM(japaneseCharacters), 0) AS japanese,
+        COUNT(*) - COUNT(chineseCharacters) AS untyped, COALESCE(SUM(audioSeconds), 0) AS seconds,
+        COUNT(DISTINCT COALESCE(appBundleId, appName)) AS apps
+        """
+
+    private static func totals(_ row: Row, uncountedWords: Int) -> Stats {
+        let words: Int = row["words"], untyped: Int = row["untyped"]
+        return Stats(dictations: row["dictations"], words: words + uncountedWords, audioSeconds: row["seconds"], apps: row["apps"],
+                     chineseCharacters: row["chinese"], japaneseCharacters: row["japanese"], hasTypedCharacters: untyped == 0)
     }
 
     /// Aggregates over all history, or over the last `days` days, in SQL from
@@ -828,14 +909,9 @@ public final class HistoryStore: Sendable {
             let filter = since == nil ? "" : "WHERE createdAt >= ?"
             let arguments: StatementArguments = since.map { [$0] } ?? []
             guard let row = try Row.fetchOne(db, sql: """
-                SELECT COUNT(*) AS dictations, COALESCE(SUM(wordCount), 0) AS words,
-                       COALESCE(SUM(audioSeconds), 0) AS seconds,
-                       COUNT(DISTINCT COALESCE(appBundleId, appName)) AS apps
-                FROM dictation \(filter)
+                SELECT \(Self.totalsColumns) FROM dictation \(filter)
                 """, arguments: arguments) else { return Stats(dictations: 0, words: 0, audioSeconds: 0, apps: 0) }
-            let words: Int = row["words"]
-            return Stats(dictations: row["dictations"], words: words + (try Self.uncountedWords(db, since: since)),
-                         audioSeconds: row["seconds"], apps: row["apps"])
+            return Self.totals(row, uncountedWords: try Self.uncountedWords(db, since: since))
         }
     }
 
@@ -909,15 +985,11 @@ public final class HistoryStore: Sendable {
             }
 
             guard let totals = try Row.fetchOne(db, sql: """
-                SELECT COUNT(*) AS dictations, COALESCE(SUM(wordCount), 0) AS words,
-                       COALESCE(SUM(audioSeconds), 0) AS seconds, COUNT(DISTINCT \(appKey)) AS apps,
-                       COALESCE(MAX(wordCount), 0) AS longest
+                SELECT \(Self.totalsColumns), COALESCE(MAX(wordCount), 0) AS longest
                 FROM dictation WHERE \(period.condition)
                 """, arguments: period.arguments) else { return .empty }
-            let storedWords: Int = totals["words"]
             let storedLongest: Int = totals["longest"]
-            let stats = Stats(dictations: totals["dictations"], words: storedWords + uncounted.reduce(0) { $0 + $1.words },
-                              audioSeconds: totals["seconds"], apps: totals["apps"])
+            let stats = Self.totals(totals, uncountedWords: uncounted.reduce(0) { $0 + $1.words })
 
             // Latest pulses, oldest first. Only these rows read their delivered text.
             let pulses = try Row.fetchAll(db, sql: """

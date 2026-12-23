@@ -110,7 +110,15 @@ final class ControlCommandTests: ControlTestCase {
         for period in ["today", "week", "all"] {
             let stats = try await data("stats", ["period": .string(period)])
             XCTAssertEqual(stats["dictations"], 0)
+            XCTAssertEqual(stats["minutesSaved"], 0)
         }
+        // The same estimate as Home (AD-293): 600 Chinese characters take ten minutes.
+        let text = String(repeating: "字", count: 600)
+        try container.history?.save(DictationRecord(mode: "clean", family: "document", rawTranscript: text, refinedText: text,
+            finalText: text, asrEngine: "test", audioSeconds: 60, asrMs: 1, llmMs: 0, inserted: true))
+        let saved = try await data("stats", ["period": "today"])
+        XCTAssertEqual(saved["minutesSaved"], 9)
+        XCTAssertEqual(try container.history?.overview().stats.minutesSaved, 9)
         let updates = try await data("updates status")
         XCTAssertNotNil(updates["available"])
     }

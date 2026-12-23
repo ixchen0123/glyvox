@@ -27,9 +27,7 @@ public enum ApproximateWordCount {
             flushUnspaced()
             // Chinese and Japanese count characters. Korean separates words with
             // spaces, so Hangul counts like other alphabets.
-            let isHanOrKana = (0x4E00...0x9FFF).contains(scalar.value) || (0x3400...0x4DBF).contains(scalar.value)
-                || (0x3040...0x30FF).contains(scalar.value)
-            if isHanOrKana {
+            if countsAsCharacter(scalar) {
                 count += 1
                 inWord = false
             } else if scalar.properties.isAlphabetic || scalar.properties.numericType != nil
@@ -41,6 +39,39 @@ public enum ApproximateWordCount {
         }
         flushUnspaced()
         return count
+    }
+
+    /// How many of `of(_:)`'s units are Chinese or Japanese characters, which take
+    /// a different time to type than words (AD-293). Each sentence or line decides
+    /// for itself: with kana its kanji are Japanese too, otherwise Han is Chinese.
+    /// Together they never exceed `of(_:)`; the rest are words.
+    static func typedCharacters(in text: String) -> (chinese: Int, japanese: Int) {
+        var chinese = 0, japanese = 0
+        for sentence in text.unicodeScalars.split(whereSeparator: endsSentence) {
+            let characters = sentence.count(where: countsAsCharacter)
+            guard characters > 0 else { continue }
+            let sentenceText = String(Substring(sentence))
+            if ChineseScriptConverter.containsKana(sentenceText) {
+                japanese += characters
+            } else if ChineseScriptConverter.containsHan(sentenceText) {
+                chinese += characters
+            }
+        }
+        return (chinese, japanese)
+    }
+
+    /// Han and kana count one by one in `of(_:)`.
+    private static func countsAsCharacter(_ scalar: Unicode.Scalar) -> Bool {
+        (0x4E00...0x9FFF).contains(scalar.value) || (0x3400...0x4DBF).contains(scalar.value)
+            || (0x3040...0x30FF).contains(scalar.value)
+    }
+
+    /// Not ".", which also sits inside numbers, names and addresses.
+    private static func endsSentence(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar {
+        case "。", "．", "｡", "！", "？", "!", "?", "\n", "\r", "\u{2028}", "\u{2029}": true
+        default: false
+        }
     }
 }
 

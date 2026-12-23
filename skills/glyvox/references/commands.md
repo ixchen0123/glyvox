@@ -49,7 +49,7 @@ glyvox commands profiles --json
 
 ### `glyvox stats [options]`
 
-Show dictation totals, time saved and speed for a period. Measurements cover every period: what Settings shows about shortcut presses, capture and sending.
+Show dictation totals, time saved and speed for a period. minutesSaved is an estimate, and null while an update counts older dictations. Measurements cover every period: what Settings shows about shortcut presses, capture and sending.
 
 - `--period <today|week|all>`: Period to count. Default: all.
 

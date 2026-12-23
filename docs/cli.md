@@ -178,7 +178,10 @@ written to a temporary sibling and renamed; an existing file is refused unless
   template and stops with Control-C.
 - `history list --recordings` includes recordings whose text was deleted.
 - `stats --period` reports totals, dictation timing, per-model speeds and the
-  measurements Settings shows.
+  measurements Settings shows. `minutesSaved` is Home's estimate: the time to type
+  40 words, 60 Chinese characters or 90 Japanese characters a minute, less the time
+  spent speaking. It is null for a short while after an update that has to count
+  older dictations first; the other totals do not wait.
 - `updates check` looks without opening a window; `updates set` changes automatic
   checks and downloads. Installing an update stays in the app.
 - `doctor` lists a cloud speech model its provider is retiring as a
