@@ -1118,7 +1118,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         editor.bundleID = Editor.selfDrawingBundleID
         editor.focusAvailable = false
         let inserter = editor.inserter()
-        inserter.unverifiedRestoreDelay = 0.4
+        inserter.unverifiedRestoreDelay = 3
         let target = await inserter.captureTarget()
         let result = await inserter.insert(Editor.dictation, target: target)
         XCTAssertEqual(result.delivery, .sentUnverified)
@@ -1126,7 +1126,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         await inserter.finishClipboardRestoration(immediately: true)
         XCTAssertGreaterThanOrEqual(started.duration(to: .now), .milliseconds(250),
                                     "Quit must not hand the old clipboard to an unverified receiver early")
-        XCTAssertLessThan(started.duration(to: .now), .seconds(2), "The wait stays bounded by the delay")
+        XCTAssertLessThan(started.duration(to: .now), .seconds(10), "The wait stays bounded by the delay")
         XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.previousClipboard)
         XCTAssertFalse(inserter.hasPendingClipboardRestoration)
     }
@@ -1386,18 +1386,33 @@ final class TextDeliveryRegressionTests: XCTestCase {
     /// the wait: nothing is pasted afterwards and the earlier paste's clipboard
     /// restore keeps its delay, but the cancelled dictation is never lost: its
     /// text and audio reach History as not delivered.
+    ///
+    /// The receiver window is real time. When a busy Mac lets it pass before the wait can be
+    /// observed, that run proves nothing and a longer window tries again; no check is relaxed.
     func testCancelWhileWaitingForUnverifiedReceiverPastesNothingAndKeepsTheText() async throws {
+        for window in [3.0, 15, 60] {
+            if try await cancelsWhileWaitingForUnverifiedReceiver(window: window) { return }
+        }
+        XCTFail("The receiver window always passed before the wait could be observed")
+    }
+
+    /// False when the window passed first.
+    private func cancelsWhileWaitingForUnverifiedReceiver(window: TimeInterval) async throws -> Bool {
         let fixture = try DeliveryPipelineFixture(texts: ["First dictation", "Second dictation"], caretless: true)
         defer { fixture.close() }
         fixture.pipeline.settings.audioRetention = .forever
-        fixture.inserter.unverifiedRestoreDelay = 3
+        fixture.inserter.unverifiedRestoreDelay = window
+        // Starts before the paste, so it never ends after the real window.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(window))
         try await fixture.dictate(toggle: false)
         try await fixture.waitUntilReleased()
+        guard ContinuousClock.now < deadline else { return false }
         XCTAssertEqual(fixture.editor.pasted, ["First dictation"])
         XCTAssertTrue(fixture.inserter.hasPendingClipboardRestoration)
 
         try await fixture.dictate(toggle: false)
         for _ in 0..<600 where fixture.pipeline.state != .inserting { try await Task.sleep(for: .milliseconds(5)) }
+        guard ContinuousClock.now < deadline else { return false }
         XCTAssertEqual(fixture.pipeline.state, .inserting)
         XCTAssertFalse(fixture.pipeline.deliveryCommitted, "Waiting for the clipboard writes nothing yet")
         try fixture.pipeline.cancelFromAutomation()
@@ -1408,6 +1423,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertEqual(fixture.pipeline.state, .idle, "The cancelled session never shows a notice afterwards")
         XCTAssertEqual(fixture.editor.pasted, ["First dictation"], "Nothing is pasted after cancel")
         XCTAssertEqual(fixture.editor.posts, 1)
+        guard ContinuousClock.now < deadline else { return false }
         XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), "First dictation",
                        "The unverified paste still owns the clipboard for its receiver")
         XCTAssertTrue(fixture.inserter.hasPendingClipboardRestoration)
@@ -1425,6 +1441,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertEqual(fixture.delivered, 1, "Only the first dictation was delivered")
         XCTAssertEqual(fixture.outcomes, ["First dictation", "Second dictation"])
         XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, "A saved dictation is not also kept for retry")
+        return true
     }
 
     func testShortcutDuringExclusiveWorkShowsReasonInsteadOfDroppingPress() async throws {

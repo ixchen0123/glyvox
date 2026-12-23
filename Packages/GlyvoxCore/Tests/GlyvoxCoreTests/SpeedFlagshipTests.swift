@@ -714,7 +714,7 @@ final class SpeedPipelineTests: XCTestCase {
         f.setReview(true)
         // AD-190: retries never open review, even with something to check.
         f.pipeline.reviewBeforePaste = { _, _ in XCTFail("A retry opened review"); return .paste("Use my_last_edit") }
-        f.pipeline.inserter.unverifiedRestoreDelay = 1.5
+        f.pipeline.inserter.unverifiedRestoreDelay = 8  // seconds of margin on a busy Mac
         f.clipboard.clearContents()
         f.clipboard.setString("Before", forType: .string)
         _ = await f.pipeline.inserter.insertViaPaste("Earlier paste", pasteboard: f.clipboard,

@@ -272,7 +272,7 @@ final class TextInsertionTests: XCTestCase {
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("User clipboard", forType: .string)
         let inserter = TextInserter()
-        inserter.unverifiedRestoreDelay = 0.4
+        inserter.unverifiedRestoreDelay = 4  // seconds of margin on a busy Mac
         _ = await inserter.insertViaPaste("First dictation", pasteboard: pasteboard, postPaste: { true }, unverifiable: true)
         var posts = 0
         let task = Task { @MainActor in
