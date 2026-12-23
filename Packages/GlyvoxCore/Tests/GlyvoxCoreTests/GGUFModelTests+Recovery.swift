@@ -41,8 +41,8 @@ extension GGUFModelTests {
     }
 
     /// The way `GGUFTranscriber` decodes a recording.
-    private func recover(_ samples: [Float], extraSeconds: Double = 30, now: @escaping () -> Double = { 0 },
-                         decode: ([Float]) async throws -> LocalASRDecode) async throws -> Recovered {
+    private static func recover(_ samples: [Float], extraSeconds: Double = 30, now: @escaping () -> Double = { 0 },
+                                decode: ([Float]) async throws -> LocalASRDecode) async throws -> Recovered {
         let recovery = LocalASRRecovery(skipsSilence: true, extraSeconds: extraSeconds, now: now)
         var result = Recovered()
         result.text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { window in
@@ -54,7 +54,7 @@ extension GGUFModelTests {
 
     private func recover(_ samples: [Float], with engine: FakeEngine, extraSeconds: Double = 30,
                          now: @escaping () -> Double = { 0 }) async throws -> Recovered {
-        try await recover(samples, extraSeconds: extraSeconds, now: now) { await engine.decode($0) }
+        try await Self.recover(samples, extraSeconds: extraSeconds, now: now) { await engine.decode($0) }
     }
 
     func testEarlyStopIsRecoveredByHalvingOnlyTheStuckWindow() async throws {
@@ -96,7 +96,7 @@ extension GGUFModelTests {
                           LocalASRDecode(text: String(repeating: "no, ", count: 200) + "n", language: "en", end: .truncated)] {
                 var decodes = 0
                 do {
-                    let output = try await self.recover(loop(seconds: 2) + words(1..<4)) { _ in
+                    let output = try await Self.recover(loop(seconds: 2) + words(1..<4)) { _ in
                         decodes += 1
                         return early
                     }
@@ -144,7 +144,7 @@ extension GGUFModelTests {
             let engine = FakeEngine(stuckSeconds: 0)
             let samples = loop(seconds: 60)
             let task = Task {
-                try await self.recover(samples) { part in
+                try await Self.recover(samples) { part in
                     let result = await engine.decode(part)
                     if await engine.parts.count == 3 { withUnsafeCurrentTask { $0?.cancel() } }
                     return result
@@ -158,7 +158,7 @@ extension GGUFModelTests {
         // RunawayTextThatIsNotALoopFails
         do {
             do {
-                _ = try await self.recover(words(1..<5)) { _ in
+                _ = try await Self.recover(words(1..<5)) { _ in
                     LocalASRDecode(text: (1...300).map { "word\($0)" }.joined(separator: " "), end: .truncated)
                 }
                 XCTFail("Invented text must not be delivered")
