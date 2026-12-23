@@ -1,34 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Almost at the recording limit." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Casi en el límite de grabación."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まもなく録音の上限に達します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快到录音时长上限了。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快到錄音時間上限了。"
-          }
-        }
-      }
-    },
     "Glyvox is ready" : {
       "localizations" : {
         "es" : {
@@ -137,6 +109,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音還沒轉成文字"
+          }
+        }
+      }
+    },
+    "Recording stops when time runs out." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detiene al acabar el tiempo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間になると、録音は自動で停止します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倒数结束后会自动停止录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倒數結束後會自動停止錄音。"
           }
         }
       }

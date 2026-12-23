@@ -7997,7 +7997,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こしが終わる前に、iOSがGlyvoxを一時停止しました。"
+            "value" : "文字起こしが終わる前に、iOS が Glyvox を一時停止しました。"
           }
         },
         "zh-Hans" : {

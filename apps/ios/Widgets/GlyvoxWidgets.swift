@@ -148,7 +148,7 @@ private func activityTitle(for state: DictationActivityAttributes.ContentState) 
 private func activityDetail(for state: DictationActivityAttributes.ContentState) -> String {
     switch state.phase {
     case .ready: state.showsKeptRecording ? String(localized: "Open Glyvox to retry.") : String(localized: "Tap the microphone on the Glyvox keyboard.")
-    case .recording: state.stopsAt == nil ? String(localized: "Tap the microphone again to finish.") : String(localized: "Almost at the recording limit.")
+    case .recording: state.stopsAt == nil ? String(localized: "Tap the microphone again to finish.") : String(localized: "Recording stops when time runs out.")
     case .processing: String(localized: "Your text appears where you were typing.")
     }
 }
