@@ -1959,8 +1959,12 @@ scripts and docs cite.
   clone; git-ignored). Preparation verifies committed native input hashes before
   unpacking and records the derived tree. Release export must verify the input
   identities, recipe and every generated file with `scripts/native_inputs.py`.
-  Never generate a trusted manifest from an unverified Vendor tree. All three
-  fixed Sherpa model archives use the existing hash-before-unpack path.
+  Never generate a trusted manifest from an unverified Vendor tree.
+  Speech and speaker models download only from an immutable Hub revision with every
+  file's size and SHA-256 (`local-*.json`, `PinnedModelArtifacts.swift`, and Orukeet's
+  archive in `SherpaTranscriber.Model.source`), never from a GitHub release asset or a
+  Hub branch: k2-fsa replaces its release archives in place (AD-234). A file that does
+  not match its pin never offers a retry (`DownloadError.retryCanHelp`).
   Do not depend on the upstream sherpa-onnx package directly: its static
   `.framework` bundles get embedded by Xcode and break code signing. `SherpaTranscriber` calls
   the C API directly; do not re-add the 2,300-line upstream Swift wrapper.

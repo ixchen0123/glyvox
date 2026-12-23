@@ -204,7 +204,8 @@ enum ModelHandlers {
             guard let progress = job.progress else {
                 guard let problem = job.error else { return }
                 if cancelling { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download \(SpeechModelResolver.id(of: config))") }
-                throw ControlError(.internal, "The download failed: \(problem)", next: "glyvox models download \(SpeechModelResolver.id(of: config))")
+                throw ControlError(.internal, "The download failed: \(problem)",
+                                   next: job.canRetry ? "glyvox models download \(SpeechModelResolver.id(of: config))" : "glyvox models list")
             }
             context.progress(fraction: progress.fraction)
             try? await Task.sleep(for: .milliseconds(250))
@@ -235,7 +236,9 @@ enum ModelHandlers {
                         if cancellation.reason != .disconnected { work.cancel() }
                     }
                 } catch let error where !(error is CancellationError) && (error as? URLError)?.code != .cancelled {
-                    throw ControlError(.internal, "The download failed: \(error.localizedDescription)", next: "glyvox models download speakers")
+                    let canRetry = (error as? ModelDownloader.DownloadError)?.retryCanHelp ?? true
+                    throw ControlError(.internal, "The download failed: \(error.localizedDescription)",
+                                       next: canRetry ? "glyvox models download speakers" : nil)
                 } catch { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download speakers") }
             }
         }

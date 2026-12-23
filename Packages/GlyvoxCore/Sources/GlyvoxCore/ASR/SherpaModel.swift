@@ -31,7 +31,7 @@ extension SherpaTranscriber {
         /// Both SenseVoice artifacts share the decoder, language tokens and text normalization.
         public var isSenseVoice: Bool { self == .senseVoice || self == .senseVoiceMultilingual }
 
-        /// Folder name under LocalModels.sherpaRoot and the release archive to fetch.
+        /// Folder name under LocalModels.sherpaRoot, after the release archive the files come from.
         public var folderName: String {
             switch self {
             case .senseVoice: return "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
@@ -43,48 +43,44 @@ extension SherpaTranscriber {
             }
         }
 
-        public var archiveURL: URL {
-            if self == .orukeet {
-                return URL(string: "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/\(folderName).tar.bz2")!
-            }
-            return URL(string: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/\(folderName).tar.bz2")!
+        /// An archive at an immutable revision, checked by size and SHA-256 before unpacking.
+        struct Archive: Sendable {
+            let url: URL
+            let bytes: Int64
+            let sha256: String
         }
 
-        public var sizeLabel: String {
-            switch self {
-            case .senseVoice: return "166 MB"
-            case .senseVoiceMultilingual: return "163 MB"
-            case .fireRed: return "840 MB"
-            case .parakeet, .orukeet: return "487 MB"
-            case .haasJa: return "541 MB"
-            }
+        /// Every source is an immutable revision. The k2-fsa `asr-models` GitHub release
+        /// replaces its assets in place, so nothing downloads from there (AD-234).
+        enum Source: Sendable {
+            case files(PinnedHubArtifact)
+            case archive(Archive)
         }
 
-        /// Exact archive bytes (GitHub release asset size, or the Hub's linked size
-        /// for Orukeet), checked before the digest so a truncated or different
-        /// download fails with a clear size mismatch.
-        var archiveBytes: Int64 {
+        var source: Source {
             switch self {
-            case .senseVoice: return 165_783_878
-            case .senseVoiceMultilingual: return 163_002_883
-            case .fireRed: return 838_589_068
-            case .parakeet: return 487_170_055
-            case .orukeet: return 486_807_585
-            case .haasJa: return 541_464_558
+            case .senseVoice: return .files(.senseVoice)
+            case .senseVoiceMultilingual: return .files(.senseVoiceMultilingual)
+            case .fireRed: return .files(.fireRed)
+            case .parakeet: return .files(.parakeet)
+            case .haasJa: return .files(.haasJa)
+            // Its publisher offers only the archive.
+            case .orukeet: return .archive(Archive(
+                url: URL(string: "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/\(folderName).tar.bz2")!,
+                bytes: 486_807_585,
+                sha256: "f9191f30178cc9122ce2f023bf9fefafc822028307b0efa4caff645ba3fe8d0a"))
             }
         }
 
-        /// Published release-asset digests, verified against the supported archive bytes.
-        var archiveSHA256: String? {
-            switch self {
-            case .senseVoice: return "7305f7905bfcf77fa0b39388a313f3da35c68d971661a65475b56fb2162c8e63"
-            case .senseVoiceMultilingual: return "7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e"
-            case .fireRed: return "43015b3f1643a5688b4821e8ed323473d38b798c4ec291471fe00df1bcfc4f1c"
-            case .haasJa: return "a5e4c4a05ea49587b4c3b1b269aad3e247f0f19d966f9df3d6813210a0f2edb1"
-            case .orukeet: return "f9191f30178cc9122ce2f023bf9fefafc822028307b0efa4caff645ba3fe8d0a"
-            case .parakeet: return "5793d0fd397c5778d2cf2126994d58e9d56b1be7c04d13c7a15bb1b4eafb16bf"
+        /// Exact bytes a complete download transfers.
+        var downloadBytes: Int64 {
+            switch source {
+            case .files(let artifact): return artifact.bytes
+            case .archive(let archive): return archive.bytes
             }
         }
+
+        public var sizeLabel: String { ByteCountFormatter.string(fromByteCount: downloadBytes, countStyle: .decimal) }
 
         /// ONNX files the model needs, matched by prefix inside its folder.
         var onnxPrefixes: [String] {

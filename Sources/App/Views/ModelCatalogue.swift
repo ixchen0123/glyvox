@@ -159,7 +159,7 @@ enum ModelCatalogue {
         ) { $0.kind = .fireRed },
         ModelEntry(
             id: "cohere", vendor: "Cohere · MLX", provider: "Cohere", brand: .cohere,
-            tags: [], speed: 4, accuracy: 5, storage: .download(sizeLabel: "1.6 GB"),
+            tags: [], speed: 4, accuracy: 5, storage: .download(sizeLabel: PinnedHubArtifact.cohere("aufklarer/Cohere-Transcribe-2B-MLX-5bit")?.sizeLabel ?? ""),
             note: String(localized: "Best open English model.")
         ) { $0.kind = .cohere; $0.cohereModel = "aufklarer/Cohere-Transcribe-2B-MLX-5bit" },
         ModelEntry(
@@ -195,10 +195,10 @@ enum ModelCatalogue {
                    note: variant.note) { $0.kind = .whisperKit; $0.whisperModel = variant.rawValue }
     } + [
         ModelEntry(id: "sherpa:orukeet", vendor: "Oruk · ONNX", provider: "Oruk", brand: .oruk,
-                   tags: ["ONNX"], speed: 0, accuracy: 0, storage: .download(sizeLabel: "487 MB"),
+                   tags: ["ONNX"], speed: 0, accuracy: 0, storage: .download(sizeLabel: SherpaTranscriber.Model.orukeet.sizeLabel),
                    note: String(localized: "25 European languages.")) { $0.kind = .orukeet },
         ModelEntry(id: "sherpa:haasJa", vendor: "Third Intelligence · ONNX", provider: "Third Intelligence", brand: .thirdIntelligence,
-                   tags: ["ONNX"], speed: 0, accuracy: 0, storage: .download(sizeLabel: "541 MB"),
+                   tags: ["ONNX"], speed: 0, accuracy: 0, storage: .download(sizeLabel: SherpaTranscriber.Model.haasJa.sizeLabel),
                    note: SpeechLanguagePolicy.capabilities(for: ASRConfig(kind: .haasJa)).summary) { $0.kind = .haasJa }
     ] + CoreMLSpeechModelCatalog.models.map { model in
         // AD-083 (eval/eja-asr): Parakeet TDT v2 matched Qwen3-ASR 1.7B on English at a tenth of its latency.

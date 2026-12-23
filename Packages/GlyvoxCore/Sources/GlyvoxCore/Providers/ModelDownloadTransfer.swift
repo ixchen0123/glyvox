@@ -49,7 +49,11 @@ enum ModelDownloadTransfer {
                 throw ModelDownloader.DownloadError.download(file: name, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
             }
             let size = Int64(try temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
-            guard size > 0, file.size == nil || size == file.size else { throw ModelDownloader.DownloadError.incomplete }
+            guard size > 0, file.size == nil || size == file.size else {
+                // The server sent its whole file, only a different one: a retry gets the same bytes.
+                throw size > 0 && file.sha256 != nil && response.expectedContentLength == size
+                    ? ModelDownloader.DownloadError.checksumMismatch : .incomplete
+            }
             if let digest = file.sha256 {
                 progress(.init(fraction: nil, currentFile: String(localized: "Verifying…", bundle: .module), receivedBytes: before + size, totalBytes: total))
                 try ModelDownloader.verifySHA256(of: temporary, expected: digest)

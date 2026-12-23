@@ -54,10 +54,10 @@ and unloading retains any model still borrowed by an active decoder.
 
 Distil-Whisper variants are English-only, including Auto (resolved to English).
 Their `distil-whisper_` folders differ from OpenAI's; all share the v3 tokenizer
-and native word timing. Orukeet uses its fixed upstream INT8 archive through the
+and native word timing. Orukeet uses its upstream INT8 archive at a fixed revision through the
 existing sherpa-onnx transducer, retaining the same European-language limitation.
 
-Haas-ja v1.0 (Japanese, int8, pinned k2-fsa archive) needs sherpa-onnx v2.0.4 or
+Haas-ja v1.0 (Japanese, int8) needs sherpa-onnx v2.0.4 or
 later: older versions exit the process on this model.
 
 FluidAudio 0.18.7 is built with `traits: []` in `Packages/GlyvoxCore/Package.swift`
@@ -92,20 +92,48 @@ date and match the installed copies measured in `eval/mixed-asr/`: Qwen 1.7B
 compared byte for byte), tokenizer `06f233f`. Other Whisper variants were pinned
 from Hub metadata and have not been downloaded. Moving a pin is deliberate:
 rerun the script, review the diff and repeat the Qwen3/Whisper self-tests.
-Cohere Transcribe and SpeakerKit still download from Hub `main`.
+
+## Pinned sherpa-onnx, Cohere and SpeakerKit downloads
+
+`PinnedModelArtifacts.swift` holds the other file-by-file downloads in the same form:
+Parakeet, both SenseVoice models, FireRedASR2, Haas-ja, Cohere Transcribe 2B MLX and
+the SpeakerKit bundles. Orukeet is the only archive left, also at a fixed revision
+(`SherpaTranscriber.Model.source`). No model comes from a GitHub release or a Hub
+branch: the k2-fsa `asr-models` release replaces assets in place, and on 2026-12-14
+that broke every new Parakeet download (AD-234). `PinnedHubModelTests` checks every
+download address of every catalogue.
+
+The ONNX files are the ones in the release archives used before, compared by SHA-256
+on 2026-12-23, except Parakeet's. They download uncompressed, so a download is larger
+than the archive was and equals the installed size.
+
+Parakeet moved to the files upstream published on 2026-12-14, which keep 29
+convolution layers of the encoder in full precision because the first INT8 export
+dropped words (k2-fsa/sherpa-onnx issue 4509, pull request 4510). The decoder and
+joiner were exported again; the tokens are unchanged. On 100 FLEURS test sentences
+in each of six languages (sherpa-onnx 2.0.4, CPU), word error rate fell from 6.94%
+to 5.35%: English 7.22 to 5.74, French 7.66 to 5.84, German 6.79 to 5.13, Spanish
+4.30 to 3.89, Portuguese 5.78 to 4.99, Russian 10.68 to 6.91. Decoding was no slower.
+An installed copy of the older files stays installed and keeps working: installation
+checks look for the files, not their digests. Deleting and downloading the model
+again brings the new ones.
+
+A complete file that differs from its pin fails with `checksumMismatch` and is not
+installed. That failure repeats, so its message, first-run setup and the `glyvox`
+command point to another model or an update instead of a retry
+(`DownloadError.retryCanHelp`). An interrupted transfer still offers one.
 
 ## SenseVoice artifacts
 
-Two sherpa-onnx SenseVoice archives exist, each pinned by URL, exact bytes and
-SHA-256 in `SherpaTranscriber.Model` and checked before unpacking:
+Two sherpa-onnx SenseVoice models exist, each pinned by revision, bytes and SHA-256:
 
 - **SenseVoice** (`senseVoiceMultilingual`, catalogue `sherpa:senseVoiceMultilingual`,
   engine `sherpa-onnx:senseVoiceMultilingual`): the original FunAudioLLM
   SenseVoiceSmall, `sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17`,
-  163,002,883 bytes. Mandarin, Cantonese, English, Japanese and Korean.
+  239,549,735 bytes. Mandarin, Cantonese, English, Japanese and Korean.
 - **SenseVoice Cantonese** (`senseVoice`, catalogue `sherpa:senseVoice`, engine
   `sherpa-onnx:senseVoice`): `…-int8-2025-09-09`, converted from ASLP-lab WSYue-ASR
-  `sensevoice_small_yue`, a Cantonese fine-tune, 165,783,878 bytes. Through 0.11.0
+  `sensevoice_small_yue`, a Cantonese fine-tune, 237,431,441 bytes. Through 0.11.0
   this was the only SenseVoice, so its raw values, engine ID, folder and Transcribe
   `LocalModel` raw value are unchanged: existing app defaults, profile bindings,
   history engine IDs and saved documents keep the same model and files. Its

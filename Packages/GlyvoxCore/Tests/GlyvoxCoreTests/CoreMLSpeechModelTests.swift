@@ -72,8 +72,9 @@ final class CoreMLSpeechModelTests: XCTestCase {
         // OrukeetUsesVerifiedArchiveAndTheParakeetTransducerLayout
         do {
             let model = SherpaTranscriber.Model.orukeet
-            XCTAssertTrue(model.archiveURL.path.contains("55a984d46f68323301837194ce647c702f55facc"))
-            XCTAssertEqual(model.archiveSHA256, "f9191f30178cc9122ce2f023bf9fefafc822028307b0efa4caff645ba3fe8d0a")
+            guard case .archive(let archive) = model.source else { return XCTFail("Orukeet publishes only an archive") }
+            XCTAssertTrue(archive.url.path.contains("55a984d46f68323301837194ce647c702f55facc"))
+            XCTAssertEqual(archive.sha256, "f9191f30178cc9122ce2f023bf9fefafc822028307b0efa4caff645ba3fe8d0a")
             let configuration = try SherpaTranscriber.RecognizerConfiguration(model: model, hints: .init(language: "en"))
             configuration.withCConfiguration(folder: URL(fileURLWithPath: "/isolated"), files: ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"]) { native in
                 XCTAssertEqual(String(cString: native.model_config.model_type), "nemo_transducer")

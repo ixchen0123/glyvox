@@ -7,6 +7,8 @@ public final class ModelDownloadStore {
     public struct Job: Equatable {
         public var progress: ModelDownloader.Progress?
         public var error: String?
+        /// False when the failure would repeat, so the interface offers another model instead.
+        public var canRetry = true
         public var cancelling = false
         fileprivate let token: UUID
     }
@@ -61,7 +63,8 @@ public final class ModelDownloadStore {
                 onComplete()
             } catch {
                 let cancelled = Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled
-                jobs[id] = Job(progress: nil, error: cancelled ? String(localized: "Download cancelled. Retry to resume.", bundle: .module) : error.localizedDescription, token: token)
+                jobs[id] = Job(progress: nil, error: cancelled ? String(localized: "Download cancelled. Retry to resume.", bundle: .module) : error.localizedDescription,
+                               canRetry: (error as? ModelDownloader.DownloadError)?.retryCanHelp ?? true, token: token)
             }
         }
     }

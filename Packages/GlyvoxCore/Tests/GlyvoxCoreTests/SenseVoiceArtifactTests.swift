@@ -64,35 +64,17 @@ final class SenseVoiceArtifactTests: XCTestCase {
         }
     }
 
-    /// The multilingual archive is pinned by URL, bytes and digest; a download with the wrong size is
-    /// rejected before hashing or unpacking.
-    func testMultilingualArchiveIsPinnedAndAWrongSizeNeverReachesTheModelFolder() async throws {
-        do {
-            let model = SherpaTranscriber.Model.senseVoiceMultilingual
-            XCTAssertEqual(model.archiveURL.absoluteString,
-                           "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2")
-            XCTAssertEqual(model.archiveBytes, 163_002_883)
-            XCTAssertEqual(model.archiveSHA256, "7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e")
-            XCTAssertEqual(model.sizeLabel, "163 MB")
-            XCTAssertEqual(SherpaTranscriber.Model.senseVoice.archiveBytes, 165_783_878)
-            for model in SherpaTranscriber.Model.allCases { XCTAssertGreaterThan(model.archiveBytes, 100_000_000) }
-            XCTAssertTrue(model.isSenseVoice && SherpaTranscriber.Model.senseVoice.isSenseVoice)
-            XCTAssertFalse(SherpaTranscriber.Model.fireRed.isSenseVoice)
-        }
-        do {
-            let root = TestScratch.directory.appendingPathComponent("glyvox-sensevoice-size-\(UUID())")
-            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-            defer { try? FileManager.default.removeItem(at: root) }
-            let candidate = root.appendingPathComponent("candidate")
-            try Data("short archive".utf8).write(to: candidate)
-            do {
-                try await ModelDownloader.installSherpaArchive(candidate, model: .senseVoiceMultilingual,
-                                                               root: root.appendingPathComponent("models")) { _ in }
-                XCTFail("A size mismatch must fail")
-            } catch ModelDownloader.DownloadError.checksumMismatch {
-            } catch { XCTFail("Unexpected error: \(error)") }
-            XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("models").path))
-        }
+    /// Both SenseVoice models keep the bytes of the archives they were measured with
+    /// (eval/mixed-asr, eval/eja-asr), now from a fixed revision.
+    func testBothArtifactsKeepTheirMeasuredFiles() throws {
+        let model = SherpaTranscriber.Model.senseVoiceMultilingual
+        XCTAssertEqual(PinnedHubArtifact.senseVoiceMultilingual.files.first?.sha256,
+                       "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51")
+        XCTAssertEqual(PinnedHubArtifact.senseVoice.files.first?.sha256,
+                       "12ca1a2ae7ecf3e0019ef2822307ee0b5cadc9196569e379b4c4026f8205276d")
+        XCTAssertEqual(model.downloadBytes, 239_549_735)
+        XCTAssertTrue(model.isSenseVoice && SherpaTranscriber.Model.senseVoice.isSenseVoice)
+        XCTAssertFalse(SherpaTranscriber.Model.fireRed.isSenseVoice)
     }
 
     /// Meetings offer the Cantonese artifact only when it is already selected; the Chinese recommendation

@@ -3657,34 +3657,6 @@
         }
       }
     },
-    "Could not list model files (HTTP %lld)." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron listar los archivos del modelo (HTTP %lld)."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデルファイルを一覧表示できませんでした（HTTP %lld）。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法列出模型文件（HTTP %lld）。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法列出模型檔案（HTTP %lld）。"
-          }
-        }
-      }
-    },
     "Could not reach the provider. Check your internet connection and try again." : {
       "localizations" : {
         "es" : {
@@ -10995,6 +10967,34 @@
         }
       }
     },
+    "The downloaded model isn’t the version Glyvox checked, so it wasn’t installed. Trying again is unlikely to help. Update Glyvox or choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo descargado no es la versión que Glyvox comprobó, así que no se instaló. Es poco probable que reintentar sirva. Actualiza Glyvox o elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードしたモデルが Glyvox で確認済みのバージョンと異なるため、インストールしませんでした。再試行しても解決しない可能性が高いため、Glyvox をアップデートするか、別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载的模型与 Glyvox 检查过的版本不同，因此没有安装。重试多半没有用，请更新 Glyvox 或选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載的模型和 Glyvox 檢查過的版本不同，所以沒有安裝。重試多半沒有用，請更新 Glyvox 或選擇其他模型。"
+          }
+        }
+      }
+    },
     "The Edit shortcut needs refinement. Choose a refinement provider in Models." : {
       "localizations" : {
         "es" : {
@@ -11443,34 +11443,6 @@
         }
       }
     },
-    "The model archive failed its integrity check. Download it again." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El archivo del modelo no superó la comprobación de integridad. Vuelve a descargarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデルのアーカイブが整合性チェックに失敗しました。もう一度ダウンロードしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型压缩包未通过完整性检查。请重新下载。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型壓縮檔未通過完整性檢查。請重新下載。"
-          }
-        }
-      }
-    },
     "The model download is incomplete. Retry to finish the missing files." : {
       "localizations" : {
         "es" : {
@@ -11495,34 +11467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型下載不完整。請重試以完成缺少的檔案。"
-          }
-        }
-      }
-    },
-    "The model folder is empty on Hugging Face." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La carpeta del modelo está vacía en Hugging Face."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hugging Face のモデルフォルダが空です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hugging Face 上的模型文件夹是空的。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hugging Face 上的模型資料夾是空的。"
           }
         }
       }

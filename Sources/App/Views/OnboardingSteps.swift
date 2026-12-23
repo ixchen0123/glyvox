@@ -525,7 +525,11 @@ struct OnboardingPracticeStep: View {
                 .accessibilityIdentifier("onboarding.practice-download")
             } else if let error = job.error {
                 NoticeRow(error) {
-                    Button("Retry Download") { retryDownload() }.disabled(busy)
+                    if job.canRetry {
+                        Button("Retry Download") { retryDownload() }.disabled(busy)
+                    } else {
+                        Button("Choose Another Model") { changeStep(.speech) }.disabled(busy)
+                    }
                 }
             }
         } else if chosen.kind.isLocal && !LocalModels.isInstalled(chosen) {
