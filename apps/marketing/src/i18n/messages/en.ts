@@ -242,7 +242,7 @@ export const en: Messages = {
       offline: [
         "Does it work offline?",
         [
-          "Yes. Download a local speech model first. You can dictate offline with cleanup off, or use a local model for cleanup too. See ",
+          "Yes. Download a local speech model first. You can dictate offline with cleanup off, or use a local model for cleanup too. If cleanup uses an online service, Claude Code or Codex, your words are pasted without it while you’re offline. See ",
           { link: "offlineGuide", text: "which model fits your language" },
           ".",
         ],

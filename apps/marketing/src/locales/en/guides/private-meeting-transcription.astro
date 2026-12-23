@@ -106,7 +106,9 @@ const guide = guidesFor(locale).find(
       </li>
       <li>
         Whisper keeps word timings; other local models give segment timings. An
-        interrupted transcription can Resume from its last finished segment.
+        interrupted transcription can Resume from its last finished segment. If
+        a local model can’t finish one part, Glyvox marks its time and
+        transcribes the rest.
       </li>
       <li>
         Parakeet does not support Chinese. For Chinese, or Chinese and English
@@ -164,6 +166,11 @@ const guide = guidesFor(locale).find(
       and Copy and Export use the one shown. Export TXT, JSON, SRT or VTT;
       subtitles keep each turn’s time and speaker. Select a timestamp to play
       the recording from there.
+    </p>
+    <p>
+      If a part couldn’t be transcribed, the transcript and TXT show its time,
+      and JSON lists it under <code>gaps</code>. SRT leaves that part empty, and
+      VTT notes it only in a comment that players don’t show.
     </p>
     <p>
       Recordings and imported files on the Transcribe page ignore dictation’s

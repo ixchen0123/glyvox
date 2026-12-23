@@ -201,7 +201,10 @@ const guide = guidesFor(locale).find(
             <th scope="row">
               <code>glyvox doctor</code>
             </th>
-            <td>Comprueba la configuración e indica qué falta.</td>
+            <td>
+              Comprueba la configuración, indica qué falta y avisa antes de que
+              se retire un modelo de voz en la nube que usas.
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -232,7 +235,9 @@ const guide = guidesFor(locale).find(
     </div>
     <p>
       Añade <code>--help</code> a cualquier comando para ver sus opciones, o{" "}
-      <code>--json</code> para obtener un formato que pueda leer un script.
+      <code>--json</code> para obtener un formato que pueda leer un script. Si
+      una parte de la grabación no se pudo transcribir, <code>gaps</code> indica
+      ahí los tiempos.
     </p>
   </GuideSection>
 

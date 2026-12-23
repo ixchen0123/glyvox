@@ -186,7 +186,9 @@ const guide = guidesFor(locale).find(
             <th scope="row">
               <code>glyvox doctor</code>
             </th>
-            <td>設定を調べ、足りないものを知らせます。</td>
+            <td>
+              設定を調べ、足りないものを知らせます。使っているクラウドの音声モデルが終了する予定のときも知らせます。
+            </td>
           </tr>
           <tr>
             <th scope="row">
@@ -217,7 +219,9 @@ const guide = guidesFor(locale).find(
     </div>
     <p>
       どのコマンドも、<code>--help</code> を付けるとオプションを確認でき、
-      <code>--json</code> を付けるとスクリプトで読める形式で出力されます。
+      <code>--json</code>{" "}
+      を付けるとスクリプトで読める形式で出力されます。文字起こしできなかった部分があると、その時間が{" "}
+      <code>gaps</code> に入ります。
     </p>
   </GuideSection>
 

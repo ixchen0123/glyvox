@@ -141,9 +141,23 @@ const locale: Locale = "es";
     </Disclosure>
     <Disclosure summary="Un dictado falló">
       <p>
-        Glyvox guarda la grabación cuando falla el reconocimiento de voz. Elige
-        «Reintentar» o «Descartar grabación» en Inicio, o «Recuperar último
-        dictado» en la barra de menús.
+        Glyvox guarda la grabación cuando falla el reconocimiento de voz.
+        También guarda una grabación de tres segundos o más si hay sonido pero
+        no reconoce ninguna palabra. Elige «Reintentar» o «Descartar grabación»
+        en Inicio, o «Recuperar último dictado» en la barra de menús.
+      </p>
+      <p>
+        Si cancelas mientras se refina el texto, tus palabras quedan en el
+        Historial y no se pegan. Si cancelas antes, el dictado se descarta.
+      </p>
+    </Disclosure>
+    <Disclosure summary="La grabación se detuvo sola">
+      <p>
+        Un dictado puede durar hasta 10 minutos. Se detiene antes si acortas
+        «Grabación máxima» en Ajustes ▸ Comportamiento o si en Inicio quedan
+        grabaciones largas pendientes. La ventana de grabación muestra antes una
+        cuenta atrás; después Glyvox pega lo que dijiste hasta ese momento, sin
+        enviarlo. Para grabar más tiempo, usa «Grabar audio» en Transcribir.
       </p>
     </Disclosure>
     <Disclosure summary="El primer dictado tarda un minuto">
@@ -176,9 +190,15 @@ const locale: Locale = "es";
     </Disclosure>
     <Disclosure summary="Una descarga de modelo se detuvo">
       <p>
-        Las descargas siguen aunque cambies de página. Glyvox comprueba cada
-        archivo antes de instalarlo y nunca usa una descarga sin terminar:
-        vuelve a empezarla en Modelos.
+        Las descargas siguen aunque cambies de página. Si una se detiene,
+        iníciala otra vez en Modelos y continuará donde se quedó. Glyvox
+        comprueba cada archivo antes de instalarlo y nunca usa una descarga sin
+        terminar.
+      </p>
+      <p>
+        Si tu red no puede acceder a la descarga, es posible que Modelos te
+        ofrezca SenseVoice, que tiene otra fuente. Reconoce chino, cantonés,
+        inglés, japonés y coreano.
       </p>
     </Disclosure>
   </div>

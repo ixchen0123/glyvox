@@ -148,7 +148,9 @@ const voiceRows = [
         De forma predeterminada, Glyvox pega una vez y tú pulsas Return. Puedes
         activar el envío con Shift. El envío automático en chats y agentes de IA
         compatibles exige confirmar el pegado. En terminales sin esa
-        confirmación, enviar con Shift requiere otro permiso en los ajustes.
+        confirmación, enviar con Shift requiere otro permiso en los ajustes. Un
+        dictado que se detuvo al llegar al límite de grabación nunca se envía
+        por ti.
       </li>
       <li>
         Terminal e iTerm2 exponen su cursor y su texto, así que Glyvox lee el
@@ -214,7 +216,9 @@ const voiceRows = [
         <p>
           En Modelos → Refinamiento, elige Claude Code o Codex. La lista de
           modelos viene de la CLI instalada, con «Esfuerzo de razonamiento» al
-          lado; cuanto más bajo, más rápido y menos consume de tu plan.
+          lado; cuanto más bajo, más rápido y menos consume de tu plan. Si
+          tienes una de las dos instalada, también puedes activarla en el último
+          paso de la configuración guiada, que antes la prueba con un ejemplo.
         </p>
       </li>
       <li>
@@ -284,7 +288,10 @@ const voiceRows = [
               «Leer el contexto de la app» activado, también el nombre de la
               app, el título de la ventana, el texto seleccionado, el texto
               cercano al cursor y términos de dictados recientes en la misma
-              app. La CLI se ejecuta en tu Mac; su modelo no.
+              app. La configuración guiada y «Probar», en Modelos, envían una
+              frase de ejemplo en lugar de tus palabras, con las instrucciones
+              de Glyvox y del perfil, pero sin contexto de la app ni
+              vocabulario. La CLI se ejecuta en tu Mac; su modelo no.
             </td>
           </tr>
           <tr>
