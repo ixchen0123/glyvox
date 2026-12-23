@@ -332,7 +332,7 @@ final class LocalASROutputGuardTests: XCTestCase {
         do {
             let engine = ScriptedSpeech(id: "openai:test", outputs: [nil: "是爸爸在" + String(repeating: "克里", count: 40)])
             let result = try await LocalASROutputGuard.transcribe(engine: engine, samples: audible, hints: .init(),
-                                                                  config: ASRConfig(kind: .openAI), policy: zhEnUser)
+                                                                  config: ASRConfig(kind: .openAI, model: "gpt-transcribe"), policy: zhEnUser)
             XCTAssertEqual(result.adjustments, [])
             XCTAssertTrue(result.text.hasSuffix("克里克里"))
         }

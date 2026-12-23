@@ -112,6 +112,10 @@ public enum RecordingPrerequisites {
         if refinementEnabled, let issue = facts.refinement(llm).issue { throw issue.error }
     }
 
+    public static var missingSpeechModel: String {
+        String(localized: "Choose a speech model in Models.", bundle: .module)
+    }
+
     public static var missingRefinementModel: String {
         String(localized: "Choose a refinement model in Models, or turn refinement Off.", bundle: .module)
     }

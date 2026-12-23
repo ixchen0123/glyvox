@@ -315,7 +315,7 @@ public final class AppSettings {
         hadExistingSetup = existingSetup
         onboarding = OnboardingProgress(defaults: defaults, existingSetup: existingSetup)
         let systemSpeech = ASRConfig.systemDefault(preferredLanguages: preferredLanguages)
-        asr = Self.load("asr", from: defaults) ?? systemSpeech
+        asr = Self.loadSpeech(from: defaults) ?? systemSpeech
         // Someone still in their first guided setup has not used refinement yet.
         let isSettingUp = defaults.data(forKey: "onboarding.progress") != nil && !onboarding.hasBeenDismissed && !onboarding.isComplete
         llm = Self.loadRefinement(from: defaults, usedBefore: existingSetup || (launchedBefore && !isSettingUp))
@@ -406,6 +406,21 @@ public final class AppSettings {
             practice.llm.keepServerWithoutModel()
             store(practice, practiceRestoreKey, in: defaults)
         }
+        return saved
+    }
+
+    /// Outside `settings.`, like `refinementStartsOffKey`: it never counts as an existing setup.
+    nonisolated static let speechModelsKeptKey = "speech.modelsKept"
+
+    /// The saved speech setup. The first launch since AD-289 writes down the model an older
+    /// version was using, once; from then on nothing fills in or replaces a model.
+    private static func loadSpeech(from defaults: UserDefaults) -> ASRConfig? {
+        let isFirstLaunch = !defaults.bool(forKey: speechModelsKeptKey)
+        defaults.set(true, forKey: speechModelsKeptKey)
+        guard var saved: ASRConfig = load("asr", from: defaults), isFirstLaunch else { return load("asr", from: defaults) }
+        let before = saved
+        saved.keepModelsBeforeChoice()
+        if saved != before { store(saved, "settings.asr", in: defaults) }
         return saved
     }
 

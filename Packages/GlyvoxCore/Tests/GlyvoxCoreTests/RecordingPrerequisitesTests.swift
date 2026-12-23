@@ -25,7 +25,7 @@ final class RecordingPrerequisitesTests: XCTestCase {
             let directory = TestScratch.directory.appendingPathComponent(suite)
             defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
             let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
-            settings.asr = ASRConfig(kind: .groq)
+            settings.asr = ASRConfig(kind: .groq, model: "whisper-large-v3")
             settings.llm = LLMConfig(kind: .none)
             let recorder = NeverStartRecorder()
             let pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory),
@@ -59,23 +59,23 @@ final class RecordingPrerequisitesTests: XCTestCase {
         XCTAssertThrowsError(try check(.init(kind: .qwen3), env: env))
         env = environment()
         XCTAssertThrowsError(try check(.init(kind: .apple), mic: .init(uid: "mic", name: "Test", channelIndex: 3), env: env))
-        var config = ASRConfig(kind: .openAICompatible)
+        var config = ASRConfig(kind: .openAICompatible, model: "fixture")
         config.baseURL = "not a URL"
         XCTAssertThrowsError(try check(config, env: env))
 
         env = environment()
         env.readCredential = { $0.hasPrefix("llm.") ? nil : "speech-key" }
-        XCTAssertNoThrow(try check(.init(kind: .groq), env: env))
-        XCTAssertThrowsError(try check(.init(kind: .groq), llm: .init(kind: .anthropic, model: "fixture-model"), env: env))
+        XCTAssertNoThrow(try check(.init(kind: .groq, model: "whisper-large-v3"), env: env))
+        XCTAssertThrowsError(try check(.init(kind: .groq, model: "whisper-large-v3"), llm: .init(kind: .anthropic, model: "fixture-model"), env: env))
 
         // A provider without a model blocks like a missing key; refinement off or Verbatim does not.
         env = environment()
         for kind in [LLMProviderKind.openAI, .openRouter, .openAICompatible] {
-            XCTAssertThrowsError(try check(.init(kind: .groq), llm: .init(kind: kind), env: env)) {
+            XCTAssertThrowsError(try check(.init(kind: .groq, model: "whisper-large-v3"), llm: .init(kind: kind), env: env)) {
                 XCTAssertEqual($0.localizedDescription, RecordingPrerequisites.missingRefinementModel)
             }
-            XCTAssertNoThrow(try check(.init(kind: .groq), llm: .init(kind: kind, model: "fixture-model"), env: env))
-            XCTAssertNoThrow(try RecordingPrerequisites.check(asr: .init(kind: .groq), llm: .init(kind: kind), refinementEnabled: false,
+            XCTAssertNoThrow(try check(.init(kind: .groq, model: "whisper-large-v3"), llm: .init(kind: kind, model: "fixture-model"), env: env))
+            XCTAssertNoThrow(try RecordingPrerequisites.check(asr: .init(kind: .groq, model: "whisper-large-v3"), llm: .init(kind: kind), refinementEnabled: false,
                 microphone: .systemDefault, insertionEnabled: true, environment: env))
         }
 
@@ -90,7 +90,7 @@ final class RecordingPrerequisitesTests: XCTestCase {
         try check(.init(kind: .apple), llm: llm, env: env)
 
         // A ready setup passes without recording or network.
-        try check(.init(kind: .groq), env: environment())
+        try check(.init(kind: .groq, model: "whisper-large-v3"), env: environment())
     }
 
     private func check(_ asr: ASRConfig, llm: LLMConfig = .init(kind: .none),

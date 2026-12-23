@@ -64,13 +64,16 @@ enum DebugRender {
                 setenv("GLYVOX_RENDER_SETUP_EXPANDED", "1", 1)
             }
             if verbatim { container.profiles.setActive(RefinementProfile.verbatimID) }
-            let step: OnboardingProgress.Step = state == "cloud" ? .speech
+            let step: OnboardingProgress.Step = state.hasPrefix("cloud") ? .speech
                 : state.hasPrefix("shortcut") ? .shortcut
                 : state.hasPrefix("permissions") ? .permissions
                 : state.hasPrefix("practice") ? .practice
                 : state.hasPrefix("done") ? .done
                 : OnboardingProgress.Step(rawValue: state) ?? .speech
-            if state == "cloud" { container.settings.asr.select(.groq) }
+            // `cloud` has chosen everything, `cloud-model` still needs a model, `cloud-provider` a provider.
+            if state == "cloud-provider" { setenv("GLYVOX_RENDER_SETUP_CLOUD", "1", 1) }
+            if state == "cloud" || state == "cloud-model" { container.settings.asr.select(.groq) }
+            if state == "cloud" { container.settings.asr.selectModel("whisper-large-v3-turbo") }
             if state.hasPrefix("permissions") {
                 setenv("GLYVOX_RENDER_ONBOARDING_PERMISSIONS", state == "permissions-granted" ? "granted"
                        : state == "permissions-partial" ? "partial" : "missing", 1)

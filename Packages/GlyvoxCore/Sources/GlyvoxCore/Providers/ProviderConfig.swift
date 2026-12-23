@@ -265,6 +265,8 @@ public enum ChineseScript: String, Codable, CaseIterable, Sendable, Identifiable
     public var appleMandarinLocale: String { self == .simplified ? "zh-CN" : "zh-TW" }
 }
 
+/// Glyvox recommends no provider's speech model (AD-289): a provider that serves several
+/// waits for the user to choose one, and a saved choice is never replaced by another.
 public struct ASRConfig: Codable, Sendable, Equatable {
     public var kind: ASRProviderKind
     /// WhisperKit variant name.
@@ -278,8 +280,9 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     /// Kept for compatibility with older Scribe settings.
     public var elevenLabsModel: String
     public var baseURL: String
+    /// Empty until the user chooses one (`needsModel`).
     public var model: String
-    /// Last selected file-transcription model for each cloud provider.
+    /// Last selected file-transcription model for each cloud provider and the custom server.
     public var modelByProvider: [String: String]
     /// ISO 639-1 or empty for auto-detect.
     public var language: String
@@ -295,7 +298,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         appleLocale: String = "zh-TW",
         elevenLabsModel: String = "scribe_v2",
         baseURL: String = "https://api.openai.com/v1",
-        model: String = "gpt-transcribe",
+        model: String = "",
         modelByProvider: [String: String] = [:],
         language: String = "",
         chineseScript: ChineseScript = .traditional,
@@ -376,7 +379,8 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         appleLocale = try c.decodeIfPresent(String.self, forKey: .appleLocale) ?? defaults.appleLocale
         elevenLabsModel = try c.decodeIfPresent(String.self, forKey: .elevenLabsModel) ?? defaults.elevenLabsModel
         baseURL = try c.decodeIfPresent(String.self, forKey: .baseURL) ?? defaults.baseURL
-        model = try c.decodeIfPresent(String.self, forKey: .model) ?? defaults.model
+        let savedModel = try c.decodeIfPresent(String.self, forKey: .model)
+        model = savedModel ?? ""
         modelByProvider = try c.decodeIfPresent([String: String].self, forKey: .modelByProvider) ?? [:]
         language = try c.decodeIfPresent(String.self, forKey: .language) ?? defaults.language
         chineseScript = try c.decodeIfPresent(ChineseScript.self, forKey: .chineseScript) ?? defaults.chineseScript
@@ -391,10 +395,46 @@ public struct ASRConfig: Codable, Sendable, Equatable {
                 kind = .groq
             }
         }
-        if kind == .elevenLabs, !ModelCatalog.transcriptionModels(for: kind).contains(model) {
-            model = elevenLabsModel
+        // A blob without the key means what it meant when it was written.
+        if savedModel == nil { model = kind == .elevenLabs ? elevenLabsModel : Self.modelsBeforeChoice[kind]?.first ?? "gpt-transcribe" }
+    }
+
+    /// The models each provider offered before AD-289, its default first. Only
+    /// `keepModelsBeforeChoice` reads it; never add a newer model.
+    private static let modelsBeforeChoice: [ASRProviderKind: [String]] = [
+        .openAI: ["gpt-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe"],
+        .openRouter: ["openai/whisper-1"],
+        .groq: ["whisper-large-v3-turbo", "whisper-large-v3"],
+        .elevenLabs: ["scribe_v2", "scribe_v2_medical"],
+        .deepgram: ["nova-3", "nova-3-multilingual", "whisper-large"],
+        .soniox: ["stt-async-v5"],
+        .assemblyAI: ["universal-3-5-pro", "universal-3-6-pro-preview"],
+        .cartesia: ["ink-whisper"],
+        .speechmatics: ["enhanced"],
+        .xAI: ["grok-voice-transcribe-2.0"],
+        .mistral: ["voxtral-mini-latest"],
+        .gemini: ["gemini-3.5-transcribe"],
+    ]
+
+    /// Earlier versions ran the provider's first model when none was saved, or when they no
+    /// longer offered the saved one. Names the model such a setup has been using, so an update
+    /// changes nothing. Applied once to settings saved before AD-289 (`AppSettings.loadSpeech`).
+    mutating func keepModelsBeforeChoice() {
+        func used(_ kind: ASRProviderKind, _ id: String) -> String {
+            guard let offered = Self.modelsBeforeChoice[kind], !offered.contains(id) else { return id }
+            let isBlank = id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return kind == .openRouter && !isBlank ? id : offered[0]
         }
-        if kind.preset != nil, let current = selectedSpeechModel { selectModel(current.id) }
+        if kind == .elevenLabs, used(kind, model) != model { model = elevenLabsModel } // The first Scribe settings.
+        model = used(kind, model)
+        for (provider, id) in modelByProvider {
+            if let kind = ASRProviderKind(rawValue: provider) { modelByProvider[provider] = used(kind, id) }
+        }
+        if kind == .elevenLabs { elevenLabsModel = model }
+        // They kept the custom server's model only here, and only until another provider was chosen.
+        let sharesModel = kind == .transcribeCpp || kind == .fluidAudio || kind.preset != nil
+        let isCloudURL = EndpointPreset.asr.contains { $0.baseURL == baseURL }
+        if !sharesModel, !isCloudURL, !model.isEmpty { modelByProvider[ASRProviderKind.openAICompatible.rawValue] = model }
     }
 
     /// The Chinese script that conversion, speech hints and refinement apply: the
@@ -461,41 +501,49 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     /// Built-in providers always use their own credential and endpoint.
     public var keyRef: String { kind.preset?.keyRef ?? apiKeyRef }
 
-    /// The selected cloud model's id, falling back to the stored id if the catalogue no longer lists it.
-    public var speechModelID: String { selectedSpeechModel?.id ?? model }
+    /// The model a request names: the saved one exactly as it is, listed or not, or the only
+    /// one its provider has. Empty while the user still has to choose.
+    public var speechModelID: String {
+        guard model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return model }
+        return SpeechModelInfo.onlyModel(of: kind)?.id ?? ""
+    }
 
+    /// A cloud provider or custom server whose model has not been chosen. It blocks dictation
+    /// as a missing key does.
+    public var needsModel: Bool { !kind.isLocal && speechModelID.isEmpty }
+
+    /// The saved model is not one Glyvox lists for its provider. It is still sent as saved.
+    /// OpenRouter has its own live catalogue.
+    public var isModelUnlisted: Bool {
+        kind.preset != nil && kind != .openRouter && !needsModel
+            && !SpeechModelInfo.models(for: kind).contains { $0.id == speechModelID }
+    }
+
+    /// Catalogue details of the chosen cloud model; one that is not listed goes by its ID.
     public var selectedSpeechModel: SpeechModelInfo? {
-        let choices = SpeechModelInfo.models(for: kind)
-        if let choice = choices.first(where: { $0.id == model }) { return choice }
-        if kind == .openRouter {
-            guard model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return OpenRouterSpeechCatalog.placeholder(id: model) }
-            // Saved without a name, it meant the default of that time; a newer
-            // default must not replace it (AD-269).
-            return choices.first { $0.id == "openai/whisper-1" }
-        }
-        return choices.first
+        guard let preset = kind.preset, !needsModel else { return nil }
+        let id = speechModelID
+        if let choice = SpeechModelInfo.models(for: kind).first(where: { $0.id == id }) { return choice }
+        return kind == .openRouter ? OpenRouterSpeechCatalog.placeholder(id: id) : .unlisted(id: id, documentationURL: preset.pricingURL)
     }
 
     public mutating func selectModel(_ id: String) {
-        if kind == .openRouter {
-            let selected = id.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !selected.isEmpty else { return }
-            model = selected
-            modelByProvider[kind.rawValue] = selected
-            return
-        }
-        guard let choice = SpeechModelInfo.models(for: kind).first(where: { $0.id == id }) else { return }
-        model = choice.id
-        modelByProvider[kind.rawValue] = choice.id
-        if kind == .elevenLabs { elevenLabsModel = choice.id }
+        let id = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard kind.preset != nil, !id.isEmpty else { return }
+        model = id
+        modelByProvider[kind.rawValue] = id
+        if kind == .elevenLabs { elevenLabsModel = id }
     }
 
+    /// Switches provider with the model last chosen there. Without one, only a provider that
+    /// has a single model gets it; any other waits for `selectModel`.
     public mutating func select(_ provider: ASRProviderKind) {
-        if let current = selectedSpeechModel { modelByProvider[kind.rawValue] = current.id }
+        if !kind.isLocal { modelByProvider[kind.rawValue] = speechModelID.isEmpty ? nil : speechModelID }
         kind = provider
+        guard !provider.isLocal else { return }
+        model = modelByProvider[provider.rawValue] ?? ""
         if let preset = provider.preset {
             baseURL = preset.baseURL
-            model = modelByProvider[provider.rawValue] ?? preset.defaultModel
             apiKeyRef = preset.keyRef
             selectModel(speechModelID)
         }
@@ -517,8 +565,8 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         case .apple: return "Apple Speech · \(appleLocale)"
         case .openAI, .openRouter, .groq, .elevenLabs, .deepgram, .soniox,
              .assemblyAI, .cartesia, .speechmatics, .xAI, .mistral, .gemini:
-            return "\(kind.preset?.name ?? kind.rawValue) · \(selectedSpeechModel?.title ?? model)"
-        case .openAICompatible: return "\(URL(string: baseURL)?.host ?? baseURL) · \(model)"
+            return "\(kind.preset?.name ?? kind.rawValue) · \(selectedSpeechModel?.title ?? "no model")"
+        case .openAICompatible: return "\(URL(string: baseURL)?.host ?? baseURL) · \(needsModel ? "no model" : model)"
         }
     }
 
@@ -547,7 +595,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         case .apple: return "Apple Speech"
         case .openAI, .openRouter, .groq, .elevenLabs, .deepgram, .soniox,
              .assemblyAI, .cartesia, .speechmatics, .xAI, .mistral, .gemini:
-            return selectedSpeechModel?.title ?? model
+            return selectedSpeechModel?.title ?? kind.preset?.name ?? kind.rawValue
         case .openAICompatible: return model.isEmpty ? String(localized: "Custom server", bundle: .module) : model
         }
     }
@@ -895,9 +943,7 @@ public struct EndpointPreset: Identifiable, Sendable, Equatable {
         public var id: String { kind.rawValue }
         public let kind: ASRProviderKind
         public let name: String
-        public let modelTitle: String
         public let baseURL: String
-        public var defaultModel: String { ModelCatalog.transcriptionModels(for: kind)[0] }
         public let keyRef: String
         public let purpose: String
         public let detail: String
@@ -908,62 +954,62 @@ public struct EndpointPreset: Identifiable, Sendable, Equatable {
     }
 
     public static let asr: [Speech] = [
-        .init(kind: .soniox, name: "Soniox", modelTitle: "v5", baseURL: "https://api.soniox.com/v1",
+        .init(kind: .soniox, name: "Soniox", baseURL: "https://api.soniox.com/v1",
               keyRef: "asr.soniox", purpose: "Value & mixed languages",
               detail: String(localized: "60+ languages, including switches between them in one sentence.", bundle: .module), price: "~$0.10/hr",
               billingNote: String(localized: "Token-based estimate. Dictionary context can add cost. Uploaded audio and jobs are deleted after use when the API is reachable.", bundle: .module),
               consoleURL: URL(string: "https://console.soniox.com")!, pricingURL: URL(string: "https://soniox.com/pricing")!),
-        .init(kind: .groq, name: "Groq", modelTitle: "Whisper v3 Turbo", baseURL: "https://api.groq.com/openai/v1",
+        .init(kind: .groq, name: "Groq", baseURL: "https://api.groq.com/openai/v1",
               keyRef: "asr.groq", purpose: "Speed & lowest cost",
               detail: String(localized: "Fast inference for short dictation; trades some accuracy for speed.", bundle: .module), price: "$0.04/hr",
               billingNote: String(localized: "10-second minimum billed per request. Inference speed does not include upload or network time.", bundle: .module),
               consoleURL: URL(string: "https://console.groq.com/keys")!, pricingURL: URL(string: "https://console.groq.com/docs/speech-to-text")!),
-        .init(kind: .elevenLabs, name: "ElevenLabs", modelTitle: "Scribe v2", baseURL: "https://api.elevenlabs.io/v1",
+        .init(kind: .elevenLabs, name: "ElevenLabs", baseURL: "https://api.elevenlabs.io/v1",
               keyRef: "asr.elevenlabs", purpose: "Broad language coverage",
               detail: String(localized: "Quality-focused transcription across 90+ languages and varied accents.", bundle: .module), price: "$0.22/hr",
               billingNote: String(localized: "Base API rate. Paid keyterm prompting and audio-event tags are off; your dictionary still applies after refinement.", bundle: .module),
               consoleURL: URL(string: "https://elevenlabs.io/app/developers/api-keys")!, pricingURL: URL(string: "https://elevenlabs.io/pricing/api")!),
-        .init(kind: .openAI, name: "OpenAI", modelTitle: "GPT-Transcribe", baseURL: "https://api.openai.com/v1",
+        .init(kind: .openAI, name: "OpenAI", baseURL: "https://api.openai.com/v1",
               keyRef: "asr.openai", purpose: "Names & technical vocabulary",
               detail: String(localized: "Uses your dictionary as keyword hints with the current transcription model.", bundle: .module), price: "$0.27/hr",
               billingNote: String(localized: "$0.0045 per audio minute. Replaces the older GPT-4o transcription preset.", bundle: .module),
               consoleURL: URL(string: "https://platform.openai.com/api-keys")!, pricingURL: URL(string: "https://developers.openai.com/api/docs/pricing")!),
-        .init(kind: .openRouter, name: "OpenRouter", modelTitle: "Whisper Large v3 Turbo", baseURL: "https://openrouter.ai/api/v1",
+        .init(kind: .openRouter, name: "OpenRouter", baseURL: "https://openrouter.ai/api/v1",
               keyRef: "llm.openrouter", purpose: "Choose a hosted speech model",
               detail: String(localized: "Transcribes audio through OpenRouter's speech endpoint with a separate speech model choice.", bundle: .module), price: String(localized: "Varies by model", bundle: .module),
               billingNote: String(localized: "Models have different billing units. Check the selected model's OpenRouter page before use.", bundle: .module),
               consoleURL: URL(string: "https://openrouter.ai/keys")!, pricingURL: URL(string: "https://openrouter.ai/models?output_modalities=transcription")!),
-        .init(kind: .deepgram, name: "Deepgram", modelTitle: "Nova-3", baseURL: "https://api.deepgram.com/v1",
+        .init(kind: .deepgram, name: "Deepgram", baseURL: "https://api.deepgram.com/v1",
               keyRef: "asr.deepgram", purpose: "Noisy audio & formatting",
               detail: String(localized: "Smart punctuation, dates and numbers. Auto-detects the dominant language.", bundle: .module), price: "$0.258/hr",
               billingNote: String(localized: "Pre-recorded monolingual rate. Auto-detect chooses one language; use Soniox for code-switching. Paid keyterm prompting is off.", bundle: .module),
               consoleURL: URL(string: "https://console.deepgram.com")!, pricingURL: URL(string: "https://deepgram.com/pricing")!),
-        .init(kind: .assemblyAI, name: "AssemblyAI", modelTitle: "Universal Pro", baseURL: "https://api.assemblyai.com/v2",
+        .init(kind: .assemblyAI, name: "AssemblyAI", baseURL: "https://api.assemblyai.com/v2",
               keyRef: "asr.assemblyai", purpose: "Batch accuracy & vocabulary",
               detail: String(localized: "Universal-3.5 Pro and Universal-3.6 Pro batch preview.", bundle: .module), price: String(localized: "See pricing", bundle: .module),
               billingNote: String(localized: "Job deletion is attempted after use. Uploads without a job follow provider retention.", bundle: .module),
               consoleURL: URL(string: "https://www.assemblyai.com/dashboard")!, pricingURL: URL(string: "https://www.assemblyai.com/pricing")!),
-        .init(kind: .cartesia, name: "Cartesia", modelTitle: "Ink-Whisper", baseURL: "https://api.cartesia.ai",
+        .init(kind: .cartesia, name: "Cartesia", baseURL: "https://api.cartesia.ai",
               keyRef: "asr.cartesia", purpose: "File recognition with a chosen language",
               detail: String(localized: "Broad language coverage; select a speech language before recording.", bundle: .module), price: String(localized: "See pricing", bundle: .module),
               billingNote: String(localized: "Ink-Whisper is the file model. Automatic detection and streaming Ink-2 are unavailable here.", bundle: .module),
               consoleURL: URL(string: "https://play.cartesia.ai/keys")!, pricingURL: URL(string: "https://cartesia.ai/pricing")!),
-        .init(kind: .speechmatics, name: "Speechmatics", modelTitle: "Enhanced", baseURL: "https://eu1.asr.api.speechmatics.com/v2",
+        .init(kind: .speechmatics, name: "Speechmatics", baseURL: "https://eu1.asr.api.speechmatics.com/v2",
               keyRef: "asr.speechmatics", purpose: "Batch recognition & custom vocabulary",
               detail: String(localized: "Enhanced recognition. Automatic detection chooses one predominant language.", bundle: .module), price: String(localized: "See pricing", bundle: .module),
               billingNote: String(localized: "Uses the EU batch endpoint. Job and audio deletion are attempted after use. Automatic detection works best with at least 60 seconds of speech.", bundle: .module),
               consoleURL: URL(string: "https://portal.speechmatics.com")!, pricingURL: URL(string: "https://www.speechmatics.com/pricing")!),
-        .init(kind: .xAI, name: "xAI", modelTitle: "Grok Voice Transcribe 2.0", baseURL: "https://api.x.ai/v1",
+        .init(kind: .xAI, name: "xAI", baseURL: "https://api.x.ai/v1",
               keyRef: "asr.xai", purpose: "Multilingual speech & keyterms",
               detail: String(localized: "Native transcription with automatic language detection and dictionary hints.", bundle: .module), price: String(localized: "See pricing", bundle: .module),
               billingNote: String(localized: "Audio is sent to xAI. Check current model pricing and account limits before use.", bundle: .module),
               consoleURL: URL(string: "https://console.x.ai")!, pricingURL: URL(string: "https://docs.x.ai/developers/model-capabilities/audio/speech-to-text")!),
-        .init(kind: .mistral, name: "Mistral", modelTitle: "Voxtral Mini Transcribe", baseURL: "https://api.mistral.ai/v1",
+        .init(kind: .mistral, name: "Mistral", baseURL: "https://api.mistral.ai/v1",
               keyRef: "asr.mistral", purpose: "Compact multilingual transcription",
               detail: String(localized: "13 languages, with optional language hints.", bundle: .module), price: String(localized: "See pricing", bundle: .module),
               billingNote: String(localized: "Uses Voxtral Mini Latest. Dictionary substitutions still apply after transcription.", bundle: .module),
               consoleURL: URL(string: "https://console.mistral.ai/api-keys")!, pricingURL: URL(string: "https://mistral.ai/pricing")!),
-        .init(kind: .gemini, name: "Gemini", modelTitle: "Gemini 3.5 Transcribe", baseURL: "https://generativelanguage.googleapis.com/v1beta",
+        .init(kind: .gemini, name: "Gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta",
               keyRef: "asr.gemini", purpose: "Verbatim speech & vocabulary hints",
               detail: String(localized: "Dedicated transcription in verbatim mode, with automatic language detection.", bundle: .module), price: String(localized: "See pricing", bundle: .module),
               billingNote: String(localized: "Uses a separate speech key. Interaction storage is off; uploaded-file deletion is attempted after use.", bundle: .module),

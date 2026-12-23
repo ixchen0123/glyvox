@@ -160,7 +160,8 @@ written to a temporary sibling and renamed; an existing file is refused unless
   whose speaker identification failed.
 - `models download` also takes `speakers` (while that experiment is on) and
   `apple-speech --language <code>`. `models test` checks a cloud speech provider's
-  connection. `refinement load` and `unload` act on LM Studio models.
+  connection. `models list` gives `default` and `active` as null while the chosen
+  provider has no model, and lists a saved cloud model that is no longer offered. `refinement load` and `unload` act on LM Studio models.
 - `models` and `refinement set` reach every stored speech and refinement option:
   custom servers, base URLs, OpenRouter routing, temperature, timeout, speech
   language, Apple locale and Chinese script. A refinement provider used for the

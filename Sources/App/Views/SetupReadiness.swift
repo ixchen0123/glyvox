@@ -427,16 +427,11 @@ struct SetupReadiness {
             cliInstalled: { _ in facts.pending.contains(.cli) ? nil : !facts.cliMissing })
     }
 
-    /// A model or address the recording check refuses whatever keys are saved.
-    private var speechConfigurationIssue: EngineSetupIssue? {
-        switch engineFacts.speech(container.speechConfig).issue {
-        case .speechModelUnchosen: .speechModelUnchosen
-        case .speechEndpoint: .speechEndpoint
-        default: nil
-        }
+    /// A malformed address is refused before recording; a server that does not answer is not.
+    private var speechEndpointIssue: EngineSetupIssue? {
+        engineFacts.speech(container.speechConfig).issue == .speechEndpoint ? .speechEndpoint : nil
     }
 
-    /// A malformed address is refused before recording; a server that does not answer is not.
     private var refinementEndpointIssue: EngineSetupIssue? {
         engineFacts.refinement(container.settings.llm).issue == .refinementEndpoint ? .refinementEndpoint : nil
     }
@@ -450,12 +445,16 @@ struct SetupReadiness {
         return ModelDownloadState(container.downloads.jobs[asr.engineID], saved: facts.speechSavedFraction)
     }
 
+    /// A provider without a model blocks dictation as a missing key does (AD-289).
+    var speechNeedsModel: Bool { container.speechConfig.needsModel }
+
     var speechDetail: String {
         if let reason = container.effectiveProfile.speechModel?.unavailableReason { return reason }
+        if speechNeedsModel { return String(localized: "Model needed") }
         if let issue = speechLanguageIssue { return issue }
         let asr = container.speechConfig
         if !asr.kind.isLocal {
-            if let issue = speechConfigurationIssue { return issue.message }
+            if let issue = speechEndpointIssue { return issue.message }
             guard asr.kind.preset != nil else { return String(localized: "Custom endpoint") }
             return speechKeyPresent ? String(localized: "API key saved") : String(localized: "API key missing or locked")
         }
@@ -473,9 +472,9 @@ struct SetupReadiness {
     /// dictation loads it. Only missing files, keys, bindings, languages or a
     /// failed load need attention.
     var speechTone: StatusDot.Tone {
-        if container.effectiveProfile.speechModel?.unavailableReason != nil || speechLanguageIssue != nil { return .attention }
+        if container.effectiveProfile.speechModel?.unavailableReason != nil || speechNeedsModel || speechLanguageIssue != nil { return .attention }
         let asr = container.speechConfig
-        if !asr.kind.isLocal { return speechConfigurationIssue != nil ? .attention : asr.kind.preset == nil || speechKeyPresent ? .ok : .attention }
+        if !asr.kind.isLocal { return speechEndpointIssue != nil ? .attention : asr.kind.preset == nil || speechKeyPresent ? .ok : .attention }
         if let download = speechDownload { return download.isActive ? .busy : .attention }
         if facts.pending.contains(.speech) { return .busy }
         guard facts.speechInstalled else { return .attention }
@@ -532,6 +531,7 @@ struct SetupReadiness {
         case .speechCatalogue(let message): detail = String(localized: "\(app) uses \(profile). \(message)")
         case .speechLanguage: detail = String(localized: "\(app) uses \(profile), whose speech model doesn't support the selected language")
         case .speechModelMissing: detail = String(localized: "\(app) uses \(profile), whose speech model isn't installed")
+        case .speechModelNotChosen: detail = String(localized: "\(app) uses \(profile), whose speech model hasn't been chosen")
         case .speechEndpoint: detail = String(localized: "\(app) uses \(profile), whose speech endpoint needs checking")
         case .speechKeyMissing: detail = String(localized: "\(app) uses \(profile), whose speech API key is missing or locked")
         case .refinement: detail = String(localized: "\(app) uses \(profile), which refines, but refinement isn't set up")

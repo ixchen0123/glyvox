@@ -318,7 +318,7 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
     public var asr: ASRConfig {
         ASRConfig(kind: engine == .local ? selectedLocalModel.kind : .soniox, whisperModel: whisperModel,
                   qwen3Model: selectedLocalModel == .qwenSmall ? "aufklarer/Qwen3-ASR-0.6B-MLX-4bit" : "aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
-                  appleLocale: appleLocale ?? "zh-TW", model: selectedLocalModel == .gguf ? ggufModel ?? "" : selectedLocalModel == .coreML ? coreMLModel ?? "" : "gpt-transcribe", language: language,
+                  appleLocale: appleLocale ?? "zh-TW", model: selectedLocalModel == .gguf ? ggufModel ?? "" : selectedLocalModel == .coreML ? coreMLModel ?? "" : "", language: language,
                   chineseScript: chineseScript ?? .traditional)
     }
     /// Bounded v1 file contract. Diarization clusters the whole session; independent chunks must not reuse speaker IDs.

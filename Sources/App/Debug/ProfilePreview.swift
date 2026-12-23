@@ -57,6 +57,7 @@ enum ProfilePreview {
         ))
         var cloudConfig = ASRConfig()
         cloudConfig.select(.groq)
+        cloudConfig.selectModel("whisper-large-v3-turbo")
         let cloud = container.profiles.add(RefinementProfile(
             name: "Cloud notes", instructions: "Keep decisions and next steps.",
             speechModel: ProfileSpeechModel(config: cloudConfig)

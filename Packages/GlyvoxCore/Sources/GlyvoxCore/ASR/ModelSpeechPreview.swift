@@ -126,6 +126,7 @@ public enum ModelSpeechPreview {
     /// The same reason from an installed state already measured elsewhere;
     /// reads no files.
     public static func unavailableReason(for asr: ASRConfig, installed: Bool) -> String? {
+        if asr.needsModel { return RecordingPrerequisites.missingSpeechModel }
         if appleSpeechLocale(for: asr) != nil || CloudStreaming.supports(asr) { return nil }
         guard supports(asr) else {
             return String(localized: "Live text is unavailable for \(asr.displayName). Use Apple Speech for preview, or a model marked Live text in Models.", bundle: .module)

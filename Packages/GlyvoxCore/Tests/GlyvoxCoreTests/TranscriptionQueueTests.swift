@@ -536,7 +536,7 @@ final class TranscriptionQueueTests: XCTestCase {
             XCTAssertEqual(timed.asr.engineID, original.engineID, "\(model)")
         }
         XCTAssertEqual(try MediaConfiguration(timing: ASRConfig(kind: .soniox), identifySpeakers: true).engine, .soniox)
-        XCTAssertThrowsError(try MediaConfiguration(timing: ASRConfig(kind: .openAI), identifySpeakers: false)) {
+        XCTAssertThrowsError(try MediaConfiguration(timing: ASRConfig(kind: .openAI, model: "gpt-transcribe"), identifySpeakers: false)) {
             XCTAssertEqual(TranscriptionItemError($0).code, .unsupported)
         }
     }

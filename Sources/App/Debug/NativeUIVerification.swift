@@ -271,7 +271,7 @@ enum NativeUIVerification {
             close(window)
         }
         verifyLocalReadiness(container, directory: directory)
-        container.settings.asr = ASRConfig(kind: .openAICompatible, language: "en")
+        container.settings.asr = ASRConfig(kind: .openAICompatible, model: "fixture", language: "en")
         let ready = show(HomePage().environment(container).contentIsland(), width: 604, height: 900)
         let row = text(find(id: "readiness.speech", in: ready))
         precondition(row.contains("Ready") && row.contains("Custom endpoint") && !row.contains("Needs attention"))
@@ -317,7 +317,7 @@ enum NativeUIVerification {
 
         var profile = container.profiles.activeProfile
         let saved = profile
-        var retired = ASRConfig(kind: .groq)
+        var retired = ASRConfig(kind: .transcribeCpp)
         retired.model = "retired-fixture-model"
         profile.speechModel = ProfileSpeechModel(config: retired)
         container.profiles.update(profile)
@@ -334,7 +334,7 @@ enum NativeUIVerification {
     }
 
     private static func verifyPractice(_ container: AppContainer, directory: URL) {
-        var retired = ASRConfig(kind: .groq)
+        var retired = ASRConfig(kind: .transcribeCpp)
         retired.model = "retired-fixture-model"
         var profile = container.profiles.activeProfile
         profile.speechModel = ProfileSpeechModel(config: retired)
@@ -364,7 +364,7 @@ enum NativeUIVerification {
         capture(practice, to: directory.appendingPathComponent("practice-selected-engine-ready.png"))
         precondition(press(id: "onboarding.back", in: practice)); pump()
         precondition(!settings.isOnboardingPractice && settings.onboarding.step == .shortcut)
-        precondition(container.speechConfig.kind == .groq && container.profiles.activeProfile == savedProfile)
+        precondition(container.speechConfig.kind == retired.kind && container.profiles.activeProfile == savedProfile)
         close(practice)
 
         settings.asr = ASRConfig(kind: .parakeet, language: "zh")

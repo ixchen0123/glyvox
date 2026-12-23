@@ -84,7 +84,7 @@ struct OnboardingView: View {
             container.hotkeys.rehearsing = false
             container.settings.endOnboardingPractice()
         }
-        .task(id: speech.config.keyRef) { await speech.refreshKey() }
+        .task(id: speech.credential) { await speech.refreshKey() }
         .onReceive(NotificationCenter.default.publisher(for: Keychain.didChange).receive(on: DispatchQueue.main)) { _ in
             Task { await speech.refreshKey() }
         }
@@ -297,7 +297,12 @@ struct OnboardingView: View {
 final class OnboardingSpeechChoice {
     var useCloud = false
     var localChoice = ModelCatalogue.firstRunEntry.id
-    var cloudChoice: ASRProviderKind = .groq
+    /// Nil until the user chooses: setup preselects no provider and no model of one that
+    /// has several (AD-289).
+    var cloudChoice: ASRProviderKind?
+    private var chosenModels: [ASRProviderKind: String] = [:]
+    /// OpenRouter's own list once it has loaded; its built-in choices until then.
+    private var openRouterModels: [SpeechModelInfo] = []
     private(set) var recommendation = ModelCatalogue.recommendation
     var recommendedID: String { recommendation.model.catalogueID }
     private(set) var localInstalled = false
@@ -306,7 +311,10 @@ final class OnboardingSpeechChoice {
     private weak var container: AppContainer?
     @ObservationIgnored private let isInstalled: (ASRConfig) -> Bool
 
-    init(isInstalled: @escaping (ASRConfig) -> Bool = { LocalModels.isInstalled($0) }) { self.isInstalled = isInstalled }
+    init(isInstalled: @escaping (ASRConfig) -> Bool = { LocalModels.isInstalled($0) }, keyPresent: Bool = false) {
+        self.isInstalled = isInstalled
+        self.keyPresent = keyPresent
+    }
 
     var entry: ModelEntry {
         ModelCatalogue.entries.first { $0.id == localChoice }
@@ -319,13 +327,29 @@ final class OnboardingSpeechChoice {
         let suggested = [initial] + measured.filter { $0.id != initial.id }
         return suggested.contains { $0.id == entry.id } ? suggested : [entry] + suggested
     }
-    var preset: EndpointPreset.Speech { EndpointPreset.asr.first { $0.kind == cloudChoice }! }
+    var preset: EndpointPreset.Speech? { cloudChoice?.preset }
+    /// The key setup needs now.
+    var credential: String? { useCloud ? preset?.keyRef : nil }
+    var cloudModel: String {
+        get { cloudChoice == nil ? "" : config.speechModelID }
+        set { if let cloudChoice, !newValue.isEmpty { chosenModels[cloudChoice] = newValue } }
+    }
+    /// The provider's models, with a saved one it does not list.
+    var cloudModels: [SpeechModelInfo] {
+        guard let cloudChoice else { return [] }
+        let listed = cloudChoice == .openRouter && !openRouterModels.isEmpty ? openRouterModels : SpeechModelInfo.models(for: cloudChoice)
+        guard let selected = config.selectedSpeechModel, !listed.contains(where: { $0.id == selected.id }) else { return listed }
+        return [selected] + listed
+    }
     private var base: ASRConfig { container?.settings.asr ?? ASRConfig() }
     var localConfig: ASRConfig { entry.config(from: base) }
     var config: ASRConfig {
         if !useCloud { return localConfig }
         var config = base
-        config.select(cloudChoice)
+        if let cloudChoice {
+            config.select(cloudChoice)
+            if let model = chosenModels[cloudChoice] { config.selectModel(model) }
+        }
         return config
     }
     var download: ModelDownloadStore.Job? { container?.downloads.jobs[localConfig.engineID] }
@@ -339,7 +363,7 @@ final class OnboardingSpeechChoice {
         !useCloud && !localInstalled && download?.failure != nil && download?.canRetry == false
     }
     var canContinue: Bool {
-        languageIssue == nil && !downloadRefused && (!useCloud || keyPresent)
+        languageIssue == nil && !downloadRefused && (!useCloud || preset != nil && !config.needsModel && keyPresent)
     }
     /// The main button starts the chosen model's download and moves on.
     var needsDownload: Bool { !useCloud && !localInstalled && !isDownloading }
@@ -348,8 +372,9 @@ final class OnboardingSpeechChoice {
         self.container = container
         let current = container.settings.onboarding.chosenSpeech ?? container.settings.asr
         recommendation = ModelCatalogue.recommendation
-        useCloud = !current.kind.isLocal && current.kind.preset != nil
-        cloudChoice = current.kind.preset?.kind ?? .groq
+        cloudChoice = current.kind.preset?.kind
+        useCloud = cloudChoice != nil || RenderMode.value("SETUP_CLOUD") == "1"
+        cloudModel = current.speechModelID
         let keepCurrent = container.settings.onboarding.chosenSpeech != nil || container.settings.hadExistingSetup
             || container.settings.onboarding.step == .practice || isInstalled(current)
         localChoice = ModelCatalogue.entries.first {
@@ -362,11 +387,15 @@ final class OnboardingSpeechChoice {
 
     func refreshKey() async {
         keyPresent = false
-        guard useCloud, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
-        let account = config.keyRef
+        guard let account = credential, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
         let present = await Task.detached { Keychain.presence(account) == .saved }.value
-        guard account == config.keyRef else { return }
+        guard account == credential else { return }
         keyPresent = present
+    }
+
+    func loadOpenRouterModels() async {
+        guard useCloud, cloudChoice == .openRouter, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
+        if let fetched = try? await OpenRouterSpeechCatalog.fetch(), !fetched.isEmpty { openRouterModels = fetched }
     }
 }
 

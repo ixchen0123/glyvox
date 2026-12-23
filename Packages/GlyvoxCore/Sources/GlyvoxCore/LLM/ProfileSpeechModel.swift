@@ -15,10 +15,21 @@ public struct ProfileSpeechModel: Codable, Sendable, Equatable, Hashable {
         case .cohere: model = config.cohereModel
         case .whisperKit: model = config.whisperModel
         case .apple, .parakeet, .fireRed, .senseVoice, .senseVoiceMultilingual, .orukeet, .haasJa: model = ""
-        default: model = config.model
+        default: model = config.speechModelID
         }
         baseURL = kind == .openAICompatible ? config.baseURL : nil
         apiKeyRef = kind == .openAICompatible ? config.apiKeyRef : nil
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(ASRProviderKind.self, forKey: .kind)
+        let saved = try c.decode(String.self, forKey: .model)
+        // Only versions before AD-289 bound OpenRouter without naming a model; they ran this one.
+        let isBlank = saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        model = kind == .openRouter && isBlank ? "openai/whisper-1" : saved
+        baseURL = try c.decodeIfPresent(String.self, forKey: .baseURL)
+        apiKeyRef = try c.decodeIfPresent(String.self, forKey: .apiKeyRef)
     }
 
     public func applying(to appDefault: ASRConfig) -> ASRConfig {
@@ -40,14 +51,13 @@ public struct ProfileSpeechModel: Codable, Sendable, Equatable, Hashable {
         return config
     }
 
-    /// Never silently substitute a catalogue default for a retired binding.
+    /// Never silently substitute a catalogue default for a retired binding. A cloud model
+    /// that is not listed is sent as saved, like the app default (AD-289).
     public var unavailableReason: String? {
         if (kind == .transcribeCpp && GGUFModelCatalog.model(model) == nil) ||
             (kind == .fluidAudio && CoreMLSpeechModelCatalog.model(model) == nil) {
             return String(localized: "This profile's speech model is no longer available. Choose another model or Use App Default in Profiles.", bundle: .module)
         }
-        guard kind.preset != nil, kind != .openRouter,
-              !SpeechModelInfo.models(for: kind).contains(where: { $0.id == model }) else { return nil }
-        return String(localized: "This profile's speech model is no longer available. Choose another model or Use App Default in Profiles.", bundle: .module)
+        return nil
     }
 }

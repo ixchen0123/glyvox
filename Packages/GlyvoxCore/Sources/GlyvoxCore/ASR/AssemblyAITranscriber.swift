@@ -23,7 +23,8 @@ public struct AssemblyAITranscriber: Transcriber {
     public func prepare() async throws {}
 
     func payload(audioURL: String, hints: TranscriptionHints) throws -> [String: Any] {
-        guard SpeechModelInfo.models(for: .assemblyAI).contains(where: { $0.id == model }) else {
+        // The one ID known to belong to the WebSocket API only; any other saved model is sent as it is.
+        guard model != "universal-3-6-pro" else {
             throw TranscriberError.providerFailure("AssemblyAI", String(localized: "Unsupported batch model: \(model). Choose a model on Models.", bundle: .module))
         }
         let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .assemblyAI, model: model, language: hints.languageCode ?? "auto")).language
@@ -87,8 +88,11 @@ public struct AssemblyAITranscriber: Transcriber {
             var engine = id
             if let used = job.speech_model_used, used != model,
                !(model == "universal-3-6-pro-preview" && used == "universal-3-6-pro") {
-                // AssemblyAI announced this switch for a retired model; any other one is a failure (AD-283).
-                guard SpeechModelRetirement.of(.assemblyAI, model: model)?.accepts(used, at: now()) == true else {
+                // AssemblyAI announced this switch for a retired model (AD-283), and Glyvox knows
+                // nothing of the names a saved model outside its list answers to (AD-289). Any
+                // other listed model answering is a failure.
+                let isUnlisted = !SpeechModelInfo.models(for: .assemblyAI).contains { $0.id == model }
+                guard isUnlisted || SpeechModelRetirement.of(.assemblyAI, model: model)?.accepts(used, at: now()) == true else {
                     throw TranscriberError.providerFailure("AssemblyAI", String(localized: "Requested \(model), but AssemblyAI used \(used). Choose another model or retry.", bundle: .module))
                 }
                 engine = "assemblyAI:\(used)"

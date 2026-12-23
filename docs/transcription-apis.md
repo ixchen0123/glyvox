@@ -6,7 +6,16 @@ These are file-transcription APIs: Glyvox sends the captured audio after
 recording stops, unless [live text](#live-text-ad-123) already produced the
 transcript. Streaming first-token latency is not dictation completion latency.
 
-| Provider / default model | Why it is included | Published USD per audio hour | Important tradeoff |
+Glyvox recommends no provider's model (AD-289). A provider used for the first time
+waits for the user's own choice; only one with a single model needs none. Without a
+model nothing is recorded, read from the Keychain or sent, as with a missing key. A
+saved model Glyvox does not list, in settings or a profile, is sent exactly as saved
+and marked as not in the list; it is never replaced. The first launch of a version
+with this rule writes down the model an earlier version was using, once
+(`ASRConfig.keepModelsBeforeChoice`), so an update changes nothing. The custom speech
+server remembers its own model. The table describes one model of each provider.
+
+| Provider / model | Why it is included | Published USD per audio hour | Important tradeoff |
 |---|---|---|---|
 | Soniox / `stt-async-v5` | Value and Chinese/English code-switching, with vocabulary context | About $0.10 | Token-based estimate; context adds cost. Upload, job creation and polling add network round trips. |
 | Groq / `whisper-large-v3-turbo` | Speed and the lowest listed base price in this selection | $0.04 | Older Whisper architecture, with lower reported accuracy than Groq's full Whisper model. Each request bills at least 10 seconds. |
@@ -113,7 +122,7 @@ Chat Completions endpoint used for refinement. Glyvox loads models from
 `GET /api/v1/models?output_modalities=transcription`; the default models query
 does not include them. Only entries declaring transcription output are selectable.
 The live list can be refreshed, and four documented choices remain shown if
-catalog loading fails: `openai/whisper-large-v3-turbo` (the default),
+catalog loading fails: `openai/whisper-large-v3-turbo`,
 `openai/gpt-transcribe`, `qwen/qwen3-asr-1.7b`, and `openai/whisper-1`, which was
 the default through 0.35 and stays selected for everyone who already uses it. A selected model ID
 survives a catalog refresh or app restart even if it is temporarily absent.
@@ -173,8 +182,8 @@ visual fixtures only during `--render-window`; no credentials or network calls.
 
 ## Provider integration notes
 
-- OpenAI defaults to GPT-Transcribe and also offers both GPT-4o transcription
-  variants. GPT-Transcribe uses `languages[]` and `keywords[]`; GPT-4o uses `language`
+- OpenAI offers GPT-Transcribe and both GPT-4o transcription variants.
+  GPT-Transcribe uses `languages[]` and `keywords[]`; GPT-4o uses `language`
   and `prompt`. Both GPT-4o variants write at most 2,000 tokens per request and
   return a cut-off transcript without saying so (AD-267), so `CloudOutputCap`
   sends recordings over four minutes in even parts, cut at quiet points, at the same
@@ -188,7 +197,7 @@ visual fixtures only during `--render-window`; no credentials or network calls.
   rate as non-speech (AD-143), dropping an opening segment that restates the
   script prompt; on silence Whisper otherwise returned subtitle lines. Custom
   endpoints keep `response_format=json`.
-- Scribe v1 is not offered; saved Scribe v1 configurations use Scribe v2.
+- Scribe v1 is not offered; Scribe v1 configurations saved before AD-289 use Scribe v2.
 - OpenRouter speech uses its native JSON transcription request: WAV bytes as plain
   base64 in `input_audio.data`, `input_audio.format = "wav"`, and a transcription
   model slug. Its Keychain key is shared with OpenRouter refinement. Speech never

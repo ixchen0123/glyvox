@@ -18,7 +18,14 @@ struct SpeechModelResolver {
     /// Shared language settings and the custom endpoint come from here.
     let base: ASRConfig
 
-    init(_ container: AppContainer) { base = container.settings.asr }
+    /// Models saved in settings or a profile, which may no longer be listed.
+    private let saved: [ASRConfig]
+
+    init(_ container: AppContainer) {
+        let base = container.settings.asr
+        self.base = base
+        saved = [base] + container.profiles.profiles.compactMap { $0.speechModel?.applying(to: base) }
+    }
 
     var choices: [Choice] {
         let local = ModelCatalogue.entries.map { Choice(id: $0.id, config: $0.config(from: base), entry: $0) }
@@ -30,7 +37,12 @@ struct SpeechModelResolver {
                 return Choice(id: "\(preset.kind.rawValue)/\(model.id)", config: config, entry: nil)
             }
         }
-        return local + cloud
+        var choices = local + cloud
+        for config in saved where config.kind.preset != nil && !config.needsModel {
+            let id = Self.id(of: config)
+            if !choices.contains(where: { $0.id == id }) { choices.append(Choice(id: id, config: config, entry: nil)) }
+        }
+        return choices
     }
 
     func resolve(_ query: String) throws(ControlError) -> Choice {
@@ -45,9 +57,17 @@ struct SpeechModelResolver {
                                     describe: { choice in MainActor.assumeIsolated { choice.summary } })
     }
 
+    /// Nil while a provider or custom server still needs a model (AD-289).
+    static func chosenID(of config: ASRConfig) -> String? { config.needsModel ? nil : id(of: config) }
+
+    /// Where to choose the model such a config needs.
+    static func chooseCommand(_ config: ASRConfig) -> String {
+        config.kind.preset == nil ? "glyvox models use custom/<model>" : "glyvox models list --provider \(config.kind.rawValue)"
+    }
+
     static func id(of config: ASRConfig) -> String {
         if config.kind == .openAICompatible { return "custom/\(config.model)" }
-        if !config.kind.isLocal { return "\(config.kind.rawValue)/\(config.model)" }
+        if !config.kind.isLocal { return "\(config.kind.rawValue)/\(config.speechModelID)" }
         return ModelCatalogue.entries.first { $0.isSelected(config) }?.id ?? config.engineID
     }
 }

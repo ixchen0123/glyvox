@@ -105,7 +105,7 @@ enum ArchitectureVerification {
             settings = AppSettings(defaults: defaults)
             // A cleanup completion starts ModelLifecycle. These choices make its
             // startup a no-op without any local model or server discovery.
-            settings.asr = ASRConfig(kind: .openAI, language: "en")
+            settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
             settings.llm = LLMConfig(kind: .none)
             settings.audioRetention = .forever
             probe = CleanupProbe()
@@ -399,7 +399,7 @@ enum ArchitectureVerification {
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: directory) }
         let settings = AppSettings(defaults: defaults)
-        settings.asr = ASRConfig(kind: .openAI); settings.llm = LLMConfig(kind: .none)
+        settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe"); settings.llm = LLMConfig(kind: .none)
         var owner: AppContainer? = AppContainer(settings: settings, dataDirectory: directory)
         try require(owner?.dataLease != nil, "First data owner was rejected")
         let names = ["dictionary.json", "profiles.json", "cleanup.json"]

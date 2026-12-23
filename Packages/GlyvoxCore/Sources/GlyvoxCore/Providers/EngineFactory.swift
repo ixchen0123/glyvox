@@ -78,6 +78,7 @@ public actor EngineFactory {
             if config.kind.isLocal { local[id] = engine }
             return engine
         }
+        if config.needsModel { return CredentialFailureEngine(id: id, error: TranscriberError.modelNotChosen) }
         let key: String?
         do { key = config.kind.isLocal ? nil : try credentialReader(config.keyRef) }
         catch { return CredentialFailureEngine(id: id, error: error) }
@@ -114,19 +115,19 @@ public actor EngineFactory {
         case .deepgram:
             return DeepgramTranscriber(model: config.speechModelID, apiKey: key)
         case .soniox:
-            return SonioxTranscriber(apiKey: key)
+            return SonioxTranscriber(model: config.speechModelID, apiKey: key)
         case .assemblyAI:
             return AssemblyAITranscriber(model: config.speechModelID, apiKey: key)
         case .cartesia:
-            return CartesiaTranscriber(apiKey: key)
+            return CartesiaTranscriber(model: config.speechModelID, apiKey: key)
         case .speechmatics:
-            return SpeechmaticsTranscriber(apiKey: key)
+            return SpeechmaticsTranscriber(model: config.speechModelID, apiKey: key)
         case .xAI:
-            return XAITranscriber(apiKey: key)
+            return XAITranscriber(model: config.speechModelID, apiKey: key)
         case .mistral:
-            return MistralTranscriber(apiKey: key)
+            return MistralTranscriber(model: config.speechModelID, apiKey: key)
         case .gemini:
-            return GeminiTranscriber(apiKey: key)
+            return GeminiTranscriber(model: config.speechModelID, apiKey: key)
         case .openAICompatible:
             let url = URL(string: config.baseURL) ?? URL(string: "https://api.openai.com/v1")!
             return OpenAICompatibleTranscriber(baseURL: url, model: config.model, apiKey: key)

@@ -3,14 +3,16 @@ import os
 
 /// File upload -> async job -> poll -> text. Cleanup is scoped to this call's IDs.
 public struct SonioxTranscriber: Transcriber {
-    public let id = "soniox:stt-async-v5"
+    public var id: String { "soniox:\(model)" }
+    public let model: String
     public let apiKey: String?
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
     private let pollInterval: TimeInterval
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "soniox")
 
-    public init(apiKey: String?, timeout: TimeInterval = 60, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
+    public init(model: String = "stt-async-v5", apiKey: String?, timeout: TimeInterval = 60, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
+        self.model = model
         self.apiKey = apiKey
         self.timeout = timeout
         self.http = TranscriptionHTTP(session: session)
@@ -20,7 +22,7 @@ public struct SonioxTranscriber: Transcriber {
     public func prepare() async throws {}
 
     func payload(fileID: String, hints: TranscriptionHints) -> [String: Any] {
-        var body: [String: Any] = ["model": "stt-async-v5", "file_id": fileID, "enable_language_identification": true]
+        var body: [String: Any] = ["model": model, "file_id": fileID, "enable_language_identification": true]
         if let language = hints.isoLanguage { body["language_hints"] = [language] }
         // Hints stay non-strict so Chinese/English code-switching remains possible.
         let terms = hints.vocabularyTerms.prefix(100).map { String($0.prefix(100)) }

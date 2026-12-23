@@ -120,6 +120,9 @@ final class AppRuleReadinessTests: XCTestCase {
             groq.select(.groq)
             bind(store, RefinementProfile.summaryID, to: groq)
             store.addAppRule(.family(.workChat), profileID: RefinementProfile.summaryID)
+            XCTAssertEqual(status(store, settings, facts(keys: [groq.keyRef: true])), [.issue(.speechModelNotChosen)])
+            groq.selectModel("whisper-large-v3")
+            bind(store, RefinementProfile.summaryID, to: groq)
             XCTAssertEqual(AppRuleReadiness.speechKeyRefs(AppRuleReadiness.setups(profiles: store, settings: settings)), [groq.keyRef])
             XCTAssertEqual(status(store, settings, facts(keys: [groq.keyRef: false])), [.issue(.speechKeyMissing)])
             XCTAssertEqual(status(store, settings, facts(keys: [groq.keyRef: Bool?.none])), [.checking])
@@ -146,8 +149,10 @@ final class AppRuleReadinessTests: XCTestCase {
             parakeet.select(.parakeet)
             var groq = settings.asr
             groq.select(.groq)
+            let unchosen = groq
+            groq.selectModel("whisper-large-v3")
             let microphone = Microphone(id: AudioDeviceID(7), uid: "fixture", name: "Fixture")
-            for (binding, installed, key) in [(parakeet, false, false), (parakeet, true, false), (groq, true, false), (groq, true, true)] {
+            for (binding, installed, key) in [(parakeet, false, false), (parakeet, true, false), (groq, true, false), (groq, true, true), (unchosen, true, true)] {
                 bind(store, RefinementProfile.summaryID, to: binding)
                 store.addAppRule(.family(.workChat), profileID: RefinementProfile.summaryID)
                 let setup = try XCTUnwrap(AppRuleReadiness.setups(profiles: store, settings: settings).first)

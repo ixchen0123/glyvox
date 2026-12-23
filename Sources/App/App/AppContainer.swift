@@ -543,7 +543,8 @@ final class AppContainer {
     var missingSetupStep: OnboardingProgress.Step? {
         let ready = { (speech: ASRConfig) in
             speech.kind.isLocal ? LocalModels.isInstalled(speech)
-                : speech.kind.preset == nil || RenderMode.excludesCredentials || Keychain.presence(speech.keyRef) != .missing
+                : speech.kind.preset == nil || !speech.needsModel
+                    && (RenderMode.excludesCredentials || Keychain.presence(speech.keyRef) != .missing)
         }
         if !ready(speechConfig), !ready(settings.asr) { return .speech }
         let needsAccessibility = settings.outputDestination == .cursor && !permissions.accessibilityGranted

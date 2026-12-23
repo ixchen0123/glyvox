@@ -13,7 +13,7 @@ final class DictationAttentionTests: XCTestCase {
         defer { isolated.tearDown() }
         let container = isolated.container
         container.hotkeys.suspended = true
-        container.settings.asr = ASRConfig(kind: .openAI, language: "en")
+        container.settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
         container.settings.llm.select(.none)
         container.settings.outputDestination = .cursor
         container.settings.microphone = MicrophonePreference(uid: "fixture-main", name: "Fixture Main", channelIndex: 0)
@@ -47,7 +47,7 @@ final class DictationAttentionTests: XCTestCase {
     func testFactsStillBeingCheckedNeverWarn() {
         withContainer { container in
             // Another provider's key has not been looked for yet.
-            container.settings.asr = ASRConfig(kind: .groq, language: "en")
+            container.settings.asr = ASRConfig(kind: .groq, model: "whisper-large-v3", language: "en")
             XCTAssertNil(container.readiness.attention)
             container.credentialPresence.setPreview(speech: false, refinement: true, for: container)
             XCTAssertEqual(container.readiness.attention, .speechKey)
@@ -108,14 +108,19 @@ final class DictationAttentionTests: XCTestCase {
             // A custom server's key is optional, but its address and model are not.
             container.credentialPresence.setPreview(.missing, for: container.speechConfig.keyRef)
             XCTAssertEqual(container.readiness.attention, .speechKey)
-            container.settings.asr = ASRConfig(kind: .openAICompatible, language: "en")
+            container.settings.asr = ASRConfig(kind: .openAICompatible, model: "m", language: "en")
             XCTAssertNil(container.readiness.attention)
             container.settings.asr.baseURL = "not a server"
             XCTAssertEqual(container.readiness.attention, .speechEndpoint)
             XCTAssertEqual(container.readiness.speechTone, .attention)
             container.settings.asr.model = " "
             XCTAssertEqual(container.readiness.attention, .speechModelUnchosen)
-            XCTAssertEqual(container.readiness.speechDetail, container.readiness.detail(of: .speechModelUnchosen))
+            XCTAssertEqual(container.readiness.speechDetail, "Model needed")
+            XCTAssertEqual(container.readiness.detail(of: .speechModelUnchosen), RecordingPrerequisites.missingSpeechModel)
+            // A provider used for the first time says so before it asks for a key (AD-289).
+            container.settings.asr = ASRConfig(kind: .groq, language: "en")
+            container.credentialPresence.setPreview(.missing, for: container.speechConfig.keyRef)
+            XCTAssertEqual(container.readiness.attention, .speechModelUnchosen)
         }
     }
 

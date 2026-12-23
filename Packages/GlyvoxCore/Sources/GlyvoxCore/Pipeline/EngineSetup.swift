@@ -8,7 +8,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
     /// The bundled catalogue for the model is damaged (reinstall message).
     case speechCatalogue(String)
     case speechModelMissing
-    /// A cloud or custom model without a name.
+    /// A provider or custom server without a chosen model (AD-289).
     case speechModelUnchosen
     /// The custom server's address is not an HTTP(S) URL.
     case speechEndpoint
@@ -26,7 +26,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         switch self {
         case .speechLanguage(let message), .speechCatalogue(let message), .appleIntelligence(let message): message
         case .speechModelMissing: String(localized: "Install the speech model in Models.", bundle: .module)
-        case .speechModelUnchosen: String(localized: "Choose a speech model in Models.", bundle: .module)
+        case .speechModelUnchosen: RecordingPrerequisites.missingSpeechModel
         case .speechEndpoint: String(localized: "Check the speech endpoint in Models.", bundle: .module)
         case .speechKeyMissing: String(localized: "Add a speech API key in Models.", bundle: .module)
         case .speechKeyLocked: String(localized: "Speech key locked. Use Allow Access in Models.", bundle: .module)
@@ -86,7 +86,7 @@ public struct EngineSetupFacts {
             guard let installed = installed(asr) else { return .checking }
             return installed ? .ready : .issue(.speechModelMissing)
         }
-        if asr.speechModelID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .issue(.speechModelUnchosen) }
+        if asr.needsModel { return .issue(.speechModelUnchosen) }
         if asr.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(asr.baseURL) { return .issue(.speechEndpoint) }
         switch key(asr.keyRef) {
         case .locked: return .issue(.speechKeyLocked)

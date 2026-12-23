@@ -210,8 +210,11 @@ final class AdditionalCloudSpeechTests: XCTestCase {
         // AssemblyReplacesARetiredModelByItself (AD-283)
         do {
             let retired = try XCTUnwrap(ISO8601DateFormatter().date(from: "2027-03-01T00:00:00Z"))
-            for (used, now, accepted) in [("assemblyai-stt-3-7", retired.addingTimeInterval(-1), true), ("assemblyai-stt-3-7", retired, true),
-                                          ("a-later-model", retired, true), ("universal-2", retired.addingTimeInterval(-1), false)] {
+            let before = retired.addingTimeInterval(-1), stable = "universal-3-5-pro"
+            // The last one is a saved model Glyvox does not list, sent as saved (AD-289).
+            for (model, used, now, accepted) in [(stable, "assemblyai-stt-3-7", before, true), (stable, "assemblyai-stt-3-7", retired, true),
+                                                 (stable, "a-later-model", retired, true), (stable, "universal-2", before, false),
+                                                 ("an-older-model", "a-later-model", before, true)] {
                 let deleted = expectation(description: "Replaced job deleted")
                 let s = session { request in
                     if request.httpMethod == "DELETE" { deleted.fulfill(); return .init() }
@@ -223,7 +226,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                 }
                 defer { s.invalidateAndCancel() }
                 do {
-                    let result = try await AssemblyAITranscriber(apiKey: "key", session: s, pollInterval: 0.01, now: { now })
+                    let result = try await AssemblyAITranscriber(model: model, apiKey: "key", session: s, pollInterval: 0.01, now: { now })
                         .transcribe(samples: samples, hints: hints)
                     XCTAssertTrue(accepted, used)
                     XCTAssertEqual(result.text, "Kept")

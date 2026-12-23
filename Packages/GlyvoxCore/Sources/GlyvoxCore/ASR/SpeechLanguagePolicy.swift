@@ -78,8 +78,7 @@ public enum SpeechLanguagePolicy {
     ]
 
     public static func capabilities(for config: ASRConfig) -> SpeechLanguageCapabilities {
-        // Native cloud adapters use this resolved selection, including the existing
-        // catalog fallback. OpenRouter and custom endpoints keep exact stored IDs.
+        // The exact model a request names. One that is not listed, or not chosen yet, is unknown.
         let cloudModel = config.speechModelID
         switch config.kind {
         case .fluidAudio:
@@ -181,21 +180,27 @@ public enum SpeechLanguagePolicy {
                 return capability("AssemblyAI Universal-3.6 Pro (Preview)", nil, nil, .hint,
                                   String(localized: "Batch preview language coverage is unverified. A selected language is a hint.", bundle: .module))
             }
+            guard cloudModel == "universal-3-5-pro" else { return unknown(cloudModel) }
             return capability("AssemblyAI Universal-3.5 Pro", assemblyLanguages, true, .hint,
                               String(localized: "\(assemblyLanguages.count) languages. Automatic detection supports language switching.", bundle: .module))
         case .cartesia:
+            guard cloudModel == "ink-whisper" else { return unknown(cloudModel) }
             return capability("Cartesia Ink-Whisper", cartesiaLanguages, false, .forced,
                               String(localized: "Select a speech language; automatic detection is unavailable for the file endpoint.", bundle: .module))
         case .speechmatics:
+            guard cloudModel == "enhanced" else { return unknown(cloudModel) }
             return capability("Speechmatics Enhanced", speechmaticsLanguages, true, .forced,
                               String(localized: "Automatic detection chooses one predominant language and works best with 60 seconds of speech.", bundle: .module))
         case .xAI:
+            guard cloudModel == "grok-voice-transcribe-2.0" else { return unknown(cloudModel) }
             return capability("Grok Voice Transcribe 2.0", nil, true, .hint,
                               String(localized: "Automatic detection supports language switching. A selected language is a hint.", bundle: .module))
         case .mistral:
+            guard cloudModel == "voxtral-mini-latest" else { return unknown(cloudModel) }
             return capability("Voxtral Mini Transcribe", mistralLanguages, true, .hint,
                               String(localized: "\(mistralLanguages.count) languages.", bundle: .module))
         case .gemini:
+            guard cloudModel == "gemini-3.5-transcribe" else { return unknown(cloudModel) }
             return capability("Gemini 3.5 Transcribe", nil, true, .hint,
                               String(localized: "Automatic detection supports mixed languages. A selected language is a hint.", bundle: .module))
         case .openRouter:

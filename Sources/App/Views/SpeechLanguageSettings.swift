@@ -46,7 +46,8 @@ struct SpeechLanguageSettings: View {
             }
             .task { appleLocales = await AppleSpeechTranscriber.supportedLocaleIdentifiers() }
         } else {
-            SettingRow(title: "Language", detail: capabilities.summary) {
+            // Without a model there is no language support to describe yet.
+            SettingRow(title: "Language", detail: config.needsModel ? nil : capabilities.summary) {
                 SoftPicker("Language", selection: Binding(
                     get: { selectedLanguage },
                     set: { settings.asr.language = $0 }

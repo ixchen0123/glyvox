@@ -208,7 +208,7 @@ final class TranscriberWireTests: XCTestCase {
             ] {
                 let s = session { _ in (status, response) }
                 do {
-                    _ = try await SpeechConnectionChecker(session: s).check(config: ASRConfig(kind: .openAI), apiKey: "secret-key")
+                    _ = try await SpeechConnectionChecker(session: s).check(config: ASRConfig(kind: .openAI, model: "gpt-transcribe"), apiKey: "secret-key")
                     XCTFail("Expected \(expected)")
                 } catch {
                     XCTAssertEqual(error as? SpeechConnectionError, expected)
@@ -222,7 +222,7 @@ final class TranscriberWireTests: XCTestCase {
             let s = session { _ in throw URLError(.notConnectedToInternet) }
             for (key, expected) in [(" \n", SpeechConnectionError.missingKey), ("key", .network)] {
                 do {
-                    _ = try await SpeechConnectionChecker(session: s).check(config: ASRConfig(kind: .openAI), apiKey: key)
+                    _ = try await SpeechConnectionChecker(session: s).check(config: ASRConfig(kind: .openAI, model: "gpt-transcribe"), apiKey: key)
                     XCTFail("Expected \(expected)")
                 } catch { XCTAssertEqual(error as? SpeechConnectionError, expected) }
             }
@@ -248,10 +248,10 @@ final class TranscriberWireTests: XCTestCase {
             let s = URLSession(configuration: c)
             defer { s.invalidateAndCancel() }
             do {
-                _ = try await SpeechConnectionChecker(session: s, timeout: 0.03).check(config: ASRConfig(kind: .openAI), apiKey: "key")
+                _ = try await SpeechConnectionChecker(session: s, timeout: 0.03).check(config: ASRConfig(kind: .openAI, model: "gpt-transcribe"), apiKey: "key")
                 XCTFail("Expected a timeout")
             } catch { XCTAssertEqual(error as? SpeechConnectionError, .timedOut) }
-            let pending = Task { try await SpeechConnectionChecker(session: s).check(config: ASRConfig(kind: .openAI), apiKey: "key") }
+            let pending = Task { try await SpeechConnectionChecker(session: s).check(config: ASRConfig(kind: .openAI, model: "gpt-transcribe"), apiKey: "key") }
             try? await Task.sleep(for: .milliseconds(10))
             pending.cancel()
             do {
@@ -341,7 +341,7 @@ final class TranscriberWireTests: XCTestCase {
     func testGroqWhisperWireAndScribeNativeAuthIncludingAlternativeModels() throws {
         do {
             let p = ASRProviderKind.groq.preset!
-            let engine = OpenAICompatibleTranscriber(baseURL: URL(string: p.baseURL)!, model: p.defaultModel, apiKey: "groq-key", requiresKey: true)
+            let engine = OpenAICompatibleTranscriber(baseURL: URL(string: p.baseURL)!, model: "whisper-large-v3-turbo", apiKey: "groq-key", requiresKey: true)
             let request = try engine.makeRequest(samples: samples, hints: hints)
             XCTAssertEqual(request.url?.absoluteString, "https://api.groq.com/openai/v1/audio/transcriptions")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer groq-key")

@@ -27,8 +27,10 @@ public enum AppRuleSetupIssue: Equatable, Sendable {
     case speechCatalogue(String)
     /// The shared speech language does not fit the profile's model.
     case speechLanguage(String)
-    /// A local model's files are not installed, or a cloud model is unset.
+    /// A local model's files are not installed.
     case speechModelMissing
+    /// The provider or custom server has no model chosen (AD-289).
+    case speechModelNotChosen
     /// The speech endpoint is not a valid HTTP(S) URL.
     case speechEndpoint
     /// The speech provider's key is missing or locked.
@@ -128,6 +130,7 @@ public enum AppRuleReadiness {
             case .issue(.speechCatalogue(let message)): return .issue(.speechCatalogue(message))
             case .issue(.speechEndpoint): return .issue(.speechEndpoint)
             case .issue(.speechKeyMissing), .issue(.speechKeyLocked): return .issue(.speechKeyMissing)
+            case .issue(.speechModelUnchosen): return .issue(.speechModelNotChosen)
             case .issue: return .issue(.speechModelMissing)
             }
         }

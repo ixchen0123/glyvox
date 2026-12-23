@@ -15,11 +15,27 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
     public var realtimeSpeedFactor: Double? = nil
     public var wordErrorRate: Double? = nil
 
+    /// The model of a provider that has exactly one, which leaves nothing to choose.
+    static func onlyModel(of provider: ASRProviderKind) -> Self? {
+        let models = models(for: provider)
+        return models.count == 1 ? models[0] : nil
+    }
+
+    /// A saved model Glyvox does not list for its provider, which goes by its ID.
+    static func unlisted(id: String, documentationURL: URL) -> Self {
+        Self(id: id, title: id, price: String(localized: "See pricing", bundle: .module),
+             billing: String(localized: "Glyvox has no price for this model. Check the provider's current rate.", bundle: .module),
+             quality: String(localized: "Not rated", bundle: .module),
+             qualityDetail: String(localized: "No comparable transcription accuracy is published for this model.", bundle: .module),
+             speed: String(localized: "Not published", bundle: .module),
+             speedDetail: String(localized: "No comparable file-transcription latency is published. Upload and network time affect your wait.", bundle: .module),
+             documentationURL: documentationURL)
+    }
+
     public static func models(for provider: ASRProviderKind) -> [Self] {
         let unpublished = String(localized: "The provider does not publish comparable file-transcription latency. Upload and network time also affect your wait.", bundle: .module)
         switch provider {
         case .openRouter:
-            // The first model is the default for people new to OpenRouter.
             return [
                 .init(id: "openai/whisper-large-v3-turbo", title: "Whisper Large v3 Turbo", price: String(localized: "See pricing", bundle: .module),
                       billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),

@@ -43,7 +43,7 @@ final class SetupReadinessTests: XCTestCase {
         }
 
         withContainer { container in
-            container.settings.asr = ASRConfig(kind: .openAI, language: "en")
+            container.settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
             XCTAssertNotNil(ASRProviderKind.openAI.preset)
             let readiness = container.readiness
             XCTAssertFalse(readiness.speechKeyPresent, "presence is never read in tests")
@@ -132,7 +132,7 @@ final class SetupReadinessTests: XCTestCase {
         }
 
         withContainer { container in
-            container.settings.asr = ASRConfig(kind: .openAI, language: "en")
+            container.settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
             container.settings.llm.select(.none)
             container.settings.outputDestination = .cursor
             container.settings.microphone = MicrophonePreference(uid: "fixture-main", name: "Fixture Main", channelIndex: 0)

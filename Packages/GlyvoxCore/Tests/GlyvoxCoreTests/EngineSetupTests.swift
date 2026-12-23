@@ -10,8 +10,8 @@ final class EngineSetupTests: XCTestCase {
     }
 
     func testSpeech() {
-        let local = ASRConfig(kind: .senseVoice, language: "en"), cloud = ASRConfig(kind: .groq, language: "en")
-        let custom = ASRConfig(kind: .openAICompatible, language: "en")
+        let local = ASRConfig(kind: .senseVoice, language: "en"), cloud = ASRConfig(kind: .groq, model: "whisper-large-v3", language: "en")
+        let custom = ASRConfig(kind: .openAICompatible, model: "m", language: "en")
         XCTAssertEqual(facts().speech(local), .ready)
         XCTAssertEqual(facts(installed: nil).speech(local), .checking)
         XCTAssertEqual(facts(installed: false).speech(local), .issue(.speechModelMissing))
@@ -22,8 +22,14 @@ final class EngineSetupTests: XCTestCase {
         // A custom server may need no key, but a locked one is refused.
         for key in [EngineSetupFacts.Key.missing, nil] { XCTAssertEqual(facts(key: key).speech(custom), .ready) }
         XCTAssertEqual(facts(key: .locked).speech(custom), .issue(.speechKeyLocked))
-        XCTAssertEqual(facts().speech(ASRConfig(kind: .openAICompatible, baseURL: "not a server", language: "en")), .issue(.speechEndpoint))
+        XCTAssertEqual(facts().speech(ASRConfig(kind: .openAICompatible, baseURL: "not a server", model: "m", language: "en")), .issue(.speechEndpoint))
         XCTAssertEqual(facts().speech(ASRConfig(kind: .openAICompatible, model: " ", language: "en")), .issue(.speechModelUnchosen))
+        // The missing model comes before the key, which is not even read (AD-289).
+        var unread = facts()
+        unread.key = { _ in XCTFail("the key was read"); return .missing }
+        XCTAssertEqual(unread.speech(ASRConfig(kind: .groq, language: "en")), .issue(.speechModelUnchosen))
+        // A saved model that is not listed is used as it is.
+        XCTAssertEqual(facts().speech(ASRConfig(kind: .groq, model: "a-newer-model", language: "en")), .ready)
         let english = WhisperModelVariant.allCases.first(where: \.isEnglishOnly)!.rawValue
         guard case .issue(.speechLanguage) = facts().speech(ASRConfig(kind: .whisperKit, whisperModel: english, language: "zh")) else {
             return XCTFail("an English-only model cannot take Chinese")
@@ -61,10 +67,11 @@ final class EngineSetupTests: XCTestCase {
             do { try RecordingPrerequisites.checkEngines(asr: asr, llm: llm, refinementEnabled: true, environment: environment); return nil }
             catch { return error.localizedDescription }
         }
-        let custom = ASRConfig(kind: .openAICompatible, language: "en")
+        let custom = ASRConfig(kind: .openAICompatible, model: "m", language: "en")
         XCTAssertNil(refusal(custom))
         XCTAssertEqual(refusal(ASRConfig(kind: .senseVoice, language: "en")), EngineSetupIssue.speechModelMissing.message)
-        XCTAssertEqual(refusal(ASRConfig(kind: .groq, language: "en")), EngineSetupIssue.speechKeyMissing.message)
+        XCTAssertEqual(refusal(ASRConfig(kind: .groq, model: "whisper-large-v3", language: "en")), EngineSetupIssue.speechKeyMissing.message)
+        XCTAssertEqual(refusal(ASRConfig(kind: .groq, language: "en")), RecordingPrerequisites.missingSpeechModel)
         XCTAssertEqual(refusal(custom, LLMConfig(kind: .groq)), EngineSetupIssue.refinementKeyMissing.message)
         XCTAssertEqual(refusal(custom, LLMConfig(kind: .appleIntelligence)), "Off")
         XCTAssertEqual(refusal(custom, LLMConfig(kind: .openAICompatible, baseURL: "not a server")), EngineSetupIssue.refinementEndpoint.message)

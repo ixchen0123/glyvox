@@ -5,8 +5,8 @@ import Foundation
 /// providers postpone retirements, and the choice belongs to the user.
 ///
 /// `all` is the only place with these dates. Check them against `source` before
-/// each release. A retiring model stays in `SpeechModelInfo`: removing it would
-/// silently move whoever selected it to the provider's first model.
+/// each release. A retiring model stays in `SpeechModelInfo` while it works:
+/// removing it would only mark it as not in the list for whoever chose it (AD-289).
 public struct SpeechModelRetirement: Sendable, Equatable {
     public let kind: ASRProviderKind
     public let model: String

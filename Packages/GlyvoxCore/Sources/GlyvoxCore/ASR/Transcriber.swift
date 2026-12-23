@@ -134,6 +134,8 @@ public enum TranscriberError: Error, LocalizedError {
     case appleUnavailable
     case missingAPIKey(String)
     case timedOut
+    /// The provider has several models and none is chosen (AD-289).
+    case modelNotChosen
     case providerFailure(String, String)
 
     public var errorDescription: String? {
@@ -150,6 +152,7 @@ public enum TranscriberError: Error, LocalizedError {
         case .appleUnavailable: return String(localized: "Apple speech recognition needs macOS 26 or newer.", bundle: .module)
         case .missingAPIKey(let provider): return String(localized: "Add your \(provider) API key on the Models page.", bundle: .module)
         case .timedOut: return String(localized: "Transcription took too long. Please try again.", bundle: .module)
+        case .modelNotChosen: return RecordingPrerequisites.missingSpeechModel
         case .providerFailure(let provider, let message): return "\(provider): \(message.prefix(300))"
         }
     }

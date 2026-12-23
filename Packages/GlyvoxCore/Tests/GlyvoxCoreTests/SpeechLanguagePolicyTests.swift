@@ -169,9 +169,10 @@ final class SpeechLanguagePolicyTests: XCTestCase {
         }
         do {
             let config = ASRConfig(kind: .deepgram, model: "unknown-old-selection", language: "zh")
-            XCTAssertEqual(config.speechModelID, "nova-3")
-            XCTAssertEqual(SpeechLanguagePolicy.capabilities(for: config),
-                           SpeechLanguagePolicy.capabilities(for: ASRConfig(kind: .deepgram, model: "nova-3")))
+            XCTAssertEqual(config.speechModelID, "unknown-old-selection")
+            XCTAssertNotEqual(SpeechLanguagePolicy.capabilities(for: config),
+                              SpeechLanguagePolicy.capabilities(for: ASRConfig(kind: .deepgram, model: "nova-3")),
+                              "Another model's languages say nothing about this one")
             XCTAssertEqual(try SpeechLanguagePolicy.resolve(config).language, "zh")
         }
         do {

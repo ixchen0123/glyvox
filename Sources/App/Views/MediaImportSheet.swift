@@ -70,6 +70,7 @@ struct MediaImportSheet: View {
         do {
             if textOnly {
                 if let reason = container.effectiveProfile.speechModel?.unavailableReason { return reason }
+                if speech.needsModel { return RecordingPrerequisites.missingSpeechModel }
                 _ = try SpeechLanguagePolicy.resolve(speech)
                 if refining, container.settings.llm.needsModel { return RecordingPrerequisites.missingRefinementModel }
             } else { try jobConfiguration.validate() }

@@ -37,7 +37,7 @@ enum ModelHandlers {
     }
 
     private static func selects(_ choice: Choice, _ config: ASRConfig) -> Bool {
-        choice.entry?.isSelected(config) ?? (choice.config.kind == config.kind && choice.config.model == config.model)
+        choice.entry?.isSelected(config) ?? (choice.config.kind == config.kind && !config.needsModel && choice.config.speechModelID == config.speechModelID)
     }
 
     private static func isUsed(_ choice: Choice, _ container: AppContainer) -> Bool {
@@ -117,8 +117,8 @@ enum ModelHandlers {
             return plain || files.installed || isUsed(choice, container) || container.settings.pinnedSpeechModels.contains(choice.id)
         }
         return ControlResult([
-            "default": .string(SpeechModelResolver.id(of: container.settings.asr)),
-            "active": .string(SpeechModelResolver.id(of: container.speechConfig)),
+            "default": .optional(SpeechModelResolver.chosenID(of: container.settings.asr)),
+            "active": .optional(SpeechModelResolver.chosenID(of: container.speechConfig)),
             "recommended": .string(ModelCatalogue.recommendation.model.catalogueID),
             "models": .array(rows.map { describe($0, $1, container) }),
         ])
@@ -422,6 +422,7 @@ enum ModelHandlers {
         let config = choice.config, name = config.displayName
         guard !config.kind.isLocal else { throw ControlError.invalid("“\(name)” runs on this Mac and needs no connection.", next: "glyvox models list --location cloud") }
         guard config.kind.preset != nil else { throw ControlError(.unsupported, "Glyvox cannot test your own speech server without sending audio.") }
+        guard !config.needsModel else { throw ControlError(.setupRequired, "\(name) has no model chosen.", next: SpeechModelResolver.chooseCommand(config)) }
         let keychain = container.controlKeychain, account = config.keyRef, isolated = container.isolatedData
         let setKey = KeyHandlers.setCommand(account)
         let key = try await Task.detached { try keychain.read(account) }.valueOr(ControlError(.setupRequired, "The \(name) key is locked.", next: "Settings > Models"))

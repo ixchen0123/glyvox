@@ -1,15 +1,16 @@
 import Foundation
 
 public struct MistralTranscriber: Transcriber {
-    public let id = "mistral:voxtral-mini-latest"
+    public var id: String { "mistral:\(model)" }
+    public let model: String
     public let apiKey: String?
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
 
-    public init(apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil,
+    public init(model: String = "voxtral-mini-latest", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil,
                 now: @escaping @Sendable () -> Date = { Date() }) {
-        self.apiKey = apiKey; self.timeout = timeout
-        http = TranscriptionHTTP(session: session, kind: .mistral, model: "voxtral-mini-latest", now: now)
+        self.model = model; self.apiKey = apiKey; self.timeout = timeout
+        http = TranscriptionHTTP(session: session, kind: .mistral, model: model, now: now)
     }
 
     public func prepare() async throws {}
@@ -18,8 +19,8 @@ public struct MistralTranscriber: Transcriber {
         try Task.checkCancellation()
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Mistral")
-        let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .mistral, language: hints.languageCode ?? "auto")).language
-        var fields = [("model", "voxtral-mini-latest"), ("stream", "false")]
+        let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .mistral, model: model, language: hints.languageCode ?? "auto")).language
+        var fields = [("model", model), ("stream", "false")]
         if let language { fields.append(("language", language)) }
         let form = MultipartForm()
         var request = URLRequest(url: URL(string: "https://api.mistral.ai/v1/audio/transcriptions")!)
