@@ -74,6 +74,19 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertTrue(try HistoryStore(inMemory: true).stageStatistics(now: now).isEmpty)
     }
 
+    /// Launch asks this: a dictation that only reached the clipboard is no proof that pasting works.
+    func testDeliveredDictationIsFoundWhateverItsDestination() throws {
+        for (inserted, succeeded, expected) in [(true, nil, true), (false, true, true), (false, false, false), (false, nil, false)] as [(Bool, Bool?, Bool)] {
+            let store = try HistoryStore(inMemory: true)
+            XCTAssertFalse(try store.hasDeliveredDictation())
+            var record = DictationRecord(mode: "clean", family: "document", rawTranscript: "a", refinedText: "a", finalText: "a",
+                                         asrEngine: "test", audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: inserted)
+            record.outputSucceeded = succeeded
+            _ = try store.save(record)
+            XCTAssertEqual(try store.hasDeliveredDictation(), expected, "inserted=\(inserted) succeeded=\(String(describing: succeeded))")
+        }
+    }
+
     /// Merged: save, search and delete, waveform record identity and complete
     /// delivered text, and the WAV header used for saved audio.
     func testSaveSearchDeleteWaveformIdentityAndWavHeader() throws {
