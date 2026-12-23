@@ -3,6 +3,66 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-37-0": {
+    title: "Abre Glyvox al iniciar sesión",
+    changes: [
+      {
+        title: "Abre Glyvox al iniciar sesión",
+        description:
+          "Glyvox ya puede abrirse solo cuando inicias sesión en el Mac. Espera tu atajo en la barra de menús, sin abrir ninguna ventana ni cargar un modelo de voz hasta que dictas. Activa «Abrir al iniciar sesión» en Ajustes, en la sección Comportamiento, o en el último paso de la configuración guiada. Está desactivado hasta que lo hagas.",
+      },
+      {
+        title: "El icono de la barra de menús avisa si no puedes dictar",
+        description:
+          "Si falta un permiso, un modelo de voz o una clave, o si tu atajo no puede funcionar, el micrófono de la barra de menús muestra ahora un pequeño signo de exclamación. La primera línea del menú explica qué pasa y te lleva al lugar donde puedes resolverlo. El signo desaparece en cuanto el dictado vuelve a funcionar.",
+      },
+      {
+        title: "Transcribir muestra el progreso y el tiempo restante",
+        description:
+          "Con los modelos de este Mac, los archivos de menos de 10 minutos no mostraban ningún progreso, y los más largos solo avanzaban cada 10 minutos de audio. Ahora la barra avanza de forma continua con archivos de cualquier duración y, cuando Glyvox conoce la velocidad, muestra cuánto falta aproximadamente. Al reanudar, la barra empieza donde se detuvo la transcripción.",
+      },
+      {
+        title: "Transcribe una grabación con un clic",
+        description:
+          "«Transcribir» en una grabación empieza ahora de inmediato, con el modelo de voz con el que dictas. Glyvox solo pregunta antes si el audio va a salir de tu Mac, si el modelo no está listo o si la última vez elegiste «Con marcas de tiempo». Para otras opciones, abre «Opciones de transcripción» en el menú de la grabación. Las grabaciones terminadas tienen un botón «Copiar», así que ya no hace falta abrir la transcripción.",
+      },
+      {
+        title: "Cambia el idioma mientras se descarga un modelo",
+        description:
+          "Si cambiabas el idioma de voz durante una descarga, Glyvox no pasaba al modelo nuevo ni explicaba por qué. Ahora lo hace si el modelo admite el idioma nuevo. Si no lo admite, Modelos te explica el motivo y qué puedes hacer.",
+      },
+      {
+        title: "Modelos de Soniox y AssemblyAI que se actualizan solos",
+        description:
+          "Soniox sustituirá Soniox v5 por la v6 el 1 de febrero de 2027, y AssemblyAI prevé sustituir Universal-3.5 Pro por AssemblyAI-STT-3.7 el 1 de marzo de 2027. Modelos muestra ahora estas fechas. No tienes que hacer nada: el dictado seguirá funcionando. Las versiones anteriores de Glyvox tratarán el cambio de AssemblyAI como un error, así que actualiza antes de esa fecha si lo usas.",
+      },
+      {
+        title: "Mensajes más breves y coherentes",
+        description:
+          "La misma situación se describe ahora siempre con las mismas palabras, y los mensajes dicen qué puedes hacer. Además, Glyvox llama al permiso que necesita para pegar por lo que hace, insertar texto, porque las versiones más recientes de macOS lo han movido a otra página de Ajustes del Sistema.",
+      },
+      {
+        title: "Una instrucción incompleta ya no sustituye tu texto",
+        description:
+          "Si editabas con la voz un texto seleccionado y la grabación se detenía al llegar al límite, Glyvox podía sustituirlo a partir de media instrucción. Ahora deja tu texto como estaba, copia el resultado y te explica el motivo.",
+      },
+      {
+        title: "Aviso cuando el texto revisado no se pega",
+        description:
+          "Con «Revisar antes de pegar» activado, nada te avisaba si elegías «Pegar» pero el campo de texto había cambiado mientras tanto. Ahora la ventana de grabación vuelve a aparecer y te dice dónde está tu texto.",
+      },
+      {
+        title: "Al salir de Glyvox también se detienen Claude Code y Codex",
+        description:
+          "Si salías de Glyvox mientras probaba el refinamiento o esperaba una respuesta, Claude Code o Codex podían seguir funcionando en segundo plano. Ahora Glyvox detiene los que ha iniciado. Los que abres tú no se ven afectados.",
+      },
+      {
+        title: "Se acabó el «<unk>» en tu texto",
+        description:
+          "Algunos modelos de este Mac podían escribir «<unk>» cuando no reconocían un sonido. Ahora Glyvox lo elimina.",
+      },
+    ],
+  },
   "0-36-0": {
     title: "Claude Code y Codex en la configuración guiada",
     changes: [

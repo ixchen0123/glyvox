@@ -47,6 +47,84 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-37-0",
+    version: "0.37.0",
+    date: "2026-12-24",
+    title: "Open Glyvox when you log in",
+    changes: [
+      {
+        title: "Open Glyvox when you log in",
+        description:
+          "Glyvox can now open by itself when you log in to your Mac. It waits in the menu bar for your shortcut, without opening a window or loading a speech model until you dictate. Turn on Open at login in Settings, under Behavior, or in the last step of guided setup. It is off until you do.",
+        kind: "new",
+      },
+      {
+        title: "The menu bar icon shows when dictation can’t work",
+        description:
+          "If a permission, speech model or key is missing, or your shortcut can’t work, the microphone in the menu bar now carries a small exclamation mark. The first line of the menu says what is wrong and takes you to the place where you can fix it. The mark disappears as soon as dictation works again.",
+        kind: "new",
+      },
+      {
+        title: "Transcribe shows progress and the time left",
+        description:
+          "With models on this Mac, files shorter than 10 minutes showed no progress at all, and longer ones moved only every 10 minutes of audio. The bar now moves steadily for a file of any length and, once Glyvox knows the speed, shows about how long is left. Resume starts the bar where the transcription stopped.",
+        kind: "improved",
+      },
+      {
+        title: "Transcribe a recording with one click",
+        description:
+          "Transcribe on a recording now starts right away, with the speech model you dictate with. Glyvox asks first only when the audio would leave your Mac, the model isn’t ready, or you chose With timestamps last time. For other choices, open Transcription Options in the recording’s menu. Finished recordings have a Copy button, so you no longer have to open the transcript.",
+        kind: "improved",
+      },
+      {
+        title: "Change the language while a model downloads",
+        description:
+          "If you changed the speech language during a download, Glyvox didn’t switch to the new model and didn’t say why. It now switches if the model supports the new language. If it doesn’t, Models explains why and what to do.",
+        kind: "improved",
+      },
+      {
+        title: "Soniox and AssemblyAI models that update automatically",
+        description:
+          "Soniox will replace Soniox v5 with v6 on February 1, 2027, and AssemblyAI plans to replace Universal-3.5 Pro with AssemblyAI-STT-3.7 on March 1, 2027. Models now shows these dates. You don’t need to do anything: dictation keeps working. Earlier versions of Glyvox will report AssemblyAI’s change as an error, so update before then if you use it.",
+        kind: "improved",
+      },
+      {
+        title: "Shorter, more consistent messages",
+        description:
+          "The same situation is now always described in the same words, and messages say what you can do next. Glyvox also calls the permission it needs for pasting by what it does, inserting text, because newer versions of macOS moved it to another page in System Settings.",
+        kind: "improved",
+      },
+      {
+        title: "An unfinished instruction no longer replaces your text",
+        description:
+          "If you were editing selected text by voice and the recording stopped at its limit, Glyvox could replace the selection based on half an instruction. It now leaves your text as it is, copies the result and tells you why.",
+        kind: "fixed",
+      },
+      {
+        title: "A notice when reviewed text wasn’t pasted",
+        description:
+          "With Review before pasting on, nothing told you when you chose Paste but the text field had changed in the meantime. The recording window now comes back and tells you where your text is.",
+        kind: "fixed",
+      },
+      {
+        title: "Quitting Glyvox also stops Claude Code and Codex",
+        description:
+          "If you quit Glyvox while it was testing refinement or waiting for an answer, Claude Code or Codex could keep running in the background. Glyvox now stops the ones it started. Those you opened yourself are not affected.",
+        kind: "fixed",
+      },
+      {
+        title: "No more “<unk>” in your text",
+        description:
+          "Some models on this Mac could write “<unk>” for a sound they didn’t recognize. Glyvox now removes it.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-36-0",
     version: "0.36.0",
     date: "2026-12-23",

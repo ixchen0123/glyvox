@@ -5,6 +5,66 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-37-0": {
+    title: "登入 Mac 時自動打開 Glyvox",
+    changes: [
+      {
+        title: "登入 Mac 時自動打開 Glyvox",
+        description:
+          "Glyvox 現在可以在你登入 Mac 時自動打開。它會在選單列等你按快速鍵，不會打開視窗，開始聽寫後才載入語音模型。請到「設定」的「行為」開啟「在登入時打開」，也可以在設定導覽的最後一步開啟。預設是關閉的。",
+      },
+      {
+        title: "不能聽寫時，選單列圖示會提醒",
+        description:
+          "缺少權限、語音模型或金鑰，或是快速鍵無法使用時，選單列的麥克風圖示現在會多一個小驚嘆號。選單第一行會說明原因，按一下就能前往處理。恢復正常後，驚嘆號會立刻消失。",
+      },
+      {
+        title: "轉錄時顯示進度和剩餘時間",
+        description:
+          "以前用這台 Mac 上的模型轉錄，10 分鐘以內的檔案完全沒有進度，較長的檔案也要每處理完 10 分鐘的聲音才更新一次。現在不論檔案多長，進度都會持續更新；量到速度後，還會顯示大約要多久。按「繼續」時，進度會從上次停下的地方開始。",
+      },
+      {
+        title: "錄音按一下就開始轉錄",
+        description:
+          "在錄音上按「轉錄」，現在會直接用你聽寫時的語音模型開始。只有聲音會傳到這台 Mac 以外、模型還不能用，或你上次選了「加上時間戳記」時，才會先詢問。需要其他選項時，請從錄音的選單打開「轉錄選項」。轉錄完成後可以直接按「拷貝」，不必先打開逐字稿。",
+      },
+      {
+        title: "下載模型途中可以更改語言",
+        description:
+          "以前在下載途中更改語音語言，下載完成後不會換用新模型，也沒有說明原因。現在只要模型支援新的語言，就會照常換用。如果不支援，「模型」會說明原因和處理方式。",
+      },
+      {
+        title: "Soniox 和 AssemblyAI 的模型會自動更新",
+        description:
+          "Soniox 將在 2027 年 2 月 1 日把 Soniox v5 換成 v6，AssemblyAI 預計在 2027 年 3 月 1 日把 Universal-3.5 Pro 換成 AssemblyAI-STT-3.7。「模型」現在會顯示這些日期。你不必做任何事，聽寫會照常運作。較舊的 Glyvox 會把 AssemblyAI 的更換當成錯誤，如果你使用 AssemblyAI，請在那之前更新。",
+      },
+      {
+        title: "提示更簡短，說法也一致",
+        description:
+          "同一種情況現在只用一種說法，並說明接下來可以怎麼做。貼上文字需要的權限，也改以用途稱為「插入文字」，因為較新的 macOS 已把它移到「系統設定」的另一頁。",
+      },
+      {
+        title: "指令沒錄完時，不再取代選取的文字",
+        description:
+          "以前用語音編輯選取的文字時，如果錄到上限而停止，Glyvox 可能會依照只有一半的指令取代文字。現在選取的文字會維持原樣，結果會拷貝到剪貼簿，並說明原因。",
+      },
+      {
+        title: "確認後沒有貼上時會告訴你",
+        description:
+          "開啟「貼上前確認」時，如果按了「貼上」，但輸入欄在這段時間已經改變，以前不會有任何提示。現在錄音視窗會重新出現，告訴你文字在哪裡。",
+      },
+      {
+        title: "結束 Glyvox 時，也會停止 Claude Code 和 Codex",
+        description:
+          "以前在測試潤稿或等待回覆時結束 Glyvox，Claude Code 或 Codex 可能還會在背景執行。現在 Glyvox 會停止由它啟動的工具，不會影響你自己打開的。",
+      },
+      {
+        title: "文字裡不再出現「<unk>」",
+        description:
+          "這台 Mac 上的部分模型遇到認不出的聲音時，可能會寫出「<unk>」。現在 Glyvox 會移除它。",
+      },
+    ],
+  },
   "0-36-0": {
     title: "設定時就能選用 Claude Code 或 Codex",
     changes: [
