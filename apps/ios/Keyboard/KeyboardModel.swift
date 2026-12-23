@@ -14,7 +14,8 @@ final class KeyboardModel {
         /// No running session: start one in Glyvox.
         case needsSession
         case ready
-        case recording(since: Date?)
+        /// `limit`: seconds after which the recording stops by itself.
+        case recording(since: Date?, limit: TimeInterval?)
         case processing
     }
 
@@ -70,7 +71,7 @@ final class KeyboardModel {
         if state.isLive(at: now) {
             switch state.phase {
             case .ready: mode = .ready
-            case .recording: mode = .recording(since: state.recordingStartedAt)
+            case .recording: mode = .recording(since: state.recordingStartedAt, limit: state.recordingLimit)
             case .processing: mode = .processing
             case .off: mode = .needsSession
             }

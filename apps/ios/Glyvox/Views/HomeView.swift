@@ -32,6 +32,10 @@ struct HomeView: View {
             }
             .navigationTitle(Text(verbatim: "Glyvox"))
         }
+        .onChange(of: dictation.limitStopNotice) { _, notice in
+            // Said once the microphone is closed, never into the recording.
+            if let notice { AccessibilityNotification.Announcement(notice).post() }
+        }
         .task(id: ReadinessKey(asr: settings.asr, llm: settings.llm, profile: profiles.activeProfileID,
                                phase: dictation.phase, scene: scenePhase)) {
             setupIssue = dictation.phase == .idle ? dictation.readinessIssue() : nil
@@ -69,10 +73,9 @@ struct HomeView: View {
                 }
                 Spacer(minLength: 8)
                 if dictation.phase == .recording, let started = dictation.recordingStartedAt {
-                    Text(started, style: .timer)
-                        .font(.body.monospacedDigit())
+                    RecordingTimeLabel(started: started, limit: dictation.recordingLimit, elapsedLabel: Text("Recording time"))
+                        .font(.body)
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel(Text("Recording time"))
                 }
             }
             LevelWell(levels: dictation.levels)
@@ -102,7 +105,7 @@ struct HomeView: View {
         switch dictation.phase {
         case .idle: "Ready to dictate"
         case .recording: "Listening…"
-        case .transcribing: "Transcribing…"
+        case .transcribing: dictation.limitStopNotice == nil ? "Transcribing…" : "Limit reached · Transcribing"
         case .refining: "Refining…"
         }
     }

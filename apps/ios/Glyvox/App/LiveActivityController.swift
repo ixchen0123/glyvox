@@ -20,12 +20,7 @@ final class LiveActivityController {
     }
 
     func show(_ state: KeyboardBridge.State) {
-        let content: DictationActivityAttributes.ContentState? = switch state.phase {
-        case .off: nil
-        case .ready: .init(phase: .ready, endsAt: state.endsAt, recordingStartedAt: nil, keepsRecording: state.keepsRecording)
-        case .recording: .init(phase: .recording, endsAt: state.endsAt, recordingStartedAt: state.recordingStartedAt)
-        case .processing: .init(phase: .processing, endsAt: state.endsAt, recordingStartedAt: nil)
-        }
+        let content = Self.content(for: state, at: Date())
         guard content != shown else { return }
         shown = content
         guard let content else {
@@ -42,6 +37,23 @@ final class LiveActivityController {
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
             activityID = try? Activity.request(attributes: DictationActivityAttributes(),
                                                content: ActivityContent(state: content, staleDate: content.endsAt)).id
+        }
+    }
+
+    /// What the activity shows for a state; nil ends it. iOS counts the seconds down by
+    /// itself, so the countdown needs only one update, when it starts.
+    static func content(for state: KeyboardBridge.State, at now: Date) -> DictationActivityAttributes.ContentState? {
+        switch state.phase {
+        case .off: return nil
+        case .ready: return .init(phase: .ready, endsAt: state.endsAt, recordingStartedAt: nil, keepsRecording: state.keepsRecording)
+        case .recording:
+            var stopsAt: Date?
+            if let started = state.recordingStartedAt, let countdown = RecordingLimitCountdown(limit: state.recordingLimit),
+               countdown.reading(after: now.timeIntervalSince(started)) != nil {
+                stopsAt = started.addingTimeInterval(countdown.limit)
+            }
+            return .init(phase: .recording, endsAt: state.endsAt, recordingStartedAt: state.recordingStartedAt, stopsAt: stopsAt)
+        case .processing: return .init(phase: .processing, endsAt: state.endsAt, recordingStartedAt: nil)
         }
     }
 

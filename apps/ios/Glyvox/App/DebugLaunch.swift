@@ -6,7 +6,9 @@ import Foundation
 /// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|profiles|vocabulary|vocabulary-exists|speech|refinement|keyboard-setup|onboarding|keyboard>`
 /// opens that screen (`session` is Home with a keyboard session shown as on), `-GlyvoxConfirm`
 /// opens the question before its deletion, `<kept|kept-replaced|kept-retrying|kept-activity>`
-/// shows Home with a recording that waits for a retry (`kept-activity` also starts its Live Activity) and
+/// shows Home with a recording that waits for a retry (`kept-activity` also starts its Live Activity),
+/// `<limit-countdown|limit-urgent|limit-stopped|limit-notice>` shows Home before and after a
+/// recording reaches its limit (AD-265) and
 /// `-GlyvoxSampleData` fills History, the last result and Transcribe with samples. Release builds contain none of this.
 enum DebugLaunch {
     static var screen: String? {
@@ -32,6 +34,7 @@ enum DebugLaunch {
     @MainActor
     static func loadSampleData(into container: MobileContainer) {
         showKeptRecording(in: container)
+        showRecordingLimit(in: container)
         guard sampleData else { return }
         defer {
             container.controller.debugShow(MobileDictationResult(
@@ -71,6 +74,17 @@ enum DebugLaunch {
         if screen == "kept-activity" { container.controller.debugShowKeptActivity(endingAt: Date().addingTimeInterval(300)) }
     }
 
+    @MainActor
+    private static func showRecordingLimit(in container: MobileContainer) {
+        switch screen {
+        case "limit-countdown": container.dictation.showPreviewLimit(remaining: 25)
+        case "limit-urgent": container.dictation.showPreviewLimit(remaining: 9)
+        case "limit-stopped": container.dictation.showPreviewLimit(remaining: nil)
+        case "limit-notice": container.controller.debugShow(notice: RecordingLimitStop.phoneSetting(seconds: 600).notice)
+        default: break
+        }
+    }
+
     /// Nine hours apart, so the times always include a morning and an afternoon.
     static var sampleRecords: [DictationRecord] {
         let samples = [
@@ -94,7 +108,8 @@ import SwiftUI
 
 /// The keyboard as it appears in another app, for `-GlyvoxScreen keyboard`.
 /// `-GlyvoxKeyboardPhase ready|recording|off` sets the shared session state first;
-/// `-GlyvoxKeyboardKept` adds a recording that waits for a retry.
+/// `-GlyvoxKeyboardKept` adds a recording that waits for a retry and `-GlyvoxKeyboardLimit`
+/// a recording nine seconds before its limit or, in `ready`, one that stopped there.
 struct KeyboardPreviewScreen: View {
     @State private var model = KeyboardModel(proxy: { nil }, hasFullAccess: { true }, nextKeyboard: {})
 
@@ -118,11 +133,12 @@ struct KeyboardPreviewScreen: View {
                 $0 + 1 < arguments.count ? KeyboardBridge.State.Phase(rawValue: arguments[$0 + 1]) : nil
             } ?? .ready
             let now = Date()
+            let atLimit = arguments.contains("-GlyvoxKeyboardLimit")
             KeyboardBridge.Store()?.state = KeyboardBridge.State(
                 phase: phase, endsAt: phase == .off ? nil : now.addingTimeInterval(300),
-                recordingStartedAt: phase == .recording ? now.addingTimeInterval(-7) : nil,
-                message: nil, updatedAt: now,
-                keepsRecording: arguments.contains("-GlyvoxKeyboardKept") ? true : nil)
+                recordingStartedAt: phase == .recording ? now.addingTimeInterval(atLimit ? -591 : -7) : nil,
+                message: atLimit && phase != .recording ? RecordingLimitStop.phoneSetting(seconds: 600).notice : nil, updatedAt: now,
+                keepsRecording: arguments.contains("-GlyvoxKeyboardKept") ? true : nil, recordingLimit: 600)
             model.refresh()
         }
     }

@@ -74,6 +74,8 @@ public struct KeptRecording: Sendable, Equatable, Identifiable {
     public internal(set) var reason: String
     /// Length of the kept recording this one replaced, until the next retry.
     public internal(set) var replacedSeconds: Double?
+    /// Why the recording stopped by itself, when it reached its limit (AD-265).
+    public var limitStopNotice: String?
 }
 
 /// Where an iOS dictation went. The app cannot paste into other apps; the text
@@ -126,6 +128,11 @@ public final class MobileDictation {
     /// Most recent input levels (0...1), oldest first, for the recording waveform.
     public private(set) var levels: [Float] = []
     public private(set) var recordingStartedAt: Date?
+    /// The limit in effect for the recording in progress, counted from `recordingStartedAt`.
+    public private(set) var recordingLimit: TimeInterval?
+    /// Why the latest recording stopped by itself at its limit (AD-265); nil when the user
+    /// stopped it. Cleared when a recording or retry starts, or on cancel.
+    public private(set) var limitStopNotice: String?
     public private(set) var lastResult: MobileDictationResult?
     /// A failure the user should see; cleared when the next recording starts. The
     /// failure of a kept recording is in `kept` instead.
@@ -145,6 +152,7 @@ public final class MobileDictation {
     private let history: HistoryStore?
     private let recorder: any AudioRecording
     private let environment: () -> RecordingPrerequisites.Environment
+    private let waitForLimit: @Sendable (Duration) async throws -> Void
     private var snapshot: MobileDictationSnapshot?
     private var token = UUID()
     private var limitTask: Task<Void, Never>?
@@ -160,7 +168,8 @@ public final class MobileDictation {
 
     public init(settings: AppSettings, profiles: ProfileStore, dictionary: DictionaryStore,
                 factory: EngineFactory, history: HistoryStore?, recorder: any AudioRecording,
-                environment: @escaping () -> RecordingPrerequisites.Environment = { .live }) {
+                environment: @escaping () -> RecordingPrerequisites.Environment = { .live },
+                waitForLimit: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.profiles = profiles
         self.dictionary = dictionary
@@ -168,6 +177,7 @@ public final class MobileDictation {
         self.history = history
         self.recorder = recorder
         self.environment = environment
+        self.waitForLimit = waitForLimit
     }
 
     public var isBusy: Bool { phase != .idle }
@@ -203,6 +213,7 @@ public final class MobileDictation {
         let snapshot = currentSnapshot()
         try Self.check(snapshot, environment: environment())
         lastError = nil
+        limitStopNotice = nil
         levels.removeAll()
         recorder.levelHandler = { [weak self] level in
             Task { @MainActor in self?.append(level: level) }
@@ -213,11 +224,15 @@ public final class MobileDictation {
         phase = .recording
         recordingStartedAt = Date()
         let limit = snapshot.recordingSeconds
+        recordingLimit = TimeInterval(limit)
+        let reason = RecordingLimitStop(seconds: Double(limit), requested: settings.maxRecordingSeconds,
+                                        asr: snapshot.asr, onPhone: true).notice
         let started = token
-        limitTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(limit))
+        limitTask = Task { [weak self, waitForLimit] in
+            try? await waitForLimit(.seconds(limit))
             guard !Task.isCancelled, let self, self.token == started, self.phase == .recording else { return }
             Self.log.notice("recording reached its limit seconds=\(limit)")
+            self.limitStopNotice = reason
             self.onAutomaticStop?()
         }
         Self.log.notice("recording started engine=\(snapshot.asr.engineID, privacy: .public)")
@@ -250,6 +265,7 @@ public final class MobileDictation {
         self.snapshot = snapshot
         token = UUID()
         lastError = nil
+        limitStopNotice = nil
         kept?.replacedSeconds = nil
         isRetrying = true
         guard let attempt = await run(keptSamples, snapshot: snapshot), kept?.id == recording.id else { return nil }
@@ -284,6 +300,7 @@ public final class MobileDictation {
             if token == current {
                 phase = .idle
                 recordingStartedAt = nil
+                recordingLimit = nil
                 isRetrying = false
                 processing = nil
             }
@@ -334,7 +351,8 @@ public final class MobileDictation {
             lastError = String(localized: "This short recording wasn’t transcribed or kept. The earlier one is still waiting.", bundle: .module)
             return
         }
-        kept = KeptRecording(id: UUID(), seconds: seconds, reason: reason, replacedSeconds: kept?.seconds)
+        kept = KeptRecording(id: UUID(), seconds: seconds, reason: reason, replacedSeconds: kept?.seconds,
+                             limitStopNotice: limitStopNotice)
         keptSamples = samples
         Self.log.notice("recording kept for retry seconds=\(Int(seconds))")
     }
@@ -345,6 +363,16 @@ public final class MobileDictation {
         kept = KeptRecording(id: UUID(), seconds: seconds, reason: reason, replacedSeconds: replacedSeconds)
         isRetrying = retrying
         phase = retrying ? .transcribing : .idle
+    }
+
+    /// A recording `remaining` seconds before its limit, or one that just stopped there,
+    /// for the app's simulator screenshots; nothing is captured.
+    public func showPreviewLimit(remaining: Double?) {
+        let limit: Double = 600
+        phase = remaining == nil ? .transcribing : .recording
+        recordingLimit = remaining == nil ? nil : limit
+        recordingStartedAt = remaining.map { Date().addingTimeInterval($0 - limit) }
+        limitStopNotice = remaining == nil ? RecordingLimitStop.phoneSetting(seconds: limit).notice : nil
     }
     #endif
 
@@ -361,6 +389,8 @@ public final class MobileDictation {
         recorder.levelHandler = nil
         phase = .idle
         recordingStartedAt = nil
+        recordingLimit = nil
+        limitStopNotice = nil
         isRetrying = false
         snapshot = nil
     }

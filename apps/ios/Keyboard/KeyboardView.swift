@@ -69,6 +69,11 @@ struct KeyboardView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 10)
         .foregroundStyle(.primary)
+        .onChange(of: model.mode) { _, mode in
+            // Only a recording that stopped by itself has something to say while it is processed.
+            guard mode == .processing, let message = model.message else { return }
+            AccessibilityNotification.Announcement(message).post()
+        }
     }
 
     private var isRecording: Bool {
@@ -100,17 +105,21 @@ struct KeyboardView: View {
                 Text("Allow Full Access for Glyvox in Settings to dictate.")
             case .needsSession:
                 Text(model.message ?? String(localized: "Start a keyboard session in the Glyvox app to dictate."))
-            case .recording(let since):
+            case .recording(let since, let limit):
                 if let since {
                     HStack(spacing: 6) {
                         Text("Listening")
-                        Text(since, style: .timer).monospacedDigit()
+                        RecordingTimeLabel(started: since, limit: limit)
                     }
                 } else {
                     Text("Listening")
                 }
             case .processing:
-                Text("Turning your voice into text…")
+                if let message = model.message {
+                    Text(message)
+                } else {
+                    Text("Turning your voice into text…")
+                }
             case .ready:
                 // A message about the latest dictation comes before the one still waiting.
                 if let message = model.message {

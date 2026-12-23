@@ -11468,6 +11468,34 @@
         }
       }
     },
+    "Recording stopped after %@, the recording limit in Glyvox Settings. Anything you said after that wasn’t recorded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo al llegar a %@, el límite de grabación fijado en Ajustes de Glyvox. Lo que dijiste después no se grabó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音時間が Glyvox の「設定」にある録音の上限（%@）に達したため、停止しました。その後に話した内容は録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音满 %@ 后已停止，这是 Glyvox 的“设置”里的录音时长上限。之后说的话没有录到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音滿 %@ 後已停止，這是 Glyvox 的「設定」裡的錄音時間上限。之後說的話沒有錄到。"
+          }
+        }
+      }
+    },
     "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe." : {
       "localizations" : {
         "en" : {

@@ -59,14 +59,32 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertFalse(delivery.isFresh(at: now.addingTimeInterval(60)), "text never lingers in shared storage")
     }
 
-    /// AD-262 added `keepsRecording`: values written before it, or by a version without it, still read.
+    /// AD-265: iOS runs the Live Activity's countdown, which the app starts with one update.
+    @MainActor func testActivityCountsDownOnlyBeforeTheLimit() {
+        let started = Date(timeIntervalSince1970: 10_000)
+        func stopsAt(after elapsed: TimeInterval, limit: TimeInterval?, phase: KeyboardBridge.State.Phase = .recording) -> Date? {
+            let state = KeyboardBridge.State(phase: phase, endsAt: nil, recordingStartedAt: started, message: nil,
+                                             updatedAt: started, recordingLimit: limit)
+            return LiveActivityController.content(for: state, at: started.addingTimeInterval(elapsed))?.stopsAt
+        }
+        XCTAssertNil(stopsAt(after: 0, limit: 600))
+        XCTAssertNil(stopsAt(after: 569, limit: 600))
+        XCTAssertEqual(stopsAt(after: 570, limit: 600), started.addingTimeInterval(600))
+        XCTAssertEqual(stopsAt(after: 45, limit: 60), started.addingTimeInterval(60), "a short limit counts down for a quarter of it")
+        XCTAssertNil(stopsAt(after: 599, limit: nil), "a state from an earlier version has no limit")
+        XCTAssertNil(stopsAt(after: 599, limit: 600, phase: .processing))
+    }
+
+    /// AD-262 added `keepsRecording` and AD-265 the limit: values written before it, or by a version without it, still read.
     func testValuesFromBeforeKeptRecordingsStillRead() throws {
         let state = try JSONDecoder().decode(KeyboardBridge.State.self, from: Data(#"{"phase":"ready","endsAt":100,"updatedAt":40}"#.utf8))
         XCTAssertEqual(state.phase, .ready)
         XCTAssertNil(state.keepsRecording)
+        XCTAssertNil(state.recordingLimit)
         typealias Activity = DictationActivityAttributes.ContentState
         let activity = try JSONDecoder().decode(Activity.self, from: Data(#"{"phase":"ready","endsAt":100}"#.utf8))
         XCTAssertNil(activity.keepsRecording)
+        XCTAssertNil(activity.stopsAt)
         XCTAssertFalse(activity.showsKeptRecording)
 
         let kept = Activity(phase: .ready, endsAt: nil, recordingStartedAt: nil, keepsRecording: true)

@@ -59,10 +59,7 @@ extension DictationPipeline {
     /// service's own `limit`, or Maximum recording in Settings (AD-265).
     func limitStopReason(allowed: Double, limit: Double, asr: ASRConfig) -> String {
         if allowed < limit { return keptBudgetStopNotice(seconds: allowed) }
-        if limit < Double(SpeechInputLimits.clampedRecordingSeconds(settings.maxRecordingSeconds)) {
-            return RecordingLimitStop.service(name: asr.kind.preset?.name ?? asr.displayName, seconds: allowed).notice
-        }
-        return RecordingLimitStop.setting(seconds: allowed).notice
+        return RecordingLimitStop(seconds: limit, requested: settings.maxRecordingSeconds, asr: asr).notice
     }
 
     /// Shown when a recording stopped at the kept-audio budget instead of its limit.

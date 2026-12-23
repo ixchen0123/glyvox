@@ -2803,6 +2803,34 @@
         }
       }
     },
+    "Limit reached · Transcribing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite alcanzado · Transcribiendo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上限に到達 · 文字起こし中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已到上限 · 转录中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已到上限 · 轉錄中"
+          }
+        }
+      }
+    },
     "Listening" : {
       "localizations" : {
         "es" : {

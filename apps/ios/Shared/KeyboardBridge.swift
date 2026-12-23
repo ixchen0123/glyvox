@@ -37,12 +37,16 @@ enum KeyboardBridge {
         /// When the standby session closes.
         var endsAt: Date?
         var recordingStartedAt: Date?
-        /// A problem the keyboard shows, such as missing setup.
+        /// What the keyboard says about the latest dictation: a problem such as missing setup,
+        /// or why the recording stopped by itself.
         var message: String?
         var updatedAt: Date
         /// True while a recording that gave no text waits in the app for a retry
         /// (AD-262). Optional, so a state written by an earlier version still reads.
         var keepsRecording: Bool?
+        /// Seconds after `recordingStartedAt` at which the recording stops by itself
+        /// (AD-265). Optional for the same reason.
+        var recordingLimit: TimeInterval?
 
         static let off = State(phase: .off, endsAt: nil, recordingStartedAt: nil, message: nil, updatedAt: .distantPast)
 

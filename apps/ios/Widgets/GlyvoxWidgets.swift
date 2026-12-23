@@ -108,12 +108,15 @@ private struct LockScreenView: View {
     }
 }
 
-/// Recording time while recording; otherwise when the session ends.
+/// Recording time while recording, then the time left before it stops by itself;
+/// otherwise when the session ends.
 private struct TimeLabel: View {
     let state: DictationActivityAttributes.ContentState
 
     var body: some View {
-        if state.phase == .recording, let started = state.recordingStartedAt {
+        if state.phase == .recording, let stops = state.stopsAt {
+            Text(timerInterval: Date.now...max(stops, .now), countsDown: true)
+        } else if state.phase == .recording, let started = state.recordingStartedAt {
             Text(started, style: .timer)
         } else if let ends = state.endsAt {
             Text(timerInterval: Date.now...max(ends, .now), countsDown: true)
@@ -145,7 +148,7 @@ private func activityTitle(for state: DictationActivityAttributes.ContentState) 
 private func activityDetail(for state: DictationActivityAttributes.ContentState) -> String {
     switch state.phase {
     case .ready: state.showsKeptRecording ? String(localized: "Open Glyvox to retry.") : String(localized: "Tap the microphone on the Glyvox keyboard.")
-    case .recording: String(localized: "Tap the microphone again to finish.")
+    case .recording: state.stopsAt == nil ? String(localized: "Tap the microphone again to finish.") : String(localized: "Almost at the recording limit.")
     case .processing: String(localized: "Your text appears where you were typing.")
     }
 }

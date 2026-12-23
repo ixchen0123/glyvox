@@ -34,6 +34,12 @@ struct KeptRecordingCard: View {
             Text(recording.reason)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
+            if let stopped = recording.limitStopNotice {
+                Text(stopped)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let replaced = recording.replacedSeconds {
                 Text("The earlier recording (\(Self.length(replaced))) was replaced.")
                     .font(.footnote)

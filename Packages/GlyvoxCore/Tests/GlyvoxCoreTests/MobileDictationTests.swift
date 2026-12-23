@@ -316,6 +316,73 @@ final class MobileDictationTests: XCTestCase {
             XCTAssertEqual(kit.dictation.kept?.reason, "The speech model stopped before it finished.")
         }
     }
+
+    /// AD-265 on the phone: a recording that reaches its limit is processed like any other,
+    /// and only that recording says why it stopped.
+    @MainActor func testRecordingAtItsLimitIsProcessedAndSaysWhy() async throws {
+        let waits = Locked<[Duration]>([])
+        let gate = Locked(Gate())
+        let kit = try KeptFixture(waitForLimit: { duration in
+            waits.withLock { $0.append(duration) }
+            await gate.value.hold()
+        })
+        defer { kit.remove() }
+        kit.settings.maxRecordingSeconds = 60
+        kit.recorder.seconds = 60
+        let reason = "Recording stopped after 1:00, the recording limit in Glyvox Settings. Anything you said after that wasn’t recorded."
+        /// Records until the limit, which stops the recording without the user.
+        func reachLimit() async throws -> MobileDictationResult? {
+            gate.value = Gate()
+            try kit.dictation.start()
+            XCTAssertEqual(kit.dictation.recordingLimit, 60)
+            XCTAssertNil(kit.dictation.limitStopNotice, "a new recording starts without the old reason")
+            return await withCheckedContinuation { continuation in
+                kit.dictation.onAutomaticStop = { [dictation = kit.dictation] in
+                    Task { continuation.resume(returning: await dictation.stop()) }
+                }
+                gate.value.open()
+            }
+        }
+
+        do { // TheTextArrivesWithTheReason
+            kit.speech.value = .text("everything up to the limit")
+            let result = try await XCTUnwrapAsync(await reachLimit())
+            XCTAssertEqual(waits.value, [.seconds(60)])
+            XCTAssertEqual(result.final, "everything up to the limit")
+            XCTAssertEqual(result.audioSeconds, 60, accuracy: 0.01)
+            XCTAssertEqual(kit.dictation.limitStopNotice, reason)
+            XCTAssertNil(kit.dictation.recordingLimit)
+        }
+
+        do { // TheUsersOwnStopHasNoReason
+            gate.value = Gate()
+            let result = try await XCTUnwrapAsync(await kit.dictate(seconds: 60))
+            XCTAssertEqual(result.final, "everything up to the limit")
+            XCTAssertNil(kit.dictation.limitStopNotice)
+        }
+
+        do { // AFailureKeepsTheRecordingAndItsReason, also while it is retried
+            kit.speech.value = .failure("Provider unavailable")
+            let result = try await reachLimit()
+            XCTAssertNil(result)
+            XCTAssertEqual(kit.dictation.kept?.reason, KeptFixture.reason("Provider unavailable"))
+            XCTAssertEqual(kit.dictation.kept?.limitStopNotice, reason)
+            kit.speech.value = .failure("Check the key")
+            let retried = await kit.dictation.retry()
+            XCTAssertNil(retried)
+            XCTAssertNil(kit.dictation.limitStopNotice, "a retry records nothing, so nothing stopped it")
+            XCTAssertEqual(kit.dictation.kept?.reason, KeptFixture.reason("Check the key"))
+            XCTAssertEqual(kit.dictation.kept?.limitStopNotice, reason)
+        }
+
+        do { // CancelClearsIt
+            kit.speech.value = .text("done")
+            let result = try await reachLimit()
+            XCTAssertNotNil(result)
+            kit.dictation.cancel()
+            XCTAssertNil(kit.dictation.limitStopNotice)
+        }
+    }
 }
 
 // MARK: - Fixtures
@@ -377,7 +444,7 @@ private final class KeptFixture {
     private let root = TestScratch.directory.appendingPathComponent("kept-recording-\(UUID().uuidString)")
     private let suite = "glyvox.kept-recording.\(UUID().uuidString)"
 
-    init() throws {
+    init(waitForLimit: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) throws {
         let script = speech
         settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .apple)
@@ -392,7 +459,7 @@ private final class KeptFixture {
                 microphoneAuthorized: true, accessibilityAuthorized: false,
                 devices: [Microphone(id: 1, uid: "fixture", name: "Fixture")], defaultDeviceID: 1,
                 readCredential: { _ in nil }, installed: { _ in true }, appleIntelligenceUnavailable: { nil })
-        })
+        }, waitForLimit: waitForLimit)
     }
 
     /// What the user reads when the engine reports `detail`: the next step first, its own words last.

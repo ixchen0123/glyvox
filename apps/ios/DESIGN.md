@@ -61,10 +61,19 @@ While a recording waits for a retry, a 92-point Retry key stands beside the
 microphone key and the status says what happened, then what the next failure
 would replace.
 
+## Recording limit
+
+`RecordingTimeLabel` (Home and the keyboard) replaces the running time with the
+seconds left, from the moment the Mac's `RecordingLimitCountdown` gives. The
+width of the first number is reserved, and for the last ten seconds the label is
+inverted: a dark capsule in light mode, a light one in dark mode. The Live
+Activity lets iOS count down, so it shows minutes and seconds. VoiceOver says
+the reason once the microphone is closed, never during the recording.
+
 ## Kept recording card
 
 Home shows it right under the record card: the orange triangle and title with
-the recording's length, the reason, Retry (primary) and Discard side by side,
+the recording's length, the reason, why it stopped if it reached its limit, Retry (primary) and Discard side by side,
 the two reminders, then the speech model as a navigation row. The buttons keep
 their places while a retry runs (Retrying… and Cancel) and stack when larger
 text no longer fits. The reason appears only here, never again under the key.

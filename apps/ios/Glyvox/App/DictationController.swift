@@ -44,6 +44,8 @@ final class DictationController {
     @ObservationIgnored private let listener = DarwinSignalListener()
     @ObservationIgnored private let activity = LiveActivityController()
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
+    /// Wakes once, when the recording's countdown starts, to update the Live Activity.
+    @ObservationIgnored private var countdownTask: Task<Void, Never>?
     /// The recording or retry in progress. A cancelled one that returns late must
     /// not touch the origin or notice of what the user started since.
     @ObservationIgnored private var attempt = UUID()
@@ -107,6 +109,7 @@ final class DictationController {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             if isSessionActive { extendSession() }
             publish()
+            publishWhenCountdownStarts()
         } catch {
             notice = PhoneFailure.recordingStart(error)
             // The keyboard has two lines, and shows by itself that nothing records.
@@ -151,13 +154,14 @@ final class DictationController {
         self.origin = nil
         guard let result else {
             if keptNow { keptFailures += 1 }
-            notice = dictation.lastError
-            publish(message: dictation.lastError)
+            // The kept recording's card says itself why the recording stopped.
+            notice = keptNow ? dictation.lastError : Self.lines(dictation.lastError, dictation.limitStopNotice)
+            publish(message: notice)
             return
         }
         lastResult = result
-        await deliver(result, origin: origin)
-        if isSessionActive { extendSession() }
+        let message = await deliver(result, origin: origin)
+        if isSessionActive { extendSession(message: message) }
     }
 
     /// Discards the recording in progress, or stops a retry whose recording then stays.
@@ -221,7 +225,7 @@ final class DictationController {
         Self.log.notice("keyboard session ended")
     }
 
-    private func extendSession() {
+    private func extendSession(message: String? = nil) {
         let ends = Date().addingTimeInterval(TimeInterval(mobile.sessionMinutes * 60))
         sessionEndsAt = ends
         sessionTask?.cancel()
@@ -230,7 +234,7 @@ final class DictationController {
             guard !Task.isCancelled, let self, self.sessionEndsAt == ends else { return }
             if self.dictation.phase == .idle { self.endSession() } else { self.extendSession() }
         }
-        publish()
+        publish(message: message)
     }
 
     private func keyboardAskedToStart() {
@@ -256,7 +260,9 @@ final class DictationController {
 
     // MARK: - Delivery
 
-    private func deliver(_ result: MobileDictationResult, origin: Origin) async {
+    /// Hands the text over and returns what the keyboard should keep saying about it.
+    private func deliver(_ result: MobileDictationResult, origin: Origin) async -> String? {
+        let stopped = dictation.limitStopNotice
         let refinementNotice = result.refinementError.map { _ in
             result.refinementRejected
                 ? String(localized: "Refinement didn't match your speech; the original text was used.")
@@ -267,33 +273,46 @@ final class DictationController {
             if mobile.copiesResult {
                 UIPasteboard.general.string = result.final
                 dictation.record(result, delivery: .copied)
-                notice = refinementNotice ?? String(localized: "Copied")
+                notice = Self.lines(stopped, refinementNotice ?? String(localized: "Copied"))
             } else {
                 dictation.record(result, delivery: .shown)
-                notice = refinementNotice
+                notice = Self.lines(stopped, refinementNotice)
             }
             publish()
+            return nil
         case .keyboard(let request):
+            // Home says it too, for a user who comes back to Glyvox.
+            notice = stopped
+            let message = Self.lines(stopped, refinementNotice)
             guard let store else {
                 UIPasteboard.general.string = result.final
                 dictation.record(result, delivery: .copied)
-                return
+                return message
             }
             let delivery = KeyboardBridge.Delivery(id: result.id, requestID: request, text: result.final, createdAt: Date())
             store.receipt = nil
             store.delivery = delivery
-            publish(message: refinementNotice)
+            publish(message: message)
             let receipt = await waitForReceipt(delivery.id)
             store.delivery = nil
             if let receipt {
                 dictation.record(result, delivery: .keyboard(confirmed: receipt.confirmed))
-                publish(message: refinementNotice)
+                publish(message: message)
+                return message
             } else {
                 UIPasteboard.general.string = result.final
                 dictation.record(result, delivery: .copied)
-                publish(message: String(localized: "Dictation copied"))
+                let copied = Self.lines(stopped, String(localized: "Dictation copied"))
+                publish(message: copied)
+                return copied
             }
         }
+    }
+
+    /// Each notice on its own line; nil when there is none.
+    private static func lines(_ notices: String?...) -> String? {
+        let present = notices.compactMap { $0 }
+        return present.isEmpty ? nil : present.joined(separator: "\n")
     }
 
     private func waitForReceipt(_ id: UUID) async -> KeyboardBridge.Receipt? {
@@ -330,11 +349,25 @@ final class DictationController {
         }
         let state = KeyboardBridge.State(phase: phase, endsAt: sessionEndsAt,
                                          recordingStartedAt: dictation.recordingStartedAt,
-                                         message: message, updatedAt: Date(),
-                                         keepsRecording: dictation.kept == nil ? nil : true)
+                                         // While the text is made, only its own recording has something to say.
+                                         message: phase == .processing ? dictation.limitStopNotice : message, updatedAt: Date(),
+                                         keepsRecording: dictation.kept == nil ? nil : true,
+                                         recordingLimit: dictation.recordingLimit)
         store?.state = state
         KeyboardBridge.post(.state)
         activity.show(state)
+    }
+
+    /// The keyboard and Home count down by themselves; the Live Activity needs this one update.
+    private func publishWhenCountdownStarts() {
+        countdownTask?.cancel()
+        guard let started = dictation.recordingStartedAt,
+              let countdown = RecordingLimitCountdown(limit: dictation.recordingLimit) else { return }
+        countdownTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(countdown.limit - Double(countdown.lead)))
+            guard !Task.isCancelled, let self, self.isRecording, self.dictation.recordingStartedAt == started else { return }
+            self.publish()
+        }
     }
 
     /// Processing starts inside `stop()` and `retry()`; publish once the phase has moved,
@@ -351,6 +384,11 @@ final class DictationController {
     /// Sample result for simulator screenshots (`DebugLaunch`).
     func debugShow(_ result: MobileDictationResult) {
         lastResult = result
+    }
+
+    /// Home after a recording that stopped at its limit.
+    func debugShow(notice: String?) {
+        self.notice = Self.lines(notice, String(localized: "Copied"))
     }
 
     /// Home's session card without opening the microphone or a Live Activity.

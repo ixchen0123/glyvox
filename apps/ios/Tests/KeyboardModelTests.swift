@@ -23,6 +23,27 @@ final class KeyboardModelTests: XCTestCase {
         XCTAssertTrue(kit.posted.isEmpty)
     }
 
+    /// AD-265: the keyboard counts down from the app's own limit, then says why it stopped.
+    func testRecordingBringsItsLimitAndProcessingItsReason() throws {
+        let kit = try KeyboardFixture()
+        defer { kit.remove() }
+        let now = Date()
+        var state = KeyboardBridge.State(phase: .recording, endsAt: now.addingTimeInterval(300), recordingStartedAt: now,
+                                         message: nil, updatedAt: now, recordingLimit: 600)
+        kit.store.state = state
+        kit.model.refresh()
+        XCTAssertEqual(kit.model.mode, .recording(since: now, limit: 600))
+        kit.model.microphoneTapped()
+        XCTAssertEqual(kit.posted, [.stop], "the user can still finish during the countdown")
+
+        state.phase = .processing
+        state.message = "Reason"
+        kit.store.state = state
+        kit.model.refresh()
+        XCTAssertEqual(kit.model.mode, .processing)
+        XCTAssertEqual(kit.model.message, "Reason")
+    }
+
     func testRetriedTextGoesToTheFieldThatAsked() throws {
         let kit = try KeyboardFixture()
         defer { kit.remove() }
