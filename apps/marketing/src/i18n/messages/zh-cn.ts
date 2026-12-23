@@ -34,9 +34,9 @@ export const zhCn: Messages = {
       "在光标处插入听写文本",
       "让脚本和 AI 智能体用命令行操作",
       "按 App 选择听写模式",
-      "识别和润色可分别使用本机或云端模型",
+      "识别和润色可分别使用本地或云端模型",
       "搜索听写记录和自定义词汇",
-      "将音视频文件转成文字，可标注说话人",
+      "将音视频文件转成文字，可标注发言人",
       "可选的粘贴前确认：发现疑点才弹出",
     ],
     title: "Glyvox｜你和 AI 智能体都能用的 Mac 听写工具",
@@ -68,8 +68,8 @@ export const zhCn: Messages = {
     ways: {
       title: ["一句话，<wbr>三种写法", "{就}一句话{啊}，{呃，}三种写法"],
       lead: [
-        "每个 App 都能设置自己的写法，也就是「模式」。",
-        "{然后}每个 App{ 啊，}都能设置自己的{那个}写法，也就是「模式」。",
+        "每个 App 都能设置自己的写法，也就是“模式”。",
+        "{然后}每个 App{ 啊，}都能设置自己的{那个}写法，也就是“模式”。",
       ],
       spoken:
         "{呃，}嗨 Maya，我明天早上把 draft 发给你。{然后那个，}check-in 可以改到两点吗？",
@@ -91,7 +91,7 @@ export const zhCn: Messages = {
           '<span class="item">• 明天早上把 draft 发给 Maya</span><span class="item">• 问 Maya 能不能把 check-in 改到两点</span>',
         ],
       ],
-      note: "示例是预先写好的。开启「润色」后，AI 才会整理文字、去掉口头语。",
+      note: "示例是预先写好的。开启“润色”后，AI 才会整理文字、去掉口头语。",
       review: "粘贴前先确认改了什么",
     },
     words: {
@@ -100,8 +100,8 @@ export const zhCn: Messages = {
         "中英{，呃，}混着说，名字{啊，}也写对",
       ],
       lead: [
-        "人名和术语加进「词汇」，Glyvox 就知道你要怎么写。",
-        "人名和{那个，}术语加进「词汇」，{呃，}Glyvox 就知道你{，你}要怎么写。",
+        "人名和术语加进“词汇”，Glyvox 就知道你要怎么写。",
+        "人名和{那个，}术语加进“词汇”，{呃，}Glyvox 就知道你{，你}要怎么写。",
       ],
       lines: [
         [
@@ -140,7 +140,7 @@ export const zhCn: Messages = {
       speechMac: "音频不会离开你的 Mac。",
       speechCloud: "音频会发送到服务商，使用你自己的 API 密钥。",
       refinementMac:
-        '本机模型整理<span class="keep">转录文本，</span><span class="keep">文字留在这里。</span>',
+        '本地模型整理<span class="keep">转录文本，</span><span class="keep">文字留在这里。</span>',
       refinementPlan: "使用你已经付费的 Claude 或 ChatGPT 套餐。",
       refinementCloud: "转录文本会发送到你选的服务商。",
     },
@@ -185,7 +185,7 @@ export const zhCn: Messages = {
     download: {
       title: ["获取 Glyvox", "{呃，}获取{，获取} Glyvox"],
       app: "下载 App",
-      note: "Glyvox 是免费开源的听写 App，适用于搭载 Apple 芯片、macOS 15 及以上的 Mac。打开 DMG，把 Glyvox 拖进「应用程序」，再打开 App 跟随引导练习听写。",
+      note: "Glyvox 是免费开源的听写 App，适用于搭载 Apple 芯片、macOS 15 及以上的 Mac。打开 DMG，把 Glyvox 拖进“应用程序”，再打开 App 跟随引导练习听写。",
       notarized:
         "已通过 Apple 公证：经过恶意软件检查，并以 Developer ID 签名。",
       help: "如何安装",
@@ -198,10 +198,10 @@ export const zhCn: Messages = {
         ],
         [
           "两项权限",
-          "「麦克风」用来听你说话，「插入文字」用来把文字粘贴到光标处。",
+          "“麦克风”用来听你说话，“插入文字”用来把文字粘贴到光标处。",
         ],
       ],
-      window: "Glyvox 的「设置」窗口：侧边栏旁是麦克风和外观的卡片。",
+      window: "Glyvox 的“设置”窗口：边栏旁是麦克风和外观的卡片。",
       build: "自己编译",
       buildNote:
         "同一个 App，从 GPL-3.0 源代码编译，可以阅读、修改或参与贡献。需要 Xcode，自己编译的版本不会自动更新。",
@@ -212,7 +212,7 @@ export const zhCn: Messages = {
       agents: [
         "Claude Code 或 Codex 可以操作 Glyvox 吗？",
         [
-          "可以，需要 0.33.0 或更高版本。在「设置 → 命令行与 AI 智能体」中允许命令行控制，再安装命令和技能。之后 AI 智能体就能创建模式、转录整个文件夹，并导出文本或字幕。此功能默认关闭，智能体读到的文字可能会发送到它背后的 AI 服务。详见",
+          "可以，需要 0.33.0 或更高版本。在“设置 → 命令行与 AI 智能体”中允许命令行控制，再安装命令和技能。之后 AI 智能体就能创建模式、转录整个文件夹，并导出文本或字幕。此功能默认关闭，智能体读到的文字可能会发送到它背后的 AI 服务。详见",
           { link: "aiAgentsGuide", text: "如何让 AI 智能体使用 Glyvox" },
           "。",
         ],
@@ -220,13 +220,13 @@ export const zhCn: Messages = {
       review: [
         "粘贴前可以先看 AI 改了哪些字吗？",
         [
-          "可以。在「模式」中为需要的模式开启「粘贴前确认」。这些模式在光标处粘贴前，如果 Glyvox 发现值得再看一眼的地方，就会停下来，直接在句子里标出：润色改动的数字、否定词、名字和代码词，或语音模型没把握的字（模型提供把握程度时）。中文和日文也会检查。每个标记都有润色和原文两个选项，点一下选定，再按 Return 粘贴。没有疑点就直接粘贴，不打扰你。确认后的文字不会自动发送。语音模型很有把握地听错、润色也没改到的字，不会被标出。",
+          "可以。在“模式”中为需要的模式开启“粘贴前确认”。这些模式在光标处粘贴前，如果 Glyvox 发现值得再看一眼的地方，就会停下来，直接在句子里标出：润色改动的数字、否定词、名字和代码词，或语音模型没把握的字（模型提供把握程度时）。中文和日文也会检查。每个标记都有润色和原文两个选项，点一下选定，再按 Return 粘贴。没有疑点就直接粘贴，不打扰你。确认后的文字不会自动发送。语音模型很有把握地听错、润色也没改到的字，不会被标出。",
         ],
       ],
       offline: [
         "可以离线使用吗？",
         [
-          "可以。先下载本机语音模型，关闭润色就能离线听写。需要整理文字时，也可以选择本机润色模型。如果用在线服务、Claude Code 或 Codex 润色，没有网络时会直接粘贴未润色的文字。看看",
+          "可以。先下载本地语音模型，关闭润色就能离线听写。需要整理文字时，也可以选择本地润色模型。如果用在线服务、Claude Code 或 Codex 润色，没有网络时会直接粘贴未润色的文字。看看",
           { link: "offlineGuide", text: "哪个模型适合你的语言" },
           "。",
         ],
@@ -234,8 +234,8 @@ export const zhCn: Messages = {
       data: [
         "哪些数据会离开我的 Mac？",
         [
-          "本机识别和润色都在 Mac 上完成。云端识别会把音频发给服务商，云端润色会发送文字和你启用的上下文信息。粘贴文字的 App 也可能自行同步。详见",
-          { link: "localGuide", text: "本机或云端听写" },
+          "本地识别和润色都在 Mac 上完成。云端识别会把音频发给服务商，云端润色会发送文字和你启用的上下文信息。粘贴文字的 App 也可能自行同步。详见",
+          { link: "localGuide", text: "本地或云端听写" },
           "。",
         ],
       ],
@@ -244,7 +244,7 @@ export const zhCn: Messages = {
         [
           "可以自选语音模型，用可编辑的模式整理你说的话，记住人名和专有名词，还有可搜索的历史记录。请看附日期的",
           { link: "comparison", text: "对比" },
-          "，也写了其他 App 更好的地方。",
+          "，其中也写明其他 App 做得更好的地方。",
         ],
       ],
     },
@@ -256,9 +256,9 @@ export const zhCn: Messages = {
       "mixed-chinese-english-dictation": "中英混着说",
       "dictate-to-claude-code-and-terminals": "Claude\u00a0Code、Codex",
       "let-ai-agents-use-glyvox": "让 AI 操作",
-      "local-vs-cloud-dictation": "本机还是云端",
+      "local-vs-cloud-dictation": "本地还是云端",
       "free-source-or-official-app": "下载或自己编译",
-      "private-meeting-transcription": "在本机转录会议",
+      "private-meeting-transcription": "在本地转录会议",
       "mac-dictation-not-working": "自带听写没反应",
       "compare-mac-dictation-apps": "对比 Glyvox",
     },

@@ -22,7 +22,7 @@ const guide = guidesFor(locale).find(
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="比较本机与云端的数据去向"
+      aria-label="比较本地与云端的数据去向"
     >
       <table class="guide-table">
         <caption>各种组合下的听写处理方式</caption>
@@ -35,18 +35,18 @@ const guide = guidesFor(locale).find(
         </thead>
         <tbody>
           <tr>
-            <th scope="row">本机</th>
-            <td>本机或关闭</td>
+            <th scope="row">本地</th>
+            <td>本地或关闭</td>
             <td>音频和转录文本都不会发送给云端模型。</td>
           </tr>
           <tr>
-            <th scope="row">本机</th>
+            <th scope="row">本地</th>
             <td>云端</td>
             <td>发送转录文本和润色提示词，音频留在本机。</td>
           </tr>
           <tr>
             <th scope="row">云端</th>
-            <td>本机或关闭</td>
+            <td>本地或关闭</td>
             <td>音频发送给语音服务商进行转录。</td>
           </tr>
           <tr>
@@ -59,20 +59,20 @@ const guide = guidesFor(locale).find(
     </div>
     <p>部分语音服务商还会收到你选择的语言和词汇，用来辅助转录。</p>
     <p>
-      这里的“本机”指模型在这台 Mac
+      这里的“本地”指模型在这台 Mac
       上运行。表格只涉及模型处理，不包括下载或软件更新。
     </p>
   </GuideSection>
 
   <GuideSection id="refinement-context" title="润色提示词里有什么？">
     <p>
-      润色会用到转录文本、模式指令和词汇。开启「读取 App
-      上下文」后，可用的上下文还可能包括当前
+      润色会用到转录文本、模式指令和词汇。开启“读取 App
+      上下文”后，可用的上下文还可能包括当前
       App、窗口标题、网站地址（不含页面路径）、选中的文字、光标附近的文字，以及同一
       App 中最近几次听写里的术语。
     </p>
     <p>
-      在设置中关闭「读取 App 上下文」，就不会带上这些上下文。用 Claude Code 和
+      在设置中关闭“读取 App 上下文”，就不会带上这些上下文。用 Claude Code 和
       Codex 润色同样要经过外部服务：CLI 在你的 Mac 上运行，模型却不在本机。
     </p>
   </GuideSection>
@@ -82,7 +82,7 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>听写处理全部留在这台 Mac 上</dt>
         <dd>
-          选择本机语音模型和本机润色，或者关闭润色。请先安装所需的模型，再按
+          选择本地语音模型和本地润色，或者关闭润色。请先安装所需的模型，再按
           <a href={localizedPath("/guides/offline-dictation-on-mac/", locale)}>
             离线设置指南
           </a>
@@ -92,11 +92,11 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>音频留在本机，文字交给云端模型</dt>
         <dd>
-          本机语音识别搭配云端润色。这样会分享转录文本和提示词，但录音不会交给云端语音服务。
+          本地语音识别搭配云端润色。这样会分享转录文本和提示词，但录音不会交给云端语音服务。
         </dd>
       </div>
       <div>
-        <dt>不想下载本机模型</dt>
+        <dt>不想下载本地模型</dt>
         <dd>
           选择云端语音识别和云端润色。你需要联网，并提供服务商要求的凭据，用量费用由各服务商自己收取。
         </dd>
@@ -104,13 +104,13 @@ const guide = guidesFor(locale).find(
     </dl>
     <p>
       Glyvox
-      不会替你选择云端模型，也不推荐哪一个。要用云端语音识别时，请打开「模型」，把「语音模型」旁的菜单从「在这台
-      Mac 上」改为「云端」，选择一个模型，再添加该服务商的 API
+      不会替你选择云端模型，也不推荐哪一个。要用云端语音识别时，请打开“模型”，把“语音模型”旁的菜单从“在这台
+      Mac 上”改为“云端”，选择一个模型，再添加该服务商的 API
       密钥，两项都设好才能听写。在设置向导中，如果服务商只有一个语音模型，就会直接使用，不必再选。更新
       Glyvox 后，也会继续使用原来的模型，直到你自己更改。
     </p>
     <p>
-      也请检查当前使用的模式：模式自己的语音模型会覆盖「模型」中的 App
+      也请检查当前使用的模式：模式自己的语音模型会覆盖“模型”中的 App
       默认设置，修改默认设置并不会替换它。
     </p>
   </GuideSection>

@@ -35,7 +35,7 @@ const groups: Group[] = [
         name: "Glyvox",
         cells: [
           ["免费，GPL-3.0-only", "glyvox"],
-          ["Mac 上的本机模型，或你连接的云端服务", "glyvox"],
+          ["Mac 上的本地模型，或你连接的云端服务", "glyvox"],
           [
             "窗口每次导入一个音频或视频文件；整个文件夹用 glyvox 命令",
             "glyvoxImport",
@@ -65,14 +65,14 @@ const groups: Group[] = [
           ["留在你的设备上，可选用云端润色", "fluidVoice"],
           ["可在 Mac 上转录已保存的音频文件；批量：未核实", "fluidVoice"],
           ["Mac；iPhone、Windows、Linux 为测试版", "fluidVoice"],
-          ["用语音控制 Mac，或在 Mac 上为会议标注说话人。", "fluidVoice"],
+          ["用语音控制 Mac，或在 Mac 上为会议标注发言人。", "fluidVoice"],
         ],
       },
       {
         name: "OpenWhispr",
         cells: [
           [
-            "本机听写免费，MIT。云端每周免费 2,000 词，付费版按年付合每月 6.67 美元",
+            "本地听写免费，MIT。云端每周免费 2,000 词，付费版按年付合每月 6.67 美元",
             "openWhisprPricing",
             "openWhispr",
           ],
@@ -90,13 +90,13 @@ const groups: Group[] = [
     ],
   },
   {
-    title: "付费，可用本机模型",
+    title: "付费，可用本地模型",
     rows: [
       {
         name: "VoiceInk",
         cells: [
           ["单台 Mac 一次性付费 25 美元，可试用 7 天", "voiceInk"],
-          ["Mac 上的本机模型，或你连接的云端服务", "voiceInkModels"],
+          ["Mac 上的本地模型，或你连接的云端服务", "voiceInkModels"],
           ["可拖入多个文件排队，失败的可以重试", "voiceInkFiles"],
           ["Mac、iPhone", "voiceInk"],
           [
@@ -110,7 +110,7 @@ const groups: Group[] = [
         name: "Superwhisper",
         cells: [
           [
-            "本机 Whisper 模型免费。Pro 每月 8.49 美元，或一次性付费 249.99 美元",
+            "本地 Whisper 模型免费。Pro 每月 8.49 美元，或一次性付费 249.99 美元",
             "superwhisperPlans",
           ],
           ["你的设备；云端模型需要 Pro", "superwhisperPlans"],
@@ -127,9 +127,9 @@ const groups: Group[] = [
         name: "MacWhisper",
         cells: [
           ["有免费版。Pro 一次性付费 64 欧元", "macWhisper"],
-          ["Mac 上的本机模型，或云端模型", "macWhisper"],
+          ["Mac 上的本地模型，或云端模型", "macWhisper"],
           [
-            "单个文件免费；Pro 可批量处理、监控文件夹、粘贴 YouTube 链接和识别说话人",
+            "单个文件免费；Pro 可批量处理、监控文件夹、粘贴 YouTube 链接和识别发言人",
             "macWhisper",
           ],
           ["Mac、iPhone", "macWhisper", "macWhisperIos"],
@@ -190,7 +190,7 @@ const groups: Group[] = [
   <GuideSection id="glance" title="一览表">
     <p>
       2026-12-22
-      逐一核对各产品自己的页面，每格的编号可点开来源。「未核实」表示在这些页面上找不到明确答案。自行连接的云端模型可能另行收费。
+      逐一核对各产品自己的页面，每格的编号可点开来源。“未核实”表示在这些页面上找不到明确答案。自行连接的云端模型可能另行收费。
     </p>
     {groups.map((group) => (
       <div
@@ -308,10 +308,10 @@ const groups: Group[] = [
       <li>选项很多。首次设置会推荐语音模型，但要先下载才能开始听写。</li>
       <li>
         目前公布的只有 Glyvox
-        自己对本机模型的测试：中英混说，以及英语、日语、韩语朗读语音（各在一台
+        自己对本地模型的测试：中英混说，以及英语、日语、韩语朗读语音（各在一台
         Mac 上），没有与其他 App 比较过准确率或速度。
       </li>
-      <li>「转录」页面的录音没有回声消除。</li>
+      <li>“转录”页面的录音没有回声消除。</li>
     </ul>
     <div class="guide-actions">
       <Button href={href("/#get-glyvox", locale)} icon="right">

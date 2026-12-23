@@ -29,6 +29,7 @@ has had a native speaker's review yet.
 |---|---|---|---|---|
 | Spanish | tú | sentence case | “…” | Ajustes, Llavero, portapapeles; endpoint stays English |
 | Japanese | です／ます | — | 「…」 | モード for profile, matching 模式; half-width space between Japanese and Latin text |
+| Simplified Chinese | 你 | — | “…” | 本地 or 设备端 before a noun (本地模型), 本机 only for the place (留在本机); 边栏, 输入框, 发言人, 点按; 发送 is pressing Return in the other app, so delivery is 输出 |
 
 Keycap and key names (Control, Option, Return, Esc, fn), model, provider and
 product names are never translated.

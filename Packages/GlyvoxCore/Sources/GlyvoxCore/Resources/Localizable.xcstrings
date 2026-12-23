@@ -3089,7 +3089,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发送前已取消，未粘贴文本。"
+            "value" : "输出前已取消，未粘贴文本。"
           }
         },
         "zh-Hant" : {
@@ -6281,7 +6281,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为无法读取 Codex 的默认模型。请在“模型”中选择模型"
+            "value" : "选中的文本没有修改，因为无法读取 Codex 的默认模型。请在“模型”中选择模型。"
           }
         },
         "zh-Hant" : {
@@ -6309,7 +6309,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，请在“模型”中选择其他润色模型"
+            "value" : "选中的文本没有修改，请在“模型”中选择其他润色模型。"
           }
         },
         "zh-Hant" : {
@@ -6954,7 +6954,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“转录”的实时转录文本使用设备上的模型。请在“模型”中选择一个，或将预览来源设为 Apple Speech。"
+            "value" : "“转录”的实时转录文本使用设备端模型。请在“模型”中选择一个，或将预览来源设为 Apple Speech。"
           }
         },
         "zh-Hant" : {
@@ -8671,7 +8671,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已粘贴，未发送：邮件 App 不会因 Return 而发送。"
+            "value" : "已粘贴，未发送：邮件 App 按 Return 不会发送。"
           }
         },
         "zh-Hant" : {
@@ -8699,7 +8699,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已粘贴，未发送：按 Return 前输入栏已改变。"
+            "value" : "已粘贴，未发送：按 Return 前输入框已改变。"
           }
         },
         "zh-Hant" : {
@@ -10434,7 +10434,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "脚本发送失败或中断。脚本可能已经执行；不会重试。你的文本保留在“历史记录”中。"
+            "value" : "发送到脚本时失败或中断。脚本可能已经执行；不会重试。你的文本保留在“历史记录”中。"
           }
         },
         "zh-Hant" : {
@@ -10462,7 +10462,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "脚本发送失败：%@"
+            "value" : "发送到脚本失败：%@"
           }
         },
         "zh-Hant" : {
@@ -10490,7 +10490,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "脚本发送超时。脚本可能已处理该文本；不会重试。"
+            "value" : "发送到脚本超时。脚本可能已处理该文本；不会重试。"
           }
         },
         "zh-Hant" : {
@@ -10602,7 +10602,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本太长。一次最多编辑 %lld 个字符，请分段选择"
+            "value" : "选中的文本太长。一次最多编辑 %lld 个字符，请分段选择。"
           }
         },
         "zh-Hant" : {
@@ -11871,7 +11871,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文本发送已开始，无法安全取消。"
+            "value" : "已开始输出文字，无法安全取消。"
           }
         },
         "zh-Hant" : {
@@ -15156,7 +15156,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未粘贴：输入栏已改变或无法确认。请到“历史记录”复制文本。"
+            "value" : "未粘贴：输入框已改变或无法确认。请到“历史记录”复制文本。"
           }
         },
         "zh-Hant" : {

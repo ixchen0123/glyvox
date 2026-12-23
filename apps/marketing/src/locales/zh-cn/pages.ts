@@ -16,7 +16,7 @@ export const zhCn: PageCopy = {
   hub: {
     title: "Mac 语音输入设置与模型指南 | Glyvox",
     description:
-      "Glyvox 实用指南：离线语音输入、中英文混合、Claude Code 和终端、隐私与本机模型、会议录音转文字，以及语音输入软件对比。",
+      "Glyvox 实用指南：离线语音输入、中英文混合、Claude Code 和终端、隐私与本地模型、会议录音转文字，以及语音输入软件对比。",
     heading: "听写指南",
     help: ["已经设置好却出了问题？", "检查权限、快捷键和常见问题。"],
     get: "获取 Glyvox",
@@ -52,7 +52,7 @@ export const zhCn: PageCopy = {
     ideaHint: "你想完成什么，目前卡在哪里。",
     optional: "（选填）",
     version: "Glyvox 版本",
-    versionHint: "「设置」▸「更新」中会显示版本。",
+    versionHint: "“设置” ▸ “更新”中会显示版本。",
     mac: "macOS 版本和 Mac 机型",
     macPlaceholder: "macOS 26.1，MacBook Air M3",
     email: "电子邮件",
@@ -90,7 +90,7 @@ export const zhCn: PageCopy = {
   changelog: {
     title: "Glyvox 更新日志：每个版本的变化",
     description:
-      "Glyvox 的版本历史：从第一个源代码版本，到按模式选择语音模型、本机智能和全新的原生界面。",
+      "Glyvox 的版本历史：从第一个源代码版本，到按模式选择语音模型、设备端智能和全新的原生界面。",
     heading: "更新日志",
     nav: "发布版本",
     versions: "版本",
@@ -120,14 +120,14 @@ export const zhCn: PageCopy = {
     "offline-dictation-on-mac": {
       title: "在 Mac 上设置离线语音输入",
       description:
-        "不联网也能在 Mac 上把语音转成文字：Glyvox 的本机模型怎么选、需要什么 Mac、权限怎么设，AI 润色也能留在本机。附英语、日语和韩语实测。",
+        "不联网也能在 Mac 上把语音转成文字：Glyvox 的本地模型怎么选、需要什么 Mac、权限怎么设，AI 润色也能留在本机。附英语、日语和韩语实测。",
       summary: "为你的语言选一个语音模型，让润色也留在本机，完成第一次听写。",
     },
     "mixed-chinese-english-dictation": {
-      title: "中英文混合语音输入：Mac 本机模型怎么选",
+      title: "中英文混合语音输入：Mac 本地模型怎么选",
       description:
-        "一句话夹着英文术语，不用切换语言也能识别。Glyvox 自行测量了各本机语音模型的错误率、英文词保留率、下载大小、内存和速度。",
-      summary: "中英混说该用哪个本机模型，附 Glyvox 的实测取舍。",
+        "一句话夹着英文术语，不用切换语言也能识别。Glyvox 自行测量了各本地语音模型的错误率、英文词保留率、下载大小、内存和速度。",
+      summary: "中英混说该用哪个本地模型，附 Glyvox 的实测取舍。",
     },
     "dictate-to-claude-code-and-terminals": {
       title: "Claude Code 中文语音输入，Codex 和终端也能用",
@@ -142,9 +142,9 @@ export const zhCn: PageCopy = {
       summary: "一句话就能创建模式、转录整个文件夹并拿到字幕。",
     },
     "local-vs-cloud-dictation": {
-      title: "语音输入的隐私：用本机还是云端模型",
+      title: "语音输入的隐私：用本地还是云端模型",
       description:
-        "语音输入时，声音和文字会发送到哪里？逐一说明 Glyvox 本机与云端的每种组合发送什么、发给谁，以及怎样让两者都留在 Mac 上。",
+        "语音输入时，声音和文字会发送到哪里？逐一说明 Glyvox 本地与云端的每种组合发送什么、发给谁，以及怎样让两者都留在 Mac 上。",
       summary: "看清每种模型组合下，你的音频和文字会去哪里。",
     },
     "free-source-or-official-app": {

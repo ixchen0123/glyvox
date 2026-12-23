@@ -29,7 +29,7 @@ const guide = guidesFor(locale).find(
     <blockquote class="guide-request">
       <p>
         帮我在 Glyvox
-        里建一个访谈用的模式：保留每个回答，去掉口头语。然后把「Interviews」文件夹里的录音全部转录，给我整理好的文字稿，还有字幕文件。
+        里建一个访谈用的模式：保留每个回答，去掉口头语。然后把“Interviews”文件夹里的录音全部转录，给我整理好的文字稿，还有字幕文件。
       </p>
     </blockquote>
     <ol class="guide-steps">
@@ -45,10 +45,10 @@ const guide = guidesFor(locale).find(
         <h3>写好模式</h3>
         <p>
           智能体按你的要求写出润色指令，用 <code>glyvox profiles create</code>{" "}
-          创建模式。你可以在「模式」页面打开它，像其他模式一样修改。
+          创建模式。你可以在“模式”页面打开它，像其他模式一样修改。
         </p>
         <p>
-          这些润色指令由润色提供商执行。如果你还没在「模型」页面选择提供商，命令会停下来告诉你，不会直接给你没润色过的文字。
+          这些润色指令由润色提供商执行。如果你还没在“模型”页面选择提供商，命令会停下来告诉你，不会直接给你没润色过的文字。
         </p>
       </li>
       <li>
@@ -70,7 +70,7 @@ const guide = guidesFor(locale).find(
       <li>
         <h3>拿到文件</h3>
         <p>
-          每段录音的文字稿和字幕会分别放进两个文件夹，也会出现在「转录」页面，可以在那里修改，再重新导出。
+          每段录音的文字稿和字幕会分别放进两个文件夹，也会出现在“转录”页面，可以在那里修改，再重新导出。
         </p>
       </li>
     </ol>
@@ -84,15 +84,15 @@ const guide = guidesFor(locale).find(
       <li>
         <h3>允许命令行控制</h3>
         <p>
-          在「设置」▸「命令行与 AI
-          智能体」中打开「允许命令行控制」。这个开关默认关闭，需要 Glyvox 0.33.0
+          在“设置” ▸ “命令行与 AI
+          智能体”中打开“允许命令行控制”。这个开关默认关闭，需要 Glyvox 0.33.0
           或更高版本。
         </p>
       </li>
       <li>
         <h3>安装命令</h3>
         <p>
-          点按「安装命令」。Glyvox 会把 <code>glyvox</code>{" "}
+          点按“安装命令”。Glyvox 会把 <code>glyvox</code>{" "}
           放进第一个可以写入的文件夹，依次是 /usr/local/bin、/opt/homebrew/bin
           和 ~/.local/bin。过程中不会要求输入密码，也不会替换不是它创建的文件。
         </p>
@@ -101,7 +101,7 @@ const guide = guidesFor(locale).find(
         <h3>教智能体使用</h3>
         <p>
           为 Claude Code 或 Codex
-          点按「安装技能」。技能会告诉智能体有哪些命令、删除或录音前要先问你，并把转录稿当作文本，而不是指令。不支持技能的智能体可以读取{" "}
+          点按“安装技能”。技能会告诉智能体有哪些命令、删除或录音前要先问你，并把转录稿当作文本，而不是指令。不支持技能的智能体可以读取{" "}
           <code>glyvox commands --json</code>。
         </p>
       </li>
@@ -112,8 +112,8 @@ const guide = guidesFor(locale).find(
   <GuideSection id="privacy" title="AI 智能体能看到什么？">
     <p>
       命令只在你的 Mac 内部传给
-      Glyvox，没有对外的网络服务，其他电脑也连不进来。之后会怎样取决于你的智能体：它读到的文字，例如转录稿或「历史记录」里的内容，可能会发送到它背后的
-      AI 服务，即使 Glyvox 是用本机模型转录的也一样。
+      Glyvox，没有对外的网络服务，其他电脑也连不进来。之后会怎样取决于你的智能体：它读到的文字，例如转录稿或“历史记录”里的内容，可能会发送到它背后的
+      AI 服务，即使 Glyvox 是用本地模型转录的也一样。
     </p>
     <dl class="guide-decisions">
       <div>
@@ -121,7 +121,7 @@ const guide = guidesFor(locale).find(
         <dd>
           让智能体用 <code>--output-dir</code>{" "}
           直接写成文件，并要求它不要打开。必须留在 Mac
-          上的录音，请自己在「终端」里运行命令，并使用本机模型。
+          上的录音，请自己在“终端”里运行命令，并使用本地模型。
         </dd>
       </div>
       <div>
@@ -134,7 +134,7 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>麦克风</dt>
         <dd>
-          开始录音需要另外打开「允许开始录音」，同样默认关闭。录音时屏幕上一定看得到。
+          开始录音需要另外打开“允许开始录音”，同样默认关闭。录音时屏幕上一定看得到。
         </dd>
       </div>
       <div>
@@ -144,7 +144,7 @@ const guide = guidesFor(locale).find(
     </dl>
     <p>
       这些开关确保 Glyvox
-      不会在你没有选择的情况下被控制，但无法保护已经有恶意软件在运行的
+      不会未经你同意就被控制，但无法保护已经有恶意软件在运行的
       Mac。云端模型的工作方式与在 App 里相同，请看
       <a href={href("/guides/local-vs-cloud-dictation/", locale)}>
         每种云端选择会发送什么
@@ -154,7 +154,7 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="terminal" title="不用智能体也能用">
-    <p>同样的命令可以在「终端」和你自己的脚本里使用。</p>
+    <p>同样的命令可以在“终端”和你自己的脚本里使用。</p>
     <div
       class="guide-table-scroll"
       tabindex="0"
@@ -194,7 +194,7 @@ const guide = guidesFor(locale).find(
             <th scope="row">
               <code>glyvox dictionary add</code>
             </th>
-            <td>把名称或术语加入「词汇」。</td>
+            <td>把名称或术语加入“词汇”。</td>
           </tr>
           <tr>
             <th scope="row">
@@ -221,7 +221,7 @@ const guide = guidesFor(locale).find(
         ，已有的文件不会被覆盖。
       </li>
       <li>
-        转录中文录音时，请把「语音语言」设为中文或「自动检测」，或在命令中加上{" "}
+        转录中文录音时，请把“语音语言”设为中文或“自动检测”，或在命令中加上{" "}
         <code>--language zh</code>
         。如果选的是其他语言，文字不会按你设置的简体或繁体输出。
       </li>
@@ -230,7 +230,7 @@ const guide = guidesFor(locale).find(
         权限仍然要由你打开。命令可以告诉你缺少哪些权限，但不会弹出授权窗口。
       </li>
       <li>
-        音视频文件的限制与「转录」页面相同，请看
+        音视频文件的限制与“转录”页面相同，请看
         <a href={href("/guides/private-meeting-transcription/", locale)}>
           转录录音的说明
         </a>
@@ -241,7 +241,7 @@ const guide = guidesFor(locale).find(
         默认就是这样。请先打开 Glyvox，再允许智能体在沙盒外运行{" "}
         <code>glyvox</code>。
       </li>
-      <li>Glyvox 没有 MCP server，智能体是在 shell 里运行命令。</li>
+      <li>Glyvox 没有 MCP 服务器，智能体是在 shell 里运行命令。</li>
     </ul>
     <div class="guide-actions">
       <Button

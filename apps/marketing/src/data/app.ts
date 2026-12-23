@@ -77,7 +77,7 @@ export const appLabels: Record<Locale, AppLabels> = {
   "zh-cn": {
     hudTranscribing: "转录中",
     hudRefining: "润色中",
-    listening: "正在收听…",
+    listening: "正在聆听…",
     transcribing: "正在转录…",
     refining: "正在润色…",
     refined: "已润色",

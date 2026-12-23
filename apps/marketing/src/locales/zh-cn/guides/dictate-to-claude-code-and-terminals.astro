@@ -17,7 +17,7 @@ import { href, type Locale } from "../../../i18n";
  * from Claude Code's own page; recheck it, the language list included, before
  * changing claudeVoice.checked.
  * Speech numbers come from src/data/eja-asr.ts (eval/eja-asr). App labels in the zh-CN page are the app's
- * zh-Hans catalog values, quoted with 「」; labels without a catalog entry
+ * zh-Hans catalog values, quoted with “ ”; labels without a catalog entry
  * (Verbatim, Claude Code, Codex) stay as the app shows them.
  */
 const locale: Locale = "zh-cn";
@@ -34,17 +34,17 @@ const voiceRows = [
   [
     "支持语言",
     "20 种：捷克语、丹麦语、荷兰语、英语、法语、德语、希腊语、印地语、印尼语、意大利语、日语、韩语、挪威语、波兰语、葡萄牙语、俄语、西班牙语、瑞典语、土耳其语、乌克兰语。列表里没有中文；设成不支持的语言会改用英语。",
-    "取决于你选的语音模型。有多款本机模型能识别中文，也能处理中英混说。",
+    "取决于你选的语音模型。有多款本地模型能识别中文，也能处理中英混说。",
   ],
   [
     "音频发送到哪里",
     "Anthropic 的服务器",
-    "用本机模型时留在 Mac 上；也可选用云端识别",
+    "用本地模型时留在 Mac 上；也可选用云端识别",
   ],
   [
     "使用条件",
     "需要 Claude.ai 账户。使用 API 密钥、Amazon Bedrock、Google Cloud Agent Platform 或 Microsoft Foundry 时不能用。",
-    "App 和一个语音模型。本机模型不需要账户。",
+    "App 和一个语音模型。本地模型不需要账户。",
   ],
   [
     "能用在哪里",
@@ -59,7 +59,7 @@ const voiceRows = [
   [
     "编程术语",
     "针对编程用语调校，并自动带入项目名称和 Git 分支名称",
-    "自行把名称和术语加到「词汇」",
+    "自行把名称和术语加到“词汇”",
   ],
   [
     "检查文字",
@@ -170,7 +170,7 @@ const voiceRows = [
       </li>
       <li>
         从 0.11.0
-        起，这类听写在「历史记录」中标为「已粘贴，未确认」，不显示错误，剪贴板会比平时稍晚恢复。0.10.2
+        起，这类听写在“历史记录”中标为“已粘贴，未确认”，不显示错误，剪贴板会比平时稍晚恢复。0.10.2
         即使文字已经送达，仍会显示“Paste couldn’t be
         confirmed”，并把文字留在剪贴板中。
       </li>
@@ -183,13 +183,13 @@ const voiceRows = [
   </GuideSection>
   <GuideSection id="review" title="如何在粘贴前确认提示词？">
     <p>
-      在「模式」中为配合智能体使用的模式开启「粘贴前确认」。提示词里有值得再看一眼的地方，例如润色改动的数字、否定词、名字或代码词，Glyvox
+      在“模式”中为配合智能体使用的模式开启“粘贴前确认”。提示词里有值得再看一眼的地方，例如润色改动的数字、否定词、名字或代码词，Glyvox
       会在粘贴前停下来，直接在句子里标出，并附上润色和原文两个选项。点一下选定，有录音时可以回听，部分起点为估算；按
       Return 只粘贴，不会发送。没有疑点的提示词会直接粘贴，按 Esc
-      则把草稿保存在「历史记录」中。语音模型很有把握地听错、润色也没改到的字不会被标出，所以没有停下来的提示词仍可能有错。
+      则把草稿保存在“历史记录”中。语音模型很有把握地听错、润色也没改到的字不会被标出，所以没有停下来的提示词仍可能有错。
     </p>
     <p>
-      在「模式」中启用按 App
+      在“模式”中启用按 App
       选择模式，让终端保留原话、邮件自动整理文字。开始录音时所在的 App
       决定本次模式。
     </p>
@@ -210,18 +210,18 @@ const voiceRows = [
         </p>
       </li>
       <li>
-        <h3>在「模型」中选择</h3>
+        <h3>在“模型”中选择</h3>
         <p>
-          在「模型」的「润色」中选择 Claude Code 或 Codex，再从你安装的 CLI
+          在“模型”的“润色”中选择 Claude Code 或 Codex，再从你安装的 CLI
           提供的列表中选一个模型，或沿用 CLI
-          自己的默认模型。旁边可以调「思考强度」；越低越快，也越省套餐用量。如果已经安装其中一个，也可以在设置向导的最后一步选用，Glyvox
+          自己的默认模型。旁边可以调“思考强度”；越低越快，也越省套餐用量。如果已经安装其中一个，也可以在设置向导的最后一步选用，Glyvox
           会先用一句示例确认能用。
         </p>
       </li>
       <li>
         <h3>说完就松开</h3>
         <p>
-          Claude Code 会在你说话时提前启动，把启动时间藏起来；Codex
+          Claude Code 在你说话时就会启动，所以不用另外等它；Codex
           要等你说完才启动，所以更慢。润色失败或超时，会直接粘贴原始文本。
         </p>
       </li>
@@ -235,7 +235,7 @@ const voiceRows = [
 
   <GuideSection id="prompt-style" title="让提示词保持提示词的样子">
     <p>
-      在「设置」的「行为」中开启「读取 App 上下文」后，Glyvox 会把
+      在“设置”的“行为”中开启“读取 App 上下文”后，Glyvox 会把
       Terminal、iTerm2、Warp、Ghostty 和 kitty
       视为终端：口述内容保持普通文句、不加
       Markdown，只有在你口述命令时，才原样保留参数和路径。在 VS
@@ -243,8 +243,8 @@ const voiceRows = [
       等代码编辑器里，则会修正技术名称的拼写，并保留标识符和路径。
     </p>
     <p>
-      「读取 App 上下文」默认关闭，这时 Glyvox
-      不知道目标位置，会使用通用规则。需要逐字保留时，请用不做润色的「逐字」模式。项目名称和术语可以加到「词汇」。
+      “读取 App 上下文”默认关闭，这时 Glyvox
+      不知道目标位置，会使用通用规则。需要逐字保留时，请用不做润色的“逐字”模式。项目名称和术语可以加到“词汇”。
     </p>
   </GuideSection>
 
@@ -265,7 +265,7 @@ const voiceRows = [
         </thead>
         <tbody>
           <tr>
-            <th scope="row">本机语音模型</th>
+            <th scope="row">本地语音模型</th>
             <td>不发送，录音留在这台 Mac 上。</td>
           </tr>
           <tr>
@@ -276,15 +276,15 @@ const voiceRows = [
             <th scope="row">Claude Code 或 Codex 润色</th>
             <td>
               转录文本、模式指令和词汇，通过你的 CLI 账户发送给 Anthropic 或
-              OpenAI；开启「读取 App 上下文」时，还包括 App
+              OpenAI；开启“读取 App 上下文”时，还包括 App
               名称、窗口标题、选中的文字、光标附近的文字，以及同一 App
-              中最近几次听写里的术语。设置向导和「模型」中的「测试」发送的是一句示例，不是你说的话；一起发送的有
+              中最近几次听写里的术语。设置向导和“模型”中的“测试”发送的是一句示例，不是你说的话；一起发送的有
               Glyvox 和模式的指令，不含 App 上下文和词汇。CLI 在你的 Mac
               上运行，模型却不在本机。
             </td>
           </tr>
           <tr>
-            <th scope="row">本机润色</th>
+            <th scope="row">本地润色</th>
             <td>
               Apple Intelligence，或在这台 Mac 上运行的 LM
               Studio、Ollama：不发送。
@@ -305,7 +305,7 @@ const voiceRows = [
       和记忆。例外是 Codex 登录信息不在 auth.json 里（例如存在钥匙串）时，Codex
       仍可能加入 AGENTS.md。Claude Code
       会加上一句自我介绍、你的账户邮箱和运行环境说明。Glyvox
-      会要求模型忽略这些内容。如果完全不想发送，请改用本机润色，或者在该模式中关闭「润色转录文本」。
+      会要求模型忽略这些内容。如果完全不想发送，请改用本地润色，或者在该模式中关闭“润色转录文本”。
     </p>
   </GuideSection>
 
@@ -342,7 +342,7 @@ const voiceRows = [
         variant="quiet"
         icon="right"
       >
-        比较本机与云端
+        比较本地与云端
       </Button>
     </div>
   </GuideSection>

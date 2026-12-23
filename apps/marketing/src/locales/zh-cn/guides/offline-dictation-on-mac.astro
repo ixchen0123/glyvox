@@ -71,7 +71,7 @@ const cells = (row: EjaAsrResult) => [
 <GuideLayout guide={guide}>
   <GuideSection id="requirements" title="需要准备什么">
     <p>
-      装好本机语音模型后，Glyvox 不联网也能在 Mac
+      装好本地语音模型后，Glyvox 不联网也能在 Mac
       上把语音转成文字。设置前请准备：
     </p>
     <ul>
@@ -81,7 +81,7 @@ const cells = (row: EjaAsrResult) => [
     </ul>
     <p>
       Apple SpeechAnalyzer 和 Apple Intelligence 需要 macOS 26 或更高版本，Apple
-      Intelligence 还需要在你的 Mac 上可用。其他本机语音模型不需要 Apple
+      Intelligence 还需要在你的 Mac 上可用。其他本地语音模型不需要 Apple
       Intelligence。
     </p>
     <p>
@@ -90,44 +90,44 @@ const cells = (row: EjaAsrResult) => [
     </p>
   </GuideSection>
 
-  <GuideSection id="setup" title="完成第一次本机听写">
+  <GuideSection id="setup" title="完成第一次本地听写">
     <ol class="guide-steps">
       <li>
         <h3>允许录音和插入文字</h3>
         <p>
-          系统询问时允许使用麦克风。在「系统设置」→「隐私与安全性」→「辅助功能」中开启
-          Glyvox，它才能插入文字。在 macOS 27.0 到 27.2
-          中，这一页叫「设备控制和数据访问」。从 macOS 27.3
-          起，请在「隐私与安全」→「系统与 App
-          保护覆盖」中开启。出现警告时，点按「覆盖系统保护」，不要点按「选取
-          App」：只授权部分 App 时，默认快捷键没有反应，也只能粘贴到那些 App。
+          系统询问时允许使用麦克风。在“系统设置” → “隐私与安全性” →
+          “辅助功能”中开启 Glyvox，它才能插入文字。在 macOS 27.0 到 27.2
+          中，这一页叫“设备控制和数据访问”。从 macOS 27.3 起，请在“隐私与安全” →
+          “系统与 App
+          保护覆盖”中开启。出现警告时，点按“覆盖系统保护”，不要点按“选取
+          App”：只授权部分 App 时，默认快捷键没有反应，也只能粘贴到那些 App。
         </p>
       </li>
       <li>
-        <h3>下载并选用本机语音模型</h3>
+        <h3>下载并选用本地语音模型</h3>
         <p>
-          打开「模型」，选择支持你所用语言的本机模型。Glyvox
-          只在你要求时下载模型。已安装的模型会在你开始听写时自动加载。如果你的网络连不上下载来源，「模型」可能会提供
+          打开“模型”，选择支持你所用语言的本地模型。Glyvox
+          只在你要求时下载模型。已安装的模型会在你开始听写时自动加载。如果你的网络连不上下载来源，“模型”可能会提供
           SenseVoice，从另一个来源下载，适合中文、粤语、英语、日语和韩语。
         </p>
       </li>
       <li>
-        <h3>选择本机润色，或者跳过</h3>
+        <h3>选择本地润色，或者跳过</h3>
         <p>
           全新安装时，润色是关闭的。要在这台 Mac
-          上润色，请打开「模型」的「润色」：系统支持时选择 Apple
+          上润色，请打开“模型”的“润色”：系统支持时选择 Apple
           Intelligence，或者连接在这台 Mac 上运行的 LM Studio 或
           Ollama，再选一个模型。Glyvox
           没有比较过这些模型，所以不推荐哪一个。只想把语音转成文字、不用 AI
-          整理时，让润色保持关闭，或在「模式」中为当前模式关闭「润色转录文本」。
+          整理时，让润色保持关闭，或在“模式”中为当前模式关闭“润色转录文本”。
         </p>
       </li>
       <li>
         <h3>检查当前模式</h3>
         <p>
-          模式可以有自己的语音模型。在「模式」的「语音模型」中选择本机模型，或选「使用
+          模式可以有自己的语音模型。在“模式”的“语音模型”中选择本地模型，或选“使用
           App
-          默认设置」以跟随「模型」。如果绑定的是云端语音模型，音频仍会发送给该服务商。
+          默认设置”以跟随“模型”。如果绑定的是云端语音模型，音频仍会发送给该服务商。
         </p>
       </li>
       <li>
@@ -135,13 +135,13 @@ const cells = (row: EjaAsrResult) => [
         <p>
           把光标放在文本框里。按住 Control + Option
           说话，然后松开。录音结束后，Glyvox
-          转录并润色，再插入结果。快捷键可以在「设置」中更改。
+          转录并润色，再插入结果。快捷键可以在“设置”中更改。
         </p>
       </li>
     </ol>
   </GuideSection>
 
-  <GuideSection id="languages" title="该选哪个本机模型？">
+  <GuideSection id="languages" title="该选哪个本地模型？">
     <p>
       如果 Mac 的主要语言是中文等 14 种支持的语言之一，首次设置会预选 Cohere
       Transcribe 2 Nano，下载大小约 528 MB。“模型”也会根据 Mac
@@ -171,7 +171,8 @@ const cells = (row: EjaAsrResult) => [
           <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
             中英混说测量
           </a>
-          列出了两者的取舍。输出简体还是繁体，在「模型」→「语音选项」→「中文简繁体」中选择。
+          列出了两者的取舍。输出简体还是繁体，在“模型” → “语音选项” →
+          “中文简繁体”中选择。
         </dd>
       </div>
       <div>
@@ -196,9 +197,9 @@ const cells = (row: EjaAsrResult) => [
     <p>
       0.11.0 及更早版本为英语、日语和韩语推荐 SenseVoice；0.10.2
       在中文系统上也建议使用它。这些版本以 SenseVoice
-      名义安装的其实是粤语微调版：已安装的会继续工作，「模型」页面显示为
+      名义安装的其实是粤语微调版：已安装的会继续工作，“模型”页面显示为
       SenseVoice Cantonese；新下载的 SenseVoice
-      是原始多语言模型，「模型」页面的说明是「小巧快速。中文夹杂英文词时较弱。」
+      是原始多语言模型，“模型”页面的说明是“小巧快速。中文夹杂英文词时较弱。”
     </p>
     <p>加载和转录时间因模型和 Mac 而异；首页的示例只是演示，不是速度测试。</p>
   </GuideSection>
@@ -209,7 +210,7 @@ const cells = (row: EjaAsrResult) => [
         class="guide-table-scroll"
         tabindex="0"
         role="region"
-        aria-label={`本机模型的${language.name}测量结果`}
+        aria-label={`本地模型的${language.name}测量结果`}
       >
         <table class="guide-table guide-table-wide" role="table">
           <caption>
@@ -252,14 +253,14 @@ const cells = (row: EjaAsrResult) => [
       英语计算词错误，日语和韩语计算字符错误（忽略空格）。英语上，Parakeet TDT
       v2 与 Qwen3-ASR 1.7B 在统计上持平，而 Parakeet 每段约{" "}
       {about(parakeet.medianMs)}，Qwen3-ASR 约 {about(qwen.medianMs)}
-      。日语和韩语上，「语言」设为「自动检测」时，Qwen3-ASR 1.7B 与 Whisper
-      Large v3 Turbo 的区间重叠。把「语言」设为日语或韩语后，Qwen3-ASR 1.7B
+      。日语和韩语上，“语言”设为“自动检测”时，Qwen3-ASR 1.7B 与 Whisper Large v3
+      Turbo 的区间重叠。把“语言”设为日语或韩语后，Qwen3-ASR 1.7B
       的错误率分别降低 1.7 和 1.8 个百分点。
     </p>
     <p>
       0.11.0 及更早版本以 SenseVoice 名义安装的 SenseVoice Cantonese，在全部 60
       段日语中丢失了所有假名，60 段韩语中有 50 段丢失了大部分文字。App
-      现在安装的原始 SenseVoice，在「语言」设为「自动检测」时，英语词错误率为{" "}
+      现在安装的原始 SenseVoice，在“语言”设为“自动检测”时，英语词错误率为{" "}
       {autoRate(senseVoice[0])}，日语字符错误率为 {autoRate(senseVoice[1])}
       ，韩语为 {autoRate(senseVoice[2])}；粤语微调版分别为{" "}
       {autoRate(cantonese[0])}、{autoRate(cantonese[1])} 和{" "}
@@ -276,7 +277,7 @@ const cells = (row: EjaAsrResult) => [
       同时在编译其他程序，数据只适合模型之间互相比较。Qwen3-ASR 1.7B
       实测内存峰值约 3 GB，SenseVoice 约 0.9 GB。Parakeet TDT v2 和 Whisper 通过
       Core ML 运行，部分内存不在 App
-      的进程内，因此内存无法比较。下载大小是「模型」页面列出的总和，不是实测传输量。
+      的进程内，因此内存无法比较。下载大小是“模型”页面列出的总和，不是实测传输量。
     </p>
     <h3>这次测量的局限</h3>
     <ul>
@@ -311,7 +312,7 @@ const cells = (row: EjaAsrResult) => [
 
   <GuideSection id="offline-scope" title="“离线”包括哪些？">
     <p>
-      本机语音识别和本机润色处理听写时不需要云端模型。首次下载和 App
+      本地语音识别和本地润色处理听写时不需要云端模型。首次下载和 App
       更新属于另外的网络活动。运行在另一台电脑上的自定义端点，不算在这台 Mac
       上处理。
     </p>
@@ -320,7 +321,7 @@ const cells = (row: EjaAsrResult) => [
       会直接粘贴未润色的文字。
     </p>
     <p>
-      混用本机和云端引擎之前，请先看
+      混用本地和云端引擎之前，请先看
       <a href={href("/guides/local-vs-cloud-dictation/", locale)}>
         每种模型选择会发送什么
       </a>

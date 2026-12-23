@@ -2434,7 +2434,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 个录音；Glyvox 保存的文件约 %2$@。"
+            "value" : "%1$lld 段录音；Glyvox 保存的文件约 %2$@。"
           }
         },
         "zh-Hant" : {
@@ -2884,7 +2884,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 个录音；Glyvox 保存的文件约 %@。"
+            "value" : "1 段录音；Glyvox 保存的文件约 %@。"
           }
         },
         "zh-Hant" : {
@@ -6817,7 +6817,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“自动”会保留按速度或价格排序。"
+            "value" : "选“自动”时，仍按速度或价格排序。"
           }
         },
         "zh-Hant" : {
@@ -7069,7 +7069,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "普通话准确率最佳，支持 20 多种方言"
+            "value" : "普通话准确率最高，支持 20 多种方言"
           }
         },
         "zh-Hant" : {
@@ -7097,7 +7097,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "普通话准确率最佳，支持 20 多种方言。"
+            "value" : "普通话准确率最高，支持 20 多种方言。"
           }
         },
         "zh-Hant" : {
@@ -7657,7 +7657,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消当前听写并丢弃未保存的音频。文字一旦开始发送便无法取消。"
+            "value" : "取消当前听写并丢弃未保存的音频。文字开始输出后就无法取消。"
           }
         },
         "zh-Hant" : {
@@ -14420,7 +14420,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沿用设置中的“输出与自动化”"
+            "value" : "沿用“设置”中的“输出与自动化”"
           }
         },
         "zh-Hant" : {
@@ -14476,7 +14476,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "适用于 AI 聊天和智能体：没有需留意的词时按下 Return。浏览器、邮件和聊天 App 中从不发送。"
+            "value" : "适用于 AI 聊天和智能体：没有需留意的词时按下 Return。浏览器、邮件和即时通讯 App 中从不发送。"
           }
         },
         "zh-Hant" : {
@@ -16019,7 +16019,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅限部分 App，快捷键或粘贴可能没反应"
+            "value" : "仅限部分 App，快捷键或粘贴可能没反应。"
           }
         },
         "zh-Hant" : {
@@ -16131,13 +16131,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这里只选择语音识别。Claude 或 ChatGPT 订阅可以在最后一步用来整理文字。"
+            "value" : "这里选的只用于语音识别。Claude 或 ChatGPT 订阅可以在最后一步用来整理文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這裡只選語音辨識。Claude 或 ChatGPT 訂閱可以在最後一步用來整理文字。"
+            "value" : "這裡選的只用於語音辨識。Claude 或 ChatGPT 訂閱可以在最後一步用來整理文字。"
           }
         }
       }
@@ -16411,7 +16411,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隐藏提供商访问"
+            "value" : "隐藏提供商访问权限"
           }
         },
         "zh-Hant" : {
@@ -19368,7 +19368,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在收听…"
+            "value" : "正在聆听…"
           }
         },
         "zh-Hant" : {
@@ -20461,7 +20461,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "测量"
+            "value" : "测量数据"
           }
         },
         "zh-Hant" : {
@@ -21785,7 +21785,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚无已测量的听写。统计数据只保存在这台 Mac 上。"
+            "value" : "还没有听写统计，数据只保存在这台 Mac 上。"
           }
         },
         "zh-Hant" : {
@@ -25493,7 +25493,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "处理中的按键：每 100 次中 %lld 次"
+            "value" : "忙碌时按下快捷键：每 100 次有 %lld 次"
           }
         },
         "zh-Hant" : {
@@ -26025,7 +26025,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 App 应用模式"
+            "value" : "各 App 的模式"
           }
         },
         "zh-Hant" : {
@@ -28448,7 +28448,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刷新测量"
+            "value" : "刷新测量数据"
           }
         },
         "zh-Hant" : {
@@ -29322,7 +29322,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修复提供商访问"
+            "value" : "修复提供商访问权限"
           }
         },
         "zh-Hant" : {
@@ -30986,7 +30986,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "脚本发送"
+            "value" : "发送到脚本"
           }
         },
         "zh-Hant" : {
@@ -33884,7 +33884,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "统计周期"
+            "value" : "统计时段"
           }
         },
         "zh-Hant" : {
@@ -34058,7 +34058,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "停止录音并开始转录。此操作完成后，处理和文本发送仍会继续。"
+            "value" : "停止录音并开始转录。此操作完成后，处理和输出文字仍会继续。"
           }
         },
         "zh-Hant" : {
@@ -36964,7 +36964,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用模式"
+            "value" : "使用此模式"
           }
         },
         "zh-Hant" : {
@@ -37132,7 +37132,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用快捷键。结果会发送到你的脚本和“历史记录”。"
+            "value" : "使用快捷键。结果会发送到你的脚本，并存入“历史记录”。"
           }
         },
         "zh-Hant" : {
@@ -39437,7 +39437,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自定快捷键"
+            "value" : "自定义快捷键"
           }
         },
         "zh-Hant" : {

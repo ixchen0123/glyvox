@@ -21,7 +21,7 @@ import { href, type Locale } from "../../../i18n";
  * and the current onboarding recommendation (AD-083 for English, Japanese and
  * Korean); 0.11.0's and 0.10.2's recommendations are named only where they
  * differ. App labels in the zh-CN page are the app's
- * zh-Hans catalog values, quoted with 「」.
+ * zh-Hans catalog values, quoted with “ ”.
  */
 const locale: Locale = "zh-cn";
 const guide = guidesFor(locale).find(
@@ -82,7 +82,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
         </dd>
       </div>
       <div>
-        <dt>SenseVoice：8 GB 的 Mac，或要同时运行本机润色模型时</dt>
+        <dt>SenseVoice：8 GB 的 Mac，或要同时运行本地润色模型时</dt>
         <dd>
           下载 239.5 MB，内存峰值约 0.9
           GB，速度最快；但英文词较弱：真实中英混说中保留了{" "}
@@ -93,8 +93,8 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       <div>
         <dt>不推荐用于中英混说</dt>
         <dd>
-          Whisper Large v3 Turbo：「语言」设为「自动检测」时，100
-          句真实中英混说中有 5 句被翻译成英文；所有测试的 360 次首次尝试中，有 6
+          Whisper Large v3 Turbo：“语言”设为“自动检测”时，100 句真实中英混说中有
+          5 句被翻译成英文；所有测试的 360 次首次尝试中，有 6
           次没有输出文字。Qwen3-ASR
           0.6B：在一段音质很差的音频上不断重复同一句话直到上限，内存峰值约 18.5
           GB。FireRedASR2：中文表现接近 Qwen3-ASR
@@ -114,7 +114,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     <p>
       0.11.0 及更早版本为英语、日语和韩语推荐 SenseVoice；0.10.2
       在中文系统上也建议使用 SenseVoice。这些版本以 SenseVoice
-      名义安装的其实是粤语微调版：已安装的会继续工作，「模型」页面显示为
+      名义安装的其实是粤语微调版：已安装的会继续工作，“模型”页面显示为
       SenseVoice Cantonese；新下载的 SenseVoice
       则是原始多语言模型。英语、日语和韩语的测量结果见
       <a href={href("/guides/offline-dictation-on-mac/#measured", locale)}>
@@ -129,13 +129,13 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       class="guide-table-scroll"
       tabindex="0"
       role="region"
-      aria-label="中英混说本机模型测量结果"
+      aria-label="中英混说本地模型测量结果"
     >
       <table class="guide-table guide-table-wide" role="table">
         <caption>
           Glyvox 自行测量，Apple M4 Pro，{study.date}（SenseVoice 为{" "}
           {study.followup.date}
-          ）。「语言」设为「自动检测」，输出繁体中文，关闭润色。错误率越低越好。
+          ）。“语言”设为“自动检测”，输出繁体中文，关闭润色。错误率越低越好。
         </caption>
         <thead role="rowgroup">
           <tr role="row">
@@ -169,7 +169,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     <p>
       错误率把参考文本中的每个汉字和每个英文词各算作一个单位，计算需要修改的比例。在真实中英混说上，
       {qwenGapText}台湾用语句子的结果方向一致。Qwen3-ASR 1.7B
-      的「语言」设为「自动检测」或「中文（普通话）」，在真实语音上没有可分辨的差异。
+      的“语言”设为“自动检测”或“中文（普通话）”，在真实语音上没有可分辨的差异。
     </p>
     <p>
       本指南 {study.date} 的 SenseVoice 数据，测的是 0.11.0 及更早版本以
@@ -186,7 +186,7 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       上运行，部分内存不在 App 的进程内，因此内存无法比较。
     </p>
     <p>
-      下载大小取自「模型」页面，是各模型固定版本文件的总和（十进制单位），不是实测传输量。内存是转录时
+      下载大小取自“模型”页面，是各模型固定版本文件的总和（十进制单位），不是实测传输量。内存是转录时
       App 进程峰值的中位数；SenseVoice 的数据来自同一天的朗读语音测量。
     </p>
   </GuideSection>
@@ -251,20 +251,20 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       <li>
         <h3>下载模型</h3>
         <p>
-          在「模型」的「语音模型」（「在这台 Mac 上」）中下载并选用 Qwen3-ASR
-          1.7B 或 SenseVoice。模型只在你要求时下载，之后在本机运行。
+          在“模型”的“语音模型”（“在这台 Mac 上”）中下载并选用 Qwen3-ASR 1.7B 或
+          SenseVoice。模型只在你要求时下载，之后在本机运行。
         </p>
       </li>
       <li>
         <h3>选择语言和简繁体</h3>
         <p>
-          在「语音选项」中把「语言」设为「自动检测」或「中文（普通话）」。「中文简繁体」默认跟随系统首选的中文（简体中文系统为「简体中文」），也可以选「繁體中文」或「自动」；它只转换字形，不改用词，例如不会把“软件”改成“軟體”。
+          在“语音选项”中把“语言”设为“自动检测”或“中文（普通话）”。“中文简繁体”默认跟随系统首选的中文（简体中文系统为“简体中文”），也可以选“繁體中文”或“自动”；它只转换字形，不改用词，例如不会把“软件”改成“軟體”。
         </p>
       </li>
       <li>
         <h3>需要时开启润色</h3>
         <p>
-          润色会保留中英混说，不会翻译；输出繁体时还会改用台湾用语。润色失败或超时，会直接粘贴原始文本。常用的人名和术语可以加到「词汇」。
+          润色会保留中英混说，不会翻译；输出繁体时还会改用台湾用语。润色失败或超时，会直接粘贴原始文本。常用的人名和术语可以加到“词汇”。
         </p>
       </li>
     </ol>
