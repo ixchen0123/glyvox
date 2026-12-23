@@ -103,6 +103,32 @@ with both tokenizers on the reference texts and transcripts of `eval/mixed-asr`,
 `eval/eja-asr` and `eval/intl-asr`. Check the caps against the runtime's source when
 a pin moves.
 
+## Repeated words
+
+People say the same thing many times in a row, and most models then end normally and
+write it about as often as it was said. Models that write word after word also invent
+repeats and still end normally, so neither the text nor the normal end shows whether a
+person said it (AD-271; measurements in `eval/mixed-asr/README.md`).
+
+`LocalASRRecovery` listens again instead. When a finished window repeats one block often
+enough (one character or word 8 times, two 6 times, longer blocks 4 times), it is halved at a
+quiet point and both halves are decoded once more with the same model and language, only to
+count the repeats. The first text stays exactly as it is when at least half of the repeats are
+heard again and a person could say them in that time (13 characters or words a second).
+Otherwise it keeps as many copies as were heard, and at least one. If the second hearing fails
+or runs out of the extra decoding time above, only a repeat faster than that is cut to one copy.
+
+| Engine | Long repeats |
+| --- | --- |
+| Qwen3-ASR, Cohere Transcribe, GGUF, FireRedASR2, Whisper in dictation | Heard again as above |
+| SenseVoice, Parakeet, Orukeet, Haas-ja, Apple Speech | Kept as written. They follow the audio frame by frame |
+| Whisper in Transcribe | Kept as written, because each word keeps its own time |
+
+Speech without a long repeat costs nothing extra. With one, recognition takes about two to
+three times as long. The check looks at the longest repeat of a window only. FireRedASR2,
+Orukeet and Haas-ja were not installed when this was measured and follow the engines built
+like them; Apple Speech was measured in English only.
+
 ## Pinned Qwen3-ASR and Whisper downloads
 
 `PinnedHubModelCatalog` reads `local-pinned-models.json`: Qwen3-ASR 1.7B MLX 5-bit

@@ -178,10 +178,9 @@ public enum ModelSpeechPreview {
         })
     }
 
-    /// Live text as the HUD shows it: one copy of a repeated loop, trimmed, in the recording's script.
+    /// Live text as the HUD shows it: trimmed, in the recording's script.
     static func display(_ text: String, script: ChineseScript) -> String {
-        let text = TranscriptRepetition.trimmed(text) ?? text
-        return ChineseScriptConverter.convert(text.trimmingCharacters(in: .whitespacesAndNewlines), to: script)
+        ChineseScriptConverter.convert(text.trimmingCharacters(in: .whitespacesAndNewlines), to: script)
     }
 
     /// Meetings: loads the installed model through the factory lease (never a

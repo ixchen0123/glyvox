@@ -102,9 +102,11 @@ public actor SherpaTranscriber: Transcriber {
         // are split at silences so memory and latency stay bounded.
         // Token times move to recording time for word confidence (AD-190).
         var tokens: [WordConfidence.Token] = []
-        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
-        // Only FireRedASR2 has an output cap; the others read every frame (AD-263).
+        // Only FireRedASR2 writes word after word, so only it has an output cap (AD-263) and can
+        // invent repeats. The others follow the audio frame by frame: SenseVoice and Parakeet
+        // never repeated speech without a repeat (AD-271).
         let hasCap = model == .fireRed
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps, checksRepeats: hasCap)
         var text = try AudioChunker.transcribe(samples, maxSeconds: Self.chunkSeconds) { window in
             try recovery.decode(window, using: { part in
                 let decoded = Self.decode(part, with: recognizer.pointer, hotwords: hotwords)

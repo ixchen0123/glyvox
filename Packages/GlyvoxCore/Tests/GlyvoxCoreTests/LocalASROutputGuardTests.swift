@@ -9,7 +9,7 @@ final class LocalASROutputGuardTests: XCTestCase {
     /// Two seconds of a 440 Hz tone at -14 dBFS: audible, not silent.
     private let audible = (0..<32_000).map { Float(sin(Double($0) * 2 * .pi * 440 / 16_000) * 0.2) }
 
-    func testDecodeBudgetScalesAndOnlyDecoderLoopsAreTrimmedAndMarked() async throws {
+    func testDecodeBudgetScalesAndRepeatsAreNeverCutByTheirTextAlone() async throws {
         // The Qwen token budget scales with chunk duration.
         do {
             XCTAssertEqual(LocalASRDecodeBudget.qwenMaxTokens(sampleCount: 0), 48)
@@ -24,32 +24,37 @@ final class LocalASROutputGuardTests: XCTestCase {
             }
         }
 
-        // A decoder loop is cut to one occurrence.
+        // A long repeat is found and can be cut to the copies that were heard.
         do {
+            func repeats(_ text: String) -> Int? { TranscriptRepetition.loop(in: TranscriptRepetition.units(text))?.repeats }
             let looped = "是爸爸在" + String(repeating: "克里", count: 60)
-            XCTAssertEqual(TranscriptRepetition.trimmed(looped), "是爸爸在克里")
+            XCTAssertEqual(repeats(looped), 60)
+            XCTAssertEqual(TranscriptRepetition.keeping(1, in: looped), "是爸爸在克里")
+            XCTAssertEqual(TranscriptRepetition.keeping(3, in: looped), "是爸爸在克里克里克里")
+            XCTAssertEqual(TranscriptRepetition.keeping(60, in: looped), looped)
             let words = "we need to " + Array(repeating: "push the button", count: 9).joined(separator: " ") + " now"
-            XCTAssertEqual(TranscriptRepetition.trimmed(words), "we need to push the button now")
-            XCTAssertEqual(TranscriptRepetition.trimmed("好" + String(repeating: "的", count: 30) + "。"), "好的。")
-            XCTAssertEqual(TranscriptRepetition.trimmed("Thank you. Thank you. Thank you. Thank you. Thank you. Thank you. Thank you."), "Thank you.")
+            XCTAssertEqual(TranscriptRepetition.keeping(1, in: words), "we need to push the button now")
+            XCTAssertEqual(TranscriptRepetition.keeping(2, in: "I am sorry, " + String(repeating: "I am sorry, ", count: 5) + "bye"),
+                           "I am sorry, I am sorry, bye")
         }
 
-        // Ordinary repetition is kept.
+        // Ordinary emphasis is not even checked.
         do {
             for text in ["對對對，我知道", "哈哈哈哈哈哈", "no no no no, not that one", "一個一個慢慢來", "謝謝謝謝",
                          "我覺得我覺得這個可以", "very very very good", "記得把 Docker Image Push 到 Registry。",
                          "cancel cancel cancel cancel cancel cancel cancel"] {
-                XCTAssertNil(TranscriptRepetition.trimmed(text), text)
+                XCTAssertNil(TranscriptRepetition.loop(in: TranscriptRepetition.units(text)), text)
             }
         }
 
-        // Loop trimming is marked on the transcript.
+        // AD-271: the guard has only the text, which cannot show what was said, so it cuts nothing.
         do {
-            let engine = ScriptedSpeech(id: "qwen3-asr:test", outputs: ["zh": "是爸爸在" + String(repeating: "克里", count: 40)])
+            let said = "對不起，對不起，對不起，對不起，我遲到了。"
+            let engine = ScriptedSpeech(id: "sherpa:senseVoiceMultilingual", outputs: ["zh": said])
             let result = try await LocalASROutputGuard.transcribe(engine: engine, samples: audible, hints: .init(language: "zh"),
                                                                   config: qwen, policy: zhEnUser)
-            XCTAssertEqual(result.text, "是爸爸在克里")
-            XCTAssertEqual(result.adjustments, [.repetitionTrimmed])
+            XCTAssertEqual(result.text, said)
+            XCTAssertEqual(result.adjustments, [])
         }
     }
 

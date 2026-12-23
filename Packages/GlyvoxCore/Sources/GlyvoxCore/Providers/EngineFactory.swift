@@ -160,14 +160,14 @@ public actor EngineFactory {
                 hints.marksGaps = true
                 let result = try await engine.transcribe(samples: samples, hints: hints)
                 // Measured audio-segment bounds, never invented times for individual words.
-                // AD-082: a decoder loop inside a media window is cut to one occurrence. The
-                // engine already marked what it could not finish (AD-263).
+                // The engine already cut invented repeats (AD-271) and marked what it could not
+                // finish (AD-263).
                 let whole = Transcript.Cue(text: result.text, start: 0, end: Double(samples.count) / 16_000)
                 let runs = result.gaps.isEmpty ? [whole] : result.runs
                 window = MediaWindow(words: runs.compactMap { run in
                     guard !run.text.allSatisfy(\.isWhitespace) else { return nil }
                     return .init(start: offset + run.start, end: offset + run.end,
-                                 text: Self.segmentText(TranscriptRepetition.trimmed(run.text) ?? run.text), timing: .segment)
+                                 text: Self.segmentText(run.text), timing: .segment)
                 }, gaps: result.gaps.map { $0.shifted(by: offset) })
             }
             try Task.checkCancellation()
@@ -310,8 +310,7 @@ public actor EngineFactory {
             let result = try await engine.transcribe(samples: samples, hints: hints)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
-            let text = TranscriptRepetition.trimmed(result.text) ?? result.text
-            return ChineseScriptConverter.convert(text.trimmingCharacters(in: .whitespacesAndNewlines), to: hints.chineseScript)
+            return ChineseScriptConverter.convert(result.text.trimmingCharacters(in: .whitespacesAndNewlines), to: hints.chineseScript)
         }
     }
 

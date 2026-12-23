@@ -24,8 +24,14 @@ struct LocalASRDecode: Sendable {
 /// language, so dictation, Transcribe and retries behave alike. A window that ends normally
 /// is decoded once, exactly as without it.
 ///
-/// Only the engine's own stop decides, never the text: a person who repeats a phrase ends
-/// normally. One instance serves one transcription, window after window.
+/// Only the engine's own stop decides about halving, never the text: a person who repeats a
+/// phrase ends normally. One instance serves one transcription, window after window.
+///
+/// Decoders that write word after word can also invent a repeat and still end normally, up to
+/// 216 copies of a word said 12 times (AD-271). A window whose text repeats like that is heard
+/// once more in two halves: an invented repeat does not come back, a spoken one does. The text
+/// stays as it is when at least half of the repeats are heard again and a person could say them
+/// in that time. Otherwise it keeps as many copies as were heard, and at least one.
 ///
 /// A part that is too short to halve, or out of time, fails the transcription. With
 /// `marksGaps` (Transcribe) it becomes a gap instead and the rest goes on.
@@ -51,6 +57,9 @@ final class LocalASRRecovery {
         let tokens: [WordConfidence.Token]
     }
 
+    /// The share of the repeats the second hearing must confirm.
+    static let confirmedShare = 0.5
+
     /// Reported by the first part that has one.
     private(set) var language: String?
     private(set) var gaps: [TranscriptGap] = []
@@ -59,18 +68,25 @@ final class LocalASRRecovery {
     /// Decodes beyond one per window, and the time they took.
     private(set) var extraDecodes = 0
     private(set) var spentSeconds = 0.0
+    /// Windows heard again because their text repeats, and those that lost invented copies.
+    private(set) var repeatChecks = 0
+    private(set) var repeatsCut = 0
     private var stoppedSeconds = 0.0
     private var offset = 0
     private let skipsSilence: Bool
     private let marksGaps: Bool
+    private let checksRepeats: Bool
     private let extraSeconds: Double
     private let now: () -> Double
 
     /// `skipsSilence` drops parts of exact digital silence, for engines that invent text on them.
-    init(skipsSilence: Bool = false, marksGaps: Bool = false, extraSeconds: Double = LocalASRRecovery.extraSeconds,
+    /// `checksRepeats` is off for engines that follow the audio frame by frame. They never
+    /// repeated speech without a repeat.
+    init(skipsSilence: Bool = false, marksGaps: Bool = false, checksRepeats: Bool = true, extraSeconds: Double = LocalASRRecovery.extraSeconds,
          now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
         self.skipsSilence = skipsSilence
         self.marksGaps = marksGaps
+        self.checksRepeats = checksRepeats
         self.extraSeconds = extraSeconds
         self.now = now
     }
@@ -86,7 +102,11 @@ final class LocalASRRecovery {
         var work = next(window)
         while let piece = try take(&work) {
             let began = now()
-            let result = try body(piece.samples)
+            let result: LocalASRDecode
+            do { result = try body(piece.samples) } catch {
+                try drop(piece, after: error, &work)
+                continue
+            }
             try settle(piece, result, seconds: now() - began, &work, onPart)
         }
         return AudioChunker.join(work.texts)
@@ -98,7 +118,11 @@ final class LocalASRRecovery {
         var work = next(window)
         while let piece = try take(&work) {
             let began = now()
-            let result = try await body(piece.samples)
+            let result: LocalASRDecode
+            do { result = try await body(piece.samples) } catch {
+                try drop(piece, after: error, &work)
+                continue
+            }
             try settle(piece, result, seconds: now() - began, &work, onPart)
         }
         return AudioChunker.join(work.texts)
@@ -106,8 +130,10 @@ final class LocalASRRecovery {
 
     private static let logger = Logger(subsystem: AppIdentity.logSubsystem, category: "asr-recovery")
 
-    /// Adds the gaps, and the text around them, to the transcript the engine returns.
+    /// Adds the gaps with the text around them, and the mark for cut repeats, to the transcript
+    /// the engine returns.
     func report(in transcript: inout Transcript) {
+        if repeatsCut > 0 { transcript.adjustments.append(.repetitionTrimmed) }
         guard !gaps.isEmpty else { return }
         transcript.gaps = gaps
         transcript.runs = runs
@@ -115,6 +141,9 @@ final class LocalASRRecovery {
 
     /// Counts and times only, never text. Silent when every window ended normally.
     func log(engine: String, sampleCount: Int) {
+        if repeatChecks > 0 {
+            Self.logger.notice("engine=\(engine, privacy: .public) repeated text heard again windows=\(self.repeatChecks) cut=\(self.repeatsCut) audioSeconds=\(Double(sampleCount) / 16_000)")
+        }
         guard extraDecodes > 0 || !gaps.isEmpty else { return }
         Self.logger.notice("engine=\(engine, privacy: .public) recovered early stop extraDecodes=\(self.extraDecodes) gaps=\(self.gaps.count) extraSeconds=\(self.spentSeconds) audioSeconds=\(Double(sampleCount) / 16_000)")
     }
@@ -125,12 +154,25 @@ final class LocalASRRecovery {
         let samples: [Float]
         let start: Int
         var isExtra = false
+        /// Heard only to count repeats; its text is never used.
+        var isCheck = false
+    }
+
+    /// The accepted text whose repeat is being heard again.
+    private struct Repeat {
+        let text: Int
+        let run: Int?
+        let written: Int
+        let isSpeakable: Bool
+        var heard = 0
     }
 
     private struct Work {
         /// Last in, first out: the earlier half is always decoded first.
         var pending: [Piece]
         var texts: [String] = []
+        /// Set while the two halves of a check are pending; the last one closes it.
+        var check: Repeat?
     }
 
     private func next(_ window: [Float]) -> Work {
@@ -141,11 +183,14 @@ final class LocalASRRecovery {
     private func take(_ work: inout Work) throws -> Piece? {
         while let piece = work.pending.popLast() {
             try Task.checkCancellation()
-            if skipsSilence, !piece.samples.contains(where: { $0 != 0 }) { continue }
+            if skipsSilence, !piece.samples.contains(where: { $0 != 0 }) {
+                if piece.isCheck { hear(0, &work) }
+                continue
+            }
             // Half a transcript must not pass for a whole one: out of time is a
             // failure that keeps the recording, not a shorter result.
-            if piece.isExtra, spentSeconds >= max(extraSeconds, (marksGaps ? Self.gapExtraFactor : Self.extraFactor) * stoppedSeconds) {
-                try giveUp(piece)
+            if piece.isExtra || piece.isCheck, spentSeconds >= max(extraSeconds, (marksGaps ? Self.gapExtraFactor : Self.extraFactor) * stoppedSeconds) {
+                if piece.isCheck { leaveUnchecked(&work) } else { try giveUp(piece) }
                 continue
             }
             return piece
@@ -155,6 +200,11 @@ final class LocalASRRecovery {
 
     private func settle(_ piece: Piece, _ result: LocalASRDecode, seconds: Double, _ work: inout Work, _ onPart: (Part) -> Void) throws {
         try Task.checkCancellation()
+        if piece.isCheck {
+            spentSeconds += seconds
+            // A half that stops early is a decoder loop itself and confirms nothing.
+            return hear(result.end == .complete ? TranscriptRepetition.repeats(in: result.text, seconds: Double(piece.samples.count) / 16_000) : 0, &work)
+        }
         if piece.isExtra {
             extraDecodes += 1
             spentSeconds += seconds
@@ -187,6 +237,50 @@ final class LocalASRRecovery {
                         token.end += start
                         return token
                     }))
+        // After `onPart`, which may still read what the engine kept from this decode.
+        if checksRepeats { listenAgain(to: piece, text: text, seconds: end - start, &work) }
+    }
+
+    // MARK: - Repeats (AD-271)
+
+    private func listenAgain(to piece: Piece, text: String, seconds: Double, _ work: inout Work) {
+        guard let loop = TranscriptRepetition.loop(in: TranscriptRepetition.units(text)) else { return }
+        repeatChecks += 1
+        work.check = Repeat(text: work.texts.count - 1, run: marksGaps ? runs.count - 1 : nil, written: loop.repeats,
+                            isSpeakable: TranscriptRepetition.isSpeakable(loop, seconds: seconds))
+        let cut = Self.quietestMiddle(piece.samples)
+        work.pending.append(Piece(samples: Array(piece.samples[cut...]), start: piece.start + cut, isCheck: true))
+        work.pending.append(Piece(samples: Array(piece.samples[..<cut]), start: piece.start, isCheck: true))
+    }
+
+    private func hear(_ repeats: Int, _ work: inout Work) {
+        work.check?.heard += repeats
+        guard work.pending.last?.isCheck != true, let check = work.check else { return }
+        work.check = nil
+        if check.isSpeakable, Double(check.heard) >= Double(check.written) * Self.confirmedShare { return }
+        cut(check, to: check.heard, &work)
+    }
+
+    /// No second hearing: out of time, or the engine failed. A person's words are not deleted on
+    /// a guess, only a repeat nobody could have said.
+    private func leaveUnchecked(_ work: inout Work) {
+        while work.pending.last?.isCheck == true { work.pending.removeLast() }
+        guard let check = work.check else { return }
+        work.check = nil
+        if !check.isSpeakable { cut(check, to: 1, &work) }
+    }
+
+    private func cut(_ check: Repeat, to copies: Int, _ work: inout Work) {
+        guard copies < check.written else { return }
+        repeatsCut += 1
+        work.texts[check.text] = TranscriptRepetition.keeping(max(1, copies), in: work.texts[check.text])
+        if let run = check.run { runs[run].text = work.texts[check.text] }
+    }
+
+    /// A failed decode ends the transcription, unless it only served to count repeats.
+    private func drop(_ piece: Piece, after error: any Error, _ work: inout Work) throws {
+        guard piece.isCheck, !(error is CancellationError), !Task.isCancelled else { throw error }
+        leaveUnchecked(&work)
     }
 
     private func halve(_ piece: Piece, _ work: inout Work) {

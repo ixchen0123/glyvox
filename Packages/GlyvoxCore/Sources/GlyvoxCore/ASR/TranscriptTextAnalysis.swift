@@ -3,7 +3,7 @@ import Foundation
 /// Corrections the local speech output guards made to a transcript (AD-082).
 /// Recorded on `Transcript.adjustments` and logged without any text.
 public enum TranscriptAdjustment: String, Sendable, Equatable, Codable, CaseIterable {
-    /// A decoder loop (one block repeated many times) was cut to one occurrence.
+    /// Copies of a block that a second hearing did not confirm were cut (AD-271).
     case repetitionTrimmed
     /// An Auto result in an unexpected language or script was replaced by an
     /// explicit-language decode of the same audio and model.
@@ -160,9 +160,10 @@ struct ScriptProfile: Sendable, Equatable {
     }
 }
 
-/// Finds decoder loops: one block of tokens repeated many times in a row, as in
-/// `克里克里克里…` from Qwen3-ASR on degraded audio. Thresholds stay well above
-/// ordinary emphasis (`對對對`, `哈哈哈哈`, `no no no`).
+/// Finds one block of tokens repeated many times in a row: a decoder loop, as in
+/// `克里克里克里…` from Qwen3-ASR on degraded audio, or a person who really said it that often.
+/// The text alone cannot tell them apart, so `LocalASRRecovery` listens again before anything is
+/// cut (AD-271). Ordinary emphasis (`對對對`, `哈哈哈哈`, `no no no`) stays below the thresholds.
 enum TranscriptRepetition {
     struct Unit { let key: String; let range: Range<String.Index> }
 
@@ -207,9 +208,10 @@ enum TranscriptRepetition {
         return result
     }
 
-    /// Range to delete (from the second occurrence to the end of the loop), if any.
-    static func loop(in units: [Unit]) -> (remove: Range<Int>, period: Int, repeats: Int)? {
-        guard units.count >= 8 else { return nil }
+    /// The longest repeat: the range from its second occurrence to its end, if any.
+    static func loop(in units: [Unit], minimumRepeats: (Int) -> Int = minimumRepeats(period:))
+        -> (remove: Range<Int>, period: Int, repeats: Int)? {
+        guard units.count >= 2 else { return nil }
         var best: (remove: Range<Int>, period: Int, repeats: Int, covered: Int)?
         for period in 1...min(maximumPeriod, units.count / 2) {
             var start = 0
@@ -221,7 +223,7 @@ enum TranscriptRepetition {
                 if length == 0 { start += 1; continue }
                 let covered = length + period
                 let repeats = covered / period
-                if repeats >= minimumRepeats(period: period), best == nil || covered > best!.covered {
+                if repeats >= minimumRepeats(period), best == nil || covered > best!.covered {
                     best = ((start + period)..<(start + covered), period, repeats, covered)
                 }
                 start += length
@@ -230,20 +232,29 @@ enum TranscriptRepetition {
         return best.map { ($0.remove, $0.period, $0.repeats) }
     }
 
-    /// Text with every loop cut to its first occurrence, or nil when none is found.
-    static func trimmed(_ text: String) -> String? {
-        var current = text
-        var changed = false
-        for _ in 0..<4 {
-            let tokens = units(current)
-            guard let found = loop(in: tokens) else { break }
-            let lower = tokens[found.remove.lowerBound - 1].range.upperBound
-            let upper = tokens[found.remove.upperBound - 1].range.upperBound
-            current.removeSubrange(lower..<upper)
-            changed = true
-        }
-        guard changed else { return nil }
-        return current.replacingOccurrences(of: "  +", with: " ", options: .regularExpression)
+    /// How often the most repeated block of `text` occurs in a row, from twice up. Zero without
+    /// one, or when `seconds` of audio are too short for that many words.
+    static func repeats(in text: String, seconds: Double) -> Int {
+        guard let found = loop(in: units(text), minimumRepeats: { _ in 2 }), isSpeakable(found, seconds: seconds) else { return 0 }
+        return found.repeats
+    }
+
+    /// Characters or words a person can say in a second. The fastest real repeats in the AD-271
+    /// measurement reached 12 (kana); decoder loops went up to 84.
+    static let speakableUnitsPerSecond = 13.0
+
+    static func isSpeakable(_ loop: (remove: Range<Int>, period: Int, repeats: Int), seconds: Double) -> Bool {
+        Double(loop.remove.count + loop.period) <= speakableUnitsPerSecond * seconds
+    }
+
+    /// `text` with its longest repeat cut to `copies` occurrences.
+    static func keeping(_ copies: Int, in text: String) -> String {
+        let units = units(text)
+        guard let found = loop(in: units), copies >= 1, copies < found.repeats else { return text }
+        let first = found.remove.lowerBound + (copies - 1) * found.period
+        var result = text
+        result.removeSubrange(units[first - 1].range.upperBound..<units[found.remove.upperBound - 1].range.upperBound)
+        return result.replacingOccurrences(of: "  +", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

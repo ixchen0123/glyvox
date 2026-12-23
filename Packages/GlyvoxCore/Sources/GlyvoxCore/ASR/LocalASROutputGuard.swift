@@ -2,7 +2,7 @@ import Foundation
 import os
 
 /// Optional engine hooks for the output guards. Engines without them still get
-/// the generic checks (language retry with an explicit language, loop trimming).
+/// the generic check (language retry with an explicit language).
 public protocol LocalASRGuardSupport: Transcriber {
     /// One more decode after an empty result on audible input, with the engine's
     /// no-speech gate relaxed. The guard never calls it for silent audio.
@@ -104,9 +104,10 @@ extension LocalASRDecodeBudget {
 ///  2. under Auto, a result in a script none of the user's languages use, or a
 ///     Latin-only result the engine's own language probe attributes to one of the
 ///     user's languages written in another script (a probable translation, Whisper),
-///     is decoded once more with the best explicit language the same model supports;
-///  3. decoder loops are cut to one occurrence. Engines handle a decoder that stopped
-///     early themselves (`LocalASRRecovery`), so no speech is missing after a loop.
+///     is decoded once more with the best explicit language the same model supports.
+/// Decoders that stop early or invent repeats are handled inside the engines
+/// (`LocalASRRecovery`), which still have the audio: the text alone cannot show whether a
+/// person said something eight times.
 /// Retries reuse the same engine and lease; models are never switched. Retry
 /// failures keep the first result. Every action is recorded on the transcript.
 public enum LocalASROutputGuard {
@@ -234,12 +235,6 @@ public enum LocalASROutputGuard {
             }
         }
 
-        // 3. Decoder loops.
-        if let trimmed = TranscriptRepetition.trimmed(result.text) {
-            result.text = trimmed
-            result.adjustments.append(.repetitionTrimmed)
-            note(.repetitionTrimmed, engine: engine.id, applied: true, audioSeconds: audioSeconds)
-        }
         if result.adjustments != first.adjustments {
             let guardMs = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
             result.latencyMs = first.latencyMs + guardMs
