@@ -134,7 +134,7 @@ enum AccessibilityAudit {
             }
             // The transcript editor with its Recent names and Summarize menus (AD-086).
             let llm = container.settings.llm
-            container.settings.llm.select(.openAICompatible)
+            container.settings.llm = LLMConfig(kind: .openAICompatible, model: "audit-fixture")
             try? container.history?.rememberSpeakerNames(["Morgan Lee", "林語晴"])
             audit("media-editor", MediaDocumentEditor(initial: MediaPreview.document), height: 580, expect: { nodes in
                 // Expected names come from the catalogs so the audit passes in every shipped language.

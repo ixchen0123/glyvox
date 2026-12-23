@@ -66,7 +66,18 @@ final class RecordingPrerequisitesTests: XCTestCase {
         env = environment()
         env.readCredential = { $0.hasPrefix("llm.") ? nil : "speech-key" }
         XCTAssertNoThrow(try check(.init(kind: .groq), env: env))
-        XCTAssertThrowsError(try check(.init(kind: .groq), llm: .init(kind: .anthropic), env: env))
+        XCTAssertThrowsError(try check(.init(kind: .groq), llm: .init(kind: .anthropic, model: "fixture-model"), env: env))
+
+        // A provider without a model blocks like a missing key; refinement off or Verbatim does not.
+        env = environment()
+        for kind in [LLMProviderKind.openAI, .openRouter, .openAICompatible] {
+            XCTAssertThrowsError(try check(.init(kind: .groq), llm: .init(kind: kind), env: env)) {
+                XCTAssertEqual($0.localizedDescription, RecordingPrerequisites.missingRefinementModel)
+            }
+            XCTAssertNoThrow(try check(.init(kind: .groq), llm: .init(kind: kind, model: "fixture-model"), env: env))
+            XCTAssertNoThrow(try RecordingPrerequisites.check(asr: .init(kind: .groq), llm: .init(kind: kind), refinementEnabled: false,
+                microphone: .systemDefault, insertionEnabled: true, environment: env))
+        }
 
         env = environment()
         env.appleIntelligenceUnavailable = { "Apple model not ready" }

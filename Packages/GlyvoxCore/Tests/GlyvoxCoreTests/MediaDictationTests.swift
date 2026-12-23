@@ -48,7 +48,7 @@ final class MediaDictationTests: XCTestCase {
         let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         settings.useAppContext = true
         settings.asr = ASRConfig(kind: .parakeet, language: "en")
-        settings.llm = LLMConfig(kind: .openAI)
+        settings.llm = LLMConfig(kind: .openAI, model: "fixture-model")
         return (directory, settings, history)
     }
 

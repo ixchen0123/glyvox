@@ -155,6 +155,7 @@ public enum AppRuleReadiness {
             if llm.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(llm.baseURL) {
                 return .issue(.refinement(String(localized: "Check the refinement endpoint in Models.", bundle: .module)))
             }
+            if llm.needsModel { return .issue(.refinement(RecordingPrerequisites.missingRefinementModel)) }
         }
         return checking ? .checking : .ready
     }

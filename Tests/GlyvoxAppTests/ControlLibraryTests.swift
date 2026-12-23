@@ -426,7 +426,7 @@ final class ControlLibraryTests: XCTestCase {
         }
 
         // Refinement that fails leaves the recognized words and the reason, file by file.
-        container.settings.llm = LLMConfig(kind: .openAICompatible, baseURL: "")
+        container.settings.llm = LLMConfig(kind: .openAICompatible, baseURL: "", model: "fixture-model")
         outcome = try await noticed("transcribe", ["path": [try staged("b.wav")], "profile": "interviews"])
         let item = try XCTUnwrap(outcome.result.data["job"]?.objectValue?["items"]?.arrayValue?.first?.objectValue)
         let reason = try XCTUnwrap(item["notice"]?.stringValue)

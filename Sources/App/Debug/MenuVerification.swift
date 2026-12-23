@@ -19,7 +19,7 @@ enum MenuVerification {
         defer { app.hotkeys.suspended = true }
         precondition(app.hotkeys.isActive, "Fixture shortcut could not register")
         settings.asr.select(.whisperKit)
-        settings.llm.select(.openAICompatible)
+        settings.llm = LLMConfig(kind: .openAICompatible, model: "menu-fixture")
         var profile = app.profiles.activeProfile
         profile.speechModel = ProfileSpeechModel(config: ASRConfig(kind: .cohere))
         app.profiles.update(profile)
@@ -123,6 +123,7 @@ enum MenuVerification {
         record("refinement-details", refinement)
 
         settings.llm.select(.groq)
+        settings.llm.model = "groq-fixture"
         precondition(titles(makeMenu()).contains(L("Refinement: \("Groq")")), "A stale local failure must not label a cloud provider unavailable")
         settings.llm.select(.openAICompatible)
 

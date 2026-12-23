@@ -429,7 +429,10 @@ struct SetupReadiness {
         container.effectiveProfile.usesLLM && container.settings.llm.kind.requiresKey && !keys.refinementKeyPresent
     }
 
-    /// Off is a valid choice, not a problem; a missing key, CLI or server is.
+    /// A provider without a model blocks dictation as a missing key does (AD-284).
+    var refinementNeedsModel: Bool { container.effectiveProfile.usesLLM && container.settings.llm.needsModel }
+
+    /// Off is a valid choice, not a problem; a missing key, model, CLI or server is.
     var refinementTone: StatusDot.Tone {
         let llm = container.settings.llm
         if llm.kind == .none || !container.effectiveProfile.usesLLM { return .inactive }
@@ -437,7 +440,7 @@ struct SetupReadiness {
             if facts.pending.contains(.appleIntelligence) { return .busy }
             return facts.appleIntelligenceIssue == nil ? .ok : .attention
         }
-        if refinementNeedsKey || facts.cliMissing { return .attention }
+        if refinementNeedsKey || refinementNeedsModel || facts.cliMissing { return .attention }
         if facts.pending.contains(.cli) { return .busy }
         switch container.models.llmStatus.state {
         case .unreachable, .failed: return .attention
@@ -453,7 +456,8 @@ struct SetupReadiness {
             if facts.pending.contains(.appleIntelligence) { return String(localized: "Checking Apple Intelligence…") }
             return facts.appleIntelligenceIssue ?? String(localized: "On-device · \(container.effectiveProfile.displayName)")
         }
-        let state = refinementNeedsKey ? String(localized: "API key needed") : container.models.llmStatus.label
+        let state = refinementNeedsKey ? String(localized: "API key needed")
+            : refinementNeedsModel ? String(localized: "Model needed") : container.models.llmStatus.label
         return "\(state) · \(container.effectiveProfile.displayName)"
     }
 }

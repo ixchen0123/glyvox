@@ -148,13 +148,14 @@ enum DebugRender {
             }
             // Isolated preview settings; shows provider-dependent actions such as Summarize.
             if let name = env["GLYVOX_RENDER_LLM"], let kind = LLMProviderKind(rawValue: name) { container.settings.llm.select(kind) }
+            if let model = env["GLYVOX_RENDER_MODEL"] { container.settings.llm.model = model }
         } else if env["GLYVOX_RENDER_LLM"] != nil || env["GLYVOX_RENDER_ASR"] != nil {
             let settings = AppSettings(defaults: defaults)
             if let name = env["GLYVOX_RENDER_LLM"], let kind = LLMProviderKind(rawValue: name) { settings.llm.select(kind) }
             if let name = env["GLYVOX_RENDER_ASR"], let kind = ASRProviderKind(rawValue: name) { settings.asr.select(kind) }
             if let model = env["GLYVOX_RENDER_ASR_MODEL"] { settings.asr.selectModel(model) }
             if let language = env["GLYVOX_RENDER_LANGUAGE"] { settings.asr.language = language }
-            if let model = ProcessInfo.processInfo.environment["GLYVOX_RENDER_MODEL"] { settings.llm.model = model }
+            if let model = env["GLYVOX_RENDER_MODEL"] { settings.llm.model = model }
             if let provider = env["GLYVOX_RENDER_OPENROUTER_PROVIDER"] {
                 settings.llm.openRouterRouting = OpenRouterRouting(providerID: provider,
                     allowFallbacks: env["GLYVOX_RENDER_OPENROUTER_FALLBACK"] == "1")

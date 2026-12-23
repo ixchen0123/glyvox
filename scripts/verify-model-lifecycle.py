@@ -42,6 +42,7 @@ struct LLMConfig: Equatable {
     var cliExecutable: String? = nil
     var temperature: Double = 0
     var endpoint: URL? { URL(string: baseURL) }
+    var needsModel: Bool { model.isEmpty }
 }
 @MainActor @Observable final class AppSettings {
     var asr = ASRConfig()

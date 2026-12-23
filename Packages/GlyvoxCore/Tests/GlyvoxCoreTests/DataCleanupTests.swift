@@ -109,7 +109,7 @@ final class DataCleanupTests: XCTestCase {
             defaults.set("window location", forKey: "NSWindow Frame Test")
             AppResetAdapters.resetPreferences(in: defaults, domains: [suite])
             AppIdentity.importLegacyDefaults(into: defaults, legacy: ["settings.asr": "must not return"])
-            XCTAssertEqual(defaults.persistentDomain(forName: suite)?.keys.sorted(), ["glyvox.legacyDefaultsImported"])
+            XCTAssertEqual(defaults.persistentDomain(forName: suite)?.keys.sorted(), ["glyvox.legacyDefaultsImported", "refinement.startsOff"])
         }
     }
 

@@ -6,13 +6,14 @@ import Security
 
 public enum AppResetAdapters {
     /// Only these app-owned domains are reset. Mark legacy import complete so
-    /// an old preference domain cannot resurrect a deleted configuration.
+    /// an old preference domain cannot resurrect a deleted configuration, and refinement as
+    /// starting off, so what is left is not taken for an earlier version's setup (AD-284).
     public static let preferenceDomains = [AppIdentity.bundleID, AppIdentity.bundleID + ".debug", AppIdentity.legacyBundleID]
 
     public static func resetPreferences(in defaults: UserDefaults, domains: [String]) {
         for domain in domains {
             defaults.removePersistentDomain(forName: domain)
-            defaults.setPersistentDomain(["glyvox.legacyDefaultsImported": true], forName: domain)
+            defaults.setPersistentDomain(["glyvox.legacyDefaultsImported": true, AppSettings.refinementStartsOffKey: true], forName: domain)
         }
     }
 

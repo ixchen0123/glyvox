@@ -100,6 +100,7 @@ enum TranscriptHandlers {
         guard llm.kind != .none else {
             throw ControlError(.setupRequired, "No refinement provider is chosen.", next: "glyvox refinement providers")
         }
+        guard !llm.needsModel else { throw RefinementRun.missingModel(llm) }
         guard let media = context.container.media else { throw CommandFailure.busyDictating }
         // A batch makes room for the summary and continues afterwards.
         let began = await (try context.queue).runFirst {

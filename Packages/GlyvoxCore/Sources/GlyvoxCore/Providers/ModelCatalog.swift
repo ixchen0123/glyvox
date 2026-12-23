@@ -28,7 +28,8 @@ public enum ModelCatalog {
             let ids = try await fetch(baseURL: base, apiKey: key, timeout: timeout, session: session)
             return refinementModels(in: ids, for: config.kind)
         case .anthropicMessages:
-            var req = URLRequest(url: base.appendingPathComponent("models"))
+            // Whole lists: a chosen model missing from one is reported as no longer offered.
+            var req = URLRequest(url: base.appendingPathComponent("models").appending(queryItems: [.init(name: "limit", value: "1000")]))
             req.timeoutInterval = timeout
             req.setValue(AnthropicRefiner.version, forHTTPHeaderField: "anthropic-version")
             if let key, !key.isEmpty { req.setValue(key, forHTTPHeaderField: "x-api-key") }
@@ -40,7 +41,7 @@ public enum ModelCatalog {
         case .appleIntelligence, .cli:
             return config.kind.cliTool?.modelSuggestions ?? []
         case .geminiGenerateContent:
-            var req = URLRequest(url: base.appendingPathComponent("models"))
+            var req = URLRequest(url: base.appendingPathComponent("models").appending(queryItems: [.init(name: "pageSize", value: "1000")]))
             req.timeoutInterval = timeout
             if let key, !key.isEmpty { req.setValue(key, forHTTPHeaderField: "x-goog-api-key") }
             struct Reply: Decodable {

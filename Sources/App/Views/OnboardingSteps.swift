@@ -673,6 +673,7 @@ struct OnboardingRefinementChoice: View {
         return switch llm.kind {
         case .none: offersAppleIntelligence ? Text("Tidy your words with Apple Intelligence") : Text("Let AI tidy your words")
         case .appleIntelligence: Text("Apple Intelligence tidies your words")
+        case _ where llm.needsModel: Text("Choose a model to tidy your words with \(llm.providerDisplayName)")
         default: Text("Your words are tidied by \(llm.displayName)")
         }
     }

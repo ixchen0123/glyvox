@@ -95,25 +95,23 @@ final class ModelDisplayNameTests: XCTestCase {
     }
 
     func testRefinementShowsProviderAndReadableModelNames() {
-        XCTAssertEqual(LLMConfig().displayName, "LM Studio · Gemma 4 26B A4B QAT")
-        XCTAssertEqual(LLMConfig().engineLabel, "localhost · google/gemma-4-26b-a4b-qat", "Raw identifiers stay available for help text")
-        var ollama = LLMConfig(baseURL: "http://localhost:11434/v1", model: "qwen3:8b")
+        let studio = LLMConfig(kind: .openAICompatible, model: "google/gemma-4-26b-a4b-qat")
+        XCTAssertEqual(studio.displayName, "LM Studio · Gemma 4 26B A4B QAT")
+        XCTAssertEqual(studio.engineLabel, "localhost · google/gemma-4-26b-a4b-qat", "Raw identifiers stay available for help text")
+        var ollama = LLMConfig(kind: .openAICompatible, baseURL: "http://localhost:11434/v1", model: "qwen3:8b")
         XCTAssertEqual(ollama.displayName, "Ollama · Qwen3 8B")
         ollama.baseURL = "http://gpu-box.lan:8000/v1"
         ollama.model = "Qwen/Qwen3-30B-A3B"
         XCTAssertEqual(ollama.displayName, "gpu-box.lan · Qwen3-30B-A3B")
 
         var config = LLMConfig()
-        config.select(.anthropic)
-        XCTAssertEqual(config.displayName, "Anthropic · Claude Haiku 4.5")
-        config.select(.openAI)
-        XCTAssertEqual(config.displayName, "OpenAI · GPT-4.1 Mini")
-        config.select(.groq)
-        XCTAssertEqual(config.displayName, "Groq · GPT-OSS 20B")
-        config.select(.gemini)
-        XCTAssertEqual(config.displayName, "Gemini · Gemini 2.5 Flash")
-        config.select(.claudeCode)
-        XCTAssertEqual(config.displayName, "Claude Code · Sonnet")
+        for (kind, model, name) in [(LLMProviderKind.anthropic, "claude-haiku-4-5-20251001", "Anthropic · Claude Haiku 4.5"),
+                                    (.openAI, "gpt-4.1-mini", "OpenAI · GPT-4.1 Mini"), (.groq, "openai/gpt-oss-20b", "Groq · GPT-OSS 20B"),
+                                    (.gemini, "gemini-2.5-flash", "Gemini · Gemini 2.5 Flash"), (.claudeCode, "sonnet", "Claude Code · Sonnet")] {
+            config.select(kind)
+            config.model = model
+            XCTAssertEqual(config.displayName, name)
+        }
         config.model = ""
         XCTAssertEqual(config.displayName, "Claude Code · Default model")
         config.select(.appleIntelligence)

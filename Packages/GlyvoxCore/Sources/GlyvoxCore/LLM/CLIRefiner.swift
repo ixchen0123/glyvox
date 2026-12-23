@@ -150,7 +150,7 @@ public struct CLIRefiner: Refiner {
             }
             if fastMode { args += ["-c", #"service_tier="fast""#] }
             args += codexIsolationArguments(outputFile: outputFile)
-            args += ["--model", codexModel]
+            args += ["--model", model]
             args.append("-")  // prompt on stdin
             return args
         }
@@ -163,6 +163,13 @@ public struct CLIRefiner: Refiner {
     }
 
     public func refine(_ request: RefineRequest) async throws -> RefineResult {
+        do { return try await answer(request) }
+        catch RefinerError.http(let status, let body) { throw RefinerError.refused(status: status, body: body, model: model) }
+    }
+
+    private func answer(_ request: RefineRequest) async throws -> RefineResult {
+        // Only the catalogue for one named model keeps Codex's own tools and instructions out (AD-227).
+        guard tool != .codex || !model.isEmpty else { throw RefinerError.codexDefaultUnknown }
         let started = Date()
         let systemPrompt = PromptBuilder.systemPrompt(for: request)
         try Task.checkCancellation()
@@ -249,6 +256,11 @@ public struct CLIRefiner: Refiner {
                 throw RefinerError.http(
                     status: event.object["api_error_status"] as? Int ?? Int(output.status),
                     body: Self.claudeFailureMessage(event.line, fallback: Self.lastLine(of: output.stdout)))
+            }
+            // Codex prints its settings and the prompt before the reason.
+            let errors = tool == .codex ? output.stderr.split(whereSeparator: \.isNewline).filter { $0.hasPrefix("ERROR") } : []
+            guard errors.isEmpty else {
+                throw RefinerError.http(status: Int(output.status), body: String(errors.joined(separator: "\n").prefix(400)))
             }
             let fallback = tool == .claudeCode && output.stderr.isEmpty
                 ? Self.lastLine(of: output.stdout) : output.stderr + output.stdout

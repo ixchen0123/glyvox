@@ -158,7 +158,8 @@ enum RefinementRun {
     }
 
     /// What can be said before a request is made. Never asks for Keychain access.
-    static func checkUsable(_ config: LLMConfig, _ container: AppContainer) throws(ControlError) {
+    /// Listing a provider's models needs no model yet.
+    static func checkUsable(_ config: LLMConfig, _ container: AppContainer, needsModel: Bool = true) throws(ControlError) {
         let name = RefinementNames.name(config.kind)
         switch config.kind {
         case .none:
@@ -178,7 +179,19 @@ enum RefinementRun {
             if !config.kind.isCloud, !RecordingPrerequisites.isValidEndpoint(config.baseURL) {
                 throw ControlError(.setupRequired, "The server address is not valid.", next: "glyvox refinement set --base-url <address>")
             }
+            if needsModel, config.needsModel { throw missingModel(config) }
         }
+    }
+
+    static func missingModel(_ config: LLMConfig) -> ControlError {
+        ControlError(.setupRequired, "\(config.providerDisplayName) has no model chosen. Choose one with --model.",
+                     next: listModels(config))
+    }
+
+    /// Names the server where the provider alone would list another one's models.
+    private static func listModels(_ config: LLMConfig) -> String {
+        let server = config.kind == .openAICompatible ? RefinementServer.all.first { $0.baseURL == config.baseURL }?.id : nil
+        return "glyvox refinement models \(server ?? config.kind.rawValue)"
     }
 
     /// The provider's failure in English, without any text that was sent.
@@ -190,6 +203,12 @@ enum RefinementRun {
         case RefinerError.http(let status, _) where status == 401 || status == 403:
             return ControlError(.setupRequired, "\(name) refused the API key (HTTP \(status)).", next: KeyHandlers.setCommand(config.keyRef))
         case RefinerError.http(let status, _): return problem("\(name) returned HTTP \(status).")
+        case RefinerError.modelNotChosen: return missingModel(config)
+        case RefinerError.codexDefaultUnknown:
+            return ControlError(.setupRequired, "Can’t read Codex’s default model. Choose a model with --model.", next: listModels(config))
+        case RefinerError.modelUnavailable(let model):
+            return ControlError(.setupRequired, "\(name) does not offer the model \(model). Choose another one.",
+                                next: listModels(config))
         case RefinerError.timeout: return problem("\(name) did not answer in time.")
         case RefinerError.incompleteOutput: return problem("\(name)'s answer was incomplete.")
         case RefinerError.emptyOutput: return problem("\(name) returned no text.")

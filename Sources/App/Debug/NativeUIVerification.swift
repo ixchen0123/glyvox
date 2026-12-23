@@ -249,7 +249,7 @@ enum NativeUIVerification {
         profile.speechModel = nil
         profile.usesLLM = false
         container.profiles.update(profile)
-        container.settings.llm.select(.openAICompatible)
+        container.settings.llm = LLMConfig(kind: .openAICompatible, model: "readiness-fixture")
         for (name, config) in [("parakeet-zh", ASRConfig(kind: .parakeet, language: "zh")),
                                ("cohere-auto", ASRConfig(kind: .cohere, language: ""))] {
             container.settings.asr = config

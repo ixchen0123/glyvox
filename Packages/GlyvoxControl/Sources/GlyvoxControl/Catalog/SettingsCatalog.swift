@@ -174,6 +174,7 @@ public enum SettingsCatalog {
         "llm.baseURL": "refinement set --base-url",
         "llm.model": "refinement set --model",
         "llm.modelByProvider": "refinement set --model",
+        "llm.serverWithoutModel": "mark left by settings from before 0.35.2, not a choice",
         "llm.cliPaths": "refinement set",
         "llm.apiKeyRef": "A Keychain account name, never a choice.",
         "llm.temperature": "refinement set --temperature",

@@ -823,7 +823,7 @@ Returns `model`
 
 Show the refinement provider, model and options.
 
-Returns `provider, name, model, effort, efforts[], fastMode, fastModeSupported, temperature, timeoutSeconds, minimumWords, baseURL, routing, command, loaded, ready, keySaved`
+Returns `provider, name, model, needsModel, effort, efforts[], fastMode, fastModeSupported, temperature, timeoutSeconds, minimumWords, baseURL, routing, command, loaded, ready, keySaved`
 
 ### `glyvox refinement providers`
 
@@ -841,7 +841,7 @@ Returns `provider, models[]: id, name, efforts[], fastMode`
 
 ### `glyvox refinement set [options]`
 
-Change the refinement provider, model or options; what you leave out stays.
+Change the refinement provider, model or options; what you leave out stays. A provider used for the first time needs --model; Glyvox recommends none. Claude Code and Codex use their own default without it.
 
 - `--provider <string>`: Provider ID or name.
 - `--model <string>`: Model ID.
@@ -858,7 +858,7 @@ Change the refinement provider, model or options; what you leave out stays.
 Returns `the same fields as refinement show`
 
 ```sh
-glyvox refinement set --provider openAI --model gpt-4.1-mini --effort off
+glyvox refinement set --provider openAI --model <model-id>
 ```
 
 ### `glyvox refinement load`

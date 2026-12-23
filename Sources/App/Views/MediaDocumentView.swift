@@ -582,8 +582,10 @@ struct MediaDocumentEditor: View {
                 } label: {
                     Text("Summarize  \(Image(systemName: "chevron.down"))")
                 }
-                .disabled(!editable || dirty)
-                .help(dirty ? "Save changes before summarizing" : "Create a summary with your refinement provider")
+                .disabled(!editable || dirty || container.settings.llm.needsModel)
+                .help(dirty ? String(localized: "Save changes before summarizing")
+                      : container.settings.llm.needsModel ? RecordingPrerequisites.missingRefinementModel
+                      : String(localized: "Create a summary with your refinement provider"))
             }
             Button("Save Changes") { save() }.primaryButtonStyle().disabled(!dirty || !editable)
                 .keyboardShortcut("s", modifiers: .command)

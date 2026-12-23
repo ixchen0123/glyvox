@@ -4,6 +4,26 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-35-2": {
+    title: "整形モデルを自分で選択",
+    changes: [
+      {
+        title: "整形モデルを自分で選択",
+        description:
+          "これまでは、整形のプロバイダごとに Glyvox がモデルを設定していました。Glyvox はモデルを比較しておらず、特定のモデルを推奨していません。そのため、プロバイダを初めて使うときは、提供されているモデルから自分で選ぶようになりました。Claude Code と Codex では、ツール自体のデフォルトも使えます。すでに使っているプロバイダとモデルは変わりません。プロバイダごとに選んだモデルも記憶します。",
+      },
+      {
+        title: "新しくインストールしたときは整形がオフ",
+        description:
+          "新しくインストールした Glyvox は、「モデル」で整形のプロバイダを選ぶまで、音声モデルが認識したテキストをそのまま入力します。Mac が Apple Intelligence に対応していれば、これまでどおり設定ガイドで選べます。",
+      },
+      {
+        title: "モデルを使用できないときに通知",
+        description:
+          "提供が終了した場合など、選んだモデルをプロバイダが提供していないときは、モデル名を示して別のモデルを選ぶよう案内します。音声入力した内容は、整形なしで入力されます。選んだモデルがプロバイダの一覧にないときは、「モデル」にも表示します。",
+      },
+    ],
+  },
   "0-35-1": {
     title: "モデルのダウンロードを途中から再開",
     changes: [

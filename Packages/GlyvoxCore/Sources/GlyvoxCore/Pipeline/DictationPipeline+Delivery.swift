@@ -211,6 +211,8 @@ extension DictationPipeline {
         case .unreachable: String(localized: "Selected text unchanged. Can’t reach the refinement service.", bundle: .module)
         case .timeout: String(localized: "Selected text unchanged. Refinement took too long.", bundle: .module)
         case .limit: String(localized: "Selected text unchanged. The refinement service reached its usage limit.", bundle: .module)
+        case .model: String(localized: "Selected text unchanged. Choose another refinement model in Models.", bundle: .module)
+        case .codexDefault: String(localized: "Selected text unchanged. Can’t read Codex’s default model. Choose a model in Models.", bundle: .module)
         case .unusable: String(localized: "Selected text unchanged. The refined text wasn’t usable.", bundle: .module)
         case .other: String(localized: "Selected text unchanged. Refinement failed. See History for the reason.", bundle: .module)
         case nil: String(localized: "Selected text unchanged. Choose a refinement provider in Models first.", bundle: .module)
@@ -290,7 +292,10 @@ extension DictationPipeline {
         holdsRecordingWindow = false
         defer { if keptBudgetStop?.token == token { keptBudgetStop = nil } }
         if refinement.llmError != nil, notice == nil {
-            let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module) : String(localized: "Refinement unavailable", bundle: .module)
+            let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module)
+                : refinement.failure == .model ? String(localized: "Refinement model unavailable", bundle: .module)
+                : refinement.failure == .codexDefault ? String(localized: "Can’t read Codex’s default model. Choose a model in Models", bundle: .module)
+                : String(localized: "Refinement unavailable", bundle: .module)
             notice = report.outputSucceeded
                 ? (output.target == .script ? String(localized: "\(reason); raw text sent to script.", bundle: .module)
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)

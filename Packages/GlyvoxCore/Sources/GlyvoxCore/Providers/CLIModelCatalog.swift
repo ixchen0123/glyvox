@@ -37,16 +37,20 @@ public struct CLIModelInfo: Identifiable, Equatable, Sendable {
 }
 
 /// Discovery sends only initialization/catalogue requests, never an inference
-/// prompt. Cache in memory so dictation does not start a discovery process each time.
+/// prompt. Cache in memory so dictation does not start a discovery process each time: the
+/// answer stands, through later failed lookups too, until that installation changes.
 public actor CLIModelCatalog {
     public static let shared = CLIModelCatalog()
     private var cache: [String: [CLIModelInfo]] = [:]
     private var failedAt: [String: Date] = [:]
 
-    public func models(tool: CLIRefiner.Tool, executable: String, refresh: Bool = false, timeout: TimeInterval = 10) async throws -> [CLIModelInfo] {
-        let key = "\(tool.rawValue)|\(executable)"
-        if !refresh, let cached = cache[key] { return cached }
-        if !refresh, let failed = failedAt[key], Date().timeIntervalSince(failed) < 30 {
+    /// `needsDefault`: for a caller that cannot go on without the default model, asks again right
+    /// after a failed lookup or when the remembered answer names none.
+    public func models(tool: CLIRefiner.Tool, executable: String, refresh: Bool = false, needsDefault: Bool = false,
+                       timeout: TimeInterval = 10) async throws -> [CLIModelInfo] {
+        let key = tool.installationKey(executable) ?? "\(tool.rawValue)|\(executable)"
+        if !refresh, let cached = cache[key], !needsDefault || cached.contains(where: \.isDefault) { return cached }
+        if !refresh, !needsDefault, let failed = failedAt[key], Date().timeIntervalSince(failed) < 30 {
             throw RefinerError.invalidResponse
         }
         do {
@@ -63,7 +67,7 @@ public actor CLIModelCatalog {
     static func discover(tool: CLIRefiner.Tool, executable: String, timeout: TimeInterval) async throws -> [CLIModelInfo] {
         let cancelled = OSAllocatedUnfairLock(initialState: false)
         return try await withTaskCancellationHandler {
-            try await Task.detached(priority: .utility) {
+            try await CLIProcess.blocking {
                 let session = try CatalogSession(tool: tool, executable: executable, timeout: timeout, cancelled: cancelled)
                 defer { session.close() }
                 switch tool {
@@ -104,7 +108,7 @@ public actor CLIModelCatalog {
                         return try parseClaude(body)
                     }
                 }
-            }.value
+            }
         } onCancel: {
             cancelled.withLock { $0 = true }
         }
@@ -190,6 +194,8 @@ private final class CatalogSession {
         process.standardError = FileHandle.nullDevice
         do {
             try checkDeadline()
+            // Writing to a CLI that already exited must fail here, not end the app with SIGPIPE.
+            _ = fcntl(stdin.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
             try process.run()
         } catch {
             close()

@@ -83,6 +83,11 @@ struct RefinementSettingsView: View {
                             .background { MobileRaisedSurface(shape: MobileTheme.controlShape) }
                         }
                     }
+                    if settings.llm.needsModel || isUnlisted {
+                        Text(settings.llm.needsModel ? String(localized: "Choose a model to use refinement.")
+                             : String(localized: "Not in the provider’s list. If refinement fails, choose another model."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     if let modelError {
                         Text(modelError).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -96,6 +101,8 @@ struct RefinementSettingsView: View {
         .navigationTitle("Refinement")
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    private var isUnlisted: Bool { !models.isEmpty && !settings.llm.model.isEmpty && !models.contains(settings.llm.model) }
 
     private func detail(for kind: LLMProviderKind) -> String? {
         switch kind {

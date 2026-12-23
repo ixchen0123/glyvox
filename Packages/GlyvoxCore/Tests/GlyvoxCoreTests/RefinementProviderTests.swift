@@ -5,10 +5,12 @@ final class RefinementProviderTests: XCTestCase {
     private let request = RefineRequest(transcript: "嗯 今天下午開會", profile: RefinementProfile.defaults[0],
                                         context: .empty, family: .general, dictionary: [])
 
+    private static let models: [LLMProviderKind: String] = [.cerebras: "qwen-3.8-27b", .groq: "openai/gpt-oss-20b"]
+
     private func refiner(_ kind: LLMProviderKind, model: String? = nil,
                          effort: ThinkingEffort = .off, session: URLSession = .shared) -> OpenAICompatibleRefiner {
         OpenAICompatibleRefiner(baseURL: URL(string: kind.defaultBaseURL)!,
-                                model: model ?? kind.defaultModel, apiKey: "test-only-key",
+                                model: model ?? Self.models[kind] ?? "local-model", apiKey: "test-only-key",
                                 effort: effort, provider: kind, session: session)
     }
 
@@ -87,7 +89,7 @@ final class RefinementProviderTests: XCTestCase {
             XCTAssertEqual(config.keyRef, "llm.groq")
         }
         do {
-            let old = LLMConfig(baseURL: LLMProviderKind.groq.defaultBaseURL, model: "llama-3.3-70b-versatile",
+            let old = LLMConfig(kind: .openAICompatible, baseURL: LLMProviderKind.groq.defaultBaseURL, model: "llama-3.3-70b-versatile",
                                 apiKeyRef: "llm.groq", thinkingEffort: .medium)
             var migrated = try JSONDecoder().decode(LLMConfig.self, from: JSONEncoder().encode(old))
             XCTAssertEqual(migrated.kind, .groq)
@@ -102,8 +104,8 @@ final class RefinementProviderTests: XCTestCase {
         }
         do {
             for original in [
-                LLMConfig(baseURL: "https://proxy.example/v1", model: "custom", apiKeyRef: "llm.groq"),
-                LLMConfig(baseURL: LLMProviderKind.groq.defaultBaseURL, model: "custom", apiKeyRef: "llm.custom"),
+                LLMConfig(kind: .openAICompatible, baseURL: "https://proxy.example/v1", model: "custom", apiKeyRef: "llm.groq"),
+                LLMConfig(kind: .openAICompatible, baseURL: LLMProviderKind.groq.defaultBaseURL, model: "custom", apiKeyRef: "llm.custom"),
             ] {
                 let restored = try JSONDecoder().decode(LLMConfig.self, from: JSONEncoder().encode(original))
                 XCTAssertEqual(restored, original)

@@ -94,6 +94,7 @@ final class AppRuleReadinessTests: XCTestCase {
             let (store, settings) = fixture()
             store.setActive(RefinementProfile.verbatimID)
             settings.llm.select(.groq)
+            settings.llm.model = "fixture-model"
             store.setChoosesProfileByApp(true)
             store.addAppRule(.family(.email), profileID: RefinementProfile.conciseID)
             let setups = AppRuleReadiness.setups(profiles: store, settings: settings)
@@ -103,6 +104,8 @@ final class AppRuleReadinessTests: XCTestCase {
                 return XCTFail("A missing refinement key refuses dictation into Mail")
             }
             XCTAssertEqual(status(store, settings, facts(refinementKey: true)), [.ready])
+            settings.llm.model = ""
+            XCTAssertEqual(status(store, settings, facts(refinementKey: true)), [.issue(.refinement(RecordingPrerequisites.missingRefinementModel))])
             settings.llm.select(.none)
             XCTAssertEqual(status(store, settings, facts()), [.ready], "Refinement Off needs nothing")
         }
