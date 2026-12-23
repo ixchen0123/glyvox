@@ -247,12 +247,15 @@ enum MenuVerification {
 
     private static func captureMenu(_ menu: NSMenu, to url: URL) {
         let request = CaptureRequest(menu: menu, url: url)
-        let timer = Timer(timeInterval: 0.25, repeats: false) { _ in
-            MainActor.assumeIsolated { request.capture() }
+        // A busy Mac can show the menu's window later, or close the menu.
+        for attempt in 1...4 where !request.captured {
+            let timer = Timer(timeInterval: 0.25 * Double(attempt), repeats: false) { _ in
+                MainActor.assumeIsolated { request.capture() }
+            }
+            RunLoop.main.add(timer, forMode: .eventTracking)
+            menu.popUp(positioning: nil, at: NSPoint(x: 350, y: 650), in: nil)
+            timer.invalidate()
         }
-        RunLoop.main.add(timer, forMode: .eventTracking)
-        menu.popUp(positioning: nil, at: NSPoint(x: 350, y: 650), in: nil)
-        timer.invalidate()
         precondition(request.captured, "Could not capture the fixture's native menu: \(url.lastPathComponent)")
     }
 
