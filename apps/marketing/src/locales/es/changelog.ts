@@ -28,7 +28,8 @@ export const changelog: ChangelogText = {
           "Algunos modelos locales, como Cohere Transcribe 2 Nano, podían atascarse si repetías la misma frase durante varios segundos. Entonces fallaba todo el dictado con un mensaje en inglés, y reintentarlo daba el mismo resultado. Ahora Glyvox vuelve a transcribir esa parte en fragmentos más cortos y puede dejar la frase repetida una sola vez. Si aun así el modelo no termina, la grabación se conserva y te pide que elijas otro modelo.",
       },
       {
-        title: "La configuración ya no sustituye a la ventana principal tras actualizar",
+        title:
+          "La configuración ya no sustituye a la ventana principal tras actualizar",
         description:
           "Si ya dictas con Glyvox y macOS 27.3 solo le permite controlar algunas apps, Glyvox abre su ventana habitual en lugar de la configuración guiada. Inicio explica qué está limitado y te ayuda a cambiarlo.",
       },
