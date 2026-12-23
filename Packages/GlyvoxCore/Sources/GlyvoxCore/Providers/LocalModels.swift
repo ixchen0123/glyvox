@@ -60,7 +60,11 @@ public enum LocalModels {
             throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: folder.path])
         }
         try FileManager.default.removeItem(at: folder)
+        ModelDownloader.removePartials(of: config)
     }
+
+    /// Unfinished downloads, beside the model folders and never inside one, so none counts as installed.
+    static var partialsFolder: URL { root.appendingPathComponent(".downloads", isDirectory: true) }
 
     public static var root: URL {
         #if DEBUG

@@ -1469,6 +1469,62 @@
         }
       }
     },
+    "Can’t connect. Try another network." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede conectar. Prueba con otra red."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続できません。別のネットワークで試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接下载来源，请换个网络再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連不到下載來源，請換個網路再試。"
+          }
+        }
+      }
+    },
+    "Can’t download now. Try again later." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede descargar ahora. Inténtalo más tarde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在ダウンロードできません。後でもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法下载，请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法下載，稍後再試。"
+          }
+        }
+      }
+    },
     "Connecting…" : {
       "localizations" : {
         "es" : {
@@ -1549,34 +1605,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 只能控制部分 App。請到「系統設定」改為所有 App。"
-          }
-        }
-      }
-    },
-    "Glyvox couldn’t download this model from either of its sources. Check your internet connection, then try again." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox no pudo descargar este modelo de ninguna de sus dos fuentes. Comprueba tu conexión a internet y vuelve a intentarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このモデルを 2 つのダウンロード元のどちらからもダウンロードできませんでした。インターネット接続を確認してから、もう一度お試しください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 无法从两个下载来源中的任何一个下载此模型。请检查网络连接，然后重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 無法從兩個下載來源中的任何一個下載這個模型。請檢查網路連線，然後再試一次。"
           }
         }
       }
@@ -5698,6 +5726,34 @@
         }
       }
     },
+    "Incomplete file. Starting over…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo incompleto. Volviendo a empezar…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルが不完全です。最初からダウンロードし直しています…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件不完整，正在重新下载…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案不完整，正在重新下載⋯"
+          }
+        }
+      }
+    },
     "Ink-Whisper is the file model. Automatic detection and streaming Ink-2 are unavailable here." : {
       "localizations" : {
         "es" : {
@@ -7376,6 +7432,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原生轉錄，支援自動語言偵測與詞彙提示。"
+          }
+        }
+      }
+    },
+    "Needs %@ free. You’re %@ short." : {
+      "comment" : "Free disk space a model download needs",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Needs %1$@ free. You’re %2$@ short."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se necesitan %1$@ libres. Faltan %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ の空き容量が必要です。あと %2$@ 足りません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 %1$@ 可用空间，还差 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 %1$@ 可用空間，還差 %2$@。"
           }
         }
       }
@@ -11051,34 +11142,6 @@
         }
       }
     },
-    "The downloaded model isn’t the version Glyvox checked, so it wasn’t installed. Trying again is unlikely to help. Update Glyvox or choose another model." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El modelo descargado no es la versión que Glyvox comprobó, así que no se instaló. Es poco probable que reintentar sirva. Actualiza Glyvox o elige otro modelo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ダウンロードしたモデルが Glyvox で確認済みのバージョンと異なるため、インストールしませんでした。再試行しても解決しない可能性が高いため、Glyvox をアップデートするか、別のモデルを選択してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载的模型与 Glyvox 检查过的版本不同，因此没有安装。重试多半没有用，请更新 Glyvox 或选择其他模型。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下載的模型和 Glyvox 檢查過的版本不同，所以沒有安裝。重試多半沒有用，請更新 Glyvox 或選擇其他模型。"
-          }
-        }
-      }
-    },
     "The Edit shortcut needs refinement. Choose a refinement provider in Models." : {
       "localizations" : {
         "es" : {
@@ -12367,6 +12430,34 @@
         }
       }
     },
+    "This model can’t be downloaded now. Choose another one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo no se puede descargar ahora. Elige otro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモデルは現在ダウンロードできません。別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法下载此模型，请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法下載這個模型，請選擇其他模型。"
+          }
+        }
+      }
+    },
     "This model is already downloading." : {
       "localizations" : {
         "es" : {
@@ -13320,34 +13411,6 @@
         }
       }
     },
-    "Verifying archive…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verificando archivo…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アーカイブを検証中…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在验证压缩包…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在驗證壓縮檔⋯"
-          }
-        }
-      }
-    },
     "Verifying…" : {
       "localizations" : {
         "es" : {
@@ -14079,6 +14142,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在這台 Mac 上潤稿需要額外時間。"
+          }
+        }
+      }
+    },
+    "You’re offline. Progress is saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienes conexión. El progreso se conserva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインです。進行状況は保存されています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有网络，进度会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有網路，進度會保留。"
           }
         }
       }

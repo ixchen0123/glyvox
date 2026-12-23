@@ -37,10 +37,11 @@ final class ModelArchiveIntegrityTests: XCTestCase {
         guard case .archive(let published) = model.source else { return XCTFail("Orukeet publishes only an archive") }
         let sameSize = SherpaTranscriber.Model.Archive(url: published.url, bytes: Int64(bytes.count), sha256: published.sha256)
         for pinned in [published, sameSize] {
-            let candidate = root.appendingPathComponent("candidate")
-            try bytes.write(to: candidate)
+            let partials = root.appendingPathComponent("partials")
+            let source = FakeDownloadSource([.whole(bytes)])
             do {
-                try await ModelDownloader.installSherpaArchive(candidate, archive: pinned, model: model, root: installation) { _ in }
+                try await ModelDownloader.downloadSherpaArchive(pinned, model: model, root: installation,
+                                                                context: source.context(in: partials)) { _ in }
                 XCTFail("Changed model bytes must fail before unpacking")
             } catch {
                 guard case ModelDownloader.DownloadError.checksumMismatch = error else {
@@ -49,7 +50,8 @@ final class ModelArchiveIntegrityTests: XCTestCase {
             }
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["previous"])
             XCTAssertEqual(try String(contentsOf: previous, encoding: .utf8), "previous valid model")
-            XCTAssertTrue(FileManager.default.fileExists(atPath: candidate.path), "Unverified archive must not move into model storage")
+            XCTAssertEqual(source.requests.count, 1)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: partials.path), [], "Wrong bytes are not kept")
             XCTAssertFalse(FileManager.default.fileExists(atPath: installation.appendingPathComponent(model.folderName + ".tar.bz2").path))
         }
     }

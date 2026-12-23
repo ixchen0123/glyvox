@@ -280,6 +280,9 @@ final class AppContainer {
             return try await self.models.prepareLLMBackend(config: config)
         }
         if !cleanup.blocksWork && dataLease != nil { models.start(); mediaQueue?.start() }
+        if !cleanup.blocksWork && dataLease != nil && !isolatedData {
+            Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }
+        }
         audioCleanupTask = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.pipeline.pruneSavedAudio()

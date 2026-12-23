@@ -85,10 +85,10 @@ final class PinnedHubModelTests: XCTestCase {
             try weights.write(to: folder.appendingPathComponent("model.safetensors"))
             try vocab.write(to: folder.appendingPathComponent("vocab.json"))
             let artifact = try artifact(files: [("model.safetensors", weights), ("vocab.json", vocab)])
-            try await ModelDownloadTransfer.install(try artifact.transferFiles(into: folder), progress: { _ in }, fetch: { url, _ in
-                XCTFail("A file that matches its pinned digest must not download again: \(url)")
-                throw URLError(.badURL)
-            })
+            let source = FakeDownloadSource([.failure(URLError(.badURL))])
+            try await ModelDownloadTransfer.install(try artifact.transferFiles(into: folder),
+                                                    context: source.context(in: folder.appendingPathComponent("partials"))) { _ in }
+            XCTAssertEqual(source.requests.count, 0, "A file that matches its pinned digest must not download again")
             XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("model.safetensors")), weights)
         }
 
@@ -100,16 +100,17 @@ final class PinnedHubModelTests: XCTestCase {
             let destination = folder.appendingPathComponent("model.safetensors")
             try Data(repeating: 9, count: 64).write(to: destination)
             let artifact = try artifact(files: [("model.safetensors", expected)])
+            let partials = folder.appendingPathComponent("partials")
             do {
-                try await ModelDownloadTransfer.install(try artifact.transferFiles(into: folder), progress: { _ in }, fetch: { _, _ in
-                    try PinnedHubModelTests.served(Data(repeating: 8, count: 64))
-                })
+                try await ModelDownloadTransfer.install(try artifact.transferFiles(into: folder),
+                                                        context: FakeDownloadSource([.whole(Data(repeating: 8, count: 64))]).context(in: partials)) { _ in }
                 XCTFail("Bytes that do not match the pinned digest must be rejected")
             } catch ModelDownloader.DownloadError.checksumMismatch {}
-            try await ModelDownloadTransfer.install(try artifact.transferFiles(into: folder), progress: { _ in }, fetch: { url, _ in
-                XCTAssertTrue(url.absoluteString.contains("/resolve/0123456789abcdef0123456789abcdef01234567/"))
-                return try PinnedHubModelTests.served(expected)
-            })
+            XCTAssertEqual(try Data(contentsOf: destination), Data(repeating: 9, count: 64))
+            let source = FakeDownloadSource([.whole(expected)])
+            try await ModelDownloadTransfer.install(try artifact.transferFiles(into: folder), context: source.context(in: partials)) { _ in }
+            XCTAssertEqual(source.requests.count, 1)
+            XCTAssertTrue(source.requests.first?.url?.absoluteString.contains("/resolve/0123456789abcdef0123456789abcdef01234567/") == true)
             XCTAssertEqual(try Data(contentsOf: destination), expected)
         }
     }
@@ -167,12 +168,5 @@ final class PinnedHubModelTests: XCTestCase {
         let json: [String: Any] = ["id": "test", "repository": "example/model", "revision": "0123456789abcdef0123456789abcdef01234567",
                                    "directory": "", "files": entries]
         return try JSONDecoder().decode(PinnedHubArtifact.self, from: JSONSerialization.data(withJSONObject: json))
-    }
-
-    private static func served(_ data: Data) throws -> (URL, URLResponse) {
-        let file = TestScratch.directory.appendingPathComponent("served-\(UUID().uuidString)")
-        try data.write(to: file)
-        let response = HTTPURLResponse(url: URL(string: "https://example.invalid")!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-        return (file, response)
     }
 }
