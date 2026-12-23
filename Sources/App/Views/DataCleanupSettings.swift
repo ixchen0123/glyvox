@@ -148,7 +148,8 @@ struct DataCleanupProgress: View {
         let labels = ["pending": String(localized: "recovery data"), "history": String(localized: "saved data"),
                       "models": String(localized: "model unload"), "files": String(localized: "app files"),
                       "caches": String(localized: "caches"), "keys": String(localized: "provider keys"),
-                      "settings": String(localized: "preferences"), "permissions": String(localized: "permissions")]
+                      "settings": String(localized: "preferences"), "loginItem": String(localized: "login item"),
+                      "permissions": String(localized: "permissions")]
         return container.cleanup.completedSteps.compactMap { labels[$0] }
             .joined(separator: String(localized: "ListSeparator", defaultValue: ", ", comment: "Between items in a list"))
     }

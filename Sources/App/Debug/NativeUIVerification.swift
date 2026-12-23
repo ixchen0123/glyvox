@@ -92,6 +92,7 @@ enum NativeUIVerification {
         verifyReadiness(container, directory: directory)
         verifyPractice(container, directory: directory)
         verifyOnboardingFlow(container, gate: gate, recorder: recorder, directory: directory)
+        verifySetupLoginItem(directory: directory)
         verifyNotices(directory: directory)
         verifyCleanupRecovery(directory: directory)
         container.dictionary.add(DictionaryEntry(term: "Glyvox", aliases: ["gly vox", "glee vox"]))
@@ -532,6 +533,78 @@ enum NativeUIVerification {
         settings.onboarding.dismiss()
         settings.chooseRefinement(.none)
         print("NATIVE_UI_PASS onboarding-flow six-steps named-shortcut typed-text-rejected pipeline-practice-delivery-completes ready-refinement-choice ready-finishes replay")
+    }
+
+    /// Stands in for macOS's login items, which this fixture must never reach.
+    @MainActor private final class LoginStandIn {
+        var state = LoginItem.State.off
+        var refuses = false
+        private(set) var registrations = 0
+        var service: LoginItem.Service {
+            .init(isSystem: false, state: { self.state }, register: {
+                self.registrations += 1
+                if self.refuses { throw CocoaError(.featureUnsupported) }
+                self.state = .on
+            }, unregister: { self.state = .off }, openSettings: {})
+        }
+    }
+
+    /// AD-241: a first setup suggests Open at login but asks macOS only when it finishes,
+    /// never from Set Up Later, and stays open with the reason when macOS refuses.
+    private static func verifySetupLoginItem(directory: URL) {
+        func setup(_ login: LoginStandIn, ready: Bool, check: (AppContainer, NSWindow) -> Void) {
+            let suite = "glyvox.native-ui.login.\(UUID())"
+            let defaults = UserDefaults(suiteName: suite)!
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let settings = AppSettings(defaults: defaults)
+            let container = AppContainer(settings: settings,
+                dataDirectory: LocalE2E.directory.appendingPathComponent("native-ui-login-\(UUID())"),
+                permissions: SystemPermissions(checkAccessibility: { .full }, checkMicrophone: { .authorized },
+                                               promptAccessibility: { preconditionFailure("Unexpected permission prompt") }),
+                loginService: login.service)
+            precondition(!container.loginItem.usesSystem && settings.onboarding.isFirstSetup)
+            // A provider is already chosen, so the refinement card offers Open Models.
+            settings.llm.select(.openAI)
+            settings.onboarding.present()
+            if ready {
+                settings.onboarding.move(to: .practice)
+                settings.onboarding.noteDelivery()
+                precondition(settings.onboarding.complete())
+            }
+            container.navigation.page = .history
+            let window = show(OnboardingView().environment(container), width: Theme.windowWidth, height: 760)
+            check(container, window)
+            close(window)
+        }
+
+        let skipped = LoginStandIn()
+        setup(skipped, ready: false) { container, window in
+            precondition(press(id: "onboarding.later", in: window))
+            precondition(!container.settings.onboarding.isPresented && skipped.registrations == 0, "Set Up Later registers nothing")
+        }
+
+        let accepted = LoginStandIn()
+        setup(accepted, ready: true) { container, window in
+            precondition(accepted.registrations == 0, "Showing the suggestion registers nothing")
+            capture(window, to: directory.appendingPathComponent("onboarding-ready-login.png"))
+            precondition(press(id: "onboarding.continue", in: window))
+            precondition(accepted.registrations == 1 && container.loginItem.isOn, "Finishing applies the suggestion")
+            precondition(!container.settings.onboarding.isPresented && container.navigation.page == .home)
+        }
+
+        let refused = LoginStandIn()
+        refused.refuses = true
+        setup(refused, ready: true) { container, window in
+            precondition(press(id: "onboarding.refinement-models", in: window))
+            precondition(refused.registrations == 1 && container.loginItem.issue == .failed)
+            precondition(container.settings.onboarding.isPresented && container.navigation.page == .history,
+                         "A refusal keeps setup and its reason on screen")
+            capture(window, to: directory.appendingPathComponent("onboarding-ready-login-refused.png"))
+            precondition(press(id: "onboarding.refinement-models", in: window))
+            precondition(refused.registrations == 1 && !container.loginItem.isOn, "The switch went back to off")
+            precondition(!container.settings.onboarding.isPresented && container.navigation.page == .models)
+        }
+        print("NATIVE_UI_PASS setup-login-item later-registers-nothing finish-applies refusal-keeps-setup-open")
     }
 
     private static func verifyNotices(directory: URL) {

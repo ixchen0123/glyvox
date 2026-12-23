@@ -1643,6 +1643,34 @@
         }
       }
     },
+    "Deletes app data, settings, profiles, vocabulary, provider keys and downloaded models. Resets this app’s permissions and removes it from Login Items. Quit when finished to restart setup." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina los datos de la app, los ajustes, los perfiles, el vocabulario, las claves de proveedores y los modelos descargados. Restablece los permisos de esta app y la elimina de Ítems de inicio. Sal al terminar para volver a configurarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリのデータ、設定、モード、語彙、プロバイダのキー、ダウンロードしたモデルを削除し、このアプリの権限をリセットして、ログイン項目から削除します。完了したら終了して、設定をやり直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 App 数据、设置、模式、词汇、提供商密钥和已下载的模型，重置此 App 的权限，并将它从登录项移除。完成后请退出 App 以重新设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除 App 資料、設定、模式、詞彙、供應商金鑰與已下載的模型，重置此 App 的權限，並從登入項目移除。完成後請結束 App 以重新設定。"
+          }
+        }
+      }
+    },
     "Dictation copied. Press ⌘V to paste." : {
       "localizations" : {
         "es" : {
@@ -4516,34 +4544,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除所有聽寫記錄、逐字稿、記住的講者名稱與錄音，包括中斷的錄音。設定與模型會保留。"
-          }
-        }
-      }
-    },
-    "Deletes app data, settings, profiles, vocabulary, provider keys and downloaded models. Resets this app’s permissions. Quit when finished to restart setup." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina los datos de la app, los ajustes, los perfiles, el vocabulario, las claves de proveedores y los modelos descargados. Restablece los permisos de esta app. Sal al terminar para volver a configurarla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリのデータ、設定、モード、語彙、プロバイダのキー、ダウンロードしたモデルを削除し、このアプリの権限をリセットします。完了したら終了して、設定をやり直してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除 App 数据、设置、模式、词汇、提供商密钥和已下载的模型，并重置此 App 的权限。完成后请退出 App 以重新设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除 App 資料、設定、模式、詞彙、供應商金鑰與已下載的模型，並重置此 App 的權限。完成後請結束 App 以重新設定。"
           }
         }
       }

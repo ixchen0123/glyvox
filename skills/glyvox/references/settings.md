@@ -29,6 +29,7 @@ the next time Glyvox opens.
 | `shortcut.profile-one-profile` | a profile name or ID, or none | `none` | The first shortcut profile. Set it before its shortcut; none removes both. |
 | `shortcut.profile-two` | a shortcut such as control+option+space, or none | `none` | Shortcut that dictates with the second shortcut profile. |
 | `shortcut.profile-two-profile` | a profile name or ID, or none | `none` | The second shortcut profile. Set it before its shortcut; none removes both. |
+| `behavior.open-at-login` | on or off | `off` | Open Glyvox in the menu bar at login. macOS keeps this setting. |
 | `behavior.read-app-context` | on or off | `off` | Send the app, window title and nearby text to the refinement provider; selected text is then edited. |
 | `behavior.vocabulary-in-speech` | on or off | `on` | Offer Vocabulary terms to local speech models that take them. |
 | `behavior.maximum-recording` | 10 to 600 | `600` | Seconds before a dictation stops and is transcribed. |

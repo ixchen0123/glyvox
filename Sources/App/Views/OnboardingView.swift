@@ -31,6 +31,7 @@ struct OnboardingView: View {
     @State private var speech = OnboardingSpeechChoice()
     @State private var initialized = false
     @State private var shortcutPracticed = false
+    @State private var opensAtLogin: Bool?
 
     private var progress: OnboardingProgress { container.settings.onboarding }
     private var step: OnboardingProgress.Step { progress.step }
@@ -54,7 +55,7 @@ struct OnboardingView: View {
                         case .permissions: OnboardingPermissionsStep()
                         case .shortcut: OnboardingShortcutStep(practiced: $shortcutPracticed)
                         case .practice: OnboardingPracticeStep(speech: speech, changeStep: changeStep)
-                        case .done: OnboardingDoneStep(finish: finish)
+                        case .done: OnboardingDoneStep(opensAtLogin: $opensAtLogin, finish: finish)
                         }
                     }
                     // The key field and both of its buttons have fixed widths.
@@ -225,15 +226,22 @@ struct OnboardingView: View {
         case .practice:
             container.settings.endOnboardingPractice()
             animate { _ = progress.complete() }
-        case .done: finish()
+        case .done: _ = finish()
         default:
             if let next = step.next { changeStep(next) }
         }
     }
 
-    private func finish() {
+    /// Returns whether setup closed, so nothing leads away from a reason still on screen.
+    private func finish() -> Bool {
+        if let opensAtLogin, !container.loginItem.set(opensAtLogin) {
+            // The step stays open once with the reason; the switch shows what macOS reports.
+            self.opensAtLogin = container.loginItem.isOn
+            return false
+        }
         progress.finish()
         container.navigation.page = .home
+        return true
     }
 
     private func initialize() {

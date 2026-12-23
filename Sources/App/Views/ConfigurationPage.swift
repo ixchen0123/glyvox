@@ -136,6 +136,8 @@ struct ConfigurationPage: View {
 
             PageSection("Behavior") {
                 SettingsCard {
+                    LoginItemRow(item: container.loginItem)
+                    RowDivider()
                     SettingRow(title: "Read app context",
                                subtitle: "Sends window title, nearby text and selection to AI. Skips password fields and managers.") {
                         Toggle("Read app context", isOn: $settings.useAppContext).labelsHidden().toggleStyle(.softSwitch)

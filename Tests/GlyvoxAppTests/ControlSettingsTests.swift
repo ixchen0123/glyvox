@@ -21,6 +21,7 @@ final class ControlSettingsTests: ControlTestCase {
             }
         }
         values["interfaceLanguage"] = String(describing: container.interfaceLanguage.selection)
+        values["loginItem"] = String(describing: container.loginItem.state)
         for feature in ExperimentalFeature.allCases { values["experiments." + feature.rawValue] = "\(container.experiments[feature])" }
         return values
     }
@@ -99,6 +100,20 @@ final class ControlSettingsTests: ControlTestCase {
         let described = try await data("settings describe", ["key": "recording time"])
         XCTAssertEqual(described["settings"]?.arrayValue?.compactMap { $0["key"]?.stringValue },
                        ["recording-window.timer", "recording-window.timer-position"])
+    }
+
+    /// Isolated containers hold the login item in memory, so the command never reaches macOS.
+    func testOpenAtLoginFollowsTheLoginItem() async throws {
+        XCTAssertFalse(container.loginItem.usesSystem)
+        let on = try await data("settings set", ["key": "behavior.open-at-login", "value": "on"])
+        XCTAssertEqual(on["value"], true)
+        XCTAssertTrue(container.loginItem.isOn)
+        container.loginItem.set(false)
+        let off = try await data("settings get", ["key": "behavior.open-at-login"])
+        XCTAssertEqual(off["value"], false)
+        let preview = try await data("settings set", ["key": "behavior.open-at-login", "value": "on", "dry-run": true])
+        XCTAssertEqual(preview["value"], true)
+        XCTAssertFalse(container.loginItem.isOn, "A preview registers nothing")
     }
 
     func testOnlyAPersonChangesTheSwitches() async {

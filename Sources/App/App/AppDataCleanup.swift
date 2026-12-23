@@ -74,6 +74,9 @@ extension AppContainer {
                     guard !self.isolatedData else { return }
                     AppResetAdapters.resetPreferences(in: .standard, domains: AppResetAdapters.preferenceDomains)
                 },
+                .init("loginItem", title: String(localized: "Removing login item")) {
+                    try self.loginItem.remove()
+                },
                 .init("permissions", title: String(localized: "Resetting app permissions")) {
                     guard !self.isolatedData else { return }
                     try await AppResetAdapters.resetPermissions(bundleID: Bundle.main.bundleIdentifier ?? "")
