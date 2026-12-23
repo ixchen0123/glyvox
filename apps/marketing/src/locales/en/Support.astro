@@ -124,8 +124,9 @@ const locale: Locale = "en";
     <Disclosure summary="It says “Dictation copied” instead of typing">
       <p>
         Glyvox pastes only into the field you started in, and checks that the
-        text arrived. When the field changed or the app couldn’t confirm the
-        paste, the text stays on the clipboard: press ⌘V to paste it.
+        text arrived. If either fails, the text stays on the clipboard. If the
+        field changed, press ⌘V to paste it. If the app couldn’t confirm the
+        paste, look for the text first, and press ⌘V only if it isn’t there.
       </p>
       <p>History shows why each dictation wasn’t inserted.</p>
     </Disclosure>
