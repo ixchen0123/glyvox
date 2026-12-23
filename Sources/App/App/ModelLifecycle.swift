@@ -25,7 +25,7 @@ final class ModelLifecycle {
     private let lmStudio = LMStudioControl()
     private var lastLLM: LLMConfig?
     private var lastASR: ASRConfig?
-    private var speechLoadTask: Task<Void, Never>?
+    private(set) var speechLoadTask: Task<Void, Never>?
     private var llmCleanupGeneration = UUID()
     private(set) var dictationBusy = false
     private var started = false
@@ -62,7 +62,8 @@ final class ModelLifecycle {
         self.profiles = profiles
     }
 
-    func start() {
+    /// `preloadsSpeech` is off when macOS opened Glyvox at login: the first dictation loads the model.
+    func start(preloadsSpeech: Bool = true) {
         guard !started else { return }
         started = true
         lastASR = speechConfig
@@ -70,7 +71,7 @@ final class ModelLifecycle {
         Task { await factory.setIdleUnloadMinutes(settings.idleUnloadMinutes) }
         Task { await refreshLLMStatus() }
         observe()
-        loadSpeechModel()
+        if preloadsSpeech { loadSpeechModel() }
         memoryPressure = MemoryPressureResponder { [weak self] level in
             await self?.respondToMemoryPressure(level) ?? .completed
         }

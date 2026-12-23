@@ -109,6 +109,7 @@ public enum SettingsCatalog {
         SettingSpec("shortcut.profile-two-profile", "The second shortcut profile. Set it before its shortcut; none removes both.",
                     .profile, .null),
         // Behavior
+        SettingSpec("behavior.open-at-login", "Open Glyvox in the menu bar at login. macOS keeps this setting.", .boolean, false),
         SettingSpec("behavior.read-app-context",
                     "Send the app, window title and nearby text to the refinement provider; selected text is then edited.", .boolean, false),
         SettingSpec("behavior.vocabulary-in-speech", "Offer Vocabulary terms to local speech models that take them.", .boolean, true),

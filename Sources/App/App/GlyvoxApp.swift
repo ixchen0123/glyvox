@@ -153,25 +153,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let origin = LaunchOrigin.detect()
         #if DEBUG
-        if runDebugEntryPoint() { return }
+        if runDebugEntryPoint(origin) { return }
         #endif
-        AppContainer.shared.start()
+        AppContainer.shared.start(origin)
         AppContainer.shared.updates.start()
     }
 
     #if DEBUG
     /// Renders and self-tests. Returns true when one of them owns this launch.
-    @MainActor private func runDebugEntryPoint() -> Bool {
+    @MainActor private func runDebugEntryPoint(_ origin: LaunchOrigin) -> Bool {
         // Debug aid: `glyvox --render-hud /path/out.png` writes the HUD as an
         // image and exits, so the design can be checked without screen recording.
         let args = CommandLine.arguments
         if LocalE2E.isActive {
             if LocalE2E.runAction() { return true }
             if !args.contains("--render-window"), !args.contains("--render-hud") {
-                AppContainer.shared.start()
+                AppContainer.shared.start(origin)
                 // `--e2e-first-run` leaves the launch to guided setup, as in production.
-                if !RenderMode.e2eFirstRun, !AppContainer.launchedInBackground { AppContainer.shared.showMainWindow() }
+                if !RenderMode.e2eFirstRun, origin.opensWindow { AppContainer.shared.showMainWindow() }
                 if args.contains("--e2e-menu") {
                     Task { @MainActor in
                         await Task.yield()

@@ -627,6 +627,8 @@ struct OnboardingPracticeStep: View {
 
 struct OnboardingDoneStep: View {
     @Environment(AppContainer.self) private var container
+    /// Applied when setup finishes; nil until this step has read the current state.
+    @Binding var opensAtLogin: Bool?
     let finish: () -> Void
 
     var body: some View {
@@ -638,6 +640,16 @@ struct OnboardingDoneStep: View {
                 .accessibilityIdentifier("onboarding.ready-instruction")
         }
         OnboardingRefinementChoice(finish: finish)
+        SettingsCard {
+            LoginItemRow(item: container.loginItem, choice: Binding(get: { opensAtLogin ?? false }, set: { opensAtLogin = $0 }))
+        }
+        .onAppear {
+            container.loginItem.refresh()
+            guard opensAtLogin == nil else { return }
+            opensAtLogin = container.loginItem.suggestion(firstSetup: settings.onboarding.isFirstSetup)
+        }
+        // Someone who changes it in System Settings comes back to that answer.
+        .onChange(of: container.loginItem.state) { opensAtLogin = container.loginItem.isOn }
     }
 }
 

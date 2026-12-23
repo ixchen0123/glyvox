@@ -180,6 +180,10 @@ written to a temporary sibling and renamed; an existing file is refused unless
   checks and downloads. Installing an update stays in the app.
 - `status` reports anything that could not be saved and `doctor --retry` tries
   again. A setting that applies at the next launch says `restartRequired`.
+- `behavior.open-at-login` reads and changes the macOS login item, which macOS
+  confirms with a notification, never a question. Turning it on returns
+  `setup_required` when the app is outside an Applications folder or when Login
+  Items in System Settings does not allow it.
 
 Left out on purpose: the two switches and confirmations a person must give,
 requesting permissions or Keychain access, Edit and Review before pasting (they

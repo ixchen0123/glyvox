@@ -4582,6 +4582,34 @@
         }
       }
     },
+    "Glyvox waits in the menu bar, without opening a window" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox espera en la barra de menús, sin abrir ninguna ventana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox はウインドウを開かず、メニューバーで待機します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 会在菜单栏等候，不打开窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 會在選單列等候，不開啟視窗"
+          }
+        }
+      }
+    },
     "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe." : {
       "localizations" : {
         "es" : {
@@ -14656,6 +14684,62 @@
         }
       }
     },
+    "login item" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ítem de inicio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログイン項目"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入項目"
+          }
+        }
+      }
+    },
+    "macOS couldn’t change this. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no ha podido cambiarlo. Inténtalo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS で変更できませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 无法完成更改，请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 無法完成變更，請再試一次。"
+          }
+        }
+      }
+    },
     "macOS will show a strong warning, ask you to confirm five items, then ask for your Mac login password. This is normal." : {
       "localizations" : {
         "es" : {
@@ -14736,6 +14820,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型沒有下載完"
+          }
+        }
+      }
+    },
+    "Move Glyvox to the Applications folder to use this" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para usarlo, mueve Glyvox a la carpeta Aplicaciones"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用するには、Glyvox を「アプリケーション」フォルダに移動してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先将 Glyvox 移到“应用程序”文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先把 Glyvox 移到「應用程式」檔案夾"
           }
         }
       }
@@ -14848,6 +14960,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請打開 %@，確認已登入且能正常使用，再重試。"
+          }
+        }
+      }
+    },
+    "Open at login" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir al iniciar sesión"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログイン時に開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录时打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入時打開"
           }
         }
       }
@@ -15101,6 +15241,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在重新連線⋯"
+          }
+        }
+      }
+    },
+    "Removing Glyvox from Login Items" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminando Glyvox de Ítems de inicio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログイン項目から Glyvox を削除中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在从登录项移除 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在從登入項目移除 Glyvox"
           }
         }
       }
@@ -15522,6 +15690,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用 %@ 整理你的文字"
+          }
+        }
+      }
+    },
+    "To allow this, turn on Glyvox in Login Items in System Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para permitirlo, activa Glyvox en Ítems de inicio, en Ajustes del Sistema"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可するには、システム設定の「ログイン項目」で Glyvox をオンにしてください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如要允许，请在“系统设置”的“登录项”中开启 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要允許，請在「系統設定」的「登入項目」開啟 Glyvox"
           }
         }
       }

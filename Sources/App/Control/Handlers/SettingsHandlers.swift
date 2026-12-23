@@ -169,6 +169,13 @@ enum SettingsHandlers {
         if spec.key == "output.destination", settings.outputDestination == .script, settings.outputScriptPath.isEmpty {
             return "Set output.script to the script's full path before dictating."
         }
+        if spec.key == "behavior.open-at-login" {
+            switch container.loginItem.issue {
+            case .failed: return "macOS did not change this."
+            case .needsApproval: return "Login Items in System Settings does not allow it."
+            case .notInstalled, nil: return nil
+            }
+        }
         if spec.needsRestart, container.interfaceLanguage.needsRelaunch { return "Applies the next time Glyvox opens." }
         return nil
     }
@@ -248,6 +255,7 @@ enum SettingsHandlers {
             "shortcut.dictation": shortcut("shortcut.dictation", get: { $0.hotkey }) { $0.hotkey = $1 ?? .controlOption },
             "shortcut.behavior": choice(\.hotkeyBehavior), "shortcut.delay": integer(\.triggerDelayMilliseconds),
             "shortcut.edit": shortcut("shortcut.edit", get: { $0.editHotkey }) { $0.editHotkey = $1 },
+            "behavior.open-at-login": openAtLogin,
             "behavior.read-app-context": toggle(\.useAppContext),
             "behavior.vocabulary-in-speech": toggle(\.vocabularyBiasesOnDeviceSpeech),
             "behavior.maximum-recording": integer(\.maxRecordingSeconds),
@@ -284,6 +292,26 @@ enum SettingsHandlers {
         Change(value: value) {
             container.interfaceLanguage.select(InterfaceLanguage.shipped.first { .string($0.code) == value })
         }
+    }
+
+    /// macOS answers registering with a notification, never a question. Where it needs the
+    /// person, the command says so instead of trying.
+    private static let openAtLogin = Binding(get: { container in
+        container.loginItem.refresh()
+        return .bool(container.loginItem.isOn)
+    }) { container, value in
+        let item = container.loginItem, on = value == true
+        item.refresh()
+        if on, !item.isOn {
+            guard item.canRegister else {
+                throw ControlError(.setupRequired, "Move Glyvox to the Applications folder first.")
+            }
+            guard item.state != .needsApproval else {
+                throw ControlError(.setupRequired, "Login Items in System Settings does not allow Glyvox to open at login.",
+                                   next: "System Settings > General > Login Items")
+            }
+        }
+        return Change(value: value) { item.set(on) }
     }
 
     private static let outputDestination: Binding = {

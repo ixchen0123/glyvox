@@ -48,6 +48,7 @@ final class AppContainer {
     var dataAccessIssue: String? { dataLease?.holdsLease != true ? String(localized: "Another app copy may be changing local data, or the data folder is unavailable. Quit other copies, check folder access, then reopen Glyvox.") : nil }
     let settings: AppSettings
     let interfaceLanguage: InterfaceLanguageStore
+    let loginItem: LoginItem
     let dictionary: DictionaryStore
     let profiles: ProfileStore
     var effectiveProfile: RefinementProfile { settings.effectiveProfile(profiles.activeProfile) }
@@ -128,6 +129,9 @@ final class AppContainer {
         self.settings = settings
         experiments = ExperimentalFeatures(defaults: isolatedData ? nil : .standard)
         interfaceLanguage = InterfaceLanguageStore(storage: isolatedData ? .memory() : .appDomain)
+        loginItem = isolatedData
+            ? LoginItem(service: .memory(), canRegister: true)
+            : LoginItem(service: .system, canRegister: LoginItem.canRegister(Bundle.main.bundleURL))
         engineStatus = EngineStatus()
         #if DEBUG
         if LocalE2E.isActive {
@@ -234,9 +238,10 @@ final class AppContainer {
     }
 
     /// Call once from the app delegate.
-    func start() {
+    func start(_ origin: LaunchOrigin = .person) {
         guard !started, !shutdownStarted else { return }
         started = true
+        launchOrigin = origin
         // Usage data left by 0.13.0 through 0.26.x: queue, anonymous ID, crash report.
         if !isolatedData { RetiredTelemetryData.remove() }
         Self.log.notice("start: accessibility=\(AccessibilityAccess.current.rawValue, privacy: .public)")
@@ -279,7 +284,10 @@ final class AppContainer {
             guard let self else { throw CancellationError() }
             return try await self.models.prepareLLMBackend(config: config)
         }
-        if !cleanup.blocksWork && dataLease != nil { models.start(); mediaQueue?.start() }
+        if !cleanup.blocksWork && dataLease != nil {
+            models.start(preloadsSpeech: origin.preloadsModels)
+            mediaQueue?.start()
+        }
         if !cleanup.blocksWork && dataLease != nil && !isolatedData {
             Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }
         }
@@ -291,7 +299,7 @@ final class AppContainer {
         }
         if cleanup.blocksWork || dataLease == nil {
             navigation.page = .configuration
-            if !Self.launchedInBackground { showMainWindow() }
+            if origin.opensWindow { showMainWindow() }
         }
         observeAudioRetention()
         observeLivePreview()
@@ -299,6 +307,8 @@ final class AppContainer {
         startupCompleted = true
         // Last, so the first command finds everything it needs.
         controlServer.start()
+        // The menu-bar label can appear before the origin is known.
+        presentLaunchWindow()
     }
 
     /// Models stay loaded and unchanged while dictation, a batch or a cleanup works.
@@ -367,9 +377,9 @@ final class AppContainer {
         controlServer.stop()
     }
 
-    /// The `glyvox` command started this copy to answer it. Only the launch windows stay
-    /// away; opening Glyvox again shows them as usual.
-    static let launchedInBackground = CommandLine.arguments.contains(ControlTarget.backgroundArgument)
+    /// Who opened this copy, once `start()` knows. After a command or a login only the launch
+    /// windows stay away; opening Glyvox again shows them as usual.
+    @ObservationIgnored private var launchOrigin: LaunchOrigin?
     /// Answers the `glyvox` command while Settings allows it (AD-211).
     @ObservationIgnored private(set) lazy var controlServer = ControlServer(container: self)
     /// Saved keys as commands see them. Isolated data never reaches the user's Keychain.
@@ -478,10 +488,10 @@ final class AppContainer {
     @ObservationIgnored private var presentedLaunchWindow = false
 
     func presentLaunchWindow() {
-        guard !presentedLaunchWindow, openWindowAction != nil, !RenderMode.isActive,
+        guard let launchOrigin, !presentedLaunchWindow, openWindowAction != nil, !RenderMode.isActive,
               !RenderMode.excludesCredentials || RenderMode.e2eFirstRun else { return }
         presentedLaunchWindow = true
-        guard !Self.launchedInBackground else { return }
+        guard launchOrigin.opensWindow else { return }
         prepareLaunchSetup()
         showMainWindow()
     }
