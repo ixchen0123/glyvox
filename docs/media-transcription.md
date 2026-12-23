@@ -29,7 +29,7 @@ The bar never moves back when audio is decoded twice, starts at the checkpoint o
 Resume, and shows no percentage before the first window. Cloud requests report nothing
 until a section is saved.
 
-The time left (`TranscriptionPace`) appears once at least three seconds of decoding are
+The time left (`TranscriptionPace`) appears once at least six seconds of decoding are
 measured and follows the last minute's speed. Loading the model, skipped silence and the
 part finished before Resume never count as speed. It stays hidden while refinement or
 speaker detection still follows, whose length is unknown. There is no elapsed time. The

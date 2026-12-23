@@ -110,21 +110,22 @@ final class TranscriptionProgressTests: XCTestCase {
         pace.begin(at: 0, now: 0)
         // The model loaded in the meantime.
         pace.begin(at: 0, now: 50)
-        pace.add(20, at: 52)
-        XCTAssertNil(pace.secondsRemaining(of: 600), "Two seconds say too little")
-        pace.add(40, at: 54)
-        XCTAssertEqual(pace.secondsRemaining(of: 600)!, 56, accuracy: 0.001)
+        // The first window is the slowest.
+        pace.add(20, at: 54)
+        XCTAssertNil(pace.secondsRemaining(of: 600), "Four seconds say too little")
+        pace.add(80, at: 58)
+        XCTAssertEqual(pace.secondsRemaining(of: 600)!, 52, accuracy: 0.001)
         // A window decoded again neither moves the start nor counts twice.
-        pace.begin(at: 0, now: 55)
-        pace.add(20, at: 56)
-        XCTAssertEqual(pace.secondsRemaining(of: 600)!, 56, accuracy: 0.001)
+        pace.begin(at: 0, now: 59)
+        pace.add(20, at: 60)
+        XCTAssertEqual(pace.secondsRemaining(of: 600)!, 52, accuracy: 0.001)
         // Silence is passed over, not decoded.
-        pace.skip(to: 300, now: 57)
+        pace.skip(to: 300, now: 61)
         XCTAssertNil(pace.secondsRemaining(of: 600))
-        pace.add(310, at: 67)
+        pace.add(310, at: 71)
         XCTAssertEqual(pace.secondsRemaining(of: 600)!, 290, accuracy: 0.001)
         // The recent speed counts, not the average since the start.
-        for step in 1...20 { pace.add(310 + Double(step), at: 67 + Double(step) * 10) }
+        for step in 1...20 { pace.add(310 + Double(step), at: 71 + Double(step) * 10) }
         XCTAssertEqual(pace.secondsRemaining(of: 600)!, 2_700, accuracy: 1)
     }
 
@@ -239,11 +240,11 @@ final class TranscriptionProgressTests: XCTestCase {
         let (root, _, history) = try fixture()
         let clock = Locked(0.0), gate = Gate()
         let runner = runner(history, root, clock: clock) { samples, offset, _ in
-            // Loading, then decoding at five times real time.
+            // Loading, then decoding at two and a half times real time.
             if offset == 25 { clock.withLock { $0 += 60 } }
             DecodeProgress.report?(0)
             await gate.pass()
-            clock.withLock { $0 += Double(samples.count) / 16_000 / 5 }
+            clock.withLock { $0 += Double(samples.count) / 16_000 / 2.5 }
             DecodeProgress.report?(1)
             return [.init(start: offset, end: offset + Double(samples.count) / 16_000, text: "a ", timing: .segment)]
         }
@@ -259,7 +260,7 @@ final class TranscriptionProgressTests: XCTestCase {
         XCTAssertNil(runner.secondsRemaining)
         await gate.open()
         try await until("one window") { runner.document?.completedSeconds == 50 && runner.progress == 0.5 }
-        XCTAssertEqual(try XCTUnwrap(runner.secondsRemaining), 10, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(runner.secondsRemaining), 20, accuracy: 0.001)
         await gate.open(); await gate.open()
         await runner.finished()
         XCTAssertEqual(runner.document?.stage, .completed, runner.issue ?? "")

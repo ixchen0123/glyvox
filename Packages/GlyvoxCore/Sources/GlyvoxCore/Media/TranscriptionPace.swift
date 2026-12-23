@@ -5,8 +5,9 @@ import Foundation
 struct TranscriptionPace {
     /// Longer than for a download: one window of a slow model takes several seconds.
     static let windowSeconds = 60.0
-    /// Less than this says too little about the speed.
-    static let minimumSeconds = 3.0
+    /// Less than this says too little about the speed: a model's first window can take
+    /// several times as long as the next ones, and after three seconds it said 5 minutes for 3.
+    static let minimumSeconds = 6.0
 
     private var samples: [(time: Double, decoded: Double)] = []
 
