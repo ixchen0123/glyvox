@@ -9,7 +9,7 @@ export const changelog: ChangelogText = {
       {
         title: "Configuración más clara en macOS 27.3",
         description:
-          "macOS 27.3 permite que Glyvox controle solo algunas apps. En ese caso, el atajo predeterminado no responde y solo se puede pegar en esas apps, pero la configuración guiada podía darlo por terminado. Ahora te dice qué botón pulsar y qué advertencia mostrará macOS. Si solo has permitido algunas apps, Glyvox te avisa y explica cómo cambiarlo.",
+          "macOS 27.3 permite que Glyvox controle solo algunas apps. En ese caso, el atajo predeterminado no responde y solo se puede pegar en esas apps, pero la configuración guiada podía darlo por terminado. Ahora te dice qué botón pulsar y qué advertencia mostrará macOS. Si solo has permitido algunas apps, Glyvox te avisa y explica cómo cambiarlo. Si Glyvox solo copió el texto y no intentó pegarlo, la ventana de grabación ahora te indica que pulses ⌘V.",
       },
       {
         title: "«Plano» es ahora el estilo predeterminado",

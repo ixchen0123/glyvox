@@ -11,7 +11,7 @@ export const changelog: ChangelogText = {
       {
         title: "macOS 27.3 的設定更清楚",
         description:
-          "macOS 27.3 可以只讓 Glyvox 控制部分 App。以前設定導覽可能把這種情況顯示成已完成，但預設快速鍵其實沒有反應，也只能貼到那些 App。現在設定導覽會說明該按哪個按鈕，也會先告訴你 macOS 會出現什麼警告。如果只授權了部分 App，Glyvox 會告訴你，並教你怎麼改。",
+          "macOS 27.3 可以只讓 Glyvox 控制部分 App。以前設定導覽可能把這種情況顯示成已完成，但預設快速鍵其實沒有反應，也只能貼到那些 App。現在設定導覽會說明該按哪個按鈕，也會先告訴你 macOS 會出現什麼警告。如果只授權了部分 App，Glyvox 會告訴你，並教你怎麼改。如果 Glyvox 只拷貝了文字、沒有嘗試貼上，錄音視窗現在會提醒你按 ⌘V。",
       },
       {
         title: "「扁平」成為預設風格",
