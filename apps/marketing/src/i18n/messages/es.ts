@@ -68,8 +68,8 @@ export const es: Messages = {
         "Una idea{, eh,} tres{, o sea, tres} formas de escribirla",
       ],
       lead: [
-        "Cada app puede usar su propio perfil.",
-        "{Pues} cada app puede usar su{, su} propio perfil.",
+        "Cada app puede tener su propio estilo de escritura, llamado perfil.",
+        "{Pues} cada app puede tener su{, su} propio estilo de escritura, llamado{, eh,} perfil.",
       ],
       spoken:
         "{Eh,} hola, Maya: mañana por la mañana te envío el borrador. {Y, bueno,} ¿podemos pasar la reunión a las dos?",
@@ -91,7 +91,7 @@ export const es: Messages = {
           '<span class="item">• Enviar a Maya el borrador mañana por la mañana</span><span class="item">• Preguntarle si la reunión puede pasar a las dos</span>',
         ],
       ],
-      note: "Los ejemplos están escritos de antemano. Las muletillas desaparecen al activar el refinamiento.",
+      note: "Los ejemplos están escritos de antemano. Las muletillas desaparecen al activar el refinamiento: un modelo de IA limpia lo que has dicho.",
       review: "Revisa los cambios antes de pegar",
     },
     words: {
@@ -158,8 +158,8 @@ export const es: Messages = {
       ],
       files: [
         [
-          "Siempre olvidaba lo que me decía la gente.",
-          "{Es que} siempre olvidaba lo que{, eh,} me decía la gente.",
+          "Siempre abro primero el calendario.",
+          "{Pues} siempre abro{, eh,} primero el calendario.",
         ],
         [
           "Pasamos el lanzamiento al jueves.",
@@ -174,7 +174,7 @@ export const es: Messages = {
           "{Eh,} pregúntame otra vez{, bueno,} después de la demo.",
         ],
       ],
-      note: "Archivos de ejemplo. Requiere Glyvox 0.33.0 o posterior y está desactivado hasta que lo actives.",
+      note: "Archivos de ejemplo. El acceso para agentes está desactivado hasta que lo actives.",
       guides: [
         "Deja que tus agentes usen Glyvox",
         "Dicta a Claude\u00a0Code y Codex",
@@ -217,7 +217,6 @@ export const es: Messages = {
           "Dos permisos",
           "Micrófono, para oírte. Accesibilidad, para pegar en tu cursor.",
         ],
-        ["Una espera", "La primera vez hay que descargar y cargar el modelo."],
       ],
       window:
         "La ventana de ajustes de Glyvox: tarjetas para el micrófono y la apariencia junto a la barra lateral.",
@@ -236,38 +235,10 @@ export const es: Messages = {
           ".",
         ],
       ],
-      profiles: [
-        "¿Puedo usar un perfil distinto en cada app?",
-        [
-          "Sí. Activa la selección de perfil por app en Perfiles. Puedes pulir los correos en Mail y mantener las palabras originales en Terminal. Consulta ",
-          {
-            link: "agentGuide",
-            text: "cómo dictar a asistentes de programación",
-          },
-          ".",
-        ],
-      ],
       review: [
         "¿Puedo revisar el texto antes de pegarlo?",
         [
           "Sí. En Perfiles, activa Revisar antes de pegar en los perfiles que elijas. Cuando uno de ellos va a pegar en el cursor y Glyvox encuentra algo que conviene comprobar, se detiene y lo marca en la frase: una cifra, negación, nombre o palabra de código que cambió la limpieza, o una palabra de la que el modelo de voz no estaba seguro, si el modelo lo indica. También revisa texto en chino y japonés. Cada marca ofrece la versión limpia y la original; elige una con un clic y pulsa Retorno para pegar. Si no hay nada que comprobar, el texto se pega directamente. El texto revisado nunca se envía automáticamente. Una palabra mal reconocida con seguridad que la limpieza no tocó no se marca.",
-        ],
-      ],
-      free: [
-        "¿Glyvox es gratis?",
-        [
-          "Sí. Glyvox es gratis y de código abierto (GPL-3.0-only). No hay edición de pago ni necesitas una cuenta de Glyvox. El dictado local es gratuito. Los servicios en la nube que elijas pueden cobrarte por separado. Consulta ",
-          {
-            link: "downloadGuide",
-            text: "en qué se diferencian la descarga y la versión compilada",
-          },
-          ".",
-        ],
-      ],
-      macs: [
-        "¿En qué Macs funciona?",
-        [
-          "En Macs con Apple silicon y macOS 15 o posterior. Los modelos de voz locales se descargan una vez y luego funcionan en el Mac; la configuración muestra el tamaño de cada uno antes de descargarlo.",
         ],
       ],
       offline: [

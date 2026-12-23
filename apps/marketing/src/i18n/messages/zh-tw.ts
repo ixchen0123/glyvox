@@ -66,8 +66,8 @@ export const zhTw: Messages = {
     ways: {
       title: ["一句話，<wbr>三種寫法", "{就}一句話{喔}，{呃，}三種寫法"],
       lead: [
-        "每個 App 都能用自己的模式。",
-        "{然後}每個 App{ 喔，}都能用自己的{那個}模式。",
+        "每個 App 都能設定自己的寫法，也就是「模式」。",
+        "{然後}每個 App{ 喔，}都能設定自己的{那個}寫法，也就是「模式」。",
       ],
       spoken:
         "{呃，}嗨 Maya，我明天早上會把 draft 寄給你。{然後那個，}check-in 可以改到兩點嗎？",
@@ -89,7 +89,7 @@ export const zhTw: Messages = {
           '<span class="item">• 明天早上把 draft 寄給 Maya</span><span class="item">• 問 Maya 能不能把 check-in 改到兩點</span>',
         ],
       ],
-      note: "示範例句是預先寫好的。開啟潤稿後，才會拿掉贅字。",
+      note: "示範例句是預先寫好的。開啟「潤稿」後，AI 才會整理文字、拿掉贅字。",
       review: "貼上前先確認改了什麼",
     },
     words: {
@@ -114,7 +114,7 @@ export const zhTw: Messages = {
         ],
         [
           "ja",
-          "demo の前に API key を差し替えてください。",
+          'demo の前に API key を<span class="keep">差し替えて</span>ください。',
           "{えっと、}demo の前に{、あの、}API key を差し替えてください。",
         ],
       ],
@@ -145,23 +145,20 @@ export const zhTw: Messages = {
     agent: {
       title: ["AI agent <wbr>也能用", "{然後 }AI agent{ 喔，其實}也能用"],
       lead: [
-        '告訴 Claude Code 或 Codex 你要什麼。你允許後，<span class="keep">它就能操作 Glyvox。</span>',
-        "{就}告訴 Claude Code 或{，或} Codex 你要什麼。你允許後，它就能{，呃，}操作 Glyvox。",
+        '<span class="keep">跟 Claude Code 或 Codex 說一聲。</span><span class="keep">你允許後，它就能操作 Glyvox。</span>',
+        "{就}跟 Claude Code 或{，或} Codex 說一聲。你允許後，它就能{，呃，}操作 Glyvox。",
       ],
       ask: [
         '把訪談資料夾<span class="keep">轉成文字和字幕。</span>',
         "{欸，}把{那個}訪談資料夾{，呃，}轉成文字和字幕。",
       ],
       files: [
-        [
-          "別人跟我說過的事，我老是忘記。",
-          "{就，}別人跟我說過的事{喔，}我老是忘記。",
-        ],
+        ["我每天都先開行事曆。", "{就，}我每天{喔，}都先開行事曆。"],
         ["上線改到星期四。", "{那個}上線改到{星期三，呃，不對，}星期四。"],
         ["第二版比較好讀。", "{就是}第二版{，嗯，}比較好讀{啦}。"],
         ["demo 結束再問我一次。", "{欸，}demo 結束{，呃，}再問我一次。"],
       ],
-      note: "示範用的虛構檔案。需要 Glyvox 0.33.0 以上，這項功能預設關閉。",
+      note: "示範用的虛構檔案。這項功能預設關閉。",
       guides: ["讓 AI agent 操作 Glyvox", "對 Claude\u00a0Code、Codex 口述"],
     },
     record: {
@@ -177,10 +174,10 @@ export const zhTw: Messages = {
       meta: "10 月 21 日 · 42:18",
       speakers: ["主持人", "來賓"],
       turns: [
-        '所以你為什麼每段對話<span class="keep">都要錄？</span>',
-        '別人跟我說過的事，<span class="keep">我老是忘記。</span>',
+        '所以你為什麼<span class="keep">每段對話都要錄？</span>',
+        '別人跟我<span class="keep">說過的事，</span><span class="keep">我老是忘記。</span>',
         "那現在呢？",
-        '現在直接搜尋，就像<span class="keep">找 email 一樣。</span>',
+        '現在直接搜尋，<span class="keep">就像找 email 一樣。</span>',
       ],
     },
     download: {
@@ -201,7 +198,6 @@ export const zhTw: Messages = {
           "兩項權限",
           "「麥克風」用來聽你說話，「輔助使用」用來把字貼到游標處。",
         ],
-        ["一次等待", "第一次要等模型下載和載入。"],
       ],
       window: "Glyvox 的「設定」視窗：側邊欄旁是麥克風與外觀的卡片。",
       build: "自行編譯",
@@ -219,32 +215,10 @@ export const zhTw: Messages = {
           "。",
         ],
       ],
-      profiles: [
-        "不同 App 可以自動套用不同的聽寫模式嗎？",
-        [
-          "可以。在「模式」開啟依 App 選擇模式，讓 Mail 自動整理語句，終端機則保留原話。參考",
-          { link: "agentGuide", text: "如何口述指令給程式助理" },
-          "。",
-        ],
-      ],
       review: [
         "貼上前可以先看 AI 改了哪些字嗎？",
         [
           "可以。到「模式」為需要的模式開啟「貼上前確認」。這些模式在游標處貼上前，如果 Glyvox 找到值得再看一眼的地方，就會停下來，直接在句子裡標出：潤稿改動的數字、否定詞、名字與程式碼詞，或語音模型沒把握的字（模型有提供把握程度時）。中文和日文也會檢查。每個標示都有潤稿與原稿兩個選項，點一下選定，再按 Return 貼上。沒有疑點就直接貼上，不打擾你。確認過的文字不會自動送出。語音模型很有把握地聽錯、潤稿又沒改到的字，不會被標出來。",
-        ],
-      ],
-      free: [
-        "Glyvox 免費嗎？",
-        [
-          "是的。Glyvox 免費開源（GPL-3.0-only），沒有付費版，也不需要 Glyvox 帳號。本機聽寫不收費，選用雲端服務時，供應商可能另外計費。詳見",
-          { link: "downloadGuide", text: "下載版和自行編譯的差別" },
-          "。",
-        ],
-      ],
-      macs: [
-        "哪些 Mac 可以用？",
-        [
-          "搭載 Apple 晶片、macOS 15 以上的 Mac。本機語音模型下載一次就能在 Mac 上執行，下載前會先顯示每個模型的大小。",
         ],
       ],
       offline: [

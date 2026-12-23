@@ -292,7 +292,7 @@
   .apps,
   .sheet,
   .get {
-    margin-block-start: 64px;
+    margin-block-start: 48px;
   }
   /* Notes and links under rows start at the rows' second column. */
   .aside {
@@ -399,7 +399,7 @@
 
   /* What an agent is told, what it runs, and what it makes. */
   .ask {
-    margin-block-start: 72px;
+    margin-block-start: 52px;
   }
   .ask > :first-child {
     font-size: clamp(27px, 3.75vw, 58px);
@@ -429,7 +429,7 @@
   }
   .files {
     position: relative;
-    margin-block: 56px 24px;
+    margin-block: 48px 24px;
   }
   .files > li {
     grid-template-columns: var(--side) minmax(0, 1fr) 200px;
@@ -581,7 +581,7 @@
     display: grid;
     grid-template-columns: var(--side) minmax(0, 1fr);
     gap: 8px var(--gap);
-    padding-block-start: 104px;
+    padding-block-start: 80px;
   }
   .questions > h2 {
     padding-block-start: 16px;
@@ -603,7 +603,7 @@
       --foot: 112px; /* the bar and 32px */
     }
     .hero + .section-space {
-      padding-block-start: calc(var(--section) - var(--foot));
+      padding-block-start: max(0px, var(--section) - var(--foot));
     }
     /* Keyboard focus scrolls to above the bar, never behind it. */
     :root.js {
@@ -712,7 +712,7 @@
     .apps,
     .sheet,
     .get {
-      margin-block-start: 40px;
+      margin-block-start: 32px;
     }
     .aside {
       margin-inline-start: 0;
@@ -728,10 +728,10 @@
       display: flex;
     }
     .ask {
-      margin-block-start: 44px;
+      margin-block-start: 36px;
     }
     .home .files {
-      margin-block-start: 32px;
+      margin-block-start: 28px;
     }
     .files > li {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -766,7 +766,7 @@
     .questions {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
-      padding-block-start: 80px;
+      padding-block-start: 64px;
     }
   }
   /* Small phones: the title gives way so that the download, the source link

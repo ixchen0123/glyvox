@@ -342,7 +342,7 @@ def check(base_url=None):
             for language in LANGUAGES:
                 prefix = "/" if language["code"] == "en" else f"/{language['code']}/"
                 require(f"({origin}{prefix}#questions)" in directory, f"{name}: missing answer source {prefix}.")
-            require(directory.count("\n### ") == 8 * len(LANGUAGES), f"{name}: incomplete localized questions.")
+            require(directory.count("\n### ") == 5 * len(LANGUAGES), f"{name}: incomplete localized questions.")
     for language in LANGUAGES:
         name = "social-card.png" if language["code"] == "en" else f"social-card-{language['code']}.png"
         image = (DIST / name).read_bytes()

@@ -153,14 +153,7 @@ export interface Messages {
     };
     faqTitle: string;
     faq: Record<
-      | "agents"
-      | "profiles"
-      | "review"
-      | "free"
-      | "macs"
-      | "offline"
-      | "data"
-      | "apple",
+      "agents" | "review" | "offline" | "data" | "apple",
       [string, Rich]
     >;
   };

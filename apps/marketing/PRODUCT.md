@@ -174,8 +174,8 @@ holds the rules and the parts.
 
 ## Search and product guides
 
-Each homepage section links to the guides that answer its next question, nine in
-all, and the footer lists them on every page; the hub gives each a title and one
+Each homepage section links to the guides that answer its next question, eight in
+all, and the footer lists all nine on every page; the hub gives each a title and one
 line. The guides: offline setup
 (choosing a model for your language), mixed Chinese and English dictation
 (with the measurement above), dictating prompts into Claude Code, Codex and

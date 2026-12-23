@@ -108,7 +108,10 @@ pages take measured values through `src/locales/es/numbers.ts`.
   carries through rows, guides, the changelog and the footer, so labels line up
   from page to page. Below 700 px labels stand above their content.
 - Two breakpoints only: 1000 and 700 px. Nothing scrolls sideways at 320 px.
-- Reading text keeps to 40rem. Sections are `--section` apart (120 to 200 px).
+- Reading text keeps to 40rem. Sections are `--section` apart (96 to 150 px with
+  the window's height, 84 on phones), and a homepage section's content starts
+  48 px under its title or lead (32 on phones), so that a title and what it is
+  about share a screen.
 - Rows (`.rows`) between hairlines are the default for anything listed. A card
   (`Surface`) is for something that is one object: a letter, a transcript.
   Never a card inside a card.
@@ -158,7 +161,10 @@ pages take measured values through `src/locales/es/numbers.ts`.
 One gesture, seven sections: the promise, one thought written three ways, mixed
 languages and names, where each step runs, AI agents, recordings, Get Glyvox
 with the real Settings window, then questions. The download, the source link
-and the requirements are in the first screen at every size.
+and the requirements are in the first screen at every size. Nothing is said
+twice: the questions answer only what the sections above leave open, and no two
+samples share a sentence. A word of the app's own (profile, refinement) is
+explained in the line where it first appears.
 
 `Said.astro` takes a line as `[written, spoken]`; `{…}` marks words cleanup
 removes and `|` a line break. **The written line is always the page's real

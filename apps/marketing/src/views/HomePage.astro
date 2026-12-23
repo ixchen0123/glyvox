@@ -440,10 +440,7 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
         </div>
       </div>
       <p class="links aside">
-        {[
-          guide("free-source-or-official-app"),
-          guide("compare-mac-dictation-apps"),
-        ].map((link) => (
+        {[guide("compare-mac-dictation-apps")].map((link) => (
           <a href={link.href}>{link.label}</a>
         ))}
       </p>

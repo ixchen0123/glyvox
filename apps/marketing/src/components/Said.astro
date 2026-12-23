@@ -38,13 +38,22 @@ const {
   max,
   ...attributes
 } = Astro.props;
-// "check-in" never breaks at its hyphen.
-const solid = (text: string) => text.replaceAll("check-in", "check\u2011in");
+// "check-in" never breaks at its hyphen. Safari takes no break between a comma
+// and a .keep, so one is offered there: "…說過的事，" + "我老是忘記。".
+const solid = (text: string) =>
+  text
+    .replaceAll("check-in", "check\u2011in")
+    .replace(
+      /(?<=[，。、「」\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|<\/span>)<span class="keep">/gu,
+      "<wbr>$&",
+    );
 // The caret belongs to the last word: inside its .keep, so it never wraps.
-// A sentence under a title breaks between words in Chinese and Japanese too.
+// A sentence under a title breaks between words in Chinese and Japanese too,
+// except inside a .keep: a <wbr> there would break it after all.
 const written = /^(lead|lede)$/.test(attributes.class ?? "")
-  ? solid(line[0]).replace(/[^<>]+(?=<|$)/g, (text) =>
-      phrases(text).join("<wbr>"),
+  ? solid(line[0]).replace(
+      /<span class="keep">.*?<\/span>|[^<>]+(?=<|$)/g,
+      (text) => (text[0] === "<" ? text : phrases(text).join("<wbr>")),
     )
   : solid(line[0]);
 const stop = /[。？]$/.test(written.replace(/<[^>]+>/g, "")) ? " stop" : "";

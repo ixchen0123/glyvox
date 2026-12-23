@@ -66,8 +66,8 @@ export const zhCn: Messages = {
     ways: {
       title: ["一句话，<wbr>三种写法", "{就}一句话{啊}，{呃，}三种写法"],
       lead: [
-        "每个 App 都能用自己的模式。",
-        "{然后}每个 App{ 啊，}都能用自己的{那个}模式。",
+        "每个 App 都能设置自己的写法，也就是「模式」。",
+        "{然后}每个 App{ 啊，}都能设置自己的{那个}写法，也就是「模式」。",
       ],
       spoken:
         "{呃，}嗨 Maya，我明天早上把 draft 发给你。{然后那个，}check-in 可以改到两点吗？",
@@ -89,7 +89,7 @@ export const zhCn: Messages = {
           '<span class="item">• 明天早上把 draft 发给 Maya</span><span class="item">• 问 Maya 能不能把 check-in 改到两点</span>',
         ],
       ],
-      note: "示例是预先写好的。开启润色后，才会去掉口头语。",
+      note: "示例是预先写好的。开启「润色」后，AI 才会整理文字、去掉口头语。",
       review: "粘贴前先确认改了什么",
     },
     words: {
@@ -114,7 +114,7 @@ export const zhCn: Messages = {
         ],
         [
           "ja",
-          "demo の前に API key を差し替えてください。",
+          'demo の前に API key を<span class="keep">差し替えて</span>ください。',
           "{えっと、}demo の前に{、あの、}API key を差し替えてください。",
         ],
       ],
@@ -137,30 +137,28 @@ export const zhCn: Messages = {
       cloud: "云端",
       speechMac: "音频不会离开你的 Mac。",
       speechCloud: "音频会发送到服务商，使用你自己的 API 密钥。",
-      refinementMac: "本机模型整理转录文本，文字留在这里。",
+      refinementMac:
+        '本机模型整理<span class="keep">转录文本，</span><span class="keep">文字留在这里。</span>',
       refinementPlan: "使用你已经付费的 Claude 或 ChatGPT 套餐。",
       refinementCloud: "转录文本会发送到你选的服务商。",
     },
     agent: {
       title: ["AI 智能体<wbr>也能用", "{然后 }AI 智能体{啊，其实}也能用"],
       lead: [
-        '告诉 Claude Code 或 Codex 你要什么。你允许后，<span class="keep">它就能操作 Glyvox。</span>',
-        "{就}告诉 Claude Code 或{，或} Codex 你要什么。你允许后，它就能{，呃，}操作 Glyvox。",
+        '<span class="keep">跟 Claude Code 或 Codex 说一声。</span><span class="keep">你允许后，它就能操作 Glyvox。</span>',
+        "{就}跟 Claude Code 或{，或} Codex 说一声。你允许后，它就能{，呃，}操作 Glyvox。",
       ],
       ask: [
         '把访谈文件夹<span class="keep">转成文字和字幕。</span>',
         "{哎，}把{那个}访谈文件夹{，呃，}转成文字和字幕。",
       ],
       files: [
-        [
-          "别人跟我说过的事，我总是忘。",
-          "{就是，}别人跟我说过的事{啊，}我总是忘。",
-        ],
+        ["我每天都先打开日历。", "{就是，}我每天{啊，}都先打开日历。"],
         ["上线改到星期四。", "{那个}上线改到{星期三，呃，不对，}星期四。"],
         ["第二版更好读。", "{就是}第二版{，嗯，}更好读。"],
         ["demo 结束后再问我一次。", "{哎，}demo 结束后{，呃，}再问我一次。"],
       ],
-      note: "示例文件均为虚构。需要 Glyvox 0.33.0 或更高版本，此功能默认关闭。",
+      note: "示例文件均为虚构。此功能默认关闭。",
       guides: ["让 AI 智能体操作 Glyvox", "对 Claude\u00a0Code、Codex 口述"],
     },
     record: {
@@ -176,10 +174,10 @@ export const zhCn: Messages = {
       meta: "10 月 21 日 · 42:18",
       speakers: ["主持人", "嘉宾"],
       turns: [
-        '所以你为什么每段对话<span class="keep">都要录？</span>',
-        '别人跟我说过的事，<span class="keep">我总是忘。</span>',
+        '所以你为什么<span class="keep">每段对话都要录？</span>',
+        '别人跟我<span class="keep">说过的事，</span><span class="keep">我总是忘。</span>',
         "那现在呢？",
-        '现在直接搜索，就像<span class="keep">找邮件一样。</span>',
+        '现在直接搜索，<span class="keep">就像找邮件一样。</span>',
       ],
     },
     download: {
@@ -200,7 +198,6 @@ export const zhCn: Messages = {
           "两项权限",
           "「麦克风」用来听你说话，「辅助功能」用来把文字粘贴到光标处。",
         ],
-        ["一次等待", "第一次要等模型下载和加载。"],
       ],
       window: "Glyvox 的「设置」窗口：侧边栏旁是麦克风和外观的卡片。",
       build: "自己编译",
@@ -218,32 +215,10 @@ export const zhCn: Messages = {
           "。",
         ],
       ],
-      profiles: [
-        "不同 App 可以自动切换听写模式吗？",
-        [
-          "可以。在「模式」中开启按 App 选择模式，让邮件自动整理语句，终端保留原话。参阅",
-          { link: "agentGuide", text: "如何向编程助手口述指令" },
-          "。",
-        ],
-      ],
       review: [
         "粘贴前可以先看 AI 改了哪些字吗？",
         [
           "可以。在「模式」中为需要的模式开启「粘贴前确认」。这些模式在光标处粘贴前，如果 Glyvox 发现值得再看一眼的地方，就会停下来，直接在句子里标出：润色改动的数字、否定词、名字和代码词，或语音模型没把握的字（模型提供把握程度时）。中文和日文也会检查。每个标记都有润色和原文两个选项，点一下选定，再按 Return 粘贴。没有疑点就直接粘贴，不打扰你。确认后的文字不会自动发送。语音模型很有把握地听错、润色也没改到的字，不会被标出。",
-        ],
-      ],
-      free: [
-        "Glyvox 免费吗？",
-        [
-          "是的。Glyvox 免费开源（GPL-3.0-only），没有付费版，也不需要 Glyvox 账户。本机听写不收费，选用云端服务时，服务商可能另外收费。详见",
-          { link: "downloadGuide", text: "下载版和自行编译的区别" },
-          "。",
-        ],
-      ],
-      macs: [
-        "哪些 Mac 可以用？",
-        [
-          "搭载 Apple 芯片、macOS 15 或更高版本的 Mac。本机语音模型下载一次就能在 Mac 上运行，下载前会先显示每个模型的大小。",
         ],
       ],
       offline: [

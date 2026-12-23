@@ -66,8 +66,8 @@ export const en: Messages = {
         "One{, uh,} thought, three{, like, three} ways to write it",
       ],
       lead: [
-        "Each app can use its own profile.",
-        "{So} each app can use its{, its} own profile.",
+        "Each app can have its own writing style, called a profile.",
+        "{So} each app can have its{, its} own writing style, called{, um,} a profile.",
       ],
       spoken:
         "{Um,} hi Maya, I’ll send the draft tomorrow morning. {And, uh,} could we move our check-in to two?",
@@ -89,7 +89,7 @@ export const en: Messages = {
           '<span class="item">• Send Maya the draft tomorrow morning</span><span class="item">• Ask to move the check-in to two</span>',
         ],
       ],
-      note: "These examples are scripted. Filler words go once you turn on refinement.",
+      note: "These examples are scripted. To drop filler words, turn on refinement: an AI model then cleans up what you said.",
       review: "Check changes before it pastes",
     },
     words: {
@@ -156,8 +156,8 @@ export const en: Messages = {
       ],
       files: [
         [
-          "I kept forgetting what people told me.",
-          "{I, um,} I kept forgetting what people{, like,} told me.",
+          "I always open the calendar first.",
+          "{I, um,} I always open{, like,} the calendar first.",
         ],
         [
           "We moved the launch to Thursday.",
@@ -172,7 +172,7 @@ export const en: Messages = {
           "{Um,} ask me again after{, you know,} the demo.",
         ],
       ],
-      note: "Sample files. Needs Glyvox 0.33.0 or later, and it is off until you turn it on.",
+      note: "Sample files. Agent access is off until you turn it on.",
       guides: [
         "Let AI agents use Glyvox",
         "Dictate to Claude\u00a0Code and Codex",
@@ -215,7 +215,6 @@ export const en: Messages = {
           "Two permissions",
           "Microphone, to hear you. Accessibility, to paste at your cursor.",
         ],
-        ["One wait", "The first time, the model has to download and load."],
       ],
       window:
         "The Settings window in Glyvox: cards for the microphone and the appearance beside the sidebar.",
@@ -234,35 +233,10 @@ export const en: Messages = {
           ".",
         ],
       ],
-      profiles: [
-        "Can I use a different style in each app?",
-        [
-          "Yes. Enable Profile by app in Profiles. Assign Clean to Mail and Verbatim to Terminal. See ",
-          { link: "agentGuide", text: "how to dictate to coding agents" },
-          ".",
-        ],
-      ],
       review: [
         "Can I check the text before it pastes?",
         [
           "Yes. In Profiles, turn on Review before pasting for the profiles you choose. When one of them is about to paste at the cursor and Glyvox finds something worth checking, it stops and marks the spot in the sentence: a number, negation, name or code word that cleanup changed, or a word the speech model was unsure of when the model reports that. Chinese and Japanese are checked too. Each mark offers the cleaned and the original wording; pick one with a click, then press Return to paste. When nothing needs checking, the text pastes straight away. Reviewed text is never sent automatically. A word misheard with confidence that cleanup left alone is not marked.",
-        ],
-      ],
-      free: [
-        "Is Glyvox free?",
-        [
-          "Yes. Glyvox is free and open source (GPL-3.0-only). There is no paid edition or Glyvox account. Local dictation has no usage fee. Optional cloud services may charge you separately. See ",
-          {
-            link: "downloadGuide",
-            text: "how the download and a source build differ",
-          },
-          ".",
-        ],
-      ],
-      macs: [
-        "Which Macs does it run on?",
-        [
-          "Macs with Apple silicon running macOS 15 or later. Local speech models download once and then run on the Mac; setup shows each one’s size before you download it.",
         ],
       ],
       offline: [

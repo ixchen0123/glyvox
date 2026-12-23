@@ -111,7 +111,7 @@
     --gap: 40px;
     --measure: 40rem;
     --header: 72px;
-    --section: clamp(120px, 20svh, 200px);
+    --section: clamp(96px, 14svh, 150px);
 
     --radius-card: 18px;
     --radius-control: 8px;
@@ -926,7 +926,7 @@
   @media (max-width: 700px) {
     :root {
       --header: 60px;
-      --section: 112px;
+      --section: 84px;
     }
     :root,
     [lang="en"],
