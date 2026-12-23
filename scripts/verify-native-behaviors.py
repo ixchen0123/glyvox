@@ -181,6 +181,9 @@ enum HUDStyle: String, CaseIterable {
     var sendLocked = false
     var recordingBadge: String?
     var isSendPending = false
+    var accessReminder: String?
+    var recordingLimit: TimeInterval?
+    var limitStopNotice: String?
 }
 
 // The capsule, live-text card and its notice are compiled in full from
@@ -314,6 +317,25 @@ enum HUDStyle: String, CaseIterable {
             controller.update(for: .recording, isStateChange: false)
             precondition(abs(panel.frame.width - compactWidth) < 0.5, "Disabling must reclaim the timer's space")
         }
+        // AD-265: a 40-second limit counts down its last ten seconds. The capsule grows
+        // once for the countdown, inside its panel, and keeps that width while digits change.
+        update(.idle)
+        style = .classic
+        pipeline.recordingLimit = 40
+        pipeline.recordingStartedAt = Date().addingTimeInterval(-29.5)
+        update(.recording)
+        let counting = NSApp.windows.first { $0 is NSPanel && $0.isVisible }!
+        try await Task.sleep(for: .milliseconds(100))
+        let quietWidth = counting.frame.width
+        try await Task.sleep(for: .milliseconds(1200))
+        let countdownWidth = counting.frame.width
+        precondition(countdownWidth > quietWidth, "The countdown must widen the capsule by itself")
+        try await Task.sleep(for: .milliseconds(2000))
+        precondition(counting.frame.width == countdownWidth, "Changing digits must not move the capsule")
+        pipeline.recordingLimit = nil
+        update(.idle)
+        print("PASS: the recording-limit countdown opens once and keeps its width")
+
         print("PASS: all five Disco presets retain timerless geometry and resize correctly with either timer position")
 
         for activeStyle in HUDStyle.visibleStyles {
@@ -664,6 +686,8 @@ def verify(directory: Path, skip_hud: bool, show_hud: bool = False) -> None:
             "IndicatorPanel.swift": source("Sources/App/HUD/IndicatorPanel.swift"),
             "SpatialHUDVisualizer.swift": source("Sources/App/HUD/SpatialHUDVisualizer.swift"),
             "HUDDisco.swift": source("Sources/App/HUD/HUDDisco.swift"),
+            "RecordingLimitCountdown.swift": source("Sources/App/HUD/RecordingLimitCountdown.swift"),
+            "RecordingCountdownLabel.swift": source("Sources/App/HUD/RecordingCountdownLabel.swift"),
             # The HUD keeps its light physical and aligns messages by their own
             # writing direction (right-to-left readiness).
             "SurfaceShadows.swift": source("Sources/App/Views/SurfaceShadows.swift"),
