@@ -187,6 +187,13 @@ enum RefinementRun {
         func problem(_ message: String) -> ControlError { ControlError(.internal, message, next: "glyvox refinement test") }
         switch error {
         case is CancellationError, is ControlError: return error
+        // A subscription tool signs in by itself; there is no key to set.
+        case RefinerError.http(let status, _) where config.kind.isCLI && (status == 401 || status == 403):
+            return ControlError(.setupRequired, "\(name) refused its sign-in (HTTP \(status)). Open it, sign in, then try again.",
+                                next: "glyvox refinement test")
+        // Its own message can repeat the text that was sent, so it stays out.
+        case RefinerError.toolFailed:
+            return problem("\(name) ended without an answer. Open it, make sure it is signed in and working, then try again.")
         case RefinerError.http(let status, _) where status == 401 || status == 403:
             return ControlError(.setupRequired, "\(name) refused the API key (HTTP \(status)).", next: KeyHandlers.setCommand(config.keyRef))
         case RefinerError.http(let status, _): return problem("\(name) returned HTTP \(status).")
