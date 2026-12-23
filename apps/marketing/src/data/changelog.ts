@@ -49,7 +49,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-37-0",
     version: "0.37.0",
-    date: "2026-12-24",
+    date: "2026-12-23",
     title: "Open Glyvox when you log in",
     changes: [
       {

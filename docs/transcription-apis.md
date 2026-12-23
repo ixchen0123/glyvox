@@ -30,7 +30,7 @@ and optional add-ons. Network time, clip length, accent and language affect resu
 
 ## Retiring models (AD-269)
 
-Checked December 24, 2026. `SpeechModelRetirement.all` is the only copy of these
+Checked December 23, 2026. `SpeechModelRetirement.all` is the only copy of these
 dates in the app; check them against their sources before each release.
 
 | Provider | Model | Due to stop working | Source |
@@ -284,7 +284,7 @@ Checks start 0.5 seconds apart, then 1 second after ten checks and 2 seconds aft
 twenty. Repeated checks follow the same spacing, so no minute holds more than 43;
 AssemblyAI refuses more than
 [60 a minute for one transcript](https://www.assemblyai.com/docs/pre-recorded-audio/rate-limits)
-(checked 2026-12-24). Any speech request that still ends in 429 says that the provider's
+(checked 2026-12-23). Any speech request that still ends in 429 says that the provider's
 rate or quota limit was reached, and dictation keeps the recording for a retry.
 
 Paid Deepgram/ElevenLabs keyterm add-ons are not enabled automatically. The local

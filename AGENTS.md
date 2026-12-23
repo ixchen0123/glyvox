@@ -1110,6 +1110,17 @@ and Local releases below.
   Claude Code may run without a model. Codex always gets `--model` and
   `model_catalog_json`; when `model/list` reports no default, never start `codex exec`.
   `MissingModelReply` names a model the provider does not offer.
+- Glyvox recommends no cloud speech model either (AD-289). A provider or custom server
+  used for the first time has no model, except a provider that offers exactly one;
+  `ASRConfig.needsModel` blocks it everywhere a missing key does, before the key is read.
+  Setup preselects no provider. A saved model that is not listed, in settings or a profile,
+  is sent exactly as saved and marked as not in the model list; never add a default,
+  preselect the first model or replace a saved one. `ASRConfig.keepModelsBeforeChoice`
+  reads setups saved before this once (`speech.modelsKept`): never add a newer model to
+  it. Local recommendations stay measured and unchanged.
+- Cloud speech jobs read status and results only through `CloudSpeechReader` (AD-290): it
+  repeats 408, 429, 5xx and lost connections within the operation's deadline, honours
+  `Retry-After` and keeps checks under 60 a minute. Never repeat an upload or job creation.
 - Apple Intelligence refinement uses Foundation Models on macOS 26+ with a fresh
   on-device session per dictation. Check system availability before recording;
   never read a key or contact an endpoint for it. Keep the shared prompts and
@@ -1554,7 +1565,11 @@ page navigation, including History, recovery and Command-comma, puts off
 active setup and opens the chosen page directly. Settings > Permissions > Guided setup reopens the guide.
 Set Up Later answers only what is missing then (`skippedMissing`): launches stay
 quiet until one finds nothing missing, after which a new loss opens setup again. A
-profile's own missing model is Home's to report. Replay after success starts at Welcome. Old three-step progress migrates
+profile's own missing model is Home's to report. The login item (AD-241) goes only through
+`LoginItem`; isolated containers use `.memory()`, and tests, renders and fixtures never call
+`SMAppService`. A login launch opens no window and preloads no model (an unfinished
+transcription queue still loads its own), and setup leaves the item off
+(`startsOnInFirstSetup`). Replay after success starts at Welcome. Old three-step progress migrates
 without reopening a skipped setup. Speech's primary button is Download and Continue
 while the chosen model is missing.
 Every Open System Settings action for Microphone or Accessibility goes through
@@ -1994,6 +2009,9 @@ scripts and docs cite.
   Glyvox only announces a cloud model's retirement (AD-269); it never blocks or hides the model
   or picks another. `SpeechModelRetirement.all` alone holds the dates: check them against their
   sources before each release. A new default never changes an earlier saved choice.
+  A model its provider replaces by itself is explained only in Models and `glyvox doctor`,
+  never on Home; Glyvox accepts the announced replacement and records the model that
+  answered (AD-283).
   Core ML speech choices use `CoreMLSpeechModelCatalog` / `FluidAudioTranscriber`
   and FluidAudio's explicit `AsrModels.loadLocal` only; SDK auto-download/recovery is
   forbidden. FluidAudio is built with `traits: []` (AD-175): never enable its TTS trait,
@@ -2307,7 +2325,10 @@ Check recording prerequisites before opening the microphone or prewarming a
 refiner: permission, insertion access, selected device/channel, model installation
 and readiness, endpoint validity, and required speech/refinement credentials.
 Never prompt for a credential implicitly. A blocked attempt opens Home with an
-actionable reason, even when the HUD is hidden. Open the microphone as soon as the
+actionable reason, even when the HUD is hidden. A new reason speech or refinement cannot
+run is added only to `EngineSetupFacts`, so the recording check, Home and the menu-bar icon
+agree (AD-276); a check still running never raises the menu-bar alert. That icon's VoiceOver
+name is the image's `accessibilityDescription`. Open the microphone as soon as the
 prerequisites pass and capture the insertion target and app context while audio
 buffers; any other exit before the recording state stops capture and discards
 that audio. A hold released after at least 0.3 s of captured audio while the
@@ -2410,8 +2431,13 @@ Share visual and accessibility recovery actions. Test with direct files or injec
 PCM and silent transports; never make the system play sound for verification.
 A Transcribe card shows its title, one metadata line (date, duration, engine and
 transcript count), a status dot and an actions menu, then at most a two-line
-preview and one player row ending in the single next step: Transcribe, Resume or
-Open Transcript. Versions, Save Audio, Show in Finder and deletion stay in the
+preview and one player row ending in the next step: Transcribe, Resume, or Open
+Transcript with Copy. Transcribe starts at once (Text only, no refinement) and opens the
+setup sheet only for uploads, a missing or unusable model, or when With timestamps was
+chosen last; Transcription Options… always opens it (AD-288). The row shows a position only
+once that recording was started. Progress follows each decoded window (`DecodeProgress`);
+the time left appears only after six seconds of decoding are measured
+(`TranscriptionPace`), never an elapsed time. Versions, Save Audio, Show in Finder and deletion stay in the
 menu. New transcripts take the library's default title; the date stays in the
 metadata. The transcript editor keeps a fixed header (title, metadata, playback,
 version, Copy, Export) and footer (Delete, Summarize, Save Changes) around
