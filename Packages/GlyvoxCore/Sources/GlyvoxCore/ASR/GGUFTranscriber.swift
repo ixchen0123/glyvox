@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Synchronization
 import TranscribeCppKit
 
@@ -12,6 +13,7 @@ public actor GGUFTranscriber: Transcriber {
     private var loading: Task<NativeModel, Error>?
     private var generation = 0
     private let readsWords: Bool
+    fileprivate static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "gguf")
 
     /// Models whose text was measured unchanged when the run also returns
     /// word rows (eval/asr-confidence). Other families keep the plain run:
@@ -46,41 +48,25 @@ public actor GGUFTranscriber: Transcriber {
         let language = entry.nativeLanguage(try SpeechLanguagePolicy.resolve(config).language)
         let native = try await loadedModel()
         let started = Date()
-        var detected: String?
-        var tokens: [WordConfidence.Token] = []
-        var offset = 0
         let readsWords = readsWords
-        let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: native.windowSeconds) { chunk in
-            let start = Double(offset) / 16_000
-            defer { offset += chunk.count }
-            // Exact digital silence has no speech. Do not invent text on it.
-            guard chunk.contains(where: { $0 != 0 }) else { return "" }
+        let output = try await GGUFRecovery.transcribe(samples, windowSeconds: native.windowSeconds) { part in
             let cancellation = NativeCancellation()
-            let result = try await withTaskCancellationHandler {
+            return try await withTaskCancellationHandler {
                 try Task.checkCancellation()
                 let worker = Task.detached(priority: .userInitiated) {
-                    try native.decode(chunk, language: language, readsWords: readsWords, cancellation: cancellation)
+                    try native.decode(part, language: language, readsWords: readsWords, cancellation: cancellation)
                 }
-                let result = try await worker.value
-                try Task.checkCancellation()
-                return result
+                return try await worker.value
             } onCancel: { cancellation.cancel() }
-            // Copy session-owned strings before the native session is destroyed.
-            if detected == nil { detected = result.language }
-            if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                tokens += result.tokens.map { token in
-                    var token = token
-                    token.start += start
-                    token.end += start
-                    return token
-                }
-            }
-            return result.text
+        }
+        if output.extraDecodes > 0 {
+            Self.log.notice("engine=\(self.id, privacy: .public) recovered early stop extraDecodes=\(output.extraDecodes) extraSeconds=\(output.spentSeconds) trimmedLoop=\(output.trimmedLoop) audioSeconds=\(Double(samples.count) / 16_000)")
         }
         let fixedLanguage = entry.supportedLanguages.count == 1 ? entry.supportedLanguages[0] : nil
-        var transcript = Transcript(text: text, language: detected ?? language ?? fixedLanguage, engine: id,
-                                    latencyMs: Int(Date().timeIntervalSince(started) * 1000))
-        transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
+        var transcript = Transcript(text: output.text, language: output.language ?? language ?? fixedLanguage, engine: id,
+                                    latencyMs: Int(Date().timeIntervalSince(started) * 1000),
+                                    adjustments: output.trimmedLoop ? [.repetitionTrimmed] : [])
+        transcript.cues = WordConfidence.marked(WordConfidence.words(output.tokens), engine: id)
         return transcript
     }
 
@@ -156,8 +142,7 @@ private final class NativeModel: Sendable {
     }
     deinit { transcribe_model_free(pointer) }
 
-    struct Result: Sendable { let text: String; let language: String?; var tokens: [WordConfidence.Token] = [] }
-    func decode(_ samples: [Float], language: String?, readsWords: Bool, cancellation: NativeCancellation) throws -> Result {
+    func decode(_ samples: [Float], language: String?, readsWords: Bool, cancellation: NativeCancellation) throws -> GGUFDecode {
         // The C API permits only one in-flight compute operation per model.
         runLock.lock()
         defer { runLock.unlock() }
@@ -185,13 +170,18 @@ private final class NativeModel: Sendable {
         }
         let status = language.map { $0.withCString { run($0) } } ?? run(nil)
         if cancellation.isCancelled || transcribe_was_aborted(session) { throw CancellationError() }
-        try Self.check(status)
-        guard !transcribe_was_truncated(session) else {
-            throw TranscriberError.providerFailure(String(localized: "Local speech model", bundle: .module), String(localized: "The decoder truncated the result. Try a shorter recording.", bundle: .module))
+        // Both early ends keep a readable partial transcript.
+        let end: GGUFDecode.End
+        switch status {
+        case TRANSCRIBE_ERR_OUTPUT_TRUNCATED: end = .truncated
+        case TRANSCRIBE_ERR_OUTPUT_REPETITION: end = .repetition
+        default:
+            try Self.check(status)
+            end = .complete
         }
         let text = transcribe_full_text(session).map { String(cString: $0) } ?? ""
         let detected = transcribe_detected_language(session).map { String(cString: $0) }
-        var result = Result(text: text, language: detected?.isEmpty == false ? detected : nil)
+        var result = GGUFDecode(text: text, language: detected?.isEmpty == false ? detected : nil, end: end)
         if readsWords { result.tokens = Self.tokens(of: session) }
         return result
     }
@@ -229,8 +219,11 @@ private final class NativeModel: Sendable {
 
     private static func check(_ status: transcribe_status) throws {
         guard status == TRANSCRIBE_OK else {
-            let message = transcribe_status_string(Int32(status.rawValue)).map { String(cString: $0) } ?? "Native decoding failed."
-            throw TranscriberError.providerFailure(String(localized: "Local speech model", bundle: .module), message)
+            // The engine's own message is English: log it, never show it.
+            let message = transcribe_status_string(Int32(status.rawValue)).map { String(cString: $0) } ?? ""
+            GGUFTranscriber.log.error("status=\(status.rawValue) \(message, privacy: .public)")
+            throw TranscriberError.providerFailure(String(localized: "Local speech model", bundle: .module),
+                                                   String(localized: "The model couldn’t run. Try again or choose another model in Models.", bundle: .module))
         }
     }
 }

@@ -24,9 +24,21 @@ No remote Swift package mirror or build-time native source compilation is needed
 
 The actor loads on a worker, retains its model across cancellation/unload, and
 serializes native compute per model. Every session copies borrowed results before
-freeing itself. The abort callback bridges task cancellation; an aborted or
-truncated prefix is rejected. Audio is cut at quiet points to at most 25 seconds,
-or the artifact's smaller hard cap. Exact digital silence skips decode.
+freeing itself. The abort callback bridges task cancellation; an aborted prefix
+is rejected. Audio is cut at quiet points to at most 25 seconds, or the
+artifact's smaller hard cap. Exact digital silence skips decode.
+
+A decoder can get stuck repeating one phrase and stop before the end of a window
+(`OUTPUT_TRUNCATED` or `OUTPUT_REPETITION`). Decoding the same audio again gives
+the same result, so `GGUFRecovery` halves that window at the quietest point of its
+middle third, and halves again while a part of 6 seconds or more still gets stuck.
+Other windows are not decoded again, and the model and language stay the same. A
+shorter part that is still repeating keeps the text up to one copy of the phrase
+and records `repetitionTrimmed`, so review and flagged words can point it out. A longer
+partial result, or runaway text that is not a loop, is never delivered: the
+transcription fails with a localized message and the recording is kept. Recovery
+may add at most 30 seconds of decoding per transcription. Engine messages are
+English and go to the log only.
 
 Language coverage comes from the exact model, not the runtime family. Canary,
 Cohere Transcribe 03-2026 and Arabic, and multilingual Granite require explicit
