@@ -57,7 +57,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Clearer setup on macOS 27.3",
         description:
-          "macOS 27.3 can let Glyvox control only some apps. Setup could show that as done, although the default shortcut then does nothing and pasting works only in those apps. Setup now tells you which button to click and what the macOS warning will say. If only some apps are allowed, Glyvox tells you and shows how to change it. If Glyvox only copied your words without trying to paste them, the recording window now tells you to press ⌘V.",
+          "macOS 27.3 can let Glyvox control only some apps. Setup could show that as done, although the default shortcut then does nothing and pasting works only in those apps. Setup now tells you which button to click. It also says beforehand that macOS will show a strong warning and ask for your Mac password. If only some apps are allowed, Glyvox tells you and shows how to change it. If Glyvox only copied your words without trying to paste them, the recording window now tells you to press ⌘V.",
         kind: "improved",
       },
       {
