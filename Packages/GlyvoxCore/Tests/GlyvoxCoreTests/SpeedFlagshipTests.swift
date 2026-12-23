@@ -1353,6 +1353,45 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
+    /// AD-297: with the recording window set to None, a text that was to be pasted and was not is
+    /// still explained. Copying what the user asked to have copied stays quiet.
+    func testOnlyAMissedPasteIsShownWhenTheRecordingWindowIsNone() async throws {
+        let failing = ScriptedEditRefiner(failure: RefinerError.http(status: 500, body: "")), working = ScriptedEditRefiner(answer: "Hello.")
+        let selection = "hey whats up", long = String(repeating: "a", count: AppContext.maximumSelectionCharacters + 1)
+        let cases: [(name: String, refiner: ScriptedEditRefiner, selected: String?, edits: Bool, cutShort: Bool, output: ProfileOutput?, shown: Bool)] = [
+            ("refinement failed", failing, selection, false, false, nil, true), ("too long", working, long, false, false, nil, true),
+            ("cut short", working, selection, true, true, nil, true), ("edit failed", failing, selection, true, false, nil, true),
+            ("copy only", working, nil, false, false, ProfileOutput(kind: .copy), false),
+        ]
+        for item in cases {
+            let fixture = try SpeedFixture(speech: "Please make this more formal", refinement: item.refiner)
+            defer { fixture.cleanUp() }
+            fixture.settings.useAppContext = true
+            fixture.context.value = AppContext(bundleId: "com.openai.chat", appName: "ChatGPT", selectedText: item.selected, processID: 101)
+            if let output = item.output { fixture.setActiveProfile(output: output, sendsAutomatically: false) }
+            var shown: [Bool] = []
+            fixture.pipeline.onStateChange = { if case .notice(_, let shows) = $0 { shown.append(shows) } }
+            if item.cutShort {
+                fixture.pipeline.retain(Array(repeating: 0.125, count: 16_000), context: fixture.context.value, target: nil,
+                                        request: RecordingRequest(intent: .editSelection), issue: "Speech failed", isCutShort: true)
+                fixture.pipeline.retryRecording()
+                try await fixture.finished()
+            } else if item.edits {
+                fixture.pipeline.startRecording(RecordingRequest(intent: .editSelection))
+                try await waitUntil("recording") { fixture.pipeline.isRecording }
+                fixture.pipeline.stopAndProcess()
+                try await fixture.finished()
+            } else { try await fixture.dictate() }
+            XCTAssertEqual(shown, [item.shown], item.name)
+            XCTAssertTrue(fixture.probe.insertedTexts.isEmpty, item.name)
+            if !item.shown {
+                XCTAssertNil(try fixture.history.recent().first?.error, item.name)
+                await fixture.pipeline.copyLastDictation(try XCTUnwrap(fixture.pipeline.copyableDictationID))
+                XCTAssertEqual(shown, [false, false], "Copy Last Dictation")
+            }
+        }
+    }
+
     /// The text is still selected when words are copied instead of pasted, so following a "press
     /// ⌘V" would replace it after all. No language may ask for it.
     func testCopyingOverASelectionNeverAsksToPasteInAnyLanguage() throws {

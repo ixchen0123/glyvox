@@ -1260,10 +1260,12 @@ final class TextDeliveryRegressionTests: XCTestCase {
             XCTAssertEqual(fixture.editor.activations, 0, "The old app is not re-activated")
             XCTAssertEqual(fixture.delivered, 0)
             XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), Editor.dictation)
-            XCTAssertEqual(fixture.pipeline.state, .notice("Dictation copied. Press ⌘V to paste.", requiresAttention: false))
+            XCTAssertEqual(fixture.pipeline.state, .notice("Dictation copied. Press ⌘V to paste.", requiresAttention: true),
+                           "AD-297: a window set to None still says that nothing was pasted")
             XCTAssertFalse(fixture.inserter.hasPendingClipboardRestoration, "Nothing restores over the copied text")
             let record = try XCTUnwrap(fixture.history.recent(limit: 1).first)
             XCTAssertEqual(record.deliveryStatus, .notDelivered)
+            XCTAssertNil(record.error, "A copy is no failure in History")
             XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, "The copied result resolves the kept recording")
         }
     }
@@ -1379,7 +1381,10 @@ final class TextDeliveryRegressionTests: XCTestCase {
         try await fixture.waitUntilFinished()
         XCTAssertTrue(practice.received.isEmpty)
         XCTAssertEqual(fixture.delivered, 0)
-        XCTAssertEqual(fixture.pipeline.state, .notice(TextInserter.copiedNotice, requiresAttention: false))
+        XCTAssertEqual(fixture.pipeline.state, .notice(TextInserter.copiedNotice, requiresAttention: true))
+        let record = try XCTUnwrap(fixture.history.recent(limit: 1).first)
+        XCTAssertEqual(record.deliveryStatus, .notDelivered)
+        XCTAssertNil(record.error, "A copy is no failure in History")
     }
 
     func testCancelledInsertionNeverChangesClipboardOrDestination() async throws {
@@ -1708,8 +1713,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
             let notice = unconfirmed
                 ? TextInserter.unconfirmedNotice : TextInserter.copiedNotice
-            XCTAssertEqual(pipeline.state, .notice(notice,
-                                                  requiresAttention: !copyWithinApp))
+            XCTAssertEqual(pipeline.state, .notice(notice, requiresAttention: true))
             if unconfirmed {
                 XCTAssertEqual(editor.posts, 1)
                 // The HUD stays short; History keeps why the paste was not confirmed.

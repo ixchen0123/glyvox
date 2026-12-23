@@ -10,6 +10,8 @@ extension DictationPipeline {
     /// What one delivery attempt achieved.
     struct DeliveryReport {
         var notice: String?
+        /// Shown even when the recording window is set to None: something went wrong, or text that
+        /// was to be pasted was not (AD-297). `deliveryError` decides what History records.
         var noticeRequiresAttention = true
         /// Show the draft receipt only after the ordered history write succeeds.
         var reviewDraft = false
@@ -130,7 +132,8 @@ extension DictationPipeline {
             }
             let result = inserter.copyOnly(final, notice: notice, requiresAttention: false)
             report.notice = result.notice
-            report.noticeRequiresAttention = result.noticeRequiresAttention
+            // A retry during practice only ever copies.
+            report.noticeRequiresAttention = result.noticeRequiresAttention || (keptSelection != nil && delivery != .copyOnly)
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
             // A failed refinement already gives History its own reason.
             else if keptSelection == .tooLong { report.deliveryError = notice }
@@ -165,7 +168,8 @@ extension DictationPipeline {
                 report.inserted = result.didInsert
                 report.outputSucceeded = result.wasSent
                 report.notice = result.notice
-                report.noticeRequiresAttention = result.noticeRequiresAttention
+                // Copied for a reason, such as Glyvox itself being in front.
+                report.noticeRequiresAttention = result.noticeRequiresAttention || (!result.wasSent && result.failure != nil)
                 if !result.wasSent, result.noticeRequiresAttention { report.deliveryError = result.detail ?? result.notice }
                 if delivery == .normal, let metrics {
                     let bundleID = target?.bundleID
@@ -255,7 +259,7 @@ extension DictationPipeline {
     /// it was; the provider's own message can be long and goes to History only.
     static func unchangedSelection(_ refinement: RefinementStage, tooLong: Bool = false) -> DeliveryReport {
         let notice = tooLong ? selectionLimitNotice : unchangedSelectionNotice(refinement.failure)
-        return DeliveryReport(notice: notice, noticeRequiresAttention: false, deliveryError: refinement.llmError == nil ? notice : nil)
+        return DeliveryReport(notice: notice, deliveryError: refinement.llmError == nil ? notice : nil)
     }
 
     /// Nil when no provider was asked.

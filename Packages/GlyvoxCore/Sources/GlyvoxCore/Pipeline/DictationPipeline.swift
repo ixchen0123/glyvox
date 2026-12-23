@@ -17,6 +17,7 @@ public enum PipelineState: Equatable, Sendable {
     case inserting
     case failed(String)
     /// Finished, but something the user should know (LLM offline, text only copied).
+    /// `requiresAttention` only decides whether a recording window set to None shows it (AD-297).
     case notice(String, requiresAttention: Bool = true)
 
     public var isBusy: Bool {
