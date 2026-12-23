@@ -385,13 +385,16 @@ def plan_cases(targets, prefixes, methods, output, gate_reports=None):
     return cases
 
 
+ACCESSIBILITY_PAGE = "Accessibility (System & App Protection Override on macOS 27.3 or later)"
+
+
 def access_instructions(app, bundle, launcher):
     if launcher == "direct":
         return ("The Debug app ran as a child process, so the app this script runs in needs Accessibility: "
-                "System Settings > Privacy & Security > Accessibility. "
+                f"System Settings > Privacy & Security > {ACCESSIBILITY_PAGE}. "
                 "This script never requests, grants or resets the permission.")
     return (f"Grant Accessibility once to the Debug identity, then rerun: System Settings > Privacy & Security > "
-            f"Accessibility, turn on \"{app.stem}\" ({bundle}). If it is not listed, use + and choose {app}. "
+            f"{ACCESSIBILITY_PAGE}, turn on \"{app.stem}\" ({bundle}). If it is not listed, use + and choose {app}. "
             "This script never requests, grants or resets the permission.")
 
 

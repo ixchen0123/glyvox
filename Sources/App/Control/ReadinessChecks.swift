@@ -23,7 +23,12 @@ struct ReadinessChecks {
     let container: AppContainer
     private var readiness: SetupReadiness { container.readiness }
 
-    static let accessibilityPage = "System Settings > Privacy & Security > Accessibility"
+    /// The page's English name in the running system.
+    static var accessibilityPage: String { accessibilityPage(on: ProcessInfo.processInfo.operatingSystemVersion) }
+    static func accessibilityPage(on system: OperatingSystemVersion) -> String {
+        let renamed = (system.majorVersion, system.minorVersion) >= (27, 3)
+        return "System Settings > Privacy & Security > " + (renamed ? "System & App Protection Override" : "Accessibility")
+    }
     static let microphonePage = "System Settings > Privacy & Security > Microphone"
 
     /// Measures what views normally keep current, since no window may be open.

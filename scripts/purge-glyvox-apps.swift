@@ -65,12 +65,16 @@ private func scanApps(in root: URL, into candidates: inout Set<URL>) {
     }
 }
 
+/// Where Xcode's product folders really are: DerivedData may link them to another volume.
+private var productFolders: [String] = []
+
 private func scanXcodeProducts(into candidates: inout Set<URL>) {
     let derivedData = home.appendingPathComponent("Library/Developer/Xcode/DerivedData")
     guard let projects = try? fileManager.contentsOfDirectory(at: derivedData,
         includingPropertiesForKeys: [.isDirectoryKey]) else { return }
     for project in projects {
-        let products = project.appendingPathComponent("Build/Products")
+        let products = project.appendingPathComponent("Build/Products").resolvingSymlinksInPath()
+        productFolders.append(products.path + "/")
         guard let configurations = try? fileManager.contentsOfDirectory(at: products,
             includingPropertiesForKeys: [.isDirectoryKey]) else { continue }
         for configuration in configurations {
@@ -86,7 +90,8 @@ private func scanXcodeProducts(into candidates: inout Set<URL>) {
 private func isLocalCopy(_ url: URL) -> Bool {
     let resolved = url.resolvingSymlinksInPath()
     let path = resolved.path
-    let local = path.hasPrefix("/Applications/") || path.hasPrefix(home.path + "/")
+    let local = path.hasPrefix("/Applications/") || path.hasPrefix(home.path + "/") ||
+                productFolders.contains { path.hasPrefix($0) }
     let cloud = path.hasPrefix(home.path + "/Library/CloudStorage/") ||
                 path.hasPrefix(home.path + "/Library/Mobile Documents/")
     let trashed = path.contains("/.Trash/")
@@ -172,4 +177,4 @@ for app in apps {
 }
 
 print("Done. Settings, models, history, and Keychain credentials were left untouched.")
-print("If an older path-based entry remains in System Settings → Privacy & Security → Accessibility, remove it there with the minus button.")
+print("If an older path-based entry remains in System Settings → Privacy & Security → Accessibility (System & App Protection Override on macOS 27.3 or later), remove it there with the minus button.")

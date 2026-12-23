@@ -26,8 +26,9 @@ On the affected Mac:
 
 1. Quit all running copies of Glyvox, including development builds.
 2. Install the GitHub release in Applications and eject its DMG.
-3. In System Settings → Privacy & Security → Accessibility, turn off the old
-   Glyvox entries and remove them using the minus button.
+3. In System Settings → Privacy & Security → Accessibility (System & App Protection
+   Override on macOS 27.3 or later), turn off the old Glyvox entries and remove
+   them using the minus button.
 4. Use the plus button to add the installed copy in Applications and enable it.
 5. Open that same app. Home should show Accessibility granted and the shortcut
    should become active. Hold the actual dictation key to verify capture and
@@ -50,8 +51,8 @@ Then run `swift scripts/purge-glyvox-apps.swift` to quit running copies, reset
 Accessibility for the release and Debug bundle IDs, and remove verified Glyvox
 app bundles. It also handles the legacy Transcribar identity when that app is
 still installed. The script searches Applications, Xcode build products, and
-Spotlight results, and removes local copies under this user's home directory or
-`/Applications`. It does not touch models, history, settings, credentials,
+Spotlight results, and removes local copies under this user's home directory,
+`/Applications` or a build folder that DerivedData links to another volume. It does not touch models, history, settings, credentials,
 cloud storage, or other users' Accessibility permissions. An app in
 `/Applications` may also be used by other accounts. Run the script as the normal
 user, without `sudo`.
