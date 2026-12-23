@@ -74,16 +74,23 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertTrue(try HistoryStore(inMemory: true).stageStatistics(now: now).isEmpty)
     }
 
-    /// Launch asks this: a dictation that only reached the clipboard is no proof that pasting works.
-    func testDeliveredDictationIsFoundWhateverItsDestination() throws {
-        for (inserted, succeeded, expected) in [(true, nil, true), (false, true, true), (false, false, false), (false, nil, false)] as [(Bool, Bool?, Bool)] {
+    /// Launch asks this. A dictation that only reached the clipboard, or setup's own practice
+    /// editor, is no proof that pasting into other apps works.
+    func testDeliveredDictationCountsOnlyOtherApps() throws {
+        let own = "com.example.own", notes = "com.apple.Notes"
+        let cases: [(app: String?, inserted: Bool, succeeded: Bool?, expected: Bool)] = [
+            (notes, true, nil, true), (notes, false, true, true), (notes, false, false, false), (notes, false, nil, false),
+            (nil, true, true, false), (own, true, true, false),
+        ]
+        for item in cases {
             let store = try HistoryStore(inMemory: true)
-            XCTAssertFalse(try store.hasDeliveredDictation())
-            var record = DictationRecord(mode: "clean", family: "document", rawTranscript: "a", refinedText: "a", finalText: "a",
-                                         asrEngine: "test", audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: inserted)
-            record.outputSucceeded = succeeded
+            XCTAssertFalse(try store.hasDeliveredDictation(outside: own))
+            var record = DictationRecord(appBundleId: item.app, mode: "clean", family: "document", rawTranscript: "a",
+                                         refinedText: "a", finalText: "a", asrEngine: "test", audioSeconds: 1,
+                                         asrMs: 1, llmMs: 0, inserted: item.inserted)
+            record.outputSucceeded = item.succeeded
             _ = try store.save(record)
-            XCTAssertEqual(try store.hasDeliveredDictation(), expected, "inserted=\(inserted) succeeded=\(String(describing: succeeded))")
+            XCTAssertEqual(try store.hasDeliveredDictation(outside: own), item.expected, "\(item)")
         }
     }
 

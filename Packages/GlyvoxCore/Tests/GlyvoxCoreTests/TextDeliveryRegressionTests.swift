@@ -1215,6 +1215,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
                 XCTAssertEqual(practice.received, [Editor.dictation])
                 XCTAssertEqual(fixture.delivered, 1, "Real delivery reports success")
                 XCTAssertEqual(record.deliveryStatus, .delivered)
+                XCTAssertFalse(try fixture.history.hasDeliveredDictation(), "Practice alone is no working setup")
                 XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), Editor.previousClipboard,
                                "The practice editor leaves the clipboard alone")
                 XCTAssertEqual(fixture.pipeline.state, .idle)

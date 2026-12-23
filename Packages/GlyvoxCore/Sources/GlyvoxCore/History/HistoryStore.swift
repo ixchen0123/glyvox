@@ -798,11 +798,14 @@ public final class HistoryStore: Sendable {
         try dbQueue.read { db in try DictationRecord.fetchCount(db) }
     }
 
-    /// Whether any saved dictation reached its destination, confirmed or sent unverified.
-    /// Stops at the first one, so launch can ask.
-    public func hasDeliveredDictation() throws -> Bool {
-        try dbQueue.read { db in
-            try DictationRecord.filter(Column("inserted") == true || Column("outputSucceeded") == true).limit(1).fetchOne(db) != nil
+    /// Whether any saved dictation reached another app, confirmed or sent unverified.
+    /// Setup's practice also counts as inserted; it names no app, or Glyvox itself with
+    /// Read app context on. Stops at the first match, so launch can ask.
+    public func hasDeliveredDictation(outside ownBundleID: String? = Bundle.main.bundleIdentifier) throws -> Bool {
+        let app = Column("appBundleId")
+        return try dbQueue.read { db in
+            try DictationRecord.filter(Column("inserted") == true || Column("outputSucceeded") == true)
+                .filter(app != nil && app != ownBundleID).limit(1).fetchOne(db) != nil
         }
     }
 

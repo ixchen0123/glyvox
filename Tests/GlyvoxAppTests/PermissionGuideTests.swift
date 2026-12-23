@@ -294,7 +294,7 @@ final class PermissionGuideTests: XCTestCase {
     /// AD-253: access to only some apps opened setup after an update for people whose dictation
     /// worked. They get the main window; everyone else, and every other gap, keeps setup.
     func testPartialAccessOpensTheMainWindowOnlyForPeopleWhoAlreadyDictate() throws {
-        enum Past { case nothing, copiedOnly, dictated, finishedSetup }
+        enum Past { case nothing, copiedOnly, practiced, dictated, finishedSetup }
         func launch(_ past: Past, _ access: AccessibilityAccess, microphone: Bool = true, usableSpeech: Bool = true,
                     answered: Bool = true, _ check: (AppContainer) -> Void) throws {
             let isolated = IsolatedContainer(microphoneAllowed: microphone, accessibility: access)
@@ -308,10 +308,10 @@ final class PermissionGuideTests: XCTestCase {
             let progress = app.settings.onboarding
             switch past {
             case .nothing: break
-            case .copiedOnly, .dictated:
+            case .copiedOnly, .practiced, .dictated:
                 _ = try XCTUnwrap(app.history).save(DictationRecord(
-                    mode: "fixture", family: "document", rawTranscript: "Earlier", refinedText: "Earlier", finalText: "Earlier",
-                    asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: past == .dictated), samples: nil)
+                    appBundleId: past == .practiced ? nil : "com.apple.Notes", mode: "fixture", family: "document", rawTranscript: "Earlier", refinedText: "Earlier", finalText: "Earlier",
+                    asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: past != .copiedOnly), samples: nil)
             case .finishedSetup:
                 progress.present()
                 progress.move(to: .practice)
@@ -347,11 +347,14 @@ final class PermissionGuideTests: XCTestCase {
         // Setup that opened after the update and was closed without an answer.
         try launch(.dictated, .someApps, answered: false) { XCTAssertFalse($0.showsSetupWindow) }
 
-        try launch(.nothing, .someApps, answered: false) { app in
-            XCTAssertTrue(app.showsSetupWindow, "A new installation always sees setup")
-            XCTAssertEqual(app.settings.onboarding.step, .welcome)
+        // Practice that ended before Continue is still an unfinished first run.
+        for past in [Past.nothing, .practiced] {
+            try launch(past, .someApps, answered: false) { app in
+                XCTAssertTrue(app.showsSetupWindow, "\(past)")
+                XCTAssertEqual(app.settings.onboarding.step, .welcome)
+            }
         }
-        for past in [Past.nothing, .copiedOnly] {
+        for past in [Past.nothing, .copiedOnly, .practiced] {
             try launch(past, .someApps) { app in
                 XCTAssertTrue(app.showsSetupWindow, "\(past)")
                 XCTAssertEqual(app.settings.onboarding.step, .permissions)
@@ -373,7 +376,7 @@ final class PermissionGuideTests: XCTestCase {
         app.settings.onboarding.dismiss(missingEssentials: true)
         let history = try XCTUnwrap(app.history)
         let saved = try history.save(DictationRecord(
-            mode: "fixture", family: "document", rawTranscript: "Earlier", refinedText: "Earlier", finalText: "Earlier",
+            appBundleId: "com.apple.Notes", mode: "fixture", family: "document", rawTranscript: "Earlier", refinedText: "Earlier", finalText: "Earlier",
             asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: true), samples: nil)
         app.prepareLaunchSetup()
         XCTAssertFalse(app.showsSetupWindow)
