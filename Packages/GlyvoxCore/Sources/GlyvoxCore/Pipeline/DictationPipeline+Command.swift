@@ -6,7 +6,8 @@ import Observation
 /// the command words them; failures the pipeline explained keep its message.
 public enum DictationCommandError: Error, Equatable {
     case notRecording
-    case noSpeech
+    /// `kept` when the audio waits for a retry.
+    case noSpeech(kept: Bool)
     /// Other work has the engine, or a dictation started meanwhile.
     case busy
 }
@@ -57,8 +58,9 @@ extension DictationPipeline {
         }
         guard lastOutcomeGeneration == token, let outcome = lastOutcome else {
             guard generation == token else { throw CancellationError() }
+            if let wordlessSession, wordlessSession.token == token { throw DictationCommandError.noSpeech(kept: wordlessSession.kept) }
             if let lastIssue { throw RecordingPrerequisiteError(lastIssue) }
-            throw DictationCommandError.noSpeech
+            throw DictationCommandError.noSpeech(kept: false)
         }
         let id = lastOutcomeRecordID
         return FinishedDictation(outcome: outcome, record: try id.flatMap { try history?.dictation(id: $0) })

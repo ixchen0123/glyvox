@@ -262,7 +262,9 @@ enum LocalE2E {
                     if CommandLine.arguments.contains("--e2e-expect-silence") {
                         report["historyEmpty"] = try app.history?.recent(limit: 1).isEmpty == true
                         report["noOutcome"] = pipeline.lastOutcome == nil
-                        report["status"] = pipeline.state == .idle && report["historyEmpty"] as? Bool == true &&
+                        report["notice"] = pipeline.lastIssue ?? ""
+                        report["audioKept"] = pipeline.hasRecoverableRecording
+                        report["status"] = !pipeline.isBusy && !pipeline.hasRecoverableRecording && report["historyEmpty"] as? Bool == true &&
                             report["noOutcome"] as? Bool == true ? "passed" : "failed"
                         break
                     }

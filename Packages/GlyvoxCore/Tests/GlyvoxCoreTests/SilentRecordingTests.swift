@@ -5,6 +5,7 @@ import XCTest
 final class SilentRecordingTests: XCTestCase {
     /// Silence, including a quiet room's noise floor, never loads, recognizes,
     /// delivers or saves (AD-143); quiet speech and a single short word still do.
+    /// From three seconds it says that nothing was heard; a short press stays quiet (AD-266).
     func testDigitalSilenceIsDroppedButQuietNonzeroAudioReachesRecognizer() async throws {
         let roomNoise = (0..<48_000).map { Float($0 % 2 == 0 ? 0.001 : -0.001) }
         var clickInRoom = roomNoise
@@ -13,10 +14,17 @@ final class SilentRecordingTests: XCTestCase {
             let fixture = try Fixture(destination: destination)
             defer { fixture.cleanup() }
             for samples in [[], [Float](repeating: 0, count: 48_000), [Float](repeating: -0.0, count: 16_000),
-                            roomNoise, clickInRoom] {
+                            roomNoise, clickInRoom, Array(roomNoise.dropLast(160))] {
                 fixture.pipeline.processSamples(samples)
                 await settle(fixture.pipeline)
-                XCTAssertEqual(fixture.pipeline.state, .idle)
+                if samples.count >= 48_000 {
+                    let issue = try XCTUnwrap(fixture.pipeline.lastIssue)
+                    XCTAssertTrue(issue.hasPrefix("No sound was heard from System Default."), issue)
+                    XCTAssertEqual(fixture.pipeline.state, .failed(issue))
+                } else {
+                    XCTAssertNil(fixture.pipeline.lastIssue)
+                    XCTAssertEqual(fixture.pipeline.state, .idle)
+                }
                 XCTAssertNil(fixture.pipeline.lastOutcome)
                 XCTAssertFalse(fixture.pipeline.hasRecoverableRecording)
                 XCTAssertEqual(fixture.engineBuilds.value, 0)

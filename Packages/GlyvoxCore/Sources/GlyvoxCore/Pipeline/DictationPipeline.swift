@@ -224,6 +224,8 @@ public final class DictationPipeline {
     var recoveries: [Recovery] = []
     /// The recovery an explicit retry is processing, keyed by its generation.
     var retryingRecovery: (token: UUID, id: UUID)?
+    /// The last session that ended without any words, and whether its audio was kept (AD-266).
+    var wordlessSession: (token: UUID, kept: Bool)?
     var unsavedHistory: [(record: DictationRecord, samples: [Float]?)] = []
     let historyDirectory: URL?
     public internal(set) var historyStore: HistoryStore?

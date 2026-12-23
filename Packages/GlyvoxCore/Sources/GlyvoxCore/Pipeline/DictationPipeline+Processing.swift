@@ -155,9 +155,8 @@ extension DictationPipeline {
         // (AD-143: Whisper wrote subtitle lines onto a quiet room); never let
         // that text reach delivery or history. The threshold sits below quiet speech.
         guard !AudioActivity.isSilent(samples) else {
-            resolveRecovery(for: token)
-            lastIssue = nil
-            set(.idle)
+            finishWithoutWords(samples, seconds: seconds, silent: true, context: context, target: target, token: token,
+                               snapshot: snapshot, reviewOnly: reviewOnly, delivery: delivery)
             return
         }
         var context = context
@@ -174,8 +173,8 @@ extension DictationPipeline {
         refinementPreparation?.prefixTask?.cancel()
         lastIssue = nil
         guard !transcript.isEmpty else {
-            resolveRecovery(for: token)
-            set(.idle)
+            finishWithoutWords(samples, seconds: seconds, silent: false, context: context, target: target, token: token,
+                               snapshot: snapshot, reviewOnly: reviewOnly, delivery: delivery)
             return
         }
 
@@ -359,17 +358,55 @@ extension DictationPipeline {
             }
         } catch {
             guard isCurrent(token) else { return nil }
-            var message = String(localized: "Transcription failed: \(error.localizedDescription) Captured audio is kept for retry.", bundle: .module)
-            if let budget = keptBudgetStop, budget.token == token {
-                // AD-077: a recording shortened by kept audio says why with its failure too.
-                keptBudgetStop = nil
-                message += " " + keptBudgetStopNotice(seconds: budget.seconds)
-            }
-            let retried = retryingRecovery?.token == token ? retryingRecovery?.id : nil
-            retryingRecovery = nil
-            retain(samples, context: context, target: target, reviewOnly: reviewOnly, output: snapshot.output, profileApp: snapshot.profileApp, request: snapshot.request, issue: message, replacing: retried)
-            fail(message, openRecovery: !reviewOnly)
+            keepForRetry(samples, issue: String(localized: "Transcription failed: \(error.localizedDescription) Captured audio is kept for retry.", bundle: .module),
+                         context: context, target: target, token: token, snapshot: snapshot, reviewOnly: reviewOnly)
             return nil
+        }
+    }
+
+    /// Keeps audio that produced no transcript and says why. A retry keeps its own entry.
+    private func keepForRetry(_ samples: [Float], issue: String, context: AppContext, target: InsertionTarget?,
+                              token: UUID, snapshot: RecordingSnapshot, reviewOnly: Bool) {
+        var message = issue
+        if let budget = keptBudgetStop, budget.token == token {
+            // AD-077: a recording shortened by kept audio says why with its failure too.
+            keptBudgetStop = nil
+            message += " " + keptBudgetStopNotice(seconds: budget.seconds)
+        }
+        let retried = retryingRecovery?.token == token ? retryingRecovery?.id : nil
+        retryingRecovery = nil
+        retain(samples, context: context, target: target, reviewOnly: reviewOnly, output: snapshot.output, profileApp: snapshot.profileApp, request: snapshot.request, issue: message, replacing: retried)
+        fail(message, openRecovery: !reviewOnly)
+    }
+
+    /// AD-266: a recording that gave no words never disappears without a reason, and a
+    /// retry never drops the audio it was given. Sound without words may be speech the
+    /// model missed, so it is kept like a failure; silence has nothing to recognize
+    /// (AD-143). Practice explains itself at any length and keeps nothing: its sentence
+    /// is on screen to say again. Short recordings stay quiet, like accidental presses.
+    private func finishWithoutWords(_ samples: [Float], seconds: Double, silent: Bool, context: AppContext,
+                                    target: InsertionTarget?, token: UUID, snapshot: RecordingSnapshot,
+                                    reviewOnly: Bool, delivery: DeliveryPolicy) {
+        lastIssue = nil
+        let reason = silent ? String(localized: "No sound was heard in this recording.", bundle: .module)
+            : String(localized: "No speech was recognized.", bundle: .module)
+        let retrying = retryingRecovery?.token == token
+        let isLong = seconds >= Self.wordlessNoticeSeconds
+        let keeps = retrying || (!silent && !reviewOnly && delivery != .practice && isLong)
+        wordlessSession = (token, keeps)
+        if keeps {
+            keepForRetry(samples, issue: reason + " " + String(localized: "Captured audio is kept for retry.", bundle: .module),
+                         context: context, target: target, token: token, snapshot: snapshot, reviewOnly: reviewOnly)
+        } else if reviewOnly {
+            // The recording itself stays in History.
+            lastIssue = reason
+            set(.idle)
+        } else if silent, isLong {
+            fail(String(localized: "No sound was heard from \(snapshot.microphone.displayName). Check that it isn’t muted, or choose another microphone.", bundle: .module))
+        } else if delivery == .practice {
+            fail(String(localized: "No speech was recognized. Try again, a little closer to the microphone.", bundle: .module))
+        } else {
+            set(.idle)
         }
     }
 

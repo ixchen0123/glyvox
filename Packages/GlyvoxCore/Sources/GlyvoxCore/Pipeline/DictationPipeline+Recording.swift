@@ -350,6 +350,10 @@ extension DictationPipeline {
     /// A recording held this long that captured no samples at all reports that
     /// no audio arrived instead of ending silently (AD-160).
     static let noAudioNoticeSeconds: Double = 1
+    /// A recording at least this long says why it gave no words (AD-266). Three
+    /// seconds is about one short sentence: below that, saying it again costs less
+    /// than a notice or one of the three places for kept recordings.
+    static let wordlessNoticeSeconds: Double = 3
 
     public func stopAndProcess() {
         if recordingRequest != nil && !isRecording {

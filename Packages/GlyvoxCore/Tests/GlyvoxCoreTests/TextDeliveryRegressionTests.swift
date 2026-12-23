@@ -1332,6 +1332,30 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
+    /// AD-266: Try It says why nothing appeared, at any length, and keeps no practice audio.
+    func testPracticeWithoutWordsSaysWhyAndKeepsNothing() async throws {
+        let unheard = "No speech was recognized. Try again, a little closer to the microphone."
+        let silent = "No sound was heard from System Default. Check that it isn’t muted, or choose another microphone."
+        let cases: [(seconds: Int, amplitude: Float, message: String)] = [(1, 0.1, unheard), (4, 0.1, unheard), (1, 0, unheard), (4, 0, silent)]
+        for (seconds, amplitude, message) in cases {
+            let label = "\(seconds) s at \(amplitude)"
+            let fixture = try RetryDeliveryFixture(caretless: false, bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier), speech: [.text("")])
+            defer { fixture.close() }
+            fixture.recorder.samples = [Float](repeating: amplitude, count: seconds * 16_000)
+            let practice = PracticeEditor()
+            fixture.pipeline.practiceTarget = practice
+            fixture.settings.beginOnboardingPractice()
+            try await fixture.record()
+            try await fixture.waitUntilFinished()
+            XCTAssertEqual(fixture.pipeline.lastIssue, message, label)
+            XCTAssertEqual(fixture.pipeline.state, .failed(message), label)
+            XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, label)
+            XCTAssertTrue(practice.received.isEmpty, label)
+            XCTAssertEqual(fixture.delivered, 0, label)
+            fixture.settings.endOnboardingPractice()
+        }
+    }
+
     /// Outside practice the self-target stays copy-only, even with a channel set.
     func testPracticeChannelIsIgnoredOutsidePractice() async throws {
         let fixture = try RetryDeliveryFixture(caretless: false, bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier),
@@ -1910,10 +1934,11 @@ private struct ScriptedSpeech: Transcriber {
 private final class DeliveryRecorder: AudioRecording, @unchecked Sendable {
     var isRecording = false
     var starts = 0
+    var samples = [Float](repeating: 0.1, count: 16000)
     var levelHandler: (@Sendable (Float) -> Void)?
     var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
     func start(microphone: MicrophonePreference) throws { isRecording = true; starts += 1 }
-    func stop() -> [Float] { isRecording = false; return [Float](repeating: 0.1, count: 16000) }
+    func stop() -> [Float] { isRecording = false; return samples }
     func cancel() { isRecording = false }
 }
 

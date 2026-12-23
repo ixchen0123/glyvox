@@ -7779,6 +7779,118 @@
         }
       }
     },
+    "No sound was heard from %@. Check that it isn’t muted, or choose another microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se oyó ningún sonido de %@. Comprueba que no esté silenciado o elige otro micrófono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」から音が聞こえませんでした。ミュートになっていないか確認するか、別のマイクを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有听到来自“%@”的声音。请检查它是否已静音，或选择其他麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有聽到來自「%@」的聲音。請檢查它是否設為靜音，或選擇其他麥克風。"
+          }
+        }
+      }
+    },
+    "No sound was heard in this recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se oyó ningún sonido en esta grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音には音声が入っていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段录音里没有听到声音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段錄音裡沒有聽到聲音。"
+          }
+        }
+      }
+    },
+    "No speech was recognized." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se reconoció ninguna palabra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言葉を認識できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有识别出文字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有辨識出文字。"
+          }
+        }
+      }
+    },
+    "No speech was recognized. Try again, a little closer to the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se reconoció ninguna palabra. Inténtalo de nuevo, un poco más cerca del micrófono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言葉を認識できませんでした。マイクに少し近づいて、もう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有识别出文字。请靠近麦克风一点，再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有辨識出文字。請靠近麥克風一點，再試一次。"
+          }
+        }
+      }
+    },
     "No speech regions were identified. Choose Without Speakers to transcribe the full recording." : {
       "localizations" : {
         "es" : {

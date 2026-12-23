@@ -65,8 +65,8 @@ extension DictationPipeline {
             if let outcome = worker.reviewOutcome {
                 return .init(raw: outcome.raw, final: outcome.final, notice: worker.lastIssue)
             }
-            if let issue = worker.lastIssue { throw MediaDictationFailure(message: issue) }
-            // Quiet audio and empty recognizer results follow dictation's silence policy.
+            // A file without words is a finished transcript without text, not a failure.
+            if worker.wordlessSession == nil, let issue = worker.lastIssue { throw MediaDictationFailure(message: issue) }
             return .init(raw: "", final: "", notice: nil)
         }
     }

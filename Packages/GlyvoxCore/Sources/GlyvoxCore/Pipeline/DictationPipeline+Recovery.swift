@@ -167,9 +167,9 @@ extension DictationPipeline {
                                    profileApp: profileApp, request: request ?? recordingAtStart?.request ?? RecordingRequest()))
     }
 
-    /// Successful or silent processing resolves the recovery a retry was
-    /// processing, once its result is held by History's pending saves or the
-    /// review outcome. Cancellation before that point keeps the audio.
+    /// Successful processing resolves the recovery a retry was processing, once
+    /// its result is held by History's pending saves or the review outcome.
+    /// Cancellation before that point, or a result without words, keeps the audio.
     func resolveRecovery(for token: UUID) {
         guard let retrying = retryingRecovery, retrying.token == token else { return }
         retryingRecovery = nil

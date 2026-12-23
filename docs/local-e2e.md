@@ -208,7 +208,8 @@ fail before loading a model; the retained recording remains available for retry.
 Add `--e2e-prepare` to load an already installed engine before starting the
 recording fixture; cancellation evidence then includes the actual processing
 state and elapsed time, distinguishing inference from startup.
-`--e2e-expect-silence` asserts no outcome/history for a silent fixture.
+`--e2e-expect-silence` asserts no outcome, history or kept audio for a silent
+fixture; `notice` reports what a recording of 3 s or more says about it.
 `--e2e-profile` selects a built-in or fixture profile by name.
 `--e2e-vocabulary-bias on|off` sets Settings > Behavior > Vocabulary in speech
 recognition; the fixture's `dictionary.json` in the `--e2e-local` directory

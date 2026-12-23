@@ -79,6 +79,11 @@ two fresh units in a row deliver nothing it reports
 shows like any interruption. A dictation held 1 s or more that still captured no
 samples shows the same message instead of ending silently like a short tap.
 
+An input can also deliver nothing but silence: muted, or not the one the user
+speaks into. A dictation of 3 s or more without any sound
+(`AudioActivity.isSilent`) is not recognized or kept, and says that no sound was
+heard from that microphone (AD-266).
+
 ## Settings changes
 
 The recorder listens to the capturing device itself: its removal

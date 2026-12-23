@@ -150,9 +150,11 @@ written to a temporary sibling and renamed; an existing file is refused unless
 
 `glyvox commands --json` is authoritative for arguments. Details the table leaves out:
 
-- `dictate recordings` covers the dictations kept after a failure; discarding one
-  needs `--yes`. `record drafts` and `record recover` save an interrupted
-  Transcribe recording.
+- `dictate recordings` covers the dictations kept after a failure, or because no
+  words were recognized in 3 s or more of sound; discarding one needs `--yes`.
+  `dictate stop` and a retry without words answer `not_found`, and `next` names
+  the retry when the audio was kept. `record drafts` and `record recover` save an
+  interrupted Transcribe recording.
 - `jobs cancel` keeps the last checkpoint and `jobs resume` continues from it, so
   there is no separate pause. `jobs retry --without-speakers` finishes a file
   whose speaker identification failed.
