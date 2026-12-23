@@ -318,9 +318,7 @@ struct ModelsPage: View {
                         }
                     }
                     .accessibilityElement(children: .contain)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                    .modelTableRow()
                 }
             }
             .id("\(settings.showsAllLocalModels)|\(localProvider ?? "all")|\(query)")
@@ -365,9 +363,7 @@ struct ModelsPage: View {
                             CloudModelRow(preset: entry.preset, model: entry.model)
                         }
                         .accessibilityElement(children: .contain)
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                        .modelTableRow()
                     }
                 }
                 .id("\(cloudProvider?.rawValue ?? "all")|\(query)")

@@ -182,7 +182,18 @@ struct ProfileOutputSettings: View {
     @Binding var output: ProfileOutput?
     @Binding var sendsAutomatically: Bool
 
-    private enum Choice: Hashable { case appDefault, cursor, copy, file }
+    private enum Choice: Hashable, CaseIterable {
+        case appDefault, cursor, copy, file
+
+        var title: String {
+            switch self {
+            case .appDefault: String(localized: "Use App Default")
+            case .cursor: String(localized: "Insert at Cursor")
+            case .copy: String(localized: "Copy Only")
+            case .file: String(localized: "Add to File")
+            }
+        }
+    }
 
     private var choice: Choice {
         switch output?.kind {
@@ -205,11 +216,9 @@ struct ProfileOutputSettings: View {
         PageSection("Output") {
             SettingsCard {
                 SettingRow(title: "Send to", detail: choice == .appDefault ? String(localized: "Follows Output and automation in Settings") : nil) {
-                    SoftPicker("Send to", selection: Binding(get: { choice }, set: select), width: 200) {
-                        Text("Use App Default").tag(Choice.appDefault)
-                        Text("Insert at Cursor").tag(Choice.cursor)
-                        Text("Copy Only").tag(Choice.copy)
-                        Text("Add to File").tag(Choice.file)
+                    SoftPicker("Send to", selection: Binding(get: { choice }, set: select),
+                               width: SoftPickerWidth.fitting(Choice.allCases.map(\.title), minimum: 200)) {
+                        ForEach(Choice.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .accessibilityIdentifier("profiles.output")
                 }
