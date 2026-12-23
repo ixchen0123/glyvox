@@ -21,6 +21,21 @@ export const changelog: ChangelogText = {
         description:
           "Hemos revisado los textos en español, japonés, chino simplificado y chino tradicional, y algunos botones y ajustes tienen otro nombre. Por ejemplo, «Descargar de memoria» ahora es «Quitar de la memoria», para que no parezca una descarga, y «Apariencia» ahora es «Aspecto».",
       },
+      {
+        title: "Contornos más marcados con «Aumentar contraste»",
+        description:
+          "Si activas «Aumentar contraste» en macOS, el estilo «Plano» dibuja un contorno claro alrededor de la página seleccionada, la onda de Inicio y la ventana de «Revisar antes de pegar».",
+      },
+      {
+        title: "Las claves de API ya no aparecen cortadas",
+        description:
+          "«Obtener una clave» y los mensajes sobre una clave guardada ahora están debajo del campo. Al lado, podían dejar muy poco espacio para los nombres largos de proveedor.",
+      },
+      {
+        title: "El progreso de las descargas, en tu idioma",
+        description:
+          "Al descargar un modelo, los pasos de conexión, verificación y descompresión ya no aparecen en inglés.",
+      },
     ],
   },
   "0-34-0": {

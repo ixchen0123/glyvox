@@ -72,7 +72,25 @@ export const changelog: ChangelogEntry[] = [
           "The Spanish, Japanese, Simplified Chinese and Traditional Chinese interfaces have been reworded, and a few buttons and settings have new names. In Spanish, the button that frees a model from memory no longer reads like a download.",
         kind: "improved",
       },
-      // More app changes go here, with the same items in the other four languages.
+      {
+        title: "Stronger outlines with Increase Contrast",
+        description:
+          "When Increase Contrast is on in macOS, Flat now draws a clear outline around the selected page, the waveform on Home and the Review before pasting window.",
+        kind: "improved",
+      },
+      {
+        title: "API key rows are no longer cut off",
+        description:
+          "“Get a Key” and messages about a saved key now sit below the field. Beside it, they could leave too little room for a long provider name.",
+        kind: "fixed",
+      },
+      {
+        title: "Download progress in your language",
+        description:
+          "In Spanish, Japanese, Simplified Chinese and Traditional Chinese, a model download no longer switches to English while it connects, verifies and unpacks.",
+        kind: "fixed",
+      },
+      // Add a change here, in all five languages, only once its code is merged.
     ],
     source: {
       label: "Release notes",
