@@ -10,8 +10,11 @@ import XCTest
 /// the text alone; Codex prints thread, turn, reasoning and message events while
 /// its `-o` file holds only the last agent message.
 final class CLIRefinerOutputTests: XCTestCase {
-    private let request = RefineRequest(transcript: "test", profile: RefinementProfile.defaults[0],
-                                        context: .empty, family: .general, dictionary: [])
+    private let request = CLIRefinerOutputTests.makeRequest()
+    private static func makeRequest() -> RefineRequest {
+        RefineRequest(transcript: "test", profile: RefinementProfile.defaults[0],
+                      context: .empty, family: .general, dictionary: [])
+    }
 
     /// AD-279: quitting left the tool running, with nobody to read its answer or end it. The
     /// stand-in ignores the first signal, and a request that was cancelled first has already
@@ -55,6 +58,132 @@ final class CLIRefinerOutputTests: XCTestCase {
             XCTAssertEqual(kill(running, 0), -1, "\(label): the process outlived the app")
             if case .success = await answer.result { XCTFail("\(label): a stopped tool has no answer") }
         }
+    }
+
+    /// Every way a request ends also ends what the tool started. The stand-in's child ignores the
+    /// first signal and does not hold the pipes, so it used to stay behind once the tool was gone
+    /// (AD-279). Slower than a second because two runs have to reach a real deadline.
+    func testNothingAToolStartedOutlivesItsRequest() async throws {
+        // The same stand-in, started by the user.
+        let theirs = try Self.childStartingCLI(), own = Process()
+        defer { theirs.remove() }
+        own.executableURL = theirs.cli
+        own.standardInput = Pipe()
+        own.standardOutput = FileHandle.nullDevice
+        try own.run()
+        let theirChild = try await theirs.childPID("the user's own")
+        defer { kill(theirChild, SIGKILL); kill(own.processIdentifier, SIGKILL) }
+
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for tool in [CLIRefiner.Tool.claudeCode, .codex] {
+                for ending in RequestEnding.allCases where ending != .quitWhileWaiting {
+                    group.addTask { try await Self.checkNothingIsLeft(tool, warm: false, ending) }
+                }
+            }
+            try await group.waitForAll()
+        }
+        // The pool holds one session at a time.
+        for ending in RequestEnding.allCases {
+            try await Self.checkNothingIsLeft(.claudeCode, warm: true, ending)
+        }
+        XCTAssertTrue(own.isRunning, "Glyvox stopped a tool the user started")
+        XCTAssertEqual(kill(theirChild, 0), 0, "Glyvox stopped what the user's own tool started")
+    }
+
+    private enum RequestEnding: CaseIterable { case answer, cancel, timeout, reset, quit, quitWhileWaiting }
+
+    private static func checkNothingIsLeft(_ tool: CLIRefiner.Tool, warm: Bool, _ ending: RequestEnding) async throws {
+        let label = "\(tool) warm=\(warm) \(ending)"
+        let standIn = try childStartingCLI(answers: ending == .answer)
+        defer { standIn.remove() }
+        let tools = CLIToolProcesses(grace: 0.1), request = makeRequest()
+        var refiner = CLIRefiner(tool: tool, executable: standIn.cli.path, model: "test",
+                                 timeout: ending == .timeout ? 3 : 60)
+        refiner.network = NetworkPath(offline: { AsyncStream { $0.yield(false) } }, answerSeconds: 0.2)
+        refiner.tools = tools
+        if warm {
+            refiner.warmSystemPrompt = PromptBuilder.systemPrompt(for: request)
+            await refiner.prewarm()
+        }
+        if ending == .quitWhileWaiting {
+            let child = try await standIn.childPID(label), group = getpgid(child)
+            defer { kill(child, SIGKILL) }
+            await CLIWarmPool.shared.shutdown()
+            await tools.stopAll(closing: true)
+            XCTAssertEqual(killpg(group, 0), -1, "\(label): the tool's child outlived the app")
+            return
+        }
+        let ready = refiner
+        let answer = Task { try await ready.refine(request) }
+        let child = try await standIn.childPID(label), group = getpgid(child)
+        defer { kill(child, SIGKILL) }
+        switch ending {
+        case .cancel: answer.cancel()
+        case .reset: await tools.stopAll(closing: false)
+        case .quit: await tools.stopAll(closing: true)
+        case .answer, .timeout, .quitWhileWaiting: break
+        }
+        if ending == .reset || ending == .quit {
+            // `kill` still finds a killed process for the few milliseconds macOS takes to clear it
+            // away. The group takes no signal once every member has ended or been killed.
+            XCTAssertEqual(killpg(group, 0), -1, "\(label): the tool's child outlived the app")
+        }
+        switch await answer.result {
+        case .success(let result): XCTAssertEqual(ending, .answer, "\(label): \(result.text)")
+        case .failure(let error): XCTAssertNotEqual(ending, .answer, "\(label): \(error)")
+        }
+        for _ in 0..<500 where kill(child, 0) == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(kill(child, 0), -1, "\(label): the tool's child was left running")
+    }
+
+    /// Looking up the models starts the tool as well.
+    func testNothingAToolStartedOutlivesTheModelList() async throws {
+        for tool in [CLIRefiner.Tool.claudeCode, .codex] {
+            let standIn = try Self.childStartingCLI()
+            defer { standIn.remove() }
+            let list = Task { try await CLIModelCatalog.discover(tool: tool, executable: standIn.cli.path, timeout: 60) }
+            let child = try await standIn.childPID("\(tool)")
+            defer { kill(child, SIGKILL) }
+            list.cancel()
+            if case .success = await list.result { XCTFail("\(tool): the stand-in lists no models") }
+            for _ in 0..<500 where kill(child, 0) == 0 { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertEqual(kill(child, 0), -1, "\(tool): the tool's child was left running")
+        }
+    }
+
+    private struct NeverStarted: Error { let label: String }
+
+    private struct ChildStartingCLI {
+        let cli: URL
+        var pidFile: URL { URL(fileURLWithPath: cli.path + ".child") }
+
+        func childPID(_ label: String) async throws -> pid_t {
+            for _ in 0..<2_000 {
+                if let text = try? String(contentsOf: pidFile, encoding: .utf8), text.hasSuffix("\n"),
+                   let pid = pid_t(text.dropLast()) { return pid }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            throw NeverStarted(label: label)
+        }
+
+        func remove() { for url in [cli, pidFile] { try? FileManager.default.removeItem(at: url) } }
+    }
+
+    /// Ends on the first signal, unlike the child it starts. Answers in both tools' ways or never.
+    private static func childStartingCLI(answers: Bool = false) throws -> ChildStartingCLI {
+        ChildStartingCLI(cli: try writeCLI("""
+        /bin/sh -c 'trap "" TERM; echo $$ > "$0"; exec /bin/sleep 120' "$0.child" < /dev/null > /dev/null 2>&1 &
+        previous=""
+        for arg in "$@"; do
+          if [ "$previous" = -o ]; then output="$arg"; fi
+          previous="$arg"
+        done
+        read line
+        while [ ! -s "$0.child" ]; do /bin/sleep 0.02; done
+        \(answers ? "" : "wait")
+        if [ -n "$output" ]; then printf 'Answer.' > "$output"; fi
+        echo '{"type":"result","subtype":"success","is_error":false,"result":"Answer."}'
+        """))
     }
 
     /// Nothing starts behind a quit that has begun; a reset lets tools start again.
@@ -360,7 +489,9 @@ final class CLIRefinerOutputTests: XCTestCase {
         }
     }
 
-    private func fakeCLI(_ body: String) throws -> URL {
+    private func fakeCLI(_ body: String) throws -> URL { try Self.writeCLI(body) }
+
+    private static func writeCLI(_ body: String) throws -> URL {
         let url = TestScratch.directory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
         try ("#!/bin/sh\n" + body + "\n").write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)

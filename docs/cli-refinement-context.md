@@ -236,6 +236,22 @@ The tools' output is not used for this. Claude Code prints nothing while a servi
 answer, and Codex can print `waiting for network` while the Mac has one. Claude Code pointed
 at a server on this Mac (`ANTHROPIC_BASE_URL`) skips the check.
 
+## Nothing outlives its request
+
+A tool may start processes of its own, and ending the tool alone leaves them
+running: one that ignores the first signal, or one whose tool has already ended.
+Each tool runs in a process group that `Process` creates for it, and what it
+starts joins that group, so `CLIToolProcesses` ends the group (AD-279): SIGTERM,
+then SIGKILL after one second for whatever is left. This happens after an answer,
+a cancellation, a deadline, a reset and on quitting, for cold runs, the warm
+Claude Code process, model lists and sign-in checks. Quitting and resetting wait
+until the group is empty, within their own time limits.
+
+Glyvox signals only groups it started and has not finished with, so a Claude Code
+or Codex the user started is never touched. A process that moves to a session or
+group of its own is out of reach, and force quitting Glyvox stops nothing. Output
+scripts keep their own rule (`docs/automation.md`).
+
 ## Reading the answer
 
 Only the final answer becomes the refined text, and `PromptBuilder.sanitize` and

@@ -12,11 +12,13 @@ final class CLISession: Sendable {
     private let process = Process()
     private let stdin = Pipe(), stdout = Pipe()
     private let control = RunCancellation()
+    private let tools: CLIToolProcesses
     private let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cli")
 
     init(key: String, executable: String, arguments: [String], environment: [String: String], workDir: URL,
          tools: CLIToolProcesses = .shared) throws {
         self.key = key
+        self.tools = tools
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
         process.environment = environment
@@ -58,7 +60,7 @@ final class CLISession: Sendable {
 
     func stop() {
         control.cancel()
-        CLIProcess.stop(process)
+        tools.stop(process)
     }
 
     deinit { stop() }

@@ -49,7 +49,8 @@ enum CLIProcess {
     /// every complete stdout and stderr line as it arrives (with whether it came from
     /// stderr); an error it throws stops the process at once, since a CLI retrying a
     /// refused request would otherwise hold the dictation until the deadline.
-    /// `tools` keeps track of a subscription tool, so quitting can stop it.
+    /// `tools` keeps track of a subscription tool, so quitting can stop it, and ends whatever
+    /// the tool started along with it. Without it only the process itself is stopped.
     static func run(_ process: Process, input: String, timeout: TimeInterval, tools: CLIToolProcesses? = nil,
                     watchLine: (@Sendable (_ line: Data, _ fromStderr: Bool) throws -> Void)? = nil) async throws -> Output {
         try Task.checkCancellation()
@@ -86,14 +87,10 @@ enum CLIProcess {
                 } catch {
                     throw Failure.launchFailed(error.localizedDescription)
                 }
-                do {
-                    return try pump(process, stdin: stdin.fileHandleForWriting,
-                                    stdout: outputFD, stderr: errorFD, input: Data(input.utf8),
-                                    deadline: deadline, control: control, watchLine: watchLine)
-                } catch {
-                    stop(process)
-                    throw error
-                }
+                defer { if let tools { tools.stop(process) } else { stop(process) } }
+                return try pump(process, stdin: stdin.fileHandleForWriting,
+                                stdout: outputFD, stderr: errorFD, input: Data(input.utf8),
+                                deadline: deadline, control: control, watchLine: watchLine)
             }
         } onCancel: {
             control.cancel()
@@ -222,37 +219,81 @@ enum CLIProcess {
 }
 
 /// The Claude Code and Codex processes Glyvox started, cold and warm, until each has really
-/// ended: a cancelled request returns before a tool that ignores the first signal is gone.
-/// Never holds a tool the user started (AD-279).
+/// ended together with everything it started: a cancelled request returns before a tool that
+/// ignores the first signal is gone. Never holds a tool the user started (AD-279).
+///
+/// `Process` puts each child in a process group of its own, numbered after it, and what the
+/// child starts joins that group. Signalling the group therefore reaches the tool's children,
+/// even after the tool itself has gone, and nothing else. A child that leaves the group on
+/// purpose (`setsid`) is out of reach.
 final class CLIToolProcesses: Sendable {
     static let shared = CLIToolProcesses()
     private struct State {
         var isClosed = false
         var processes: [Process] = []
+        var stopping: Set<pid_t> = []
     }
     private let state = Mutex(State())
+    /// Seconds between asking a tool to end and ending it by force.
+    private let grace: TimeInterval
 
-    /// Launching and closing share one lock, so nothing starts behind `stopAll`.
+    init(grace: TimeInterval = 1) { self.grace = grace }
+
+    /// Launching and closing share one lock, so nothing starts behind `stopAll`. Whoever
+    /// starts a tool also calls `stop` when done with it, even when it ended by itself.
     func start(_ process: Process) throws {
         try state.withLock { state in
             if state.isClosed { throw CancellationError() }
             try process.run()
-            state.processes.removeAll { !$0.isRunning }
             state.processes.append(process)
         }
     }
 
-    /// Returns once every process is gone, about a second later for one that ignores the first
+    /// Asks the tool and what it started to end, and ends what is left after `grace`.
+    /// Does nothing for a process that is not in the list, so a number macOS has since
+    /// given to someone else's process is never signalled.
+    func stop(_ process: Process) {
+        let group = process.processIdentifier
+        let begins = state.withLock { state in
+            guard state.processes.contains(where: { $0 === process }) else { return false }
+            guard Self.isAlive(process) else {
+                state.processes.removeAll { $0 === process }
+                return false
+            }
+            return state.stopping.insert(group).inserted
+        }
+        guard begins else { return }
+        killpg(group, SIGTERM)
+        DispatchQueue.global().asyncAfter(deadline: .now() + grace) { [self] in
+            if Self.isAlive(process) { killpg(group, SIGKILL) }
+            state.withLock { state in
+                state.processes.removeAll { $0 === process }
+                state.stopping.remove(group)
+            }
+        }
+    }
+
+    /// Returns once every process has ended or been killed, shortly after `grace` for one that ignores the first
     /// signal, or when the caller's own time limit cancels it. `closing` refuses later launches.
     func stopAll(closing: Bool) async {
-        let running = state.withLock { state in
+        let processes = state.withLock { state in
             if closing { state.isClosed = true }
-            return state.processes.filter(\.isRunning)
+            return state.processes
         }
-        running.forEach(CLIProcess.stop)
-        while running.contains(where: \.isRunning), !Task.isCancelled {
+        processes.forEach(stop)
+        while processes.contains(where: Self.isAlive), !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(20))
         }
+    }
+
+    /// Whether the tool, or anything left in its group, is still running.
+    private static func isAlive(_ process: Process) -> Bool {
+        if process.isRunning { return true }
+        let group = process.processIdentifier
+        // 0 before a launch, which would mean Glyvox's own group. A live process with the number
+        // of one that has ended is somebody else's: macOS keeps it free while the group has members.
+        guard group > 1, kill(group, 0) != 0, errno == ESRCH else { return false }
+        return killpg(group, 0) == 0
     }
 }
 

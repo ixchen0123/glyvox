@@ -245,7 +245,7 @@ private final class CatalogSession {
     func close() {
         try? stdin.fileHandleForWriting.close()
         try? stdout.fileHandleForReading.close()
-        CLIProcess.stop(process)
+        CLIToolProcesses.shared.stop(process)
         try? FileManager.default.removeItem(at: directory)
     }
 }
