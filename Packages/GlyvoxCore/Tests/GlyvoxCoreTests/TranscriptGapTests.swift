@@ -257,8 +257,11 @@ final class TranscriptGapTests: XCTestCase {
     }
 
     func testAMarkSitsBetweenThePassagesAroundItInEveryFormat() throws {
-        let marked = document(gaps: [.init(start: 60, end: 61)], words: spoken)
-        // One second apart would otherwise read as one passage.
+        // One second apart and short enough to be one passage, which they are without the gap.
+        let close: [TranscriptWord] = [.init(start: 50, end: 60, text: "Before. ", timing: .segment),
+                                       .init(start: 61, end: 70, text: "After. ", timing: .segment)]
+        XCTAssertEqual(document(gaps: nil, words: close).passages, [.turn(0)])
+        let marked = document(gaps: [.init(start: 60, end: 61)], words: close)
         XCTAssertEqual(marked.passages, [.turn(0), .gap(.init(start: 60, end: 61)), .turn(1)])
         let mark = TranscriptGap(start: 60, end: 61).mark
         XCTAssertTrue(mark.contains("1:00–1:01"), mark)
