@@ -113,7 +113,7 @@ final class AppContainer {
          permissions suppliedPermissions: SystemPermissions? = nil,
          dictationBoundary: DictationBoundary? = nil) {
         permissions = suppliedPermissions ?? SystemPermissions()
-        hotkeys = HotkeyService(permissions: permissions)
+        hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive)
         let dir = dataDirectory ?? AppSettings.supportDirectory
         self.dataDirectory = dir
         isolatedData = suppliedSettings != nil || dataDirectory != nil || RenderMode.isActive || RenderMode.excludesCredentials

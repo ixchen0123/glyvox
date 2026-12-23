@@ -45,14 +45,15 @@ final class SystemPermissionsTests: XCTestCase {
 
         // Each destination is asked about only when the answer depends on it.
         var asked: [String] = []
-        let chosen = { (id: String) in asked.append(id); return id == "app.chosen" }
-        XCTAssertTrue(AccessibilityAccess.full.covers("app.other", allowed: chosen))
-        XCTAssertFalse(AccessibilityAccess.none.covers("app.chosen", allowed: chosen))
-        XCTAssertFalse(AccessibilityAccess.someApps.covers(nil, allowed: chosen))
+        let chosen = { (id: String) -> Bool? in asked.append(id); return id == "app.unknown" ? nil : id == "app.chosen" }
+        XCTAssertEqual(AccessibilityAccess.full.covers("app.other", allowed: chosen), true)
+        XCTAssertEqual(AccessibilityAccess.none.covers("app.chosen", allowed: chosen), false)
+        XCTAssertNil(AccessibilityAccess.someApps.covers(nil, allowed: chosen))
         XCTAssertEqual(asked, [])
-        XCTAssertTrue(AccessibilityAccess.someApps.covers("app.chosen", allowed: chosen))
-        XCTAssertFalse(AccessibilityAccess.someApps.covers("app.other", allowed: chosen))
-        XCTAssertEqual(asked, ["app.chosen", "app.other"])
+        XCTAssertEqual(AccessibilityAccess.someApps.covers("app.chosen", allowed: chosen), true)
+        XCTAssertEqual(AccessibilityAccess.someApps.covers("app.other", allowed: chosen), false)
+        XCTAssertNil(AccessibilityAccess.someApps.covers("app.unknown", allowed: chosen))
+        XCTAssertEqual(asked, ["app.chosen", "app.other", "app.unknown"])
 
         var access = AccessibilityAccess.someApps
         var prompts = 0

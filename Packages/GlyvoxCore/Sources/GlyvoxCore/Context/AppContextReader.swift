@@ -34,7 +34,7 @@ public final class AppContextReader {
         ctx.appName = app.localizedName
         ctx.processID = app.processIdentifier
 
-        guard AccessibilityAccess.mayControl(app.bundleIdentifier),
+        guard AccessibilityAccess.current != .none,
               !Self.privateApps.contains(app.bundleIdentifier ?? "") else { return ctx }
 
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
@@ -97,7 +97,7 @@ public final class AppContextReader {
         ctx.bundleId = app.bundleIdentifier
         ctx.appName = app.localizedName
         ctx.processID = app.processIdentifier
-        guard AccessibilityAccess.mayControl(app.bundleIdentifier), !Self.privateApps.contains(app.bundleIdentifier ?? "") else { return ctx }
+        guard AccessibilityAccess.current != .none, !Self.privateApps.contains(app.bundleIdentifier ?? "") else { return ctx }
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(appElement, 0.3)
         guard let focused: AXUIElement = attribute(appElement, kAXFocusedUIElementAttribute) else { return ctx }

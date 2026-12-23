@@ -83,18 +83,29 @@ enum AppIdentity { static let logSubsystem = "com.ixchen.glyvox.test.hotkeys" }
         service.rehearsing = false
         precondition(service.backend == .carbon && service.isActive, "Leaving practice must restore dictation")
         precondition(!probe.register(replacement), "The shortcut must belong to dictation again")
-        // With access to only some apps, a key combination works and the event tap does not.
+        // With access to only some apps, a key combination works. The event tap is still tried,
+        // as before macOS 27.3, but the status says what macOS allows.
         service.suspended = true
-        let partial = HotkeyService(permissions: SystemPermissions(.someApps))
+        let permissions = SystemPermissions(.someApps)
+        let partial = HotkeyService(permissions: permissions, createsEventTaps: false)
         partial.apply(replacement)
-        precondition(partial.backend == .carbon && partial.isActive && !partial.needsAccessibility,
+        precondition(partial.backend == .carbon && partial.isActive && !partial.needsAccessibility && !partial.isMonitoring,
                      "A key combination needs no access")
         let fn = Hotkey(keyCode: 63, modifiers: Hotkey.maskSecondaryFn, isModifierOnly: true)
         for (hotkey, delay) in [(Hotkey.controlOption, 0), (fn, 0), (replacement, 200)] {
+            permissions.accessibility = .someApps
             partial.apply(hotkey, triggerDelayMilliseconds: delay)
-            precondition(partial.backend == .eventTap && !partial.isActive && partial.needsAccessibility && !partial.needsReopen,
+            precondition(partial.backend == .eventTap && partial.isMonitoring, "A wrong answer must not cost a working shortcut")
+            precondition(!partial.isActive && partial.needsAccessibility && !partial.needsReopen,
                          "A shortcut without a working event tap must say so")
             precondition(partial.statusText == "Some apps only. This shortcut doesn’t respond.", partial.statusText)
+            permissions.accessibility = .none
+            partial.refreshPermissionState()
+            precondition(!partial.isMonitoring && partial.needsAccessibility, "Without access nothing is tried")
+            permissions.accessibility = .full
+            partial.refreshPermissionState()
+            precondition(partial.isMonitoring && !partial.needsAccessibility && partial.needsReopen,
+                         "Full access without a tap offers to reopen")
         }
         partial.suspended = true
         service.suspended = false

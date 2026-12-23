@@ -12,6 +12,7 @@ final class IsolatedContainer {
     let container: AppContainer
     /// Holds the data directory and the preferences file; removed on tear-down.
     let root: URL
+    let defaults: UserDefaults
 
     /// `seed` fills the data directory before the container opens it.
     init(microphoneAllowed: Bool = true, accessibility: AccessibilityAccess = .full,
@@ -24,7 +25,7 @@ final class IsolatedContainer {
         XCTAssertNoThrow(try seed(data))
         // An absolute suite name keeps the settings file inside `root`, never
         // in ~/Library/Preferences.
-        let defaults = UserDefaults(suiteName: root.appendingPathComponent("preferences").path)!
+        defaults = UserDefaults(suiteName: root.appendingPathComponent("preferences").path)!
         let settings = AppSettings(defaults: defaults)
         container = AppContainer(
             settings: settings,

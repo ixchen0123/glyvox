@@ -52,12 +52,19 @@ final class HotkeyService {
     }
 
     private let carbon = CarbonHotkey()
-    private let eventTap = EventTapHotkey()
+    private let eventTap: EventTapHotkey
+    private let createsEventTaps: Bool
     private let permissions: SystemPermissions
     private(set) var hotkey: Hotkey = .controlOption
 
-    init(permissions: SystemPermissions) {
+    /// Whether the dictation shortcut's event tap runs or keeps being tried.
+    var isMonitoring: Bool { eventTap.isStarted }
+
+    /// Fixtures pass false for `createsEventTaps`, so they never listen to the keyboard.
+    init(permissions: SystemPermissions, createsEventTaps: Bool = true) {
         self.permissions = permissions
+        eventTap = EventTapHotkey(createsTap: createsEventTaps)
+        self.createsEventTaps = createsEventTaps
         carbon.onPress = { [weak self] in self?.press() }
         carbon.onRelease = { [weak self] in self?.release() }
         eventTap.onPress = { [weak self] in self?.press() }
@@ -92,8 +99,7 @@ final class HotkeyService {
 
         eventTap.hotkey = hotkey
         eventTap.triggerDelayMilliseconds = self.triggerDelayMilliseconds
-        // Without access to all apps macOS may still create a tap that hears nothing.
-        if permissions.accessibilityGranted { eventTap.start() }
+        startEventTap()
         backend = .eventTap
         refreshEventTapStatus()
     }
@@ -120,7 +126,7 @@ final class HotkeyService {
                 extraIssues[binding.action] = String(localized: "This shortcut is already used by another shortcut.")
                 continue
             }
-            let channel = ExtraChannel(action: binding.action)
+            let channel = ExtraChannel(action: binding.action, createsTap: createsEventTaps)
             channel.onPress = { [weak self] action in
                 guard let self, !self.isSuspended else { return }
                 Self.log.notice("press extra \(binding.hotkey.displayString, privacy: .public)")
@@ -144,21 +150,25 @@ final class HotkeyService {
     func refreshPermissionState() {
         if extras.contains(where: \.usesEventTap) { applyExtras() }
         guard backend == .eventTap else { return }
-        if permissions.accessibilityGranted {
-            eventTap.start()
-        } else {
-            eventTap.stop()
-        }
+        // A tap made with other access can stay deaf, so every change builds a new one.
+        eventTap.stop()
+        startEventTap()
         refreshEventTapStatus()
     }
 
+    /// With access to only some apps the tap usually hears nothing, but it costs nothing to
+    /// try; the status still says what macOS allows.
+    private func startEventTap() {
+        if permissions.accessibility != .none { eventTap.start() }
+    }
+
     private func refreshEventTapStatus() {
-        for channel in extras where channel.usesEventTap && permissions.accessibilityGranted {
+        for channel in extras where channel.usesEventTap && permissions.accessibility != .none {
             channel.refresh()
         }
         guard backend == .eventTap else { return }
-        if permissions.accessibilityGranted { eventTap.refresh() }
-        let active = eventTap.isActive
+        if permissions.accessibility != .none { eventTap.refresh() }
+        let active = eventTap.isActive && permissions.accessibilityGranted
         if active != isActive {
             Self.log.notice("event tap active=\(active) key=\(self.hotkey.displayString)")
             isActive = active
@@ -212,11 +222,12 @@ private final class ExtraChannel {
     var onRelease: ((HotkeyAction) -> Void)?
     var shouldDelayPress: () -> Bool = { true }
     private let carbon = CarbonHotkey()
-    private let eventTap = EventTapHotkey()
+    private let eventTap: EventTapHotkey
     private(set) var usesEventTap = false
 
-    init(action: HotkeyAction) {
+    init(action: HotkeyAction, createsTap: Bool) {
         self.action = action
+        eventTap = EventTapHotkey(createsTap: createsTap)
         carbon.onPress = { [weak self] in self?.press() }
         carbon.onRelease = { [weak self] in self?.release() }
         eventTap.onPress = { [weak self] in self?.press() }
@@ -233,9 +244,8 @@ private final class ExtraChannel {
         usesEventTap = true
         eventTap.hotkey = hotkey
         eventTap.triggerDelayMilliseconds = triggerDelayMilliseconds
-        guard access == .full else { return HotkeyService.missingAccess(access, for: hotkey) }
-        eventTap.start()
-        return nil
+        if access != .none { eventTap.start() }
+        return access == .full ? nil : HotkeyService.missingAccess(access, for: hotkey)
     }
 
     func stop() {

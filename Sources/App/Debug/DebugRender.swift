@@ -162,7 +162,7 @@ enum DebugRender {
             let access = RenderMode.value("ACCESSIBILITY").flatMap(AccessibilityAccess.init(rawValue:)).flatMap { $0 == .full ? nil : $0 }
             container = AppContainer(settings: settings, dataDirectory: LocalE2E.isActive ? LocalE2E.directory : nil,
                                      permissions: access.map { access in SystemPermissions(checkAccessibility: { access }) })
-            // Without full access this starts no event tap; it only fills in the shortcut's status.
+            // Renders create no event tap; this only fills in the shortcut's status.
             if access != nil { container.hotkeys.apply(settings.hotkey) }
         } else {
             container = AppContainer.shared

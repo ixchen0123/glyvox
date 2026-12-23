@@ -91,6 +91,12 @@ REQUIRED_TESTS = (
     'TextInsertionTests/testNewerPasteTakesOverPendingRestoreWithoutClobbering()',
     'TextInsertionTests/testPendingRestoreKeepsAClipboardCopiedBeforeTheNextPaste()',
     'TextInsertionTests/testQuitRestoresConfirmedPasteClipboardWithoutWaitingForDelay()',
+    # macOS 27.3 can allow only some apps: allowed, not allowed, unclear and self-drawing (AD-240).
+    'TextDeliveryRegressionTests/testPartialAccessPastesIntoAnAllowedApp()',
+    'TextDeliveryRegressionTests/testPartialAccessKeepsTextForAnAppThatIsNotAllowed()',
+    'TextDeliveryRegressionTests/testPartialAccessPastesWhenTheAnswerIsUnclear()',
+    'TextDeliveryRegressionTests/testPartialAccessNeverSendsUnverifiedToASelfDrawingEditorThatIsNotAllowed()',
+    'TextDeliveryRegressionTests/testOnlyTextThatWasNeverPastedAsksForAnotherPaste()',
 )
 
 

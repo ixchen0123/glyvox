@@ -837,46 +837,95 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertFalse(TextInserter.equivalentDeliveredText("a\n\nb", "a\n \nb"), "Whitespace between breaks is still a change")
     }
 
-    /// With access to only some apps macOS drops keys posted to the others without a word. An
-    /// allowed app gets its paste; any other keeps the text on the clipboard, is not brought
-    /// forward and receives nothing, whatever kind of editor it is.
-    func testPartialAccessPastesOnlyIntoAllowedApps() async throws {
-        for selfDrawing in [false, true] {
-            for allowed in [true, false] {
-                let editor = Editor()
-                defer { editor.close() }
-                if selfDrawing { editor.bundleID = Editor.selfDrawingBundleID; editor.range = nil }
-                editor.allowed = allowed
-                let inserter = editor.inserter()
-                let target = await inserter.captureTarget()
-                XCTAssertNotNil(target)
-                if !allowed { editor.frontmostPID = 202 }
-                let result = await inserter.insert(Editor.dictation, target: target)
-                XCTAssertEqual(editor.posts, allowed ? 1 : 0)
-                XCTAssertEqual(result.wasSent, allowed)
-                guard !allowed else { continue }
-                XCTAssertEqual(result.failure, .appNotAllowed)
-                XCTAssertEqual(result.notice, TextInserter.copiedNotice)
-                XCTAssertEqual(result.detail, "Glyvox isn’t allowed in this app.")
-                XCTAssertEqual(editor.activations, 0)
-                // The notice says to press ⌘V, so nothing may put the old clipboard back.
-                XCTAssertFalse(inserter.hasPendingClipboardRestoration)
-                XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
-                let returned = await inserter.pressReturn(target: target)
-                XCTAssertFalse(returned)
-            }
-        }
+    private func partialAccessResult(selfDrawing: Bool, allowed: Bool?, refuses: Bool)
+        async -> (result: InsertionResult, editor: Editor, inserter: TextInserter, target: InsertionTarget?) {
+        let editor = Editor()
+        if selfDrawing { editor.bundleID = Editor.selfDrawingBundleID; editor.range = nil }
+        editor.allowed = allowed
+        editor.refusesRequests = refuses
+        let inserter = editor.inserter()
+        let target = await inserter.captureTarget()
+        return (await inserter.insert(Editor.dictation, target: target), editor, inserter, target)
+    }
 
-        // Access taken away after the first check still stops the paste.
+    /// macOS 27.3 can allow only some apps. The chosen ones get their paste as before.
+    func testPartialAccessPastesIntoAnAllowedApp() async throws {
+        for selfDrawing in [false, true] {
+            let run = await partialAccessResult(selfDrawing: selfDrawing, allowed: true, refuses: false)
+            defer { run.editor.close() }
+            XCTAssertEqual(run.editor.posts, 1)
+            XCTAssertEqual(run.result.delivery, selfDrawing ? .sentUnverified : .delivered)
+        }
+    }
+
+    /// macOS drops keys posted to any other app without a word. The text stays on the
+    /// clipboard, the app is not brought forward and receives nothing.
+    func testPartialAccessKeepsTextForAnAppThatIsNotAllowed() async throws {
+        let run = await partialAccessResult(selfDrawing: false, allowed: false, refuses: true)
+        defer { run.editor.close() }
+        XCTAssertNotNil(run.target, "The destination is known even when it refuses to be read")
+        XCTAssertEqual(run.editor.posts, 0)
+        XCTAssertEqual(run.result.failure, .appNotAllowed)
+        XCTAssertEqual(run.result.notice, TextInserter.copiedNotice)
+        XCTAssertEqual(run.result.detail, "Glyvox isn’t allowed in this app.")
+        // The notice says to press ⌘V, so nothing may put the old clipboard back.
+        XCTAssertFalse(run.inserter.hasPendingClipboardRestoration)
+        XCTAssertEqual(run.editor.clipboard.string(forType: .string), Editor.dictation)
+        let returned = await run.inserter.pressReturn(target: run.target)
+        XCTAssertFalse(returned)
+        run.editor.frontmostPID = 202
+        _ = await run.inserter.insert(Editor.dictation, target: run.target)
+        XCTAssertEqual(run.editor.activations, 0)
+
+        // Access taken away after the capture still stops the paste.
         let editor = Editor()
         defer { editor.close() }
         let inserter = editor.inserter()
         let target = await inserter.captureTarget()
-        editor.onSystemFocusRead = { editor.allowed = false }
+        editor.onSystemFocusRead = { editor.allowed = false; editor.refusesRequests = true }
         let result = await inserter.insert(Editor.dictation, target: target)
-        XCTAssertEqual(result.failure, .appNotAllowed)
         XCTAssertEqual(editor.posts, 0)
+        XCTAssertNotNil(result.failure)
         XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
+    }
+
+    /// Without a clear no the paste goes out and the read-back decides: macOS cannot tell, or
+    /// it says no although the app has just let its field be read.
+    func testPartialAccessPastesWhenTheAnswerIsUnclear() async throws {
+        for allowed in [nil, false] as [Bool?] {
+            let run = await partialAccessResult(selfDrawing: false, allowed: allowed, refuses: false)
+            defer { run.editor.close() }
+            XCTAssertEqual(run.editor.posts, 1)
+            XCTAssertEqual(run.result.delivery, .delivered)
+        }
+    }
+
+    /// An editor that draws its own text could never confirm a dropped paste, and its clipboard
+    /// would return after two seconds: a clear no keeps the text there instead.
+    func testPartialAccessNeverSendsUnverifiedToASelfDrawingEditorThatIsNotAllowed() async throws {
+        let run = await partialAccessResult(selfDrawing: true, allowed: false, refuses: true)
+        defer { run.editor.close() }
+        XCTAssertEqual(run.editor.posts, 0)
+        XCTAssertEqual(run.result.failure, .appNotAllowed)
+        XCTAssertFalse(run.inserter.hasPendingClipboardRestoration)
+        XCTAssertEqual(run.editor.clipboard.string(forType: .string), Editor.dictation)
+        let unclear = await partialAccessResult(selfDrawing: true, allowed: nil, refuses: false)
+        defer { unclear.editor.close() }
+        XCTAssertEqual(unclear.result.delivery, .sentUnverified)
+    }
+
+    /// A posted paste may have arrived although nothing confirmed it. Asking for another ⌘V
+    /// would then paste twice; only text that was never sent asks for one.
+    func testOnlyTextThatWasNeverPastedAsksForAnotherPaste() async throws {
+        for setUp in [{ $0.dropPaste = true }, { $0.replacement = "something else" }, { $0.rejectPost = true }] as [(Editor) -> Void] {
+            let editor = Editor()
+            defer { editor.close() }
+            setUp(editor)
+            let inserter = editor.inserter()
+            let result = await inserter.insert(Editor.dictation, target: await inserter.captureTarget())
+            XCTAssertFalse(result.didInsert)
+            XCTAssertEqual(result.notice, editor.rejectPost ? "Dictation copied. Press ⌘V to paste." : "Dictation copied")
+        }
     }
 
     /// Recording is never refused for partial access; the window says so once per launch.
@@ -990,7 +1039,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
     /// `AXManualAccessibility` but never exposed its caret, keep the previous
     /// outcome: one paste, transcript kept on the clipboard, recovery notice.
     func testOnlySelfDrawingEditorsAreSentUnverified() async throws {
-        let unconfirmed = "Dictation copied. Press ⌘V to paste."
+        let unconfirmed = "Dictation copied"
         for shape in ["finder without field", "finder container", "electron without caret", "self-drawing editor"] {
             let editor = Editor()
             defer { editor.close() }
@@ -1502,7 +1551,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         if copiedOnly {
             XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
             let notice = unconfirmed
-                ? "Dictation copied. Press ⌘V to paste."
+                ? "Dictation copied"
                 : (copyWithinApp ? "Copied to clipboard" : "Accessibility is off. Press ⌘V to paste.")
             XCTAssertEqual(pipeline.state, .notice(notice,
                                                   requiresAttention: !copyWithinApp))
@@ -1768,8 +1817,10 @@ private final class Editor {
     var systemOwnerPID: Int32 = 101
     var range: CFRange? = CFRange(location: 0, length: 3)
     var trusted = true
-    /// Whether macOS allows this app while it allows only some.
-    var allowed = true
+    /// What macOS says about this app while it allows only some; nil when it cannot tell.
+    var allowed: Bool? = true
+    /// The app turns down every Accessibility request, as one that is not allowed does.
+    var refusesRequests = false
     var focusAvailable = true
     var applicationReportsWindow = false
     var alternateRangeOnly = false
@@ -1821,16 +1872,17 @@ private final class Editor {
         }, isTrusted: { self.trusted }, applicationFocus: { _ in
             self.focusReads += 1
             self.onFocusRead?()
-            guard self.focusAvailable else { return nil }
+            guard self.focusAvailable, !self.refusesRequests else { return nil }
             return self.applicationReportsWindow ? self.window : self.currentField
         }, systemFocus: {
             self.onSystemFocusRead?()
-            return self.focusAvailable ? (self.systemField ?? self.currentField) : nil
+            return self.focusAvailable && !self.refusesRequests ? (self.systemField ?? self.currentField) : nil
         },
         focusedWindow: { _ in self.focusedWindow }, processID: { element in
             if CFEqual(element, self.foreignField) { return 999 }
             return CFEqual(element, self.window) ? 101 : self.systemOwnerPID
         }, readAttribute: { element, attribute in
+            guard !self.refusesRequests else { return (.apiDisabled, nil) }
             guard !CFEqual(element, self.window) else { return (.attributeUnsupported, nil) }
             switch attribute as String {
             case kAXRoleAttribute as String: return (.success, kAXTextAreaRole as CFString)

@@ -279,9 +279,14 @@ final class PermissionGuideTests: XCTestCase {
             XCTAssertEqual(app.showsSetupWindow, !mic || !ax)
             if !mic || !ax {
                 XCTAssertEqual(app.settings.onboarding.step, .permissions)
-                app.settings.onboarding.dismiss(missingEssentials: true)
-                app.prepareLaunchSetup()
-                XCTAssertFalse(app.showsSetupWindow)
+                // Set Up Later answers it: no later launch asks again while nothing changes.
+                app.settings.onboarding.dismiss(missingEssentials: app.missingSetupStep != nil)
+                for _ in 0..<3 {
+                    app.prepareLaunchSetup()
+                    XCTAssertFalse(app.showsSetupWindow)
+                }
+                let relaunched = OnboardingProgress(defaults: isolated.defaults, existingSetup: true)
+                XCTAssertFalse(relaunched.shouldPresentOnLaunch(missingEssentials: true))
             }
         }
     }

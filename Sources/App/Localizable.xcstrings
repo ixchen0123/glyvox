@@ -13862,7 +13862,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“系统设置”中打开“隐私与安全性”→“%@”。"
+            "value" : "在“系统设置”中打开“隐私与安全”（旧版 macOS 中为“隐私与安全性”）→“%@”。"
           }
         },
         "zh-Hant" : {

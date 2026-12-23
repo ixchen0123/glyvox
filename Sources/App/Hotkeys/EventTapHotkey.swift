@@ -27,7 +27,11 @@ final class EventTapHotkey {
     private var retryTimer: Timer?
     private var interruptionObservers: [NSObjectProtocol] = []
 
-    init() {
+    private let createsTap: Bool
+    var isStarted: Bool { tap != nil || retryTimer != nil }
+
+    init(createsTap: Bool = true) {
+        self.createsTap = createsTap
         for name in [NSWorkspace.didActivateApplicationNotification,
                      NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             interruptionObservers.append(NSWorkspace.shared.notificationCenter.addObserver(
@@ -113,7 +117,7 @@ final class EventTapHotkey {
     }
 
     private func createTap() -> Bool {
-        guard AccessibilityAccess.current == .full else { return false }
+        guard createsTap, AccessibilityAccess.current != .none else { return false }
         let input = HotkeyInput(hotkey: hotkey, delay: triggerDelayMilliseconds,
                                 target: NSWorkspace.shared.frontmostApplication?.processIdentifier) {
             [weak self] sender, transition in

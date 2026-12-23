@@ -19,11 +19,12 @@ public enum AccessibilityAccess: String, Sendable {
         return allApplications() ? .full : trusted() ? .someApps : .none
     }
 
-    /// `allowed` is asked only when macOS allows some apps; an app without an ID never is.
-    func covers(_ bundleID: String?, allowed: (String) -> Bool) -> Bool {
+    /// `allowed` is asked only when macOS allows some apps. Nil means nobody can tell, such as
+    /// for an app without a bundle ID.
+    func covers(_ bundleID: String?, allowed: (String) -> Bool?) -> Bool? {
         switch self {
         case .full: true
-        case .someApps: bundleID.map(allowed) ?? false
+        case .someApps: bundleID.flatMap(allowed)
         case .none: false
         }
     }
@@ -38,11 +39,11 @@ extension AccessibilityAccess {
                 trusted: { AXIsProcessTrusted() })
     }
 
-    /// Whether Glyvox may read and paste into one app. macOS drops keys posted to an app that
-    /// is not allowed without telling anyone, so ask before posting.
-    public static func mayControl(_ bundleID: String?) -> Bool {
+    /// Whether Glyvox may control one app, or nil when macOS gives no answer. macOS drops keys
+    /// posted to an app that is not allowed without telling anyone, so ask before posting.
+    public static func mayControl(_ bundleID: String?) -> Bool? {
         current.covers(bundleID) { bundleID in
-            guard let everyApplication else { return false }
+            guard let everyApplication else { return nil }
             return AXIsProcessTrustedWithOptions([everyApplication.option: bundleID] as CFDictionary)
         }
     }

@@ -1328,6 +1328,34 @@
         }
       }
     },
+    "Accessibility is off, text copied" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesibilidad desactivada; texto copiado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティがオフのため、テキストをコピーしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能已关闭，文本已复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輔助使用已關閉，已拷貝文字"
+          }
+        }
+      }
+    },
     "Action Items" : {
       "comment" : "Meeting summary template",
       "localizations" : {
@@ -4482,6 +4510,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼上位置已改變。"
+          }
+        }
+      }
+    },
+    "Dictation copied" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado copiado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の内容をコピーしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写内容已复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫內容已拷貝"
           }
         }
       }

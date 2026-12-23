@@ -58,8 +58,8 @@ public final class TextInserter {
         var postReturn: () -> Bool = { false }
         /// Modifier keys currently held, in `CGEventFlags` bits.
         var modifierFlags: () -> UInt64 = { 0 }
-        /// Whether macOS lets Glyvox control the app with this bundle ID.
-        var mayControl: (String?) -> Bool = { _ in true }
+        /// Whether macOS lets Glyvox control the app with this bundle ID; nil when it cannot tell.
+        var mayControl: (String?) -> Bool? = { _ in true }
 
         static var live: Environment {
             Environment(frontmostApplication: {
@@ -176,6 +176,9 @@ public final class TextInserter {
     /// The one HUD notice for text that could not be pasted but is on the
     /// clipboard and stays there. The reason goes to History and the log, never the HUD.
     public static var copiedNotice: String { String(localized: "Dictation copied. Press ⌘V to paste.", bundle: .module) }
+    /// The same after a paste that was posted but never confirmed. The text may already be in
+    /// the field, so this does not ask for another ⌘V.
+    public static var unconfirmedNotice: String { String(localized: "Dictation copied", bundle: .module) }
 
     /// `allowsUnconfirmedPaste` false (an explicit retry of a kept recording)
     /// copies instead of pasting into a caretless target: its window may now
@@ -206,10 +209,11 @@ public final class TextInserter {
         guard environment.isTrusted() else {
             Self.log.error("insert: Accessibility not granted, copied only")
             return copyOnly(text, notice: String(localized: "Accessibility is off. Press ⌘V to paste.", bundle: .module),
+                            detail: String(localized: "Accessibility is off, text copied", bundle: .module),
                             failure: .accessibilityOff)
         }
         // Do not bring an app forward only to find that macOS would drop the paste.
-        if let target, !environment.mayControl(target.bundleID) {
+        if let target, isRefused(target) {
             Self.log.notice("insert: macOS does not allow this app, copied only")
             return copyOnly(text, notice: Self.copiedNotice, detail: Self.explanation(.appNotAllowed), failure: .appNotAllowed)
         }
@@ -253,6 +257,13 @@ public final class TextInserter {
                                     onDelivered: onDelivered)
     }
 
+    /// True only when macOS says no and the app does not let its captured field be read either.
+    /// Any other answer pastes, and the read-back decides what happened.
+    private func isRefused(_ target: InsertionTarget) -> Bool {
+        guard environment.mayControl(target.bundleID) == false else { return false }
+        return target.element.flatMap(selection) == nil
+    }
+
     /// History's reason for a destination that could not receive the text.
     private static func explanation(_ failure: InsertionFailure) -> String {
         failure == .appNotAllowed ? String(localized: "Glyvox isn’t allowed in this app.", bundle: .module)
@@ -264,7 +275,7 @@ public final class TextInserter {
     func insertReviewed(_ text: String, target: InsertionTarget?, onDelivered: (() -> Void)? = nil) async -> InsertionResult {
         // No baseline read is needed here. Validate after the receiver wait
         // and again immediately before posting, inside insertViaPaste.
-        if let target, environment.isTrusted(), !environment.mayControl(target.bundleID) {
+        if let target, environment.isTrusted(), isRefused(target) {
             var kept = Self.keptDraft
             kept.detail = Self.explanation(.appNotAllowed)
             kept.failure = .appNotAllowed
@@ -292,7 +303,7 @@ public final class TextInserter {
         let deadline = ContinuousClock.now.advanced(by: .milliseconds(300))
         // An app's cached field alone cannot establish current keyboard focus.
         guard !Task.isCancelled, environment.isTrusted(), let field = target.element,
-              let bundle = target.bundleID, environment.mayControl(bundle), bundle != Bundle.main.bundleIdentifier,
+              let bundle = target.bundleID, !isRefused(target), bundle != Bundle.main.bundleIdentifier,
               environment.application(target.processID)?.bundleID == bundle,
               environment.frontmostApplication()?.processID == target.processID else { return false }
         if let window = target.window {
@@ -385,7 +396,7 @@ public final class TextInserter {
     /// held modifiers so Shift cannot turn Return into a new line; the posted
     /// event also carries no modifier flags. Never retried.
     public func pressReturn(target: InsertionTarget?) async -> Bool {
-        guard let target, !Task.isCancelled, environment.isTrusted(), environment.mayControl(target.bundleID) else { return false }
+        guard let target, !Task.isCancelled, environment.isTrusted(), !isRefused(target) else { return false }
         _ = await Self.waitForMatch(timeout: .seconds(1)) {
             self.environment.modifierFlags() & Hotkey.relevantModifierMask == 0
         }
@@ -444,12 +455,15 @@ public final class TextInserter {
                     timeout: clock.now.duration(to: deadline),
                     isFrontmost: { self.environment.frontmostApplication()?.processID == app.processID },
                     readFocus: {
+                        // Read even when macOS allows only some apps and has not said yes to this
+                        // one: for an app set to Ask First, macOS asks the person only when it
+                        // receives such a request. A posted ⌘V alone is dropped without asking.
                         let element = self.focusedElement(pid: app.processID)
                         return (element, element.flatMap(self.selection))
                     }, readWindow: {
                         self.environment.isTrusted() ? self.environment.focusedWindow(app.processID) : nil
                     }, enableWebAccessibility: {
-                        guard self.environment.isTrusted(), self.environment.mayControl(app.bundleID) else { return false }
+                        guard self.environment.isTrusted(), self.environment.mayControl(app.bundleID) != false else { return false }
                         webAccessibility = self.environment.enableWebAccessibility(app.processID)
                         return webAccessibility!
                     })
@@ -570,7 +584,7 @@ public final class TextInserter {
     private func mismatch(_ target: InsertionTarget) -> InsertionFailure? {
         guard environment.frontmostApplication()?.processID == target.processID else { return .otherApp }
         // Access can change while the text is on its way.
-        if environment.isTrusted(), !environment.mayControl(target.bundleID) { return .appNotAllowed }
+        if environment.isTrusted(), isRefused(target) { return .appNotAllowed }
         if let original = target.element, let caret = target.selection {
             guard let current = focusedElement(pid: target.processID) else {
                 if let system = environment.systemFocus(), environment.processID(system) != target.processID { return .otherApp }
@@ -854,7 +868,7 @@ public final class TextInserter {
                     return InsertionResult(method: .clipboardOnly,
                         notice: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
                 }
-                return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
+                return InsertionResult(method: .clipboardOnly, notice: Self.unconfirmedNotice,
                                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
             }
             Self.log.notice("insert: delivery confirmed by destination text")

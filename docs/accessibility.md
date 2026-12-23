@@ -18,12 +18,16 @@ about all apps (`kAXTrustedCheckTargetAllApplications`). Earlier systems answer 
 `full` or `none`. With `someApps`:
 
 - Setup is not complete. Home, Settings, diagnostics and `glyvox doctor` say so and
-  explain the fix; the recording window mentions it once per launch.
+  explain the fix. The recording window mentions it once per launch, unless it shows
+  live text. After Set Up Later, setup does not open by itself again.
 - Recording is not refused, and an ordinary key combination works as before. A shortcut
-  that needs the event tap says that it does not respond.
-- Before pasting, `mayControl` asks about the destination's bundle ID. An app that is
-  not allowed gets no paste: the text stays on the clipboard and History keeps the
-  reason (`appNotAllowed`). Reading context follows the same answer.
+  that needs the event tap says that it does not respond; the tap is still tried, so a
+  wrong answer from macOS never costs a working shortcut.
+- Before pasting, `mayControl` asks about the destination's bundle ID. After a clear no
+  from an app that also refuses to be read, nothing is posted: the text stays on the
+  clipboard and History keeps the reason (`appNotAllowed`). Any other answer pastes, and
+  the read-back decides. The destination is read either way: for an app set to Ask First,
+  macOS asks the person only when it receives such a request.
 
 The first call in a process takes about 13 ms, like `AXIsProcessTrusted()`, and
 later ones under 0.1 ms. Do not use `CGPreflightPostEventAccess()`: it takes about
@@ -140,7 +144,8 @@ silently reset all permissions as part of an update.
 "Destination changed" means the captured app, window, field or selection no
 longer matches. "Couldn't identify the destination app" means no frontmost app
 could be captured when recording began. Both preserve the text on the clipboard
-for manual paste. The HUD then says only "Dictation copied. Press ⌘V to paste."; the reason is kept
+for manual paste. The HUD then says only "Dictation copied. Press ⌘V to paste.", or "Dictation copied"
+when a paste was posted but not confirmed and may have arrived; the reason is kept
 in History's diagnostic and the log.
 
 Some editors draw their own text and expose no caret through Accessibility:
@@ -191,7 +196,7 @@ caret moved, paste ignored, text differs and so on) that the log and the local
 delivery counters in `speed-metrics.json` record, never with any text.
 
 Ignored, partial, slow or unobservable pastes keep the dictated text on the
-clipboard and show the same notice, with "Paste couldn't be confirmed" as
+clipboard and show "Dictation copied", with "Paste couldn't be confirmed" as
 History's diagnostic. Caretless terminals still receive one paste;
 the lack of read-back prevents false success, not the initial attempt. History
 retains the final text and diagnostic without marking delivery successful.
@@ -206,7 +211,7 @@ changed destinations, dropped/partial/delayed paste, cancellation, clipboard
 ownership and context-off/refined pipeline delivery to History.
 
 Both `pnpm test:local` and release preparation inspect the actual xcresult with
-`verify-insertion-regressions.py`. All 71 mandatory insertion cases must execute
+`verify-insertion-regressions.py`. All 76 mandatory insertion cases must execute
 and pass; missing, skipped and failed cases block the run. Release preparation
 also checks live TextEdit and Chrome insertion for both persisted preferences.
 `verify-live-insertion.py` requires the actual resulting text, one callback, no
