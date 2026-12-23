@@ -1,0 +1,98 @@
+import GlyvoxCore
+import SwiftUI
+
+/// Another model to offer when the source of the chosen one cannot be reached, as on networks
+/// that block Hugging Face (AD-252). SenseVoice has a second source on GitHub. Nothing changes
+/// until the user presses the button, and the unfinished download stays on disk.
+struct ModelDownloadAlternative: Equatable {
+    let entry: ModelEntry
+    /// Size of the copy on the second source, which is what will be downloaded.
+    let bytes: Int64
+
+    var size: String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .decimal) }
+
+    static func == (a: Self, b: Self) -> Bool { a.entry.id == b.entry.id && a.bytes == b.bytes }
+
+    /// Nil unless `failed` stopped because its only source cannot be reached and SenseVoice
+    /// recognizes the language the user dictates.
+    @MainActor
+    static func offer(insteadOf failed: ASRConfig, in downloads: ModelDownloadStore,
+                      systemLanguage: String? = ModelCatalogue.systemLanguage) -> Self? {
+        guard let job = downloads.jobs[failed.engineID], job.progress == nil, job.isSourceUnreachable,
+              // With a second source of its own, both were tried.
+              ModelDownloader.backupBytes(for: failed) == nil,
+              let entry = ModelCatalogue.entries.first(where: { $0.id == "sherpa:senseVoiceMultilingual" }) else { return nil }
+        let config = entry.config(from: failed)
+        // A chosen language SenseVoice lacks fails here; automatic detection follows the Mac.
+        guard let bytes = ModelDownloader.backupBytes(for: config),
+              let speech = try? SpeechLanguagePolicy.resolve(config),
+              let language = speech.requestedLanguage ?? LocalSpeechRecommendation.normalized(systemLanguage),
+              speech.capabilities.supportedLanguages?.contains(language) == true else { return nil }
+        let own = downloads.jobs[config.engineID]
+        guard own?.progress == nil, own?.failure == nil else { return nil }
+        return Self(entry: entry, bytes: bytes)
+    }
+}
+
+/// One line under a failed download: why the other model may work, and the button that uses it.
+struct ModelDownloadAlternativeRow: View {
+    let alternative: ModelDownloadAlternative
+    /// Told whether the model is already installed, so nothing is downloaded again.
+    let use: (_ installed: Bool) -> Void
+    @State private var installed = false
+
+    private var title: String { alternative.entry.title }
+
+    var body: some View {
+        HStack(spacing: Theme.controlSpacing) {
+            Text(installed ? String(localized: "\(title) is already on this Mac.")
+                 : String(localized: "\(title) can also be downloaded from GitHub."))
+                .supportingText()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(installed ? String(localized: "Use \(title)")
+                   : String(localized: "Use \(title) (\(alternative.size))", comment: "Button: model name and download size")) { use(installed) }
+                .buttonStyle(SoftButtonStyle())
+                .accessibilityIdentifier("download.alternative")
+        }
+        .task(id: alternative.entry.id) {
+            guard !RenderMode.isActive else { return }
+            let config = alternative.entry.config(from: ASRConfig())
+            let result = await Task.detached(priority: .utility) { LocalModels.isInstalled(config) }.value
+            if !Task.isCancelled { installed = result }
+        }
+    }
+}
+
+extension AppContainer {
+    /// Downloads a model and makes it the app default, unless another was chosen meanwhile or
+    /// the active profile brings its own.
+    func downloadAndUse(_ entry: ModelEntry) {
+        let config = entry.config(from: settings.asr)
+        let originalSelection = settings.asr
+        let followedAppDefault = profiles.activeProfile.speechModel == nil
+        downloads.start(config) { [weak self] in
+            guard let self else { return }
+            // Completing a background download must not override a newer choice.
+            if followedAppDefault, profiles.activeProfile.speechModel == nil, settings.asr == originalSelection {
+                entry.select(&settings.asr)
+            }
+            if speechConfig.engineID == config.engineID { models.loadSpeechModel() }
+        }
+    }
+}
+
+extension OnboardingSpeechChoice {
+    /// Setup's answer to the button: the same as choosing the model and pressing the main button.
+    func use(_ alternative: ModelDownloadAlternative, in container: AppContainer) {
+        localChoice = alternative.entry.id
+        refreshInstalled()
+        let config = localConfig
+        container.settings.onboarding.chooseSpeech(config)
+        if localInstalled {
+            container.applyOnboardingSpeechIfReady()
+        } else {
+            container.downloads.start(config) { [weak container] in container?.applyOnboardingSpeechIfReady() }
+        }
+    }
+}

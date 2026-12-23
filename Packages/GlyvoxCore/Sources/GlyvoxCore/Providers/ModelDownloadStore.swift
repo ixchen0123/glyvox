@@ -9,6 +9,8 @@ public final class ModelDownloadStore {
         public var error: String?
         /// False when the failure would repeat, so the interface offers another model instead.
         public var canRetry = true
+        /// The connection works, but no source of the model could be reached.
+        public var isSourceUnreachable = false
         public var cancelling = false
         /// The user stopped it, which is not a failure.
         public var isCancelled = false
@@ -107,8 +109,9 @@ public final class ModelDownloadStore {
             // Nothing arrived, so there is no progress to keep.
             String(localized: "You’re offline.", bundle: .module)
         } else { error.localizedDescription }
+        let isUnreachable = if case ModelDownloader.DownloadError.unreachable = error { !cancelled } else { false }
         jobs[id] = Job(progress: nil, error: message, canRetry: (error as? ModelDownloader.DownloadError)?.retryCanHelp ?? true,
-                       isCancelled: cancelled, token: token)
+                       isSourceUnreachable: isUnreachable, isCancelled: cancelled, token: token)
         if !cancelled { unseenFailures.insert(id) }
     }
 

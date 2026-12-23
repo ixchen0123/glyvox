@@ -261,6 +261,9 @@ public actor ModelDownloader {
         return model.fallbackArchive.map { [$0] } ?? []
     }
 
+    /// Size of the model's copy on a second source, or nil when it has only one.
+    public static func backupBytes(for config: ASRConfig) -> Int64? { sherpaModel(config.kind)?.fallbackArchive?.bytes }
+
     private static func sherpaModel(_ kind: ASRProviderKind) -> SherpaTranscriber.Model? {
         switch kind {
         case .orukeet: .orukeet

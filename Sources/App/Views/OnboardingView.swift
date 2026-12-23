@@ -160,11 +160,16 @@ struct OnboardingView: View {
 
     @ViewBuilder private func downloadStatus(_ download: ModelDownloadState) -> some View {
         if case .failed(let message, let canRetry) = download {
-            HealthRow(ok: false, title: "Speech model", detail: message) {
-                if canRetry {
-                    Button("Retry") { startDownload() }.buttonStyle(SoftButtonStyle())
-                } else {
-                    Button("Choose Another Model") { changeStep(.speech) }.buttonStyle(SoftButtonStyle())
+            VStack(spacing: 8) {
+                HealthRow(ok: false, title: "Speech model", detail: message) {
+                    if canRetry {
+                        Button("Retry") { startDownload() }.buttonStyle(SoftButtonStyle())
+                    } else {
+                        Button("Choose Another Model") { changeStep(.speech) }.buttonStyle(SoftButtonStyle())
+                    }
+                }
+                if let alternative = ModelDownloadAlternative.offer(insteadOf: speech.localConfig, in: container.downloads) {
+                    ModelDownloadAlternativeRow(alternative: alternative) { _ in speech.use(alternative, in: container) }
                 }
             }
             .disabled(busy)
