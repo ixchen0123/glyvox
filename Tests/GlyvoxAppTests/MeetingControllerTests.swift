@@ -23,12 +23,12 @@ final class MeetingControllerTests: XCTestCase {
     }
 
     private func controller(canStart: Bool = true, failure: MeetingError? = nil, waits: Bool = false,
-                            silent: Bool = false, stopFailure: MeetingError? = nil) -> MeetingController {
+                            silent: Bool = false, level: Float = 0.2, stopFailure: MeetingError? = nil) -> MeetingController {
         let controller = MeetingController(directory: root, history: history, canStart: { canStart })
         controller.captureFactory = { [weak self] directory, microphone, _, onFailure in
             self?.failCapture = onFailure
             return try SyntheticCapture(directory: directory, microphone: microphone, failure: failure, waits: waits,
-                                        silent: silent, stopFailure: stopFailure)
+                                        silent: silent, level: level, stopFailure: stopFailure)
         }
         controller.onUnexpectedStop = { [weak self] in self?.told.append($0) }
         return controller
@@ -131,6 +131,17 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertNil(controller.unseenStop)
     }
 
+    /// AD-300: missing app audio is written in the recording's details. It did not end the recording.
+    func testOwnStopWithoutAppAudioIsOnlyNotedInTheDetails() async throws {
+        let controller = controller(level: 0)
+        try await record(with: controller)
+        await controller.stop()
+        XCTAssertEqual(controller.saved?.captureIssue, "No app audio was received.")
+        XCTAssertEqual(controller.issue, controller.saved?.captureIssue)
+        XCTAssertEqual(told, [])
+        XCTAssertNil(controller.unseenStop)
+    }
+
     /// The user's own stop is told too when nothing was kept, or the save failed.
     func testUnsavedRecordingIsToldWhoeverStoppedIt() async throws {
         let silent = controller(silent: true)
@@ -175,21 +186,23 @@ private actor SyntheticCapture: MeetingCapturing {
     private let failure: MeetingError?
     private let waits: Bool
     private let silent: Bool
+    private let level: Float
     private let stopFailure: MeetingError?
 
-    init(directory: URL, microphone: Bool, failure: MeetingError?, waits: Bool, silent: Bool, stopFailure: MeetingError?) throws {
+    init(directory: URL, microphone: Bool, failure: MeetingError?, waits: Bool, silent: Bool, level: Float, stopFailure: MeetingError?) throws {
         writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
         id = writer.id
         self.failure = failure
         self.waits = waits
         self.silent = silent
+        self.level = level
         self.stopFailure = stopFailure
     }
 
     func start(applicationID: Int32?, microphoneID: String?, includeMicrophone: Bool, microphoneChannel: Int?) async throws {
         if let failure { throw failure }
         if waits { try await Task.sleep(for: .seconds(600)) }
-        if !silent { try writer.append([Float](repeating: 0.2, count: 32_000), track: .system, at: 0) }
+        if !silent { try writer.append([Float](repeating: level, count: 32_000), track: .system, at: 0) }
     }
 
     func stop(reason: String?) async throws -> MeetingDraft {
