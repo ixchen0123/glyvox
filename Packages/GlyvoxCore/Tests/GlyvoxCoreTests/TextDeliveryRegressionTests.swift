@@ -1087,7 +1087,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertEqual(foreign.1, 0)
         let untrusted = try await outcome({ _ in }, afterCapture: { $0.trusted = false })
         XCTAssertEqual(untrusted.0.failure, .accessibilityOff)
-        XCTAssertEqual(untrusted.0.notice, "Accessibility is off. Press ⌘V to paste.")
+        XCTAssertEqual(untrusted.0.notice, TextInserter.copiedNotice)
         let editor = Editor()
         defer { editor.close() }
         let missing = await editor.inserter().insert(Editor.dictation, target: nil)
@@ -1337,7 +1337,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
                 XCTAssertEqual(fixture.delivered, 0, "\(shape): a copy does not complete practice")
                 XCTAssertEqual(record.deliveryStatus, .notDelivered, shape)
                 XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), Editor.dictation, shape)
-                XCTAssertEqual(fixture.pipeline.state, .notice("Copied to clipboard", requiresAttention: false), shape)
+                XCTAssertEqual(fixture.pipeline.state, .notice(TextInserter.unconfirmedNotice, requiresAttention: false), shape)
             }
             fixture.settings.endOnboardingPractice()
         }
@@ -1378,7 +1378,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         try await fixture.waitUntilFinished()
         XCTAssertTrue(practice.received.isEmpty)
         XCTAssertEqual(fixture.delivered, 0)
-        XCTAssertEqual(fixture.pipeline.state, .notice("Copied to clipboard", requiresAttention: false))
+        XCTAssertEqual(fixture.pipeline.state, .notice(TextInserter.unconfirmedNotice, requiresAttention: false))
     }
 
     func testCancelledInsertionNeverChangesClipboardOrDestination() async throws {
@@ -1707,7 +1707,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
             let notice = unconfirmed
                 ? "Dictation copied"
-                : (copyWithinApp ? "Copied to clipboard" : "Accessibility is off. Press ⌘V to paste.")
+                : (copyWithinApp ? TextInserter.unconfirmedNotice : TextInserter.copiedNotice)
             XCTAssertEqual(pipeline.state, .notice(notice,
                                                   requiresAttention: !copyWithinApp))
             if unconfirmed {

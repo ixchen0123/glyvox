@@ -17168,7 +17168,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si sales ahora, perderás los dictados sin guardar. Mantén Glyvox abierto y vuelve a intentar guardarlos en Historial."
+            "value" : "Si sales ahora, perderás los dictados sin guardar. Mantén Glyvox abierto y vuelve a intentar guardarlos en el Historial."
           }
         },
         "ja" : {
@@ -22821,19 +22821,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフ · 元の文字起こし"
+            "value" : "オフ · 元のテキスト"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭 · 原始转录文本"
+            "value" : "关闭 · 原始文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉 · 原始逐字稿"
+            "value" : "關閉 · 原始文字"
           }
         }
       }
@@ -26593,19 +26593,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形していない元の文字起こし"
+            "value" : "整形していない元のテキスト"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未经润色的原始转录文本"
+            "value" : "未经润色的原始文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未經潤稿的原始逐字稿"
+            "value" : "未經潤稿的原始文字"
           }
         }
       }
@@ -26621,19 +26621,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "元の文字起こしです。このモードでは整形がオフです。"
+            "value" : "元のテキストです。このモードでは整形がオフです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始转录文本；此模式已关闭润色。"
+            "value" : "原始文本；此模式已关闭润色。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始逐字稿；此模式已關閉潤稿。"
+            "value" : "原始文字；此模式已關閉潤稿。"
           }
         }
       }
@@ -34638,7 +34638,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法複製技能。請檢查資料夾權限後再試一次。"
+            "value" : "無法拷貝技能。請檢查資料夾權限後再試一次。"
           }
         }
       }
@@ -37486,30 +37486,30 @@
         }
       }
     },
-    "Waiting for Accessibility permission (needed for %@)" : {
+    "Shortcut needs full access (%@)" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando el permiso de Accesibilidad (necesario para %@)"
+            "value" : "El atajo necesita más acceso (%@)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクセシビリティの権限を待っています（%@ に必要）"
+            "value" : "ショートカットの許可が不足（%@）"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在等待辅助功能权限（%@ 需要）"
+            "value" : "快捷键需要完整权限（%@）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在等待輔助使用權限（%@ 需要）"
+            "value" : "快速鍵需要完整權限（%@）"
           }
         }
       }
@@ -38551,30 +38551,30 @@
         }
       }
     },
-    "macOS now grants this running copy Accessibility access." : {
+    "macOS now grants this running copy access." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS ya concede acceso de Accesibilidad a esta copia en ejecución."
+            "value" : "macOS ya concede acceso a esta copia en ejecución."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS が実行中のこの Glyvox にアクセシビリティを許可しました。"
+            "value" : "macOS が実行中のこの Glyvox にアクセスを許可しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 已授予这份正在运行的 Glyvox 辅助功能权限。"
+            "value" : "macOS 已授权这份正在运行的 Glyvox。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 已授予這份正在執行的 Glyvox 輔助使用權限。"
+            "value" : "macOS 已授權這份正在執行的 Glyvox。"
           }
         }
       }

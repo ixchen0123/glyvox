@@ -185,7 +185,7 @@ final class HotkeyService {
     static func missingAccess(_ access: AccessibilityAccess, for hotkey: Hotkey) -> String {
         access == .someApps
             ? String(localized: "Some apps only. This shortcut doesn’t respond.")
-            : String(localized: "Waiting for Accessibility permission (needed for \(hotkey.localizedDisplayString))")
+            : String(localized: "Shortcut needs full access (\(hotkey.localizedDisplayString))")
     }
 
     private func press() {

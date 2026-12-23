@@ -606,30 +606,30 @@
         }
       }
     },
-    "%@; raw text is available in History." : {
+    "%@; copy the raw text from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@; el texto sin procesar está disponible en el Historial."
+            "value" : "%@; copia el texto sin procesar desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@。元のテキストは「履歴」で確認できます。"
+            "value" : "%@。元のテキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@；原始文本可在“历史记录”中找到。"
+            "value" : "%@；请到“历史记录”复制原始文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@；原始文字可在「記錄」中取得。"
+            "value" : "%@；請到「記錄」拷貝原始文字。"
           }
         }
       }
@@ -1334,34 +1334,6 @@
         }
       }
     },
-    "Accessibility is off. Press ⌘V to paste." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accesibilidad está desactivada. Pulsa ⌘V para pegar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティがオフです。⌘V でペーストできます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能已关闭，按 ⌘V 粘贴"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用已關閉，按 ⌘V 貼上"
-          }
-        }
-      }
-    },
     "API key removed." : {
       "localizations" : {
         "es" : {
@@ -1418,30 +1390,30 @@
         }
       }
     },
-    "Accessibility is off, text copied" : {
+    "Text insertion isn’t allowed" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accesibilidad desactivada; texto copiado"
+            "value" : "Inserción de texto sin permiso"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクセシビリティがオフのため、テキストをコピーしました"
+            "value" : "テキストの挿入が未許可です"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辅助功能已关闭，文本已复制"
+            "value" : "未允许插入文字"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輔助使用已關閉，已拷貝文字"
+            "value" : "未允許插入文字"
           }
         }
       }
@@ -1895,30 +1867,30 @@
         }
       }
     },
-    "Allow Accessibility access in Settings." : {
+    "Allow text insertion in System Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite el acceso de Accesibilidad en Ajustes."
+            "value" : "Permite la inserción de texto en Ajustes del Sistema."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「設定」でアクセシビリティを許可してください。"
+            "value" : "システム設定でテキストの挿入を許可してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“设置”中允许辅助功能权限。"
+            "value" : "请在“系统设置”中允许插入文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「設定」中允許輔助使用權限。"
+            "value" : "請在「系統設定」中允許插入文字。"
           }
         }
       }
@@ -3831,34 +3803,6 @@
         }
       }
     },
-    "Copied to clipboard" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiado al portapapeles"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クリップボードにコピーしました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已复制到剪贴板"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已拷貝到剪貼簿"
-          }
-        }
-      }
-    },
     "Core ML speech model" : {
       "localizations" : {
         "es" : {
@@ -4083,58 +4027,58 @@
         }
       }
     },
-    "Couldn't copy or paste. Your text is available in History." : {
+    "Couldn’t copy or paste. Copy your text from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo copiar ni pegar. Tu texto está disponible en el Historial."
+            "value" : "No se pudo copiar ni pegar. Copia tu texto desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コピーもペーストもできませんでした。テキストは「履歴」で確認できます。"
+            "value" : "コピーもペーストもできませんでした。テキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法复制或粘贴。你的文本可在“历史记录”中找到。"
+            "value" : "无法复制或粘贴。请到“历史记录”复制文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法拷貝或貼上。你的文字可在「記錄」中取得。"
+            "value" : "無法拷貝或貼上。請到「記錄」拷貝文字。"
           }
         }
       }
     },
-    "Couldn't copy. Your text is available in History." : {
+    "Couldn’t copy. Copy your text from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo copiar. Tu texto está disponible en el Historial."
+            "value" : "No se pudo copiar. Copia tu texto desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コピーできませんでした。テキストは「履歴」で確認できます。"
+            "value" : "コピーできませんでした。テキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法复制。你的文本可在“历史记录”中找到。"
+            "value" : "无法复制。请到“历史记录”复制文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法拷貝。你的文字可在「記錄」中取得。"
+            "value" : "無法拷貝。請到「記錄」拷貝文字。"
           }
         }
       }
@@ -8430,30 +8374,30 @@
         }
       }
     },
-    "Paste couldn't be confirmed. Clipboard changed; recover your text from History." : {
+    "Paste couldn’t be confirmed, and the clipboard changed. If the text is missing, copy it from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo confirmar el pegado. El portapapeles cambió; recupera tu texto desde el Historial."
+            "value" : "No se pudo confirmar el pegado y el portapapeles cambió. Si falta el texto, cópialo desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ペーストを確認できませんでした。クリップボードが変更されたため、「履歴」からテキストを復元してください。"
+            "value" : "ペーストを確認できず、クリップボードも変更されました。テキストがない場合は、「履歴」からコピーしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法确认是否已粘贴。剪贴板已更改；请从“历史记录”中找回你的文本。"
+            "value" : "无法确认是否已粘贴，剪贴板也已更改。如果没有看到文本，请到“历史记录”复制。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法確認是否已貼上。剪貼簿已變更；請從「記錄」中找回你的文字。"
+            "value" : "無法確認是否已貼上，剪貼簿也已變更。如果沒有看到文字，請到「記錄」拷貝。"
           }
         }
       }
@@ -9708,19 +9652,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形に失敗しました。元の文字起こしを表示しています。"
+            "value" : "整形に失敗しました。元のテキストを表示しています。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色失败；已显示原始转录文本。"
+            "value" : "润色失败；已显示原始文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潤稿失敗；已顯示原始逐字稿。"
+            "value" : "潤稿失敗；已顯示原始文字。"
           }
         }
       }
@@ -10646,7 +10590,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El texto seleccionado no ha cambiado. El refinamiento falló; consulta el motivo en Historial."
+            "value" : "El texto seleccionado no ha cambiado. El refinamiento falló; consulta el motivo en el Historial."
           }
         },
         "ja" : {
@@ -12649,19 +12593,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形の応答が不完全でした。元の文字起こしを保持しました。"
+            "value" : "整形の応答が不完全でした。元のテキストを保持しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色响应不完整。已保留原始转录文本。"
+            "value" : "润色响应不完整。已保留原始文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潤稿回應不完整。已保留原始逐字稿。"
+            "value" : "潤稿回應不完整。已保留原始文字。"
           }
         }
       }

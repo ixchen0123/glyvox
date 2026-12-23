@@ -114,7 +114,7 @@ extension DictationPipeline {
                 if delivery == .practice {
                     result = practiceTarget?.insertDictation(final) == true
                         ? InsertionResult(method: .practiceEditor, notice: nil)
-                        : inserter.copyOnly(final, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false)
+                        : inserter.copyOnly(final, notice: TextInserter.unconfirmedNotice, requiresAttention: false)
                 } else if let insertText {
                     result = await insertText(final, output.insertionMethod, target)
                 } else if speed.reviewed {
@@ -151,7 +151,7 @@ extension DictationPipeline {
                     }
                 }
             case .copy:
-                let result = inserter.copyOnly(final, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false)
+                let result = inserter.copyOnly(final, notice: TextInserter.unconfirmedNotice, requiresAttention: false)
                 report.outputSucceeded = result.noticeRequiresAttention == false
                 report.notice = result.notice
                 report.noticeRequiresAttention = result.noticeRequiresAttention
@@ -322,7 +322,7 @@ extension DictationPipeline {
                 ? (output.target == .script ? String(localized: "\(reason); raw text sent to script.", bundle: .module)
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)
                     : String(localized: "\(reason); raw text inserted.", bundle: .module))
-                : String(localized: "\(reason); raw text is available in History.", bundle: .module)
+                : String(localized: "\(reason); copy the raw text from History.", bundle: .module)
         }
         if report.unsentAtLimit {
             // Added to why the text is raw, never instead of it.
