@@ -2,7 +2,7 @@ import Foundation
 
 /// Deterministic cleanup for engines that write English in capitals and never
 /// punctuate: SenseVoice and FireRedASR2 (AD-082). Other engines keep their
-/// output untouched. Runs before refinement, `ChineseScriptConverter` and the
+/// output untouched, apart from `removingUnknownTokens`. Runs before refinement, `ChineseScriptConverter` and the
 /// dictionary, which keeps the last word.
 public enum SpokenTextNormalizer {
     /// Spellings kept as written whatever the input case: acronyms and product
@@ -48,6 +48,15 @@ public enum SpokenTextNormalizer {
         let punctuated = addTerminalPunctuation(result)
         if punctuated != result { result = punctuated; adjustments.append(.punctuationAdded) }
         return (result, adjustments)
+    }
+
+    /// Removes the decoder's own name for a sound it has no spelling for (AD-255):
+    /// token 0 in Parakeet-family vocabularies, which their runtimes print as
+    /// written. Nothing else in angle brackets changes, so symbols, code, addresses
+    /// and formulas stay as recognized.
+    static func removingUnknownTokens(_ text: String) -> String {
+        guard text.contains("<unk>") else { return text }
+        return text.replacingOccurrences(of: "<unk>", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     struct Word { let range: Range<String.Index>; let text: String }

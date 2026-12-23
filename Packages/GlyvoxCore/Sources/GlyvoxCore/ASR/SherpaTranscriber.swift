@@ -141,7 +141,7 @@ public actor SherpaTranscriber: Transcriber {
         SherpaOnnxDecodeOfflineStream(recognizer, stream)
         guard let result = SherpaOnnxGetOfflineStreamResult(stream) else { return ("", [], 0) }
         defer { SherpaOnnxDestroyOfflineRecognizerResult(result) }
-        let text = result.pointee.text.map { String(cString: $0) } ?? ""
+        let text = SpokenTextNormalizer.removingUnknownTokens(result.pointee.text.map { String(cString: $0) } ?? "")
         return (text, tokens(of: result.pointee, seconds: Double(samples.count) / 16_000), Int(result.pointee.count))
     }
 

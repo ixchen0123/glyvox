@@ -43,7 +43,8 @@ public actor FluidAudioTranscriber: Transcriber {
                 let tokens = (result.tokenTimings ?? []).map {
                     WordConfidence.Token(text: $0.token, start: $0.startTime, end: $0.endTime, probability: Double($0.confidence))
                 }
-                return LocalASRDecode(text: result.text, tokens: tokens, end: LocalASRDecodeBudget.parakeetEnd(tokenCount: tokens.count))
+                return LocalASRDecode(text: SpokenTextNormalizer.removingUnknownTokens(result.text), tokens: tokens,
+                                      end: LocalASRDecodeBudget.parakeetEnd(tokenCount: tokens.count))
             }, onPart: { cues += WordConfidence.words($0.tokens) })
         }
         recovery.log(engine: id, sampleCount: samples.count)

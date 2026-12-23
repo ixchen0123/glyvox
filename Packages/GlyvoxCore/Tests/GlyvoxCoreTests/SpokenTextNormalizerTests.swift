@@ -42,6 +42,20 @@ final class SpokenTextNormalizerTests: XCTestCase {
         }
     }
 
+    /// AD-255: only the decoder's unknown token goes; anything a person can dictate stays.
+    func testUnknownTokenIsRemovedAndDictatedSymbolsStay() {
+        func removed(_ text: String) -> String { SpokenTextNormalizer.removingUnknownTokens(text) }
+        XCTAssertEqual(removed("安全に泳ぐことができ。小<unk>川の木陰"), "安全に泳ぐことができ。小川の木陰")
+        XCTAssertEqual(removed("Meet<unk> at<unk><unk> noon."), "Meet at noon.")
+        XCTAssertEqual(removed("<unk> hello <unk>"), "hello")
+        XCTAssertEqual(removed("<unk>"), "")
+        for text in ["", " a ", "a > b", "5>3 && x<y", "<div>text</div>", "Array<Int>", "x -> y => z", "cat a.txt > b.txt",
+                     "https://example.com/?a=1&b=<id>", "<io>", "The <unknown> tag", "unk", "< unk >", "audio>",
+                     "Ask what you can do.> Then stop."] {
+            XCTAssertEqual(removed(text), text)
+        }
+    }
+
     /// Terminal punctuation is conservative, normalization reports its adjustments, and
     /// normalized text still reaches the script converter unchanged.
     func testTerminalPunctuationAdjustmentsAndScriptConversion() {
