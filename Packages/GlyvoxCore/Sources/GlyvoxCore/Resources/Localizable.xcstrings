@@ -1211,13 +1211,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[%@ 未能识别]"
+            "value" : "[无法转录 %@]"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[%@ 沒有辨識到]"
+            "value" : "[無法轉錄 %@]"
           }
         }
       }
@@ -11016,19 +11016,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こしできなかった部分があります。文字起こしの中で確認できます"
+            "value" : "文字起こしできなかった部分があります。該当箇所は文字起こしに表示されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "部分片段未能识别，转录文本中已标出位置"
+            "value" : "有些片段无法转录，转录文本中已标出位置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有些片段沒有辨識到，逐字稿中已標出位置"
+            "value" : "有些片段無法轉錄，逐字稿中已標出位置。"
           }
         }
       }
@@ -11044,19 +11044,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "録音に文字起こしできなかった部分があるため、この要約は不完全な可能性があります。"
+            "value" : "録音に文字起こしできなかった部分があるため、この要約には抜けがある可能性があります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "录音中有部分片段未能识别，因此这份摘要可能不完整。"
+            "value" : "录音中有些片段无法转录，因此这份摘要可能不完整。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "錄音中有些片段沒有辨識到，因此這份摘要可能不完整。"
+            "value" : "錄音中有些片段無法轉錄，因此這份摘要可能不完整。"
           }
         }
       }

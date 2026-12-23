@@ -3282,13 +3282,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一段未能识别"
+            "value" : "无法转录这一段"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這一段沒有辨識到"
+            "value" : "無法轉錄這一段"
           }
         }
       }
