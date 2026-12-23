@@ -82,6 +82,8 @@ enum DebugRender {
                 // Ready follows practice, which leaves a new user's refinement off. Availability is
                 // injected: `done-ai-<availability>` (default available); `done-ai-on` has chosen it.
                 let ai = state.hasPrefix("done-ai-") ? String(state.dropFirst("done-ai-".count)) : "available"
+                precondition(ai == "on" || AppleIntelligenceRefiner.Availability(rawValue: ai) != nil,
+                             "Unknown availability \(ai): the render would show this Mac's own")
                 setenv("GLYVOX_RENDER_APPLE_INTELLIGENCE", ai == "on" ? "available" : ai, 1)
                 container.settings.chooseRefinement(ai == "on" ? .appleIntelligence : .none)
                 // `GLYVOX_RENDER_CLI_TOOLS` and `GLYVOX_RENDER_REFINEMENT_TRIAL` add installed
@@ -297,6 +299,14 @@ enum DebugRender {
         if RenderMode.value("LANGUAGE_NOTES") == "edited", container.isolatedData {
             container.profiles.setLanguageNotes(["zh": "CHINESE: keep technical terms in English.", "en": ""])
         }
+        // `CONFIRM=delete|reset|resetAll` on Profiles, or a cleanup scope on Settings, also saves
+        // the question macOS draws as `<page>-confirm-<appearance>.png`. Nothing is answered.
+        let confirms = RenderMode.value("CONFIRM") != nil
+        if confirms {
+            precondition(container.isolatedData, "Confirmations render from isolated data only")
+            let profile = container.profiles.addNew()
+            container.profiles.addAppRule(.family(.email), profileID: profile.id)
+        }
         // Profiles with Choose profile by app on and sample rules (AD-080).
         if pageName == "profiles-by-app" || pageName == "home-by-app" {
             let profiles = container.profiles
@@ -431,6 +441,10 @@ enum DebugRender {
                 host.layoutSubtreeIfNeeded()
                 RunLoop.main.run(until: Date().addingTimeInterval(container.settings.llm.kind.isCLI && page == .models ? 3 : 0.3))
                 if mainWindow { verifyWindowControls(in: window) }
+                if confirms {
+                    saveConfirmation(over: window, scope: RenderMode.value("CONFIRM").flatMap(DataCleanupScope.init(rawValue:)),
+                                     in: container, to: dir.appendingPathComponent("\(pageName)-confirm-\(suffix).png"))
+                }
                 if env["GLYVOX_RENDER_SCROLL_BOTTOM"] == "1" {
                     func descendants(_ view: NSView) -> [NSScrollView] {
                         (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(descendants)
@@ -471,6 +485,8 @@ enum DebugRender {
                 }
                 let name = pageName == "all" ? page.rawValue : pageName
                 saveWindow(host, to: dir.appendingPathComponent("\(name)-\(suffix).png"))
+                // Two live Settings pages would compete for the next cleanup request.
+                if confirms { window.contentView = nil }
             }
         }
     }
@@ -515,6 +531,19 @@ enum DebugRender {
         case "intercepted": fail(.unexpectedContent)
         default: progress(0.42, seconds: 170)
         }
+    }
+
+    /// The question is a sheet of its own, which only an ordered-in window can show.
+    private static func saveConfirmation(over window: NSWindow, scope: DataCleanupScope?, in container: AppContainer, to url: URL) {
+        window.orderFrontRegardless()
+        if let scope { container.navigation.requestedCleanup = scope }
+        let deadline = Date().addingTimeInterval(8)
+        while window.attachedSheet == nil, Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        guard let sheet = window.attachedSheet, let view = sheet.contentView else { preconditionFailure("No confirmation opened") }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        saveWindow(view, to: url)
+        window.endSheet(sheet, returnCode: .cancel)
+        window.orderOut(nil)
     }
 
     private static func saveWindow(_ host: NSView, to url: URL) {

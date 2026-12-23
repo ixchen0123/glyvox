@@ -179,6 +179,12 @@ These fixtures never open audio devices, play audio or request permissions.
 `native-ui`, `settings-search`, `hud-disco-settings` and `meeting-controls` compare
 English copy: on a Mac set to another language, add
 `-AppleLanguages '(en)' -AppleLocale en_US`.
+`GLYVOX_RENDER_CONFIRM` also saves the question macOS draws over a page, as
+`<page>-confirm-<appearance>.png`: `delete`, `reset` or `resetAll` with `profiles`,
+and a cleanup scope (`history`, `audio`, `historyAndAudio`, `reset`) with
+`configuration`. It needs `--e2e-local` or sample data, shows the window briefly
+and answers nothing.
+
 `GLYVOX_RENDER_SETTINGS_SPACER=<points>` with `settings-search` lengthens the
 Settings page above Updates, to check result jumps near its end.
 `--render-window models-performance <output>` measures production Home-to-Models

@@ -79,6 +79,7 @@ struct ProfilesPage: View {
         }
         .onAppear {
             if selectedProfile == nil { selection = container.profiles.activeProfileID }
+            if let name = RenderMode.value("CONFIRM") { confirmation = .rendered(name, in: container.profiles) }
         }
         .sheet(item: $presentedSheet) { sheet in
             switch sheet {
@@ -168,6 +169,16 @@ private enum ProfileConfirmation {
     case reset(RefinementProfile)
     case delete(RefinementProfile)
     case resetAll
+
+    /// `GLYVOX_RENDER_CONFIRM=delete|reset|resetAll` opens that question in a render.
+    @MainActor static func rendered(_ name: String, in store: ProfileStore) -> Self? {
+        switch name {
+        case "delete": store.profiles.last { !$0.isBuiltIn }.map(Self.delete)
+        case "reset": store.profiles.first(where: \.isBuiltIn).map(Self.reset)
+        case "resetAll": .resetAll
+        default: nil
+        }
+    }
 
     var title: String {
         switch self {
