@@ -157,7 +157,7 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
                 throw PreviewIssue(String(localized: "Install Apple Speech for \(supported.identifier) from Models, then start another recording.", bundle: .module))
             }
             guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-                throw PreviewIssue(String(localized: "Apple Speech has no available audio format. Reload its language in Models and retry.", bundle: .module))
+                throw PreviewIssue(String(localized: "Apple Speech has no available audio format. Start another recording to retry.", bundle: .module))
             }
             try Task.checkCancellation()
             let converter = try SpeechPreviewConverter(targetFormat: format)

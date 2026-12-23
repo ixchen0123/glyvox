@@ -2029,30 +2029,30 @@
         }
       }
     },
-    "Apple Speech has no available audio format. Reload its language in Models and retry." : {
+    "Apple Speech has no available audio format. Start another recording to retry." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech no tiene un formato de audio disponible. Vuelve a cargar su idioma en Modelos y reintenta."
+            "value" : "Apple Speech no tiene un formato de audio disponible. Inicia otra grabación para reintentar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech で使用できる音声形式がありません。「モデル」で言語を再読み込みしてから再試行してください。"
+            "value" : "Apple Speech で使用できる音声形式がありません。新しい録音を開始して再試行してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech 没有可用的音频格式。请在“模型”中重新加载其语言后重试。"
+            "value" : "Apple Speech 没有可用的音频格式。请开始新的录音以重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech 沒有可用的音訊格式。請在「模型」中重新載入其語言後重試。"
+            "value" : "Apple Speech 沒有可用的音訊格式。請開始新的錄音以重試。"
           }
         }
       }
@@ -6315,30 +6315,30 @@
         }
       }
     },
-    "Live preview could not convert audio. Reload Apple Speech in Models and retry." : {
+    "Live preview could not convert audio. Start another recording to retry." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vista previa en directo no pudo convertir el audio. Vuelve a cargar Apple Speech en Modelos y reintenta."
+            "value" : "La vista previa en directo no pudo convertir el audio. Inicia otra grabación para reintentar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブプレビューで音声を変換できませんでした。「モデル」で Apple Speech を再読み込みしてから再試行してください。"
+            "value" : "ライブプレビューで音声を変換できませんでした。新しい録音を開始して再試行してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "实时预览无法转换音频。请在“模型”中重新加载 Apple Speech 后重试。"
+            "value" : "实时预览无法转换音频。请开始新的录音以重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "即時預覽無法轉換音訊。請在「模型」中重新載入 Apple Speech 後重試。"
+            "value" : "即時預覽無法轉換音訊。請開始新的錄音以重試。"
           }
         }
       }
