@@ -81,6 +81,16 @@ unreadable session metadata, preserving corrupt files while listing other valid
 drafts. A separate recovery issue offers Retry to rescan. Recovery saves the
 available audio without creating a transcript.
 
+A recording that ends without the user stopping it (sleep, a capture failure,
+fifteen seconds without buffers or the two-hour limit) is told once in the
+recording window, for five seconds and by VoiceOver: why it stopped, and that
+what was recorded is in Transcribe. The message shows in Classic when the
+recording window is None. `ScreenPresence` holds it while the Mac or its displays
+sleep or the session is locked. A save that fails is told the same way, also after
+the user's own stop; a normal stop and Quit say nothing. The menu keeps Recording
+Stopped… until Transcribe is the page in an active window. Drafts found at launch
+use the same menu item without a message.
+
 ## Transcription and deletion
 
 Every saved recording has a Transcribe action that opens `MediaImportSheet`

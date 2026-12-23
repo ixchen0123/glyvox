@@ -4,6 +4,18 @@ import QuartzCore
 import SwiftUI
 import os
 
+extension HUDStyle {
+    /// None hides recordings and ordinary results, never why something went wrong (AD-297).
+    /// `required` is a command that must show its recording.
+    func shown(for state: PipelineState, required: Bool) -> HUDStyle {
+        guard self == .none else { return self }
+        switch state {
+        case .failed, .notice(_, requiresAttention: true): return .classic
+        default: return required ? .classic : .none
+        }
+    }
+}
+
 /// Content-sized recording HUD. Never takes focus, so the target app keeps its cursor.
 @MainActor
 final class IndicatorPanelController {
@@ -115,6 +127,11 @@ final class IndicatorPanelController {
         return size
     }
 
+    /// Judged by what the window shows: the pipeline returns to idle before a message ends.
+    private var shownStyle: HUDStyle {
+        styleProvider().shown(for: lastVisibleState, required: pipeline.requiresRecordingWindow)
+    }
+
     func update(for state: PipelineState, isStateChange: Bool = true) {
         if state == .recording {
             recordingStart = pipeline.recordingStartedAt
@@ -129,7 +146,7 @@ final class IndicatorPanelController {
         case .idle:
             if messageTimeoutTask != nil, dismissalID == nil {
                 if flatSurfacesProvider() != currentFlatSurfaces
-                    || styleProvider() != currentStyle || discoProvider() != currentDisco
+                    || shownStyle != currentStyle || discoProvider() != currentDisco
                     || discoIntensityProvider() != currentDiscoIntensity || timerProvider() != currentTimer
                     || liveTextProvider() != currentLiveText { show() }
                 return
@@ -146,20 +163,31 @@ final class IndicatorPanelController {
                 if dismissalID == nil { show() }
                 return
             }
-            cancelDismissal()
-            lastVisibleState = state
-            show()
-            messageTimeoutTask = Task { [weak self] in
-                do { try await Task.sleep(for: .seconds(5)) }
-                catch { return }
-                guard !Task.isCancelled else { return }
-                self?.dismiss()
-            }
+            showMessage(state)
         default:
             if state == .inserting, dismissalID != nil { return }
             cancelDismissal()
             lastVisibleState = state
             show()
+        }
+    }
+
+    /// A message from work outside dictation, such as a recording in Transcribe that
+    /// ended by itself (AD-295). Looks and leaves like a dictation's notice, spoken once.
+    func present(_ message: String) {
+        showMessage(.notice(message))
+        announce(message, panel)
+    }
+
+    private func showMessage(_ state: PipelineState) {
+        cancelDismissal()
+        lastVisibleState = state
+        show()
+        messageTimeoutTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(5)) }
+            catch { return }
+            guard !Task.isCancelled else { return }
+            self?.dismiss()
         }
     }
 
@@ -244,7 +272,7 @@ final class IndicatorPanelController {
     }
 
     private func show() {
-        let style = styleProvider()
+        let style = shownStyle
         guard style != .none else {
             panel.orderOut(nil)
             // Tear down animated content when the user hides the recording window.

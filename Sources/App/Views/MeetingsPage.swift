@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// Meetings and imported media share a durable library; dictation remains in History.
 struct MeetingsPage: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.appearsActive) private var windowActive
     @State private var entries: [MeetingLibraryEntry] = []
     @State private var query = ""
     @State private var loading = false
@@ -114,6 +115,10 @@ struct MeetingsPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in Task { await reload() } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             container.meeting?.refreshDrafts(); Task { await reload() }
+        }
+        // This page says why a recording stopped, so the menu no longer has to (AD-295).
+        .onChange(of: windowActive && container.meeting?.unseenStop != nil, initial: true) { _, seen in
+            if seen { container.meeting?.noteStopSeen() }
         }
         .onChange(of: container.meeting?.saved?.id) { _, saved in
             if saved != nil { query = ""; Task { await reload() } }

@@ -25,6 +25,17 @@ final class MeetingController {
     var issue: String?
     private(set) var recoveryIssue: String?
     var onBusyChanged: ((Bool) -> Void)?
+    /// Told once, after saving, when a recording ended without the user stopping it or
+    /// could not be saved (AD-295).
+    @ObservationIgnored var onUnexpectedStop: ((String) -> Void)?
+    private var stopNotice: String?
+    private var draftsSeen = false
+    /// What the menu keeps until Transcribe has been open: that notice, or recordings a
+    /// crash or restart cut off.
+    var unseenStop: String? {
+        stopNotice ?? (draftsSeen || drafts.isEmpty || isBusy ? nil
+            : String(localized: "Any captured audio remains available for recovery in Transcribe."))
+    }
     /// Display-only live transcript (AD-084). The saved transcript still comes
     /// from the post-recording job; this text is never stored.
     private(set) var liveTranscriptActive = false
@@ -55,9 +66,10 @@ final class MeetingController {
         self.directory = directory; self.history = history; self.canStart = canStart
         refreshDrafts()
         sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in await self?.interrupt(reason: String(localized: "Recording stopped when the Mac went to sleep.")) }
+            Task { @MainActor in await self?.interrupt(.unexpected(String(localized: "Recording stopped when the Mac went to sleep."))) }
         }
     }
+    func noteStopSeen() { stopNotice = nil; draftsSeen = true }
     func refreshDrafts() {
         do {
             let scan = try MeetingAudioStore.scanDrafts(in: directory)
@@ -86,7 +98,7 @@ final class MeetingController {
                         self.microphoneReceived = status.microphoneReceived; self.systemReceived = status.systemReceived
                     }
                 }, { [weak self] message in
-                    Task { @MainActor in guard self?.generation == token else { return }; await self?.interrupt(reason: message) }
+                    Task { @MainActor in guard self?.generation == token else { return }; await self?.interrupt(.unexpected(message)) }
                 })
                 session = capture
                 try Task.checkCancellation()
@@ -107,9 +119,9 @@ final class MeetingController {
                             self.microphoneLevel = 0; self.systemLevel = 0
                         }
                         if Date().timeIntervalSince(self.lastAudioAt) >= 15 {
-                            await self.stop(reason: String(localized: "No audio was received for 15 seconds. Check app audio and microphone permissions.")); return
+                            await self.end(.unexpected(String(localized: "Recording stopped because no audio was received for 15 seconds."))); return
                         }
-                        if self.elapsed >= MediaConfiguration.maximumDuration { await self.stop(reason: String(localized: "Recording stopped at the two-hour limit.")); return }
+                        if self.elapsed >= MediaConfiguration.maximumDuration { await self.end(.unexpected(String(localized: "Recording stopped at the two-hour limit."))); return }
                     }
                 }
             } catch {
@@ -172,12 +184,29 @@ final class MeetingController {
         liveSession?.cancel(); liveSession = nil
         liveTranscriptActive = false; liveText = ""; liveIssue = nil
     }
-    private func interrupt(reason: String) async {
-        if state == .starting { issue = reason; task?.cancel() }
-        else { await stop(reason: reason) }
+    /// Who ended the recording. Only an ending nobody asked for is announced.
+    private enum Ending {
+        case user, quit
+        /// Sleep, Glyvox's own limits or a capture failure.
+        case unexpected(String)
+
+        var reason: String? {
+            switch self {
+            case .user: nil
+            case .quit: String(localized: "Recording stopped when Glyvox quit.")
+            case .unexpected(let reason): reason
+            }
+        }
     }
-    func stop(reason: String? = nil) async {
+    private func interrupt(_ ending: Ending) async {
+        if state == .starting { issue = ending.reason; task?.cancel() }
+        else { await end(ending) }
+    }
+    func stop() async { await end(.user) }
+    private func end(_ ending: Ending) async {
         guard state == .recording, let capture = session else { return }
+        let reason = ending.reason
+        var notice: String?
         state = .finishing; timer?.cancel(); timer = nil
         // Free the speech engine before saving; the saved transcript never uses this text.
         stopLiveTranscript()
@@ -187,12 +216,28 @@ final class MeetingController {
             saved = try await Task.detached { try MeetingAudioStore.recover(draft, directory: directory, history: history, interrupted: reason != nil) }.value
             if !title.isEmpty, let id = saved?.id { saved = try history.renameRecording(id: id, title: title) }
             issue = reason ?? saved?.captureIssue
+            notice = reason.map { Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: $0) }
+        } catch MeetingError.noAudio {
+            // Nothing arrived, so nothing waits for recovery.
+            issue = MeetingError.noAudio.localizedDescription
+            notice = [reason, String(localized: "Nothing was recorded.")].compactMap { $0 }.joined(separator: " ")
+            try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
         } catch {
-            issue = error.localizedDescription + " " + String(localized: "Any captured audio remains available for recovery in Transcribe.")
+            issue = Self.adding(String(localized: "Any captured audio remains available for recovery in Transcribe."), to: error.localizedDescription)
+            // A failed save is told even when the user stopped the recording.
+            notice = issue
             try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
         }
         session = nil; finish(); refreshDrafts()
         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
+        if case .quit = ending { return }
+        guard let notice else { return }
+        stopNotice = notice
+        onUnexpectedStop?(notice)
+    }
+    /// Says where the audio is once: some reasons already name the page.
+    private static func adding(_ whereabouts: String, to reason: String) -> String {
+        reason.contains(Page.meetings.title) ? reason : reason + " " + whereabouts
     }
     /// Returns once a started recovery has saved its recording or failed.
     func recovered() async { await task?.value }
@@ -215,7 +260,7 @@ final class MeetingController {
     }
     func prepareForQuit() async {
         if state == .starting { task?.cancel(); await task?.value }
-        if state == .recording { await stop(reason: String(localized: "Recording stopped when Glyvox quit.")) }
+        if state == .recording { await end(.quit) }
         // A save already in progress must finish before models and process teardown.
         while state == .finishing { try? await Task.sleep(for: .milliseconds(25)) }
     }
@@ -228,5 +273,6 @@ final class MeetingController {
         microphoneReceived = receiving; systemReceived = receiving
         microphoneLevel = microphone; systemLevel = system
     }
+    func previewStop(_ notice: String) { stopNotice = notice }
     #endif
 }

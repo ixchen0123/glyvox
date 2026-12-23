@@ -61,6 +61,9 @@ struct MenuView: View {
             }
             .help(container.hotkeys.statusText)
         }
+        if let stopped = container.meeting?.unseenStop {
+            Button(MenuTitle.fit(String(localized: "Recording Stopped…"))) { show(.meetings) }.help(stopped)
+        }
         Button(String(localized: "Record Audio…")) { show(.meetings); container.meeting?.isPresented = true }
             .disabled(container.pipeline.isBusy || container.meeting == nil)
         Button(String(localized: "History…")) { show(.history) }

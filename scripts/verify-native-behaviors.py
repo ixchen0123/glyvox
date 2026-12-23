@@ -185,6 +185,7 @@ enum HUDStyle: String, CaseIterable {
     var recordingLimit: TimeInterval?
     var limitStopNotice: String?
     var reopensRecordingWindow: Bool { limitStopNotice != nil }
+    var requiresRecordingWindow = false
 }
 
 // The capsule, live-text card and its notice are compiled in full from
@@ -212,11 +213,12 @@ enum HUDStyle: String, CaseIterable {
         let showHUD = CommandLine.arguments.contains("--show-hud")
         let desktop = NSScreen.screens.reduce(NSRect.zero) { $0.union($1.frame) }
         let fixtureScreen = NSRect(x: desktop.maxX + 1000, y: desktop.minY, width: 800, height: 600)
+        var spoken: [String] = []
         let controller = IndicatorPanelController(pipeline: pipeline, style: { style }, flatSurfaces: { flat },
             disco: { disco },
             timer: { timer },
             messagePasteboard: pasteboard, reduceMotion: { reduceMotion },
-            screenFrame: showHUD ? nil : { fixtureScreen })
+            screenFrame: showHUD ? nil : { fixtureScreen }, announce: { text, _ in spoken.append(text) })
         func assertOffscreen() {
             guard !showHUD else { return }
             for panel in NSApp.windows where panel is NSPanel && panel.isVisible {
@@ -289,8 +291,37 @@ enum HUDStyle: String, CaseIterable {
         update(.recording)
         precondition(visible(), "Cube must show after None")
         style = .none
-        update(.notice("Fixture notice"))
-        precondition(!visible(), "None must also hide a pending notice HUD")
+        update(.notice("Dictation copied", requiresAttention: false))
+        precondition(!visible(), "None must also hide an ordinary result")
+        // AD-297: None still says why nothing was recorded, for the usual five seconds.
+        for message in [PipelineState.failed("No audio arrived"), .notice("Stopped at the limit")] {
+            update(.recording)
+            precondition(!visible(), "None must hide the recording again")
+            update(message)
+            let panel = NSApp.windows.first { $0 is NSPanel && $0.isVisible }
+            precondition((panel?.contentView as? NSHostingView<RecordingHUDView>)?.rootView.style == .classic,
+                         "None must show a problem in Classic")
+            update(.idle)
+            controller.update(for: .idle, isStateChange: false)
+            precondition(visible(), "The pipeline's idle reset must not hide the reason")
+        }
+        update(.recording)
+        precondition(!visible() && spoken.isEmpty)
+        pipeline.requiresRecordingWindow = true
+        update(.recording)
+        precondition(visible(), "A command that must show its recording overrides None")
+        pipeline.requiresRecordingWindow = false
+        update(.idle)
+        // AD-295: a recording in Transcribe that ended by itself, while dictation is idle.
+        controller.present("Recording stopped. Saved in Transcribe.")
+        let told = ContinuousClock.now
+        precondition(visible() && spoken == ["Recording stopped. Saved in Transcribe."], "Shown and spoken once: \(spoken)")
+        controller.update(for: .idle, isStateChange: false)
+        try await Task.sleep(until: told.advanced(by: .milliseconds(4500)), clock: .continuous)
+        precondition(visible() && spoken.count == 1, "The message stays readable for five seconds")
+        try await Task.sleep(until: told.advanced(by: .milliseconds(6000)), clock: .continuous)
+        precondition(!visible(), "The message must leave by itself")
+        print("PASS: None shows problems and stopped recordings in Classic, and nothing else")
         print("PASS: real NSPanel Classic to None to Cube to None visibility")
 
         for activeStyle in HUDStyle.visibleStyles {
@@ -623,7 +654,14 @@ enum HUDStyle: String, CaseIterable {
         update(.idle)
         style = .none
         update(.idle)
-        precondition(!visible(), "None must hide a persistent diagnostic even after the pipeline resets to idle")
+        precondition(visible(), "Choosing None must not take away an error still being read (AD-297)")
+        style = .classic
+        update(.recording)
+        update(.notice("Dictation copied", requiresAttention: false))
+        update(.idle)
+        style = .none
+        update(.idle)
+        precondition(!visible(), "Choosing None must hide an ordinary result even after the pipeline resets to idle")
         print("PASS: repeated completion, late notices, interrupted fade, cancellation and failure visibility")
     }
 }

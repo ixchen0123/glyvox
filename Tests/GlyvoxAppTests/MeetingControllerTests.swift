@@ -1,3 +1,4 @@
+import AppKit
 import GlyvoxCore
 import XCTest
 
@@ -7,6 +8,8 @@ import XCTest
 final class MeetingControllerTests: XCTestCase {
     private var root: URL!
     private var history: HistoryStore!
+    private var failCapture: (@Sendable (String) -> Void)?
+    private var told: [String] = []
 
     override func setUp() async throws {
         root = TestScratch.directory.appendingPathComponent("glyvox-meeting-\(UUID().uuidString)")
@@ -19,12 +22,29 @@ final class MeetingControllerTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func controller(canStart: Bool = true, failure: MeetingError? = nil, waits: Bool = false) -> MeetingController {
+    private func controller(canStart: Bool = true, failure: MeetingError? = nil, waits: Bool = false,
+                            silent: Bool = false, stopFailure: MeetingError? = nil) -> MeetingController {
         let controller = MeetingController(directory: root, history: history, canStart: { canStart })
-        controller.captureFactory = { directory, microphone, _, _ in
-            try SyntheticCapture(directory: directory, microphone: microphone, failure: failure, waits: waits)
+        controller.captureFactory = { [weak self] directory, microphone, _, onFailure in
+            self?.failCapture = onFailure
+            return try SyntheticCapture(directory: directory, microphone: microphone, failure: failure, waits: waits,
+                                        silent: silent, stopFailure: stopFailure)
         }
+        controller.onUnexpectedStop = { [weak self] in self?.told.append($0) }
         return controller
+    }
+
+    private func record(with controller: MeetingController) async throws {
+        controller.start(applicationID: nil, microphoneID: nil, microphone: false)
+        try await controller.started()
+    }
+
+    private func waitUntilIdle(_ controller: MeetingController) async throws {
+        let deadline = Date().addingTimeInterval(10)
+        while controller.isBusy {
+            guard Date() < deadline else { return XCTFail("The recording did not end") }
+            try await Task.sleep(for: .milliseconds(5))
+        }
     }
 
     func testCommandWaitsForCaptureAndNamesTheRecording() async throws {
@@ -67,6 +87,85 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertFalse(abandoned.isBusy)
         XCTAssertTrue(try MeetingAudioStore.drafts(in: root).isEmpty)
         XCTAssertTrue(try history.meetings().isEmpty)
+        XCTAssertEqual(told, [], "A start that failed is explained where it was asked for")
+    }
+
+    /// AD-295: an ending nobody asked for is told once, after saving, and stays for the menu until seen.
+    func testRecordingThatEndsByItselfIsToldOnceWithWhereItIs() async throws {
+        let saved = "What was recorded is saved in Transcribe."
+        let controller = controller()
+        try await record(with: controller)
+        XCTAssertNil(controller.unseenStop)
+        failCapture?("Capture was interrupted.")
+        failCapture?("Capture was interrupted.")
+        try await waitUntilIdle(controller)
+        XCTAssertNotNil(controller.saved, "Told only once the audio is safe")
+        XCTAssertEqual(controller.issue, "Capture was interrupted.")
+        XCTAssertEqual(told, ["Capture was interrupted. " + saved])
+        XCTAssertEqual(controller.unseenStop, told.last)
+        controller.noteStopSeen()
+        XCTAssertNil(controller.unseenStop)
+
+        // A reason that already names the page is not followed by the same words.
+        let reason = MeetingError.invalidClock.localizedDescription
+        try await record(with: controller)
+        failCapture?(reason)
+        try await waitUntilIdle(controller)
+        XCTAssertEqual(told.last, reason)
+
+        try await record(with: controller)
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: nil)
+        try await waitUntilIdle(controller)
+        XCTAssertEqual(told.last, "Recording stopped when the Mac went to sleep. " + saved)
+        XCTAssertEqual(told.count, 3)
+    }
+
+    func testOwnStopAndQuitSayNothing() async throws {
+        let controller = controller()
+        try await record(with: controller)
+        await controller.stop()
+        try await record(with: controller)
+        await controller.prepareForQuit()
+        XCTAssertNotNil(controller.saved)
+        XCTAssertEqual(told, [])
+        XCTAssertNil(controller.unseenStop)
+    }
+
+    /// The user's own stop is told too when nothing was kept, or the save failed.
+    func testUnsavedRecordingIsToldWhoeverStoppedIt() async throws {
+        let silent = controller(silent: true)
+        try await record(with: silent)
+        await silent.stop()
+        XCTAssertEqual(told, ["Nothing was recorded."])
+        XCTAssertEqual(silent.issue, MeetingError.noAudio.localizedDescription)
+        XCTAssertTrue(silent.drafts.isEmpty)
+
+        let failing = controller(stopFailure: .storage)
+        try await record(with: failing)
+        await failing.stop()
+        XCTAssertEqual(told.count, 2)
+        XCTAssertEqual(told.last, failing.issue)
+        XCTAssertEqual(failing.issue, MeetingError.storage.localizedDescription, "It already says where the audio is")
+        XCTAssertEqual(failing.drafts.count, 1, "The audio waits for recovery")
+    }
+
+    /// A recording cut off by a crash or restart waits in the menu without a message.
+    func testInterruptedRecordingWaitsInTheMenuUntilSeen() throws {
+        XCTAssertNil(controller().unseenStop)
+        let writer = try MeetingAudioWriter(directory: root, microphone: false)
+        try writer.append([Float](repeating: 0.2, count: 16_000), track: .system, at: 0)
+        let relaunched = controller()
+        XCTAssertEqual(relaunched.drafts.count, 1)
+        XCTAssertNotNil(relaunched.unseenStop)
+        XCTAssertEqual(told, [])
+        relaunched.noteStopSeen()
+        XCTAssertNil(relaunched.unseenStop)
+    }
+
+    func testContainerListensForRecordingsThatEndByThemselves() {
+        let fixture = IsolatedContainer()
+        defer { fixture.tearDown() }
+        XCTAssertNotNil(fixture.container.meeting?.onUnexpectedStop)
     }
 }
 
@@ -75,19 +174,26 @@ private actor SyntheticCapture: MeetingCapturing {
     private let writer: MeetingAudioWriter
     private let failure: MeetingError?
     private let waits: Bool
+    private let silent: Bool
+    private let stopFailure: MeetingError?
 
-    init(directory: URL, microphone: Bool, failure: MeetingError?, waits: Bool) throws {
+    init(directory: URL, microphone: Bool, failure: MeetingError?, waits: Bool, silent: Bool, stopFailure: MeetingError?) throws {
         writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
         id = writer.id
         self.failure = failure
         self.waits = waits
+        self.silent = silent
+        self.stopFailure = stopFailure
     }
 
     func start(applicationID: Int32?, microphoneID: String?, includeMicrophone: Bool, microphoneChannel: Int?) async throws {
         if let failure { throw failure }
         if waits { try await Task.sleep(for: .seconds(600)) }
-        try writer.append([Float](repeating: 0.2, count: 32_000), track: .system, at: 0)
+        if !silent { try writer.append([Float](repeating: 0.2, count: 32_000), track: .system, at: 0) }
     }
 
-    func stop(reason: String?) async throws -> MeetingDraft { try writer.finish(reason: reason) }
+    func stop(reason: String?) async throws -> MeetingDraft {
+        if let stopFailure { throw stopFailure }
+        return try writer.finish(reason: reason)
+    }
 }

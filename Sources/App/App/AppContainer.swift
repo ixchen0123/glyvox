@@ -114,6 +114,7 @@ final class AppContainer {
     @ObservationIgnored private var appearanceUpdatesStarted = false
     @ObservationIgnored private var appIconController: AppIconController?
     private var indicator: IndicatorPanelController?
+    @ObservationIgnored private var screenPresence: ScreenPresence?
     private var audioCleanupTask: Task<Void, Never>?
     /// AD-293: counts older dictations once for the time saved; Home waits for it.
     private(set) var typedCharactersTask: Task<Void, Never>?
@@ -231,6 +232,13 @@ final class AppContainer {
             self?.pipeline.isCapturingMeeting = busy
             self?.refreshModelBusyState()
         }
+        meeting?.onUnexpectedStop = { [weak self] notice in
+            self?.screenPresence?.whenPresent {
+                // A dictation begun meanwhile keeps its window; the menu still tells.
+                guard let self, !self.pipeline.state.isBusy else { return }
+                self.indicator?.present(notice)
+            }
+        }
         media?.onBusyChanged = { [weak self] busy in
             self?.pipeline.isProcessingMedia = busy
             self?.refreshModelBusyState()
@@ -257,16 +265,14 @@ final class AppContainer {
         Self.log.notice("start: accessibility=\(AccessibilityAccess.current.rawValue, privacy: .public)")
 
         let panel = IndicatorPanelController(pipeline: pipeline,
-            style: { [weak self] in
-                guard let self else { return .classic }
-                return self.settings.hudStyle == .none && self.pipeline.requiresRecordingWindow ? .classic : self.settings.hudStyle
-            },
+            style: { [weak self] in self?.settings.hudStyle ?? .classic },
             flatSurfaces: { [weak self] in self?.settings.effectiveInterfaceStyle == .flat },
             disco: { [weak self] in self?.settings.hudDiscoEnabled ?? false },
             discoIntensity: { [weak self] in self?.settings.hudDiscoIntensity ?? AppSettings.defaultDiscoIntensity },
             timer: { [weak self] in self?.settings.hudTimer ?? HUDTimerOptions() },
             liveText: { [weak self] in self?.settings.liveText ?? LiveTextOptions() })
         indicator = panel
+        screenPresence = ScreenPresence()
         pipeline.reviewBeforePaste = { [weak self] review, samples in
             guard let self else { return .draft(review.proposed) }
             self.indicator?.deliveryCompleted()

@@ -202,6 +202,18 @@ enum MenuVerification {
         app.attention.update(nil)
         precondition(titles(makeMenu()).first == L("Start Dictation"), "A solved problem must leave the menu")
 
+        // AD-295: a recording that ended by itself stays in the recording group until Transcribe is open.
+        app.meeting?.previewStop("Fixture reason")
+        let stopped = makeMenu()
+        let stoppedTitle = L("Recording Stopped…")
+        precondition(Array(titles(stopped).prefix(3)) == [L("Start Dictation"), stoppedTitle, L("Record Audio…")],
+                     "Unexpected recording group: \(titles(stopped))")
+        precondition(MenuTitle.fits(stoppedTitle) && stopped.items.filter(\.isSeparatorItem).count == 2)
+        precondition(stopped.items[1].toolTip == "Fixture reason", "The reason belongs in the tooltip")
+        record("recording-stopped", stopped)
+        app.meeting?.noteStopSeen()
+        precondition(!titles(makeMenu()).contains(stoppedTitle), "Opening Transcribe must clear the item")
+
         app.models.llmStatus.set(.remote)
         app.engineStatus.setPreviewState(app.speechConfig.engineID, .notLoaded)
         precondition(!titles(submenu(makeMenu(), L("Models"))).contains(L("Unload Models")))

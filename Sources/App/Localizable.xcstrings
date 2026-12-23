@@ -21712,34 +21712,6 @@
         }
       }
     },
-    "No audio was received for 15 seconds. Check app audio and microphone permissions." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se recibió audio durante 15 segundos. Revisa los permisos de audio de apps y del micrófono."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "15 秒間音声を受信していません。アプリの音声とマイクの権限を確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已有 15 秒没有收到音频。请检查 App 音频和麦克风权限。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已有 15 秒沒有收到音訊。請檢查 App 音訊與麥克風權限。"
-          }
-        }
-      }
-    },
     "No cloud models match your search." : {
       "localizations" : {
         "es" : {
@@ -22940,6 +22912,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未在 Glyvox 中完整測試，可能無法載入或轉錄品質不佳。"
+          }
+        }
+      }
+    },
+    "Nothing was recorded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se grabó nada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も録音されませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有录到任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有錄到任何內容。"
           }
         }
       }
@@ -27810,6 +27810,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已取消開始錄音。"
+          }
+        }
+      }
+    },
+    "Recording Stopped…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación detenida…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音が停止しました…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已停止…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已停止⋯"
+          }
+        }
+      }
+    },
+    "Recording stopped because no audio was received for 15 seconds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo porque no se recibió audio durante 15 segundos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 秒間音声が届かなかったため録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 秒没有收到音频，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 秒沒有收到音訊，錄音已停止。"
           }
         }
       }
@@ -37902,6 +37958,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Warp、Zed、Ghostty 等 App：仍需按 Shift"
+          }
+        }
+      }
+    },
+    "What was recorded is saved in Transcribe." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo grabado está guardado en Transcribir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "それまでの録音は「文字起こし」に保存されています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已录下的部分保存在“转录”中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已錄下的部分保存在「轉錄」中。"
           }
         }
       }

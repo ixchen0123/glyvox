@@ -90,7 +90,7 @@ public enum SettingsCatalog {
         SettingSpec("appearance.light-icon", "App icon in light mode.", .choice(appIcons), "carved-wave"),
         SettingSpec("appearance.dark-icon", "App icon in dark mode.", .choice(appIcons), "night-wave"),
         // Recording window
-        SettingSpec("recording-window.style", "Animation in the recording window; none hides the window.",
+        SettingSpec("recording-window.style", "Animation in the recording window; none shows only errors and messages that need attention.",
                     .choice(["classic", "cube", "sonic", "orbit", "silk", "none"]), "classic"),
         SettingSpec("recording-window.disco", "Color the animation with your voice.", .boolean, false),
         SettingSpec("recording-window.disco-intensity", "How vivid Disco's colors are.", .number(0...1), 0.5),

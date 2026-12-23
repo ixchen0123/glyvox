@@ -16,7 +16,7 @@ the next time Glyvox opens.
 | `appearance.language` | system, en, es, ja, zh-Hans, zh-Hant | `system` | Interface language. Speech languages are separate. Restart. |
 | `appearance.light-icon` | pure-wave, carved-wave, night-wave | `carved-wave` | App icon in light mode. |
 | `appearance.dark-icon` | pure-wave, carved-wave, night-wave | `night-wave` | App icon in dark mode. |
-| `recording-window.style` | classic, cube, sonic, orbit, silk, none | `classic` | Animation in the recording window; none hides the window. |
+| `recording-window.style` | classic, cube, sonic, orbit, silk, none | `classic` | Animation in the recording window; none shows only errors and messages that need attention. |
 | `recording-window.disco` | on or off | `off` | Color the animation with your voice. |
 | `recording-window.disco-intensity` | 0 to 1 | `0.5` | How vivid Disco's colors are. |
 | `recording-window.timer` | on or off | `off` | Show the recording time. |
