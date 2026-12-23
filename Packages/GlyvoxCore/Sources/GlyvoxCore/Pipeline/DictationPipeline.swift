@@ -250,6 +250,10 @@ public final class DictationPipeline {
     /// Why the dictation being processed stopped by itself. Nil when the user stopped
     /// it, and for a retry of an older recording.
     public var limitStopNotice: String? { limitStop?.token == generation ? limitStop?.notice : nil }
+    /// A review closes the recording window. It opens again only for what the user cannot know:
+    /// why a recording stopped by itself (AD-265), or that Paste did not paste (AD-278).
+    public var reopensRecordingWindow: Bool { limitStopNotice != nil || explainsRefusedPaste }
+    var explainsRefusedPaste = false
     public internal(set) var lastRecordingDuration: TimeInterval = 0
 
     public var onStateChange: ((PipelineState) -> Void)?

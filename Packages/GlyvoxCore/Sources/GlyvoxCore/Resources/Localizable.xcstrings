@@ -14969,6 +14969,35 @@
           }
         }
       }
+    },
+    "Not pasted, because the original text field changed or couldn’t be checked. Your text is in History." : {
+      "comment" : "Recording window: the user chose Paste after reviewing a dictation",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pegó porque el campo de texto original cambió o no se pudo comprobar. Tu texto está en el Historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元の入力欄が変わったか確認できなかったため、ペーストしませんでした。テキストは「履歴」にあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有粘贴，因为原来的文本框已改变或无法确认。你的文本在“历史记录”中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有貼上，因為原本的文字欄位已改變或無法確認。你的文字在「記錄」中。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

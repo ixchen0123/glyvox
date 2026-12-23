@@ -13,6 +13,8 @@ extension DictationPipeline {
         var noticeRequiresAttention = true
         /// Show the draft receipt only after the ordered history write succeeds.
         var reviewDraft = false
+        /// That draft was meant to be pasted (AD-278).
+        var refusedPaste = false
         var deliveryError: String?
         /// The destination confirmed the text.
         var inserted = false
@@ -121,6 +123,7 @@ extension DictationPipeline {
                 }
                 report.sentUnverified = result.delivery == .sentUnverified
                 report.reviewDraft = speed.reviewed && !result.wasSent
+                report.refusedPaste = report.reviewDraft
                 // `inserted` records only confirmed text. A paste sent to a
                 // validated caretless editor succeeded without confirmation.
                 report.inserted = result.didInsert
@@ -387,6 +390,8 @@ extension DictationPipeline {
             if report.reviewDraft, ownsState, self.generation == token, self.state == .idle {
                 // The next recording can start while this tail runs. Never
                 // overwrite its HUD or announce a memory-only draft as saved.
+                self.explainsRefusedPaste = report.refusedPaste
+                defer { self.explainsRefusedPaste = false }
                 if savesHistory && !self.hasUnsavedDictations && self.historyStorageError == nil {
                     self.publishDeliveryNotice(notice, requiresAttention: noticeRequiresAttention)
                 } else {

@@ -49,10 +49,21 @@ final class TextDeliveryRegressionTests: XCTestCase {
                 else { editor.currentField = editor.otherField }
                 return .paste("Use customer_service")
             }
+            // AD-278: the review closed the recording window, so nothing said that Paste had not pasted.
+            var notices: [String] = [], reopened: [Bool] = []
+            fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] state in
+                guard case .notice(let text, _) = state, let pipeline else { return }
+                notices.append(text)
+                reopened.append(pipeline.reopensRecordingWindow)
+            }
             try await fixture.dictate(toggle: false)
             for _ in 0..<600 where fixture.outcomes.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
             await fixture.pipeline.finishPendingDelivery()
             XCTAssertEqual(fixture.outcomes, ["Use customer_service"])
+            XCTAssertEqual(notices.count, 1)
+            if !dropped { XCTAssertEqual(notices, [TextInserter.refusedPasteNotice]) }
+            XCTAssertEqual(reopened, [true])
+            XCTAssertFalse(fixture.pipeline.reopensRecordingWindow, "Only that notice reopens it")
             XCTAssertEqual(fixture.delivered, 0)
             XCTAssertEqual(editor.posts, dropped ? 1 : 0)
             XCTAssertTrue(editor.pasted.isEmpty)
@@ -243,7 +254,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         @MainActor func expectDraft(_ destination: InsertionTarget?) async {
             let result = await inserter.insertReviewed(Editor.dictation, target: destination)
             XCTAssertEqual(result.delivery, .notDelivered)
-            XCTAssertEqual(result.notice, "Draft kept in History. Nothing was pasted or sent.")
+            XCTAssertEqual(result.notice, TextInserter.refusedPasteNotice)
             XCTAssertEqual(editor.clipboard.changeCount, change)
             XCTAssertEqual(editor.activations, 0)
             XCTAssertEqual(editor.posts, 0)

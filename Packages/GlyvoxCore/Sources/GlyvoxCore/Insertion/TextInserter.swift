@@ -305,9 +305,14 @@ public final class TextInserter {
                                     confirmation: confirmation, reviewedTarget: target, onDelivered: onDelivered)
     }
 
+    /// The user chose Paste, so this says why nothing arrived. Keeping the draft has its own receipt.
+    static var refusedPasteNotice: String {
+        String(localized: "Not pasted, because the original text field changed or couldn’t be checked. Your text is in History.", bundle: .module)
+    }
+
     private static var keptDraft: InsertionResult {
         InsertionResult(method: .clipboardOnly,
-            notice: String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module),
+            notice: refusedPasteNotice,
             detail: String(localized: "Destination changed.", bundle: .module))
     }
 

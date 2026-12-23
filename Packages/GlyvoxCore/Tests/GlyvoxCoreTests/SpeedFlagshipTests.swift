@@ -835,6 +835,7 @@ final class SpeedPipelineTests: XCTestCase {
             f.pipeline.onStateChange = { [weak pipeline = f.pipeline] state in
                 if case .notice(let message, _) = state, message.contains("Draft kept in History") {
                     receipts.append(pipeline?.hasUnsavedDictations == false)
+                    XCTAssertEqual(pipeline?.reopensRecordingWindow, false, "Keeping the draft was the user's own choice")
                 }
             }
             try await f.dictate()
