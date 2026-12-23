@@ -10,6 +10,9 @@ public final class ModelDownloadStore {
         /// False when the failure would repeat, so the interface offers another model instead.
         public var canRetry = true
         public var cancelling = false
+        /// The user stopped it, which is not a failure.
+        public var isCancelled = false
+        public var failure: String? { isCancelled ? nil : error }
         /// Nothing arrived for ten seconds. Shorter gaps are not worth mentioning.
         public var isStalled = false
         /// From the speed of the last ten seconds. Nil while that says too little.
@@ -17,6 +20,8 @@ public final class ModelDownloadStore {
         fileprivate let token: UUID
     }
     public private(set) var jobs: [String: Job] = [:]
+    /// Failures of this session that no page has shown yet, by engine ID.
+    public private(set) var unseenFailures: Set<String> = []
     @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var rates: [String: DownloadRate] = [:]
     @ObservationIgnored private let now: @Sendable () -> Double
@@ -42,9 +47,15 @@ public final class ModelDownloadStore {
 
     #if DEBUG
     /// Isolated UI render data; does not start a transfer or change installed files.
-    public func setPreviewProgress(_ progress: ModelDownloader.Progress, for config: ASRConfig) {
+    public func setPreviewProgress(_ progress: ModelDownloader.Progress, isStalled: Bool = false, secondsRemaining: Double? = nil,
+                                   for config: ASRConfig) {
         guard tasks[config.engineID] == nil else { return }
-        jobs[config.engineID] = Job(progress: progress, token: UUID())
+        jobs[config.engineID] = Job(progress: progress, isStalled: isStalled, secondsRemaining: secondsRemaining, token: UUID())
+    }
+
+    public func setPreviewFailure(_ error: any Error, for config: ASRConfig) {
+        guard tasks[config.engineID] == nil else { return }
+        end(config.engineID, with: error, cancelled: error is CancellationError, token: UUID())
     }
     #endif
 
@@ -53,6 +64,7 @@ public final class ModelDownloadStore {
         guard tasks[id] == nil else { return }
         let token = UUID()
         jobs[id] = Job(progress: .preparing, token: token)
+        unseenFailures.remove(id)
         rates[id] = DownloadRate(now: now())
         tasks[id] = Task { [self] in
             // Keep callback order and bound pending UI work when the network is fast.
@@ -78,10 +90,28 @@ public final class ModelDownloadStore {
                 onComplete()
             } catch {
                 let cancelled = Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled
-                jobs[id] = Job(progress: nil, error: cancelled ? String(localized: "Download cancelled. Retry to resume.", bundle: .module) : error.localizedDescription,
-                               canRetry: (error as? ModelDownloader.DownloadError)?.retryCanHelp ?? true, token: token)
+                continuation.finish()
+                await receiver.value
+                end(id, with: error, cancelled: cancelled, token: token)
             }
         }
+    }
+
+    private func end(_ id: String, with error: any Error, cancelled: Bool, token: UUID) {
+        let message = if cancelled {
+            String(localized: "Download cancelled. Retry to resume.", bundle: .module)
+        } else if case ModelDownloader.DownloadError.offline = error, (jobs[id]?.progress?.receivedBytes ?? 0) == 0 {
+            // Nothing arrived, so there is no progress to keep.
+            String(localized: "You’re offline.", bundle: .module)
+        } else { error.localizedDescription }
+        jobs[id] = Job(progress: nil, error: message, canRetry: (error as? ModelDownloader.DownloadError)?.retryCanHelp ?? true,
+                       isCancelled: cancelled, token: token)
+        if !cancelled { unseenFailures.insert(id) }
+    }
+
+    /// Call from a page that shows every download's failure.
+    public func markFailuresSeen() {
+        if !unseenFailures.isEmpty { unseenFailures = [] }
     }
 
     private func receive(_ progress: ModelDownloader.Progress, for id: String) {

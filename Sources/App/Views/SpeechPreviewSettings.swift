@@ -27,7 +27,7 @@ struct SpeechPreviewSettings: View {
                 }
                 .task { appleLocales = await AppleSpeechTranscriber.supportedLocaleIdentifiers() }
                 RowDivider()
-                SettingRow(title: "Language assets", detail: job?.error ?? reason ?? String(localized: "Ready")) {
+                SettingRow(title: "Language assets", detail: job?.failure ?? reason ?? String(localized: "Ready")) {
                     if let progress = job?.progress {
                         HStack {
                             ProgressView().controlSize(.small)

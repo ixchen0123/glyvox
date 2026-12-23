@@ -156,6 +156,15 @@ and from a release archive have different names and are never joined.
 the speed of the last ten. Tests script the server with `FakeDownloadSource` and inject the
 pauses, the clock and the free space, so none of them waits or downloads.
 
+`ModelDownloadState` decides what a page says: on its way, failed with a reason, or paused
+with the part already on disk (`ModelDownloader.savedFraction(of:)`, also after a relaunch).
+Models shows it in place of the rating and size columns, setup above its footer buttons, and
+Home on the Speech row, which stays a setup step until the model is installed. A failed
+download of a model dictation does not use only shows Model Not Downloaded in the sidebar
+until Models has been opened. Retry appears only where it can help. Renders take
+`GLYVOX_RENDER_DOWNLOAD=stalled|paused|offline|unreachable|busy|space|refused|preparing|unpacking`
+for Models and the `onboarding-*-downloading` pages.
+
 ## SenseVoice artifacts
 
 Two sherpa-onnx SenseVoice models exist, each pinned by revision, bytes and SHA-256:

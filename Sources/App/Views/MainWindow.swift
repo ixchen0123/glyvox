@@ -458,6 +458,22 @@ struct SidebarView: View {
             .accessibilityLabel(readiness.summary)
             .accessibilityHint(Text("Opens Home"))
             .accessibilityIdentifier("sidebar.finish-setup")
+        } else if !container.downloads.unseenFailures.isEmpty {
+            // Dictation works; a model added on the side did not arrive.
+            Button {
+                container.navigation.page = .models
+            } label: {
+                HStack(spacing: 6) {
+                    StatusDot(.attention).accessibilityHidden(true)
+                    Text("Model Not Downloaded").footerFit()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .appFont(.supporting, weight: .medium)
+            .foregroundStyle(.secondary)
+            .accessibilityHint(Text("Opens Models"))
+            .accessibilityIdentifier("sidebar.download-failed")
         } else {
             Text(footerLine)
                 .appFont(.supporting)

@@ -67,13 +67,18 @@ public actor ModelDownloader {
 
         static let preparing = Progress(.preparing, received: 0, total: nil, name: "")
 
+        /// Tiny files can arrive well before the first weights chunk. Keep that
+        /// progress visible, and never round an unfinished transfer up to 100%.
+        public static func percentage(_ fraction: Double) -> String {
+            fraction < 0.001 ? "<0.1%" : String(format: "%.1f%%", floor(fraction * 1_000) / 10)
+        }
+
+        /// Nil before the first byte and in stages without a measurable total.
+        public var percentage: String? { fraction.flatMap { $0 > 0 ? Self.percentage($0) : nil } }
+
         public var detail: String {
             var parts: [String] = []
-            if let fraction, fraction > 0 {
-                // Tiny files can arrive well before the first weights chunk. Keep that
-                // progress visible, and never round an unfinished transfer up to 100%.
-                parts.append(fraction < 0.001 ? "<0.1%" : String(format: "%.1f%%", floor(fraction * 1_000) / 10))
-            }
+            if let percentage { parts.append(percentage) }
             if let receivedBytes, receivedBytes > 0 {
                 let received = ByteCountFormatter.string(fromByteCount: receivedBytes, countStyle: .file)
                 if let totalBytes {

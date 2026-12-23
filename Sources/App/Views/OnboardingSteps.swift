@@ -22,6 +22,8 @@ struct OnboardingSpeechStep: View {
     private var busy: Bool { container.pipeline.isBusy }
 
     @State private var moreOptions = RenderMode.value("SETUP_EXPANDED") == "1"
+    /// How much of the chosen model an earlier download left on disk.
+    @State private var saved: Double?
 
     var body: some View {
         VStack(spacing: 18) {
@@ -63,6 +65,17 @@ struct OnboardingSpeechStep: View {
         .onChange(of: speech.languageIssue, initial: true) { _, issue in
             if issue != nil { moreOptions = true }
         }
+        // Another model is the only way on.
+        .onChange(of: speech.downloadRefused, initial: true) { _, refused in
+            if refused { moreOptions = true }
+        }
+        .task(id: "\(speech.localConfig.engineID)|\(speech.isDownloading)") {
+            saved = nil
+            guard !speech.isDownloading, !RenderMode.isActive else { return }
+            let config = speech.localConfig
+            let fraction = await Task.detached { ModelDownloader.savedFraction(of: config) }.value
+            if !Task.isCancelled { saved = fraction }
+        }
     }
 
     private var otherModels: [ModelEntry] {
@@ -94,9 +107,9 @@ struct OnboardingSpeechStep: View {
                 .supportingText().fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("onboarding.memory-note")
         }
-        if !speech.localInstalled {
-            if let current = speech.download?.progress { ModelDownloadProgress(progress: current) }
-            if let error = speech.download?.error { Text(error).supportingText().textSelection(.enabled) }
+        // The main button retries.
+        if !speech.localInstalled, let download = ModelDownloadState(speech.download, saved: saved) {
+            ModelDownloadStatus(state: download)
         }
     }
 
@@ -428,9 +441,9 @@ struct OnboardingPracticeStep: View {
         container.settings.hotkeyBehavior.gesture(triggerDelayMilliseconds: container.settings.triggerDelayMilliseconds)
     }
     private var chosen: ASRConfig { progress.chosenSpeech ?? container.settings.asr }
-    private var pendingDownload: ModelDownloadStore.Job? {
+    private var pendingDownload: ModelDownloadState? {
         guard chosen.kind.isLocal, !LocalModels.isInstalled(chosen) else { return nil }
-        return container.downloads.jobs[chosen.engineID]
+        return ModelDownloadState(container.downloads.jobs[chosen.engineID], saved: nil)
     }
     /// In the language the chosen speech setup recognizes (`PracticeSentence`),
     /// which is the interface language unless the user dictates another one.
@@ -530,28 +543,27 @@ struct OnboardingPracticeStep: View {
     }
 
     @ViewBuilder private var status: some View {
+        let download = pendingDownload
         if let issue = languageIssue {
             NoticeRow(issue) {
                 Button("Change Language") { changeStep(.speech) }
                     .disabled(busy)
                     .accessibilityIdentifier("onboarding.change-language")
             }
-        } else if let job = pendingDownload {
-            if let current = job.progress {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Downloading \(speech.entry.title)").supportingText()
-                    ModelDownloadProgress(progress: current)
-                }
-                .accessibilityIdentifier("onboarding.practice-download")
-            } else if let error = job.error {
-                NoticeRow(error) {
-                    if job.canRetry {
-                        Button("Retry Download") { retryDownload() }.disabled(busy)
-                    } else {
-                        Button("Choose Another Model") { changeStep(.speech) }.disabled(busy)
-                    }
+        } else if case .failed(let message, let canRetry) = download {
+            NoticeRow(message) {
+                if canRetry {
+                    Button("Retry") { retryDownload() }.disabled(busy)
+                } else {
+                    Button("Choose Another Model") { changeStep(.speech) }.disabled(busy)
                 }
             }
+        } else if let download {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Downloading \(speech.entry.title)").supportingText()
+                ModelDownloadStatus(state: download)
+            }
+            .accessibilityIdentifier("onboarding.practice-download")
         } else if chosen.kind.isLocal && !LocalModels.isInstalled(chosen) {
             NoticeRow("The speech model isn’t downloaded yet.") {
                 Button("Download") { retryDownload() }.disabled(busy)

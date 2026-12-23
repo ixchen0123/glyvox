@@ -358,4 +358,34 @@ extension ModelDownloadProgressTests {
         try await wait { $0?.progress == nil }
         XCTAssertNil(store.jobs[config.engineID]?.error)
     }
+
+    /// Stopping a download is not a failure, and a failure waits until a page has shown it.
+    @MainActor func testStoreTellsFailuresFromStoppedDownloads() async throws {
+        typealias Failure = ModelDownloader.DownloadError
+        let config = ASRConfig(kind: .parakeet)
+        func store(received: Int64, _ error: any Error) async throws -> ModelDownloadStore {
+            let store = ModelDownloadStore(download: { _, progress in
+                progress(.init(.connecting, received: received, total: 1_000, name: "weights"))
+                throw error
+            }, installed: { _ in false })
+            store.start(config)
+            for _ in 0..<5_000 where store.isBusy { try await Task.sleep(for: .milliseconds(1)) }
+            XCTAssertFalse(store.isBusy)
+            return store
+        }
+        let kept = try await store(received: 420, Failure.offline)
+        XCTAssertEqual(kept.jobs[config.engineID]?.failure, Failure.offline.localizedDescription)
+        XCTAssertEqual(kept.unseenFailures, [config.engineID])
+        kept.markFailuresSeen()
+        XCTAssertEqual(kept.unseenFailures, [])
+        XCTAssertNotNil(kept.jobs[config.engineID]?.failure, "Seeing a failure does not remove it from its row")
+
+        let nothing = try await store(received: 0, Failure.offline)
+        XCTAssertEqual(nothing.jobs[config.engineID]?.failure, "You’re offline.")
+
+        let stopped = try await store(received: 420, CancellationError())
+        XCTAssertEqual(stopped.jobs[config.engineID]?.isCancelled, true)
+        XCTAssertNil(stopped.jobs[config.engineID]?.failure)
+        XCTAssertEqual(stopped.unseenFailures, [])
+    }
 }

@@ -27,6 +27,7 @@ struct SetupWindowView: View {
 struct OnboardingView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.textScale) private var textScale
     @State private var speech = OnboardingSpeechChoice()
     @State private var initialized = false
     @State private var shortcutPracticed = false
@@ -90,6 +91,8 @@ struct OnboardingView: View {
             speech.refreshInstalled()
             container.applyOnboardingSpeechIfReady()
             updateDictationPause()
+            // Setup shows a failure on every step until the model has arrived.
+            container.downloads.markFailuresSeen()
         }
         .onChange(of: step) { _, _ in updateDictationPause() }
         .onChange(of: container.settings.asr) { _, _ in updateDictationPause() }
@@ -131,15 +134,11 @@ struct OnboardingView: View {
 
     private var footer: some View {
         VStack(spacing: 16) {
-            if let current = speech.download?.progress, !speech.useCloud, !speech.localInstalled,
-               step == .permissions || step == .shortcut {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Downloading \(speech.entry.title)").appFont(.supporting, weight: .medium)
-                    ModelDownloadProgress(progress: current)
-                }
-                .frame(maxWidth: 440)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("onboarding.download-progress")
+            if !speech.useCloud, !speech.localInstalled, step == .permissions || step == .shortcut,
+               let download = ModelDownloadState(speech.download, saved: nil) {
+                downloadStatus(download)
+                    // The same height for both, so the button below stays in place.
+                    .frame(maxWidth: 440, minHeight: 44 * textScale)
             }
             Button(action: advance) {
                 Text(continueTitle).frame(minWidth: 104).padding(.vertical, 5)
@@ -157,6 +156,31 @@ struct OnboardingView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private func downloadStatus(_ download: ModelDownloadState) -> some View {
+        if case .failed(let message, let canRetry) = download {
+            HealthRow(ok: false, title: "Speech model", detail: message) {
+                if canRetry {
+                    Button("Retry") { startDownload() }.buttonStyle(SoftButtonStyle())
+                } else {
+                    Button("Choose Another Model") { changeStep(.speech) }.buttonStyle(SoftButtonStyle())
+                }
+            }
+            .disabled(busy)
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Downloading \(speech.entry.title)").appFont(.supporting, weight: .medium)
+                ModelDownloadStatus(state: download)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("onboarding.download-progress")
+        }
+    }
+
+    private func startDownload() {
+        container.downloads.start(speech.config) { [weak container] in container?.applyOnboardingSpeechIfReady() }
     }
 
     private var continueTitle: String {
@@ -186,8 +210,8 @@ struct OnboardingView: View {
             let config = speech.config
             if !config.kind.isLocal || speech.localInstalled {
                 container.settings.asr = config
-            } else if container.downloads.jobs[config.engineID]?.progress == nil {
-                container.downloads.start(config) { [weak container] in container?.applyOnboardingSpeechIfReady() }
+            } else if !speech.isDownloading {
+                startDownload()
             }
             progress.chooseSpeech(config)
             changeStep(.permissions)
@@ -265,6 +289,9 @@ final class OnboardingSpeechChoice {
     private(set) var keyPresent = false
     /// Observed: a page drawn before `configure` must draw again to follow the downloads.
     private weak var container: AppContainer?
+    @ObservationIgnored private let isInstalled: (ASRConfig) -> Bool
+
+    init(isInstalled: @escaping (ASRConfig) -> Bool = { LocalModels.isInstalled($0) }) { self.isInstalled = isInstalled }
 
     var entry: ModelEntry {
         ModelCatalogue.entries.first { $0.id == localChoice }
@@ -292,8 +319,12 @@ final class OnboardingSpeechChoice {
         do { _ = try SpeechLanguagePolicy.resolve(config); return nil }
         catch { return error.localizedDescription }
     }
+    /// The chosen model cannot be downloaded, and trying again would fail the same way.
+    var downloadRefused: Bool {
+        !useCloud && !localInstalled && download?.failure != nil && download?.canRetry == false
+    }
     var canContinue: Bool {
-        languageIssue == nil && (!useCloud || keyPresent)
+        languageIssue == nil && !downloadRefused && (!useCloud || keyPresent)
     }
     /// The main button starts the chosen model's download and moves on.
     var needsDownload: Bool { !useCloud && !localInstalled && !isDownloading }
@@ -305,14 +336,14 @@ final class OnboardingSpeechChoice {
         useCloud = !current.kind.isLocal && current.kind.preset != nil
         cloudChoice = current.kind.preset?.kind ?? .groq
         let keepCurrent = container.settings.onboarding.chosenSpeech != nil || container.settings.hadExistingSetup
-            || container.settings.onboarding.step == .practice || LocalModels.isInstalled(current)
+            || container.settings.onboarding.step == .practice || isInstalled(current)
         localChoice = ModelCatalogue.entries.first {
             $0.isDownloadable && $0.isSelected(current) && keepCurrent
         }?.id ?? ModelCatalogue.firstRunEntry.id
         refreshInstalled()
     }
 
-    func refreshInstalled() { localInstalled = LocalModels.isInstalled(localConfig) }
+    func refreshInstalled() { localInstalled = isInstalled(localConfig) }
 
     func refreshKey() async {
         keyPresent = false

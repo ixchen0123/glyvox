@@ -243,6 +243,8 @@ struct HomePage: View {
                     Button("Language Settings") { container.navigation.page = .models }
                         .buttonStyle(SoftButtonStyle())
                         .accessibilityIdentifier("home.speech-language-action")
+                } else if let download = readiness.speechDownload {
+                    speechDownloadAction(download)
                 } else if container.speechConfig.kind.isLocal, readiness.speechInstalled {
                     Button("Load Model") { container.models.loadSpeechModel() }
                         .buttonStyle(SoftButtonStyle())
@@ -275,6 +277,19 @@ struct HomePage: View {
             HealthRow(ok: false, title: "App rules", detail: readiness.appRuleDetail) {
                 appRuleAction(issue)
             }
+        }
+    }
+
+    @ViewBuilder private func speechDownloadAction(_ download: ModelDownloadState) -> some View {
+        switch download {
+        case .failed(_, canRetry: false):
+            Button("Choose Another Model") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
+        case .failed:
+            Button("Retry") { container.downloadSpeechModel() }.buttonStyle(SoftButtonStyle())
+        case .paused:
+            Button("Resume") { container.downloadSpeechModel() }.buttonStyle(SoftButtonStyle())
+        case .active:
+            EmptyView()
         }
     }
 
