@@ -10062,30 +10062,30 @@
         }
       }
     },
-    "Select the text to edit, then hold the Edit shortcut and say what to change." : {
+    "No selected text found. Select the text to edit, then try again. If it’s already selected, Glyvox may not have access to this app." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecciona el texto que quieres editar, mantén pulsado el atajo Editar y di qué cambiar."
+            "value" : "No se encontró texto seleccionado. Selecciona el texto que quieres editar y vuelve a intentarlo. Si ya está seleccionado, puede que Glyvox no tenga permiso en esta app."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編集するテキストを選択し、編集のショートカットを押したまま変更内容を話してください。"
+            "value" : "選択されたテキストが見つかりません。編集するテキストを選択してから、再試行してください。すでに選択している場合は、Glyvox にこのアプリへのアクセスが許可されていない可能性があります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请选中要编辑的文本，然后按住编辑快捷键并说出要改什么。"
+            "value" : "没有找到选中的文本。请选中要编辑的文本，然后重试。如果已经选中，可能是 Glyvox 没有此 App 的授权。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請選取要編輯的文字，然後按住編輯快速鍵並說出要改什麼。"
+            "value" : "找不到選取的文字。請選取要編輯的文字，然後再試一次。如果已經選取，可能是 Glyvox 沒有這個 App 的授權。"
           }
         }
       }
