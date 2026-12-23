@@ -33,8 +33,8 @@ const guide = guidesFor(locale).find(
         Microphone access is requested only when you include the microphone.
       </li>
       <li>
-        An installed local speech model, or a Soniox API key for cloud
-        transcription.
+        An installed local speech model, or an API key for a cloud speech
+        provider. In the cloud, timestamps work only with Soniox.
       </li>
       <li>
         Headphones when your microphone could pick up the speakers: there is no
@@ -91,16 +91,58 @@ const guide = guidesFor(locale).find(
       <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
         the glyvox command
       </a>{" "}
-      queues a whole folder.
+      queues a whole folder. The options open right away, so you can choose Text
+      only or With timestamps before it starts.
     </p>
   </GuideSection>
 
-  <GuideSection id="transcribe" title="Transcribe with speakers">
+  <GuideSection id="transcribe" title="Turn it into text">
     <p>
-      In Settings → Experimental features, turn on Identify speakers. Choose
-      Transcribe… on the recording, then With timestamps and On This Mac. Select
-      a model and language, then turn on Identify speakers for this recording.
-      Download the speaker model from the same sheet the first time.
+      Choose Transcribe on the recording. It starts right away with your
+      dictation’s speech model and gives you plain text, without timestamps,
+      speaker labels or refinement. When it’s done, choose Open Transcript to
+      read and correct it, or Copy to paste the text elsewhere.
+    </p>
+    <ul>
+      <li>
+        The options open first if the audio would leave your Mac, if the model
+        isn’t downloaded or can’t be used, or if you used With timestamps last
+        time.
+      </li>
+      <li>
+        To refine the text or add timestamps, choose Transcription Options… in
+        the recording’s ⋯ menu. Once it has a transcript, the menu says New
+        Transcription… instead.
+      </li>
+      <li>
+        A local model shows its progress and, once Glyvox has measured its
+        speed, about how much time is left. If refinement or speaker labels
+        still follow, you see only the progress. With a cloud model, progress
+        moves each time a part is finished.
+      </li>
+      <li>
+        If you pause a transcription or it is interrupted, Resume continues from
+        the last saved part. Plain text is saved in parts of up to 10 minutes,
+        so a shorter recording starts over.
+      </li>
+      <li>
+        If a local model can’t finish one part, Glyvox marks its time and
+        transcribes the rest.
+      </li>
+      <li>
+        Parakeet does not support Chinese. For Chinese, or Chinese and English
+        mixed, choose a model that supports it, such as Qwen3-ASR.
+      </li>
+    </ul>
+  </GuideSection>
+
+  <GuideSection id="speakers" title="Add timestamps and speakers">
+    <p>
+      In Settings → Experimental features, turn on Identify speakers. In the
+      recording’s ⋯ menu, choose Transcription Options…, then With timestamps
+      and On This Mac. Select a model and language, then turn on Identify
+      speakers for this recording. Download the speaker model from the same
+      window the first time.
     </p>
     <ul>
       <li>
@@ -109,14 +151,7 @@ const guide = guidesFor(locale).find(
         separated.
       </li>
       <li>
-        Whisper keeps word timings; other local models give segment timings. An
-        interrupted transcription can Resume from its last finished segment. If
-        a local model can’t finish one part, Glyvox marks its time and
-        transcribes the rest.
-      </li>
-      <li>
-        Parakeet does not support Chinese. For Chinese, or Chinese and English
-        mixed, choose a model that supports it, such as Qwen3-ASR.
+        Whisper keeps word timings; other local models give segment timings.
       </li>
     </ul>
   </GuideSection>
@@ -146,17 +181,19 @@ const guide = guidesFor(locale).find(
             <td>Nothing. Speaker identification also runs locally.</td>
           </tr>
           <tr>
-            <th scope="row">Soniox transcription</th>
+            <th scope="row">Cloud transcription</th>
             <td>
-              After you choose Upload and Transcribe, the audio goes to Soniox
-              on your API key, and charges may apply. A local WAV remains.
+              After you choose Upload and Transcribe, the audio goes to the
+              speech provider on your API key, and charges may apply. A local
+              WAV remains.
             </td>
           </tr>
           <tr>
-            <th scope="row">Summarize</th>
+            <th scope="row">Refine or summarize</th>
             <td>
-              After you confirm, the transcript goes to your selected refinement
-              provider; local refinement keeps it on your Mac.
+              If you turn on refinement or confirm a summary, the transcript
+              goes to your selected refinement provider; local refinement keeps
+              it on your Mac.
             </td>
           </tr>
         </tbody>
@@ -167,9 +204,10 @@ const guide = guidesFor(locale).find(
   <GuideSection id="export" title="Edit and export">
     <p>
       Your edits sit beside the original; switch between Edited and Original,
-      and Copy and Export use the one shown. Export TXT, JSON, SRT or VTT;
-      subtitles keep each turn’s time and speaker. Select a timestamp to play
-      the recording from there.
+      and Copy and Export use the one shown. Text only exports as TXT or JSON.
+      With timestamps adds SRT and VTT subtitles, which keep each turn’s time
+      and speaker, and you can select a timestamp to play the recording from
+      there.
     </p>
     <p>
       If a part couldn’t be transcribed, the transcript and TXT show its time,
