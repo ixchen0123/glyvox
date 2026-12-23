@@ -33,10 +33,9 @@ A decoder can get stuck repeating one phrase and stop before the end of a window
 the same result, so `GGUFRecovery` halves that window at the quietest point of its
 middle third, and halves again while a part of 6 seconds or more still gets stuck.
 Other windows are not decoded again, and the model and language stay the same. A
-shorter part that is still repeating keeps the text up to one copy of the phrase
-and records `repetitionTrimmed`, so review and flagged words can point it out. A longer
-partial result, or runaway text that is not a loop, is never delivered: the
-transcription fails with a localized message and the recording is kept. Recovery
+shorter part that still stops early fails the transcription with a localized message
+and keeps the recording: speech after the stop was never decoded, so its text, even
+with the loop cut to one copy, could lack words the user said. Recovery
 may add at most 30 seconds of decoding per transcription. Engine messages are
 English and go to the log only.
 

@@ -48,7 +48,6 @@ extension GGUFModelTests {
             XCTAssertEqual(parts, AudioChunker.split(samples, maxSeconds: 25).map(\.samples))
             XCTAssertEqual(output.text, (1..<61).map { "w\($0)" }.joined(separator: " "))
             XCTAssertEqual(output.extraDecodes, 0)
-            XCTAssertFalse(output.trimmedLoop)
             XCTAssertEqual(output.language, "en")
         }
         // OneStuckWindowLosesNoSpeechAndLeavesTheOthersAlone
@@ -60,7 +59,6 @@ extension GGUFModelTests {
             let parts = await engine.parts
             XCTAssertEqual(output.text.split(separator: " ").filter { $0 != "no" }.map(String.init), (1..<61).map { "w\($0)" })
             XCTAssertTrue(output.text.contains("no"))
-            XCTAssertFalse(output.trimmedLoop)
             XCTAssertGreaterThan(output.extraDecodes, 0)
             XCTAssertEqual(parts.count, windows.count + output.extraDecodes)
             XCTAssertEqual(parts.first, windows.first)
@@ -71,26 +69,45 @@ extension GGUFModelTests {
             XCTAssertEqual(starts.count, Set(starts).count)
             XCTAssertEqual(try XCTUnwrap(output.tokens.last).start, Double(samples.count - windows.last!.count) / 16_000, accuracy: 0.001)
         }
-        // NothingButTheRepeatedPhraseKeepsOneCopyPerPart
+        // AShortPartThatStopsEarlyFailsInsteadOfHidingWhatFollowed
+        do {
+            // Two seconds of the phrase, then three of speech the decoder never reached.
+            // The engine's own clean copy (19) and the raw repeats (18) both lack it.
+            for early in [GGUFDecode(text: "no,", language: "en", end: .repetition),
+                          GGUFDecode(text: String(repeating: "no, ", count: 200) + "n", language: "en", end: .truncated)] {
+                var decodes = 0
+                do {
+                    let output = try await GGUFRecovery.transcribe(loop(seconds: 2) + words(1..<4), windowSeconds: 25, now: { 0 }) { _ in
+                        decodes += 1
+                        return early
+                    }
+                    XCTFail("Missing speech must not be delivered: \(output.text)")
+                } catch {
+                    XCTAssertEqual(error.localizedDescription, GGUFRecovery.incomplete.localizedDescription)
+                }
+                XCTAssertEqual(decodes, 1)
+            }
+        }
+        // NothingButTheRepeatedPhraseFailsOnceAPartIsTooShortToHalve
         do {
             let engine = FakeEngine(stuckSeconds: 0)
-            let samples = loop(seconds: 25)
-            let output = try await recover(samples, with: engine)
+            do {
+                _ = try await recover(loop(seconds: 25), with: engine)
+                XCTFail("A part that never ended normally must not be delivered")
+            } catch {
+                XCTAssertEqual(error.localizedDescription, GGUFRecovery.incomplete.localizedDescription)
+            }
             let parts = await engine.parts
-            XCTAssertTrue(output.trimmedLoop)
-            XCTAssertEqual(Set(output.text.split(separator: " ").map(String.init)), ["no"])
-            XCTAssertTrue(output.tokens.isEmpty)
             XCTAssertTrue(parts.allSatisfy { Double($0.count) / 16_000 >= GGUFRecovery.splitSeconds / 3 })
-            // Every sample reached the engine in a part it could not halve further.
-            let last = parts.filter { Double($0.count) / 16_000 < GGUFRecovery.splitSeconds }
-            XCTAssertEqual(last.reduce(0) { $0 + $1.count }, samples.count)
+            let last = try XCTUnwrap(parts.last)
+            XCTAssertLessThan(Double(last.count) / 16_000, GGUFRecovery.splitSeconds)
         }
     }
 
     func testEarlyStopRecoveryIsBoundedAndCancellable() async throws {
-        // RecoveryStopsAtItsTimeLimit
+        // RecoveryStopsAtItsTimeLimit: every part under 6 seconds ends normally here.
         do {
-            let engine = FakeEngine(stuckSeconds: 0)
+            let engine = FakeEngine(stuckSeconds: 5.7)
             var clock = 0.0
             do {
                 _ = try await recover(loop(seconds: 600), with: engine, extraSeconds: 30, now: { clock += 2; return clock })
@@ -100,6 +117,7 @@ extension GGUFModelTests {
             }
             // Two seconds pass per decode: 15 recovery decodes and the first of each window tried.
             let decodes = await engine.parts.count
+            XCTAssertGreaterThan(decodes, 15)
             XCTAssertLessThanOrEqual(decodes, 15 + 24)
         }
         // CancellingWhileHalvingStopsAtOnce
@@ -129,24 +147,5 @@ extension GGUFModelTests {
                 XCTAssertEqual(error.localizedDescription, GGUFRecovery.incomplete.localizedDescription)
             }
         }
-    }
-
-    func testTextBeforeALoopKeepsOneCopy() {
-        func kept(_ text: String, _ end: GGUFDecode.End = .truncated) -> String? {
-            GGUFRecovery.textBeforeLoop(GGUFDecode(text: text, end: end))
-        }
-        XCTAssertEqual(kept("Review the design. " + String(repeating: "No, ", count: 60) + "n"), "Review the design. No")
-        XCTAssertEqual(kept(String(repeating: "one two three, ", count: 40) + "one tw"), "one two three")
-        XCTAssertEqual(kept("明天開會。" + String(repeating: "測試", count: 80) + "測"), "明天開會。測試")
-        // One loop sliding into another, as measured.
-        XCTAssertEqual(kept(String(repeating: "よし", count: 200) + String(repeating: "よ", count: 90)), "よし")
-        // The decoder moved on after the loop, so the loop is not why it stopped.
-        XCTAssertNil(kept(String(repeating: "no ", count: 20) + "and then many other different words came"))
-        XCTAssertNil(kept("An ordinary sentence that never repeats itself at all."))
-        XCTAssertNil(kept(String(repeating: ",", count: 400)))
-        XCTAssertNil(kept(""))
-        // The engine cut this loop itself.
-        XCTAssertEqual(kept("Review the design. No,", .repetition), "Review the design. No,")
-        XCTAssertNil(kept(" ", .repetition))
     }
 }

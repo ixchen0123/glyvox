@@ -7,7 +7,7 @@ struct GGUFDecode: Sendable {
         case complete
         /// The output cap ran out, in practice while repeating one phrase.
         case truncated
-        /// The engine noticed the loop itself and already kept one copy.
+        /// The engine noticed the loop itself and kept one copy of it.
         case repetition
     }
 
@@ -37,8 +37,6 @@ enum GGUFRecovery {
         /// Decodes beyond one per window, and the time they took.
         var extraDecodes = 0
         var spentSeconds = 0.0
-        /// A short part kept one copy of a phrase the decoder never stopped repeating.
-        var trimmedLoop = false
     }
 
     static var incomplete: TranscriberError {
@@ -66,24 +64,20 @@ enum GGUFRecovery {
                 // failure that keeps the recording, not a shorter result.
                 if part.isExtra, output.spentSeconds >= extraSeconds { throw incomplete }
                 let began = now()
-                var result = try await decode(part.samples)
+                let result = try await decode(part.samples)
                 try Task.checkCancellation()
                 if part.isExtra {
                     output.extraDecodes += 1
                     output.spentSeconds += now() - began
                 }
                 if result.end != .complete {
-                    if Double(part.samples.count) >= splitSeconds * 16_000 {
-                        let cut = quietestMiddle(part.samples)
-                        pending.append((Array(part.samples[cut...]), part.start + cut, true))
-                        pending.append((Array(part.samples[..<cut]), part.start, true))
-                        continue
-                    }
-                    guard let kept = textBeforeLoop(result) else { throw incomplete }
-                    result.text = kept
-                    // Their times and confidence describe the repeats as well.
-                    result.tokens = []
-                    output.trimmedLoop = true
+                    // Whatever was said after the stop was never decoded, so even one
+                    // clean copy of the loop could hide missing speech.
+                    guard Double(part.samples.count) >= splitSeconds * 16_000 else { throw incomplete }
+                    let cut = quietestMiddle(part.samples)
+                    pending.append((Array(part.samples[cut...]), part.start + cut, true))
+                    pending.append((Array(part.samples[..<cut]), part.start, true))
+                    continue
                 }
                 if output.language == nil { output.language = result.language }
                 let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -116,23 +110,5 @@ enum GGUFRecovery {
             start += frame
         }
         return best
-    }
-
-    /// What a part too short to halve said, with its loop cut to one copy.
-    /// Nil unless the decoder was still repeating itself when it ran out:
-    /// other runaway text is not something the speaker said.
-    static func textBeforeLoop(_ result: GGUFDecode) -> String? {
-        if result.end == .repetition {
-            let text = TranscriptRepetition.trimmed(result.text) ?? result.text
-            return TranscriptRepetition.units(text).isEmpty ? nil : text
-        }
-        let units = TranscriptRepetition.units(result.text)
-        guard let loop = TranscriptRepetition.loop(in: units) else { return nil }
-        // Only the last copy, cut short by the cap, or a further loop may follow.
-        // Anything longer is speech that dropping would lose.
-        let rest = String(result.text[units[loop.remove.upperBound - 1].range.upperBound...])
-        guard TranscriptRepetition.units(TranscriptRepetition.trimmed(rest) ?? rest).count <= loop.period else { return nil }
-        let text = String(result.text[..<units[loop.remove.lowerBound - 1].range.upperBound])
-        return TranscriptRepetition.trimmed(text) ?? text
     }
 }

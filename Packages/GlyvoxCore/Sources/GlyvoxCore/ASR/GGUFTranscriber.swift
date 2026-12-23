@@ -60,12 +60,11 @@ public actor GGUFTranscriber: Transcriber {
             } onCancel: { cancellation.cancel() }
         }
         if output.extraDecodes > 0 {
-            Self.log.notice("engine=\(self.id, privacy: .public) recovered early stop extraDecodes=\(output.extraDecodes) extraSeconds=\(output.spentSeconds) trimmedLoop=\(output.trimmedLoop) audioSeconds=\(Double(samples.count) / 16_000)")
+            Self.log.notice("engine=\(self.id, privacy: .public) recovered early stop extraDecodes=\(output.extraDecodes) extraSeconds=\(output.spentSeconds) audioSeconds=\(Double(samples.count) / 16_000)")
         }
         let fixedLanguage = entry.supportedLanguages.count == 1 ? entry.supportedLanguages[0] : nil
         var transcript = Transcript(text: output.text, language: output.language ?? language ?? fixedLanguage, engine: id,
-                                    latencyMs: Int(Date().timeIntervalSince(started) * 1000),
-                                    adjustments: output.trimmedLoop ? [.repetitionTrimmed] : [])
+                                    latencyMs: Int(Date().timeIntervalSince(started) * 1000))
         transcript.cues = WordConfidence.marked(WordConfidence.words(output.tokens), engine: id)
         return transcript
     }
