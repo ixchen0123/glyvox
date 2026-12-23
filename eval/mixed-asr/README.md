@@ -226,6 +226,7 @@ What the guards do:
 - **Loop trimming** for every local engine: a block of up to 10 tokens repeated
   8× (one token), 6× (two tokens) or 4× and at least 12 tokens is cut to its
   first occurrence. Ordinary emphasis such as `對對對` or `哈哈哈哈哈哈` is kept.
+  Replaced by the second hearing of AD-271, measured at the end of this file.
 - **Language sanity** under Auto, for local engines with a language control
   (Qwen3-ASR, Whisper, SenseVoice, GGUF):
   - When 30% or more of the letters are in a script none of the user's languages
@@ -410,4 +411,101 @@ python3 -I eval/mixed-asr/run_guards.py --app "$APP" --work "$W" --tag after-ru 
     --system-languages ru-RU,en-US --english --english-in --corpora en-control,en-in-control --configs whisper:turbo:auto
 python3 -I eval/mixed-asr/guard_log.py --work "$W" --tag after-ru --app "$APP"
 python3 -I eval/mixed-asr/score_guards.py --work "$W" --tags before-ru,after-ru
+```
+
+## AD-271: repeats a person really said
+
+The loop trimming of AD-082 looked only at the text, so `對不起` said four times was
+delivered once. This measurement asks two things: do models end normally when a person
+repeats themselves, and do they also end normally after inventing a repeat? Measured
+2026-12-24 on the M4 Pro with the installed models, one large model at a time
+(two Whisper runs overlapped for part of the repeated runs below).
+
+`spoken_repeats.py` writes the clips with macOS `say`, straight to files:
+
+- **repeat**: 22 Mandarin, English and Japanese words and phrases, said 3, 4, 6, 8, 10
+  and 12 times without pauses, with short ones, with 0.5 s of silence and inside a
+  sentence, plus 20, 40 and 60 times. Pieces of the test recordings that ship with the
+  SenseVoice and Parakeet models, and of two earlier local test files, are repeated as well.
+- **plain**: speech without a long repeat. The Meijia set in four voices, the English and
+  international control sentences, noisy copies, and noise or music alone.
+- **stress** (`--stress`): 2,160 noisy copies, every sentence with white noise, babble, hum
+  and music at 5, 0 and −5 dB.
+
+**Synthetic voices and repeated cuts are not people.** They say a word almost the same way
+every time. The human ASCEND recordings, including the tw08 clip that made Qwen3-ASR 0.6B
+loop, were not on this Mac and were not downloaded.
+
+`spoken_repeats.swift` calls each engine directly. A repeat counts as long at the
+thresholds listed under AD-082, and as invented when nobody repeated anything or when it is
+written more than 1.5 times as often as it was said. Of the 99 invented repeats, 88 came from
+decodes that ended normally; in the other 11 a window had stopped early and was recovered
+(AD-263). Clips that failed are counted only in the last column.
+
+| Model | Said 3–12 times: exact / within one / clips | Long repeats that were said | Invented | Stress clips | Invented in stress | Failed |
+|---|---|---|---|---|---|---|
+| Qwen3-ASR 1.7B, Auto | 419 / 512 / 564 | 392 | 0 | not run | not run | 0 |
+| Qwen3-ASR 0.6B, Auto | 352 / 507 / 665 | 476 | 0 | not run | not run | 1 |
+| Qwen3-ASR 0.6B, language set, plain clips only | not run | 0 | 0 | not run | not run | 4 |
+| Cohere Transcribe 2B, language set | 287 / 401 / 462 | 298 | 8 | not run | not run | 1 |
+| Whisper Large v3 Turbo, Auto | 161 / 219 / 352 | 127 | 4 | not run | not run | 0 |
+| Cohere Transcribe 2 Nano (GGUF), Auto | 441 / 568 / 665 | 493 | 41 | 2160 | 8 | 26 |
+| Fun-ASR Nano (GGUF), Auto | 447 / 590 / 652 | 513 | 7 | 2160 | 18 | 6 |
+| Moonshine Tiny Chinese (GGUF) | 54 / 148 / 229 | 189 | 4 | 1920 | 7 | 1204 |
+| SenseVoice, Auto | 492 / 550 / 654 | 476 | 0 | 2160 | 0 | 0 |
+| Parakeet v3 (sherpa-onnx), English | 146 / 152 / 183 | 128 | 0 | 240 | 0 | 0 |
+| Parakeet v2 (Core ML), English | 170 / 177 / 183 | 141 | 2 | 240 | 0 | 0 |
+| Parakeet v3 (Core ML), English | 138 / 156 / 183 | 125 | 0 | 240 | 0 | 0 |
+| Apple Speech, English | 130 / 176 / 183 | 137 | 0 | 240 | 0 | 0 |
+
+- **Most models end normally** when a word is said 3 to 12 times and write it about as often.
+- **A normal end does not prove that someone said it.** Cohere Transcribe 2 Nano wrote はい
+  216 times for 12, Cohere Transcribe 2B 谢谢 for 8 as 186 characters and 好 27 times for
+  music, and Fun-ASR Nano 这个 13 times for a sentence without it. The runs of 2026-12-23
+  behind AD-254 already held two such clips.
+- **SenseVoice, Parakeet and Apple Speech** never repeated speech without a repeat. Core ML
+  Parakeet v2 wrote "no" 14 and 16 times for 8 and 10.
+- **Whisper** wrote 好 145 times and 不要 104 times for 12, and invented nothing in plain speech.
+- **Qwen3-ASR** invented nothing here. It keeps the check because it writes word after word
+  and has looped on real audio before.
+- **Speed**: real repeats reached 12 characters or words a second, invented ones up to 84.
+  The limit is 13.
+
+The new rule hears such a clip again in two halves (`docs/local-speech-models.md`, Repeated
+words). "Count error" is the mean distance from the number of times it was said, over the
+repeated clips with a long repeat:
+
+| Model | Clips | Spoken repeats kept as written | Count error: cut to one | Count error: now | Recognition time |
+|---|---|---|---|---|---|
+| Qwen3-ASR 1.7B, Auto | 284 | 283 of 284 | 7.85 | 0.58 | ×2.12 |
+| Qwen3-ASR 0.6B, Auto | 476 | 468 of 476 | 11.53 | 4.44 | ×1.89 |
+| Cohere Transcribe 2B, language set | 198 | 194 of 195 | 8.21 | 0.77 | ×2.11 |
+| Whisper Large v3 Turbo, Auto | 86 | see below | 7.42 | 1.87 | ×2.03 |
+| Cohere Transcribe 2 Nano (GGUF), Auto | 534 | 471 of 493 | 11.3 | 1.87 | ×2.76 |
+| Fun-ASR Nano (GGUF), Auto | 517 | 504 of 513 | 11.67 | 1.65 | ×2.32 |
+| Moonshine Tiny Chinese (GGUF) | 193 | 178 of 189 | 11.59 | 3.16 | ×2.18 |
+
+**Whisper is random here.** WhisperKit samples at random when a decode looks poor, so two runs
+of one clip differ and cannot be compared text by text. Its 87 clips were therefore run five
+times with the new rule. Of 356 windows heard again, 333 kept their text and 23 lost copies
+(`不要` said 12 times became 5). Whisper also returned nothing for some of these clips: 44 of
+435 with the second hearing and 37 of 522 without it. An accepted text always keeps at least one
+copy, so the second hearing cannot empty it; those first decodes were already empty. The engine
+was called directly, without the app's one retry for an empty result. Two clips failed because a
+short window stopped early (AD-263).
+
+Clips without a long repeat were run again on Fun-ASR Nano, Cohere 2 Nano and Moonshine:
+1,261 texts, none changed. In the stress clips 26 of 33 invented repeats got
+shorter. The others came back in the second hearing; the old rule cut all of them.
+
+Limits: a few real repeats still lose copies when the halves are heard as another word
+(12 said, 4 kept). FireRedASR2, Orukeet and Haas-ja were not installed. Apple Speech had
+only its English assets. Times are relative, since other work ran on the Mac.
+
+```sh
+W=<scratch folder>
+python3 eval/mixed-asr/spoken_repeats.py --work "$W" --samples <folder of <language>.wav recordings>
+# build spoken_repeats.swift as its header says, then for each engine:
+<binary> qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit auto "$W/items.json" "$W/audio" "$W/raw/qwen17-auto.jsonl"
+python3 eval/mixed-asr/score_spoken_repeats.py --work "$W" --out eval/mixed-asr/results/spoken-repeats-ad271.json
 ```

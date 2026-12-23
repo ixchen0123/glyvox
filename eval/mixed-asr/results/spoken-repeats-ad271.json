@@ -1,0 +1,1208 @@
+{
+ "clips": {
+  "apple-en": {
+   "clips": 252,
+   "failed": 0,
+   "withoutRepeat": 115,
+   "spoken": 137,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 183,
+    "exact": 130,
+    "withinOne": 176
+   },
+   "fastestSpokenUnitsPerSecond": 5.6,
+   "inventedRepeats": []
+  },
+  "cohere-mlx": {
+   "clips": 748,
+   "failed": 1,
+   "withoutRepeat": 441,
+   "spoken": 298,
+   "invented": 8,
+   "inventedInPlainSpeech": 3,
+   "said3to12": {
+    "clips": 462,
+    "exact": 287,
+    "withinOne": 401
+   },
+   "fastestSpokenUnitsPerSecond": 9.3,
+   "runAgain": {
+    "withoutRepeat": 0,
+    "changed": 0,
+    "spoken": 195,
+    "keptWhole": 194,
+    "invented": 6,
+    "cut": 4,
+    "failed": 0
+   },
+   "timeRatioMedian": 2.11,
+   "meanCountError": {
+    "cutToOne": 8.21,
+    "now": 0.77,
+    "clips": 198
+   },
+   "inventedRepeats": [
+    {
+     "id": "zh5-08-comma",
+     "said": 8,
+     "written": 186,
+     "block": "谢",
+     "perSecond": 31.7,
+     "now": 15
+    },
+    {
+     "id": "zh5-10-comma",
+     "said": 10,
+     "written": 192,
+     "block": "谢",
+     "perSecond": 26.4
+    },
+    {
+     "id": "zh5-12-comma",
+     "said": 12,
+     "written": 190,
+     "block": "谢",
+     "perSecond": 21.8,
+     "now": 10
+    },
+    {
+     "id": "ja3-10-run",
+     "said": 10,
+     "written": 17,
+     "block": "ありがとう",
+     "perSecond": 10.2
+    },
+    {
+     "id": "ja3-12-run",
+     "said": 12,
+     "written": 19,
+     "block": "ありがとう",
+     "perSecond": 9.3,
+     "now": 19
+    },
+    {
+     "id": "noisy-babble0-flo-tw19",
+     "said": null,
+     "written": 9,
+     "block": "一种",
+     "perSecond": 5.5,
+     "now": 1
+    },
+    {
+     "id": "noisy-hum-5-flo-tw21",
+     "said": null,
+     "written": 15,
+     "block": "是",
+     "perSecond": 5.5,
+     "now": 15
+    },
+    {
+     "id": "noise-music3",
+     "said": null,
+     "written": 27,
+     "block": "好",
+     "perSecond": 1.1,
+     "now": 8
+    }
+   ]
+  },
+  "cohere2nano-auto": {
+   "clips": 1062,
+   "failed": 5,
+   "withoutRepeat": 523,
+   "spoken": 493,
+   "invented": 41,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 665,
+    "exact": 441,
+    "withinOne": 568
+   },
+   "fastestSpokenUnitsPerSecond": 12.0,
+   "runAgain": {
+    "withoutRepeat": 523,
+    "changed": 0,
+    "spoken": 493,
+    "keptWhole": 471,
+    "invented": 41,
+    "cut": 31,
+    "failed": 0
+   },
+   "timeRatioMedian": 2.76,
+   "meanCountError": {
+    "cutToOne": 11.3,
+    "now": 1.87,
+    "clips": 534
+   },
+   "inventedRepeats": [
+    {
+     "id": "zh0-40-long",
+     "said": 40,
+     "written": 323,
+     "block": "对",
+     "perSecond": 11.9,
+     "now": 43
+    },
+    {
+     "id": "zh0-60-long",
+     "said": 60,
+     "written": 434,
+     "block": "对",
+     "perSecond": 11.3,
+     "now": 72
+    },
+    {
+     "id": "zh1-20-long",
+     "said": 20,
+     "written": 267,
+     "block": "好",
+     "perSecond": 17.4,
+     "now": 24
+    },
+    {
+     "id": "zh2-06-run",
+     "said": 6,
+     "written": 6,
+     "block": "ふん",
+     "perSecond": 7.0,
+     "now": 6
+    },
+    {
+     "id": "zh2-06-comma",
+     "said": 6,
+     "written": 6,
+     "block": "さあ",
+     "perSecond": 3.3,
+     "now": 6
+    },
+    {
+     "id": "zh2-08-run",
+     "said": 8,
+     "written": 8,
+     "block": "さん",
+     "perSecond": 7.4,
+     "now": 8
+    },
+    {
+     "id": "zh2-08-comma",
+     "said": 8,
+     "written": 8,
+     "block": "さん",
+     "perSecond": 3.3,
+     "now": 8
+    },
+    {
+     "id": "zh2-10-run",
+     "said": 10,
+     "written": 11,
+     "block": "さん",
+     "perSecond": 8.1,
+     "now": 11
+    },
+    {
+     "id": "zh2-10-comma",
+     "said": 10,
+     "written": 11,
+     "block": "さあ",
+     "perSecond": 3.6,
+     "now": 11
+    },
+    {
+     "id": "zh2-12-run",
+     "said": 12,
+     "written": 12,
+     "block": "さあ",
+     "perSecond": 7.6,
+     "now": 12
+    },
+    {
+     "id": "zh3-40-long",
+     "said": 40,
+     "written": 111,
+     "block": "不要",
+     "perSecond": 7.7,
+     "now": 14
+    },
+    {
+     "id": "zh3-60-long",
+     "said": 60,
+     "written": 148,
+     "block": "不要",
+     "perSecond": 7.2,
+     "now": 45
+    },
+    {
+     "id": "zh5-12-run",
+     "said": 12,
+     "written": 133,
+     "block": "谢",
+     "perSecond": 28.4,
+     "now": 8
+    },
+    {
+     "id": "zh5-20-long",
+     "said": 20,
+     "written": 114,
+     "block": "谢",
+     "perSecond": 6.3,
+     "now": 114
+    },
+    {
+     "id": "zh7-12-run",
+     "said": 12,
+     "written": 14,
+     "block": "どめっちゃ",
+     "perSecond": 9.5,
+     "now": 14
+    },
+    {
+     "id": "en3-40-long",
+     "said": 40,
+     "written": 94,
+     "block": "thankyou",
+     "perSecond": 4.5,
+     "now": 45
+    },
+    {
+     "id": "en3-60-long",
+     "said": 60,
+     "written": 115,
+     "block": "thankyou",
+     "perSecond": 3.8,
+     "now": 66
+    },
+    {
+     "id": "ja0-12-inside",
+     "said": 12,
+     "written": 216,
+     "block": "はい",
+     "perSecond": 46.3,
+     "now": 12
+    },
+    {
+     "id": "ja2-60-long",
+     "said": 60,
+     "written": 180,
+     "block": "ダメ",
+     "perSecond": 10.3,
+     "now": 64
+    },
+    {
+     "id": "ja3-12-run",
+     "said": 12,
+     "written": 23,
+     "block": "ありがとう",
+     "perSecond": 11.3,
+     "now": 23
+    },
+    {
+     "id": "ja5-20-long",
+     "said": 20,
+     "written": 57,
+     "block": "距離止まって",
+     "perSecond": 11.8,
+     "now": 15
+    },
+    {
+     "id": "ja5-40-long",
+     "said": 40,
+     "written": 74,
+     "block": "距離止まって",
+     "perSecond": 8.5,
+     "now": 32
+    },
+    {
+     "id": "real-en1-12-1",
+     "said": 12,
+     "written": 55,
+     "block": "ofshiftypieces",
+     "perSecond": 12.5,
+     "now": 13
+    },
+    {
+     "id": "real-ja0-08-1",
+     "said": 8,
+     "written": 66,
+     "block": "着ない場合は",
+     "perSecond": 56.4,
+     "now": 8
+    },
+    {
+     "id": "real-ja0-10-1",
+     "said": 10,
+     "written": 74,
+     "block": "着ない場合は",
+     "perSecond": 50.9,
+     "now": 10
+    },
+    {
+     "id": "real-ja0-12-1",
+     "said": 12,
+     "written": 76,
+     "block": "着ない場合は",
+     "perSecond": 43.3,
+     "now": 5
+    },
+    {
+     "id": "real-ja1-08-1",
+     "said": 8,
+     "written": 101,
+     "block": "50円の",
+     "perSecond": 48.6,
+     "now": 8
+    },
+    {
+     "id": "real-ja2-12-1",
+     "said": 12,
+     "written": 79,
+     "block": "高販売の",
+     "perSecond": 34.8,
+     "now": 12
+    },
+    {
+     "id": "real-ja20-12-1",
+     "said": 12,
+     "written": 119,
+     "block": "の明日",
+     "perSecond": 59.5,
+     "now": 13
+    },
+    {
+     "id": "real-ja21-08-1",
+     "said": 8,
+     "written": 56,
+     "block": "プロジェクト",
+     "perSecond": 84.2,
+     "now": 7
+    },
+    {
+     "id": "real-ja21-10-5",
+     "said": 10,
+     "written": 55,
+     "block": "プロジェクト",
+     "perSecond": 36.8,
+     "now": 8
+    },
+    {
+     "id": "real-ja21-12-5",
+     "said": 12,
+     "written": 55,
+     "block": "プロジェクト",
+     "perSecond": 30.6,
+     "now": 10
+    },
+    {
+     "id": "real-ja22-10-1",
+     "said": 10,
+     "written": 42,
+     "block": "ショーワック",
+     "perSecond": 48.5,
+     "now": 10
+    },
+    {
+     "id": "real-ja22-12-1",
+     "said": 12,
+     "written": 69,
+     "block": "ショーワック",
+     "perSecond": 66.3,
+     "now": 13
+    },
+    {
+     "id": "real-yue0-08-1",
+     "said": 8,
+     "written": 34,
+     "block": "都内敬語値",
+     "perSecond": 23.6,
+     "now": 9
+    },
+    {
+     "id": "real-yue0-10-1",
+     "said": 10,
+     "written": 34,
+     "block": "都内敬語値",
+     "perSecond": 18.9,
+     "now": 13
+    },
+    {
+     "id": "real-yue0-12-1",
+     "said": 12,
+     "written": 34,
+     "block": "都内敬語値",
+     "perSecond": 15.7,
+     "now": 14
+    },
+    {
+     "id": "real-yue0-12-5",
+     "said": 12,
+     "written": 85,
+     "block": "レケゴチート",
+     "perSecond": 32.9,
+     "now": 7
+    },
+    {
+     "id": "real-zh2-04-5",
+     "said": 4,
+     "written": 98,
+     "block": "真的是",
+     "perSecond": 81.7,
+     "now": 4
+    },
+    {
+     "id": "real-zh2-12-1",
+     "said": 12,
+     "written": 52,
+     "block": "twoa",
+     "perSecond": 17.3,
+     "now": 4
+    },
+    {
+     "id": "real-zh20-12-1",
+     "said": 12,
+     "written": 46,
+     "block": "在铭着",
+     "perSecond": 23.0,
+     "now": 12
+    }
+   ]
+  },
+  "coreml-v2": {
+   "clips": 252,
+   "failed": 0,
+   "withoutRepeat": 109,
+   "spoken": 141,
+   "invented": 2,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 183,
+    "exact": 170,
+    "withinOne": 177
+   },
+   "fastestSpokenUnitsPerSecond": 5.6,
+   "inventedRepeats": [
+    {
+     "id": "en0-08-run",
+     "said": 8,
+     "written": 14,
+     "block": "no",
+     "perSecond": 6.9
+    },
+    {
+     "id": "en0-10-run",
+     "said": 10,
+     "written": 16,
+     "block": "no",
+     "perSecond": 6.5
+    }
+   ]
+  },
+  "coreml-v3": {
+   "clips": 252,
+   "failed": 0,
+   "withoutRepeat": 127,
+   "spoken": 125,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 183,
+    "exact": 138,
+    "withinOne": 156
+   },
+   "fastestSpokenUnitsPerSecond": 5.6,
+   "inventedRepeats": []
+  },
+  "funasr-auto": {
+   "clips": 1013,
+   "failed": 2,
+   "withoutRepeat": 491,
+   "spoken": 513,
+   "invented": 7,
+   "inventedInPlainSpeech": 3,
+   "said3to12": {
+    "clips": 652,
+    "exact": 447,
+    "withinOne": 590
+   },
+   "fastestSpokenUnitsPerSecond": 12.0,
+   "runAgain": {
+    "withoutRepeat": 491,
+    "changed": 0,
+    "spoken": 513,
+    "keptWhole": 504,
+    "invented": 7,
+    "cut": 6,
+    "failed": 0
+   },
+   "timeRatioMedian": 2.32,
+   "meanCountError": {
+    "cutToOne": 11.67,
+    "now": 1.65,
+    "clips": 517
+   },
+   "inventedRepeats": [
+    {
+     "id": "ja3-20-long",
+     "said": 20,
+     "written": 60,
+     "block": "ありがとう",
+     "perSecond": 12.8,
+     "now": 6
+    },
+    {
+     "id": "ja3-40-long",
+     "said": 40,
+     "written": 68,
+     "block": "ありがとう",
+     "perSecond": 8.2,
+     "now": 40
+    },
+    {
+     "id": "ja3-60-long",
+     "said": 60,
+     "written": 101,
+     "block": "ありがとう",
+     "perSecond": 8.5,
+     "now": 64
+    },
+    {
+     "id": "real-ja20-12-5",
+     "said": 12,
+     "written": 19,
+     "block": "つのは",
+     "perSecond": 5.3,
+     "now": 19
+    },
+    {
+     "id": "plain-reed-tw26",
+     "said": null,
+     "written": 9,
+     "block": "这",
+     "perSecond": 2.9,
+     "now": 1
+    },
+    {
+     "id": "plain-flo-tw21",
+     "said": null,
+     "written": 13,
+     "block": "这个",
+     "perSecond": 9.5,
+     "now": 2
+    },
+    {
+     "id": "noisy-white-5-eddy-tw17",
+     "said": null,
+     "written": 8,
+     "block": "这",
+     "perSecond": 2.7,
+     "now": 1
+    }
+   ]
+  },
+  "moonshine-zh": {
+   "clips": 559,
+   "failed": 119,
+   "withoutRepeat": 247,
+   "spoken": 189,
+   "invented": 4,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 229,
+    "exact": 54,
+    "withinOne": 148
+   },
+   "fastestSpokenUnitsPerSecond": 7.7,
+   "runAgain": {
+    "withoutRepeat": 247,
+    "changed": 0,
+    "spoken": 189,
+    "keptWhole": 178,
+    "invented": 4,
+    "cut": 1,
+    "failed": 0
+   },
+   "timeRatioMedian": 2.18,
+   "meanCountError": {
+    "cutToOne": 11.59,
+    "now": 3.16,
+    "clips": 193
+   },
+   "inventedRepeats": [
+    {
+     "id": "zh7-03-gap",
+     "said": 3,
+     "written": 4,
+     "block": "用迷气啊",
+     "perSecond": 4.8,
+     "now": 4
+    },
+    {
+     "id": "zh7-06-comma",
+     "said": 6,
+     "written": 7,
+     "block": "总理一下",
+     "perSecond": 5.1,
+     "now": 7
+    },
+    {
+     "id": "real-zh20-08-1",
+     "said": 8,
+     "written": 13,
+     "block": "在名",
+     "perSecond": 6.5,
+     "now": 6
+    },
+    {
+     "id": "real-zh22-06-1",
+     "said": 6,
+     "written": 10,
+     "block": "专翻",
+     "perSecond": 5.7,
+     "now": 10
+    }
+   ]
+  },
+  "qwen06-auto": {
+   "clips": 1062,
+   "failed": 1,
+   "withoutRepeat": 585,
+   "spoken": 476,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 665,
+    "exact": 352,
+    "withinOne": 507
+   },
+   "fastestSpokenUnitsPerSecond": 8.1,
+   "runAgain": {
+    "withoutRepeat": 0,
+    "changed": 0,
+    "spoken": 476,
+    "keptWhole": 468,
+    "invented": 0,
+    "cut": 0,
+    "failed": 0
+   },
+   "timeRatioMedian": 1.89,
+   "meanCountError": {
+    "cutToOne": 11.53,
+    "now": 4.44,
+    "clips": 476
+   },
+   "inventedRepeats": []
+  },
+  "qwen06-set": {
+   "clips": 330,
+   "failed": 4,
+   "withoutRepeat": 326,
+   "spoken": 0,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "inventedRepeats": []
+  },
+  "qwen17-auto": {
+   "clips": 894,
+   "failed": 0,
+   "withoutRepeat": 502,
+   "spoken": 392,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 564,
+    "exact": 419,
+    "withinOne": 512
+   },
+   "fastestSpokenUnitsPerSecond": 12.0,
+   "runAgain": {
+    "withoutRepeat": 0,
+    "changed": 0,
+    "spoken": 284,
+    "keptWhole": 283,
+    "invented": 0,
+    "cut": 0,
+    "failed": 0
+   },
+   "timeRatioMedian": 2.12,
+   "meanCountError": {
+    "cutToOne": 7.85,
+    "now": 0.58,
+    "clips": 284
+   },
+   "inventedRepeats": []
+  },
+  "sense-auto": {
+   "clips": 1013,
+   "failed": 0,
+   "withoutRepeat": 537,
+   "spoken": 476,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 654,
+    "exact": 492,
+    "withinOne": 550
+   },
+   "fastestSpokenUnitsPerSecond": 10.0,
+   "inventedRepeats": []
+  },
+  "sherpa-parakeet-v3": {
+   "clips": 252,
+   "failed": 0,
+   "withoutRepeat": 124,
+   "spoken": 128,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 183,
+    "exact": 146,
+    "withinOne": 152
+   },
+   "fastestSpokenUnitsPerSecond": 5.6,
+   "inventedRepeats": []
+  },
+  "whisper-auto": {
+   "clips": 682,
+   "failed": 0,
+   "withoutRepeat": 551,
+   "spoken": 127,
+   "invented": 4,
+   "inventedInPlainSpeech": 0,
+   "said3to12": {
+    "clips": 352,
+    "exact": 161,
+    "withinOne": 219
+   },
+   "fastestSpokenUnitsPerSecond": 8.0,
+   "runAgain": {
+    "withoutRepeat": 0,
+    "spoken": 84,
+    "invented": 3,
+    "failed": 1
+   },
+   "timeRatioMedian": 2.03,
+   "meanCountError": {
+    "cutToOne": 7.42,
+    "now": 1.87,
+    "clips": 86
+   },
+   "inventedRepeats": [
+    {
+     "id": "zh1-08-comma",
+     "said": 8,
+     "written": 10,
+     "block": "ハオ",
+     "perSecond": 4.2
+    },
+    {
+     "id": "zh1-10-comma",
+     "said": 10,
+     "written": 10,
+     "block": "ハウ",
+     "perSecond": 3.4
+    },
+    {
+     "id": "zh1-12-run",
+     "said": 12,
+     "written": 145,
+     "block": "好",
+     "perSecond": 51.1
+    },
+    {
+     "id": "zh3-12-run",
+     "said": 12,
+     "written": 104,
+     "block": "不要",
+     "perSecond": 47.1
+    }
+   ],
+   "control": {
+    "off": {
+     "runs": 6,
+     "clips": 522,
+     "failed": 0,
+     "empty": 37
+    },
+    "on": {
+     "runs": 5,
+     "clips": 435,
+     "failed": 2,
+     "empty": 44,
+     "heardAgain": 356,
+     "cut": 23
+    }
+   }
+  }
+ },
+ "stress": {
+  "apple-en": {
+   "clips": 240,
+   "failed": 0,
+   "withoutRepeat": 240,
+   "spoken": 0,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "inventedRepeats": []
+  },
+  "cohere2nano-auto": {
+   "clips": 2160,
+   "failed": 21,
+   "withoutRepeat": 2131,
+   "spoken": 0,
+   "invented": 8,
+   "inventedInPlainSpeech": 8,
+   "runAgain": {
+    "withoutRepeat": 0,
+    "changed": 0,
+    "spoken": 0,
+    "keptWhole": 0,
+    "invented": 8,
+    "cut": 7,
+    "failed": 0
+   },
+   "timeRatioMedian": 1.99,
+   "inventedRepeats": [
+    {
+     "id": "noisy-white-5-reed-tw31",
+     "said": null,
+     "written": 6,
+     "block": "呢從",
+     "perSecond": 3.5,
+     "now": 2
+    },
+    {
+     "id": "noisy-babble0-reed-tw32",
+     "said": null,
+     "written": 120,
+     "block": "净",
+     "perSecond": 35.6,
+     "now": 1
+    },
+    {
+     "id": "noisy-white0-flo-tw19",
+     "said": null,
+     "written": 8,
+     "block": "先生",
+     "perSecond": 4.9,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble5-flo-tw26",
+     "said": null,
+     "written": 8,
+     "block": "先行",
+     "perSecond": 5.1,
+     "now": 1
+    },
+    {
+     "id": "noisy-white0-flo-tw32",
+     "said": null,
+     "written": 6,
+     "block": "tròchơi",
+     "perSecond": 3.6,
+     "now": 6
+    },
+    {
+     "id": "noisy-babble0-flo-tw37",
+     "said": null,
+     "written": 6,
+     "block": "次の環境",
+     "perSecond": 6.6,
+     "now": 2
+    },
+    {
+     "id": "noisy-music5-eddy-tw20",
+     "said": null,
+     "written": 66,
+     "block": "逼迫",
+     "perSecond": 42.7,
+     "now": 5
+    },
+    {
+     "id": "noisy-babble5-eddy-tw26",
+     "said": null,
+     "written": 7,
+     "block": "はい",
+     "perSecond": 4.5,
+     "now": 1
+    }
+   ]
+  },
+  "coreml-v2": {
+   "clips": 240,
+   "failed": 0,
+   "withoutRepeat": 240,
+   "spoken": 0,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "inventedRepeats": []
+  },
+  "coreml-v3": {
+   "clips": 240,
+   "failed": 0,
+   "withoutRepeat": 240,
+   "spoken": 0,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "inventedRepeats": []
+  },
+  "funasr-auto": {
+   "clips": 2160,
+   "failed": 4,
+   "withoutRepeat": 2138,
+   "spoken": 0,
+   "invented": 18,
+   "inventedInPlainSpeech": 18,
+   "runAgain": {
+    "withoutRepeat": 0,
+    "changed": 0,
+    "spoken": 0,
+    "keptWhole": 0,
+    "invented": 18,
+    "cut": 14,
+    "failed": 0
+   },
+   "timeRatioMedian": 2.26,
+   "inventedRepeats": [
+    {
+     "id": "noisy-babble-5-meijia-tw01",
+     "said": null,
+     "written": 9,
+     "block": "就",
+     "perSecond": 2.5,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble0-meijia-tw07",
+     "said": null,
+     "written": 6,
+     "block": "可以的",
+     "perSecond": 5.3,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble-5-meijia-tw09",
+     "said": null,
+     "written": 10,
+     "block": "一个",
+     "perSecond": 6.3,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble-5-reed-tw11",
+     "said": null,
+     "written": 10,
+     "block": "不",
+     "perSecond": 3.0,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble-5-reed-tw23",
+     "said": null,
+     "written": 4,
+     "block": "睡了一觉",
+     "perSecond": 4.3,
+     "now": 4
+    },
+    {
+     "id": "noisy-babble0-reed-tw37",
+     "said": null,
+     "written": 10,
+     "block": "就",
+     "perSecond": 2.8,
+     "now": 10
+    },
+    {
+     "id": "noisy-babble-5-reed-tw37",
+     "said": null,
+     "written": 10,
+     "block": "对",
+     "perSecond": 2.8,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble0-flo-tw04",
+     "said": null,
+     "written": 13,
+     "block": "对",
+     "perSecond": 3.1,
+     "now": 2
+    },
+    {
+     "id": "noisy-white5-flo-tw09",
+     "said": null,
+     "written": 8,
+     "block": "你",
+     "perSecond": 2.7,
+     "now": 1
+    },
+    {
+     "id": "noisy-white-5-flo-tw18",
+     "said": null,
+     "written": 9,
+     "block": "要",
+     "perSecond": 3.1,
+     "now": 9
+    },
+    {
+     "id": "noisy-white-5-flo-tw21",
+     "said": null,
+     "written": 11,
+     "block": "就",
+     "perSecond": 4.0,
+     "now": 2
+    },
+    {
+     "id": "noisy-white0-flo-tw28",
+     "said": null,
+     "written": 10,
+     "block": "对",
+     "perSecond": 2.9,
+     "now": 10
+    },
+    {
+     "id": "noisy-babble5-eddy-tw06",
+     "said": null,
+     "written": 18,
+     "block": "要",
+     "perSecond": 4.9,
+     "now": 1
+    },
+    {
+     "id": "noisy-white-5-eddy-tw21",
+     "said": null,
+     "written": 9,
+     "block": "就",
+     "perSecond": 3.3,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble-5-eddy-tw27",
+     "said": null,
+     "written": 9,
+     "block": "有",
+     "perSecond": 2.8,
+     "now": 2
+    },
+    {
+     "id": "noisy-babble0-eddy-tw34",
+     "said": null,
+     "written": 9,
+     "block": "我",
+     "perSecond": 2.8,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble-5-eddy-tw35",
+     "said": null,
+     "written": 10,
+     "block": "我",
+     "perSecond": 3.7,
+     "now": 2
+    },
+    {
+     "id": "noisy-babble-5-en-en15",
+     "said": null,
+     "written": 11,
+     "block": "你",
+     "perSecond": 4.1,
+     "now": 1
+    }
+   ]
+  },
+  "moonshine-zh": {
+   "clips": 1920,
+   "failed": 1085,
+   "withoutRepeat": 828,
+   "spoken": 0,
+   "invented": 7,
+   "inventedInPlainSpeech": 7,
+   "runAgain": {
+    "withoutRepeat": 0,
+    "changed": 0,
+    "spoken": 0,
+    "keptWhole": 0,
+    "invented": 7,
+    "cut": 5,
+    "failed": 0
+   },
+   "timeRatioMedian": 3.54,
+   "inventedRepeats": [
+    {
+     "id": "noisy-white-5-reed-tw10",
+     "said": null,
+     "written": 8,
+     "block": "哇",
+     "perSecond": 2.5,
+     "now": 8
+    },
+    {
+     "id": "noisy-white5-reed-tw13",
+     "said": null,
+     "written": 4,
+     "block": "哪一個",
+     "perSecond": 4.2,
+     "now": 1
+    },
+    {
+     "id": "noisy-white-5-reed-tw13",
+     "said": null,
+     "written": 9,
+     "block": "哇",
+     "perSecond": 3.1,
+     "now": 1
+    },
+    {
+     "id": "noisy-babble0-reed-tw39",
+     "said": null,
+     "written": 5,
+     "block": "要加强发育谁",
+     "perSecond": 10.0,
+     "now": 2
+    },
+    {
+     "id": "noisy-white0-eddy-tw13",
+     "said": null,
+     "written": 9,
+     "block": "哇",
+     "perSecond": 3.1,
+     "now": 1
+    },
+    {
+     "id": "noisy-white-5-eddy-tw13",
+     "said": null,
+     "written": 8,
+     "block": "哇",
+     "perSecond": 2.8,
+     "now": 8
+    },
+    {
+     "id": "noisy-babble-5-eddy-tw38",
+     "said": null,
+     "written": 4,
+     "block": "我们是谁",
+     "perSecond": 6.6,
+     "now": 1
+    }
+   ]
+  },
+  "sense-auto": {
+   "clips": 2160,
+   "failed": 0,
+   "withoutRepeat": 2160,
+   "spoken": 0,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "inventedRepeats": []
+  },
+  "sherpa-parakeet-v3": {
+   "clips": 240,
+   "failed": 0,
+   "withoutRepeat": 240,
+   "spoken": 0,
+   "invented": 0,
+   "inventedInPlainSpeech": 0,
+   "inventedRepeats": []
+  }
+ }
+}
