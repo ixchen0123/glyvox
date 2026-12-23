@@ -153,9 +153,10 @@ TZ=UTC git commit -m "feat: describe the change"
 git push origin main
 ```
 
-The hook refuses new commits dated outside UTC. On a release Mac whose Sparkle key has
-another Keychain account name, export `GLYVOX_SPARKLE_ACCOUNT` first; preparation looks
-the item up before building.
+The hook refuses new commits dated outside UTC when their committer is the clone's
+`git config user.email`; an outside contributor's commits keep their dates. On a
+release Mac whose Sparkle key has another Keychain account name, export
+`GLYVOX_SPARKLE_ACCOUNT` first; preparation looks the item up before building.
 
 Every push to `origin/main` that can change the app performs the steps below.
 The hook compares the pushed commit with the commit of the latest published
@@ -172,7 +173,8 @@ commit that is not an ancestor of the push counts as an app change.
 `python3 scripts/release.py rehearse <commit>` runs these steps for any local commit,
 except that it skips Apple's notary service, the public distribution gate and GitHub.
 It writes to `dist/rehearsal-<tag>` and produces no `release.json`, so its DMG cannot be
-published.
+published. `rehearsal.json` holds what `release.json` would, without the notarization
+record, and passes the same check.
 
 For an app release, the hook performs these steps:
 
@@ -279,7 +281,9 @@ even when this option is supplied. Signing and artifact identity checks still ru
 optional live matrix in `scripts/verify-insertion-matrix.py` against the candidate
 Debug build before the mandatory gate. Its TextEdit and Chrome cases are written
 into `insertion-e2e/`, where the unchanged four-case gate validates them; cases for
-other installed editors only add `insertionMatrix` to `release.json`. An incomplete or failed matrix never stops preparation by itself.
+other installed editors only add `insertionMatrix` to `release.json`, with the evidence
+folder relative to the release's own. An incomplete or failed matrix never stops
+preparation by itself.
 It needs the operator at the Mac to focus each prepared field; see
 [Local feature verification](local-e2e.md#live-insertion-matrix).
 

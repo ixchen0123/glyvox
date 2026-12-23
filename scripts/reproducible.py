@@ -167,7 +167,7 @@ def volume_dates(archive):
 
 
 def files(root, source=False):
-    """Every file and link below `root`; in a Git checkout, only what the repository publishes."""
+    """Every file and link below `root`; of the sources, only what the repository publishes."""
     root = Path(root)
     if root.is_file():
         yield root
@@ -176,6 +176,9 @@ def files(root, source=False):
         yield from (root / name for name in sorted(names) if (root / name).is_file())
     else:
         for base, directories, names in os.walk(root):
+            if source and "__pycache__" in directories:
+                # Python writes these while a release runs its scripts; Git never publishes them.
+                directories.remove("__pycache__")
             # A release links the native libraries into its exported sources.
             linked = [] if source else [name for name in directories if (Path(base) / name).is_symlink()]
             yield from (Path(base) / name for name in sorted(names + linked))

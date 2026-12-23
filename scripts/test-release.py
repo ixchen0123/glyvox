@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Release gates: push scope, source identity, and hostile/mismatched manifests."""
+import contextlib
 import importlib.util
 import io
 import json
@@ -885,9 +886,11 @@ class ReleaseTests(unittest.TestCase):
                 evidence = Path(command[command.index('--output') + 1])
                 evidence.mkdir(parents=True)
                 (evidence / 'matrix.json').write_text(json.dumps({'status': 'unverified', 'accessibilityTrusted': False,
-                    'cases': [{'target': 'TextEdit', 'bundleID': 'com.apple.TextEdit', 'method': 'auto',
-                               'expectation': 'confirmed', 'status': 'unverified', 'reason': 'no access',
-                               'token': 'not recorded'}]}))
+                    'cases': [{'target': 'TextEdit', 'bundleID': 'com.apple.TextEdit', 'method': method,
+                               'expectation': 'confirmed', 'status': 'unverified', 'reason': reason,
+                               'token': 'not recorded'}
+                              for method, reason in (('auto', 'no access'),
+                                                     ('paste', 'cannot open ' + ReproducibleTests.HOME))]}))
                 return subprocess.CompletedProcess(command, 2)
 
             with patch.object(release.subprocess, 'run', side_effect=fake_run):
@@ -898,6 +901,12 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(summary['status'], 'unverified')
             self.assertEqual(summary['commit'], 'a' * 40)
             self.assertNotIn('token', summary['cases'][0])
+            # The summary is published in release.json, so it names no folder on this Mac.
+            self.assertFalse(Path(summary['evidence']).is_absolute())
+            self.assertTrue((output / summary['evidence'] / 'matrix.json').is_file())
+            self.assertEqual(reproducible.problems(json.dumps(summary).encode()), [])
+            self.assertEqual(summary['cases'][0]['reason'], 'no access')
+            self.assertIn('see the evidence', summary['cases'][1]['reason'])
             with patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1)):
                 self.assertEqual(release.insertion_matrix(Path('/source'), output, Path('/Debug.app'), 'a' * 40)['status'],
                                  'failed')
@@ -960,6 +969,17 @@ class ReproducibleTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Nothing to check'):
                 reproducible.check(root / 'missing')
 
+    def test_python_caches_in_exported_sources_are_not_published(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            cache = Path(temporary) / 'scripts/__pycache__'
+            cache.mkdir(parents=True)
+            (cache / 'release.cpython-312.pyc').write_text(self.HOME)
+            self.assertEqual(reproducible.check(temporary, source=True), [])
+            # A build must not ship one, and nothing else in the sources is skipped.
+            self.assertEqual(len(reproducible.check(temporary)), 1)
+            (cache.parent / 'release.py').write_text(self.HOME)
+            self.assertEqual(reproducible.check(temporary, source=True), ["scripts/release.py: a user's home folder"])
+
     def test_public_sources_name_no_mac(self):
         self.assertEqual(reproducible.check(self.ROOT, source=True), [])
 
@@ -1005,7 +1025,8 @@ class ReproducibleTests(unittest.TestCase):
         source = Path(release.__file__).read_text()
         steps = ['"check", "--source", source', 'release_build += prefix_map_settings(source, derived)',
                  'strip_debug_map(app)', 'archive_symbols(app.parent', 'sign_app(app, identity)', '"check", app]',
-                 'scripts/package-update.py"', '"check", archive, output / "appcast.xml"', 'gh("release", "create"']
+                 'scripts/package-update.py"', '    validate_manifest(manifest, commit, tag)\n',
+                 'output / "release.json", notes])', 'gh("release", "create"']
         positions = [source.index(step) for step in steps]
         self.assertEqual(positions, sorted(positions))
         # The dSYMs name this Mac's folders, so they never join the uploaded assets.
@@ -1015,8 +1036,12 @@ class ReproducibleTests(unittest.TestCase):
         source = Path(release.__file__).read_text()
         body = source[source.index('def prepare('):source.index('\ndef publish(')]
         stop = body.index('Rehearsed {tag}')
-        for step in ('"release.json").write_text', 'gh("release", "create"', 'manifest = {"commit"'):
+        for step in ('"release.json").write_text', 'gh("release", "create"', '"notarization.json"'):
             self.assertLess(stop, body.index(step))
+        # It checks the record a release would publish, matrix included.
+        for step in ('manifest = {"commit"', 'manifest["insertionMatrix"] = matrix',
+                     '"rehearsal.json").write_text', 'output / "rehearsal.json", notes])'):
+            self.assertLess(body.index(step), stop)
         self.assertIn('existing = None if rehearse else release_for(tag)', body)
         package = Path(release.__file__).with_name('package-update.py').read_text()
         self.assertEqual(package.count('notarize(app)') + package.count('notarize(archive)'), 2)
@@ -1028,19 +1053,34 @@ class ReproducibleTests(unittest.TestCase):
             release.main()
         self.assertEqual(prepare.call_args.kwargs, {'rehearse': True})
 
+    def test_a_record_naming_this_mac_stops_the_release(self):
+        with tempfile.TemporaryDirectory() as temporary, contextlib.redirect_stdout(io.StringIO()):
+            output = Path(temporary)
+            record = output / 'rehearsal.json'
+            record.write_text(json.dumps({'evidence': 'insertion-matrix-ab/evidence'}))
+            release.check_published(self.ROOT, output, [record])
+            record.write_text(json.dumps({'evidence': self.HOME}))
+            with contextlib.redirect_stderr(io.StringIO()) as shown, self.assertRaisesRegex(RuntimeError, 'validation failed'):
+                release.check_published(self.ROOT, output, [record])
+            self.assertIn("rehearsal.json: a user's home folder", shown.getvalue())
+
     def test_new_commits_are_dated_in_utc(self):
         def log(*rows):
             return '\n'.join('\t'.join(row) for row in rows)
+        def check(*rows):
+            def run(*args, **kwargs):
+                return own if args == ('git', 'config', 'user.email') else log(*rows)
+            with patch.object(release, 'run', side_effect=run):
+                release.check_commit_dates('p', 'c')
         utc, local = '2026-12-22 04:48:01 +0000', '2026-12-22 04:48:01 ' + self.OFFSET
         own, outside = 'owner@example.org', 'contributor@example.org'
-        with patch.object(release, 'run', return_value=log(('a1', own, own, utc, utc), ('b2', outside, own, local, utc))):
-            release.check_commit_dates('p', 'c')
-        for authored, committed in ((local, utc), (utc, local)):
-            with patch.object(release, 'run', return_value=log(('a1', own, own, authored, committed))), \
-                 self.assertRaisesRegex(RuntimeError, 'outside UTC: a1'):
-                release.check_commit_dates('p', 'c')
-        with patch.object(release, 'run', return_value=''):
-            release.check_commit_dates('p', 'c')
+        check()
+        check(('a1', own, own, utc, utc), ('b2', outside, own, local, utc))
+        # Merged here as they committed it: nobody rewrites a contributor's commit for its dates.
+        check(('c3', outside, outside, local, local), ('d4', own, own, utc, utc))
+        for author, authored, committed in ((own, local, utc), (own, utc, local), (outside, utc, local)):
+            with self.assertRaisesRegex(RuntimeError, 'outside UTC: a1[.]'):
+                check(('a1', author, own, authored, committed), ('c3', outside, outside, local, local))
 
     def test_a_missing_update_key_stops_before_the_build(self):
         for code in (0, 44):

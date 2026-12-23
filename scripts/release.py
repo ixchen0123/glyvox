@@ -23,7 +23,7 @@ from release_notes import NotesError, notes as changelog_notes
 from notarization import check_login, inspect_code, inspect_command, sign_app
 from release_signing import (DEVELOPMENT, POLICY, build_settings as signing_settings, inspect_app,
                              inspect_dmg, preflight, release_keychain, validate_metadata)
-from reproducible import archive_symbols, prefix_map_settings, strip_debug_map
+from reproducible import archive_symbols, local_zone, prefix_map_settings, problems, strip_debug_map
 from swiftpm_lock import restore as restore_resolution, verify as verify_resolution
 
 REPO = "ixchen0123/glyvox"
@@ -499,6 +499,7 @@ def insertion_matrix(source, output, debug_app, commit):
     Its TextEdit/Chrome cases are written into insertion-e2e/, where
     verify-live-insertion.py then applies the unchanged four-case gate. The
     summary is recorded separately; an incomplete matrix does not stop prepare.
+    release.json publishes it, so nothing in it may name a folder on this Mac.
     """
     directory = Path(tempfile.mkdtemp(prefix="insertion-matrix-", dir=output)) / "evidence"
     print(f"Optional insertion matrix for {debug_app}; evidence: {directory}", flush=True)
@@ -513,10 +514,20 @@ def insertion_matrix(source, output, debug_app, commit):
         summary = json.loads((directory / "matrix.json").read_text())
     except (OSError, ValueError):
         return {"status": "failed", "commit": commit, "error": f"matrix exited {code} without matrix.json"}
-    return {"status": summary.get("status"), "commit": commit, "evidence": str(directory),
-            "accessibilityTrusted": summary.get("accessibilityTrusted"),
-            "cases": [{key: case.get(key) for key in ("target", "bundleID", "method", "expectation", "status", "reason")}
-                      for case in summary.get("cases", [])]}
+    cases = [{key: case.get(key) for key in ("target", "bundleID", "method", "expectation", "status", "reason")}
+             for case in summary.get("cases", [])]
+    for case in cases:
+        if problems(str(case["reason"]).encode(), zone=local_zone()):
+            case["reason"] = "names a folder or time on the release Mac; see the evidence"
+    return {"status": summary.get("status"), "commit": commit, "evidence": str(directory.relative_to(output)),
+            "accessibilityTrusted": summary.get("accessibilityTrusted"), "cases": cases}
+
+
+def check_published(source, output, files):
+    """Read everything published back from its final form: a build folder or a local
+    time in any of it stops the release here."""
+    logged([sys.executable, source / "scripts/reproducible.py", "check", *files],
+           source, output / "build.log")
 
 
 @contextlib.contextmanager
@@ -666,30 +677,28 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
                 if asset.is_file() and asset.suffix in (".xml", ".dmg", ".json"):
                     shutil.copy2(asset, output / asset.name)
     archive = output / f"Glyvox-{version}-{build}-arm64.dmg"
-    if rehearse:
-        logged([sys.executable, source / "scripts/reproducible.py", "check", archive, output / "appcast.xml", notes],
-               source, output / "build.log")
-        print(f"Rehearsed {tag} without notarization or upload: {output}", flush=True)
-        return
+    assets = [archive, output / "appcast.xml"]
     stable = output / STABLE_DMG
     stable.unlink(missing_ok=True)
-    assets = [archive, output / "appcast.xml"]
-    if has_stable_dmg(version):
+    if has_stable_dmg(version) and not rehearse:
         # The appcast keeps pointing at the versioned DMG; this copy only serves fixed links.
         shutil.copyfile(archive, stable)
         assets.append(stable)
-    manifest = {"commit": commit, "tag": tag, "version": version, "build": build,
-                "signing": signing, "notarization": json.loads((output / "notarization.json").read_text()),
+    manifest = {"commit": commit, "tag": tag, "version": version, "build": build, "signing": signing,
                 "verification": verification, "liveInsertion": live_insertion,
                 "sha256": {p.name: sha256(p) for p in assets}}
     if matrix is not None:
         manifest["insertionMatrix"] = matrix
+    if rehearse:
+        # The same record under a name that can never pass for a release.
+        (output / "rehearsal.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        check_published(source, output, [archive, output / "appcast.xml", output / "rehearsal.json", notes])
+        print(f"Rehearsed {tag} without notarization or upload: {output}", flush=True)
+        return
+    manifest["notarization"] = json.loads((output / "notarization.json").read_text())
     validate_manifest(manifest, commit, tag)
     (output / "release.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    # Everything published, read back from its final form: a build folder or a local
-    # time in any of it stops the release here.
-    logged([sys.executable, source / "scripts/reproducible.py", "check", archive, output / "appcast.xml",
-            output / "release.json", notes], source, output / "build.log")
+    check_published(source, output, [archive, output / "appcast.xml", output / "release.json", notes])
     # Public notes come from the changelog only; test scope, acceptance gaps and
     # the build commit stay in release.json (and the vault).
     gh("release", "create", tag, *assets, output / "release.json",
@@ -760,12 +769,16 @@ def check_update_key():
 def check_commit_dates(previous, commit):
     """Refuse new commits made on this Mac outside UTC; published history cannot change.
 
-    An outside contributor's author date stays as they wrote it."""
+    Git's configured identity tells which commits those are. An outside contributor's
+    dates stay as they wrote them."""
+    own = run("git", "config", "user.email", capture=True)
     log = run("git", "log", "--format=%h%x09%ae%x09%ce%x09%ai%x09%ci", f"{previous}..{commit}", capture=True)
     local = []
     for line in log.splitlines():
         name, author, committer, authored, committed = line.split("\t")
-        dates = [committed] + ([authored] if author == committer else [])
+        if committer != own:
+            continue
+        dates = [committed] + ([authored] if author == own else [])
         if any(not date.endswith("+0000") for date in dates):
             local.append(name)
     if local:
