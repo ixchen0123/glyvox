@@ -13,11 +13,12 @@ enum ModelDownloadTransfer {
         }
     }
 
+    typealias Fetch = @Sendable (URL, @escaping @Sendable (Int64, Int64?) -> Void) async throws -> (URL, URLResponse)
+
     /// One byte budget includes model files and tokenizer assets. Cached files count only
     /// after matching their manifest size; partial files never become installed assets.
     static func install(_ files: [File], progress: @escaping ModelDownloader.ProgressHandler,
-                        fetch: @escaping @Sendable (URL, @escaping @Sendable (Int64, Int64?) -> Void) async throws -> (URL, URLResponse)
-                            = { try await download(from: $0, progress: $1) }) async throws {
+                        fetch: @escaping Fetch = { try await download(from: $0, progress: $1) }) async throws {
         let total: Int64? = files.allSatisfy { ($0.size ?? 0) > 0 }
             ? files.reduce(0) { $0 + ($1.size ?? 0) } : nil
         var completed: Int64 = 0

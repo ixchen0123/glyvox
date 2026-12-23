@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Synchronization
 import XCTest
 @testable import GlyvoxCore
 
@@ -34,6 +35,16 @@ extension PinnedHubModelTests {
             files += try model.files.map { ("\(model.id)/\($0.path)", try XCTUnwrap(model.downloadURL(for: $0)), $0.bytes, $0.sha256) }
         }
         XCTAssertGreaterThan(files.count, 200)
+        // Backups are the same models' release archives, never a mirror, and only where one still matches.
+        let backups = SherpaTranscriber.Model.allCases.filter { $0.fallbackArchive != nil }
+        XCTAssertEqual(Set(backups), [.senseVoice, .senseVoiceMultilingual, .fireRed, .haasJa])
+        for model in backups {
+            let archive = try XCTUnwrap(model.fallbackArchive)
+            XCTAssertEqual(archive.url.absoluteString,
+                           "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/\(model.folderName).tar.bz2")
+            XCTAssertGreaterThan(archive.bytes, 100_000_000)
+            XCTAssertTrue(isHex(archive.sha256, 64), model.rawValue)
+        }
         for file in files {
             XCTAssertEqual(file.url.host, "huggingface.co", file.name)
             let parts = file.url.path.split(separator: "/")
@@ -125,4 +136,109 @@ extension PinnedHubModelTests {
             XCTAssertEqual(store.jobs[config.engineID]?.canRetry, canRetry)
         }
     }
+
+    #if os(macOS)
+    /// Networks that block Hugging Face still get the model from the release archive, with
+    /// progress that never runs backwards. Nothing else switches source, and two failed
+    /// sources read as a connection problem worth retrying.
+    func testAnUnreachableSourceFallsBackToTheReleaseArchive() async throws {
+        let base = TestScratch.directory.appendingPathComponent("fallback-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: base) }
+        let model = SherpaTranscriber.Model.senseVoiceMultilingual
+        let packed = base.appendingPathComponent("packed/" + model.folderName)
+        try FileManager.default.createDirectory(at: packed, withIntermediateDirectories: true)
+        let weights = Data("weights!".utf8), tokens = Data("tokens".utf8)
+        try weights.write(to: packed.appendingPathComponent("model.int8.onnx"))
+        try tokens.write(to: packed.appendingPathComponent("tokens.txt"))
+        let packedArchive = base.appendingPathComponent("model.tar.bz2")
+        let tar = Process()
+        tar.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
+        tar.arguments = ["-cjf", packedArchive.path, "-C", base.appendingPathComponent("packed").path, model.folderName]
+        let packing = try await CLIProcess.run(tar, input: "", timeout: 30)
+        XCTAssertEqual(packing.status, 0)
+        let archiveData = try Data(contentsOf: packedArchive)
+        func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+        let backup = SherpaTranscriber.Model.Archive(url: URL(string: "https://backup.invalid/model.tar.bz2")!,
+                                                     bytes: Int64(archiveData.count), sha256: digest(archiveData))
+
+        enum Reply: Sendable { case data(Data), status(Int), error(any Error) }
+        struct Outcome { let error: (any Error)?; let hosts: [String]; let progress: [ModelDownloader.Progress]; let installed: Bool }
+        func run(weights first: Reply, tokens second: Reply = .data(Data("tokens".utf8)), backup reply: Reply) async throws -> Outcome {
+            let root = base.appendingPathComponent(UUID().uuidString), folder = root.appendingPathComponent(model.folderName)
+            let hosts = Mutex<[String]>([]), updates = Mutex<[ModelDownloader.Progress]>([])
+            let files: [ModelDownloadTransfer.File] = [
+                .init(url: URL(string: "https://main.invalid/model.int8.onnx")!, destination: folder.appendingPathComponent("model.int8.onnx"),
+                      size: Int64(weights.count), sha256: digest(weights)),
+                .init(url: URL(string: "https://main.invalid/tokens.txt")!, destination: folder.appendingPathComponent("tokens.txt"),
+                      size: Int64(tokens.count), sha256: digest(tokens))
+            ]
+            var failure: (any Error)?
+            do {
+                try await ModelDownloader.installSherpaFiles(files, model: model, fallback: backup, root: root, progress: { update in
+                    updates.withLock { $0.append(update) }
+                }, fetch: { url, progress in
+                    let host = url.host() ?? ""
+                    hosts.withLock { if $0.last != host { $0.append(host) } }
+                    let answer = host == "backup.invalid" ? reply : url.lastPathComponent == "tokens.txt" ? second : first
+                    var body = Data("error page".utf8), status = 200
+                    switch answer {
+                    case .error(let error): throw error
+                    case .status(let code): status = code
+                    case .data(let data):
+                        body = data
+                        for part in 1...4 { progress(Int64(data.count * part / 4), Int64(data.count)) }
+                    }
+                    let file = base.appendingPathComponent(UUID().uuidString)
+                    try body.write(to: file)
+                    return (file, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil,
+                                                  headerFields: ["Content-Length": String(body.count)])!)
+                })
+            } catch { failure = error }
+            return Outcome(error: failure, hosts: hosts.withLock { $0 }, progress: updates.withLock { $0 },
+                           installed: LocalModels.hasSherpa(model, at: folder))
+        }
+
+        // Blocked from the start, a server error, and a connection lost after half the files.
+        let archiveReply = Reply.data(archiveData)
+        for (first, second) in [(Reply.error(URLError(.cannotConnectToHost)), Reply.data(tokens)), (.error(URLError(.timedOut)), .data(tokens)),
+                                (.status(503), .data(tokens)), (.data(weights), .error(URLError(.networkConnectionLost)))] {
+            let outcome = try await run(weights: first, tokens: second, backup: archiveReply)
+            XCTAssertNil(outcome.error)
+            XCTAssertEqual(outcome.hosts, ["main.invalid", "backup.invalid"])
+            XCTAssertTrue(outcome.installed)
+            let fractions = outcome.progress.compactMap(\.fraction), bytes = outcome.progress.compactMap(\.receivedBytes)
+            XCTAssertEqual(fractions, fractions.sorted())
+            XCTAssertEqual(bytes, bytes.sorted())
+            XCTAssertEqual(fractions.last, 1)
+            XCTAssertTrue(outcome.progress.allSatisfy { ($0.receivedBytes ?? 0) <= ($0.totalBytes ?? .max) })
+            XCTAssertEqual(outcome.progress.last { $0.totalBytes != nil }?.totalBytes,
+                           Int64(archiveData.count) + (outcome.progress.contains { $0.currentFile == "model.int8.onnx" && $0.fraction != nil } ? Int64(weights.count) : 0))
+        }
+
+        // A changed file, a cancellation, a full disk and a missing file keep the main source's error.
+        for reply in [Reply.data(Data("replaced".utf8)), .error(CancellationError()), .error(URLError(.cancelled)),
+                      .error(URLError(.cannotWriteToFile)), .error(CocoaError(.fileWriteOutOfSpace)), .status(404)] {
+            let outcome = try await run(weights: reply, backup: archiveReply)
+            XCTAssertNotNil(outcome.error)
+            XCTAssertEqual(outcome.hosts, ["main.invalid"])
+            XCTAssertFalse(outcome.installed)
+        }
+
+        // Both sources out, or a backup that upstream replaced.
+        for reply in [Reply.error(URLError(.timedOut)), .status(500), .data(Data("replaced archive".utf8))] {
+            let outcome = try await run(weights: .error(URLError(.cannotFindHost)), backup: reply)
+            guard case ModelDownloader.DownloadError.unreachable? = outcome.error else {
+                return XCTFail("\(String(describing: outcome.error))")
+            }
+            XCTAssertEqual((outcome.error as? ModelDownloader.DownloadError)?.retryCanHelp, true)
+            XCTAssertTrue(outcome.error?.localizedDescription.contains("internet connection") == true)
+            XCTAssertFalse(outcome.installed)
+        }
+        // Cancelling or filling the disk during the backup is not a connection problem.
+        let cancelled = try await run(weights: .error(URLError(.timedOut)), backup: .error(CancellationError()))
+        XCTAssertTrue(cancelled.error is CancellationError)
+        let full = try await run(weights: .error(URLError(.timedOut)), backup: .error(CocoaError(.fileWriteOutOfSpace)))
+        XCTAssertTrue(full.error is CocoaError)
+    }
+    #endif
 }

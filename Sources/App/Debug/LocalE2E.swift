@@ -124,7 +124,8 @@ enum LocalE2E {
                     report["appleIntelligenceUnavailable"] = AppleIntelligenceRefiner.unavailableReason ?? ""
                     report["status"] = "passed"
                 case "download":
-                    try await ModelDownloader.shared.download(app.settings.asr) { progress in
+                    let downloader = argument("--e2e-unreachable-host").map { ModelDownloader(unreachableHost: $0) } ?? .shared
+                    try await downloader.download(app.settings.asr) { progress in
                         print("E2E download \(progress.detail) \(progress.currentFile)")
                     }
                     guard LocalModels.isInstalled(app.settings.asr) else { throw E2EError.missingModel }

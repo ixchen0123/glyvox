@@ -43,15 +43,15 @@ extension SherpaTranscriber {
             }
         }
 
-        /// An archive at an immutable revision, checked by size and SHA-256 before unpacking.
+        /// A .tar.bz2 checked by size and SHA-256 before unpacking.
         struct Archive: Sendable {
             let url: URL
             let bytes: Int64
             let sha256: String
         }
 
-        /// Every source is an immutable revision. The k2-fsa `asr-models` GitHub release
-        /// replaces its assets in place, so nothing downloads from there (AD-234).
+        /// Every main source is an immutable revision. The k2-fsa `asr-models` GitHub release
+        /// replaces its assets in place, so it is only `fallbackArchive` (AD-234).
         enum Source: Sendable {
             case files(PinnedHubArtifact)
             case archive(Archive)
@@ -72,7 +72,27 @@ extension SherpaTranscriber {
             }
         }
 
-        /// Exact bytes a complete download transfers.
+        /// The same files in a k2-fsa release archive, tried only when Hugging Face cannot be
+        /// reached, as on networks that block it. If upstream replaces one, its size or digest
+        /// no longer matches and nothing is installed. Parakeet's was replaced on 2026-12-14.
+        var fallbackArchive: Archive? {
+            let bytes: Int64, sha256: String
+            switch self {
+            case .senseVoice:
+                (bytes, sha256) = (165_783_878, "7305f7905bfcf77fa0b39388a313f3da35c68d971661a65475b56fb2162c8e63")
+            case .senseVoiceMultilingual:
+                (bytes, sha256) = (163_002_883, "7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e")
+            case .fireRed:
+                (bytes, sha256) = (838_589_068, "43015b3f1643a5688b4821e8ed323473d38b798c4ec291471fe00df1bcfc4f1c")
+            case .haasJa:
+                (bytes, sha256) = (541_464_558, "a5e4c4a05ea49587b4c3b1b269aad3e247f0f19d966f9df3d6813210a0f2edb1")
+            case .parakeet, .orukeet: return nil
+            }
+            return Archive(url: URL(string: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/\(folderName).tar.bz2")!,
+                           bytes: bytes, sha256: sha256)
+        }
+
+        /// Exact bytes a complete download from the main source transfers.
         var downloadBytes: Int64 {
             switch source {
             case .files(let artifact): return artifact.bytes

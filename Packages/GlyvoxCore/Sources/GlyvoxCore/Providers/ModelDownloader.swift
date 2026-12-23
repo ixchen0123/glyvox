@@ -1,11 +1,28 @@
 import CryptoKit
 import Foundation
+import Synchronization
 
-/// Anonymous downloads into `LocalModels.root`, every one from an immutable revision
-/// checked by size and SHA-256 (AD-234). Never sends a Hugging Face
+/// Anonymous downloads into `LocalModels.root`, every file checked by size and SHA-256
+/// (AD-234). Never sends a Hugging Face
 /// token, so a stale `~/.cache/huggingface/token` cannot break it.
 public actor ModelDownloader {
     public static let shared = ModelDownloader()
+
+    private let fetch: ModelDownloadTransfer.Fetch
+
+    init(fetch: @escaping ModelDownloadTransfer.Fetch = { try await ModelDownloadTransfer.download(from: $0, progress: $1) }) {
+        self.fetch = fetch
+    }
+
+    #if DEBUG
+    /// Local E2E only: requests to `host` go to a closed local port, like a blocked network.
+    public init(unreachableHost host: String) {
+        self.init { url, progress in
+            try await ModelDownloadTransfer.download(from: url.host() == host ? URL(string: "https://127.0.0.1:9/")! : url,
+                                                     progress: progress)
+        }
+    }
+    #endif
 
     public struct Progress: Sendable, Equatable {
         /// Nil means the current stage has no measurable total, never an invented zero percent.
@@ -45,12 +62,15 @@ public actor ModelDownloader {
         case checksumMismatch
         case unsafePath(String)
         case unpinned(String)
+        /// Neither the main source nor the backup archive could deliver the model.
+        case unreachable
         public var errorDescription: String? {
             switch self {
             case .download(let f, let s): return String(localized: "Download of \(f) failed (HTTP \(s)).", bundle: .module)
             case .alreadyInProgress: return String(localized: "This model is already downloading.", bundle: .module)
             case .incomplete: return String(localized: "The model download is incomplete. Retry to finish the missing files.", bundle: .module)
             case .checksumMismatch: return String(localized: "The downloaded model isn’t the version Glyvox checked, so it wasn’t installed. Trying again is unlikely to help. Update Glyvox or choose another model.", bundle: .module)
+            case .unreachable: return String(localized: "Glyvox couldn’t download this model from either of its sources. Check your internet connection, then try again.", bundle: .module)
             case .unsafePath(let path): return String(localized: "Refused to download \(path): it points outside the models folder.", bundle: .module)
             case .unpinned(let model): return String(localized: "\(model) has no reviewed download. Choose a model from the Models list.", bundle: .module)
             }
@@ -61,7 +81,7 @@ public actor ModelDownloader {
             switch self {
             case .checksumMismatch, .unsafePath, .unpinned: return false
             case .download(_, let status): return ![401, 403, 404, 410].contains(status)
-            case .alreadyInProgress, .incomplete: return true
+            case .alreadyInProgress, .incomplete, .unreachable: return true
             }
         }
     }
@@ -167,21 +187,72 @@ public actor ModelDownloader {
             progress(Progress(fraction: nil, currentFile: String(localized: "Connecting…", bundle: .module)))
             switch model.source {
             case .files(let artifact):
-                try await ModelDownloadTransfer.install(artifact.transferFiles(into: LocalModels.sherpaFolder(for: model)),
-                                                        progress: progress)
+                try await Self.installSherpaFiles(artifact.transferFiles(into: LocalModels.sherpaFolder(for: model)),
+                                                  model: model, fallback: model.fallbackArchive,
+                                                  root: LocalModels.sherpaRoot, progress: progress, fetch: fetch)
             case .archive(let archive):
-                let (tmp, response) = try await ModelDownloadTransfer.download(from: archive.url) { received, total in
-                    progress(Progress(fraction: total.map { Double(received) / Double($0) },
-                                      currentFile: model.folderName + ".tar.bz2", receivedBytes: received, totalBytes: total))
-                }
-                defer { try? FileManager.default.removeItem(at: tmp) }
-                guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                    throw DownloadError.download(file: model.folderName, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
-                }
-                try Task.checkCancellation()
-                try await Self.installSherpaArchive(tmp, archive: archive, model: model, root: LocalModels.sherpaRoot, progress: progress)
+                try await Self.downloadSherpaArchive(archive, model: model, root: LocalModels.sherpaRoot,
+                                                     progress: progress, fetch: fetch)
             }
         }
+    }
+
+    /// The pinned files, or `fallback` when their host cannot be reached. A cancelled
+    /// download, a full disk or a file that fails its check never switches source.
+    static func installSherpaFiles(_ files: [ModelDownloadTransfer.File], model: SherpaTranscriber.Model,
+                                   fallback: SherpaTranscriber.Model.Archive?, root: URL,
+                                   progress: @escaping ProgressHandler, fetch: @escaping ModelDownloadTransfer.Fetch) async throws {
+        let last = Mutex(Progress(fraction: nil, currentFile: ""))
+        do {
+            try await ModelDownloadTransfer.install(files, progress: { update in
+                last.withLock { last in
+                    last.fraction = update.fraction ?? last.fraction
+                    last.receivedBytes = update.receivedBytes ?? last.receivedBytes
+                }
+                progress(update)
+            }, fetch: fetch)
+        } catch {
+            guard let fallback, isUnreachable(error) else { throw error }
+            try Task.checkCancellation()
+            // Bytes already received stay counted, so neither the bytes nor the percentage run
+            // backwards and the total covers what this download really transfers.
+            let before = last.withLock { $0 }
+            do {
+                try await downloadSherpaArchive(fallback, model: model, root: root, after: before, progress: progress, fetch: fetch)
+            } catch DownloadError.checksumMismatch {
+                // The backup was replaced upstream; the pinned files are still right once reachable.
+                throw DownloadError.unreachable
+            } catch where isUnreachable(error) {
+                throw DownloadError.unreachable
+            }
+        }
+    }
+
+    /// No connection, a timeout or a server-side failure: another host may still work.
+    static func isUnreachable(_ error: Error) -> Bool {
+        if case DownloadError.download(_, let status) = error { return status == 408 || status == 429 || (500...599).contains(status) }
+        guard let code = (error as? URLError)?.code else { return false }
+        return [.timedOut, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .networkConnectionLost,
+                .notConnectedToInternet, .cannotLoadFromNetwork, .resourceUnavailable, .badServerResponse,
+                .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
+                .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot].contains(code)
+    }
+
+    private static func downloadSherpaArchive(_ archive: SherpaTranscriber.Model.Archive, model: SherpaTranscriber.Model, root: URL,
+                                              after before: Progress? = nil, progress: @escaping ProgressHandler,
+                                              fetch: @escaping ModelDownloadTransfer.Fetch) async throws {
+        let done = before?.receivedBytes ?? 0, floor = before?.fraction ?? 0
+        let (tmp, response) = try await fetch(archive.url) { received, total in
+            let total = total.map { $0 + done }
+            progress(Progress(fraction: total.map { max(floor, Double(done + received) / Double($0)) },
+                              currentFile: model.folderName + ".tar.bz2", receivedBytes: done + received, totalBytes: total))
+        }
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw DownloadError.download(file: model.folderName, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
+        }
+        try Task.checkCancellation()
+        try await installSherpaArchive(tmp, archive: archive, model: model, root: root, progress: progress)
     }
 
     /// Verify before touching the installation root, including an existing model.

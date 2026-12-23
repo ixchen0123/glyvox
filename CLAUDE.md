@@ -1962,9 +1962,13 @@ scripts and docs cite.
   Never generate a trusted manifest from an unverified Vendor tree.
   Speech and speaker models download only from an immutable Hub revision with every
   file's size and SHA-256 (`local-*.json`, `PinnedModelArtifacts.swift`, and Orukeet's
-  archive in `SherpaTranscriber.Model.source`), never from a GitHub release asset or a
-  Hub branch: k2-fsa replaces its release archives in place (AD-234). A file that does
-  not match its pin never offers a retry (`DownloadError.retryCanHelp`).
+  archive in `SherpaTranscriber.Model.source`), never from a Hub branch. A k2-fsa GitHub
+  release archive is only a backup, since upstream replaces those in place (AD-234):
+  SenseVoice, SenseVoice Cantonese, FireRedASR2 and Haas-ja try theirs
+  (`fallbackArchive`, same size and SHA-256 checks) when Hugging Face cannot be reached,
+  times out or fails with a server error, never after a cancellation, a full disk or a
+  failed check. Never use a third-party mirror. A file that does not match its pin never
+  offers a retry (`DownloadError.retryCanHelp`).
   Do not depend on the upstream sherpa-onnx package directly: its static
   `.framework` bundles get embedded by Xcode and break code signing. `SherpaTranscriber` calls
   the C API directly; do not re-add the 2,300-line upstream Swift wrapper.

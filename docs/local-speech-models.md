@@ -98,7 +98,7 @@ rerun the script, review the diff and repeat the Qwen3/Whisper self-tests.
 `PinnedModelArtifacts.swift` holds the other file-by-file downloads in the same form:
 Parakeet, both SenseVoice models, FireRedASR2, Haas-ja, Cohere Transcribe 2B MLX and
 the SpeakerKit bundles. Orukeet is the only archive left, also at a fixed revision
-(`SherpaTranscriber.Model.source`). No model comes from a GitHub release or a Hub
+(`SherpaTranscriber.Model.source`). No model's main source is a GitHub release or a Hub
 branch: the k2-fsa `asr-models` release replaces assets in place, and on 2026-12-14
 that broke every new Parakeet download (AD-234). `PinnedHubModelTests` checks every
 download address of every catalogue.
@@ -117,6 +117,16 @@ to 5.35%: English 7.22 to 5.74, French 7.66 to 5.84, German 6.79 to 5.13, Spanis
 An installed copy of the older files stays installed and keeps working: installation
 checks look for the files, not their digests. Deleting and downloading the model
 again brings the new ones.
+
+Networks that block Hugging Face could still reach GitHub, so SenseVoice, SenseVoice
+Cantonese, FireRedASR2 and Haas-ja keep their old release archive as a backup
+(`fallbackArchive`). It is used only when Hugging Face cannot be reached, times out or
+answers with a server error; a cancelled download, a full disk or a failed check stays
+an error. The archive passes the same size and SHA-256 checks before unpacking, so one
+that upstream replaces installs nothing. Progress carries on from the bytes already
+received, with the total adjusted. If both sources fail, the message says so and offers
+a retry. Parakeet has no backup because its archive was already replaced, and no
+third-party mirror is used.
 
 A complete file that differs from its pin fails with `checksumMismatch` and is not
 installed. That failure repeats, so its message, first-run setup and the `glyvox`

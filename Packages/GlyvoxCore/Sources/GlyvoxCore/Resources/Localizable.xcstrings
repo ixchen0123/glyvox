@@ -1469,6 +1469,34 @@
         }
       }
     },
+    "Glyvox couldn’t download this model from either of its sources. Check your internet connection, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox no pudo descargar este modelo de ninguna de sus dos fuentes. Comprueba tu conexión a internet y vuelve a intentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモデルを 2 つのダウンロード元のどちらからもダウンロードできませんでした。インターネット接続を確認してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 无法从两个下载来源中的任何一个下载此模型。请检查网络连接，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 無法從兩個下載來源中的任何一個下載這個模型。請檢查網路連線，然後再試一次。"
+          }
+        }
+      }
+    },
     "Glyvox is already processing a recording." : {
       "localizations" : {
         "es" : {
@@ -1962,13 +1990,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 语音识别需要 macOS 26 或更高版本。"
+            "value" : "Apple Speech 需要 macOS 26 或更高版本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 語音辨識需要 macOS 26 或以上版本。"
+            "value" : "Apple Speech 需要 macOS 26 或以上版本。"
           }
         }
       }
@@ -6977,7 +7005,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "麦克风访问被拒绝。请在“系统设置”>“隐私与安全性”>“麦克风”中启用。"
+            "value" : "麦克风访问被拒绝。请在“系统设置”>“隐私与安全”（旧版 macOS 中为“隐私与安全性”）>“麦克风”中启用。"
           }
         },
         "zh-Hant" : {
