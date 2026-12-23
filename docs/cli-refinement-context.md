@@ -229,7 +229,8 @@ Without a network Claude Code keeps retrying past the 60-second limit and Codex 
 `CLIRefiner.refine` therefore follows the system's own network state (`NetworkPath`, which
 sends nothing): with no network the tool is not started, and a loss that lasts one second
 while waiting stops it. Both throw `RefinerError.offline`. A shorter loss, such as changing
-Wi-Fi networks, an unstable network and an unknown state all wait as before.
+Wi-Fi networks, an unstable network and an unknown state all wait as before. Asking Codex
+for its default model (`CLIModelCatalog`) stops the same way; an answer it gave before stands.
 
 The tools' output is not used for this. Claude Code prints nothing while a service does not
 answer, and Codex can print `waiting for network` while the Mac has one. Claude Code pointed
