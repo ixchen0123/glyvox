@@ -59,6 +59,8 @@ export const es: Messages = {
     },
     get: "Descargar gratis para Mac",
     copyLink: "Copiar enlace para Mac",
+    shareLink: "Enviar el enlace a tu Mac",
+    linkReason: "Se instala en un Mac",
     copied: "Enlace copiado. Ábrelo en tu Mac.",
     source: "Ver en GitHub",
     requirements: "macOS 15+ con Apple silicon · Notarizada por Apple",

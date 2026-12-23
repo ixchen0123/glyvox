@@ -705,6 +705,19 @@
     .lede {
       margin-block-end: 26px;
     }
+    /* The key, then why it hands over a link beside the source link. */
+    .hero-actions {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 14px 20px;
+    }
+    .hero-actions :is(.key, .field) {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+    .hero-actions > a {
+      justify-self: start;
+    }
     .home .lead {
       margin-block-start: 20px;
     }

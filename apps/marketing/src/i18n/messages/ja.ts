@@ -60,6 +60,8 @@ export const ja: Messages = {
     },
     get: "Mac 版を無料ダウンロード",
     copyLink: "Mac 版のリンクをコピー",
+    shareLink: "リンクを Mac に送る",
+    linkReason: "Mac に入れて使います",
     copied: "コピーしました。Mac で開いてください",
     source: "GitHub で見る",
     requirements: "macOS 15 以降・Apple シリコン・Apple の公証済み",

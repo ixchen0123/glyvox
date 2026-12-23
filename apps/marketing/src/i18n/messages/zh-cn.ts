@@ -60,6 +60,8 @@ export const zhCn: Messages = {
     },
     get: "免费下载 Mac 版",
     copyLink: "复制 Mac 下载页链接",
+    shareLink: "把链接传到 Mac",
+    linkReason: "要装在 Mac 上",
     copied: "链接已复制，请在 Mac 上打开",
     source: "在 GitHub 查看源码",
     requirements: "macOS 15 及以上、Apple 芯片 · 已通过 Apple 公证",

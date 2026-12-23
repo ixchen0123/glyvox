@@ -57,6 +57,8 @@ export const en: Messages = {
     },
     get: "Download free for Mac",
     copyLink: "Copy Mac download link",
+    shareLink: "Send the link to your Mac",
+    linkReason: "It installs on a Mac",
     copied: "Link copied. Open it on your Mac.",
     source: "View on GitHub",
     requirements: "macOS 15+ on Apple silicon · Notarized by Apple",
