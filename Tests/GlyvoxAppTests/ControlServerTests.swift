@@ -175,7 +175,7 @@ final class ControlServerTests: ControlTestCase {
 
     func testStatusAndDoctorNameWhatToFix() async throws {
         fixture.tearDown()
-        fixture = IsolatedContainer(microphoneAllowed: false, accessibilityAllowed: false)
+        fixture = IsolatedContainer(microphoneAllowed: false, accessibility: .none)
         container.settings.commandLineEnabled = true
         let status = try await data("status")
         XCTAssertEqual(status["ready"], false)
@@ -185,6 +185,19 @@ final class ControlServerTests: ControlTestCase {
         let problems = (doctor["checks"]?.arrayValue ?? []).compactMap(\.objectValue).filter { $0["state"] == "problem" }
         XCTAssertTrue(problems.contains { $0["id"] == "microphone" })
         XCTAssertTrue(problems.allSatisfy { $0["next"]?.stringValue?.isEmpty == false })
+
+        // Access to only some apps is a problem of its own, with the page this macOS shows.
+        fixture.tearDown()
+        fixture = IsolatedContainer(accessibility: .someApps)
+        container.settings.commandLineEnabled = true
+        container.settings.outputDestination = .cursor
+        let partial = try await data("status")
+        XCTAssertEqual(partial["permissions"], ["microphone": "granted", "accessibility": "partial"])
+        let checks = (try await data("doctor")["checks"]?.arrayValue ?? []).compactMap(\.objectValue)
+        let output = try XCTUnwrap(checks.first { $0["id"] == "output" })
+        XCTAssertEqual(output["state"], "problem")
+        XCTAssertEqual(output["message"], "Inserting text needs access to all apps; macOS allows only some.")
+        XCTAssertEqual(output["next"], .string(AccessibilityPage.current.path))
     }
 
     func testEverySpeechModelIDLeadsBackToItsModel() throws {

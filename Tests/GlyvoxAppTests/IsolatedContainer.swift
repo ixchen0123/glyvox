@@ -14,7 +14,7 @@ final class IsolatedContainer {
     let root: URL
 
     /// `seed` fills the data directory before the container opens it.
-    init(microphoneAllowed: Bool = true, accessibilityAllowed: Bool = true,
+    init(microphoneAllowed: Bool = true, accessibility: AccessibilityAccess = .full,
          seed: (URL) throws -> Void = { _ in }, remoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
          transcriber: @escaping @Sendable (ASRConfig) -> any Transcriber = { _ in preconditionFailure("App tests never transcribe") }) {
         root = TestScratch.directory
@@ -30,7 +30,7 @@ final class IsolatedContainer {
             settings: settings,
             dataDirectory: data,
             mediaRemoteCleanup: remoteCleanup,
-            permissions: SystemPermissions(checkAccessibility: { accessibilityAllowed },
+            permissions: SystemPermissions(checkAccessibility: { accessibility },
                                            checkMicrophone: { microphoneAllowed ? .authorized : .denied },
                                            promptAccessibility: { XCTFail("App tests never prompt for Accessibility") }),
             dictationBoundary: .init(recorder: AudioRecorder(),

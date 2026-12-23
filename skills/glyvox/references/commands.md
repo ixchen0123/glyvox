@@ -1083,7 +1083,7 @@ Returns `microphone`
 
 Report macOS permissions. Never asks for one.
 
-Returns `permissions[]: id, name, state (granted, denied, notDetermined), next`
+Returns `permissions[]: id, name, state (granted, partial, denied, notDetermined), next`
 
 ### `glyvox cleanup preview <scope>`
 

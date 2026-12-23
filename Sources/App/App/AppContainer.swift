@@ -79,6 +79,7 @@ final class AppContainer {
             case .microphone: self.permissions.microphone == .authorized
             }
         },
+        isPartial: { [weak self] in self?.permissions.accessibility == .someApps },
         onGranted: { [weak self] _ in
             // Back to the page that asked, when one is still open. macOS may refuse to
             // activate an app from the background, so its window also comes forward itself.
@@ -238,7 +239,7 @@ final class AppContainer {
         started = true
         // Usage data left by 0.13.0 through 0.26.x: queue, anonymous ID, crash report.
         if !isolatedData { RetiredTelemetryData.remove() }
-        Self.log.notice("start: accessibilityTrusted=\(AppContextReader.isAccessibilityTrusted, privacy: .public)")
+        Self.log.notice("start: accessibility=\(AccessibilityAccess.current.rawValue, privacy: .public)")
 
         let panel = IndicatorPanelController(pipeline: pipeline,
             style: { [weak self] in

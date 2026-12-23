@@ -276,7 +276,9 @@ struct ConfigurationPage: View {
                         }
                     }
                     RowDivider()
-                    SettingRow(title: "Accessibility", subtitle: "Cursor insertion, app context, modifier shortcuts and Trigger Delay") {
+                    SettingRow(title: AccessibilityPage.current.title, subtitle: container.permissions.accessibility == .someApps
+                               ? AccessibilityInstructions.partialSummary
+                               : LocalizedStringResource("Cursor insertion, app context, modifier shortcuts and Trigger Delay")) {
                         if container.permissions.accessibilityGranted {
                             StatusDot(.ok)
                         } else {

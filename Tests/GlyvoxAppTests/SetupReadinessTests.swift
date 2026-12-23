@@ -67,6 +67,14 @@ final class SetupReadinessTests: XCTestCase {
             // A script still being checked is not counted as a setup step.
             XCTAssertTrue(readiness.outputReady)
         }
+
+        for access in [AccessibilityAccess.none, .someApps] {
+            let isolated = IsolatedContainer(accessibility: access)
+            defer { isolated.tearDown() }
+            isolated.container.settings.outputDestination = .cursor
+            XCTAssertFalse(isolated.container.readiness.outputReady)
+            XCTAssertEqual(isolated.container.missingSetupStep == nil, false)
+        }
     }
 
     /// Without kept recordings there are no pipeline blockers; the summary and footer count setup steps.

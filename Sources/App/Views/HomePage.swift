@@ -184,6 +184,14 @@ struct HomePage: View {
         }
     }
 
+    private var accessibilityDetail: String {
+        switch container.permissions.accessibility {
+        case .full: String(localized: "Granted")
+        case .someApps: String(localized: AccessibilityInstructions.partialSummary)
+        case .none: String(localized: "Allow text insertion in System Settings")
+        }
+    }
+
     @ViewBuilder private var healthRows: some View {
         // Pipeline blockers lead: they refuse the shortcut even when setup is complete.
         if readiness.recordingsBlocked {
@@ -192,7 +200,9 @@ struct HomePage: View {
         }
         HealthRow(ok: container.hotkeys.isActive, title: "Shortcut", detail: container.hotkeys.statusText) {
             if container.hotkeys.needsAccessibility {
-                Button("Grant Accessibility…") { container.openAccessibilitySettings() }.buttonStyle(SoftButtonStyle())
+                Button("Set Up…") { container.openAccessibilitySettings() }.buttonStyle(SoftButtonStyle())
+            } else if container.hotkeys.needsReopen {
+                Button("Reopen Glyvox") { AppRelaunch.request() }.buttonStyle(SoftButtonStyle())
             } else {
                 Button("Change") { container.navigation.page = .configuration }.buttonStyle(SoftButtonStyle())
             }
@@ -205,8 +215,8 @@ struct HomePage: View {
         } else {
             HealthRow(
                 ok: container.permissions.accessibilityGranted,
-                title: "Accessibility",
-                detail: container.permissions.accessibilityGranted ? String(localized: "Granted") : String(localized: "Allow text insertion in System Settings")
+                title: AccessibilityPage.current.title,
+                detail: accessibilityDetail
             ) {
                 if !container.permissions.accessibilityGranted {
                     AccessibilityPermissionActions()

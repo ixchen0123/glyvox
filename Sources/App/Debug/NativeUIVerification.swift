@@ -67,7 +67,7 @@ enum NativeUIVerification {
         let recorder = PracticeRecorder()
         let container = AppContainer(settings: settings,
             dataDirectory: LocalE2E.directory.appendingPathComponent("native-ui-\(UUID())"),
-            permissions: SystemPermissions(checkAccessibility: { true }, checkMicrophone: { .authorized },
+            permissions: SystemPermissions(checkAccessibility: { .full }, checkMicrophone: { .authorized },
                                            promptAccessibility: { preconditionFailure("Unexpected permission prompt") }),
             dictationBoundary: .init(recorder: recorder, transcriberBuilder: { PracticeSpeech(id: $0.engineID) },
                                      recordingPreflight: { _, _, _, _, _ in await gate.wait() },

@@ -6,19 +6,37 @@ with assistive technologies and display settings (see
 [Assistive technologies and display settings](#assistive-technologies-and-display-settings)).
 
 macOS grants access to a particular app identity. Two switches labelled Glyvox
-do not prove that the currently running binary is trusted. Glyvox checks
-`AXIsProcessTrusted()` for its own process; it must never treat an earlier prompt
-or a saved preference as permission.
+do not prove that the currently running binary is trusted. Glyvox asks macOS about
+its own process; it must never treat an earlier prompt or a saved preference as
+permission.
+
+`AccessibilityAccess` is the only code that asks, and it has three answers. From
+macOS 27.3 a person can allow only some apps. `AXIsProcessTrusted()` may still say yes
+then, but event tap shortcuts (modifier keys alone, fn or a Trigger Delay) hear nothing
+and pasted keys reach only the chosen apps. Glyvox therefore asks about all apps
+(`kAXTrustedCheckTargetAllApplications`) and treats `someApps` as missing: setup, Home,
+the recording check, insertion, shortcuts, context reading, diagnostics and
+`glyvox doctor` say so and explain the fix. Earlier systems answer only `full` or
+`none`. The first call in a process takes about 13 ms, like `AXIsProcessTrusted()`, and
+later ones under 0.1 ms. Do not use `CGPreflightPostEventAccess()`: it takes about
+12 ms every time and can keep the answer it gave at launch.
 
 ## Add the running copy
 
-In System Settings → Privacy & Security, open Accessibility (System & App
-Protection Override on macOS 27.3 or later). Enable Glyvox if listed. If it is
-missing, click +, drag the icon from the guide into the file picker and click
-Open. If asked which apps Glyvox can control, Choose Apps limits access.
-Override System Protections grants full control of the Mac and access to its
-data. For that option, review each confirmation and finish with Allow System
-& App Protection Override. See [Apple’s explanation](https://support.apple.com/en-us/149699).
+The page in System Settings → Privacy & Security depends on the system
+(`AccessibilityPage`): Accessibility before macOS 27, Device Control and Data Access on
+27.0 to 27.2, and System & App Protection Override from 27.3, where Accessibility is a
+different page. Enable Glyvox if listed. If it is missing, click +, drag the icon from
+the guide into the file picker and click Open.
+
+From macOS 27.3, choose Override System Protections: with Choose Apps, the default
+shortcut does not respond and pasting works only in the chosen apps. The override grants
+full control of the Mac and access to its data, and macOS warns about both. Click OK on
+all five items, then Allow System & App Protection Override, and enter the login
+password. If only some apps were chosen earlier, click ⓘ next to Glyvox and turn on
+Control Your Entire Mac and All Apps; without that switch, remove Glyvox with − and add
+it again. A new grant should work at once; Try It offers Reopen Glyvox when the shortcut
+does not arrive. See [Apple’s explanation](https://support.apple.com/en-us/149699).
 
 ## Recover an existing installation
 

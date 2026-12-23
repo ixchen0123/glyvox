@@ -15,11 +15,12 @@ import GlyvoxCore
     /// which publishes no field; the documented outcome is a sent-unverified paste.
     enum FieldMode: String { case exact, suffix, none }
 
-    /// Reports Accessibility trust without prompting (`AXIsProcessTrusted`),
+    /// Reports Accessibility access to all apps without prompting (`AccessibilityAccess`),
     /// with the binary hashes and the compiled self-drawing editor list, so a
     /// harness can decide each case before preparing any field.
     static func probe() throws -> [String: Any] {
-        ["action": "accessibility", "status": "passed", "trusted": AXIsProcessTrusted(),
+        ["action": "accessibility", "status": "passed", "trusted": AccessibilityAccess.current == .full,
+         "access": AccessibilityAccess.current.rawValue,
          "bundleIdentifier": Bundle.main.bundleIdentifier ?? "", "bundlePath": Bundle.main.bundlePath,
          "selfDrawingEditorBundlePrefixes": TextInserter.selfDrawingEditorBundlePrefixes,
          "binarySHA256": try binaryHashes()]
@@ -55,7 +56,7 @@ import GlyvoxCore
               selfDrawing == (mode == .none) else {
             throw Failure("Use --e2e-insertion-field exact|suffix for editors with a field; self-drawing editors use none.")
         }
-        guard AXIsProcessTrusted() else { throw Failure("The running Debug app does not have Accessibility access.") }
+        guard AccessibilityAccess.current == .full else { throw Failure("The running Debug app does not have Accessibility access to all apps.") }
         guard let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == bundleID else {
             throw Failure("The requested fixture app is not frontmost.")
         }

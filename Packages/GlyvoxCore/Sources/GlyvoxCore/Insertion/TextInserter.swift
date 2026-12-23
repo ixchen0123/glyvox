@@ -58,6 +58,8 @@ public final class TextInserter {
         var postReturn: () -> Bool = { false }
         /// Modifier keys currently held, in `CGEventFlags` bits.
         var modifierFlags: () -> UInt64 = { 0 }
+        /// macOS allows only some apps, which explains a refused insertion.
+        var hasPartialAccess: () -> Bool = { false }
 
         static var live: Environment {
             Environment(frontmostApplication: {
@@ -66,7 +68,7 @@ public final class TextInserter {
                 guard let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated else { return nil }
                 return Application(processID: app.processIdentifier, bundleID: app.bundleIdentifier)
             }, activate: { NSRunningApplication(processIdentifier: $0)?.activate() == true },
-            isTrusted: { AXIsProcessTrusted() }, applicationFocus: { copyFocus(in: AXUIElementCreateApplication($0)) },
+            isTrusted: { AccessibilityAccess.current == .full }, applicationFocus: { copyFocus(in: AXUIElementCreateApplication($0)) },
             systemFocus: { copyFocus(in: AXUIElementCreateSystemWide()) },
             focusedWindow: { copyFocus(in: AXUIElementCreateApplication($0), attribute: kAXFocusedWindowAttribute) },
             processID: { element in
@@ -77,7 +79,7 @@ public final class TextInserter {
                 let status = AXUIElementCopyAttributeValue(element, attribute, &ref)
                 return (status, ref)
             }, enableWebAccessibility: { pid in
-                guard AXIsProcessTrusted() else { return false }
+                guard AccessibilityAccess.current == .full else { return false }
                 let app = AXUIElementCreateApplication(pid)
                 AXUIElementSetMessagingTimeout(app, 0.3)
                 return AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
@@ -89,7 +91,8 @@ public final class TextInserter {
                     kAXStringForRangeParameterizedAttribute as CFString, parameter, &ref) == .success else { return nil }
                 return ref as? String
             }, postReturn: { postReturnKey() },
-            modifierFlags: { CGEventSource.flagsState(.combinedSessionState).rawValue })
+            modifierFlags: { CGEventSource.flagsState(.combinedSessionState).rawValue },
+            hasPartialAccess: { AccessibilityAccess.current == .someApps })
         }
 
         private static func copyFocus(in root: AXUIElement,
@@ -202,7 +205,9 @@ public final class TextInserter {
         // Bring the original app back if focus moved while we were transcribing.
         guard environment.isTrusted() else {
             Self.log.error("insert: Accessibility not granted, copied only")
-            return copyOnly(text, notice: String(localized: "Accessibility is off, text copied", bundle: .module),
+            return copyOnly(text, notice: environment.hasPartialAccess()
+                                ? String(localized: "Glyvox can control only some apps. Allow all apps in System Settings.", bundle: .module)
+                                : String(localized: "Accessibility is off, text copied", bundle: .module),
                             failure: .accessibilityOff)
         }
         let unrestored: InsertionFailure? = if let target { await restoreFocus(to: target) } else { .noDestination }

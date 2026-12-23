@@ -159,7 +159,7 @@ enum SettingsSearchVerification {
             precondition(search.query == "trigger delay" && search.matches.first?.title == "Trigger Delay")
             window.sendEvent(key(String(UnicodeScalar(NSDownArrowFunctionKey)!), code: 125, window: window))
             settle()
-            precondition(search.matches[search.selectedIndex!].title == "Accessibility", "Down must navigate results")
+            precondition(search.matches[search.selectedIndex!].title == String(localized: AccessibilityPage.current.title), "Down must navigate results")
             window.sendEvent(key("\r", code: 36, window: window))
             settle()
             precondition(search.matches[search.selectedIndex!].title == "Trigger Delay", "Return must wrap results")
@@ -186,7 +186,7 @@ enum SettingsSearchVerification {
             search.move(by: 1)
             settle()
             verifyVisible(search, in: host, scroll: scroll)
-            precondition(search.matches[search.selectedIndex!].title == "Accessibility")
+            precondition(search.matches[search.selectedIndex!].title == String(localized: AccessibilityPage.current.title))
 
             query("stdin", title: "Executable script", file: "conditional-script")
             precondition(container.settings.outputDestination != .script)

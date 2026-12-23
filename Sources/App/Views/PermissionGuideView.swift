@@ -1,26 +1,13 @@
 import AppKit
+import GlyvoxCore
 import SwiftUI
 
-/// Shared by onboarding, permission help, and the panel beside System Settings.
-enum AccessibilityInstructions {
-    static var pane: LocalizedStringResource {
-        if #available(macOS 27.3, *) { return "System & App Protection Override" }
-        return "Accessibility"
-    }
-
-    static let add: LocalizedStringResource = "Turn on Glyvox. If it’s missing, click + and choose an app. Drag the Glyvox icon into the file picker and click Open."
-    static let control: LocalizedStringResource = "For all apps, click “Override System Protections”. This gives Glyvox full control of your Mac. Use “Choose Apps” to limit access."
-    static let allow: LocalizedStringResource = "For full access, review and allow each Glyvox request, then click “Allow System & App Protection Override”."
-}
-
 struct AccessibilitySteps: View {
+    let access: AccessibilityAccess
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(AccessibilityInstructions.add)
-            if #available(macOS 27.3, *) {
-                Text(AccessibilityInstructions.control)
-                Text(AccessibilityInstructions.allow)
-            }
+            ForEach(AccessibilityInstructions.introduction(access) + AccessibilityInstructions.steps(access), id: \.key) { Text($0) }
         }
         .supportingText()
     }
@@ -31,7 +18,13 @@ struct PermissionGuideView: View {
     @Environment(\.usesFlatSurfaces) private var flatSurfaces
     let guide: PermissionGuide
 
-    private var drags: Bool { guide.permission == .accessibility && !guide.isGranted }
+    /// Glyvox is already in the list when only some apps are allowed, so nothing to drag.
+    private var drags: Bool { guide.permission == .accessibility && !guide.isGranted && !guide.isPartial }
+    /// The first step sits above the tile it asks to drag.
+    private var stepsBelowTile: ArraySlice<LocalizedStringResource> {
+        guard !guide.isGranted, guide.permission == .accessibility else { return guide.isGranted ? [] : [caption] }
+        return AccessibilityInstructions.steps(guide.isPartial ? .someApps : .none).dropFirst(drags ? 1 : 0)
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
@@ -52,17 +45,10 @@ struct PermissionGuideView: View {
                 .accessibilityIdentifier("permission-guide.close")
             }
             if drags {
-                Text(AccessibilityInstructions.add).supportingText()
-            }
-            tile
-            if drags {
-                if #available(macOS 27.3, *) {
-                    Text(AccessibilityInstructions.control).supportingText()
-                    Text(AccessibilityInstructions.allow).supportingText()
-                }
-            } else if !guide.isGranted {
                 Text(caption).supportingText()
             }
+            tile
+            ForEach(Array(stepsBelowTile), id: \.key) { Text($0).supportingText() }
         }
         .padding(Theme.cardPadding)
         .frame(width: PermissionGuide.panelWidth, alignment: .leading)
@@ -124,7 +110,7 @@ struct PermissionGuideView: View {
     private var title: LocalizedStringResource {
         if guide.isGranted { return "Glyvox is allowed" }
         return switch guide.permission {
-        case .accessibility: AccessibilityInstructions.pane
+        case .accessibility: AccessibilityPage.current.title
         case .microphone: "Turn on Glyvox in the list"
         }
     }
@@ -132,7 +118,7 @@ struct PermissionGuideView: View {
     private var caption: LocalizedStringResource {
         if guide.isGranted { return "Going back to Glyvox." }
         return switch guide.permission {
-        case .accessibility: AccessibilityInstructions.add
+        case .accessibility: AccessibilityInstructions.steps(guide.isPartial ? .someApps : .none)[0]
         case .microphone: "macOS may ask to reopen Glyvox. Nothing is lost."
         }
     }

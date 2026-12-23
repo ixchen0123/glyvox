@@ -26,6 +26,10 @@ final class HotkeyService {
     var onExtraRelease: ((HotkeyAction) -> Void)?
     private var extras: [ExtraChannel] = []
     private var extraBindings: [HotkeyBinding] = []
+    /// Every press of the dictation shortcut that arrived from the system.
+    @ObservationIgnored private(set) var deliveredPresses = 0
+    /// Access is granted, yet macOS gives this process no working monitor.
+    var needsReopen: Bool { backend == .eventTap && !isActive && permissions.accessibilityGranted }
     /// Extra shortcuts that could not be registered, for Settings.
     private(set) var extraIssues: [HotkeyAction: String] = [:]
     /// Stop/cancel actions bypass the start threshold.
@@ -124,7 +128,7 @@ final class HotkeyService {
             channel.onRelease = { [weak self] action in self?.onExtraRelease?(action) }
             channel.shouldDelayPress = { [weak self] in self?.shouldDelayPress() ?? true }
             if let issue = channel.start(binding.hotkey, triggerDelayMilliseconds: triggerDelayMilliseconds,
-                                         accessibilityGranted: permissions.accessibilityGranted) {
+                                         access: permissions.accessibility) {
                 extraIssues[binding.action] = issue
             }
             extras.append(channel)
@@ -162,12 +166,20 @@ final class HotkeyService {
             ? String(localized: "Active (\(hotkey.localizedDisplayString))")
             : permissions.accessibilityGranted
                 ? String(localized: "Permission granted, but the shortcut monitor is unavailable. Quit and reopen Glyvox.")
-                : String(localized: "Waiting for Accessibility permission (needed for \(hotkey.localizedDisplayString))")
+                : Self.missingAccess(permissions.accessibility, for: hotkey)
         if statusText != status { statusText = status }
+    }
+
+    /// Why a shortcut that needs the event tap cannot work yet.
+    static func missingAccess(_ access: AccessibilityAccess, for hotkey: Hotkey) -> String {
+        access == .someApps
+            ? String(localized: AccessibilityInstructions.partialSummary)
+            : String(localized: "Waiting for Accessibility permission (needed for \(hotkey.localizedDisplayString))")
     }
 
     private func press() {
         guard !isSuspended else { return }
+        deliveredPresses += 1
         Self.log.notice("press \(self.hotkey.displayString, privacy: .public)")
         onPress?()
     }
@@ -212,7 +224,7 @@ private final class ExtraChannel {
     }
 
     /// Returns why the shortcut cannot work now, or nil.
-    func start(_ hotkey: Hotkey, triggerDelayMilliseconds: Int, accessibilityGranted: Bool) -> String? {
+    func start(_ hotkey: Hotkey, triggerDelayMilliseconds: Int, access: AccessibilityAccess) -> String? {
         if triggerDelayMilliseconds == 0, CarbonHotkey.canRegister(hotkey) {
             return carbon.register(hotkey) ? nil
                 : String(localized: "Could not register \(hotkey.localizedDisplayString); another app may own it.")
@@ -220,9 +232,7 @@ private final class ExtraChannel {
         usesEventTap = true
         eventTap.hotkey = hotkey
         eventTap.triggerDelayMilliseconds = triggerDelayMilliseconds
-        guard accessibilityGranted else {
-            return String(localized: "Waiting for Accessibility permission (needed for \(hotkey.localizedDisplayString))")
-        }
+        guard access == .full else { return HotkeyService.missingAccess(access, for: hotkey) }
         eventTap.start()
         return nil
     }

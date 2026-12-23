@@ -198,7 +198,7 @@ struct DataCleanupProgress: View {
             }
             HStack {
                 if container.cleanup.pendingScope == .reset || container.cleanup.finishedScope == .reset {
-                    Button("Open Accessibility Settings") {
+                    Button("Open System Settings") {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(url) }
                     }.buttonStyle(SoftButtonStyle())
                 }

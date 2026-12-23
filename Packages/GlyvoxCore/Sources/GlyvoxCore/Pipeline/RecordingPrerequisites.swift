@@ -1,6 +1,3 @@
-#if os(macOS)
-import ApplicationServices
-#endif
 import AVFoundation
 import Foundation
 
@@ -22,7 +19,11 @@ public struct RecordingPrerequisiteError: LocalizedError, Sendable {
 public enum RecordingPrerequisites {
     public struct Environment {
         public var microphoneAuthorized: Bool
-        public var accessibilityAuthorized: Bool
+        public var accessibility: AccessibilityAccess
+        public var accessibilityAuthorized: Bool {
+            get { accessibility == .full }
+            set { accessibility = newValue ? .full : .none }
+        }
         public var devices: [Microphone]
         public var defaultDeviceID: UInt32?
         public var readCredential: (String) throws -> String?
@@ -35,7 +36,7 @@ public enum RecordingPrerequisites {
                     appleIntelligenceUnavailable: @escaping () -> String? = { AppleIntelligenceRefiner.unavailableReason }) {
             self.appleIntelligenceUnavailable = appleIntelligenceUnavailable
             self.microphoneAuthorized = microphoneAuthorized
-            self.accessibilityAuthorized = accessibilityAuthorized
+            accessibility = accessibilityAuthorized ? .full : .none
             self.devices = devices
             self.defaultDeviceID = defaultDeviceID
             self.readCredential = readCredential
@@ -48,10 +49,13 @@ public enum RecordingPrerequisites {
         }
         #if os(macOS)
         public static var live: Environment {
-            .init(microphoneAuthorized: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
-                  accessibilityAuthorized: AXIsProcessTrusted(), devices: MicrophoneDevices.available(),
-                  defaultDeviceID: MicrophoneDevices.systemDefaultID,
-                  readCredential: { try Keychain.read($0) }, installed: LocalModels.isInstalled)
+            var environment = Environment(
+                microphoneAuthorized: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+                accessibilityAuthorized: false, devices: MicrophoneDevices.available(),
+                defaultDeviceID: MicrophoneDevices.systemDefaultID,
+                readCredential: { try Keychain.read($0) }, installed: LocalModels.isInstalled)
+            environment.accessibility = .current
+            return environment
         }
         #else
         /// iOS records from the session's current route and never inserts through
@@ -76,7 +80,9 @@ public enum RecordingPrerequisites {
             try reject(String(localized: "Allow microphone access in Settings.", bundle: .module), .permission); return
         }
         guard !insertionEnabled || environment.accessibilityAuthorized else {
-            try reject(String(localized: "Allow Accessibility access in Settings.", bundle: .module), .permission); return
+            try reject(environment.accessibility == .someApps
+                ? String(localized: "Glyvox can control only some apps. Allow all apps in System Settings.", bundle: .module)
+                : String(localized: "Allow Accessibility access in Settings.", bundle: .module), .permission); return
         }
         guard let device = microphone.resolve(in: environment.devices, systemDefaultID: environment.defaultDeviceID) else {
             try reject(String(localized: "Microphone unavailable. Choose an input in Settings.", bundle: .module), .microphone); return

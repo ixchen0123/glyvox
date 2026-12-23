@@ -103,6 +103,9 @@ enum AccessibilityAudit {
             }
             for permission in PermissionGuide.Permission.allCases {
                 audit("permission-guide-\(permission.rawValue)", PermissionGuideView(guide: .preview(permission)), height: 480)
+                if permission == .accessibility {
+                    audit("permission-guide-partial", PermissionGuideView(guide: .preview(permission, partial: true)), height: 480)
+                }
             }
             container.settings.onboarding.dismiss()
             // Review before pasting (AD-190): each row's answers, the typed answer and the footer actions.

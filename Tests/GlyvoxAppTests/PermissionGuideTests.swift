@@ -21,6 +21,7 @@ final class PermissionGuideTests: XCTestCase {
         var settings: NSRect? = NSRect(x: 300, y: 200, width: 720, height: 600)
         var visible = NSRect(x: 0, y: 0, width: 1512, height: 944)
         var granted = false
+        var partial = false
         var finished: [PermissionGuide.Permission] = []
 
         func guide() -> PermissionGuide {
@@ -31,7 +32,7 @@ final class PermissionGuideTests: XCTestCase {
                                                 visibleFrame: { _ in self.visible },
                                                 primaryButtonDown: { self.buttonDown }),
                             presenter: self,
-                            check: { _ in self.granted }, onGranted: { self.finished.append($0) })
+                            check: { _ in self.granted }, isPartial: { self.partial }, onGranted: { self.finished.append($0) })
         }
     }
 
@@ -109,6 +110,70 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertFalse(guide.isActive)
         XCTAssertNil(guide.frame)
         XCTAssertEqual(fixture.finished, [.accessibility])
+    }
+
+    /// Choosing only some apps is explained while System Settings is still open, and is not success.
+    func testAccessToSomeAppsKeepsGuiding() {
+        let fixture = Fixture()
+        let guide = fixture.guide()
+        guide.start(.accessibility, now: 0)
+        XCTAssertFalse(guide.isPartial)
+        fixture.partial = true
+        guide.tick(now: 1)
+        XCTAssertTrue(guide.isPartial)
+        XCTAssertFalse(guide.isGranted)
+        XCTAssertNotNil(guide.frame)
+        fixture.partial = false
+        fixture.granted = true
+        guide.tick(now: 2)
+        XCTAssertTrue(guide.isGranted)
+
+        // The microphone page never shows Accessibility's explanation.
+        let other = Fixture()
+        other.partial = true
+        let microphone = other.guide()
+        microphone.start(.microphone, now: 0)
+        microphone.tick(now: 1)
+        XCTAssertFalse(microphone.isPartial)
+    }
+
+    func testInstructionsAskForAllAppsAndNameTheSystemsOwnPage() {
+        func page(_ major: Int, _ minor: Int) -> AccessibilityPage {
+            AccessibilityPage(OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
+        }
+        XCTAssertEqual([page(15, 7), page(26, 4)], [.accessibility, .accessibility])
+        XCTAssertEqual([page(27, 0), page(27, 2)], [.deviceControl, .deviceControl])
+        XCTAssertEqual([page(27, 3), page(28, 0)], [.protectionOverride, .protectionOverride])
+        XCTAssertEqual(AccessibilityPage.allCases.map(\.path).map { $0.components(separatedBy: " > ").last },
+                       ["Accessibility", "Device Control and Data Access", "System & App Protection Override"])
+
+        func keys(_ access: AccessibilityAccess, _ page: AccessibilityPage) -> [String] {
+            AccessibilityInstructions.steps(access, page: page).map(\.key)
+        }
+        typealias Copy = AccessibilityInstructions
+        for older in [AccessibilityPage.accessibility, .deviceControl] {
+            XCTAssertEqual(keys(.none, older), [Copy.add.key])
+            XCTAssertTrue(Copy.introduction(.none, page: older).isEmpty)
+        }
+        XCTAssertEqual(keys(.none, .protectionOverride), [Copy.addFromMenu.key, Copy.allApps.key, Copy.confirm.key])
+        XCTAssertEqual(keys(.someApps, .protectionOverride), [Copy.switchToAll.key, Copy.addAgain.key, Copy.confirm.key])
+        XCTAssertEqual(Copy.introduction(.none, page: .protectionOverride).map(\.key), [Copy.warning.key])
+        XCTAssertEqual(Copy.introduction(.someApps, page: .protectionOverride).map(\.key), [Copy.partial.key])
+        XCTAssertEqual(keys(.full, .protectionOverride), [])
+        XCTAssertNotEqual(HotkeyService.missingAccess(.someApps, for: .controlOption), HotkeyService.missingAccess(.none, for: .controlOption))
+    }
+
+    /// Reopening is offered only for a press that never arrived, not for a slow or repeated one.
+    func testReopeningIsOfferedOnlyWhenAPressNeverArrived() {
+        var check = ShortcutDeliveryCheck()
+        check.start(delivered: 4)
+        XCTAssertFalse(check.needsReopen)
+        check.pressed(delivered: 5)
+        XCTAssertFalse(check.needsReopen)
+        check.pressed(delivered: 5)
+        XCTAssertTrue(check.needsReopen)
+        check.pressed(delivered: 6)
+        XCTAssertFalse(check.needsReopen)
     }
 
     func testStationaryGuideBacksOffButTracksMovementAndVisibilityImmediately() throws {
@@ -199,8 +264,9 @@ final class PermissionGuideTests: XCTestCase {
 
     func testLaunchUsesOnlyTheMissingPermissionStepAndHonorsSetUpLater() throws {
         guard AppleSpeechTranscriber.isAvailable else { throw XCTSkip("Apple Speech requires macOS 26") }
-        for (mic, ax) in [(true, true), (false, true), (true, false)] {
-            let isolated = IsolatedContainer(microphoneAllowed: mic, accessibilityAllowed: ax)
+        for (mic, access) in [(true, AccessibilityAccess.full), (false, .full), (true, .none), (true, .someApps)] {
+            let ax = access == .full
+            let isolated = IsolatedContainer(microphoneAllowed: mic, accessibility: access)
             defer { isolated.tearDown() }
             let app = isolated.container
             app.settings.asr = ASRConfig(kind: .apple, appleLocale: "en-US", language: "en")
@@ -221,7 +287,7 @@ final class PermissionGuideTests: XCTestCase {
     }
 
     func testExplicitPageOpensWithoutLosingTheUnfinishedStep() {
-        let isolated = IsolatedContainer(microphoneAllowed: false, accessibilityAllowed: false)
+        let isolated = IsolatedContainer(microphoneAllowed: false, accessibility: .none)
         defer { isolated.tearDown() }
         let app = isolated.container
         let progress = app.settings.onboarding

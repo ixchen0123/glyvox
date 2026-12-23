@@ -96,17 +96,6 @@ final class ControlCommandTests: ControlTestCase {
     func testPermissionsExperimentsStatsAndUpdates() async throws {
         let permissions = try await data("permissions")
         XCTAssertEqual(permissions["permissions"]?.arrayValue?.compactMap { $0["state"] }, ["granted", "granted"])
-        // macOS 27.3 renamed the page, so the next step has to name the one this Mac shows.
-        let page = { (major: Int, minor: Int) in
-            ReadinessChecks.accessibilityPage(on: OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
-        }
-        for (major, minor) in [(15, 7), (26, 4), (27, 2)] {
-            XCTAssertEqual(page(major, minor), "System Settings > Privacy & Security > Accessibility")
-        }
-        for (major, minor) in [(27, 3), (28, 0)] {
-            XCTAssertEqual(page(major, minor), "System Settings > Privacy & Security > System & App Protection Override")
-        }
-        XCTAssertTrue(ReadinessChecks.accessibilityPage.hasSuffix("> " + AccessibilityInstructions.pane.key))
 
         let feature = ExperimentalFeature.speakerIdentification
         _ = try await data("experiments set", ["experiment": .string(feature.rawValue), "state": "on"])

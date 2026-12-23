@@ -926,6 +926,17 @@ class NoTelemetryTests(unittest.TestCase):
         self.assertNotIn('telemetry', (self.ROOT / 'scripts/release.py').read_text())
 
 
+class AccessibilityAccessTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_one_place_asks_macos_for_accessibility_access(self):
+        # AXIsProcessTrusted() says yes when only some apps are allowed (macOS 27.3).
+        callers = [str(path.relative_to(self.ROOT)) for folder in ('Sources', 'Packages')
+                   for path in (self.ROOT / folder).rglob('*.swift')
+                   if '/.build/' not in str(path) and 'AXIsProcessTrusted' in path.read_text()]
+        self.assertEqual(callers, ['Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/AccessibilityAccess.swift'])
+
+
 class ReproducibleTests(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[1]
     # Assembled so this file never contains what the check looks for.

@@ -57,6 +57,8 @@ final class PermissionGuide {
     private(set) var permission: Permission = .accessibility
     private(set) var side: Side = .right
     private(set) var isGranted = false
+    /// macOS allows Glyvox to control only some apps, which is not enough.
+    private(set) var isPartial = false
     /// Where the panel belongs now; nil while it is hidden.
     private(set) var frame: NSRect?
     var isActive: Bool { phase != .idle }
@@ -73,14 +75,17 @@ final class PermissionGuide {
     @ObservationIgnored private let surroundings: Surroundings
     @ObservationIgnored private let check: (Permission) -> Bool
     @ObservationIgnored private let onGranted: (Permission) -> Void
+    @ObservationIgnored private let readPartial: () -> Bool
     @ObservationIgnored private let presenter: PermissionGuidePresenting?
 
     /// `check` reads the live permission; `onGranted` runs after the confirmation.
     init(surroundings: Surroundings = .system, presenter: PermissionGuidePresenting? = nil,
-         check: @escaping (Permission) -> Bool, onGranted: @escaping (Permission) -> Void) {
+         check: @escaping (Permission) -> Bool, isPartial: @escaping () -> Bool = { false },
+         onGranted: @escaping (Permission) -> Void) {
         self.surroundings = surroundings
         self.presenter = presenter
         self.check = check
+        readPartial = isPartial
         self.onGranted = onGranted
     }
 
@@ -90,6 +95,7 @@ final class PermissionGuide {
         self.permission = permission
         guard !check(permission) else { return }
         isGranted = false
+        isPartial = permission == .accessibility && readPartial()
         lastCheck = now
         phase = .waiting(since: now)
         presenter?.begin(self)
@@ -120,6 +126,9 @@ final class PermissionGuide {
                 nextFrameCheck = 0
                 return place(now: now)
             }
+            // Choosing only some apps explains itself while System Settings is still open.
+            let partial = permission == .accessibility && readPartial()
+            if partial != isPartial, !isDragging { isPartial = partial }
         }
         switch phase {
         case .waiting(let since):
@@ -322,13 +331,15 @@ enum AppInstallLocation {
 #if DEBUG
 extension PermissionGuide {
     /// A resting panel for renders and the accessibility audit; it opens and follows nothing.
-    static func preview(_ permission: Permission, side: Side = .right, granted: Bool = false) -> PermissionGuide {
+    static func preview(_ permission: Permission, side: Side = .right, granted: Bool = false,
+                        partial: Bool = false) -> PermissionGuide {
         let guide = PermissionGuide(surroundings: Surroundings(open: { _ in }, settingsIsRunning: { false }, settingsIsFrontmost: { false },
                                                                settingsFrame: { nil }, visibleFrame: { _ in nil }),
                                     check: { _ in false }, onGranted: { _ in })
         guide.permission = permission
         guide.side = side
         guide.isGranted = granted
+        guide.isPartial = partial
         return guide
     }
 }

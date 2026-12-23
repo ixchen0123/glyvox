@@ -18,7 +18,7 @@ Fields are prepared without AppleScript, System Events or synthetic input:
 files and a local HTML page are opened with `open -a`, terminals run a
 prompt-less receiver, and apps without a file route (Notes, Slack) print
 manual steps. Accessibility trust is read first from the Debug app's own
-`--e2e-action accessibility` report (`AXIsProcessTrusted`, which never
+`--e2e-action accessibility` report (access to all apps, which never
 prompts). Without it every case is UNVERIFIED and the script explains how to
 grant access once; it never requests or changes a permission.
 

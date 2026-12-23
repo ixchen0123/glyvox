@@ -868,6 +868,12 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertEqual(foreign.1, 0)
         let untrusted = try await outcome({ _ in }, afterCapture: { $0.trusted = false })
         XCTAssertEqual(untrusted.0.failure, .accessibilityOff)
+        XCTAssertEqual(untrusted.0.notice, "Accessibility is off, text copied")
+        // With access to only some apps macOS may drop the keys silently, so nothing is posted.
+        let partial = try await outcome({ _ in }, afterCapture: { $0.trusted = false; $0.partial = true })
+        XCTAssertEqual(partial.0.failure, .accessibilityOff)
+        XCTAssertEqual(partial.0.notice, "Glyvox can control only some apps. Allow all apps in System Settings.")
+        XCTAssertEqual(partial.1, 0)
         let editor = Editor()
         defer { editor.close() }
         let missing = await editor.inserter().insert(Editor.dictation, target: nil)
@@ -1710,6 +1716,7 @@ private final class Editor {
     var systemOwnerPID: Int32 = 101
     var range: CFRange? = CFRange(location: 0, length: 3)
     var trusted = true
+    var partial = false
     var focusAvailable = true
     var applicationReportsWindow = false
     var alternateRangeOnly = false
@@ -1815,7 +1822,7 @@ private final class Editor {
             guard !self.unreadableTextRange, range.location <= source.length,
                   range.length <= source.length - range.location else { return nil }
             return source.substring(with: NSRange(location: range.location, length: range.length))
-        })
+        }, hasPartialAccess: { self.partial })
         let inserter = TextInserter(environment: environment)
         inserter.restoreDelay = 0
         inserter.unverifiedRestoreDelay = 0

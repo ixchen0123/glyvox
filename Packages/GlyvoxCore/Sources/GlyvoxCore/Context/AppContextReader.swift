@@ -27,14 +27,7 @@ public final class AppContextReader {
     ]
 
     public static var isAccessibilityTrusted: Bool {
-        AXIsProcessTrusted()
-    }
-
-    /// Shows the system prompt the first time.
-    public static func requestAccessibility() {
-        // kAXTrustedCheckOptionPrompt is a mutable C global; its value is this literal.
-        let key = "AXTrustedCheckOptionPrompt"
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        AccessibilityAccess.current == .full
     }
 
     public func read() -> AppContext {

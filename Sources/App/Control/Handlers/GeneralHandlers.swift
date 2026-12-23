@@ -63,7 +63,12 @@ enum GeneralHandlers {
         case .notDetermined: "notDetermined"
         default: "denied"
         }
-        return (microphone, container.permissions.accessibilityGranted ? "granted" : "denied")
+        let accessibility = switch container.permissions.accessibility {
+        case .full: "granted"
+        case .someApps: "partial"
+        case .none: "denied"
+        }
+        return (microphone, accessibility)
     }
 
     static func activity(_ container: AppContainer) -> String {

@@ -72,7 +72,8 @@ enum DebugRender {
                 : OnboardingProgress.Step(rawValue: state) ?? .speech
             if state == "cloud" { container.settings.asr.select(.groq) }
             if state.hasPrefix("permissions") {
-                setenv("GLYVOX_RENDER_ONBOARDING_PERMISSIONS", state == "permissions-granted" ? "granted" : "missing", 1)
+                setenv("GLYVOX_RENDER_ONBOARDING_PERMISSIONS", state == "permissions-granted" ? "granted"
+                       : state == "permissions-partial" ? "partial" : "missing", 1)
             }
             if step == .done {
                 // Ready follows practice, which leaves a new user's refinement off. Availability is
@@ -352,12 +353,13 @@ enum DebugRender {
                     } else if pageName.hasPrefix("onboarding-") {
                         SetupWindowView()
                     } else if pageName.hasPrefix("permission-guide-") {
-                        // `permission-guide-<accessibility|microphone>[-granted]`, `GUIDE_SIDE=left|inside`.
+                        // `permission-guide-<accessibility|microphone>[-granted|-partial]`, `GUIDE_SIDE=left|inside`.
                         let state = pageName.dropFirst("permission-guide-".count)
                         PermissionGuideView(guide: .preview(state.hasPrefix("microphone") ? .microphone : .accessibility,
                                                             side: RenderMode.value("GUIDE_SIDE") == "left" ? .left
                                                                 : RenderMode.value("GUIDE_SIDE") == "inside" ? .inside : .right,
-                                                            granted: state.hasSuffix("-granted"))).ignoresSafeArea()
+                                                            granted: state.hasSuffix("-granted"),
+                                                            partial: state.hasSuffix("-partial"))).ignoresSafeArea()
                     } else if pageName == "permissions" {
                         AccessibilityPermissionHelp()
                     } else if pageName == "automation" {

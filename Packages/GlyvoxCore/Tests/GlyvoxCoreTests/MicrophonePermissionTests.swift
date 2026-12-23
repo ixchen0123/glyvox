@@ -29,7 +29,7 @@ final class MicrophonePermissionTests: XCTestCase {
         }
 
         var accessibilityPrompts = 0
-        let permissions = SystemPermissions(checkAccessibility: { false }, checkMicrophone: { .notDetermined },
+        let permissions = SystemPermissions(checkAccessibility: { .none }, checkMicrophone: { .notDetermined },
                                             promptAccessibility: { accessibilityPrompts += 1 })
         permissions.startMonitoring()
         defer { permissions.stopMonitoring() }

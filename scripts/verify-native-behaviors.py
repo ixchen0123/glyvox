@@ -31,7 +31,8 @@ import AVFoundation
 
 @MainActor final class SystemPermissions {
     var didRefresh: (() -> Void)?
-    var accessibilityGranted = false
+    var accessibility = AccessibilityAccess.none
+    var accessibilityGranted: Bool { accessibility == .full }
 }
 
 enum AppIdentity { static let logSubsystem = "com.ixchen.glyvox.test.hotkeys" }
@@ -615,6 +616,8 @@ def verify(directory: Path, skip_hud: bool, show_hud: bool = False) -> None:
         "HotkeyService.swift": source("Sources/App/Hotkeys/HotkeyService.swift"),
         "CarbonHotkey.swift": source("Sources/App/Hotkeys/CarbonHotkey.swift"),
         "EventTapHotkey.swift": source("Sources/App/Hotkeys/EventTapHotkey.swift"),
+        "AccessibilityPage.swift": source("Sources/App/App/AccessibilityPage.swift"),
+        "AccessibilityAccess.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/AccessibilityAccess.swift"),
         "Hotkey.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/Hotkey.swift"),
         "HotkeyPressState.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/HotkeyPressState.swift"),
         "HotkeyTriggerState.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/HotkeyTriggerState.swift"),

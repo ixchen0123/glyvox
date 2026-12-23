@@ -113,7 +113,7 @@ final class EventTapHotkey {
     }
 
     private func createTap() -> Bool {
-        guard AXIsProcessTrusted() else { return false }
+        guard AccessibilityAccess.current == .full else { return false }
         let input = HotkeyInput(hotkey: hotkey, delay: triggerDelayMilliseconds,
                                 target: NSWorkspace.shared.frontmostApplication?.processIdentifier) {
             [weak self] sender, transition in

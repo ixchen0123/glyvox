@@ -172,11 +172,12 @@ struct OnboardingPermissionsStep: View {
     /// Renders can show either state without changing this Mac's permissions.
     private static var forced: String? { RenderMode.value("ONBOARDING_PERMISSIONS") }
     static func microphoneGranted(_ container: AppContainer) -> Bool {
-        forced.map { $0 == "granted" } ?? (container.permissions.microphone == .authorized)
+        forced.map { $0 != "missing" } ?? (container.permissions.microphone == .authorized)
     }
-    static func accessibilityGranted(_ container: AppContainer) -> Bool {
-        forced.map { $0 == "granted" } ?? container.permissions.accessibilityGranted
+    static func accessibility(_ container: AppContainer) -> AccessibilityAccess {
+        forced.map { $0 == "granted" ? .full : $0 == "partial" ? .someApps : .none } ?? container.permissions.accessibility
     }
+    static func accessibilityGranted(_ container: AppContainer) -> Bool { accessibility(container) == .full }
 
     private var micGranted: Bool { Self.microphoneGranted(container) }
     private var axGranted: Bool { Self.accessibilityGranted(container) }
@@ -216,7 +217,8 @@ struct OnboardingPermissionsStep: View {
                 }
             }
             RowDivider()
-            header(AccessibilityInstructions.pane, detail: "So Glyvox can type your words into other apps.", ready: axGranted) {
+            header(AccessibilityPage.current.title, detail: Self.accessibility(container) == .someApps
+                   ? LocalizedStringResource("Some apps only") : AccessibilityInstructions.purpose, ready: axGranted) {
                 Button("Open System Settings") { container.openAccessibilitySettings() }
                     .buttonStyle(SoftButtonStyle())
                     .accessibilityIdentifier("onboarding.open-accessibility")
@@ -226,7 +228,7 @@ struct OnboardingPermissionsStep: View {
                 NoticeRow("Glyvox is running from the disk image or a temporary copy. Quit it, drag it into Applications, then open it from there.") {}
             }
             if !axGranted {
-                AccessibilitySteps()
+                AccessibilitySteps(access: Self.accessibility(container))
                 Button("Get Help") { showingHelp = true }
                     .buttonStyle(.link).appFont(.detail)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -417,6 +419,7 @@ struct OnboardingPracticeStep: View {
     let changeStep: (OnboardingProgress.Step) -> Void
     @State private var practiceText = ""
     @State private var monitor = HotkeyRehearsalMonitor()
+    @State private var shortcutCheck = ShortcutDeliveryCheck()
     @FocusState private var focused: Bool
 
     private var progress: OnboardingProgress { container.settings.onboarding }
@@ -455,6 +458,12 @@ struct OnboardingPracticeStep: View {
         practiceBox
 
         VStack(spacing: 10) {
+            if shortcutCheck.needsReopen, !progress.deliveredDuringPractice {
+                NoticeRow("If it still doesn’t respond, reopen Glyvox. Setup continues where you left off.") {
+                    Button("Reopen Glyvox") { AppRelaunch.request() }
+                        .accessibilityIdentifier("onboarding.reopen")
+                }
+            }
             status
             if !progress.deliveredDuringPractice {
                 Text("Your dictation is saved in History.").supportingText()
@@ -493,6 +502,7 @@ struct OnboardingPracticeStep: View {
             .onAppear {
                 if RenderMode.isActive, progress.deliveredDuringPractice { practiceText = sentence }
                 focused = true
+                shortcutCheck.start(delivered: container.hotkeys.deliveredPresses)
                 monitor.start(container, consumesKey: false)
                 let text = $practiceText
                 container.practiceEditor.insert = { dictation in
@@ -507,6 +517,16 @@ struct OnboardingPracticeStep: View {
             }
             .onChange(of: focused, initial: true) { _, value in container.practiceEditor.isFocused = value }
             .onChange(of: container.settings.hotkey) { _, _ in monitor.start(container, consumesKey: false) }
+            // A newer press cancels the check before it, so quick presses count as one.
+            .task(id: monitor.rehearsal.completedPresses) {
+                let hotkeys = container.hotkeys
+                // Carbon takes the key before this window sees it, and a delay ignores short presses.
+                guard monitor.rehearsal.completedPresses > 0, hotkeys.backend == .eventTap,
+                      hotkeys.triggerDelayMilliseconds == 0 else { return }
+                // The monitor's own thread reports to the main one a moment later.
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+                shortcutCheck.pressed(delivered: hotkeys.deliveredPresses)
+            }
     }
 
     @ViewBuilder private var status: some View {

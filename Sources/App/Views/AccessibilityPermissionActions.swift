@@ -50,12 +50,13 @@ struct AccessibilityPermissionHelp: View {
                     }
 
                     if !container.permissions.accessibilityGranted {
-                        if #available(macOS 27.3, *) {
-                            Text("In System Settings, go to Privacy & Security → System & App Protection Override.")
-                        } else {
-                            Text("Open System Settings and enable this copy under Privacy & Security → Accessibility.")
+                        Text(AccessibilityInstructions.purpose)
+                        Text(AccessibilityInstructions.reading).foregroundStyle(.secondary)
+                        Text("In System Settings, go to Privacy & Security → \(String(localized: AccessibilityPage.current.title)).")
+                        AccessibilitySteps(access: container.permissions.accessibility)
+                        if AccessibilityPage.current == .protectionOverride {
+                            Text(AccessibilityInstructions.reassurance)
                         }
-                        AccessibilitySteps()
                         Text("If its switch is already on").appFont(.body, weight: .semibold)
                         Text("1. Quit every running copy of Glyvox.\n2. Turn off and remove the old Glyvox entries with the minus button.\n3. Add the copy you installed in Applications with the plus button, then enable it.\n4. Reopen that same copy of Glyvox.")
                             .appFont(.body).lineSpacing(4)
@@ -76,7 +77,7 @@ struct AccessibilityPermissionHelp: View {
                     installation = PermissionInstallation()
                     container.permissions.refresh()
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(installation.report(trusted: container.permissions.accessibilityGranted), forType: .string)
+                    NSPasteboard.general.setString(installation.report(access: container.permissions.accessibility), forType: .string)
                     copied = true
                 }
                 Button("Check Again") {
@@ -87,6 +88,8 @@ struct AccessibilityPermissionHelp: View {
                 if !container.permissions.accessibilityGranted {
                     Button("Open Settings…") { container.openPermissionSettings(.accessibility, listsApp: true) }
                         .primaryButtonStyle()
+                } else {
+                    Button("Reopen Glyvox") { AppRelaunch.request() }
                 }
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -138,7 +141,7 @@ private struct PermissionInstallation {
         }
     }
 
-    func report(trusted: Bool) -> String {
+    func report(access: AccessibilityAccess) -> String {
         """
         Glyvox permission diagnostics
         macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
@@ -146,7 +149,7 @@ private struct PermissionInstallation {
         Bundle ID: \(identifier)
         Running path: \(path)
         Signing: \(signing)
-        AXIsProcessTrusted: \(trusted)
+        Accessibility access: \(access == .someApps ? "some apps only" : access.rawValue)
         Other running copies: \(otherCopies.isEmpty ? "none" : otherCopies.joined(separator: ", "))
         """
     }

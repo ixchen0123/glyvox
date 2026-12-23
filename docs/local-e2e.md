@@ -123,7 +123,7 @@ Available `--e2e-action` values:
 | Action | Behavior |
 |---|---|
 | `inventory` | Local model installation paths and on-device refinement availability |
-| `accessibility` | Non-prompting `AXIsProcessTrusted` result, bundle path, binary hashes and the compiled `selfDrawingEditorBundlePrefixes` |
+| `accessibility` | Non-prompting Accessibility access (`trusted` only for all apps, `access`: full, someApps or none), bundle path, binary hashes and the compiled `selfDrawingEditorBundlePrefixes` |
 | `architecture` | Actual AppContainer cleanup, journal recovery, single-writer and onboarding resolution with disposable stores and an injected remote-cleanup operation; no capture, credentials or provider calls |
 | `insert` | Production capture/insertion against an explicitly prepared disposable field in another app; verifies the actual resulting field value |
 | `download` | Explicit anonymous installation of `--e2e-model` into the isolated root; `--e2e-unreachable-host <host>` makes that host refuse connections, to check the backup source |

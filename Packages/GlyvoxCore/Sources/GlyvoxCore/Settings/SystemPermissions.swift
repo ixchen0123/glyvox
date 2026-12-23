@@ -2,7 +2,6 @@
 // Accessibility and workspace permissions; macOS only.
 
 import AppKit
-import ApplicationServices
 import AVFoundation
 import Observation
 
@@ -11,12 +10,14 @@ import Observation
 @MainActor
 @Observable
 public final class SystemPermissions {
-    public private(set) var accessibilityGranted: Bool
+    public private(set) var accessibility: AccessibilityAccess
+    /// Access to only some apps is not enough: the shortcut and pasting would do nothing.
+    public var accessibilityGranted: Bool { accessibility == .full }
     public private(set) var microphone: AVAuthorizationStatus
     @ObservationIgnored public var accessibilityDidChange: (() -> Void)?
     /// Runs after every check, so other monitors can share this one timer.
     @ObservationIgnored public var didRefresh: (() -> Void)?
-    @ObservationIgnored private let checkAccessibility: () -> Bool
+    @ObservationIgnored private let checkAccessibility: () -> AccessibilityAccess
     @ObservationIgnored private let checkMicrophone: () -> AVAuthorizationStatus
     @ObservationIgnored private let promptAccessibility: () -> Void
     @ObservationIgnored private var timer: Timer?
@@ -24,25 +25,21 @@ public final class SystemPermissions {
     @ObservationIgnored private var wakeObserver: NSObjectProtocol?
 
     public init(
-        checkAccessibility: @escaping () -> Bool = { AXIsProcessTrusted() },
+        checkAccessibility: @escaping () -> AccessibilityAccess = { .current },
         checkMicrophone: @escaping () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .audio) },
-        promptAccessibility: @escaping () -> Void = {
-            // kAXTrustedCheckOptionPrompt is a mutable C global; its value is this literal.
-            let key = "AXTrustedCheckOptionPrompt"
-            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-        }
+        promptAccessibility: @escaping () -> Void = { AccessibilityAccess.request() }
     ) {
         self.checkAccessibility = checkAccessibility
         self.checkMicrophone = checkMicrophone
         self.promptAccessibility = promptAccessibility
-        accessibilityGranted = checkAccessibility()
+        accessibility = checkAccessibility()
         microphone = checkMicrophone()
     }
 
     public func refresh() {
-        let granted = checkAccessibility()
-        let changed = granted != accessibilityGranted
-        accessibilityGranted = granted
+        let access = checkAccessibility()
+        let changed = access != accessibility
+        accessibility = access
         microphone = checkMicrophone()
         if changed { accessibilityDidChange?() }
         didRefresh?()
@@ -50,7 +47,7 @@ public final class SystemPermissions {
 
     /// Apple's prompt is asynchronous; requesting access does not grant it.
     public func requestAccessibility() {
-        if !checkAccessibility() { promptAccessibility() }
+        if checkAccessibility() != .full { promptAccessibility() }
         refresh()
     }
 

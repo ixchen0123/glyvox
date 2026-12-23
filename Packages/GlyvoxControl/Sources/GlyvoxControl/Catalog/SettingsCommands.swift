@@ -31,7 +31,7 @@ extension CommandCatalog {
                     options: [ParameterSpec("channel", .integer(1...64), "Input channel of a multichannel device.")],
                     result: "microphone"),
         CommandSpec("permissions", "Report macOS permissions. Never asks for one.",
-                    result: "permissions[]: id, name, state (granted, denied, notDetermined), next"),
+                    result: "permissions[]: id, name, state (granted, partial, denied, notDetermined), next"),
         CommandSpec("cleanup preview", "Report what a cleanup would remove.",
                     arguments: [ParameterSpec("scope", .choice(cleanupScopes), "What to clean up.", required: true)],
                     result: "scope, items[]: kind, count, bytes"),
