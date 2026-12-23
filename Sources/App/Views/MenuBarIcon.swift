@@ -15,23 +15,25 @@ enum MenuBarIcon {
     static func attention(label: String) -> NSImage {
         let microphone = symbol("mic", label: label)
         let size = microphone.size
-        // The same room on both sides keeps the microphone centered where it was.
-        let margin: CGFloat = 3, radius: CGFloat = 3.6, gap: CGFloat = 0.9
-        let image = NSImage(size: NSSize(width: size.width + margin * 2, height: size.height), flipped: false) { bounds in
+        // Equal room on every side keeps the microphone centered where it was, and leaves
+        // enough of its right arm above the badge to read as an arm.
+        let margin = NSSize(width: 4, height: 1), radius: CGFloat = 3.5, gap: CGFloat = 1
+        let image = NSImage(size: NSSize(width: size.width + margin.width * 2, height: size.height + margin.height * 2), flipped: false) { bounds in
             guard let context = NSGraphicsContext.current else { return false }
             func disc(_ radius: CGFloat, at center: NSPoint) {
                 NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)).fill()
             }
-            microphone.draw(in: NSRect(origin: NSPoint(x: margin, y: 0), size: size))
-            let center = NSPoint(x: bounds.maxX - radius - 0.1, y: radius + 0.1)
+            microphone.draw(in: NSRect(origin: NSPoint(x: margin.width, y: margin.height), size: size))
+            let center = NSPoint(x: bounds.maxX - radius, y: radius)
             NSColor.black.setFill()
             context.compositingOperation = .clear
             disc(radius + gap, at: center)
             context.compositingOperation = .sourceOver
             disc(radius, at: center)
             context.compositingOperation = .clear
-            NSBezierPath(roundedRect: NSRect(x: center.x - 0.65, y: center.y - 0.5, width: 1.3, height: 2.7), xRadius: 0.65, yRadius: 0.65).fill()
-            disc(0.75, at: NSPoint(x: center.x, y: center.y - 1.8))
+            // Whole points, so the mark stays sharp on a display that is not Retina.
+            NSRect(x: center.x - 0.5, y: center.y - 0.5, width: 1, height: 3).fill()
+            NSRect(x: center.x - 0.5, y: center.y - 2.5, width: 1, height: 1).fill()
             context.compositingOperation = .sourceOver
             return true
         }

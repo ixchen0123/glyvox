@@ -123,7 +123,7 @@ final class DictationAttentionTests: XCTestCase {
         let icon = MenuBarIcon.attention(label: "Glyvox can’t dictate.")
         XCTAssertTrue(icon.isTemplate)
         XCTAssertEqual(icon.accessibilityDescription, "Glyvox can’t dictate.")
-        XCTAssertEqual(icon.size.height, MenuBarIcon.symbol("mic", label: "Glyvox").size.height)
+        XCTAssertLessThanOrEqual(icon.size.height, 18, "fits a 22-point menu bar")
         withContainer { XCTAssertEqual($0.menuBarImage.accessibilityDescription, "Glyvox") }
     }
 }
