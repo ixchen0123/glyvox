@@ -108,52 +108,35 @@ public enum AppRuleReadiness {
         return refs
     }
 
-    /// Mirrors `RecordingPrerequisites.check` for the parts a rule changes;
-    /// microphone, permissions and output are shared with the other Home rows.
+    /// The same judgement as the recording check (`EngineSetupFacts`) for the parts a
+    /// rule changes; microphone, permissions and output are shared with the other Home rows.
     public static func status(of setup: AppRuleSetup, llm: LLMConfig, facts: AppRuleSetupFacts) -> AppRuleSetupStatus {
+        var engines = EngineSetupFacts(
+            installed: facts.installed,
+            key: { facts.keyPresent($0).map { $0 ? .saved : .missing } },
+            appleIntelligence: {
+                facts.appleIntelligencePending ? nil : facts.appleIntelligenceIssue.map { .unavailable($0) } ?? .available
+            },
+            cliInstalled: { _ in facts.cliPending ? nil : !facts.cliMissing })
         var checking = false
         if setup.checksSpeech {
-            let speech = setup.speech
             if setup.profile.speechModel?.unavailableReason != nil { return .issue(.speechModelUnavailable) }
-            do { _ = try SpeechLanguagePolicy.resolve(speech) }
-            catch { return .issue(.speechLanguage(error.localizedDescription)) }
-            if speech.kind.isLocal {
-                if let error = LocalModels.catalogueError(for: speech) { return .issue(.speechCatalogue(error.localizedDescription)) }
-                switch facts.installed(speech) {
-                case nil: checking = true
-                case false?: return .issue(.speechModelMissing)
-                case true?: break
-                }
-            } else {
-                if speech.speechModelID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .issue(.speechModelMissing) }
-                if speech.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(speech.baseURL) {
-                    return .issue(.speechEndpoint)
-                }
-                if speech.kind.preset != nil {
-                    switch facts.keyPresent(speech.keyRef) {
-                    case nil: checking = true
-                    case false?: return .issue(.speechKeyMissing)
-                    case true?: break
-                    }
-                }
+            switch engines.speech(setup.speech) {
+            case .ready: break
+            case .checking: checking = true
+            case .issue(.speechLanguage(let message)): return .issue(.speechLanguage(message))
+            case .issue(.speechCatalogue(let message)): return .issue(.speechCatalogue(message))
+            case .issue(.speechEndpoint): return .issue(.speechEndpoint)
+            case .issue(.speechKeyMissing), .issue(.speechKeyLocked): return .issue(.speechKeyMissing)
+            case .issue: return .issue(.speechModelMissing)
             }
         }
-        if setup.checksRefinement, llm.kind != .none {
-            if llm.kind == .appleIntelligence {
-                if facts.appleIntelligencePending { checking = true }
-                else if let reason = facts.appleIntelligenceIssue { return .issue(.refinement(reason)) }
-            }
-            if llm.kind.requiresKey, !facts.refinementKeyPresent {
-                return .issue(.refinement(String(localized: "Add a refinement API key in Models, or turn refinement Off.", bundle: .module)))
-            }
-            if llm.kind.isCLI {
-                if facts.cliPending { checking = true }
-                else if facts.cliMissing {
-                    return .issue(.refinement(String(localized: "Set up the refinement CLI in Models, or turn it Off.", bundle: .module)))
-                }
-            }
-            if llm.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(llm.baseURL) {
-                return .issue(.refinement(String(localized: "Check the refinement endpoint in Models.", bundle: .module)))
+        if setup.checksRefinement {
+            engines.key = { _ in facts.refinementKeyPresent ? .saved : .missing }
+            switch engines.refinement(llm) {
+            case .ready: break
+            case .checking: checking = true
+            case .issue(let issue): return .issue(.refinement(issue.message))
             }
         }
         return checking ? .checking : .ready

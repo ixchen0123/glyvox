@@ -11,21 +11,60 @@ final class SetupCredentialPresence {
     /// Speech keys of profiles that app rules choose (AD-080), by reference.
     /// A reference not yet checked is absent, which readiness shows as checking.
     private(set) var ruleSpeechKeys: [String: Bool] = [:]
+    /// What the last checks found, by reference. A key not checked yet, or one a newly
+    /// chosen model needs, is absent: unknown rather than missing (AD-276).
+    private(set) var found: [String: Keychain.Presence] = [:]
+    @ObservationIgnored private var changeObserver: NSObjectProtocol?
 
-    /// Presence only: never reads a key value or prompts.
+    /// Presence only: never reads a key value or prompts. Isolated data never consults
+    /// the user's Keychain.
     func refresh(_ container: AppContainer) async {
-        guard !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
+        guard !container.isolatedData, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
         let speech = container.speechConfig.keyRef
         let refinement = container.settings.llm.keyRef
         let rules = container.appRuleSpeechKeyRefs
-        let present = await Task.detached {
-            (Keychain.presence(speech) == .saved, Keychain.presence(refinement) == .saved,
-             Dictionary(uniqueKeysWithValues: rules.map { ($0, Keychain.presence($0) == .saved) }))
+        let found = await Task.detached {
+            Dictionary(uniqueKeysWithValues: Set([speech, refinement] + rules).map { ($0, Keychain.presence($0)) })
         }.value
         guard !Task.isCancelled else { return }
-        if container.speechConfig.keyRef == speech { speechKeyPresent = present.0 }
-        if container.settings.llm.keyRef == refinement { refinementKeyPresent = present.1 }
-        if container.appRuleSpeechKeyRefs == rules { ruleSpeechKeys = present.2 }
+        self.found.merge(found) { $1 }
+        if container.speechConfig.keyRef == speech { speechKeyPresent = found[speech] == .saved }
+        if container.settings.llm.keyRef == refinement { refinementKeyPresent = found[refinement] == .saved }
+        if container.appRuleSpeechKeyRefs == rules {
+            ruleSpeechKeys = Dictionary(uniqueKeysWithValues: rules.map { ($0, found[$0] == .saved) })
+        }
+    }
+
+    #if DEBUG
+    /// Tests and fixtures state what a check found; they never read the Keychain.
+    func setPreview(speech: Bool, refinement: Bool, for container: AppContainer) {
+        (speechKeyPresent, refinementKeyPresent) = (speech, refinement)
+        setPreview(speech ? .saved : .missing, for: container.speechConfig.keyRef)
+        setPreview(refinement ? .saved : .missing, for: container.settings.llm.keyRef)
+    }
+
+    func setPreview(_ presence: Keychain.Presence, for ref: String) { found[ref] = presence }
+    #endif
+
+    /// Keeps presence current without an open window, for the menu-bar icon. Called once
+    /// from `AppContainer.start()`.
+    func startRefreshing(_ container: AppContainer) {
+        guard changeObserver == nil, !container.isolatedData else { return }
+        observeChanges({ [weak container] in
+            _ = (container?.speechConfig.keyRef, container?.settings.llm.keyRef, container?.appRuleSpeechKeyRefs)
+        }) { [weak self, weak container] in
+            guard let self, let container else { return }
+            Task { await self.refresh(container) }
+        }
+        changeObserver = NotificationCenter.default.addObserver(
+            forName: Keychain.didChange, object: nil, queue: .main
+        ) { [weak self, weak container] _ in
+            MainActor.assumeIsolated {
+                guard let self, let container else { return }
+                Task { await self.refresh(container) }
+            }
+        }
+        Task { await refresh(container) }
     }
 }
 
@@ -44,6 +83,8 @@ final class SetupFacts {
         var llm: LLMConfig
         /// Other local speech models that app rules choose (AD-080).
         var ruleSpeech: [ASRConfig] = []
+        /// File templates of the chosen profile and those app rules choose.
+        var files: [String] = []
     }
 
     struct Values: Equatable, Sendable {
@@ -59,6 +100,8 @@ final class SetupFacts {
         /// Installed state of each measured `Inputs.ruleSpeech` model; an
         /// unmeasured model is absent and `pending` holds `.ruleSpeech`.
         var ruleSpeech: [RuleSpeech] = []
+        /// Each measured `Inputs.files` template; an unmeasured one is absent.
+        var files: [OutputFile] = []
         /// Facts not yet measured for the current inputs. Readiness shows them as
         /// being checked instead of measuring on the main actor.
         var pending: Set<Fact> = []
@@ -71,6 +114,12 @@ final class SetupFacts {
     struct RuleSpeech: Equatable, Sendable {
         var config: ASRConfig
         var installed: Bool
+    }
+
+    struct OutputFile: Equatable, Sendable {
+        var path: String
+        /// Why it cannot take text; the recording check refuses then.
+        var issue: String?
     }
 
     enum Fact: Hashable, Sendable { case speech, script, appleIntelligence, cli, ruleSpeech }
@@ -137,6 +186,9 @@ final class SetupFacts {
             if let installed { values.ruleSpeech.append(RuleSpeech(config: config, installed: installed)) }
             else { values.pending.insert(.ruleSpeech) }
         }
+        values.files = inputs.files.compactMap { path in
+            measurements.lazy.compactMap { $0.values.files.first { $0.path == path } }.first
+        }
         return values
     }
 
@@ -151,11 +203,19 @@ final class SetupFacts {
         measurements = [(inputs, values)] + measurements.filter { $0.inputs != inputs }.prefix(Self.measurementLimit - 1)
     }
 
+    #if DEBUG
+    /// Tests state what a measurement found; they never read the real model folder.
+    func setPreview(_ values: Values, for inputs: Inputs) {
+        measurements = [(inputs, values)] + measurements.filter { $0.inputs != inputs }.prefix(Self.measurementLimit - 1)
+    }
+    #endif
+
     nonisolated static func measure(_ inputs: Inputs) -> Values {
         var values = Values()
         values.speechInstalled = !inputs.speech.kind.isLocal || LocalModels.isInstalled(inputs.speech)
         if !values.speechInstalled { values.speechSavedFraction = ModelDownloader.savedFraction(of: inputs.speech) }
         values.scriptIssue = inputs.scriptPath.flatMap { ScriptDelivery.unavailableReason(path: $0) }
+        values.files = inputs.files.map { OutputFile(path: $0, issue: FileAppendDelivery.unavailableReason(template: $0)) }
         if inputs.llm.kind == .appleIntelligence { values.appleIntelligenceIssue = AppleIntelligenceRefiner.unavailableReason }
         values.cliMissing = inputs.llm.kind.isCLI && inputs.llm.cliExecutable == nil
         if inputs.llm.kind == .none { values.subscriptionTools = SubscriptionTools.installed(inputs.llm) }
@@ -224,7 +284,22 @@ extension AppContainer {
         SetupFacts.Inputs(speech: speechConfig,
                           scriptPath: settings.outputDestination == .script ? settings.outputScriptPath : nil,
                           llm: settings.llm,
-                          ruleSpeech: AppRuleReadiness.localSpeechConfigs(appRuleSetups).filter { $0 != speechConfig })
+                          ruleSpeech: AppRuleReadiness.localSpeechConfigs(appRuleSetups).filter { $0 != speechConfig },
+                          files: outputFiles)
+    }
+
+    /// Every file a dictation could add to now, whichever app is in front, so switching
+    /// apps measures nothing new.
+    private var outputFiles: [String] {
+        var chosen = [effectiveProfile]
+        if profiles.choosesProfileByApp, !settings.isOnboardingPractice {
+            chosen += profiles.appRules.compactMap { rule in profiles.profiles.first { $0.id == rule.profileID } }
+        }
+        var paths: [String] = []
+        for case let output? in chosen.map(\.output) where output.kind == .file && !paths.contains(output.filePath) {
+            paths.append(output.filePath)
+        }
+        return paths
     }
 
     /// Profiles app rules choose whose setup differs from the chosen one's (AD-080).
@@ -239,8 +314,8 @@ extension AppContainer {
 @MainActor
 struct SetupReadiness {
     let container: AppContainer
-    private var keys: SetupCredentialPresence { container.credentialPresence }
-    private var facts: SetupFacts.Values { container.setupFacts.values(for: container.setupFactsInputs) }
+    var keys: SetupCredentialPresence { container.credentialPresence }
+    var facts: SetupFacts.Values { container.setupFacts.values(for: container.setupFactsInputs) }
 
     /// Setup rows plus the kept-recording bound the pipeline enforces,
     /// so Home never says Ready while the shortcut would be refused.
@@ -333,6 +408,39 @@ struct SetupReadiness {
 
     var speechKeyPresent: Bool { keys.speechKeyPresent }
 
+    /// The recording check's own judgement, answered from memory.
+    var engineFacts: EngineSetupFacts {
+        let facts = self.facts, keys = self.keys, chosen = container.speechConfig
+        return EngineSetupFacts(
+            installed: { $0 == chosen ? (facts.pending.contains(.speech) ? nil : facts.speechInstalled) : facts.ruleSpeechInstalled($0) },
+            key: { ref in
+                switch keys.found[ref] {
+                case .saved: .saved
+                case .missing: .missing
+                case .unavailable: .locked
+                case nil: nil
+                }
+            },
+            appleIntelligence: {
+                facts.pending.contains(.appleIntelligence) ? nil : facts.appleIntelligenceIssue.map { .unavailable($0) } ?? .available
+            },
+            cliInstalled: { _ in facts.pending.contains(.cli) ? nil : !facts.cliMissing })
+    }
+
+    /// A model or address the recording check refuses whatever keys are saved.
+    private var speechConfigurationIssue: EngineSetupIssue? {
+        switch engineFacts.speech(container.speechConfig).issue {
+        case .speechModelUnchosen: .speechModelUnchosen
+        case .speechEndpoint: .speechEndpoint
+        default: nil
+        }
+    }
+
+    /// A malformed address is refused before recording; a server that does not answer is not.
+    private var refinementEndpointIssue: EngineSetupIssue? {
+        engineFacts.refinement(container.settings.llm).issue == .refinementEndpoint ? .refinementEndpoint : nil
+    }
+
     /// The unfinished download of the model dictation uses. Nil when another problem comes
     /// first, since downloading would not solve it.
     var speechDownload: ModelDownloadState? {
@@ -347,6 +455,7 @@ struct SetupReadiness {
         if let issue = speechLanguageIssue { return issue }
         let asr = container.speechConfig
         if !asr.kind.isLocal {
+            if let issue = speechConfigurationIssue { return issue.message }
             guard asr.kind.preset != nil else { return String(localized: "Custom endpoint") }
             return speechKeyPresent ? String(localized: "API key saved") : String(localized: "API key missing or locked")
         }
@@ -366,7 +475,7 @@ struct SetupReadiness {
     var speechTone: StatusDot.Tone {
         if container.effectiveProfile.speechModel?.unavailableReason != nil || speechLanguageIssue != nil { return .attention }
         let asr = container.speechConfig
-        if !asr.kind.isLocal { return asr.kind.preset == nil || speechKeyPresent ? .ok : .attention }
+        if !asr.kind.isLocal { return speechConfigurationIssue != nil ? .attention : asr.kind.preset == nil || speechKeyPresent ? .ok : .attention }
         if let download = speechDownload { return download.isActive ? .busy : .attention }
         if facts.pending.contains(.speech) { return .busy }
         guard facts.speechInstalled else { return .attention }
@@ -446,7 +555,7 @@ struct SetupReadiness {
             if facts.pending.contains(.appleIntelligence) { return .busy }
             return facts.appleIntelligenceIssue == nil ? .ok : .attention
         }
-        if refinementNeedsKey || facts.cliMissing { return .attention }
+        if refinementNeedsKey || facts.cliMissing || refinementEndpointIssue != nil { return .attention }
         if facts.pending.contains(.cli) { return .busy }
         switch container.models.llmStatus.state {
         case .unreachable, .failed: return .attention
@@ -467,6 +576,7 @@ struct SetupReadiness {
             if facts.pending.contains(.appleIntelligence) { return String(localized: "Checking Apple Intelligence…") }
             return facts.appleIntelligenceIssue ?? String(localized: "On-device · \(container.effectiveProfile.displayName)")
         }
+        if let issue = refinementEndpointIssue { return issue.message }
         let state = refinementNeedsKey ? String(localized: "API key needed") : container.models.llmStatus.label
         return "\(state) · \(container.effectiveProfile.displayName)"
     }

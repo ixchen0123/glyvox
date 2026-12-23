@@ -98,32 +98,18 @@ public enum RecordingPrerequisites {
     public static func checkEngines(asr: ASRConfig, llm: LLMConfig, refinementEnabled: Bool,
                                     environment: Environment = .engines) throws {
         _ = try SpeechLanguagePolicy.resolve(asr)
-        func reject(_ message: String, _ kind: RecordingPrerequisiteError.Kind = .setup) throws {
-            throw RecordingPrerequisiteError(message, kind: kind)
-        }
-        if asr.kind.isLocal {
-            if let error = LocalModels.catalogueError(for: asr) { try reject(error.localizedDescription, .modelMissing); return }
-            guard environment.installed(asr) else {
-                try reject(String(localized: "Install the speech model in Models.", bundle: .module), .modelMissing); return
-            }
-        } else {
-            guard !asr.speechModelID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                try reject(String(localized: "Choose a speech model in Models.", bundle: .module), .modelMissing); return
-            }
-            if asr.kind == .openAICompatible { try validateEndpoint(asr.baseURL, stage: "speech") }
-            if asr.kind.preset != nil { try requireKey(asr.keyRef, stage: "speech", environment: environment) }
-            else { _ = try readKey(asr.keyRef, stage: "speech", environment: environment) }
-        }
-        if refinementEnabled, llm.kind != .none {
-            if llm.kind == .appleIntelligence, let reason = environment.appleIntelligenceUnavailable() {
-                try reject(reason)
-            }
-            if llm.kind.requiresKey { try requireKey(llm.keyRef, stage: "refinement", environment: environment) }
-            if llm.kind.isCLI, llm.cliExecutable == nil {
-                try reject(String(localized: "Set up the refinement CLI in Models, or turn it Off.", bundle: .module)); return
-            }
-            if llm.kind == .openAICompatible { try validateEndpoint(llm.baseURL, stage: "refinement") }
-        }
+        let facts = EngineSetupFacts(
+            installed: environment.installed,
+            key: { account in
+                do {
+                    let key = try environment.readCredential(account)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return key?.isEmpty == false ? .saved : .missing
+                } catch { return .locked }
+            },
+            appleIntelligence: { environment.appleIntelligenceUnavailable().map { .unavailable($0) } ?? .available },
+            cliInstalled: { $0.cliExecutable != nil })
+        if let issue = facts.speech(asr).issue { throw issue.error }
+        if refinementEnabled, let issue = facts.refinement(llm).issue { throw issue.error }
     }
 
     /// An HTTP(S) URL with a host; readiness uses the same test.
@@ -131,30 +117,5 @@ public enum RecordingPrerequisites {
         guard let url = URL(string: value), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
               let host = url.host, !host.isEmpty else { return false }
         return true
-    }
-
-    private static func validateEndpoint(_ value: String, stage: String) throws {
-        guard isValidEndpoint(value) else {
-            throw RecordingPrerequisiteError(stage == "speech" ? String(localized: "Check the speech endpoint in Models.", bundle: .module)
-                                             : String(localized: "Check the refinement endpoint in Models.", bundle: .module))
-        }
-    }
-
-    private static func readKey(_ account: String, stage: String, environment: Environment) throws -> String? {
-        do { return try environment.readCredential(account) }
-        catch {
-            throw RecordingPrerequisiteError(stage == "speech" ? String(localized: "Speech key locked. Use Allow Access in Models.", bundle: .module)
-                                             : String(localized: "Refinement key locked. Use Allow Access in Models.", bundle: .module),
-                                             kind: .credential)
-        }
-    }
-
-    private static func requireKey(_ account: String, stage: String, environment: Environment) throws {
-        guard let key = try readKey(account, stage: stage, environment: environment),
-              !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw RecordingPrerequisiteError(stage == "refinement" ? String(localized: "Add a refinement API key in Models, or turn refinement Off.", bundle: .module)
-                                             : String(localized: "Add a speech API key in Models.", bundle: .module),
-                                             kind: .credential)
-        }
     }
 }

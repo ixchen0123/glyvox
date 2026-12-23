@@ -33,6 +33,11 @@ struct MenuView: View {
 
     private var standardMenu: some View {
         Group {
+        if let attention {
+            Button(MenuTitle.fit(attention.title)) { container.resolve(attention, show: show) }
+                .help(container.readiness.detail(of: attention))
+            Divider()
+        }
         Button(MenuTitle.fit(dictationTitle)) { container.pipeline.toggle() }
             .badge(container.pipeline.state.isBusy ? nil : Text(container.settings.hotkey.localizedDisplayString))
             .help(shortcutHelp)
@@ -46,7 +51,7 @@ struct MenuView: View {
             }
         }
         recoveryMenu
-        if !container.hotkeys.isActive {
+        if !container.hotkeys.isActive, attention?.coversShortcut != true {
             Button(String(localized: "Set Up Shortcut…")) {
                 if container.hotkeys.needsAccessibility {
                     container.openAccessibilitySettings()
@@ -115,6 +120,11 @@ struct MenuView: View {
         Button(String(localized: "Quit Glyvox")) { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
         }
+    }
+
+    /// Why dictation cannot start; nil while a dictation runs or setup is fine (AD-276).
+    private var attention: DictationAttention? {
+        container.pipeline.state.isBusy ? nil : container.attention.shown
     }
 
     private func show(_ page: Page) {
