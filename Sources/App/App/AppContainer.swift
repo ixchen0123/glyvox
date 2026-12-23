@@ -93,6 +93,10 @@ final class AppContainer {
     let credentialPresence = SetupCredentialPresence()
     /// File and system facts behind Home and sidebar readiness, refreshed off the main actor.
     let setupFacts = SetupFacts()
+    /// What stops dictation, for the menu-bar icon and its menu (AD-276).
+    let attention = DictationAttentionMonitor()
+    /// Guided setup's window is on screen; closing it leaves setup unfinished.
+    var setupWindowIsOpen = false
     @ObservationIgnored lazy var updates = AppUpdater { [weak self] in
         self?.pipeline.isBusy ?? false
     }
@@ -296,6 +300,8 @@ final class AppContainer {
         observeAudioRetention()
         observeLivePreview()
         setupFacts.startRefreshing(self)
+        credentialPresence.startRefreshing(self)
+        attention.start(self)
         startupCompleted = true
         // Last, so the first command finds everything it needs.
         controlServer.start()

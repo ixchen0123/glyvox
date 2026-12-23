@@ -277,6 +277,8 @@ struct GlyvoxApp: App {
         Window(String(localized: "Set Up Glyvox"), id: WindowID.setup) {
             SetupWindowView()
                 .environment(container)
+                .onAppear { container.setupWindowIsOpen = true }
+                .onDisappear { container.setupWindowIsOpen = false }
                 .focusEffectDisabled()
         }
         .windowStyle(.hiddenTitleBar)
@@ -332,7 +334,7 @@ private struct MenuBarLabel: View {
     @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
-        Image(systemName: container.menuIcon)
+        Image(nsImage: container.menuBarImage)
             .onAppear {
                 container.openWindowAction = openWindow
                 container.dismissWindowAction = dismissWindow

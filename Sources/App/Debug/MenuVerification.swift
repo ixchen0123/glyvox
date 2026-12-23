@@ -187,6 +187,20 @@ enum MenuVerification {
         app.profiles.removeAppRule(id: rule.id)
         app.frontmostApp.override(nil)
 
+        // AD-276: a reason dictation cannot start leads the menu and leaves when solved.
+        for attention in DictationAttention.allCases {
+            precondition(MenuTitle.fits(attention.title), "Too wide for the menu: \(attention.title)")
+        }
+        app.attention.update(.microphonePermission)
+        let shows = Date().addingTimeInterval(10)
+        while app.attention.shown == nil && Date() < shows { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        let attention = makeMenu()
+        precondition(titles(attention).first == L("Microphone access is off"), "Unexpected first item: \(titles(attention))")
+        precondition(attention.items.first?.isEnabled == true && attention.items.filter(\.isSeparatorItem).count == 3)
+        record("attention", attention)
+        app.attention.update(nil)
+        precondition(titles(makeMenu()).first == L("Start Dictation"), "A solved problem must leave the menu")
+
         app.models.llmStatus.set(.remote)
         app.engineStatus.setPreviewState(app.speechConfig.engineID, .notLoaded)
         precondition(!titles(submenu(makeMenu(), L("Models"))).contains(L("Unload Models")))

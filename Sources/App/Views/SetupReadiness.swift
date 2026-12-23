@@ -11,6 +11,11 @@ final class SetupCredentialPresence {
     /// Speech keys of profiles that app rules choose (AD-080), by reference.
     /// A reference not yet checked is absent, which readiness shows as checking.
     private(set) var ruleSpeechKeys: [String: Bool] = [:]
+    /// The references the two values above were read for. A key not checked yet, or one
+    /// a newly chosen model needs, is unknown rather than missing (AD-276).
+    private(set) var checkedSpeechKey: String?
+    private(set) var checkedRefinementKey: String?
+    @ObservationIgnored private var changeObserver: NSObjectProtocol?
 
     /// Presence only: never reads a key value or prompts.
     func refresh(_ container: AppContainer) async {
@@ -23,9 +28,39 @@ final class SetupCredentialPresence {
              Dictionary(uniqueKeysWithValues: rules.map { ($0, Keychain.presence($0) == .saved) }))
         }.value
         guard !Task.isCancelled else { return }
-        if container.speechConfig.keyRef == speech { speechKeyPresent = present.0 }
-        if container.settings.llm.keyRef == refinement { refinementKeyPresent = present.1 }
+        if container.speechConfig.keyRef == speech { (speechKeyPresent, checkedSpeechKey) = (present.0, speech) }
+        if container.settings.llm.keyRef == refinement { (refinementKeyPresent, checkedRefinementKey) = (present.1, refinement) }
         if container.appRuleSpeechKeyRefs == rules { ruleSpeechKeys = present.2 }
+    }
+
+    #if DEBUG
+    /// Tests and fixtures state what a check found; they never read the Keychain.
+    func setPreview(speech: Bool, refinement: Bool, for container: AppContainer) {
+        (speechKeyPresent, checkedSpeechKey) = (speech, container.speechConfig.keyRef)
+        (refinementKeyPresent, checkedRefinementKey) = (refinement, container.settings.llm.keyRef)
+    }
+    #endif
+
+    /// Keeps presence current without an open window, for the menu-bar icon. Called once
+    /// from `AppContainer.start()`.
+    func startRefreshing(_ container: AppContainer) {
+        // Isolated data never consults the user's Keychain.
+        guard changeObserver == nil, !container.isolatedData else { return }
+        observeChanges({ [weak container] in
+            _ = (container?.speechConfig.keyRef, container?.settings.llm.keyRef)
+        }) { [weak self, weak container] in
+            guard let self, let container else { return }
+            Task { await self.refresh(container) }
+        }
+        changeObserver = NotificationCenter.default.addObserver(
+            forName: Keychain.didChange, object: nil, queue: .main
+        ) { [weak self, weak container] _ in
+            MainActor.assumeIsolated {
+                guard let self, let container else { return }
+                Task { await self.refresh(container) }
+            }
+        }
+        Task { await refresh(container) }
     }
 }
 
@@ -239,8 +274,8 @@ extension AppContainer {
 @MainActor
 struct SetupReadiness {
     let container: AppContainer
-    private var keys: SetupCredentialPresence { container.credentialPresence }
-    private var facts: SetupFacts.Values { container.setupFacts.values(for: container.setupFactsInputs) }
+    var keys: SetupCredentialPresence { container.credentialPresence }
+    var facts: SetupFacts.Values { container.setupFacts.values(for: container.setupFactsInputs) }
 
     /// Setup rows plus the kept-recording bound the pipeline enforces,
     /// so Home never says Ready while the shortcut would be refused.
