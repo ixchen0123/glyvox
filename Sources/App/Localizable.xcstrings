@@ -34102,13 +34102,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardado en el Llavero"
+            "value" : "Se guarda en el Llavero"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーチェーンに保存済み"
+            "value" : "キーチェーンに保存されます"
           }
         },
         "zh-Hans" : {
@@ -34130,13 +34130,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardado en tu Llavero"
+            "value" : "Se guarda en tu Llavero"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーチェーンに保存済み"
+            "value" : "キーチェーンに保存されます"
           }
         },
         "zh-Hans" : {
