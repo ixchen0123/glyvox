@@ -37,10 +37,11 @@ extension DictationPipeline {
     /// dictation's text and audio still reach History, marked not delivered
     /// (`cancelledBeforeWriting`). An unreviewed retry keeps its audio for
     /// another attempt. An edited retry must preserve the user's text as well.
+    /// `isEdit` pastes only where the edit's selection was read.
     /// `keptSelection` copies instead of pasting over the text the user selected.
     func deliver(_ final: String, output: OutputSnapshot, target: InsertionTarget?, token: UUID,
                  delivery: DeliveryPolicy, stopRequested: TimeInterval?, speed: SpeedPlan = .none,
-                 keptSelection: KeptSelection? = nil, timings: inout DictationTimings) async -> DeliveryReport? {
+                 isEdit: Bool = false, keptSelection: KeptSelection? = nil, timings: inout DictationTimings) async -> DeliveryReport? {
         set(.inserting)
         let deliveryStarted = ProcessInfo.processInfo.systemUptime
         if insertionEnabled, delivery == .copyOnly || output.target == .cursor || output.target == .copy {
@@ -96,7 +97,8 @@ extension DictationPipeline {
             else if tooLong { report.deliveryError = Self.selectionLimitNotice }
         } else if insertionEnabled {
             var target = target
-            if output.target == .cursor, delivery == .normal, !speed.reviewed, insertText == nil, isCurrent(token), !Task.isCancelled {
+            target?.isEdit = isEdit
+            if output.target == .cursor, delivery == .normal, !isEdit, !speed.reviewed, insertText == nil, isCurrent(token), !Task.isCancelled {
                 target = await inserter.refreshedTarget(target)
             }
             switch output.target {

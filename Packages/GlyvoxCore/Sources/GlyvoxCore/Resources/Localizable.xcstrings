@@ -14118,6 +14118,34 @@
         }
       }
     },
+    "Other text was selected there, so nothing was pasted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Había otro texto seleccionado ahí, así que no se pegó nada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そこでは別のテキストが選択されていたため、ペーストしませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "那里选中了其他文本，所以没有粘贴。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "那裡正選取著其他文字，所以沒有貼上。"
+          }
+        }
+      }
+    },
     "Refinement takes extra time and may send text to your provider. Charges may apply." : {
       "localizations" : {
         "es" : {

@@ -40,6 +40,8 @@ public enum InsertionFailure: String, Sendable, Codable, CaseIterable {
     case otherField
     /// Same field, but its caret or selection moved.
     case caretMoved
+    /// The field was found only at delivery and holds selected text a paste would replace.
+    case selectedText
     /// The paste went to a destination without a readable field and caret.
     case caretless
     /// The paste was posted but the field still shows its earlier text.

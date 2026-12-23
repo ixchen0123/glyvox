@@ -250,6 +250,7 @@ extension DictationPipeline {
         // 4. Deliver once, then 5. hand persistence to the delivery tail.
         guard let report = await deliver(final, output: snapshot.output, target: target, token: token,
                                          delivery: delivery, stopRequested: stopRequested, speed: speed,
+                                         isEdit: snapshot.request.intent == .editSelection,
                                          keptSelection: keptSelection, timings: &timings) else {
             holdsRecordingWindow = false
             return

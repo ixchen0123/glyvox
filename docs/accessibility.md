@@ -198,6 +198,12 @@ undelivered result carries an `InsertionFailure` code (destination changed,
 caret moved, paste ignored, text differs and so on) that the log and the local
 delivery counters in `speed-metrics.json` record, never with any text.
 
+A dictation that began without a caret looks for a field again just before delivery, so
+clicking one after starting still works. Text selected in a field found that way was never
+meant to be replaced (AD-261): the dictation is copied, the notice does not ask for ⌘V, and
+History gives the reason. The same holds when such a selection becomes readable only at the
+paste. An edit never looks for another field and is copied when its own cannot be recognized.
+
 Ignored, partial, slow or unobservable pastes keep the dictated text on the
 clipboard and show "Dictation copied", with "Paste couldn't be confirmed" as
 History's diagnostic. Caretless terminals still receive one paste;

@@ -19,6 +19,10 @@ public struct InsertionTarget {
     let element: AXUIElement?
     let selection: CFRange?
     var window: AXUIElement? = nil
+    /// Found only at delivery, so text selected there was never meant to be replaced (AD-261).
+    fileprivate(set) var wasFoundAtDelivery = false
+    /// An edit belongs only where its selection was read.
+    var isEdit = false
 
     fileprivate enum ReviewEvidence: Equatable {
         case selection(hash: Int)
@@ -202,7 +206,13 @@ public final class TextInserter {
 
         if let target, target.isCaretless, !allowsUnconfirmedPaste {
             Self.log.notice("insert: retry for a caretless destination, copied only")
-            return copyOnly(text, notice: Self.copiedNotice, requiresAttention: false, failure: .retryCaretless)
+            return copyOnly(text, notice: Self.notice(.retryCaretless, target: target), requiresAttention: false, failure: .retryCaretless)
+        }
+
+        if let target, target.wasFoundAtDelivery, (target.selection?.length ?? 0) > 0 {
+            Self.log.notice("insert: text is selected in the field found at delivery, copied only")
+            return copyOnly(text, notice: Self.notice(.selectedText, target: target), detail: Self.explanation(.selectedText),
+                            failure: .selectedText)
         }
 
         // Bring the original app back if focus moved while we were transcribing.
@@ -221,7 +231,7 @@ public final class TextInserter {
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
         if let unrestored {
             Self.log.notice("insert: destination unavailable reason=\(unrestored.rawValue, privacy: .public)")
-            return copyOnly(text, notice: Self.copiedNotice, detail: target == nil
+            return copyOnly(text, notice: Self.notice(unrestored, target: target), detail: target == nil
                 ? String(localized: "Couldn't identify the destination app.", bundle: .module)
                 : Self.explanation(unrestored), failure: unrestored)
         }
@@ -237,7 +247,7 @@ public final class TextInserter {
             guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
             let reason = mismatch(target) ?? .otherField
             Self.log.notice("insert: destination changed before paste reason=\(reason.rawValue, privacy: .public)")
-            return copyOnly(text, notice: Self.copiedNotice, detail: Self.explanation(reason), failure: reason)
+            return copyOnly(text, notice: Self.notice(reason, target: target), detail: Self.explanation(reason), failure: reason)
         }
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
         Self.log.notice("insert: destination matched by \(target.selection == nil ? "app window" : "field and caret", privacy: .public)")
@@ -247,7 +257,7 @@ public final class TextInserter {
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
         if let reason = mismatch(target) {
             Self.log.notice("insert: destination changed after baseline reason=\(reason.rawValue, privacy: .public)")
-            return copyOnly(text, notice: Self.copiedNotice, detail: Self.explanation(reason), failure: reason)
+            return copyOnly(text, notice: Self.notice(reason, target: target), detail: Self.explanation(reason), failure: reason)
         }
         return await insertViaPaste(text, pasteboard: environment.pasteboard,
                                     postPaste: environment.postPaste, confirmation: readBack?.confirmed,
@@ -266,8 +276,16 @@ public final class TextInserter {
 
     /// History's reason for a destination that could not receive the text.
     private static func explanation(_ failure: InsertionFailure) -> String {
-        failure == .appNotAllowed ? String(localized: "Glyvox isn’t allowed in this app.", bundle: .module)
-            : String(localized: "Destination changed.", bundle: .module)
+        switch failure {
+        case .appNotAllowed: String(localized: "Glyvox isn’t allowed in this app.", bundle: .module)
+        case .selectedText: String(localized: "Other text was selected there, so nothing was pasted.", bundle: .module)
+        default: String(localized: "Destination changed.", bundle: .module)
+        }
+    }
+
+    /// ⌘V would replace text that is still selected, so those notices do not ask for it.
+    private static func notice(_ failure: InsertionFailure, target: InsertionTarget?) -> String {
+        failure == .selectedText || target?.isEdit == true ? unconfirmedNotice : copiedNotice
     }
 
     /// Review can outlive the destination. Never activate an app, recapture
@@ -423,15 +441,17 @@ public final class TextInserter {
     /// The destination captured when recording began may be caretless because
     /// the user had not yet clicked a field. Just before delivery, look again:
     /// a field and caret that now exist win. Editors that draw their own text
-    /// never expose one, so they keep their target without the extra wait.
+    /// never expose one, so they keep their target without the extra wait. An edit
+    /// never looks elsewhere, and `insert` never replaces text selected in a field found here.
     public func refreshedTarget(_ target: InsertionTarget?) async -> InsertionTarget? {
         if let target {
-            guard target.isCaretless, !Self.drawsOwnText(bundleID: target.bundleID) else { return target }
+            guard !target.isEdit, target.isCaretless, !Self.drawsOwnText(bundleID: target.bundleID) else { return target }
         }
         guard environment.isTrusted(), !Task.isCancelled else { return target }
-        guard let fresh = await captureTarget(timeout: .milliseconds(400), forReview: false),
+        guard var fresh = await captureTarget(timeout: .milliseconds(400), forReview: false),
               !fresh.isCaretless, fresh.bundleID != Bundle.main.bundleIdentifier else { return target }
         Self.log.notice("insert: destination refreshed at delivery (was \(target == nil ? "none" : "caretless", privacy: .public))")
+        fresh.wasFoundAtDelivery = true
         return fresh
     }
 
@@ -559,8 +579,13 @@ public final class TextInserter {
         }
         // AX focus can lag even while the same app remains frontmost. Require
         // the original destination, allowing a bounded read-only wait.
-        if await Self.waitForMatch(timeout: .milliseconds(1500), matches: { self.matches(target) }) { return nil }
-        return mismatch(target) ?? .otherField
+        var reason: InsertionFailure?
+        let settled = await Self.waitForMatch(timeout: .milliseconds(1500)) {
+            reason = self.mismatch(target)
+            // Selected text in an app-level destination is final: waiting cannot make it the right place.
+            return reason == nil || reason == .selectedText
+        }
+        return settled ? reason : mismatch(target) ?? .otherField
     }
 
     static func waitForMatch(timeout: Duration = .milliseconds(500), matches: () -> Bool) async -> Bool {
@@ -592,7 +617,7 @@ public final class TextInserter {
             }
             guard CFEqual(original, current) else { return .otherField }
             guard Self.selectionMatches(caret, selection(current)) else { return .caretMoved }
-        } else if let failure = applicationMismatch(target) {
+        } else if let failure = applicationMismatch(target) ?? unexpectedField(target) {
             return failure
         }
         return environment.frontmostApplication()?.processID == target.processID ? nil : .otherApp
@@ -606,6 +631,16 @@ public final class TextInserter {
         guard let window = target.window else { return nil }
         guard let current = environment.focusedWindow(target.processID), CFEqual(window, current) else { return .otherWindow }
         return nil
+    }
+
+    /// An app-level destination whose field can be read by now. Selected text there was not known
+    /// when recording began, and an edit cannot show that this is where it started. Editors that
+    /// draw their own text keep their one unverified paste.
+    private func unexpectedField(_ target: InsertionTarget) -> InsertionFailure? {
+        guard !Self.drawsOwnText(bundleID: target.bundleID),
+              let current = focusedElement(pid: target.processID).flatMap(selection) else { return nil }
+        if current.length > 0 { return .selectedText }
+        return target.isEdit ? .otherField : nil
     }
 
     static func selectionMatches(_ expected: CFRange?, _ current: CFRange?) -> Bool {

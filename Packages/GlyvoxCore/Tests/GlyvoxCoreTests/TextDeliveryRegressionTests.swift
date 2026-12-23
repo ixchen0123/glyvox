@@ -700,6 +700,8 @@ final class TextDeliveryRegressionTests: XCTestCase {
         let editor = Editor()
         defer { editor.close() }
         editor.focusAvailable = false
+        // Clicked, with nothing selected: selected text is never replaced (AD-261).
+        editor.range = CFRange(location: 3, length: 0)
         let inserter = editor.inserter()
         let captured = await inserter.captureTarget(timeout: .milliseconds(400))
         XCTAssertTrue(captured?.isCaretless ?? true)
@@ -711,6 +713,106 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertTrue(result.didInsert)
         XCTAssertEqual(editor.pasted, [Editor.dictation])
         XCTAssertEqual(editor.posts, 1)
+    }
+
+    /// AD-261: a field found only at delivery may hold text the user selected for something else.
+    /// The dictation was never meant to replace it, in the same app or in another one.
+    func testTextSelectedInAFieldFoundAtDeliveryIsNeverReplaced() async throws {
+        enum Start { case sameApp, otherApp, nowhere }
+        for start in [Start.sameApp, .otherApp, .nowhere] {
+            for selected in [true, false] {
+                let label = "\(start) selected=\(selected)", editor = Editor()
+                defer { editor.close() }
+                let inserter = editor.inserter()
+                var captured: InsertionTarget?
+                switch start {
+                case .sameApp: editor.focusAvailable = false; captured = await inserter.captureTarget(timeout: .milliseconds(400))
+                case .otherApp: editor.frontmostPID = 999; captured = await inserter.captureTarget(timeout: .milliseconds(400))
+                case .nowhere: break
+                }
+                XCTAssertTrue(captured?.isCaretless ?? true, label)
+                editor.focusAvailable = true
+                editor.frontmostPID = 101
+                editor.range = CFRange(location: 0, length: selected ? 3 : 0)
+                let target = await inserter.refreshedTarget(captured)
+                var delivered = 0
+                let result = await inserter.insert(Editor.dictation, target: target) { delivered += 1 }
+                XCTAssertEqual(result.didInsert, !selected, label)
+                XCTAssertEqual(editor.posts, selected ? 0 : 1, label)
+                XCTAssertEqual(delivered, selected ? 0 : 1, label)
+                XCTAssertEqual(editor.value, selected ? "cat" : Editor.dictation + "cat", label)
+                guard selected else { continue }
+                XCTAssertEqual(result.failure, .selectedText, label)
+                XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation, label)
+                XCTAssertEqual(result.notice, TextInserter.unconfirmedNotice, "\(label): ⌘V would replace it after all")
+                XCTAssertNotNil(result.detail, label)
+            }
+        }
+    }
+
+    /// The same when the field becomes readable too late for the second look: the app-level
+    /// paste would land on the selection. An editor that draws its own text is not affected.
+    func testAnAppLevelPasteNeverReplacesASelectionThatAppeared() async throws {
+        for drawsOwnText in [false, true] {
+            let editor = Editor()
+            defer { editor.close() }
+            if drawsOwnText { editor.bundleID = Editor.selfDrawingBundleID }
+            editor.focusAvailable = false
+            let inserter = editor.inserter()
+            let captured = await inserter.captureTarget(timeout: .milliseconds(400))
+            let target = try XCTUnwrap(captured)
+            editor.focusAvailable = true
+            if drawsOwnText {
+                let refreshed = await inserter.refreshedTarget(target)
+                XCTAssertEqual(refreshed?.isCaretless, true, "It keeps its first destination")
+            }
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(editor.posts, drawsOwnText ? 1 : 0)
+            XCTAssertEqual(result.delivery, drawsOwnText ? .sentUnverified : .notDelivered)
+            XCTAssertEqual(result.failure, drawsOwnText ? nil : .selectedText)
+            if !drawsOwnText { XCTAssertEqual(editor.value, "cat") }
+        }
+    }
+
+    /// An edit belongs where its selection was read. It never looks for another field, and a
+    /// place it cannot recognize gets no paste. Ordinary dictation keeps the second look.
+    func testAnEditIsNeverPastedIntoAFieldFoundAtDelivery() async throws {
+        // Unchanged destination: the edit replaces its selection.
+        do {
+            let fixture = try DeliveryPipelineFixture(texts: ["Make it bigger"], edited: "lion")
+            defer { fixture.close() }
+            try await fixture.process(RecordingRequest(intent: .editSelection))
+            XCTAssertEqual(fixture.editor.value, "lion")
+            XCTAssertEqual(fixture.editor.posts, 1)
+        }
+        for length in [0, 3] {
+            let fixture = try DeliveryPipelineFixture(texts: ["Make it bigger"], edited: "lion")
+            defer { fixture.close() }
+            fixture.editor.focusAvailable = false
+            try await fixture.process(RecordingRequest(intent: .editSelection)) {
+                fixture.editor.focusAvailable = true
+                fixture.editor.range = CFRange(location: 0, length: length)
+            }
+            XCTAssertEqual(fixture.editor.posts, 0, "length=\(length)")
+            XCTAssertEqual(fixture.editor.value, "cat", "length=\(length)")
+            XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), "lion")
+            XCTAssertEqual(fixture.pipeline.lastIssue, TextInserter.unconfirmedNotice)
+            let record = try XCTUnwrap(fixture.history.recent(limit: 1).first)
+            XCTAssertEqual(record.deliveryStatus, .notDelivered)
+            XCTAssertNotNil(record.error, "History keeps the reason")
+        }
+        for length in [0, 3] {
+            let fixture = try DeliveryPipelineFixture(texts: ["Hello "])
+            defer { fixture.close() }
+            fixture.editor.focusAvailable = false
+            try await fixture.process(RecordingRequest()) {
+                fixture.editor.focusAvailable = true
+                fixture.editor.range = CFRange(location: 0, length: length)
+            }
+            XCTAssertEqual(fixture.editor.posts, length == 0 ? 1 : 0)
+            XCTAssertTrue(fixture.editor.value.hasSuffix("cat"), "length=\(length)")
+            XCTAssertEqual(fixture.delivered, length == 0 ? 1 : 0)
+        }
     }
 
     func testCaretlessEditorPastesIntoItsFocusedWindow() async throws {
@@ -1621,7 +1723,8 @@ private final class DeliveryPipelineFixture {
     private let suite = "glyvox.delivery-tail.\(UUID().uuidString)"
     private let directory: URL
 
-    init(texts: [String], caretless: Bool = false) throws {
+    /// `edited` turns refinement on with that answer and reports the editor's text as selected.
+    init(texts: [String], caretless: Bool = false, edited: String? = nil) throws {
         if caretless {
             editor.bundleID = Editor.selfDrawingBundleID
             editor.range = nil
@@ -1632,15 +1735,18 @@ private final class DeliveryPipelineFixture {
         settings.llm.select(.none)
         settings.useAppContext = false
         settings.livePreviewEnabled = false
+        if edited != nil { settings.llm = LLMConfig(kind: .openAICompatible) }
         history = try HistoryStore(directory: directory)
         inserter = editor.inserter()
         let script = SpeechScript(texts)
+        let contextReader = edited == nil ? AppContextReader() : AppContextReader(reading: { AppContext(selectedText: "cat") })
         pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory),
             profiles: ProfileStore(directory: directory), history: history,
             factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in
                 XCTFail("Delivery regression tests must not read credentials"); return nil
-            }, transcriberBuilder: { _ in ScriptedSpeech(script: script) }), recorder: recorder,
-            inserter: inserter, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
+            }, transcriberBuilder: { _ in ScriptedSpeech(script: script) },
+               refinerBuilder: { _ in edited.map(FixedEdit.init) }), recorder: recorder,
+            contextReader: contextReader, inserter: inserter, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
         pipeline.onOutputDelivered = { [weak self] in self?.delivered += 1 }
         pipeline.onOutcome = { [weak self] in self?.outcomes.append($0.final) }
     }
@@ -1650,6 +1756,20 @@ private final class DeliveryPipelineFixture {
         for _ in 0..<200 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(pipeline.isRecording)
         if toggle { pipeline.toggle() } else { pipeline.stopAndProcess() }
+    }
+
+    /// Records and processes once, whatever the outcome. `beforeRelease` changes the editor
+    /// after the destination was captured.
+    func process(_ request: RecordingRequest, beforeRelease: () -> Void = {}) async throws {
+        pipeline.startRecording(request)
+        for _ in 0..<400 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(pipeline.isRecording)
+        beforeRelease()
+        pipeline.stopAndProcess()
+        for _ in 0..<1_600 where pipeline.lastOutcome == nil || pipeline.isBusy || pipeline.isFinishingDelivery {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertNotNil(pipeline.lastOutcome)
     }
 
     /// Returns how long the pipeline stayed busy after confirmed delivery.
@@ -1802,6 +1922,16 @@ private struct DeliverySpeech: Transcriber {
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         Transcript(text: "Dictated text 中文🙂", engine: id, latencyMs: 0)
+    }
+}
+
+/// Answers every edit with the same text.
+private struct FixedEdit: Refiner {
+    let id = "fixed-edit"
+    let text: String
+    init(_ text: String) { self.text = text }
+    func refine(_ request: RefineRequest) async throws -> RefineResult {
+        RefineResult(text: text, engine: id, latencyMs: 0, promptVersion: "fixture")
     }
 }
 
