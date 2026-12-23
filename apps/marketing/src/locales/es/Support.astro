@@ -14,20 +14,20 @@ const locale: Locale = "es";
     <Disclosure summary="¿Cómo la instalo?">
       <p>
         <a href={downloadPath("es", "support")}>Descarga Glyvox.dmg</a>, ábrelo
-        y arrastra Glyvox a Aplicaciones. Funciona en Mac con Apple silicon y
+        y arrastra Glyvox a Aplicaciones. Funciona en Mac con chip de Apple y
         macOS 15 o posterior.
       </p>
     </Disclosure>
     <Disclosure summary="¿Puedo instalarla con Homebrew?">
       <p>
         Sí. Ejecuta <code>brew install --cask ixchen0123/tap/glyvox</code> en
-        Terminal. Instala la misma app firmada y notarizada y enlaza el comando{" "}
-        <code>glyvox</code>. Glyvox se sigue actualizando sola.
+        Terminal. Instala la misma app firmada y certificada por Apple, y enlaza
+        el comando <code>glyvox</code>. Glyvox se sigue actualizando sola.
       </p>
     </Disclosure>
     <Disclosure summary="macOS pregunta antes de abrir Glyvox">
       <p>
-        Glyvox está firmada con un Developer ID y notarizada por Apple. La
+        Glyvox está firmada con un Developer ID y certificada por Apple. La
         primera vez, macOS solo pregunta si quieres abrir una app descargada de
         internet: elige «Abrir». Si dice que Apple no ha podido comprobar la
         app, tienes una copia anterior a la 0.29.0; descarga la actual.
@@ -82,9 +82,9 @@ const locale: Locale = "es";
           </li>
           <li>
             Si no encuentras ese interruptor, selecciona Glyvox y haz clic en −
-            para quitarlo. Después haz clic en + ▸ «Seleccionar app…», elige
-            Glyvox en la carpeta Aplicaciones y haz clic en «Abrir». Quítalo
-            primero: mientras siga en la lista, no puedes volver a añadirlo.
+            para quitarla. Después haz clic en + ▸ «Seleccionar app…», elige
+            Glyvox en la carpeta Aplicaciones y haz clic en «Abrir». Quítala
+            primero: mientras siga en la lista, no puedes volver a añadirla.
           </li>
           <li>
             Cuando aparezca la advertencia, haz clic en «Anular protecciones del
@@ -103,7 +103,7 @@ const locale: Locale = "es";
           La advertencia es seria porque cualquier app con este permiso puede
           controlar todo el Mac. Glyvox lo usa para detectar tu atajo, pegar en
           el cursor y comprobar, en tu Mac, que el texto ha llegado. Solo lee
-          más si activas Leer el contexto de la app o usas el atajo Editar.
+          más si activas «Leer el contexto de la app» o usas el atajo «Editar».
         </p>
         <p>
           Privacidad y seguridad tiene también una página llamada Accesibilidad.
@@ -120,8 +120,8 @@ const locale: Locale = "es";
     </Disclosure>
     <Disclosure summary="La tecla fn no funciona como atajo">
       <p>
-        En Ajustes del Sistema ▸ Teclado, ajusta «Pulsar la tecla 🌐 para» en
-        «No hacer nada». Los atajos de una sola tecla modificadora también
+        En Ajustes del Sistema ▸ Teclado, ajusta «Acción al pulsar la tecla 🌐»
+        en «No hacer nada». Los atajos de una sola tecla modificadora también
         necesitan el permiso que deja a Glyvox insertar texto.
       </p>
     </Disclosure>
@@ -137,7 +137,7 @@ const locale: Locale = "es";
         cambió, pulsa ⌘V para pegarlo. Si la app no pudo confirmar el pegado,
         mira primero si el texto está ahí y pulsa ⌘V solo si falta.
       </p>
-      <p>El Historial muestra por qué no se insertó cada dictado.</p>
+      <p>El Historial muestra por qué no se insertó.</p>
     </Disclosure>
     <Disclosure summary="Un dictado falló">
       <p>
@@ -164,7 +164,7 @@ const locale: Locale = "es";
       <p>
         Los modelos que usan el Neural Engine, como Whisper Large v3 Turbo, se
         compilan la primera vez que los usas. La ventana de grabación muestra
-        «Cargando» hasta que está listo.
+        «Cargando» hasta que el modelo está listo.
       </p>
     </Disclosure>
   </div>
@@ -197,7 +197,7 @@ const locale: Locale = "es";
     <Disclosure summary="El chino sale con la escritura equivocada">
       <p>Elige la escritura en Modelos ▸ Opciones de voz ▸ Escritura china.</p>
     </Disclosure>
-    <Disclosure summary="Una descarga de modelo se detuvo">
+    <Disclosure summary="La descarga de un modelo se detuvo">
       <p>
         Las descargas siguen aunque cambies de página. Si una se detiene,
         iníciala otra vez en Modelos y continuará donde se quedó. Glyvox
@@ -206,8 +206,8 @@ const locale: Locale = "es";
       </p>
       <p>
         Si tu red no puede acceder a la descarga, es posible que Modelos te
-        ofrezca SenseVoice, que tiene otra fuente. Reconoce chino, cantonés,
-        inglés, japonés y coreano.
+        ofrezca SenseVoice, que se puede descargar desde otra fuente. Reconoce
+        chino, cantonés, inglés, japonés y coreano.
       </p>
     </Disclosure>
   </div>

@@ -114,7 +114,7 @@ export const es: PageCopy = {
     profile: (name) => `${name} en GitHub`,
     thanked: (words) => words,
     availability: [
-      "Los instaladores a partir de la 0.29.0 están firmados con un Developer ID y notarizados por Apple. Consulta las ",
+      "Los instaladores a partir de la 0.29.0 están firmados con un Developer ID y certificados por Apple. Consulta las ",
       "instrucciones de instalación",
       ".",
     ],
