@@ -4806,34 +4806,6 @@
         }
       }
     },
-    "Glyvox and Debug share local data and provider keys. Preferences for Glyvox, Debug and legacy Transcribar will be reset. Permission target: %@. Old Glyvox entries may need removal in System Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox y Debug comparten datos locales y claves de proveedores. Se restablecerán las preferencias de Glyvox, Debug y del antiguo Transcribar. Destino de permisos: %@. Puede que tengas que eliminar entradas antiguas de Glyvox en Ajustes del Sistema."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox と Debug はローカルデータとプロバイダのキーを共有しています。Glyvox、Debug、旧 Transcribar の環境設定がリセットされます。権限の対象：%@。古い Glyvox の項目はシステム設定で削除する必要がある場合があります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 与 Debug 版共用本地数据和提供商密钥。Glyvox、Debug 版和旧版 Transcribar 的偏好设置都会被重置。权限对象：%@。旧的 Glyvox 条目可能需要在“系统设置”中移除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 與 Debug 版共用本機資料與供應商金鑰。Glyvox、Debug 版與舊版 Transcribar 的偏好設定都會重置。權限對象：%@。舊的 Glyvox 項目可能需要在「系統設定」中移除。"
-          }
-        }
-      }
-    },
     "Glyvox can hear you." : {
       "localizations" : {
         "es" : {
@@ -16054,6 +16026,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只限部分 App，這組快速鍵沒有反應。"
+          }
+        }
+      }
+    },
+    "System Settings may still list old Glyvox permissions. You need to remove those yourself." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que Ajustes del Sistema aún muestre permisos antiguos de Glyvox. Tendrás que eliminarlos tú."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「システム設定」に古い Glyvox の権限項目が残っている場合があります。その項目は自分で削除する必要があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“系统设置”中可能还留有旧的 Glyvox 权限条目，需要你自行移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「系統設定」裡可能還留著舊的 Glyvox 權限項目，需要你自己移除。"
           }
         }
       }

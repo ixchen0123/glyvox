@@ -124,8 +124,11 @@ struct DataCleanupSettings: View {
         if preview.countsAvailable && selection.removesAudio { parts.append(preview.recordingCount == 1 ? String(localized: "1 recording; approximately \(size) of managed files.") : String(localized: "\(preview.recordingCount) recordings; approximately \(size) of managed files.")) }
         if !preview.countsAvailable { parts.append(String(localized: "History counts are unavailable. Approximately \(size) of managed files will be removed.")) }
         if selection == .reset {
-            let target = Bundle.main.bundleIdentifier ?? "Glyvox"
-            parts.append(String(localized: "Glyvox and Debug share local data and provider keys. Preferences for Glyvox, Debug and legacy Transcribar will be reset. Permission target: \(target). Old Glyvox entries may need removal in System Settings."))
+            parts.append(String(localized: "System Settings may still list old Glyvox permissions. You need to remove those yourself."))
+            #if DEBUG
+            // For developers only: a Debug build shares its data with the installed app.
+            parts.append("Debug build: Glyvox and Debug share local data and provider keys. Preferences for Glyvox, Debug and legacy Transcribar will be reset. Permission target: \(Bundle.main.bundleIdentifier ?? "Glyvox").")
+            #endif
         }
         parts.append(String(localized: "External original media and exported copies stay. This cannot be undone."))
         return parts.joined(separator: "\n\n")
