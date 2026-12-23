@@ -939,6 +939,11 @@ struct ModelRow: View {
             if let error {
                 Text(error).appFont(.annotation).foregroundStyle(.orange).padding(.leading, ModelRowLayout.textStart)
             }
+            if let notice = container.languageBlockNotice(for: entry) {
+                Text(notice).supportingText().fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, ModelRowLayout.textStart)
+                    .accessibilityIdentifier("models.language-block.\(entry.id)")
+            }
             // A profile with its own model keeps it, so "Use" would change nothing.
             if download?.isFailed == true, container.profiles.activeProfile.speechModel == nil,
                let host = ModelDownloadAlternative.host(among: listed(), selected: settings.asr, in: container.downloads),

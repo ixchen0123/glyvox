@@ -91,6 +91,9 @@ final class AppContainer {
     let hotkeys: HotkeyService
     let microphones = MicrophoneStore()
     let downloads = ModelDownloadStore()
+    /// Models that arrived after the speech language had changed to one they do not support, by
+    /// `ModelEntry.id`. Models says why it did not switch to them (AD-280).
+    var languageBlockedModels: Set<String> = []
     let credentialPresence = SetupCredentialPresence()
     /// File and system facts behind Home and sidebar readiness, refreshed off the main actor.
     let setupFacts = SetupFacts()

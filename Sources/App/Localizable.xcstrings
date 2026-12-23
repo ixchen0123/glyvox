@@ -39755,6 +39755,64 @@
           }
         }
       }
+    },
+    "Downloaded, but not in use because it doesn’t support %@." : {
+      "comment" : "Under a downloaded speech model, after the user changed the speech language meanwhile. The argument is a language name",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargado, pero no se usa porque no admite este idioma: %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードしましたが、%@に対応していないため使用していません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载，但没有使用，因为它不支持%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下載，但沒有使用，因為它不支援%@。"
+          }
+        }
+      }
+    },
+    "Downloaded, but not in use because it can’t detect the language automatically." : {
+      "comment" : "Under a downloaded speech model, after the user changed the speech language to automatic detection meanwhile",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargado, pero no se usa porque no puede detectar el idioma automáticamente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードしましたが、言語を自動で検出できないため使用していません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载，但没有使用，因为它不能自动检测语言。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下載，但沒有使用，因為它無法自動偵測語言。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -71,6 +71,39 @@ final class ModelDownloadStateTests: XCTestCase {
         XCTAssertTrue(speech.canContinue)
     }
 
+    /// AD-280: changing the language during a download silently cancelled the promised switch. It
+    /// now goes ahead where the model supports the new language, and otherwise Models says why not.
+    func testALanguageChangedDuringADownloadIsHonoredOrExplained() throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let container = isolated.container
+        let entry = try XCTUnwrap(ModelCatalogue.entries.first { $0.id == "sherpa:senseVoiceMultilingual" })
+        let original = ASRConfig(kind: .whisperKit, language: "en")
+        func finish(_ change: (inout ASRConfig) -> Void) {
+            container.languageBlockedModels = []
+            container.settings.asr = original
+            change(&container.settings.asr)
+            container.useDownloaded(entry, insteadOf: original)
+        }
+
+        finish { _ in }
+        XCTAssertTrue(entry.isSelected(container.settings.asr))
+        finish { $0.language = "ja"; $0.chineseScript = .simplified }
+        XCTAssertTrue(entry.isSelected(container.settings.asr), "The model supports it, so nothing needs explaining")
+        XCTAssertEqual(container.settings.asr.language, "ja")
+        XCTAssertNil(container.languageBlockNotice(for: entry))
+
+        finish { $0.language = "es" }
+        XCTAssertEqual(container.settings.asr.kind, .whisperKit, "Dictation keeps working in the new language")
+        XCTAssertEqual(container.languageBlockNotice(for: entry), "Downloaded, but not in use because it doesn’t support Spanish.")
+        container.settings.asr.language = "en"
+        XCTAssertNil(container.languageBlockNotice(for: entry), "No longer the reason")
+
+        finish { $0.kind = .parakeet }
+        XCTAssertEqual(container.settings.asr.kind, .parakeet, "Another model chosen meanwhile stays")
+        XCTAssertNil(container.languageBlockNotice(for: entry), "The user knows why")
+    }
+
     /// AD-252: another model is offered only for a source that cannot be reached, only where it
     /// has a second source, and only for the languages it recognizes.
     func testAnUnreachableSourceOffersSenseVoiceOnlyWhereItCanHelp() throws {

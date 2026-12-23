@@ -83,8 +83,8 @@ struct ModelDownloadAlternativeRow: View {
 }
 
 extension AppContainer {
-    /// Downloads a model and makes it the app default, unless another was chosen meanwhile or
-    /// the active profile brings its own.
+    /// Downloads a model and makes it the app default, unless another was chosen meanwhile, the
+    /// active profile brings its own or the speech language changed to one it does not support.
     func downloadAndUse(_ entry: ModelEntry, fromBackup: Bool = false) {
         let config = entry.config(from: settings.asr)
         let originalSelection = settings.asr
@@ -92,10 +92,38 @@ extension AppContainer {
         downloads.start(config, fromBackup: fromBackup) { [weak self] in
             guard let self else { return }
             // Completing a background download must not override a newer choice.
-            if followedAppDefault, profiles.activeProfile.speechModel == nil, settings.asr == originalSelection {
-                entry.select(&settings.asr)
+            if followedAppDefault, profiles.activeProfile.speechModel == nil {
+                useDownloaded(entry, insteadOf: originalSelection)
             }
             if speechConfig.engineID == config.engineID { models.loadSpeechModel() }
+        }
+    }
+
+    /// Switches from the model chosen when the download began. Another language or Chinese script
+    /// since then is no other model: the switch goes ahead unless the language rules it out.
+    func useDownloaded(_ entry: ModelEntry, insteadOf original: ASRConfig) {
+        var chosen = settings.asr
+        (chosen.language, chosen.chineseScript, chosen.appleLocale) = (original.language, original.chineseScript, original.appleLocale)
+        guard chosen == original else { return }
+        if settings.asr.language != original.language, languageBlock(of: entry) != nil {
+            languageBlockedModels.insert(entry.id)
+        } else {
+            entry.select(&settings.asr)
+        }
+    }
+
+    /// Why Models did not switch to a downloaded model, for as long as that is the reason.
+    func languageBlockNotice(for entry: ModelEntry) -> String? {
+        guard languageBlockedModels.contains(entry.id), !entry.isSelected(settings.asr) else { return nil }
+        return languageBlock(of: entry)
+    }
+
+    private func languageBlock(of entry: ModelEntry) -> String? {
+        do { _ = try SpeechLanguagePolicy.resolve(entry.config(from: settings.asr)); return nil }
+        catch SpeechLanguageError.automaticUnavailable {
+            return String(localized: "Downloaded, but not in use because it can’t detect the language automatically.")
+        } catch {
+            return String(localized: "Downloaded, but not in use because it doesn’t support \(SpeechLanguagePolicy.languageName(settings.asr.language)).")
         }
     }
 }
