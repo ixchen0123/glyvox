@@ -213,7 +213,7 @@ export const en: Messages = {
         ],
         [
           "Two permissions",
-          "Microphone, to hear you. Accessibility, to paste at your cursor.",
+          "Microphone, to hear you. Text insertion, to paste at your cursor.",
         ],
       ],
       window:

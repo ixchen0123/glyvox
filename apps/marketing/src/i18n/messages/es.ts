@@ -215,7 +215,7 @@ export const es: Messages = {
         ],
         [
           "Dos permisos",
-          "Micrófono, para oírte. Accesibilidad, para pegar en tu cursor.",
+          "Micrófono, para oírte. Inserción de texto, para pegar en tu cursor.",
         ],
       ],
       window:
