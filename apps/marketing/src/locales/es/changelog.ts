@@ -22,6 +22,11 @@ export const changelog: ChangelogText = {
           "La mayoría de los modelos de voz que funcionan en tu Mac tienen una sola fuente de descarga, y algunas redes no pueden acceder a ella. Cuando eso pasa, la configuración guiada y Modelos ofrecen ahora SenseVoice, que también se puede descargar desde otra fuente. Reconoce chino, cantonés, inglés, japonés y coreano, así que el botón solo aparece si dictas en uno de esos idiomas. Nada cambia hasta que lo pulsas.",
       },
       {
+        title: "Aviso antes de que se retire un modelo de voz en la nube",
+        description:
+          "OpenAI prevé retirar GPT-4o Transcribe y GPT-4o Mini Transcribe el 26 de febrero de 2027, y Mistral prevé retirar Voxtral Mini Transcribe el 30 de abril de 2027. Es posible que Whisper 1 en OpenRouter también deje de funcionar. Modelos muestra ahora estas fechas, e Inicio te avisa si el dictado o alguno de tus perfiles usa uno de esos modelos. Glyvox nunca cambia tu modelo por su cuenta, así que elige otro antes de esa fecha.",
+      },
+      {
         title: "Sin largas esperas cuando no tienes conexión",
         description:
           "Sin conexión, el refinamiento con Claude Code podía hacerte esperar alrededor de un minuto antes de que apareciera el texto, y con Codex, más de diez segundos. Ahora Glyvox lo detecta, pega enseguida tus palabras sin refinar y te avisa de que no tienes conexión. Si usaste el atajo de edición, el texto seleccionado queda como estaba.",

@@ -24,6 +24,11 @@ export const changelog: ChangelogText = {
           "在 Mac 上執行的語音模型，大多只有一個下載來源，有些網路連不到。遇到這種情況時，設定導覽和「模型」現在會提供 SenseVoice，它還可以從另一個來源下載。SenseVoice 能辨識中文、粵語、英文、日文和韓文，所以只有用這些語言聽寫時才會出現按鈕。在你按下按鈕之前，不會有任何改變。",
       },
       {
+        title: "雲端語音模型停用前會提醒",
+        description:
+          "OpenAI 預計在 2027 年 2 月 26 日停用 GPT-4o Transcribe 和 GPT-4o Mini Transcribe，Mistral 預計在 2027 年 4 月 30 日停用 Voxtral Mini Transcribe。OpenRouter 上的 Whisper 1 也可能停用。「模型」現在會顯示這些日期。如果聽寫或任何模式使用這些模型，「首頁」也會提醒你。Glyvox 不會自動更換模型，請在停用前選擇其他模型。",
+      },
+      {
         title: "沒有網路時，不再久等潤稿",
         description:
           "以前沒有網路時，用 Claude Code 潤稿可能要等大約一分鐘，用 Codex 也要十幾秒，文字才會出現。現在 Glyvox 會馬上貼上未潤稿的文字，並告訴你沒有網路。如果用的是編輯快速鍵，選取的文字會維持原樣。",

@@ -72,6 +72,12 @@ export const changelog: ChangelogEntry[] = [
         kind: "new",
       },
       {
+        title: "A notice before a cloud speech model is retired",
+        description:
+          "OpenAI plans to retire GPT-4o Transcribe and GPT-4o Mini Transcribe on February 26, 2027, and Mistral plans to retire Voxtral Mini Transcribe on April 30, 2027. Whisper 1 on OpenRouter may stop working too. Models now shows these dates, and Home reminds you if dictation or one of your profiles uses such a model. Glyvox never changes your model by itself, so choose another one before then.",
+        kind: "new",
+      },
+      {
         title: "No long wait for refinement when you are offline",
         description:
           "Without a connection, Claude Code could keep you waiting for about a minute before your words appeared, and Codex for more than ten seconds. Glyvox now notices, pastes your words without refinement right away and tells you that you are offline. If you used the Edit shortcut, the selected text stays as it was.",
