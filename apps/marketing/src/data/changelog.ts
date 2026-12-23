@@ -49,6 +49,48 @@ export const changelog: ChangelogEntry[] = [
   // Draft for the next release. At release: confirm the version and set the
   // date to the UTC day of publication.
   {
+    id: "0-35-1",
+    version: "0.35.1",
+    date: "2026-12-24",
+    title: "Model downloads continue where they stopped",
+    changes: [
+      {
+        title: "Downloads continue where they stopped",
+        description:
+          "If you cancel a model download, lose the connection or quit Glyvox, downloading that model again continues instead of starting over. Short interruptions are retried automatically, and a running download shows about how long is left. If a download makes no progress for seven days, Glyvox deletes the unfinished part.",
+        kind: "improved",
+      },
+      {
+        title: "Failed downloads say why",
+        description:
+          "Glyvox tells you when you are offline, when the disk is too full or when your network can’t reach the download. It offers Retry if trying again can help, and otherwise asks you to choose another model. Disk space is checked before a download starts. In guided setup, a failed download no longer disappears without a word while you are on another step.",
+        kind: "improved",
+      },
+      {
+        title: "Delete an unfinished download",
+        description:
+          "In Models, a paused or failed download now has a trash button that deletes the part you have and frees the space. The next download then starts from the beginning.",
+        kind: "new",
+      },
+      {
+        title: "Repeating a phrase is less likely to fail a dictation",
+        description:
+          "Some local models, such as Cohere Transcribe 2 Nano, could get stuck when you repeated the same phrase for several seconds. The whole dictation then failed with a technical message, and retrying gave the same result. Glyvox now transcribes that part again in shorter pieces, and may keep the repeated phrase only once. If the model still can’t finish, your recording is kept and you are asked to choose another model.",
+        kind: "fixed",
+      },
+      {
+        title: "Clearer messages",
+        description:
+          "Several messages now tell you what to do. When a recording can’t be read, Glyvox warns that Remove Audio Files also deletes all your saved audio. When a recording in Transcribe stops early, it says that what was recorded is saved. When the Edit shortcut finds no selected text, it adds that Glyvox may not have access to that app.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-35-0",
     version: "0.35.0",
     date: "2026-12-23",

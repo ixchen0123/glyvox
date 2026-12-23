@@ -3,6 +3,37 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-35-1": {
+    title: "Las descargas de modelos continúan donde se quedaron",
+    changes: [
+      {
+        title: "Las descargas continúan donde se quedaron",
+        description:
+          "Si cancelas la descarga de un modelo, pierdes la conexión o sales de Glyvox, al descargarlo de nuevo continúa en lugar de empezar de cero. Los cortes breves se reintentan automáticamente y, durante la descarga, ves cuánto falta aproximadamente. Si una descarga no avanza en siete días, Glyvox elimina la parte incompleta.",
+      },
+      {
+        title: "Las descargas fallidas dicen por qué",
+        description:
+          "Glyvox te avisa si no tienes conexión, si falta espacio en el disco o si tu red no puede acceder a la descarga. Si volver a intentarlo puede servir, muestra «Reintentar»; si no, te pide que elijas otro modelo. El espacio en el disco se comprueba antes de empezar. En la configuración guiada, una descarga fallida ya no desaparece sin avisar cuando estás en otro paso.",
+      },
+      {
+        title: "Elimina una descarga incompleta",
+        description:
+          "En Modelos, las descargas en pausa o fallidas tienen ahora un botón de papelera que elimina la parte descargada y libera ese espacio. La siguiente descarga empezará desde cero.",
+      },
+      {
+        title:
+          "Repetir una frase ya no estropea el dictado con tanta facilidad",
+        description:
+          "Algunos modelos locales, como Cohere Transcribe 2 Nano, podían atascarse si repetías la misma frase durante varios segundos. Entonces fallaba todo el dictado con un mensaje en inglés, y reintentarlo daba el mismo resultado. Ahora Glyvox vuelve a transcribir esa parte en fragmentos más cortos y puede dejar la frase repetida una sola vez. Si aun así el modelo no termina, la grabación se conserva y te pide que elijas otro modelo.",
+      },
+      {
+        title: "Mensajes más claros",
+        description:
+          "Varios mensajes te dicen ahora qué hacer. Si no se puede leer una grabación, Glyvox te avisa de que «Eliminar archivos de audio» también borra todo el audio guardado. Si una grabación de Transcribir se detiene antes de tiempo, indica que lo grabado está guardado. Si el atajo de edición no encuentra texto seleccionado, añade que Glyvox puede no tener permiso en esa app.",
+      },
+    ],
+  },
   "0-35-0": {
     title: "Configuración más clara en macOS 27.3 y aspecto plano",
     changes: [

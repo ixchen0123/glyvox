@@ -5,6 +5,36 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-35-1": {
+    title: "模型下載會從中斷的地方繼續",
+    changes: [
+      {
+        title: "下載會從中斷的地方繼續",
+        description:
+          "取消模型下載、網路中斷或結束 Glyvox 後，再次下載同一個模型會從中斷的地方繼續，不必從頭開始。短暫斷線會自動重試，下載時也會顯示大約還要多久。如果連續七天沒有進度，Glyvox 會刪除未完成的部分。",
+      },
+      {
+        title: "下載失敗會說明原因",
+        description:
+          "沒有網路、磁碟空間不足，或目前的網路連不到下載來源時，Glyvox 會直接告訴你。重試可能有用時會提供「重試」，否則會請你選擇其他模型。磁碟空間在下載開始前就會檢查。在設定導覽中，就算你已經走到其他步驟，下載失敗也不會再無聲無息地消失。",
+      },
+      {
+        title: "可以刪除未完成的下載",
+        description:
+          "在「模型」中，已暫停或失敗的下載多了垃圾桶按鈕，可以刪除已下載的部分並釋出空間。之後再下載會從頭開始。",
+      },
+      {
+        title: "重複同一句話，聽寫比較不會失敗",
+        description:
+          "有些本機模型（例如 Cohere Transcribe 2 Nano）在你連續幾秒重複同一句話時可能會卡住，整次聽寫因此失敗並顯示英文訊息，重試也是同樣的結果。現在 Glyvox 會把那一段切短後重新辨識，重複的話可能只保留一次。如果模型還是無法完成，錄音會保留下來，並請你選擇其他模型。",
+      },
+      {
+        title: "訊息更清楚",
+        description:
+          "幾處訊息現在會告訴你該怎麼做。有錄音讀不到時，會提醒你「移除音訊檔案」也會刪除所有已儲存的音訊。「轉錄」的錄音提早停止時，會說明已錄下的部分已經儲存。編輯快速鍵找不到選取的文字時，也會提醒可能是 Glyvox 沒有那個 App 的授權。",
+      },
+    ],
+  },
   "0-35-0": {
     title: "macOS 27.3 的設定更清楚，預設外觀改為扁平",
     changes: [
