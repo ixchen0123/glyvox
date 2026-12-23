@@ -11,9 +11,9 @@ public enum PracticeSentence {
     /// An everyday meeting reminder with no brand names to pronounce.
     static let sentences: [String: String] = [
         "en": "We have a meeting tomorrow at three. I’ll send everyone the notes today.",
-        "zh-Hant": "明天下午三點開會，我會先把資料寄給大家。",
-        "zh-Hans": "明天下午三点开会，我会提前把资料发给大家。",
-        "ja": "明日の午後三時から会議です。先に皆さんに資料を送ります。",
+        "zh-Hant": "明天下午三點開會，我今天會先把資料寄給大家。",
+        "zh-Hans": "明天下午三点开会，我今天会先把资料发给大家。",
+        "ja": "明日の午後三時から会議です。今日中に皆さんに資料を送ります。",
         "ko": "내일 오후 세 시에 회의가 있어요. 자료는 미리 보내 드릴게요.",
         "es": "Mañana tenemos una reunión a las tres de la tarde. Les enviaré los documentos hoy.",
         "fr": "On se réunit demain à quinze heures. Je vous envoie les documents aujourd’hui.",

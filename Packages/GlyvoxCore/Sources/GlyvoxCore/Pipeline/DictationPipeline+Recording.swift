@@ -144,7 +144,7 @@ extension DictationPipeline {
                 throw RecordingPrerequisiteError(reason, kind: .modelMissing)
             }
             if let id = request.profileID, !profiles.profiles.contains(where: { $0.id == id }) {
-                throw RecordingPrerequisiteError(String(localized: "This shortcut's profile was deleted. Choose another profile in Settings > Keyboard shortcuts.", bundle: .module), kind: .setup)
+                throw RecordingPrerequisiteError(String(localized: "This shortcut's profile was deleted. Choose another profile in Settings → Keyboard shortcuts.", bundle: .module), kind: .setup)
             }
             if insertionEnabled, output.target == .script, let reason = ScriptDelivery.unavailableReason(path: output.scriptPath) {
                 throw RecordingPrerequisiteError(String(localized: "Recording did not start.", bundle: .module) + " " + reason)
@@ -219,7 +219,7 @@ extension DictationPipeline {
         let granted = await requestMicrophoneAccess()
         guard isCurrent(token) else { return }
         guard granted else {
-            fail(String(localized: "Microphone access denied. Enable it in System Settings > Privacy & Security > Microphone.", bundle: .module))
+            fail(String(localized: "Microphone access denied. Enable it in System Settings → Privacy & Security → Microphone.", bundle: .module))
             onRecordingBlocked?()
             return
         }

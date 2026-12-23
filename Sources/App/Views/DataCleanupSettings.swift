@@ -116,7 +116,9 @@ struct DataCleanupSettings: View {
     private var confirmationMessage: String {
         guard let selection, let preview else { return "" }
         let bytes = selection == .reset ? preview.managedBytes : preview.audioBytes
-        let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        let formatter = ByteCountFormatter()
+        formatter.allowsNonnumericFormatting = false // "0 KB", not "Zero KB", in English
+        let size = formatter.string(fromByteCount: bytes)
         var parts = [selection.explanation]
         if preview.countsAvailable && selection.removesHistory { parts.append(preview.historyCount == 1 ? String(localized: "1 saved dictation.") : String(localized: "\(preview.historyCount) saved dictations.")) }
         if preview.countsAvailable && selection.removesAudio { parts.append(preview.recordingCount == 1 ? String(localized: "1 recording; approximately \(size) of managed files.") : String(localized: "\(preview.recordingCount) recordings; approximately \(size) of managed files.")) }

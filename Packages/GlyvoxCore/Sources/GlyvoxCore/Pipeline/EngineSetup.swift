@@ -32,7 +32,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .speechKeyLocked: String(localized: "Speech key locked. Use Allow Access in Models.", bundle: .module)
         case .refinementKeyMissing: String(localized: "Add a refinement API key in Models, or turn refinement Off.", bundle: .module)
         case .refinementKeyLocked: String(localized: "Refinement key locked. Use Allow Access in Models.", bundle: .module)
-        case .refinementCLI: String(localized: "Set up the refinement CLI in Models, or turn it Off.", bundle: .module)
+        case .refinementCLI: String(localized: "Set up the refinement CLI in Models, or turn refinement off.", bundle: .module)
         case .refinementEndpoint: String(localized: "Check the refinement endpoint in Models.", bundle: .module)
         case .refinementModelUnchosen: RecordingPrerequisites.missingRefinementModel
         }

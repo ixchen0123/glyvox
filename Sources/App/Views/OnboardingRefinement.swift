@@ -242,7 +242,7 @@ struct OnboardingRefinementChoice: View {
         case .appleIntelligence: return String(localized: "Apple Intelligence tidies your words")
         case _ where llm.needsModel:
             return String(localized: "Choose a model to tidy your words with \(llm.providerDisplayName)")
-        default: return String(localized: "Your words are tidied by \(llm.displayName)")
+        default: return String(localized: "Your words are tidied by \(llm.providerDisplayName)")
         }
     }
 
@@ -266,13 +266,13 @@ struct OnboardingRefinementChoice: View {
         if keepsExactWords {
             switch llm.kind {
             case .none where offersAppleIntelligence:
-                return String(localized: "This profile skips tidying. Apple Intelligence can tidy profiles that use refinement, on this Mac with no API key.")
+                return String(localized: "This profile skips tidying. Apple Intelligence can tidy your words in profiles that use refinement, on this Mac with no API key.")
             case .none:
                 return String(localized: "This profile skips tidying. To tidy words, set up refinement in Models and use a profile that refines.")
             case .appleIntelligence:
-                return String(localized: "This profile skips tidying. Apple Intelligence tidies profiles that use refinement.")
+                return String(localized: "This profile skips tidying. Apple Intelligence tidies your words in profiles that use refinement.")
             default:
-                return String(localized: "This profile skips tidying. \(llm.displayName) tidies profiles that use refinement.")
+                return String(localized: "This profile skips tidying. \(llm.providerDisplayName) tidies your words in profiles that use refinement.")
             }
         }
         switch llm.kind {

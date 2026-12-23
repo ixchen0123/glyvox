@@ -165,7 +165,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ のコピー"
+            "value" : "%@のコピー"
           }
         },
         "zh-Hans" : {
@@ -2119,30 +2119,30 @@
         }
       }
     },
-    "Anthropic API key is missing. Add it under Models ▸ Refinement." : {
+    "Anthropic API key is missing. Add it under Models → Refinement." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Falta la clave de API de Anthropic. Añádela en Modelos ▸ Refinamiento."
+            "value" : "Falta la clave de API de Anthropic. Añádela en Modelos → Refinamiento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anthropic の API キーがありません。「モデル」▸「整形」で追加してください。"
+            "value" : "Anthropic の API キーがありません。「モデル」→「整形」で追加してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少 Anthropic API 密钥。请在“模型”▸“润色”中添加。"
+            "value" : "缺少 Anthropic API 密钥。请在“模型”→“润色”中添加。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少 Anthropic API 金鑰。請在「模型」▸「潤稿」中加入。"
+            "value" : "缺少 Anthropic API 金鑰。請在「模型」→「潤稿」中加入。"
           }
         }
       }
@@ -5340,30 +5340,30 @@
         }
       }
     },
-    "Gemini API key is missing. Add it under Models ▸ Refinement." : {
+    "Gemini API key is missing. Add it under Models → Refinement." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Falta la clave de API de Gemini. Añádela en Modelos ▸ Refinamiento."
+            "value" : "Falta la clave de API de Gemini. Añádela en Modelos → Refinamiento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gemini の API キーがありません。「モデル」▸「整形」で追加してください。"
+            "value" : "Gemini の API キーがありません。「モデル」→「整形」で追加してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少 Gemini API 密钥。请在“模型”▸“润色”中添加。"
+            "value" : "缺少 Gemini API 密钥。请在“模型”→“润色”中添加。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少 Gemini API 金鑰。請在「模型」▸「潤稿」中加入。"
+            "value" : "缺少 Gemini API 金鑰。請在「模型」→「潤稿」中加入。"
           }
         }
       }
@@ -7358,7 +7358,7 @@
         }
       }
     },
-    "Microphone access denied. Enable it in System Settings > Privacy & Security > Microphone." : {
+    "Microphone access denied. Enable it in System Settings → Privacy & Security → Microphone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7375,13 +7375,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "麦克风访问被拒绝。请在“系统设置”>“隐私与安全”（旧版 macOS 中为“隐私与安全性”）>“麦克风”中启用。"
+            "value" : "麦克风访问被拒绝。请在“系统设置”→“隐私与安全”（旧版 macOS 中为“隐私与安全性”）→“麦克风”中启用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "麥克風取用權限遭拒。請在「系統設定」>「隱私權與安全性」>「麥克風」中啟用。"
+            "value" : "麥克風取用權限遭拒。請在「系統設定」→「隱私權與安全性」→「麥克風」中啟用。"
           }
         }
       }
@@ -10977,7 +10977,7 @@
         }
       }
     },
-    "Set up the refinement CLI in Models, or turn it Off." : {
+    "Set up the refinement CLI in Models, or turn refinement off." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -10994,13 +10994,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“模型”中设置润色 CLI，或将其关闭。"
+            "value" : "请在“模型”中设置润色 CLI，或关闭润色。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「模型」中設定潤稿 CLI，或將其關閉。"
+            "value" : "請在「模型」中設定潤稿 CLI，或關閉潤稿。"
           }
         }
       }
@@ -13450,7 +13450,7 @@
         }
       }
     },
-    "This shortcut's profile was deleted. Choose another profile in Settings > Keyboard shortcuts." : {
+    "This shortcut's profile was deleted. Choose another profile in Settings → Keyboard shortcuts." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -13467,13 +13467,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此快捷键的模式已删除。请在“设置”>“键盘快捷键”中另选一个模式。"
+            "value" : "此快捷键的模式已删除。请在“设置”→“键盘快捷键”中另选一个模式。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個快速鍵的模式已刪除。請在「設定」>「鍵盤快速鍵」中另選一個模式。"
+            "value" : "這個快速鍵的模式已刪除。請在「設定」→「鍵盤快速鍵」中另選一個模式。"
           }
         }
       }

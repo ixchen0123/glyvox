@@ -16349,19 +16349,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "明日の午後三時から会議です。先に皆さんに資料を送ります。"
+            "value" : "明日の午後三時から会議です。今日中に皆さんに資料を送ります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "明天下午三点开会，我会提前把资料发给大家。"
+            "value" : "明天下午三点开会，我今天会先把资料发给大家。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "明天下午三點開會，我會先把資料寄給大家。"
+            "value" : "明天下午三點開會，我今天會先把資料寄給大家。"
           }
         }
       }
@@ -23258,7 +23258,7 @@
         }
       }
     },
-    "On-device cleanup" : {
+    "On-device refinement" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -23275,13 +23275,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设备端整理"
+            "value" : "设备端润色"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "裝置端整理"
+            "value" : "裝置端潤稿"
           }
         }
       }
@@ -35147,7 +35147,7 @@
         }
       }
     },
-    "This profile skips tidying. %@ tidies profiles that use refinement." : {
+    "This profile skips tidying. %@ tidies your words in profiles that use refinement." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -35164,18 +35164,18 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此模式不整理文字。%@ 会整理使用润色的模式。"
+            "value" : "此模式不整理文字。使用润色的模式会由 %@ 整理你说的话。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個模式不整理文字。%@ 會整理使用潤稿的模式。"
+            "value" : "這個模式不整理文字。使用潤稿的模式會由 %@ 整理你說的話。"
           }
         }
       }
     },
-    "This profile skips tidying. Apple Intelligence can tidy profiles that use refinement, on this Mac with no API key." : {
+    "This profile skips tidying. Apple Intelligence can tidy your words in profiles that use refinement, on this Mac with no API key." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -35192,18 +35192,18 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此模式不整理文字。Apple Intelligence 可以在这台 Mac 上整理使用润色的模式，不需要 API 密钥。"
+            "value" : "此模式不整理文字。使用润色的模式可以由 Apple Intelligence 在这台 Mac 上整理你说的话，不需要 API 密钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個模式不整理文字。Apple Intelligence 可以在這台 Mac 上整理使用潤稿的模式，不需要 API 金鑰。"
+            "value" : "這個模式不整理文字。使用潤稿的模式可以由 Apple Intelligence 在這台 Mac 上整理你說的話，不需要 API 金鑰。"
           }
         }
       }
     },
-    "This profile skips tidying. Apple Intelligence tidies profiles that use refinement." : {
+    "This profile skips tidying. Apple Intelligence tidies your words in profiles that use refinement." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -35220,13 +35220,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此模式不整理文字。Apple Intelligence 会整理使用润色的模式。"
+            "value" : "此模式不整理文字。使用润色的模式会由 Apple Intelligence 整理你说的话。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個模式不整理文字。Apple Intelligence 會整理使用潤稿的模式。"
+            "value" : "這個模式不整理文字。使用潤稿的模式會由 Apple Intelligence 整理你說的話。"
           }
         }
       }

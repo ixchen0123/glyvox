@@ -24,7 +24,7 @@ struct RefinementSettings: View {
                     }
                 case .appleIntelligence:
                     let unsupported = AppleIntelligenceSetup.unsupportedLanguageName(for: container.speechConfig)
-                    SettingRow(title: "On-device cleanup", detail: AppleIntelligenceRefiner.unavailableReason
+                    SettingRow(title: "On-device refinement", detail: AppleIntelligenceRefiner.unavailableReason
                                ?? unsupported.map { String(localized: "Can’t write \($0) yet; your words may stay as you said them") }
                                ?? String(localized: "Ready · no key or server needed")) {
                         StatusDot(ok: AppleIntelligenceRefiner.unavailableReason == nil && unsupported == nil)
