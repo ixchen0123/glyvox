@@ -339,7 +339,7 @@ struct HomeHero: View {
     /// The pressed-in track: shade inside the top-left edge, light inside the bottom-right.
     @ViewBuilder private var well: some View {
         if flatSurfaces {
-            Capsule().fill(FlatPalette(scheme).track)
+            Capsule().fill(FlatPalette(scheme).track).flatContrastEdge(Capsule())
         } else {
             recessedWell
         }

@@ -348,7 +348,7 @@ struct SoftSegmentedPicker<Value: Hashable>: View {
                         }
                         .contentShape(SoftControl.innerShape(inset: 2))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(UndimmedButtonStyle())
                 .accessibilityLabel(option.1)
                 .accessibilityValue(selected ? Text("Selected") : Text("Not selected"))
                 .accessibilityAddTraits(selected ? .isSelected : [])
@@ -397,6 +397,12 @@ private struct EqualSegmentsLayout: Layout {
         let width = (total ?? natural) / CGFloat(ideal.count)
         return Array(repeating: width, count: ideal.count)
     }
+}
+
+/// Draws its label as is. The plain style dims a disabled label by itself, which
+/// doubles a control's own disabled look and washes out a mark that isn't an action.
+struct UndimmedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
 
 // MARK: Switches
@@ -454,7 +460,7 @@ struct SoftSwitchStyle: ToggleStyle {
                 .clipShape(Capsule())
                 .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UndimmedButtonStyle())
             .opacity(isEnabled ? 1 : 0.5)
             .accessibilityRepresentation {
                 Toggle(isOn: configuration.$isOn) { configuration.label }

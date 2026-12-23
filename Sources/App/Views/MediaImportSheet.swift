@@ -86,6 +86,7 @@ struct MediaImportSheet: View {
                 if textOnly {
                     SettingRow(title: "Dictation", detail: container.effectiveProfile.displayName + " · " + dictationLanguage) {
                         Text(speech.displayName).appFont(.body).multilineTextAlignment(.trailing)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if canRefine {
                         RowDivider()

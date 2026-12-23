@@ -29,6 +29,9 @@ public final class CredentialEditor {
         self.write = write
     }
 
+    /// Shown under the field while macOS withholds the saved key.
+    public static var accessMessage: String { String(localized: "Your saved key needs access approval.", bundle: .module) }
+
     public var key: String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
     public var canSave: Bool { !isBusy && !account.isEmpty && key != savedValue }
 
@@ -51,7 +54,7 @@ public final class CredentialEditor {
         } catch {
             guard generation == token, !Task.isCancelled else { return }
             needsAccess = (error as? Keychain.AccessError) == .authorizationRequired
-            message = needsAccess ? String(localized: "Your saved key needs access approval.", bundle: .module) : error.localizedDescription
+            message = needsAccess ? Self.accessMessage : error.localizedDescription
             failed = true
         }
     }

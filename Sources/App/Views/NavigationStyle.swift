@@ -129,6 +129,7 @@ private struct SidebarSelectionWell<ID: Hashable>: View {
                     Group {
                         if flatSurfaces {
                             NavigationStyle.wellShape.fill(FlatPalette(scheme).selected)
+                                .flatContrastEdge(NavigationStyle.wellShape)
                         } else {
                             NeumorphicSurface(shape: NavigationStyle.wellShape, inset: true, depth: 2.5)
                         }

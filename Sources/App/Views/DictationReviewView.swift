@@ -251,6 +251,7 @@ struct DictationReviewView: View {
 
     @Environment(\.textScale) private var textScale
     @Environment(\.usesFlatSurfaces) private var flatSurfaces
+    @Environment(\.colorSchemeContrast) private var contrast
     private let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
     /// 400 points wide, 48 more per Text size step.
@@ -288,7 +289,11 @@ struct DictationReviewView: View {
         .clipShape(shape)
         .overlay {
             // Neumorphism's panel shadow separates it from the app behind; Flat has a fine edge.
-            if flatSurfaces { EdgeBand(shape: shape, width: 0.75).fill(Color.primary.opacity(0.22)).allowsHitTesting(false).accessibilityHidden(true) }
+            if flatSurfaces {
+                EdgeBand(shape: shape, width: contrast == .increased ? 1 : 0.75)
+                    .fill(Color.primary.opacity(contrast == .increased ? 0.55 : 0.22))
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Review before pasting"))

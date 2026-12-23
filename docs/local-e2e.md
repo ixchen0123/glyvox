@@ -176,6 +176,11 @@ For interactive checks, `--e2e-meetings --e2e-meeting-apps 40
 --e2e-meeting-app-delay-ms 8000` supplies a delayed fake app list. Close/reopen
 the real popup during loading to complement the stale-request regression.
 These fixtures never open audio devices, play audio or request permissions.
+`native-ui`, `settings-search`, `hud-disco-settings` and `meeting-controls` compare
+English copy: on a Mac set to another language, add
+`-AppleLanguages '(en)' -AppleLocale en_US`.
+`GLYVOX_RENDER_SETTINGS_SPACER=<points>` with `settings-search` lengthens the
+Settings page above Updates, to check result jumps near its end.
 `--render-window models-performance <output>` measures production Home-to-Models
 layout at 784 × 600 and 784 × 1000 in both appearances, using disposable data.
 It records layout milliseconds and materialized local rows for five visits per

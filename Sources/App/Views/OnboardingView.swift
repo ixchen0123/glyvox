@@ -108,7 +108,7 @@ struct OnboardingView: View {
                         .frame(height: 28)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(UndimmedButtonStyle())
                 .disabled(!passed || step == .done || busy)
                 .help(item.title)
                 .accessibilityLabel("Step \(item.index + 1) of \(OnboardingProgress.Step.allCases.count): \(item.title)")

@@ -121,7 +121,8 @@ enum AccessibilityAudit {
                         named.append(("dictationReview.row0.option2", ReviewSession.originalLabel))
                         named.append(("dictationReview.row0.edit", String(localized: "Edit")))
                     } else {
-                        named.append(("dictationReview.row0.field", "Mara"))
+                        // The sample sentence follows the interface language.
+                        named.append(("dictationReview.row0.field", review.items.first?.proposed ?? "Mara"))
                     }
                     return named.filter { id, label in !nodes.contains { $0.identifier == id && $0.line.contains(label) } }
                         .map { "missing \($0.1) (\($0.0))" }

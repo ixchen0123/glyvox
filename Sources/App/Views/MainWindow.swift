@@ -217,6 +217,7 @@ struct SidebarBrandMark: View {
         ZStack {
             if flatSurfaces {
                 Capsule().fill(Color.primary.opacity(contrast == .increased ? 0.16 : 0.085))
+                    .flatContrastEdge(Capsule())
             } else {
                 raisedBody
             }

@@ -139,7 +139,11 @@ enum MeetingControlsVerification {
                 pump()
                 let steps = MicrophoneLevelMeter.steps(for: level)
                 for title in ["All Apps", "Microphone"] {
-                    _ = find(label: "\(title) level, \(steps) of 10", in: window)
+                    // The meter is a level indicator: its name and its value are separate attributes.
+                    let meter = find(label: "\(title) level", in: window)
+                    let reading = value(meter, "accessibilityValueDescription") as? String ?? value(meter, "accessibilityValue")
+                    precondition(String(describing: reading ?? "").contains("\(steps) of 10")
+                        || (reading as? NSNumber)?.intValue == steps, "\(title) reads \(String(describing: reading)), expected \(steps)")
                 }
                 precondition(text(window).contains(received ? "Receiving" : "Waiting for audio"))
                 capture(window, name: "meters-buttons-\(steps)-\(received)-\(suffix)", directory: directory)

@@ -297,6 +297,11 @@ struct ConfigurationPage: View {
 
             DataCleanupSettings()
 
+            // The search fixture lengthens the page to check result jumps near its end (AD-097).
+            if let extra = RenderMode.value("SETTINGS_SPACER").flatMap(Double.init) {
+                Color.clear.frame(height: extra)
+            }
+
             UpdateSettings(updates: container.updates)
         }
         .confirmationDialog("Remove older saved dictation audio?", isPresented: $confirmRetention, titleVisibility: .visible) {

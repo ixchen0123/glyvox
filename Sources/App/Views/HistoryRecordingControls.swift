@@ -52,8 +52,7 @@ struct HistoryRecordingControls: View {
                 .accessibilityIdentifier("recording.save.\(asset.id)")
             if accessibilityOnly { fileActions }
             else {
-                Menu { fileActions } label: { Image(systemName: "ellipsis").accessibilityLabel("Recording Actions") }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                SoftMenuButton(title: "Recording Actions") { fileActions } label: { Image(systemName: "ellipsis") }
                     .help("Recording actions")
             }
         }

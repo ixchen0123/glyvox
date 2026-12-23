@@ -45,6 +45,28 @@ struct FlatSurface<S: InsettableShape>: View {
     }
 }
 
+extension View {
+    /// Flat fills without an edge of their own gain the explicit one Increase Contrast asks for.
+    func flatContrastEdge<S: InsettableShape>(_ shape: S) -> some View {
+        modifier(FlatContrastEdge(shape: shape))
+    }
+}
+
+private struct FlatContrastEdge<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if contrast == .increased {
+                EdgeBand(shape: shape, width: 1).fill(Color.primary.opacity(0.55))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
 /// Home's neutral material, scaled down for controls and instrument tracks.
 /// Light falls from the top left; wells reverse the same light and shade. Faces are
 /// one flat tone: only the light and shade around them give depth.

@@ -836,7 +836,8 @@ struct HistoryCard<RecordingControls: View>: View {
                 Text(entry.metadata)
                     .appFont(.annotation)
                     .mutedForeground(0.65)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 HStack(spacing: 14) {
                     Button(action: copy) { Image(systemName: state.copied ? "checkmark" : "doc.on.doc") }

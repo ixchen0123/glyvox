@@ -106,16 +106,12 @@ struct DictationRecovery: View {
                         Button("Retry") { container.pipeline.retryRecording(card.id) }
                             .help("Retry transcription")
                     }
-                    Menu {
+                    SoftMenuButton(title: "Recording recovery options") {
                         Button("Change Provider") { container.navigation.page = .models }
                         Button("Discard Recording", role: .destructive) { container.pipeline.discardRecording(card.id) }
                     } label: {
-                        // Named inside the label: outside it, VoiceOver also reads the symbol's name.
                         Image(systemName: "ellipsis")
-                            .accessibilityLabel("Recording recovery options")
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
                 }
                 .buttonStyle(SoftButtonStyle())
                 .disabled(container.pipeline.isBusy)

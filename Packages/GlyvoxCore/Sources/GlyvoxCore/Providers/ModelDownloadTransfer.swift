@@ -27,7 +27,7 @@ enum ModelDownloadTransfer {
             let values = try? file.destination.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
             var validCache = file.size.map { $0 > 0 && values?.isRegularFile == true && values?.fileSize == Int($0) } ?? false
             if validCache, let digest = file.sha256 {
-                progress(.init(fraction: nil, currentFile: "Verifying…", receivedBytes: completed, totalBytes: total))
+                progress(.init(fraction: nil, currentFile: String(localized: "Verifying…", bundle: .module), receivedBytes: completed, totalBytes: total))
                 do { try ModelDownloader.verifySHA256(of: file.destination, expected: digest) }
                 catch ModelDownloader.DownloadError.checksumMismatch { validCache = false }
             }
@@ -38,7 +38,7 @@ enum ModelDownloadTransfer {
                 continue
             }
             progress(.init(fraction: completed > 0 ? total.map { Double(completed) / Double($0) } : nil,
-                           currentFile: "Connecting…", receivedBytes: completed, totalBytes: total))
+                           currentFile: String(localized: "Connecting…", bundle: .module), receivedBytes: completed, totalBytes: total))
             let before = completed
             let (temporary, response) = try await fetch(file.url) { received, _ in
                 progress(.init(fraction: total.map { Double(before + received) / Double($0) }, currentFile: name,
@@ -51,7 +51,7 @@ enum ModelDownloadTransfer {
             let size = Int64(try temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
             guard size > 0, file.size == nil || size == file.size else { throw ModelDownloader.DownloadError.incomplete }
             if let digest = file.sha256 {
-                progress(.init(fraction: nil, currentFile: "Verifying…", receivedBytes: before + size, totalBytes: total))
+                progress(.init(fraction: nil, currentFile: String(localized: "Verifying…", bundle: .module), receivedBytes: before + size, totalBytes: total))
                 try ModelDownloader.verifySHA256(of: temporary, expected: digest)
             }
             try Task.checkCancellation()

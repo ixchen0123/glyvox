@@ -28358,34 +28358,6 @@
         }
       }
     },
-    "Saved key needs approval" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La clave guardada necesita tu permiso"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存したキーには許可が必要です"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存的密钥需要你允许访问"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已儲存的金鑰需要你允許存取"
-          }
-        }
-      }
-    },
     "Saved locally" : {
       "localizations" : {
         "es" : {

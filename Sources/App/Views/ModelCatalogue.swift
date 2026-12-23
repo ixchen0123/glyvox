@@ -478,7 +478,9 @@ enum ModelColumnWidths {
             accuracy: max(44 * floor, widest([String(localized: "Accuracy")], heading),
                           widest([ModelRating.label(5), notRated, String(localized: "\(88.8.formatted())% WER")], rating)),
             storage: max(52 * floor, widest([String(localized: "Storage")], heading),
-                         widest([String(localized: "Built in"), "888.8 MB"], font(.detail))),
+                         widest([String(localized: "Built in")], font(.detail)),
+                         // Sizes draw monospaced digits, which are wider than the proportional ones.
+                         widest(["888.8 MB"], .monospacedDigitSystemFont(ofSize: TextStyle.scaled(TextStyle.detail.size, by: textScale), weight: .regular))),
             pricing: max(76 * floor, widest([String(localized: "Pricing")], heading), widest(prices, font(.detail))))
         cache[textScale] = widths
         return widths
@@ -1008,7 +1010,7 @@ struct ModelRow: View {
     private var storageLabel: some View {
         switch entry.storage {
         case .download(let size):
-            Text(size).appFont(.detail).foregroundStyle(.secondary).monospacedDigit()
+            Text(size).appFont(.detail).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
         case .builtIn:
             Text("Built in").appFont(.detail).foregroundStyle(.secondary)
         }

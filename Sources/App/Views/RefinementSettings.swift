@@ -262,20 +262,15 @@ struct APIKeyField: View {
     var console: URL? = nil
     @State private var editor = CredentialEditor()
 
-    private var needsAccess: Bool {
-        editor.needsAccess || (RenderMode.isActive &&
-            RenderMode.value("KEYCHAIN") == "locked")
-    }
+    private var needsAccess: Bool { editor.needsAccess || rendersLocked }
+    private var message: String? { editor.message ?? (rendersLocked ? CredentialEditor.accessMessage : nil) }
+    private var rendersLocked: Bool { RenderMode.isActive && RenderMode.value("KEYCHAIN") == "locked" }
 
     var body: some View {
         @Bindable var editor = editor
         VStack(alignment: .trailing, spacing: Theme.controlSpacing) {
             HStack(spacing: 8) {
-                if let console {
-                    Button("Get a Key") { NSWorkspace.shared.open(console) }
-                        .buttonStyle(.link).appFont(.detail).fixedSize()
-                }
-                SecureField(needsAccess ? "Saved key needs approval" : "Enter API key", text: $editor.value)
+                SecureField("Enter API key", text: $editor.value)
                     .softField().frame(width: Theme.fieldWidth).disabled(editor.isBusy)
                     .accessibilityLabel("API key")
                 Button("Save") {
@@ -284,11 +279,16 @@ struct APIKeyField: View {
                 }
                     .buttonStyle(SoftButtonStyle()).fixedSize().disabled(!editor.canSave)
             }
-            if needsAccess || editor.message != nil {
+            if let message {
+                Text(message).supportingText().multilineTextAlignment(.trailing)
+                    .frame(maxWidth: Theme.fieldWidth, alignment: .trailing)
+            }
+            // Below the field: beside it, the link left long provider names too little width.
+            if needsAccess || console != nil {
                 HStack(spacing: Theme.controlSpacing) {
-                    if let message = editor.message {
-                        Text(message).supportingText()
-                            .frame(maxWidth: Theme.fieldWidth, alignment: .trailing)
+                    if let console {
+                        Button("Get a Key") { NSWorkspace.shared.open(console) }
+                            .buttonStyle(.link).appFont(.detail).fixedSize()
                     }
                     if needsAccess {
                         Button("Allow Access") {

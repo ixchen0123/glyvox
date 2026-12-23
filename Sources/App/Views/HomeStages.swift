@@ -275,7 +275,7 @@ private struct StageModelTable: View {
             name().frame(maxWidth: .infinity, alignment: .leading)
             count().frame(width: 72 * scale, alignment: .trailing)
             average().frame(width: 60 * scale, alignment: .trailing)
-            rate().frame(width: 96 * scale, alignment: .trailing)
+            rate().frame(width: 108 * scale, alignment: .trailing)
         }
     }
 }

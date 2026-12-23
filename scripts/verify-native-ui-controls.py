@@ -60,6 +60,14 @@ struct Sliders: View {
 // Unhandled fixture input must not produce the system alert sound.
 final class SilentWindow: NSWindow {
     override func noResponder(for eventSelector: Selector) {}
+    // The fixture never takes the foreground, and another app can take it back at any
+    // time. Without key status macOS spends the first press on activating the window,
+    // so the drag that follows never reaches the slider.
+    override var isKeyWindow: Bool { true }
+}
+
+final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 @main @MainActor struct VerifySliders {
@@ -68,7 +76,6 @@ final class SilentWindow: NSWindow {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
         NSApp.finishLaunching()
-        NSApp.activate(ignoringOtherApps: true)
         NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
         let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -79,7 +86,7 @@ final class SilentWindow: NSWindow {
                                       styleMask: [.titled], backing: .buffered, defer: false)
             window.title = "Silent native slider verification"
             window.appearance = NSAppearance(named: appearance)
-            window.contentView = NSHostingView(rootView: Sliders(values: values).environment(\.usesFlatSurfaces, flat))
+            window.contentView = FirstMouseHostingView(rootView: Sliders(values: values).environment(\.usesFlatSurfaces, flat))
             window.makeKeyAndOrderFront(nil)
             pump()
             let temperature = find("temperature", in: window)

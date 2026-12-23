@@ -30,7 +30,8 @@ public actor ModelDownloader {
             if let receivedBytes, receivedBytes > 0 {
                 let received = ByteCountFormatter.string(fromByteCount: receivedBytes, countStyle: .file)
                 if let totalBytes {
-                    parts.append("\(received) of \(ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file))")
+                    let total = ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
+                    parts.append(String(localized: "\(received) of \(total)", bundle: .module, comment: "Downloaded and total size"))
                 } else { parts.append(String(localized: "\(received) received", bundle: .module)) }
             }
             return parts.joined(separator: " · ")
@@ -162,7 +163,7 @@ public actor ModelDownloader {
     /// Fetches a sherpa-onnx release archive (.tar.bz2) and unpacks it with /usr/bin/tar.
     public func downloadSherpa(model: SherpaTranscriber.Model, progress: @escaping ProgressHandler) async throws {
         try await exclusive("sherpa:\(model.rawValue)") {
-            progress(Progress(fraction: nil, currentFile: "Connecting…"))
+            progress(Progress(fraction: nil, currentFile: String(localized: "Connecting…", bundle: .module)))
             let (tmp, response) = try await ModelDownloadTransfer.download(from: model.archiveURL) { received, total in
                 progress(Progress(fraction: total.map { Double(received) / Double($0) },
                                   currentFile: model.folderName + ".tar.bz2", receivedBytes: received, totalBytes: total))
@@ -186,7 +187,7 @@ public actor ModelDownloader {
             progress(Progress(fraction: nil, currentFile: String(localized: "Verifying archive…", bundle: .module)))
             try verifySHA256(of: downloaded, expected: checksum)
         }
-        progress(Progress(fraction: nil, currentFile: "Unpacking…"))
+        progress(Progress(fraction: nil, currentFile: String(localized: "Unpacking…", bundle: .module)))
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let archive = root.appendingPathComponent(model.folderName + ".tar.bz2")
         try? FileManager.default.removeItem(at: archive)
