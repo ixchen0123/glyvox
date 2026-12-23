@@ -14970,6 +14970,34 @@
           }
         }
       }
+    },
+    "Paste couldn’t be confirmed. If the text is missing, copy it from History." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo confirmar el pegado. Si falta el texto, cópialo desde el Historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペーストを確認できませんでした。テキストがない場合は、「履歴」からコピーしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认是否已粘贴。如果没有看到文本，请到“历史记录”复制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法確認是否已貼上。如果沒有看到文字，請到「記錄」拷貝。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

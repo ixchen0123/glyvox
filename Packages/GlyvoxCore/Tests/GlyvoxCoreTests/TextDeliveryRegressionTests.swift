@@ -60,8 +60,9 @@ final class TextDeliveryRegressionTests: XCTestCase {
             for _ in 0..<600 where fixture.outcomes.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
             await fixture.pipeline.finishPendingDelivery()
             XCTAssertEqual(fixture.outcomes, ["Use customer_service"])
-            XCTAssertEqual(notices.count, 1)
-            if !dropped { XCTAssertEqual(notices, [TextInserter.refusedPasteNotice]) }
+            // A posted paste may have arrived after all, so its notice asks to look first.
+            XCTAssertEqual(notices, [dropped ? "Paste couldn’t be confirmed. If the text is missing, copy it from History."
+                                     : TextInserter.refusedPasteNotice])
             XCTAssertEqual(reopened, [true])
             XCTAssertFalse(fixture.pipeline.reopensRecordingWindow, "Only that notice reopens it")
             XCTAssertEqual(fixture.delivered, 0)

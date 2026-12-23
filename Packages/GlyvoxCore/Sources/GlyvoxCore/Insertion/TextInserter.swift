@@ -907,7 +907,8 @@ public final class TextInserter {
                                              at: started.advanced(by: .seconds(max(0, unverifiedDelay))),
                                              waitsForReceiver: true)
                     return InsertionResult(method: .clipboardOnly,
-                        notice: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
+                        notice: String(localized: "Paste couldn’t be confirmed. If the text is missing, copy it from History.", bundle: .module),
+                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
                 }
                 return InsertionResult(method: .clipboardOnly, notice: Self.unconfirmedNotice,
                                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
