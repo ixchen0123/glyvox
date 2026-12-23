@@ -76,6 +76,7 @@ final class ModelRetirementTests: ControlTestCase {
 
         // The provider switches by itself: worth knowing, nothing to act on.
         container.settings.asr.select(.assemblyAI)
+        container.settings.asr.selectModel("universal-3-5-pro")
         let replaced = try await warnings()
         XCTAssertEqual(replaced.count, 1)
         XCTAssertEqual(replaced.first?["state"], "ok")
