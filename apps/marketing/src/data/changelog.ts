@@ -52,8 +52,14 @@ export const changelog: ChangelogEntry[] = [
     id: "0-35-0",
     version: "0.35.0",
     date: "2026-12-23",
-    title: "A flat look by default",
+    title: "Clearer setup on macOS 27.3, and a flat look",
     changes: [
+      {
+        title: "Clearer setup on macOS 27.3",
+        description:
+          "macOS 27.3 can let Glyvox control only some apps. Setup could show that as done, although the default shortcut then does nothing and pasting works only in those apps. Setup now tells you which button to click and what the macOS warning will say. If only some apps are allowed, Glyvox tells you and shows how to change it.",
+        kind: "improved",
+      },
       {
         title: "Flat is now the default style",
         description:
@@ -67,16 +73,22 @@ export const changelog: ChangelogEntry[] = [
         kind: "improved",
       },
       {
+        title: "Stronger outlines with Increase Contrast",
+        description:
+          "When Increase Contrast is on in macOS, Flat now draws a clear outline around the selected page, the waveform on Home and the Review before pasting window.",
+        kind: "improved",
+      },
+      {
         title: "Interface text that reads more naturally",
         description:
           "The Spanish, Japanese, Simplified Chinese and Traditional Chinese interfaces have been reworded, and a few buttons and settings have new names. In Spanish, the button that frees a model from memory no longer reads like a download.",
         kind: "improved",
       },
       {
-        title: "Stronger outlines with Increase Contrast",
+        title: "Parakeet TDT v3 (ONNX) downloads again",
         description:
-          "When Increase Contrast is on in macOS, Flat now draws a clear outline around the selected page, the waveform on Home and the Review before pasting window.",
-        kind: "improved",
+          "This model’s file was replaced at its source in mid-December, so every new download failed the final check. Glyvox now downloads speech models from fixed versions, so a replaced file can’t break them. If you already have Parakeet, it keeps working. And if Hugging Face can’t be reached, SenseVoice, FireRedASR2 and Haas-ja download from GitHub instead.",
+        kind: "fixed",
       },
       {
         title: "API key rows are no longer cut off",
@@ -90,7 +102,6 @@ export const changelog: ChangelogEntry[] = [
           "In Spanish, Japanese, Simplified Chinese and Traditional Chinese, a model download no longer switches to English while it connects, verifies and unpacks.",
         kind: "fixed",
       },
-      // Add a change here, in all five languages, only once its code is merged.
     ],
     source: {
       label: "Release notes",

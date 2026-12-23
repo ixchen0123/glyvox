@@ -6,8 +6,13 @@ import type { ChangelogText } from "../../data/changelog";
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
   "0-35-0": {
-    title: "預設外觀改為扁平",
+    title: "macOS 27.3 的設定更清楚，預設外觀改為扁平",
     changes: [
+      {
+        title: "macOS 27.3 的設定更清楚",
+        description:
+          "macOS 27.3 可以只讓 Glyvox 控制部分 App。以前設定導覽可能把這種情況顯示成已完成，但預設快速鍵其實沒有反應，也只能貼到那些 App。現在設定導覽會說明該按哪個按鈕，也會先告訴你 macOS 會出現什麼警告。如果只授權了部分 App，Glyvox 會告訴你，並教你怎麼改。",
+      },
       {
         title: "「扁平」成為預設風格",
         description:
@@ -19,14 +24,19 @@ export const changelog: ChangelogText = {
           "在「扁平」風格下，麥克風選單與「貼上前確認」視窗和背景分得更清楚，提示詞與權限說明視窗的按鈕和其他地方一致，開啟的開關也不再留下多餘的外框。",
       },
       {
+        title: "開啟「增加對比」時，邊界更明顯",
+        description:
+          "在 macOS 開啟「增加對比」後，「扁平」會為選取的頁面、「首頁」的波形和「貼上前確認」視窗加上清楚的外框。",
+      },
+      {
         title: "介面文字更自然",
         description:
           "繁體中文、簡體中文、日文與西班牙文的介面文字重新修過，部分按鈕與設定換了名稱。例如「中文字體」改為「中文繁簡體」，模型的「卸載」改為「釋放記憶體」。",
       },
       {
-        title: "開啟「增加對比」時，邊界更明顯",
+        title: "Parakeet TDT v3（ONNX）又可以下載了",
         description:
-          "在 macOS 開啟「增加對比」後，「扁平」會為選取的頁面、「首頁」的波形和「貼上前確認」視窗加上清楚的外框。",
+          "這個模型的檔案在 12 月中旬被來源換掉，之後新的下載都會在最後的檢查失敗。Glyvox 現在從固定版本下載語音模型，來源換檔也不會再失敗。已經安裝的 Parakeet 可以繼續使用。另外，連不上 Hugging Face 時，SenseVoice、FireRedASR2 和 Haas-ja 會改從 GitHub 下載。",
       },
       {
         title: "API 金鑰欄位不再擠在一起",

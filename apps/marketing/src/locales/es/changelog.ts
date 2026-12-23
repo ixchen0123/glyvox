@@ -4,8 +4,13 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order.
 export const changelog: ChangelogText = {
   "0-35-0": {
-    title: "Aspecto plano de forma predeterminada",
+    title: "Configuración más clara en macOS 27.3 y aspecto plano",
     changes: [
+      {
+        title: "Configuración más clara en macOS 27.3",
+        description:
+          "macOS 27.3 permite que Glyvox controle solo algunas apps. En ese caso, el atajo predeterminado no responde y solo se puede pegar en esas apps, pero la configuración guiada podía darlo por terminado. Ahora te dice qué botón pulsar y qué advertencia mostrará macOS. Si solo has permitido algunas apps, Glyvox te avisa y explica cómo cambiarlo.",
+      },
       {
         title: "«Plano» es ahora el estilo predeterminado",
         description:
@@ -17,14 +22,19 @@ export const changelog: ChangelogText = {
           "Con el estilo «Plano», el selector de micrófono y la ventana de «Revisar antes de pegar» se distinguen mejor del fondo, las ventanas de prompts y permisos usan los mismos botones que el resto de la app y un interruptor activado ya no deja un contorno sobrante.",
       },
       {
+        title: "Contornos más marcados con «Aumentar contraste»",
+        description:
+          "Si activas «Aumentar contraste» en macOS, el estilo «Plano» dibuja un contorno claro alrededor de la página seleccionada, la onda de Inicio y la ventana de «Revisar antes de pegar».",
+      },
+      {
         title: "Textos de la interfaz más naturales",
         description:
           "Hemos revisado los textos en español, japonés, chino simplificado y chino tradicional, y algunos botones y ajustes tienen otro nombre. Por ejemplo, «Descargar de memoria» ahora es «Quitar de la memoria», para que no parezca una descarga, y «Apariencia» ahora es «Aspecto».",
       },
       {
-        title: "Contornos más marcados con «Aumentar contraste»",
+        title: "Parakeet TDT v3 (ONNX) vuelve a descargarse",
         description:
-          "Si activas «Aumentar contraste» en macOS, el estilo «Plano» dibuja un contorno claro alrededor de la página seleccionada, la onda de Inicio y la ventana de «Revisar antes de pegar».",
+          "A mediados de diciembre, el archivo de este modelo se reemplazó en su origen, y desde entonces toda descarga nueva fallaba en la comprobación final. Ahora Glyvox descarga los modelos de voz desde versiones fijas, así que un archivo reemplazado ya no les afecta. Si ya tenías Parakeet, sigue funcionando. Además, si no se puede conectar con Hugging Face, SenseVoice, FireRedASR2 y Haas-ja se descargan de GitHub.",
       },
       {
         title: "Las claves de API ya no aparecen cortadas",

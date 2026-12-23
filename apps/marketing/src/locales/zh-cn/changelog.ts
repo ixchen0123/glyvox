@@ -4,8 +4,13 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
   "0-35-0": {
-    title: "默认外观改为扁平",
+    title: "macOS 27.3 的设置更清楚，默认外观改为扁平",
     changes: [
+      {
+        title: "macOS 27.3 的设置更清楚",
+        description:
+          "macOS 27.3 可以只让 Glyvox 控制部分 App。以前设置向导可能把这种情况显示为已完成，但默认快捷键其实没有反应，也只能粘贴到那些 App。现在设置向导会说明该点按哪个按钮，也会先告诉你 macOS 会出现什么警告。如果只授权了部分 App，Glyvox 会告诉你，并说明怎么改。",
+      },
       {
         title: "“扁平”成为默认风格",
         description:
@@ -17,14 +22,19 @@ export const changelog: ChangelogText = {
           "在“扁平”风格下，麦克风菜单和“粘贴前确认”窗口与背景分得更清楚，提示词和权限说明窗口的按钮与其他地方一致，打开的开关也不再留下多余的外框。",
       },
       {
+        title: "开启“增强对比度”时，边界更明显",
+        description:
+          "在 macOS 中开启“增强对比度”后，“扁平”会为选中的页面、“主页”的波形和“粘贴前确认”窗口加上清楚的外框。",
+      },
+      {
         title: "界面文字更自然",
         description:
           "简体中文、繁体中文、日语和西班牙语的界面文字重新修改过，部分按钮和设置换了名称。例如模型的“卸载”改为“释放内存”，“重新转录”改为“重试转录”。",
       },
       {
-        title: "开启“增强对比度”时，边界更明显",
+        title: "Parakeet TDT v3（ONNX）又可以下载了",
         description:
-          "在 macOS 中开启“增强对比度”后，“扁平”会为选中的页面、“主页”的波形和“粘贴前确认”窗口加上清楚的外框。",
+          "这个模型的文件在 12 月中旬被来源更换，之后新的下载都会在最后的检查中失败。Glyvox 现在从固定版本下载语音模型，来源更换文件也不会再失败。已经安装的 Parakeet 可以继续使用。另外，连不上 Hugging Face 时，SenseVoice、FireRedASR2 和 Haas-ja 会改从 GitHub 下载。",
       },
       {
         title: "API 密钥输入框不再挤在一起",
