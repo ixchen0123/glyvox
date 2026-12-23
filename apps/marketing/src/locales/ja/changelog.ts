@@ -150,7 +150,7 @@ export const changelog: ChangelogText = {
       {
         title: "Parakeet TDT v3（ONNX）をまたダウンロードできるように",
         description:
-          "12 月中旬に配布元でこのモデルのファイルが差し替えられ、それ以降の新しいダウンロードは最後の検証で必ず失敗していました。音声モデルを固定されたバージョンからダウンロードするようにしたので、差し替えの影響を受けません。インストール済みの Parakeet はそのまま使えます。また、Hugging Face に接続できないときは、SenseVoice、FireRedASR2、Haas-ja を GitHub からダウンロードします。",
+          "12 月中旬に提供元でこのモデルのファイルが差し替えられ、それ以降の新しいダウンロードは最後の検証で必ず失敗していました。音声モデルを固定されたバージョンからダウンロードするようにしたので、差し替えの影響を受けません。インストール済みの Parakeet はそのまま使えます。また、Hugging Face に接続できないときは、SenseVoice、FireRedASR2、Haas-ja を GitHub からダウンロードします。",
       },
       {
         title: "API キーの欄が詰まらないように",
