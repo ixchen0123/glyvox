@@ -71,6 +71,8 @@ name (`X-Glyvox-Source`, `none` without one, never a path or query) and whether
 the screen takes touch (`X-Glyvox-Touch`, which tells iPadOS from a Mac).
 The feedback page is excluded. Views count visible loads. Copy, play, profile,
 pipeline, disclosure and navigation counts describe controls, not outcomes.
+Copy counts the key that copies the download link. Phones that open the share
+sheet instead are not counted, so fewer copies do not mean fewer links taken.
 Download routes redirect to one public DMG, including without JavaScript.
 Only the five website placements per language and the README have routes.
 Keep update feeds, metadata, CLI, release checks and asset URLs direct.

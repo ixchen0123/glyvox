@@ -127,59 +127,58 @@ export const en: PageCopy = {
     "offline-dictation-on-mac": {
       title: "Set up offline dictation on your Mac",
       description:
-        "Set up Glyvox with local speech recognition and optional local cleanup: Mac requirements, which model to choose, permissions and profiles.",
+        "Speech to text on your Mac without an internet connection: which local model to choose, Mac requirements, permissions and AI cleanup that also stays local.",
       summary:
         "Choose a speech model for your language, keep cleanup local, and make your first dictation.",
     },
     "mixed-chinese-english-dictation": {
       title: "Dictate mixed Chinese and English on a Mac",
       description:
-        "Choose a local speech model for Mandarin mixed with English terms, with Glyvox’s own measurement of errors, terms kept, size, memory and speed.",
+        "Speak Mandarin with English terms in one sentence, no language switching. Glyvox’s own measurement of local models: errors, terms kept, size and speed.",
       summary:
         "Pick a local model for mixed Mandarin and English, with Glyvox's own measured trade-offs.",
     },
     "dictate-to-claude-code-and-terminals": {
-      title: "Dictate prompts into Claude Code, Codex and terminals",
-      metaTitle: "Dictate prompts into Claude Code, Codex and terminals",
+      title: "Dictate to Claude Code and Codex in a Mac terminal",
       description:
-        "Dictate to Claude Code and Codex on Mac. Compare the built-in /voice with Glyvox, set a profile for Terminal and check changes before pasting.",
+        "Voice to text for Claude Code and Codex on a Mac. When the built-in /voice is enough, when to use Glyvox, and how to check a prompt before it is pasted.",
       summary:
         "Compare the built-in /voice with Glyvox, then review prompts before pasting.",
     },
     "let-ai-agents-use-glyvox": {
-      title: "Let AI agents use Glyvox",
-      metaTitle: "Let AI agents use Glyvox from the Mac command line",
+      title: "Transcribe audio with Claude Code or Codex",
       description:
-        "Let Claude Code or Codex create a Glyvox profile, transcribe a folder and export subtitles. How to turn it on, what the agent can see and the limits.",
+        "Ask Claude Code or Codex to transcribe a folder of audio on your Mac and export subtitles with Glyvox. How to turn it on, what the agent sees and the limits.",
       summary:
         "Ask for a profile, a transcribed folder and subtitles in one message.",
     },
     "local-vs-cloud-dictation": {
-      title: "Choose local or cloud dictation",
+      title: "Mac dictation privacy: local or cloud models",
       description:
-        "Compare Glyvox's local and cloud speech and refinement options. See where audio, transcripts and enabled app context go before choosing a setup.",
+        "Where your voice and text go with local and cloud dictation. See what each Glyvox setup sends, to whom, and how to keep both on your Mac.",
       summary:
         "See where your audio and text go with each combination of models.",
     },
     "free-source-or-official-app": {
       title: "Download Glyvox or build it from source",
+      metaTitle: "Open source dictation for Mac: download or build Glyvox",
       description:
         "Glyvox is free and open source. Compare the signed download, which updates itself, with building it in Xcode to change the code or contribute.",
       summary:
         "Both are free. Compare setup, first launch, updates and what you can change.",
     },
     "private-meeting-transcription": {
-      title: "Transcribe meetings privately on your Mac",
+      title: "Transcribe meetings locally on your Mac",
       description:
-        "Use the Transcribe page to record a meeting’s app audio and your microphone or import a file, then transcribe it on your Mac with optional speaker labels.",
+        "Record a meeting’s app audio and your microphone, or import an audio or video file, and turn it into text on your Mac, with optional speaker labels.",
       summary:
         "Record a call or import a file, label speakers, and export subtitles.",
     },
     "compare-mac-dictation-apps": {
-      title: "Compare Glyvox with nine other dictation apps",
-      metaTitle: "Glyvox vs Wispr Flow, Superwhisper, VoiceInk and more",
+      title: "Compare ten dictation apps for Mac",
+      metaTitle: "Mac dictation apps compared: Wispr Flow, Glyvox and more",
       description:
-        "Compare Glyvox, Wispr Flow, Superwhisper, MacWhisper, VoiceInk, FluidVoice, OpenWhispr and more by price, local processing, files and devices.",
+        "Apple Dictation, Wispr Flow, Superwhisper, VoiceInk, Typeless, Handy and four more Mac apps compared by price, local processing, files and devices.",
       summary:
         "Compare costs, local processing, files and devices across ten apps.",
     },

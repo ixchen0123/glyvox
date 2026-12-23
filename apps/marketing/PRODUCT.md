@@ -42,8 +42,10 @@ price, plan, trial or license key.
   of the latest release (`siteLinks.download`, `Glyvox.dmg` on GitHub
   Releases), which updates itself through Settings ▸ Updates, and a build from
   source with Xcode, which does not update itself. The desktop hero and download card link to the DMG.
-  On phones the hero copies the public download page in the current language.
-  The download card retains the direct link and adds a copy action. Without
+  On phones the hero hands over the public download page in the current language:
+  the system share sheet opens where the phone has one, otherwise the link is
+  copied, and a few words beside it say that Glyvox installs on a Mac. The
+  download card retains the direct link and adds the same action. Without
   JavaScript both placements keep the direct download. Source actions lead to the
   repository and its build instructions.
 - Releases from 0.29.0 are signed with a Developer ID and notarized by Apple.

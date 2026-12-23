@@ -6,8 +6,10 @@ import { messages } from "../i18n/messages";
 
 /**
  * The download key, twice on the homepage. A phone cannot open the DMG, so at
- * 700px or less the hero copies this page's download link instead, and Get
- * Glyvox offers that beside the direct download.
+ * 700px or less the hero hands over this page's download link instead, says why
+ * in one line, and Get Glyvox offers that beside the direct download. A touch
+ * screen with a share sheet opens it; everything else copies. Only the copy key
+ * is counted (`data-growth`), as the privacy page says: a share key is not.
  */
 interface Props {
   locale: Locale;
@@ -32,6 +34,7 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
     size="lg"
     hidden
     data-copied={home.copied}
+    data-share={home.shareLink}
     data-growth="copy"
     aria-live="polite"
   >
@@ -45,6 +48,9 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
     value={url}
     aria-label={home.copyLink}
   />
+  <p class="fine" hidden>
+    {home.linkReason}
+  </p>
 </div>
 
 <script>
@@ -53,18 +59,34 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
     const download = group.querySelector("a")!;
     const copy = group.querySelector("button")!;
     const manual = group.querySelector("input")!;
+    const reason = group.querySelector("p")!;
+    const link = { title: "Glyvox", url: manual.value };
+    const shares =
+      matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.(link);
+    if (shares) {
+      copy.textContent = copy.dataset.share!;
+      delete copy.dataset.growth;
+    }
     const label = copy.textContent;
     let timer: number | undefined;
     const sync = () => {
       download.hidden =
         narrow.matches && !group.classList.contains("mac-download-foot");
-      copy.hidden = !narrow.matches;
+      copy.hidden = reason.hidden = !narrow.matches;
       manual.hidden = true;
     };
     sync();
     narrow.addEventListener("change", sync);
     manual.addEventListener("click", () => manual.select());
     copy.addEventListener("click", async () => {
+      if (shares) {
+        try {
+          return await navigator.share(link);
+        } catch (error) {
+          // Closing the sheet is an answer; anything else falls back to copying.
+          if ((error as Error).name === "AbortError") return;
+        }
+      }
       try {
         await navigator.clipboard.writeText(manual.value);
         manual.hidden = true;
@@ -90,5 +112,20 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
   }
   .field {
     max-width: 20rem;
+  }
+  .fine {
+    flex-basis: 100%;
+    margin-block-start: -6px;
+    white-space: nowrap;
+  }
+  /* The hero lays its own row out (home.css): the reason shares the source
+     link's line, so the first screen keeps its height and the title its size. */
+  @media (max-width: 700px) {
+    .mac-download:not(.mac-download-foot) {
+      display: contents;
+    }
+    .mac-download:not(.mac-download-foot) .fine {
+      margin-block-start: 0;
+    }
   }
 </style>

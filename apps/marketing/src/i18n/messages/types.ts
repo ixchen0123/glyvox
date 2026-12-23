@@ -78,6 +78,9 @@ export interface Messages {
     /** The hero's one key: the free download, or on phones its link. */
     get: string;
     copyLink: string;
+    /** The same key where the phone can share, and why it hands over a link. */
+    shareLink: string;
+    linkReason: string;
     copied: string;
     /** The hero's quiet link to the source code. */
     source: string;

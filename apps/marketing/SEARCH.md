@@ -18,7 +18,11 @@ policy or making claims about search features.
   subpage title names Glyvox and what the page answers ("Glyvox
   support: permissions, shortcuts and models"); the homepage and guides use
   `<title> | Glyvox` (`｜` in Traditional Chinese), and a guide whose title
-  would be too wide sets `metaTitle` in its language's `pages.ts`. The
+  would be too wide sets `metaTitle` in its language's `pages.ts`. Guide
+  titles, descriptions and opening sentences use the words people search with in
+  that language (語音輸入, 语音输入, dictado por voz), checked against search
+  suggestions, while the body keeps the app's own terms (聽寫, 听写, dictado); the
+  first paragraph answers the title. The
   sitemap contains canonical HTML pages, excluding the 404 and utility files.
   Each entry's `<lastmod>` is the last Git commit of that page's own sources
   (its view and that language's copy; `src/lib/source-dates.mjs`), never the

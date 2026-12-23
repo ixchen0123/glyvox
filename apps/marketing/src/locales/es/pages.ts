@@ -14,7 +14,7 @@ export const es: PageCopy = {
     action: "Ir a la página de inicio",
   },
   hub: {
-    title: "Guías de dictado y modelos para Mac | Glyvox",
+    title: "Guías de dictado por voz para Mac | Glyvox",
     description:
       "Guías de Glyvox: dictado sin conexión, chino e inglés mezclados, agentes de código, modelos locales o en la nube, transcripción privada y comparaciones.",
     heading: "Guías de dictado",
@@ -127,60 +127,60 @@ export const es: PageCopy = {
       summary: "Se detiene solo si algo cambió; elige las palabras y pega.",
     },
     "offline-dictation-on-mac": {
-      title: "Configura el dictado sin conexión en tu Mac",
+      title: "Configura el dictado por voz sin conexión en tu Mac",
       description:
-        "Configura Glyvox con voz local y limpieza opcional con IA local: requisitos del Mac, qué modelo elegir, permisos y perfiles.",
+        "De voz a texto sin internet en tu Mac con Glyvox: qué modelo local elegir, requisitos del Mac, permisos y limpieza con IA que también se queda en local.",
       summary:
         "Elige un modelo de voz para tu idioma, mantén la limpieza en local y haz tu primer dictado.",
     },
     "mixed-chinese-english-dictation": {
       title: "Dicta chino e inglés mezclados en un Mac",
       description:
-        "Elige un modelo de voz local para mandarín con términos en inglés, con la medición propia de Glyvox de errores, términos, tamaño, memoria y velocidad.",
+        "Habla mandarín con términos en inglés en una frase, sin cambiar de idioma. Medición propia de Glyvox de modelos locales: errores, tamaño y velocidad.",
       summary:
         "Elige un modelo local para mandarín e inglés mezclados, con las ventajas y desventajas que midió Glyvox.",
     },
     "dictate-to-claude-code-and-terminals": {
-      title: "Dicta prompts en Claude Code, Codex y terminales",
+      title: "Usa Claude Code y Codex por voz en tu Mac",
       description:
-        "Dicta en Claude Code y Codex en Mac. Compara el /voice integrado con Glyvox, configura un perfil para Terminal y revisa los cambios antes de pegar.",
+        "Dictado por voz en Claude Code y Codex en Mac: cuándo basta el /voice integrado, cuándo usar Glyvox y cómo revisar el prompt antes de pegarlo.",
       summary:
         "Compara el /voice integrado con Glyvox y revisa los prompts antes de pegar.",
     },
     "let-ai-agents-use-glyvox": {
-      title: "Deja que los agentes de IA usen Glyvox",
-      metaTitle: "Agentes de IA y línea de comandos en Glyvox para Mac",
+      title: "Transcribe audio con Claude Code o Codex",
       description:
-        "Pide a Claude Code o Codex que cree un perfil, transcriba una carpeta y exporte subtítulos. Cómo activarlo, qué puede ver el agente y sus límites.",
+        "Pide a Claude Code o Codex que transcriba una carpeta de audio en tu Mac y exporte subtítulos con Glyvox. Cómo activarlo, qué ve el agente y sus límites.",
       summary:
         "Pide en un mensaje un perfil, una carpeta transcrita y los subtítulos.",
     },
     "local-vs-cloud-dictation": {
-      title: "Elige entre dictado local o en la nube",
+      title: "Privacidad del dictado por voz: local o en la nube",
       description:
-        "Compara la voz y el refinamiento locales o en la nube de Glyvox, y mira adónde van el audio, las transcripciones y el contexto antes de elegir.",
+        "Adónde van tu voz y tu texto al dictar. Mira qué envía cada configuración local o en la nube de Glyvox, a quién, y cómo dejar ambos en tu Mac.",
       summary:
         "Mira adónde van tu audio y tu texto con cada combinación de modelos.",
     },
     "free-source-or-official-app": {
       title: "Descarga Glyvox o compílala desde el código",
+      metaTitle: "Dictado por voz de código abierto para Mac: Glyvox gratis",
       description:
         "Glyvox es gratis y de código abierto. Compara la descarga firmada, que se actualiza sola, con compilarla en Xcode para cambiar el código o contribuir.",
       summary:
         "Las dos son gratis. Compara instalación, primera apertura, actualizaciones y lo que puedes cambiar.",
     },
     "private-meeting-transcription": {
-      title: "Transcribe reuniones en privado en tu Mac",
+      title: "Transcribe reuniones en local en tu Mac",
       description:
-        "En «Transcribir», graba el audio de una reunión y tu micrófono o importa un archivo, y transcríbelo en tu Mac con etiquetas de hablante opcionales.",
+        "Graba el audio de una reunión y tu micrófono, o importa un archivo de audio o vídeo, y pásalo a texto en tu Mac, con etiquetas de hablante opcionales.",
       summary:
         "Graba una llamada o importa un archivo, etiqueta a los hablantes y exporta subtítulos.",
     },
     "compare-mac-dictation-apps": {
-      title: "Compara Glyvox con otras nueve apps de dictado",
-      metaTitle: "Glyvox vs. Wispr Flow, Superwhisper, VoiceInk y más",
+      title: "Compara diez apps de dictado por voz para Mac",
+      metaTitle: "Apps de dictado para Mac: Wispr Flow, Glyvox y ocho más",
       description:
-        "Compara Glyvox, Wispr Flow, Superwhisper, MacWhisper, VoiceInk, FluidVoice, OpenWhispr y más por precio, proceso local, archivos y dispositivos.",
+        "Dictado de Apple, Wispr Flow, Superwhisper, VoiceInk, Typeless y otras alternativas para Mac, comparadas por precio, proceso local, archivos y dispositivos.",
       summary:
         "Compara precios, procesamiento local, archivos y dispositivos de diez apps.",
     },

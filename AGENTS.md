@@ -296,7 +296,9 @@ and Local releases below.
   legible system requirements line in the hero. Samples are scripted and use no
   microphone. Review before pasting is one feature, never the headline. MacDownload links to
   the latest free Glyvox.dmg. At 700px or less with JavaScript, the hero
-  copies the localized public #get-glyvox URL instead, even on dev. Always
+  hands over the localized public #get-glyvox URL instead, even on dev: touch
+  screens with a share sheet open it, others copy the link, and a few words
+  beside it say Glyvox installs on a Mac. Sharing is not counted. Always
   keep a direct download in Get Glyvox. Glyvox is free (AD-172): the site never shows a price, plan,
   trial or checkout, and `/pricing/` in every language redirects to that
   language's `#get-glyvox`. Get Glyvox offers the signed download,
