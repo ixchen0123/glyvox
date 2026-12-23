@@ -253,44 +253,32 @@ and Local releases below.
   labels for that language. `href()` refuses a missing translation, so nothing
   links to English or carries an "(English)" mark. The language menu (header globe
   key) is as wide as its names; the footer has no language row. No right-to-left language ships yet; styles use logical properties so one can.
-  The site is a manuscript (AD-230; `DESIGN.md`): ink on white or near-black paper,
-  hairlines and white space, everything flat. Never add a shadow, gradient, raised or
+  The site is a flat manuscript (AD-230; `DESIGN.md`). Never add a shadow, gradient, raised or
   carved surface, or a box around prose. The one hue is the blue caret (`--accent`):
   it marks where text lands and what is current, never text, fills or focus rings.
   Use the tokens in `src/styles/global.css` and its two breakpoints (1000 and 700 px);
   colours carry both appearances, so `prefers-color-scheme` only ever swaps a
   picture. The visitor's own light or dark choice stays in
-  `localStorage` and is never sent. The mark and lettering are one file,
-  `src/assets/wordmark.svg`. Guides, Support and Privacy
-  share `GuideSection` under a large title, with "On this page" in the left column
-  (above the text on phones) and hairline rows instead of cards; guide titles have no
-  intro line. Only the homepage has the hold gesture and ink motion; other pages
+  `localStorage` and is never sent. Guides, Support and Privacy
+  share `GuideSection`. Only the homepage has the hold gesture and ink motion; other pages
   have no entrance or scroll motion. Guide bodies in `src/locales/<code>/guides/`
   date their structured data from Git, so restyle them through CSS, not by editing
-  their markup. Chinese and Japanese headings break between words (`src/lib/phrases.ts`).
+  their markup.
   Support quotes the app's catalog labels; add answers rather than squeezing it to
   one screen. Feedback (`/feedback/`,
-  AD-154) is the private intake beside GitHub Issues: a form (problem or idea,
-  details, optional version, Mac, email and up to three images) that posts to the Worker's
-  `POST /api/feedback` (`worker/feedback.ts`), which validates it, rate-limits by
-  IP and sends one `survey sent` event to a headless PostHog survey
-  (`worker/feedback-config.json`; production only from the deployed production
-  Worker, everything else to the dev survey). Images go to the private R2 bucket
-  `FEEDBACK_IMAGES` with their metadata removed, are deleted after 90 days and
-  reach the survey only as signed links (`worker/feedback-images.ts`). It never loads any analytics or
+  AD-154, `apps/marketing/FEEDBACK.md`) is the private intake beside GitHub Issues: a form that
+  posts to the site's own Worker, which sends one event to a headless PostHog survey
+  (production only from the deployed production Worker). Images lose their metadata, stay in a
+  private bucket, are deleted after 90 days and reach the survey only as signed links. It never loads any analytics or
   tracking code, never forwards the IP and never creates a GitHub issue:
   the maintainer turns actionable messages into issues. Support's reporting
   section leads to it first and GitHub second; works without JavaScript. The
   homepage has one gesture: while the visitor holds ⌃⌥ or the key in the corner,
-  every line shows how it was spoken; let go, and it is written again (`Said.astro`,
-  `src/scripts/hero-motion.ts`). The written line is always the page's real text and
-  keeps its box, so nothing below moves; motion never delays the headline and may
-  show itself once, on load. Reduce Motion changes the lines without movement, and
+  every line shows how it was spoken; let go, and it is written again (`DESIGN.md`, The
+  homepage and Motion). The written line is always the page's real text and keeps its box.
   VoiceOver's ⌃⌥ commands never set it off. Every language writes its own spoken
-  lines in `src/i18n/messages`. The hero-motion program stays a chunk of its own
-  under 15 KB, in CSS and plain DOM: no 3D or animation library. The page runs hero,
-  sample, languages and vocabulary, where each step runs, AI agents, Transcribe,
-  Get Glyvox and Questions; the footer lists every guide.
+  lines in `src/i18n/messages`. `src/scripts/hero-motion.ts` stays a chunk of its own
+  under 15 KB, in CSS and plain DOM: no 3D or animation library. The footer lists every guide.
   Keep the dictation promise ("Dictation for you and your AI agents.", AD-226), a
   short explanation of the shortcut and local processing, one primary key and a
   legible system requirements line in the hero. Samples are scripted and use no
@@ -304,9 +292,8 @@ and Local releases below.
   language's `#get-glyvox`. Get Glyvox offers the signed download,
   which holds the section's one primary key and says it is notarized by Apple, and
   the source build. Every place that offers the download says Notarized by Apple in
-  its language (AD-004); on the hero it joins the `home.requirements` line. Scroll-driven animations would need `cssMinify: "esbuild"`: Lightning
-  CSS folds `animation-timeline` into the `animation` shorthand, which Chrome drops,
-  and `check-search.py` rejects such a build. JavaScript packages
+  its language (AD-004); on the hero it joins the `home.requirements` line. Keep `cssMinify: "esbuild"`
+  (`astro.config.mjs`). JavaScript packages
   use the root pnpm workspace and lockfile; do not add nested repositories or lockfiles.
   `pnpm dev:marketing`, `pnpm check:marketing`, `pnpm build:marketing`, and
   `pnpm preview:marketing` run its independent Moon tasks. Website-only changes
@@ -328,11 +315,8 @@ and Local releases below.
   version, dated by the UTC day of GitHub publication, with a release/source link.
   Releases up to 0.28.0 are no longer on GitHub; their entries link to the tagged source.
   Group rebuilds under their version and verify changes against the tagged sources.
-  The page and each feature release use a title followed by described change items,
-  without a title summary; patch releases show no visible title. One list holds the
-  versions, each with its number and date in the left column. The version
-  menu (a native popover on the key in the title row, closed by default) jumps to
-  older releases. Preserve it and readable content without JavaScript.
+  Feature releases have a title and no summary; patch releases show no visible title
+  (`DESIGN.md`, Changelog). Keep the version menu, and content readable without JavaScript.
   Search contracts live in `apps/marketing/SEARCH.md`. Mixed-language accuracy
   statements come only from `eval/mixed-asr` through
   `apps/marketing/src/data/mixed-asr.ts`, quoted as Glyvox's dated own measurement
@@ -372,7 +356,6 @@ and Local releases below.
   database. Keep the privacy page in every language matching what is counted; it
   also discloses that the host Cloudflare may measure traffic and page performance
   separately (AD-205). Keep the hosting settings unchanged.
-  Feedback follows `apps/marketing/FEEDBACK.md`.
 
 - The app icon is code: edit `scripts/render-app-icon.swift` and run it from the
   repo root. It generates waveform-only Pure Wave, Carved Wave and Night Wave
@@ -878,7 +861,7 @@ and Local releases below.
   module, off by default for every preset, with a persisted Left/Right position.
   Settings shows Show timer and, when enabled, Timer position; previews
   reflect both settings. Hide these controls for None without resetting them.
-  Timer-free recording reserves no label space; processing labels remain visible
+  Timer-free recording reserves no label space before the limit countdown; processing labels remain visible
   in all five visible presets. Cube uses shaded rotating face plates; Sonic shows only
   braided ribbons, with no cube. Orbit uses interlocking silver gyroscope rings;
   Silk is one folded metallic ribbon. Settings > Appearance offers Disco, an
@@ -939,6 +922,13 @@ and Local releases below.
   12-point inset at the exposed capsule edge: leading for a left timer, trailing
   for a right timer or status label. Do not reserve a fixed label width;
   grow the native panel when the timer gains a digit and keep it centered.
+  Before a recording stops by itself the capsule counts down (AD-265,
+  `RecordingLimitCountdown`): from 30 seconds or a quarter of the effective limit, whichever
+  is shorter, and not at all under five seconds. It takes the timer's place, also with the
+  timer off, keeps one width, and is dark text on a white capsule for the last ten seconds.
+  Never add a color, a sound or a spoken countdown: the microphone would record it. After
+  that stop a notice gives the reason (`RecordingLimitStop`), and VoiceOver speaks it once
+  with the microphone off. Both reach the window only through `DictationPipeline.hudLimit`.
 - Native menu items never wrap, so the widest title sets the menu-bar menu's
   width. Keep that menu about 270 points wide: pass every dynamic title (status,
   issues, notices, device, profile and provider names) through `MenuTitle.fit`,
@@ -976,10 +966,14 @@ and Local releases below.
   en-US. Joint-language models validate the user's intent without sending an
   ignored forced-language parameter. Mandarin, Cantonese and Chinese script stay distinct.
 - Local speech output passes `LocalASROutputGuard` inside the engine lease before
-  refinement. Decoder loops are cut to one copy (one token repeated 8 times, two
-  tokens 6 times, longer blocks 4 times) for dictation and media windows; ordinary
-  emphasis survives. Qwen3-ASR chunk caps scale with audio (16 tokens per second
-  plus 48, at most 1024). Retries reuse the same model and lease, never switch
+  refinement. A window whose decoder reached its output cap lost the speech after it
+  (AD-263; caps in `docs/local-speech-models.md`). `LocalASRRecovery`, shared by every local
+  engine, halves only that window at a quiet point, with the same model and language, for at
+  most 30 extra seconds, or twice what the stopped windows took on slower engines (once in
+  Transcribe). A part too short to halve fails and keeps the recording. The engine's own stop
+  decides, never repeated text; check each cap when its pin moves. Other decoder loops are cut
+  to one copy (one token repeated 8 times, two tokens 6 times, longer blocks 4 times);
+  ordinary emphasis survives. Retries reuse the same model and lease, never switch
   models, run only when the first decode was fast enough, keep the first result on
   failure and propagate cancellation: an empty result on audible audio gets one
   relaxed retry (Whisper without its no-speech gate or prompt, rejecting filler-only
@@ -1053,8 +1047,8 @@ and Local releases below.
   warm output never reaches fidelity, delivery or history. Skip this request on
   cloud/unmanaged servers. Ordinary warmup failure cannot fail final refinement;
   ASR completion cancels unfinished prefix work without awaiting it or consuming
-  the final request's deadline. Cancellation still discards the session. Do not
-  introduce a second discovery.
+  the final request's deadline. Cancellation still discards the session, except the
+  transcript of a new dictation (`keepCancelledText`). Do not introduce a second discovery.
   Capture base rules, vocabulary and app-context consent with the recording's
   configuration. CLI warm sessions belong to one recording generation; discard
   them on cancellation, skipped refinement, ASR failure and short/empty capture.
@@ -1182,7 +1176,10 @@ and Local releases below.
   copy a login file (a copied Codex login rotates the real refresh token away). A request refused
   for a rate or usage limit ends the run at once (`CLIRefiner.limitFailure`: Claude Code's
   `api_retry` event for HTTP 429, Codex's `ERROR` or `Reconnecting...` line naming 429 or a
-  limit) instead of waiting out the CLI's own retries, and the raw transcript is delivered. Only the final answer is read:
+  limit) instead of waiting out the CLI's own retries, and the raw transcript is delivered. The same
+  happens without a network: no tool starts, and a loss of one second stops it (`NetworkPath`,
+  `RefinerError.offline`, AD-264). A shorter loss or an unknown state waits as before; never
+  judge the network from a tool's output. Only the final answer is read:
   Claude Code's `result` event (cold and warm runs both stream JSON), Codex's `-o` file, never
   thinking blocks or event streams (`CLIRefinerOutputTests`).
   Claude Code is started while the user is still speaking (`CLIWarmPool`, streaming stdin), which
@@ -1260,8 +1257,9 @@ and Local releases below.
   retry, waits out that paste's receiver window before writing the clipboard.
   Cancel and the automation cancel are accepted during that wait: nothing is then
   pasted or copied, and the earlier paste keeps the clipboard and its delayed
-  restore. A fresh dictation is saved to History as not delivered (Cancelled before
-  delivery), with audio when retention allows; a cancelled retry keeps its recording. Once writing starts, cancellation waits as before. History saving and the outcome run in an ordered delivery tail
+  restore. A fresh dictation cancelled then, or during refinement (AD-264), is saved to History
+  as not delivered (Cancelled before delivery), with audio when retention allows. Cancelling
+  before the transcript exists saves nothing; a cancelled retry keeps its recording. Once writing starts, cancellation waits as before. History saving and the outcome run in an ordered delivery tail
   (`isFinishingDelivery`); quit waits for it (bounded) and restores a confirmed
   paste's clipboard at once, but waits out an unverified paste's remaining 2 s
   delay so a busy receiver never reads the old clipboard; data cleanup and meeting start wait for it too. A shortcut rejected
@@ -1612,11 +1610,16 @@ disables refinement and uses cursor insertion. It resolves the explicitly select
 app-default speech config through the shared AppSettings resolver, temporarily
 ignoring saved profile bindings without mutating them. Restore returning users'
 refinement and output settings on exit and after restart. Ready offers refinement
-after practice: when the system reports Apple Intelligence available and it can
+after practice (AD-244): Apple Intelligence when the system reports it available and it can
 write the speech language (`AppleIntelligenceRefiner.unsupportedLanguageName`, the
-selected language or the first preferred one under Auto), one click selects it
-(Turn Off reverts it); otherwise explain the system reason or the unsupported
-language plainly and keep Open Models (renders inject a language code with
+selected language or the first preferred one under Auto), else an installed Claude Code or
+Codex (`SetupFacts.subscriptionTools`, which looks for executables only). Other ways sit
+behind one line, and Turn Off reverts a choice. Choosing a tool first says where the words
+go, then sends one sample (`RefinementTrial`: one minute, cancellable, never repeated by
+itself) and saves only after a good answer. After a failure `claude auth status` or
+`codex login status` runs once, and only its exit code is read. Never run a tool in the
+background, in renders or in tests. Explain a system reason or an unsupported language
+plainly (renders inject a language code with
 `GLYVOX_RENDER_APPLE_INTELLIGENCE_UNSUPPORTED`); when Apple Intelligence is not enabled, offer Open System Settings
 (Apple Intelligence & Siri) and keep setup open. When the saved active profile skips refinement (Verbatim), say
 it keeps exact words and that the provider tidies profiles that refine; never
@@ -1653,9 +1656,7 @@ tests in CI and both app release scopes. Review each experiment at release.
 The Glyvox Mac app collects no usage data (AD-174, the 2026-12-18 decision).
 No build sends product events, analytics or crash reports. Website hosting
 statistics and the website's anonymous daily totals are described separately under
-apps/marketing above. The PostHog SDK, the consent card, the
-Settings switch and the release-time telemetry configuration were removed after
-0.26.1. At launch the app removes what 0.13.0 through 0.26.x may have left: the
+apps/marketing above. At launch the app removes what 0.13.0 through 0.26.x may have left: the
 `telemetry.consent` answer (`AppSettings`) and the SDK's `phc_…` queue folder
 and pending crash report (`RetiredTelemetryData`, never in isolated
 containers). Never add an analytics, tracking or crash-reporting SDK, a
@@ -1932,10 +1933,8 @@ scripts and docs cite.
   self-test must check interruption callbacks, resumed capture on the same
   device and the route, not sample count alone (`docs/microphones.md`).
   A running input is not proof of audio either (AD-160): Core Audio can start
-  one that never delivers a buffer. The recorder checks buffers every 0.25 s
-  (`CaptureStallPolicy`: first buffer within 0.5 s on wired inputs, 2.5 s on
-  Bluetooth, Continuity, virtual and unknown ones, at least four tap buffers;
-  no gap over 1.5 s), restarts on a fresh unit keeping captured samples, and
+  one that never delivers a buffer. The recorder checks for buffers (`CaptureStallPolicy`;
+  limits in `docs/microphones.md`), restarts on a fresh unit keeping captured samples, and
   after two silent restarts in a row reports `AudioRecorderError.noAudio`. A
   recording held 1 s or more that captured no samples says no audio arrived
   instead of ending like a short tap.
@@ -1963,7 +1962,9 @@ scripts and docs cite.
   SenseVoice, SenseVoice Cantonese, FireRedASR2 and Haas-ja try theirs
   (`fallbackArchive`, same size and SHA-256 checks) when Hugging Face cannot be reached,
   times out or fails with a server error, never after a cancellation, a full disk or a
-  failed check. Never use a third-party mirror. A file that does not match its pin never
+  failed check. When a model's only source is unreachable, setup and Models offer SenseVoice if
+  it recognizes the speech language (`ModelDownloadAlternative`, AD-252). Only the person's
+  press switches, and that download starts at the release archive. Never use a third-party mirror. A file that does not match its pin never
   offers a retry (`DownloadError.retryCanHelp`).
   Do not depend on the upstream sherpa-onnx package directly: its static
   `.framework` bundles get embedded by Xcode and break code signing. `SherpaTranscriber` calls
@@ -1986,6 +1987,9 @@ scripts and docs cite.
   batch endpoint or silently replace it with 3.5 Pro. Batch jobs/files are
   deleted on success, failure and cancellation when reachable; never send Gemini
   speech through a chat prompt or enable its smart mode as implicit refinement.
+  Glyvox only announces a cloud model's retirement (AD-269); it never blocks or hides the model
+  or picks another. `SpeechModelRetirement.all` alone holds the dates: check them against their
+  sources before each release. A new default never changes an earlier saved choice.
   Core ML speech choices use `CoreMLSpeechModelCatalog` / `FluidAudioTranscriber`
   and FluidAudio's explicit `AsrModels.loadLocal` only; SDK auto-download/recovery is
   forbidden. FluidAudio is built with `traits: []` (AD-175): never enable its TTS trait,
@@ -2010,10 +2014,7 @@ scripts and docs cite.
   engines keep working.
   Decode on a worker with one native compute operation per loaded model; retain the
   model until sessions end, signal cancellation through the abort callback and reject
-  aborted prefixes. When a decoder stops early (`OUTPUT_TRUNCATED`, `OUTPUT_REPETITION`),
-  `GGUFRecovery` halves only that window at a quiet point, with the same model and language,
-  for at most 30 extra seconds. A part under 6 seconds that still stops early fails and keeps
-  the recording: speech after the stop was never decoded (AD-254). Engine messages go to the
+  aborted prefixes. Engine messages go to the
   log only. Native diarization is off; Transcribe owns SpeakerKit
   and reports segment timing for GGUF models. Auto requires the exact model's language
   policy, including explicit source language for Canary, Cohere and Granite.
@@ -2106,7 +2107,7 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   only place the rules live: never automatic in browsers (web apps with their
   own bundle IDs count as apps), email, work chat or personal messaging; email
   never sends; editors that cannot confirm send only with a Shift lock and
-  `sendsWhenUnconfirmed`; retries, edits and practice never send. The cancel
+  `sendsWhenUnconfirmed`; retries, edits, practice and a recording stopped at its limit never send. The cancel
   window counts from the release and overlaps processing (1 s Shift, 0.5 s
   automatic); Esc during it keeps the paste and sends nothing.
 - Optional Review before pasting (AD-190) opens only when `ReviewMarks` finds
@@ -2264,13 +2265,9 @@ Keep new work fenced while its durable journal is pending. Strip deleted content
 from pending saves/recovery so retries cannot resurrect it. Require the app-data
 lease and reject running sibling copies before deleting shared data. One app copy
 holds an exclusive lifetime data lease; cleanup/reset never downgrades it. A
-blocked copy cannot read or repair shared JSON or start work. Fresh cleanup
-prepares remote media jobs and staging before journaling or deleting their IDs;
-preparation failure preserves recovery data and leaves Settings usable.
-Journaled retries repeat idempotent preparation while History is open, including
-legacy journals, without repeating completed destructive phases. Failed preparation
-with retained remote IDs exposes an explicit Repair Provider Access action using
-the existing key editor. Keep the maintenance fence and mount no editor until asked.
+blocked copy cannot read or repair shared JSON or start work. Cleanup
+clears remote media jobs before journaling or deleting their IDs. A failed preparation
+preserves documents and IDs, and a retry never repeats a completed destructive phase.
 Reset closes writers before removing app-owned files, removes every Keychain account
 of the app's services (provider keys and receipts left by licensed versions before
 0.26.0) without reading values, and targets only the current app's TCC
@@ -2367,18 +2364,11 @@ the microphone authorization status before any audio API, runs on the default
 input only when access is already authorized (otherwise it reports unverified),
 never requests access or switches devices, and keeps no audio or history.
 `scripts/verify-insertion-matrix.py` is the optional live matrix across installed
-editors (TextEdit, Chrome, Safari, Notes, VS Code, Slack, Warp, Zed, Ghostty,
-Terminal, iTerm2), one case per saved method with a fresh marker. It first asks the
-Debug app through `--e2e-action accessibility` (never prompting) whether it is
-trusted and marks every case unverified otherwise. It reads both the older and the
-macOS 27 `lsappinfo` formats, places the caret after the marker in opened documents
-with `--e2e-insertion-place-caret` (a selection change on the disposable field
-before capture, never a text write), and starts Terminal's receiver itself. Never launch Ghostty (or any terminal)
+editors (`docs/local-e2e.md`, Live insertion matrix). It never prompts: when the Debug app
+is not trusted, every case is unverified. Never launch Ghostty (or any terminal)
 with a command: Ghostty asks the user to allow command execution, so its receiver
 is a printed manual step. `--e2e-insertion-field` modes are `exact` (the release gate), `suffix`
-(terminals) and `none` (self-drawing editors). Terminal receivers record bracketed
-pastes and a pass needs exactly one. Self-drawing editors pass when sent
-unverified, or confirmed when they publish a caret. It uses no AppleScript, System
+(terminals) and `none` (self-drawing editors). It uses no AppleScript, System
 Events or synthetic input. Release `--insertion-matrix` (or
 `GLYVOX_INSERTION_MATRIX=1`) runs it before the unchanged four-case TextEdit/Chrome
 gate; other editors only add `insertionMatrix` to `release.json`.
@@ -2387,10 +2377,8 @@ gate; other editors only add `insertionMatrix` to `release.json`.
 live-insertion, parallel-work, artifact-pruning and acknowledgement script tests on the `xcode-27` GitHub image
 with Xcode 27.0. `--unsigned` is CI-only; release builds keep the pinned identity.
 The ad-hoc negative control (a Hardened Runtime re-signed copy that dyld must
-refuse) is mandatory where a tiny ad-hoc + Hardened Runtime probe shows the host
-enforces library validation; hosted VMs that do not record it as not applicable in
-`negative-control.json`, a probe that disagrees with the app fails either way, and
-`--require-library-validation` makes a non-enforcing host fail. CI verifies its
+refuse) is mandatory where a probe shows the host enforces library validation
+(`docs/updates.md`). CI verifies its
 XcodeGen download against the release pin. Archives are cached, but the
 Sherpa Vendor tree is rebuilt with hash checks each run. Lint workflows with
 actionlint plus shellcheck; `.github/actionlint.yaml` declares new hosted labels.
@@ -2411,6 +2399,9 @@ Local media supports every `MediaConfiguration.LocalModel` with shared language
 validation and explicit setup. Whisper retains native word times; other engines use
 frame-aligned speaker segments and persist diarization before resumable ASR. Never
 label segment times as word times or silently switch providers. Cloud IDs persist until scoped cleanup succeeds.
+A passage a local model could not finish becomes a gap with its times (`TranscriptGap`,
+AD-270) and the rest goes on. The editor, Copy, TXT, VTT and the command show it; `text` and
+`originalText` hold words only. A transcript of nothing but gaps fails.
 Share visual and accessibility recovery actions. Test with direct files or injected
 PCM and silent transports; never make the system play sound for verification.
 A Transcribe card shows its title, one metadata line (date, duration, engine and
@@ -2423,22 +2414,16 @@ version, Copy, Export) and footer (Delete, Summarize, Save Changes) around
 Summary, Speakers and a single Transcript card, and never opens with a focused title.
 Renaming a speaker renames every passage of that speaker ID in Edited, Original
 and exports without touching original words or assignments; a cleared name shows
-Speaker N. Each Speakers row offers a Recent menu from `SpeakerNameLibrary` (a
-`speakerName` table in history.sqlite): names only, matched ignoring case, width and
-accents, with last-used times, capped at 100 names of up to 60 characters, never
-transcript text, speaker IDs or voice embeddings. Save Changes records typed
-single-line names except default labels; a failed name write keeps the save and
-shows a notice. Recent omits names other speakers in the transcript already use and
-offers Forget Recent Names. Remove History and Remove History and Audio Files delete
+Speaker N. Each Speakers row offers a Recent menu from `SpeakerNameLibrary`
+(`docs/media-transcription.md`): at most 100 names with last-used times, never
+transcript text, speaker IDs or voice embeddings. Remove History and Remove History and Audio Files delete
 the names and Reset removes their database; audio-only cleanup keeps them.
 Summarize is a menu of four `MeetingSummaryTemplate`s (Brief Summary, Action Items,
-Decisions & Follow-ups, Meeting Minutes); the last choice is checked and saved in
-`AppSettings.meetingSummaryTemplate`, and a confirmation names the template and
-says when it replaces the current summary. Template names are localized; prompts
-stay English, ask for plain text in the transcript's own languages and never invent
-owners, dates or names. Keep the 8,000-character sections without a final merge
-request. Each summary records its template beside the Summary heading. A cancelled,
-failed or empty response leaves the transcript and earlier summary unchanged.
+Decisions & Follow-ups, Meeting Minutes; `docs/media-transcription.md`), and each asks for
+confirmation first. Prompts stay English, ask for plain text in the transcript's own
+languages and never invent owners, dates or names. Keep the 8,000-character sections
+without a final merge request. A cancelled, failed or empty response leaves the
+transcript and earlier summary unchanged.
 
 ## Recording capture (Transcribe)
 
@@ -2452,14 +2437,9 @@ missing. Previously saved WAVs retain their bytes; Save Audio copies them withou
 remixing. Drain converters before publishing an asset; never discard captured
 data on failed finalization.
 
-App audio opens a 320-point chooser with 32-point rows and 4-point gaps. Give its
-list an explicit content-derived height capped at seven full rows, 248 points;
-omit an empty scroll view. Resize for loading, empty and error messages, and keep
-loaded rows visible while refreshing. Verify visible rows in the expanded popup,
-not only Accessibility entries or the closed setup sheet. Recording meters reuse
-`MicrophoneLevelMeter` with ten fixed-height cells. Both capture paths apply
-`AudioLevel.meter` once: linear RMS times 8 clamped to 0...1. Add no view gain or
-logarithmic curve; Receiving/Waiting is independent of amplitude.
+The App audio chooser and the recording meters follow `docs/meeting-recording.md`.
+Verify visible rows in the expanded popup, not only Accessibility entries or the closed
+setup sheet. Apply `AudioLevel.meter` once, with no view gain or logarithmic curve.
 
 Capture, media processing, dictation and cleanup are mutually exclusive. Stop and
 save before quit or sleep, and keep recovery available from Transcribe. Use injected
