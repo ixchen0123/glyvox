@@ -19,7 +19,8 @@ from release_signing import POLICY, inspect_app, inspect_dmg, preflight, release
 
 
 def run(*args, capture=False):
-    return subprocess.run([str(arg) for arg in args], check=True, text=True,
+    # Sparkle writes each item's date, and the DMG its volume date, in the process's time zone.
+    return subprocess.run([str(arg) for arg in args], check=True, text=True, env=os.environ | {"TZ": "UTC"},
                           stdout=subprocess.PIPE if capture else None)
 
 

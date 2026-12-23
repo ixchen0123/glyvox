@@ -81,15 +81,18 @@ class PruneArtifactsTests(unittest.TestCase):
         for build in (10, 11, 12, 13):
             tag = f"dist/releases/v0.{build}.0-build.{build}"
             self.write(f"{tag}/Glyvox-{build}.dmg", b"d" * 10)
+            self.write(f"{tag}/Glyvox-{build}-dSYMs.zip", b"s" * 10)
             self.write(f"{tag}/release.json", b"{}")
             self.write(f"{tag}/core-tests/tests.xcresult/Info.plist", b"p")
         self.prune("--apply", "--keep-releases", "2")
         releases = self.dist / "releases"
         self.assertFalse((releases / "v0.10.0-build.10/Glyvox-10.dmg").exists())
+        self.assertFalse((releases / "v0.10.0-build.10/Glyvox-10-dSYMs.zip").exists())
         self.assertFalse((releases / "v0.11.0-build.11/core-tests/tests.xcresult").exists())
         self.assertTrue((releases / "v0.10.0-build.10/release.json").exists())
         for build in (12, 13):
             self.assertTrue((releases / f"v0.{build}.0-build.{build}/Glyvox-{build}.dmg").exists())
+            self.assertTrue((releases / f"v0.{build}.0-build.{build}/Glyvox-{build}-dSYMs.zip").exists())
             self.assertTrue((releases / f"v0.{build}.0-build.{build}/core-tests/tests.xcresult").exists())
 
     def test_test_bundles_wait_for_their_retention(self):

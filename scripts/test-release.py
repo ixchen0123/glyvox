@@ -3,19 +3,23 @@
 import importlib.util
 import io
 import json
+import plistlib
 import runpy
 import shutil
+import struct
 import subprocess
 import tarfile
 from pathlib import Path
 import tempfile
 import unittest
+import zlib
 from unittest.mock import patch
 
 import acknowledgements
 import local_signing
 import notarization
 import release_signing
+import reproducible
 
 spec = importlib.util.spec_from_file_location('release', Path(__file__).with_name('release.py'))
 release = importlib.util.module_from_spec(spec)
@@ -911,6 +915,107 @@ class NoTelemetryTests(unittest.TestCase):
             self.assertNotIn(removed, project)
         self.assertNotIn('posthog', (self.ROOT / 'Package.resolved').read_text())
         self.assertNotIn('telemetry', (self.ROOT / 'scripts/release.py').read_text())
+
+
+class ReproducibleTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+    # Assembled so this file never contains what the check looks for.
+    HOME = '/' + 'Users/someone/Library/x.cpp'
+    OFFSET = '+' + '0900'
+
+    def problems(self, text, **options):
+        return reproducible.problems(text if isinstance(text, bytes) else text.encode(), **options)
+
+    def test_build_folders_are_found_in_every_encoding(self):
+        for text in (self.HOME, 'file://' + self.HOME, self.HOME.encode('utf-16-le'), b'\1' + self.HOME.encode('utf-16-be')):
+            self.assertEqual(self.problems(text), ["a user's home folder"], text)
+        self.assertEqual(self.problems('/' + 'Volumes/Work Disk/build/x.o'), ['a folder on an external volume'])
+        self.assertEqual(self.problems('/private' + '/var/folders/ab/c1d2_3/T/x'), ["a user's temporary folder"])
+        for text in ('/' + 'Users/runner/work/onnxruntime/x.cc', '/' + 'Users/Shared/x', '/' + 'Users/', '/src/a.cpp',
+                     '/' + 'Volumes/Glyvox 2/x', '/' + 'Users/%@/Library'):
+            self.assertEqual(self.problems(text), ["a user's home folder"] if '%@' in text else [], text)
+        self.assertEqual(self.problems('/' + 'Volumes/Work Disk/x.o', source=True), [])
+
+    def test_only_utc_dates_pass(self):
+        for stamp in (f'Tue, 22 Dec 2026 04:48:01 {self.OFFSET}', '2026-12-22T04:48:01' + '-05:00',
+                      '2026-12-22 04:48:01.25 ' + self.OFFSET, '2026:12:22 04:48:01' + '+05:30'):
+            self.assertEqual(self.problems(stamp), ['a date with a UTC offset'], stamp)
+        for stamp in ('Tue, 22 Dec 2026 04:48:01 +0000', '2026-12-22T04:48:01Z', '2026-12-22T04:48:01+00:00', '2026-12-22',
+                      '2026-12-22 17:00-19:00 (360 runs)', '2026-12-22 17:29-19:47'):
+            self.assertEqual(self.problems(stamp), [], stamp)
+        self.assertEqual(self.problems('run in Area/City', zone=b'Area/City'), ["this Mac's time zone"])
+
+    def test_names_and_link_targets_are_checked(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / 'glyvox.app'
+            root.mkdir()
+            (root / 'plain.txt').write_text('fine')
+            self.assertEqual(reproducible.check(root), [])
+            (root / 'folder').mkdir()
+            (root / 'alias').symlink_to(root / 'folder')
+            self.assertTrue(all(problem.startswith('alias: ') for problem in reproducible.check(root)))
+            self.assertEqual(reproducible.check(root, source=True), [])
+            (root / 'link').symlink_to(self.HOME)
+            self.assertIn("link: a user's home folder", reproducible.check(root))
+            with self.assertRaisesRegex(RuntimeError, 'Nothing to check'):
+                reproducible.check(root / 'missing')
+
+    def test_public_sources_name_no_mac(self):
+        self.assertEqual(reproducible.check(self.ROOT, source=True), [])
+
+    def test_disk_image_header_reveals_local_time(self):
+        def image(path, offset):
+            header = bytes(1024) + b'H+' + bytes(14) + struct.pack('>4I', 10**9 + offset, 10**9, 0, 10**9)
+            packed = zlib.compress(header.ljust(4096, b'\0'))
+            blocks = bytes(200) + struct.pack('>I', 1) + struct.pack('>IIQQQQ', 0x80000005, 0, 0, 8, 0, len(packed))
+            xml = plistlib.dumps({'resource-fork': {'blkx': [{'Name': 'volume', 'Data': blocks}]}})
+            trailer = bytearray(512)
+            trailer[:4] = b'koly'
+            struct.pack_into('>QQ', trailer, 24, 0, len(packed))
+            struct.pack_into('>QQ', trailer, 216, len(packed), len(xml))
+            path.write_bytes(packed + xml + trailer)
+
+        with tempfile.TemporaryDirectory() as temporary, patch.object(reproducible, 'command') as command:
+            archive = Path(temporary) / 'Glyvox.dmg'
+            for offset, expected in ((0, []), (1, []), (8 * 3600, ['Glyvox.dmg: a volume date in local time']),
+                                     (-1800, ['Glyvox.dmg: a volume date in local time'])):
+                image(archive, offset)
+                self.assertEqual(reproducible.check(archive), expected)
+            self.assertEqual(command.call_args.args[:2], ('hdiutil', 'detach'))
+            archive.write_bytes(bytes(1024))
+            with self.assertRaisesRegex(RuntimeError, 'Not a disk image'):
+                reproducible.check(archive)
+
+    def test_only_macros_are_mapped_and_package_flags_stay(self):
+        c, swift = reproducible.prefix_map_settings('/a b/source', '/derived')
+        self.assertEqual(c, "OTHER_CFLAGS=$(inherited) '-fmacro-prefix-map=/a b/source=/src' -fmacro-prefix-map=/derived=/build")
+        self.assertTrue(swift.startswith("OTHER_SWIFT_FLAGS=$(inherited) -Xcc '-fmacro-prefix-map=/a b/source=/src' -Xcc "))
+
+    def test_debug_map_is_removed_only_with_a_matching_dsym(self):
+        with patch.object(reproducible, 'uuids', return_value=['A']), patch.object(reproducible, 'command') as command:
+            reproducible.strip_debug_map('/products/glyvox.app')
+            self.assertEqual([call.args[:3] for call in command.call_args_list], [('xcrun', 'strip', '-S')] * 3)
+        for found in ([[], []], [['A'], ['B']]):
+            with patch.object(reproducible, 'uuids', side_effect=found), patch.object(reproducible, 'command') as command, \
+                 self.assertRaisesRegex(RuntimeError, 'No dSYM matches'):
+                reproducible.strip_debug_map('/products/glyvox.app')
+            command.assert_not_called()
+
+    def test_release_checks_the_source_the_app_and_every_published_file(self):
+        source = Path(release.__file__).read_text()
+        steps = ['"check", "--source", source', 'release_build += prefix_map_settings(source, derived)',
+                 'strip_debug_map(app)', 'archive_symbols(app.parent', 'sign_app(app, identity)', '"check", app]',
+                 'scripts/package-update.py"', '"check", archive, output / "appcast.xml"', 'gh("release", "create"']
+        positions = [source.index(step) for step in steps]
+        self.assertEqual(positions, sorted(positions))
+        # The dSYMs name this Mac's folders, so they never join the uploaded assets.
+        self.assertNotIn('dSYMs', source[source.index('assets = ['):])
+
+    def test_feed_and_installer_are_written_in_utc(self):
+        scripts = Path(release.__file__).parent
+        self.assertIn('env=os.environ | {"TZ": "UTC"}', (scripts / 'package-update.py').read_text())
+        installer = (scripts / 'build-dmg.py').read_text()
+        self.assertLess(installer.index('os.environ["TZ"] = "UTC"'), installer.index('dmgbuild.build_dmg('))
 
 
 if __name__ == '__main__':

@@ -23,6 +23,7 @@ from release_notes import NotesError, notes as changelog_notes
 from notarization import check_login, inspect_code, inspect_command, sign_app
 from release_signing import (DEVELOPMENT, POLICY, build_settings as signing_settings, inspect_app,
                              inspect_dmg, preflight, release_keychain, validate_metadata)
+from reproducible import archive_symbols, prefix_map_settings, strip_debug_map
 from swiftpm_lock import restore as restore_resolution, verify as verify_resolution
 
 REPO = "ixchen0123/glyvox"
@@ -564,6 +565,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         return
     notes_markdown, notes_html = release_notes(commit, version, tag, previous)
     source = export_snapshot(commit)
+    run(sys.executable, source / "scripts/reproducible.py", "check", "--source", source)
     identity = preflight()
     development = preflight(DEVELOPMENT)
     check_login()
@@ -621,6 +623,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     raw = run(*release_build, "-configuration", "Release", "-showBuildSettings", "-json", cwd=source, capture=True)
     settings = next(item["buildSettings"] for item in json.loads(raw) if item["target"] == "glyvox")
     app = Path(settings["TARGET_BUILD_DIR"]) / settings["FULL_PRODUCT_NAME"]
+    derived = Path(settings["BUILD_DIR"]).parents[1]
+    release_build += prefix_map_settings(source, derived)
     with temporary_release_app(app) as unregister_app:
         logged(release_build + ["-configuration", "Release", "-destination", "generic/platform=macOS", "ARCHS=arm64", "build"], source, output / "build.log")
         unregister_app()
@@ -628,15 +632,18 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
             source / "Packages/SherpaOnnxKit/Vendor", cwd=source)
         shutil.copy2(verify_resolution(source), output / "Package.resolved")
         verify_app_distribution(app)
-        derived = Path(settings["BUILD_DIR"]).parents[1]
         # The bundled notices must match the exact SwiftPM checkouts this release linked.
         logged([sys.executable, source / "scripts/acknowledgements.py", "check",
                 "--source-packages", derived / "SourcePackages"], source, output / "build.log")
         logged([sys.executable, source / "scripts/acknowledgements.py", "check-app", "--app", app],
                source, output / "build.log")
         tools = derived / "SourcePackages/artifacts/sparkle/Sparkle/bin"
+        # The dSYMs stay on this Mac; the published binaries keep only function names.
+        strip_debug_map(app)
+        archive_symbols(app.parent, output / f"Glyvox-{version}-{build}-dSYMs.zip")
         sign_app(app, identity)
         signing = inspect_app(app)
+        logged([sys.executable, source / "scripts/reproducible.py", "check", app], source, output / "build.log")
         inspect_code(app, POLICY["teamID"])
         inspect_command(app)
         logged([sys.executable, source / "scripts/verify-updater.py", "--sparkle", tools.parent, "--ephemeral-key"],
@@ -668,6 +675,10 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         manifest["insertionMatrix"] = matrix
     validate_manifest(manifest, commit, tag)
     (output / "release.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    # Everything published, read back from its final form: a build folder or a local
+    # time in any of it stops the release here.
+    logged([sys.executable, source / "scripts/reproducible.py", "check", archive, output / "appcast.xml",
+            output / "release.json", notes], source, output / "build.log")
     # Public notes come from the changelog only; test scope, acceptance gaps and
     # the build commit stay in release.json (and the vault).
     gh("release", "create", tag, *assets, output / "release.json",

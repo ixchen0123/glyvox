@@ -21,8 +21,9 @@ never touches evidence:
     .dSYM, .a, .dylib, .o, .node) and dependency trees (node_modules,
     DerivedData, SourcePackages, .build, ModuleCache.noindex, .astro,
     .wrangler).
-  * DMGs are kept only in the newest --keep-releases (default 3) release
-    directories; every other DMG was published as a GitHub release asset.
+  * DMGs and dSYM archives are kept only in the newest --keep-releases (default 3)
+    release directories; every other DMG was published as a GitHub release asset,
+    and older crash reports still resolve function names without a dSYM.
   * Test result bundles (.xcresult) are removed from runs idle for
     --xcresult-days (default 14), except in the newest release directories.
     Scripts extract what they assert into JSON beside the bundle.
@@ -156,6 +157,8 @@ def plan_run(run: Path, age_days: float, recent_release: bool, args, plan: Plan)
             plan.add(run, Action("remove", path, tree_size(path), "reproducible binary"))
         elif name.endswith(".dmg") and not recent_release:
             plan.add(run, Action("remove", path, tree_size(path), "DMG published on GitHub"))
+        elif name.endswith("-dSYMs.zip") and not recent_release:
+            plan.add(run, Action("remove", path, tree_size(path), "debug symbols past retention"))
 
     if run.is_symlink():
         return
@@ -300,7 +303,7 @@ def parser() -> argparse.ArgumentParser:
 def add_arguments(parse: argparse.ArgumentParser) -> None:
     parse.add_argument("--apply", action="store_true", help="Prune; default lists only")
     parse.add_argument("--grace-days", type=float, default=3, help="Leave runs touched this recently (default 3)")
-    parse.add_argument("--keep-releases", type=int, default=3, help="Newest release dirs that keep DMG and xcresult")
+    parse.add_argument("--keep-releases", type=int, default=3, help="Newest release dirs that keep DMG, dSYMs and xcresult")
     parse.add_argument("--xcresult-days", type=float, default=14)
     parse.add_argument("--scratch-days", type=float, default=30)
     parse.add_argument("--budget-gb", type=float, default=5, help="Warn when dist/ stays above this")

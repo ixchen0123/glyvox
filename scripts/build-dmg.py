@@ -6,6 +6,7 @@
 """Build Glyvox's Finder installer without launching Finder or modifying the app."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -95,6 +96,7 @@ def main():
         candidate = work / archive.name
         subprocess.run(["swift", str(SCRIPTS / "render-dmg-background.swift"), str(artwork)], check=True)
         settings = settings_for(app, artwork)
+        os.environ["TZ"] = "UTC"  # HFS+ stores the volume's creation date in local time.
         dmgbuild.build_dmg(str(candidate), "Glyvox", settings=settings)
         subprocess.run(["hdiutil", "verify", str(candidate)], check=True)
         verify_layout(candidate, settings)

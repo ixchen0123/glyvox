@@ -180,6 +180,17 @@ For an app release, the hook performs these steps:
    Services as soon as it is built and deleted after packaging. It shares the
    installed app's bundle ID, so a copy opened from DerivedData and replaced by the
    next release could no longer update itself.
+   The Release build maps source and build folders out of `__FILE__` in every C and
+   C++ target, packages included. Before signing, `strip -S` removes the linker's debug
+   map from the app, the `glyvox` command and `GlyvoxCore`. Function names stay, so
+   crash reports read as before; line numbers come from
+   `dist/releases/<tag>/Glyvox-<version>-<build>-dSYMs.zip`, which is kept for the
+   newest three releases and never published. The appcast and the DMG are written in UTC
+   (HFS+ stores a volume's creation date in local time). `scripts/reproducible.py check`
+   stops the release when the committed sources, the signed app, the DMG and its
+   contents, `appcast.xml`, `release.json` or the release notes contain a user's folder,
+   an external volume or a date with a UTC offset. Swift cannot map `#filePath`: use
+   `#fileID` in shipping code.
 3. Use the complete Git commit count as the increasing `CFBundleVersion`.
    The display version comes from `project.yml`. For example, version `0.1.1`,
    build `3` produces tag `v0.1.1-build.3`. Each push gets a distinct build without
