@@ -8,11 +8,12 @@ public struct OpenAITranscriber: Transcriber {
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
 
-    public init(model: String = "gpt-transcribe", apiKey: String?, timeout: TimeInterval = 60, session: URLSession? = nil) {
+    public init(model: String = "gpt-transcribe", apiKey: String?, timeout: TimeInterval = 60, session: URLSession? = nil,
+                now: @escaping @Sendable () -> Date = { Date() }) {
         self.model = model
         self.apiKey = apiKey
         self.timeout = timeout
-        self.http = TranscriptionHTTP(session: session)
+        self.http = TranscriptionHTTP(session: session, kind: .openAI, model: model, now: now)
     }
 
     public func prepare() async throws {}

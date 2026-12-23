@@ -169,6 +169,21 @@ struct ReadinessChecks {
             : []
     }
 
+    /// Retiring models still work, so `doctor` warns about them and `ready` ignores them (AD-269).
+    var retirements: [Check] {
+        SpeechModelRetirementNotice.current(profiles: container.profiles, settings: container.settings).map { notice in
+            let retirement = notice.retirement
+            let users = switch notice.use {
+            case .appDefault: "the app default"
+            case .profiles(let names): names.map { "“\($0)”" }.joined(separator: ", ")
+            }
+            let date = retirement.date.formatted(.iso8601.year().month().day())
+            return Check(id: "speech-retirement", state: .warning,
+                         message: "\(retirement.title), used by \(users), \(retirement.isAnnounced ? "is due" : "is expected") to stop working on \(date).",
+                         next: "glyvox models list --location cloud")
+        }
+    }
+
     static func quoted(_ name: String) -> String {
         name.allSatisfy { $0.isLetter || $0.isNumber || "-_.".contains($0) } ? name
             : "'" + name.replacingOccurrences(of: "'", with: "'\\''") + "'"

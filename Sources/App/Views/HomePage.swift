@@ -57,6 +57,7 @@ struct HomePage: View {
 
             DictationRecovery()
             if let historyReadError { StorageNotice(message: historyReadError, actionTitle: "Reload History") { Task { await reload() } } }
+            ModelRetirementNotices()
             readinessCard
 
             if !overview.topApps.isEmpty {

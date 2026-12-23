@@ -10,12 +10,12 @@ public struct OpenRouterTranscriber: Transcriber {
     private let http: TranscriptionHTTP
 
     public init(model: String = "openai/whisper-1", apiKey: String?, timeout: TimeInterval = 75,
-                session: URLSession? = nil) {
+                session: URLSession? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
         self.model = model
         self.apiKey = apiKey
         self.timeout = timeout
         self.id = "openRouter:\(model)"
-        self.http = TranscriptionHTTP(session: session)
+        self.http = TranscriptionHTTP(session: session, kind: .openRouter, model: model, now: now)
     }
 
     public func prepare() async throws {}

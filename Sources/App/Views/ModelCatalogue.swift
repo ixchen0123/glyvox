@@ -636,6 +636,7 @@ struct CloudModelRow: View {
         let live = ModelSpeechPreview.showsLiveText(rowConfig)
             ? (ModelSpeechPreview.liveTextBecomesTranscript(rowConfig) ? LiveTextBadge.Cloud.becomesTranscript : .billedTwice) : nil
         let languages = languageInfo
+        let retirement = SpeechModelRetirement.of(preset.kind, model: model.id)
         ModelComparisonColumns {
             HStack(spacing: 4) {
                 HStack(spacing: ModelRowLayout.identitySpacing) {
@@ -647,6 +648,7 @@ struct CloudModelRow: View {
                         Text(model.title).appFont(.body, weight: .medium)
                         Text(preset.name).supportingText()
                         ModelLanguageTag(info: languages)
+                        if let retirement { ModelRetirementTag(retirement: retirement) }
                         if let live { LiveTextBadge(cloud: live) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -654,6 +656,7 @@ struct CloudModelRow: View {
                 // The info button and pin are controls of their own (AD-145).
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "\(model.title), hosted by \(preset.name), \(languages.label), \(model.quality), speed: \(model.speed), \(model.price)")
+                                    + (retirement.map { ", " + ModelRetirementTag.label($0) } ?? "")
                                     + (live == nil ? "" : ", " + String(localized: "Live text")))
                 .accessibilityValue(selected ? "Selected" : "Not selected")
                 .accessibilityAddTraits(.isButton)

@@ -19,12 +19,8 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
         let unpublished = String(localized: "The provider does not publish comparable file-transcription latency. Upload and network time also affect your wait.", bundle: .module)
         switch provider {
         case .openRouter:
+            // The first model is the default for people new to OpenRouter.
             return [
-                .init(id: "openai/whisper-1", title: "Whisper 1", price: String(localized: "See pricing", bundle: .module),
-                      billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),
-                      quality: String(localized: "General speech", bundle: .module), qualityDetail: String(localized: "The model used in OpenRouter's transcription API example.", bundle: .module),
-                      speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
-                      documentationURL: URL(string: "https://openrouter.ai/openai/whisper-1")!),
                 .init(id: "openai/whisper-large-v3-turbo", title: "Whisper Large v3 Turbo", price: String(localized: "See pricing", bundle: .module),
                       billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),
                       quality: String(localized: "General speech", bundle: .module), qualityDetail: String(localized: "A hosted Whisper Large v3 Turbo option for comparing recognition on your own audio.", bundle: .module),
@@ -39,7 +35,12 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
                       billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),
                       quality: String(localized: "Multilingual", bundle: .module), qualityDetail: String(localized: "The model page lists 30 languages and 22 Chinese dialects.", bundle: .module),
                       speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
-                      documentationURL: URL(string: "https://openrouter.ai/qwen/qwen3-asr-1.7b")!)
+                      documentationURL: URL(string: "https://openrouter.ai/qwen/qwen3-asr-1.7b")!),
+                .init(id: "openai/whisper-1", title: "Whisper 1", price: String(localized: "See pricing", bundle: .module),
+                      billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),
+                      quality: String(localized: "General speech", bundle: .module), qualityDetail: String(localized: "The model used in OpenRouter's transcription API example.", bundle: .module),
+                      speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
+                      documentationURL: URL(string: "https://openrouter.ai/openai/whisper-1")!)
             ]
         case .openAI:
             return [

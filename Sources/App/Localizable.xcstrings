@@ -719,6 +719,34 @@
         }
       }
     },
+    "%@ may stop working on %@. Choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ podría dejar de funcionar el %2$@. Elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に使用できなくなる可能性があります。「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能于 %2$@停用。请在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能於 %2$@停用。請在「模型」中選擇其他模型。"
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "comment" : "Playback position for VoiceOver",
       "localizations" : {
@@ -865,6 +893,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 秒"
+          }
+        }
+      }
+    },
+    "%@ stops working on %@. Choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dejará de funcionar el %2$@. Elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に提供を終了します。「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 将于 %2$@停用。请在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 將於 %2$@停用。請在「模型」中選擇其他模型。"
           }
         }
       }
@@ -1117,6 +1173,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」使用自己的語音模型"
+          }
+        }
+      }
+    },
+    "%@ was due to stop working on %@. Choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estaba previsto que %1$@ dejara de funcionar el %2$@. Elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に提供終了の予定でした。「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 原定于 %2$@停用。请在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 原定於 %2$@停用。請在「模型」中選擇其他模型。"
           }
         }
       }
@@ -1444,6 +1528,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@，或依 App 選擇"
+          }
+        }
+      }
+    },
+    "%@, used by %@, may stop working on %@. Choose another model in Profiles." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, que usa %2$@, podría dejar de funcionar el %3$@. Elige otro modelo en Perfiles."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モード「%2$@」で使用している %1$@ は %3$@に使用できなくなる可能性があります。「モード」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%2$@”模式使用的 %1$@ 可能于 %3$@停用。请在“模式”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%2$@」模式使用的 %1$@ 可能於 %3$@停用。請在「模式」中選擇其他模型。"
+          }
+        }
+      }
+    },
+    "%@, used by %@, stops working on %@. Choose another model in Profiles." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, que usa %2$@, dejará de funcionar el %3$@. Elige otro modelo en Perfiles."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モード「%2$@」で使用している %1$@ は %3$@に提供を終了します。「モード」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%2$@”模式使用的 %1$@ 将于 %3$@停用。请在“模式”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%2$@」模式使用的 %1$@ 將於 %3$@停用。請在「模式」中選擇其他模型。"
+          }
+        }
+      }
+    },
+    "%@, used by %@, was due to stop working on %@. Choose another model in Profiles." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estaba previsto que %1$@, que usa %2$@, dejara de funcionar el %3$@. Elige otro modelo en Perfiles."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モード「%2$@」で使用している %1$@ は %3$@に提供終了の予定でした。「モード」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%2$@”模式使用的 %1$@ 原定于 %3$@停用。请在“模式”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%2$@」模式使用的 %1$@ 原定於 %3$@停用。請在「模式」中選擇其他模型。"
           }
         }
       }
@@ -2966,6 +3134,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下載，%@"
+          }
+        }
+      }
+    },
+    "Expected retirement: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirada prevista: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供終了の見込み：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预计停用：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預計停用：%@"
           }
         }
       }
@@ -14240,6 +14436,34 @@
         }
       }
     },
+    "Open Profiles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Perfiles"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モードを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开模式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開模式"
+          }
+        }
+      }
+    },
     "Opens Models" : {
       "localizations" : {
         "es" : {
@@ -14405,6 +14629,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新打開 Glyvox"
+          }
+        }
+      }
+    },
+    "Retirement: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirada: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供終了：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停用日期：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停用日期：%@"
           }
         }
       }
@@ -14624,6 +14876,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下次下載會從頭開始。"
+          }
+        }
+      }
+    },
+    "The provider may change this date. Checked on %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor puede cambiar esta fecha. Consultada el %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この日付はプロバイダによって変更される場合があります。確認日：%@。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商可能会更改此日期。查询日期：%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商可能更改日期。查詢日期：%@。"
           }
         }
       }

@@ -119,6 +119,8 @@ public enum TranscriberError: Error, LocalizedError {
     case emptyAudio
     case http(status: Int, body: String)
     case invalidResponse
+    /// The provider no longer finds a model that was due to be retired (AD-269).
+    case modelRetired(String)
     case modelNotDownloaded
     case modelLoadTimedOut
     case modelLoadStillStopping
@@ -134,6 +136,7 @@ public enum TranscriberError: Error, LocalizedError {
             let detail = ProviderErrorBody.summary(body).map { ": \($0)" } ?? "."
             return String(localized: "Speech provider returned HTTP \(status)\(detail)", bundle: .module)
         case .invalidResponse: return String(localized: "The speech provider returned an unexpected response.", bundle: .module)
+        case .modelRetired(let model): return String(localized: "\(model) may have been retired. Choose another model.", bundle: .module)
         case .modelNotDownloaded: return String(localized: "Speech model is not downloaded. Download it on the Models page.", bundle: .module)
         case .modelLoadTimedOut: return String(localized: "Speech model loading took too long. Try again or choose another model in Models.", bundle: .module)
         case .modelLoadStillStopping: return String(localized: "The previous model load is still stopping. Choose another model, or restart Glyvox to retry this one.", bundle: .module)
