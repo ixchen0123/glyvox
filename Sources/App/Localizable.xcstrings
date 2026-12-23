@@ -40067,35 +40067,6 @@
         }
       }
     },
-    "Glyvox can’t dictate. %@" : {
-      "comment" : "VoiceOver name of the menu-bar icon; the reason follows",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox no puede dictar. %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox で音声入力できません。%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 无法听写。%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 無法聽寫。%@"
-          }
-        }
-      }
-    },
     "Text insertion isn’t allowed" : {
       "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start",
       "localizations" : {
@@ -40121,6 +40092,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未允許插入文字"
+          }
+        }
+      }
+    },
+    "Glyvox, needs attention. %@" : {
+      "comment" : "VoiceOver name of the menu-bar icon while dictation cannot start; the reason follows",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox, requiere atención. %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox、対応が必要です。%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox，需要处理。%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox，需要處理。%@"
           }
         }
       }

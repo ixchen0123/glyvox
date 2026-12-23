@@ -208,7 +208,7 @@ extension AppContainer {
     /// The menu-bar icon with the name VoiceOver reads.
     var menuBarImage: NSImage {
         guard let attention = menuBarAttention else { return MenuBarIcon.symbol(menuIcon, label: "Glyvox") }
-        return MenuBarIcon.attention(label: String(localized: "Glyvox can’t dictate. \(attention.title)",
+        return MenuBarIcon.attention(label: String(localized: "Glyvox, needs attention. \(attention.title)",
                                                    comment: "VoiceOver name of the menu-bar icon while dictation cannot start; the reason follows"))
     }
 
