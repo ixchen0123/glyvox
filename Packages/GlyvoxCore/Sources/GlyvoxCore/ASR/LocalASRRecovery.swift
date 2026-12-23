@@ -171,7 +171,8 @@ final class LocalASRRecovery {
             return
         }
         if language == nil { language = result.language }
-        let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Every on-device engine passes here, so none can print its unknown token (AD-255).
+        let text = SpokenTextNormalizer.removingUnknownTokens(result.text).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         work.texts.append(text)
         let start = Double(piece.start) / 16_000, end = Double(piece.start + piece.samples.count) / 16_000

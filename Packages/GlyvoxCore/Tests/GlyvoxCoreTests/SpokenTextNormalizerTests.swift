@@ -49,6 +49,8 @@ final class SpokenTextNormalizerTests: XCTestCase {
         XCTAssertEqual(removed("Meet<unk> at<unk><unk> noon."), "Meet at noon.")
         XCTAssertEqual(removed("<unk> hello <unk>"), "hello")
         XCTAssertEqual(removed("<unk>"), "")
+        XCTAssertEqual(removed("we met <unk> at <unk><unk> noon, <unk> <unk> then left"), "we met at noon, then left")
+        XCTAssertEqual(removed("we met <unk>ola"), "we met ola", "The rest of the word keeps its space")
         for text in ["", " a ", "a > b", "5>3 && x<y", "<div>text</div>", "Array<Int>", "x -> y => z", "cat a.txt > b.txt",
                      "https://example.com/?a=1&b=<id>", "<io>", "The <unknown> tag", "unk", "< unk >", "audio>",
                      "Ask what you can do.> Then stop."] {

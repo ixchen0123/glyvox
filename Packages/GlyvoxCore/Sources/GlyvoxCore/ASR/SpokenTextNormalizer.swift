@@ -51,12 +51,14 @@ public enum SpokenTextNormalizer {
     }
 
     /// Removes the decoder's own name for a sound it has no spelling for (AD-255):
-    /// token 0 in Parakeet-family vocabularies, which their runtimes print as
-    /// written. Nothing else in angle brackets changes, so symbols, code, addresses
+    /// "<unk>" in SentencePiece vocabularies such as Parakeet's and GigaAM's, which
+    /// most runtimes print as written. Nothing else in angle brackets changes, so symbols, code, addresses
     /// and formulas stay as recognized.
     static func removingUnknownTokens(_ text: String) -> String {
         guard text.contains("<unk>") else { return text }
-        return text.replacingOccurrences(of: "<unk>", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        // Between two spaces it takes one along.
+        return text.replacingOccurrences(of: "(?<=\\s)(?:<unk>)+\\s", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "<unk>", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     struct Word { let range: Range<String.Index>; let text: String }
