@@ -371,9 +371,14 @@ final class AppContainer {
         }
     }
 
+    /// Setup's check of a subscription tool while it runs (AD-244).
+    @ObservationIgnored weak var refinementTrial: OnboardingRefinementTrial?
+
     /// Called only after quitting has been approved, before asynchronous cleanup.
     func beginShutdown() {
         shutdownStarted = true
+        // Before its tool is stopped: a failed check would start the tool again to ask about the login.
+        refinementTrial?.cancel()
         audioCleanupTask?.cancel()
         controlServer.stop()
     }

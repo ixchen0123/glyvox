@@ -417,10 +417,17 @@ final class ModelLifecycle {
         llmCleanupGeneration = UUID()
         try await OperationDeadline.run(seconds: 30) { [self] in
             async let speech: Void = retireSpeechForReset()
-            async let cli: Void = CLIWarmPool.shared.shutdown()
+            async let cli: Void = stopCLIs()
             async let llm: Void = waitForLLMPreparations()
             _ = await (speech, cli, llm)
         }
+    }
+
+    /// The one waiting for the next dictation and any that is answering now.
+    private func stopCLIs() async {
+        async let warm: Void = CLIWarmPool.shared.shutdown()
+        async let running: Void = CLIRefiner.stopRunning()
+        _ = await (warm, running)
     }
 
     private func retireSpeechForReset() async {
@@ -440,7 +447,7 @@ final class ModelLifecycle {
         do {
             try await OperationDeadline.run(seconds: 5) { [self] in
                 async let speech: Void = factory.unloadAll()
-                async let cli: Void = CLIWarmPool.shared.shutdown()
+                async let cli: Void = stopCLIs()
                 async let llm: Void = retireLLMOnQuit()
                 _ = await (speech, cli, llm)
             }

@@ -13,6 +13,31 @@ final class CLIRefinerOutputTests: XCTestCase {
     private let request = RefineRequest(transcript: "test", profile: RefinementProfile.defaults[0],
                                         context: .empty, family: .general, dictionary: [])
 
+    /// AD-279: quitting left the tool running, with nobody to read its answer or end it. A tool
+    /// that ignores the first signal is gone too once this returns.
+    func testStoppingRunningRequestsEndsTheirProcesses() async throws {
+        for setup in ["", "trap '' TERM"] {
+            let cli = try fakeCLI("""
+            \(setup)
+            echo $$ > "$0.pid"
+            while :; do /bin/sleep 0.1; done
+            """)
+            let pidFile = URL(fileURLWithPath: cli.path + ".pid")
+            defer { for url in [cli, pidFile] { try? FileManager.default.removeItem(at: url) } }
+            let request = request
+            let answer = Task { try await CLIRefiner(tool: .claudeCode, executable: cli.path, model: "sonnet", timeout: 30).refine(request) }
+            var pid: Int32?
+            for _ in 0..<1000 where pid == nil {
+                pid = (try? String(contentsOf: pidFile, encoding: .utf8)).flatMap { Int32($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            let running = try XCTUnwrap(pid, "The stand-in never started")
+            await CLIRefiner.stopRunning()
+            XCTAssertEqual(kill(running, 0), -1, "\(setup): the process outlived the app")
+            do { _ = try await answer.value; XCTFail("A stopped tool has no answer") } catch {}
+        }
+    }
+
     func testOnlyTheFinalAnswerIsReadFromColdWarmAndCodexRuns() async throws {
         // ClaudeColdReadsOnlyTheResultField
         do {

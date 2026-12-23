@@ -50,6 +50,7 @@ final class OnboardingRefinementTrial {
         config.select(kind)
         let request = RefinementSample.request(for: container)
         phase = .checking(kind)
+        container.refinementTrial = self
         task = Task { [weak self] in
             let next: Phase
             do {
