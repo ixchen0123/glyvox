@@ -1211,18 +1211,20 @@ and Local releases below.
   web/native focus, changed destinations, cancellation and context-off pipeline
   delivery through History.
   Local and release core runs must pass `verify-insertion-regressions.py` against
-  their actual xcresult; its 71 mandatory insertion cases cannot be missing or skipped.
+  their actual xcresult; its 76 mandatory insertion cases cannot be missing or skipped.
   A posted paste is not delivery confirmation. Read back the expected text from
   the original field before reporting success or restoring the old clipboard;
   compare the full value or the inserted UTF-16 range with the resulting caret.
   These reads stay local, independent of optional refinement context. When a
   receiver with a caret is slow, ignores paste or exposes no readable text, keep
   the transcript on the clipboard and show a recovery notice instead of silently
-  dismissing the HUD. Record the reason with undelivered History status. Every
-  case where the text could not be pasted but is on the clipboard (destination
-  changed or unknown, paste not posted or not confirmed, a copy-only retry)
-  shows only `TextInserter.copiedNotice` ("Dictation copied") in the HUD; the
-  reason (`InsertionResult.detail`) goes to History and the log, never the HUD. A
+  dismissing the HUD. Record the reason with undelivered History status. When no
+  paste was posted and the text is on the clipboard (destination changed, unknown
+  or not allowed, a copy-only retry), the HUD shows only `TextInserter.copiedNotice`
+  ("Dictation copied. Press ⌘V to paste."). When a paste was posted but not
+  confirmed, it shows only `unconfirmedNotice` ("Dictation copied"), since pasting
+  again could insert the text twice. The reason (`InsertionResult.detail`) goes to
+  History and the log, never the HUD. A
   validated self-drawing editor cannot confirm its one paste: report it as sent
   unverified, never as failed. The HUD finishes as after delivery with no notice
   or error (a refinement fallback says the raw text was pasted, not inserted); History stores `inserted` false with cursor `outputSucceeded` true
@@ -1538,8 +1540,14 @@ follows that window, hides while System Settings is not the frontmost app, and l
 granted (bringing Glyvox back), on Close, or when System Settings closes. For
 Accessibility, enable the existing entry or click + and drag the running bundle
 (`AppDragSource`) into the file picker, then click Open. On macOS 27.3 and later,
-explain the choice between full Mac control and selected apps, each confirmation
-and the final Allow button. Microphone shows the switch to turn on. It reads only window bounds, owner and layer, never window
+recommend only full access and explain the warning, the five confirmations and the
+login password. `AccessibilityAccess` is the only code that asks macOS (`full`,
+`someApps` or `none`). With `someApps`, setup is not complete and Home and
+`glyvox doctor` explain the fix, but recording is not refused; shortcuts that need
+the event tap say they do not respond, and before a paste `mayControl` asks about
+the destination: only a clear no from an app that also refuses to be read withholds
+it. Never judge access with `CGPreflightPostEventAccess()`.
+Microphone shows the switch to turn on. It reads only window bounds, owner and layer, never window
 content or titles, and never asks for Screen Recording. Do not raise the system's
 Accessibility prompt beside it, except with VoiceOver on or from the help sheet
 (`listsApp: true`), where dragging is not an option. A copy running from the disk
