@@ -161,17 +161,20 @@ final class LocalASRRecovery {
         } else if result.end != .complete {
             stoppedSeconds += seconds
         }
+        let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The window held speech, but its half came back without a word: Whisper judged 16 s of
+        // Hindi to be silence and dropped two sentences. Shorter parts are heard (AD-263).
+        if piece.isExtra, result.end == .complete, text.isEmpty, Double(piece.samples.count) >= Self.splitSeconds * 16_000,
+           AudioActivity.isAudible(piece.samples) {
+            return halve(piece, &work)
+        }
         guard result.end == .complete else {
             // Whatever was said after the stop was never decoded, so even one
             // clean copy of a loop could hide missing speech.
             guard Double(piece.samples.count) >= Self.splitSeconds * 16_000 else { return try giveUp(piece) }
-            let cut = Self.quietestMiddle(piece.samples)
-            work.pending.append(Piece(samples: Array(piece.samples[cut...]), start: piece.start + cut, isExtra: true))
-            work.pending.append(Piece(samples: Array(piece.samples[..<cut]), start: piece.start, isExtra: true))
-            return
+            return halve(piece, &work)
         }
         if language == nil { language = result.language }
-        let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         work.texts.append(text)
         let start = Double(piece.start) / 16_000, end = Double(piece.start + piece.samples.count) / 16_000
@@ -183,6 +186,12 @@ final class LocalASRRecovery {
                         token.end += start
                         return token
                     }))
+    }
+
+    private func halve(_ piece: Piece, _ work: inout Work) {
+        let cut = Self.quietestMiddle(piece.samples)
+        work.pending.append(Piece(samples: Array(piece.samples[cut...]), start: piece.start + cut, isExtra: true))
+        work.pending.append(Piece(samples: Array(piece.samples[..<cut]), start: piece.start, isExtra: true))
     }
 
     private func giveUp(_ piece: Piece) throws {

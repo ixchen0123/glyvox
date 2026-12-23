@@ -53,6 +53,46 @@ final class LocalASRRecoveryTests: XCTestCase {
         }
     }
 
+    /// Whisper judged the second half of a stopped window to be silence, and two sentences were gone.
+    func testAHalfThatComesBackWithoutWordsIsHalvedAgain() throws {
+        func loud(_ seconds: Range<Int>) -> [Float] { speech(seconds).map { $0 * 20 } }
+        func heard(_ samples: [Float]) -> [String] { words(samples.map { $0 / 20 }) }
+        // Stops on the whole window, hears nothing in 12 s or more, and hears shorter parts.
+        let recovery = LocalASRRecovery()
+        let text = try recovery.decode(loud(0..<24), using: { part in
+            let all = heard(part)
+            if all.count == 24 { return Decode(text: "w0", end: .truncated) }
+            return Decode(text: all.count >= 12 ? "" : all.joined(separator: " "))
+        })
+        XCTAssertEqual(text, (0..<24).map { "w\($0)" }.joined(separator: " "))
+
+        // Noise stays empty: a few more decodes, then accepted, without a failure or a gap.
+        for marksGaps in [false, true] {
+            let recovery = LocalASRRecovery(marksGaps: marksGaps)
+            var decodes = 0
+            let text = try recovery.decode(loud(0..<24), using: { part in
+                decodes += 1
+                if decodes == 1 { return Decode(text: "w0", end: .truncated) }
+                return Decode(text: heard(part).contains("w0") ? "first" : "")
+            })
+            XCTAssertEqual(text, "first")
+            XCTAssertTrue(recovery.gaps.isEmpty)
+            XCTAssertLessThanOrEqual(recovery.extraDecodes, 10)
+        }
+
+        // An ordinary window without words is decoded once, as before, and so is a quiet half.
+        let ordinary = LocalASRRecovery()
+        XCTAssertEqual(try ordinary.decode(loud(0..<24), using: { _ in Decode(text: "") }), "")
+        XCTAssertEqual(ordinary.extraDecodes, 0)
+        let quiet = LocalASRRecovery()
+        var first = true
+        XCTAssertEqual(try quiet.decode([Float](repeating: 0.001, count: 24 * 16_000), using: { _ in
+            defer { first = false }
+            return Decode(text: "", end: first ? .truncated : .complete)
+        }), "")
+        XCTAssertEqual(quiet.extraDecodes, 2)
+    }
+
     func testAShortPartThatHitsItsCapFailsInsteadOfLosingItsEnd() {
         let recovery = LocalASRRecovery()
         XCTAssertThrowsError(try recovery.decode(speech(0..<5), using: { _ in Decode(text: "w0 w1", end: .truncated) })) {
