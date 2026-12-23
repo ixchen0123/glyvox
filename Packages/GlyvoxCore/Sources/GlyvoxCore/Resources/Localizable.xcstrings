@@ -1390,6 +1390,34 @@
         }
       }
     },
+    "Nothing was pasted because you removed History after this recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pegó nada porque eliminaste el historial después de esta grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音のあとに履歴を削除したため、ペーストしていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音后你移除了历史记录，因此没有粘贴。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音後你移除了記錄，因此沒有貼上。"
+          }
+        }
+      }
+    },
     "Text insertion isn’t allowed." : {
       "localizations" : {
         "es" : {
@@ -15022,6 +15050,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在這台 Mac 上潤稿需要額外時間。"
+          }
+        }
+      }
+    },
+    "Your text is kept in History." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu texto se conserva en el Historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストは「履歴」に保存されています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本保留在“历史记录”中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字保留在「記錄」中。"
           }
         }
       }

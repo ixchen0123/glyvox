@@ -29,6 +29,8 @@ extension DictationPipeline {
         var sendRequest: SendRequest?
         var submitted: Bool?
         var flags: [DictationFlag]?
+        /// The text went only to History (AD-296): why, shown once it is saved there.
+        var savedOnly: String?
         /// The recording stopped at its limit, so Return did not follow the paste (AD-265).
         var unsentAtLimit = false
     }
@@ -317,7 +319,7 @@ extension DictationPipeline {
         var noticeRequiresAttention = report.noticeRequiresAttention
         holdsRecordingWindow = false
         defer { if limitStop?.token == token { limitStop = nil } }
-        if refinement.llmError != nil, notice == nil {
+        if refinement.llmError != nil, notice == nil, report.savedOnly == nil {
             let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module)
                 : refinement.failure == .offline ? String(localized: "You’re offline", bundle: .module)
                 : refinement.failure == .model ? String(localized: "Refinement model unavailable", bundle: .module)
@@ -334,7 +336,8 @@ extension DictationPipeline {
             notice = [notice, String(localized: "Pasted, not sent.", bundle: .module)].compactMap { $0 }.joined(separator: "\n")
         }
 
-        let app = historyApp(context: context, target: target, snapshot: snapshot)
+        // The removed History must not name this recording's app again.
+        let app = report.savedOnly != nil ? .empty : historyApp(context: context, target: target, snapshot: snapshot)
         let record = DictationRecord(
             appBundleId: app.bundleId,
             appName: app.appName,
@@ -367,13 +370,18 @@ extension DictationPipeline {
         )
         // Delivered text always reaches history, whatever happens next.
         let savesHistory = history != nil || historyDirectory != nil
+        let keptUntilSaved = report.savedOnly != nil && retryingRecovery?.token == token ? retryingRecovery?.id : nil
+        let pending = UnsavedDictation(record, samples: settings.audioRetention == .off ? nil : samples, recoveryID: keptUntilSaved)
         if savesHistory {
             // Held in memory first: a failed save stays visible and retryable.
-            unsavedHistory.append((record, settings.audioRetention == .off ? nil : samples))
+            // Retrying the same recording again replaces its earlier unsaved text.
+            if let keptUntilSaved { unsavedHistory.removeAll { $0.recoveryID == keptUntilSaved } }
+            unsavedHistory.append(pending)
         }
         // The result is delivered and held for History: only now may a retry
-        // release the kept audio it was processing.
-        resolveRecovery(for: token)
+        // release the kept audio it was processing. Text that went nowhere else
+        // keeps its audio until it is saved.
+        if keptUntilSaved == nil { resolveRecovery(for: token) } else { retryingRecovery = nil }
         discardRefinementPreparation(for: token)
         // A cancelled session no longer owns the state, the HUD or the last
         // issue, which a newer session may already use.
@@ -395,16 +403,18 @@ extension DictationPipeline {
             var timings = timings
             await previousTail?.value
             if savesHistory { await self.retryHistorySave() }
-            if report.reviewDraft, ownsState, self.generation == token, self.state == .idle {
+            let isSaved = pending.recordID != nil
+            if report.reviewDraft || report.savedOnly != nil, ownsState, self.generation == token, self.state == .idle {
                 // The next recording can start while this tail runs. Never
                 // overwrite its HUD or announce a memory-only draft as saved.
-                self.explainsRefusedPaste = report.refusedPaste
-                defer { self.explainsRefusedPaste = false }
-                if savesHistory && !self.hasUnsavedDictations && self.historyStorageError == nil {
-                    self.publishDeliveryNotice(notice, requiresAttention: noticeRequiresAttention)
+                self.explainsAfterSaving = report.refusedPaste || report.savedOnly != nil
+                defer { self.explainsAfterSaving = false }
+                let warning = String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module)
+                if let reason = report.savedOnly {
+                    let kept = String(localized: "Your text is kept in History.", bundle: .module)
+                    self.publishDeliveryNotice(reason + " " + (isSaved ? kept : warning), requiresAttention: true)
                 } else {
-                    let warning = String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module)
-                    self.publishDeliveryNotice(warning, requiresAttention: true)
+                    self.publishDeliveryNotice(isSaved ? notice : warning, requiresAttention: !isSaved || noticeRequiresAttention)
                 }
             }
             timings.historyMs = Self.elapsed(since: historyStarted)
@@ -414,7 +424,8 @@ extension DictationPipeline {
                 asrMs: transcript.latencyMs, llmMs: llmMs, llmSkippedReason: skipReason, timings: timings
             )
             Self.log.notice("delivery tail historyMs=\(timings.historyMs) processingMs=\(timings.processingMs)")
-            self.lastOutcomeRecordID = savesHistory ? self.lastSavedRecordID : nil
+            // Never an earlier dictation's row when this one could not be saved.
+            self.lastOutcomeRecordID = pending.recordID
             // Never the result of a command waiting for this session.
             if ownsState { self.lastOutcomeGeneration = token }
             self.lastOutcome = outcome
@@ -425,7 +436,7 @@ extension DictationPipeline {
             }
         }
         guard ownsState else { return }
-        publishDeliveryNotice(report.reviewDraft ? nil : notice, requiresAttention: noticeRequiresAttention)
+        publishDeliveryNotice(report.reviewDraft || report.savedOnly != nil ? nil : notice, requiresAttention: noticeRequiresAttention)
     }
 
     private func publishDeliveryNotice(_ notice: String?, requiresAttention: Bool) {

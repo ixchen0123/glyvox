@@ -131,7 +131,8 @@ extension DictationPipeline {
     /// Retries `id`, or the newest kept recording when `id` is nil. Current
     /// processing settings apply; the original delivery target and policy stay.
     /// A caretless target is copied instead of pasted, and a retry during
-    /// onboarding practice only copies: practice never runs a saved script.
+    /// onboarding practice only copies: practice never runs a saved script. After
+    /// Remove History the text only goes to History.
     public func retryRecording(_ id: UUID? = nil) {
         guard !isBusy, let index = recoveryIndex(id) else { return }
         let recovery = recoveries[index]
@@ -143,7 +144,7 @@ extension DictationPipeline {
         retryingRecovery = (token, recovery.info.id)
         if recovery.reviewOnly { reviewGeneration = token }
         set(.transcribing)
-        let delivery: DeliveryPolicy = settings.isOnboardingPractice ? .copyOnly : .retry
+        let delivery: DeliveryPolicy = recovery.savesOnly ? .historyOnly : settings.isOnboardingPractice ? .copyOnly : .retry
         processingTask = Task {
             await process(samples: recovery.samples, seconds: recovery.info.seconds,
                           context: recovery.context, target: recovery.target, token: token, snapshot: snapshot,
@@ -164,17 +165,19 @@ extension DictationPipeline {
         var profileApp = profileApp
         var request = request
         var isCutShort = isCutShort
+        var savesOnly = false
         if let id, let index = recoveries.firstIndex(where: { $0.info.id == id }) {
             isReview = recoveries[index].info.isReview
             profileApp = profileApp ?? recoveries[index].profileApp
             request = request ?? recoveries[index].request
             isCutShort = isCutShort || recoveries[index].isCutShort
+            savesOnly = recoveries[index].savesOnly
             recoveries.remove(at: index)
         }
         if isReview { recoveries.removeAll { $0.info.isReview } }
         let info = PendingRecording(id: id ?? UUID(), createdAt: Date(), seconds: Double(samples.count) / AudioRecorder.sampleRate,
                                     issue: issue, isReview: isReview)
-        recoveries.append(Recovery(info: info, samples: samples, context: context, target: target, reviewOnly: reviewOnly,
+        recoveries.append(Recovery(info: info, samples: samples, context: context, target: target, reviewOnly: reviewOnly, savesOnly: savesOnly,
                                    output: output ?? recordingAtStart?.output ?? selectedOutput(),
                                    profileApp: profileApp, request: request ?? recordingAtStart?.request ?? RecordingRequest(),
                                    isCutShort: isCutShort))

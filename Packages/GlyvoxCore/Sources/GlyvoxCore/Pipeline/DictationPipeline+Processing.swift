@@ -215,6 +215,15 @@ extension DictationPipeline {
             return
         }
 
+        // AD-296: Remove History cleared this recording's destination and context.
+        if delivery == .historyOnly {
+            let notice = String(localized: "Nothing was pasted because you removed History after this recording.", bundle: .module)
+            finishDelivery(DeliveryReport(deliveryError: notice, savedOnly: notice), transcript: transcript, refinement: refinement,
+                           final: final, samples: samples, seconds: seconds, context: context, target: nil, snapshot: snapshot,
+                           token: token, processingStarted: processingStarted, timings: timings)
+            return
+        }
+
         // AD-261: without a refined answer an edit has only the spoken instruction, which
         // would replace the selected text. Nothing is pasted or copied; History keeps it.
         // The same when more is selected than a request can carry.

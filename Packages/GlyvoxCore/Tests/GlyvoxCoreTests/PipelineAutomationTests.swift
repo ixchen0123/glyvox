@@ -761,19 +761,53 @@ final class PipelineAutomationTests: XCTestCase {
 
     func testDataCleanupCoversEveryKeptRecordingAndReviewRecoveryStaysSeparate() async throws {
         do { // DataCleanupAppliesToEveryKeptRecording
-            let fixture = try Fixture(speech: AutomationSpeech([.failure, .failure, .text("Review words"), .text("Review words")]))
+            let fixture = try Fixture(speech: AutomationSpeech([.failure, .failure, .failure, .failure] + ["First", "Second", "Second again"].map { .text($0 + " words") }))
             defer { fixture.cleanUp() }
-            try await recordOnce(fixture)
-            try await recordOnce(fixture)
+            for _ in 0..<3 { try await recordOnce(fixture) }
             try fixture.pipeline.beginDataMaintenance()
             try await fixture.pipeline.prepareDataRemoval(.history)
             fixture.pipeline.endDataMaintenance()
-            XCTAssertEqual(fixture.pipeline.pendingRecordings.count, 2, "History cleanup keeps audio for review")
-            let first = fixture.pipeline.pendingRecordings[0].id
-            fixture.pipeline.retryRecording(first)
-            try await waitUntil("Review-only retry finishes") { fixture.pipeline.reviewOutcome != nil && !fixture.pipeline.isBusy }
+            let kept = fixture.pipeline.pendingRecordings.map(\.id)
+            XCTAssertEqual(kept.count, 3, "History cleanup keeps the audio")
+
+            // AD-296: the words of a retry were shown nowhere, and its audio was gone.
+            // Now they are in History and the command returns them. A failed retry
+            // stays a recording whose text only goes to History.
+            do { _ = try await fixture.pipeline.retryFromAutomation(kept[0]); XCTFail("The first retry fails") } catch {}
+            XCTAssertEqual(Set(fixture.pipeline.pendingRecordings.map(\.id)), Set(kept))
+            var notices: [(text: String, reopens: Bool)] = []
+            fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] in
+                if case .notice(let text, _) = $0 { notices.append((text, pipeline?.reopensRecordingWindow ?? false)) }
+            }
+            let finished = try await fixture.pipeline.retryFromAutomation(kept[0])
+            XCTAssertEqual(finished.outcome.final, "First words")
+            let record = try XCTUnwrap(finished.record)
+            XCTAssertEqual(record.finalText, "First words")
+            XCTAssertEqual(record.deliveryStatus, .notDelivered)
+            XCTAssertNil(record.appBundleId)
+            let reason = "Nothing was pasted because you removed History after this recording."
+            XCTAssertEqual(record.error, reason)
+            XCTAssertEqual(notices.map(\.text), [reason + " Your text is kept in History."])
+            XCTAssertEqual(notices.map(\.reopens), [true], "Home's and the menu's retry show it too")
+            XCTAssertFalse(fixture.pipeline.reopensRecordingWindow)
+            XCTAssertNil(fixture.pipeline.reviewOutcome)
+            XCTAssertEqual(Set(fixture.pipeline.pendingRecordings.map(\.id)), Set(kept.dropFirst()))
+
+            // Until the text is saved, its audio stays. Retrying again replaces the text.
+            try fixture.history.refuseDictations(true)
+            for words in ["Second words", "Second again words"] {
+                let unsaved = try await fixture.pipeline.retryFromAutomation(kept[1])
+                XCTAssertEqual(unsaved.outcome.final, words)
+                XCTAssertNil(unsaved.record, "Never the row of an earlier dictation")
+                XCTAssertEqual(Set(fixture.pipeline.pendingRecordings.map(\.id)), Set(kept.dropFirst()))
+                XCTAssertEqual(notices.last?.text, reason + " History could not be saved. Your unsaved dictations remain in memory.")
+            }
+            try fixture.history.refuseDictations(false)
+            await fixture.pipeline.retryHistorySave()
+            XCTAssertEqual(try fixture.history.recent().map(\.finalText).sorted(), ["First words", "Second again words"])
+            XCTAssertEqual(fixture.pipeline.pendingRecordings.map(\.id), [kept[2]])
             XCTAssertTrue(fixture.probe.scripts.isEmpty, "Cleaned recordings never deliver to their old destination")
-            XCTAssertEqual(fixture.pipeline.pendingRecordings.count, 1)
+            XCTAssertTrue(fixture.probe.insertedTexts.isEmpty)
 
             try fixture.pipeline.beginDataMaintenance()
             try await fixture.pipeline.prepareDataRemoval(.audio)

@@ -57,6 +57,10 @@ Recording, the window's own media work, downloads and pending history writes mus
 main-actor pipeline fence blocks all new entry points, save retry and retention.
 History-only cleanup turns pending retained audio into detached assets before
 forgetting its text; audio-only cleanup strips samples from pending text saves.
+A dictation kept for retry survives Remove History as audio only, without its
+destination, app or context. Retrying it later from Home, the menu or the command
+line saves its text in History as not delivered and says so; it is never pasted and
+runs no script. The audio is released only once that text is saved (AD-296).
 Generation invalidation rejects late transcription callbacks. Playback stops as the
 fence begins. Notifications refresh History and sidebar statistics after cleanup.
 

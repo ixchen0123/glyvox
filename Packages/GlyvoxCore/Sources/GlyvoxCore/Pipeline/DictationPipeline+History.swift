@@ -45,9 +45,12 @@ extension DictationPipeline {
             guard let historyStore else { return }
             while let pending = unsavedHistory.first {
                 let audio = settings.audioRetention == .off ? nil : pending.samples
-                let saved = try await Task.detached { try historyStore.save(pending.record, samples: audio) }.value
+                let record = pending.record
+                let saved = try await Task.detached { try historyStore.save(record, samples: audio) }.value
                 lastSavedRecordID = saved.id
-                unsavedHistory.removeFirst()
+                pending.recordID = saved.id
+                unsavedHistory.removeAll { $0 === pending }
+                if let id = pending.recoveryID { recoveries.removeAll { $0.info.id == id } }
             }
             historyStorageError = nil
         } catch {
@@ -132,21 +135,25 @@ extension DictationPipeline {
             while let pending = unsavedHistory.first {
                 if let samples = pending.samples, !samples.isEmpty {
                     guard let history else { throw CleanupError.storageUnavailable }
+                    let createdAt = pending.record.createdAt
                     _ = try await Task.detached {
-                        try history.saveRecording(samples: samples, createdAt: pending.record.createdAt)
+                        try history.saveRecording(samples: samples, createdAt: createdAt)
                     }.value
                 }
                 unsavedHistory.removeFirst()
             }
             recoveries = recoveries.map { saved in
                 var saved = saved
-                saved.context = .empty; saved.target = nil; saved.reviewOnly = true
+                saved.context = .empty; saved.target = nil
+                // A retry is a new request, so its text belongs in History again. Its old
+                // destination is gone, and only History's own sheet shows a review.
+                saved.savesOnly = !saved.reviewOnly
                 return saved
             }
         } else if scope.removesHistory {
             unsavedHistory = []
         } else {
-            unsavedHistory = unsavedHistory.map { ($0.record, nil) }
+            for pending in unsavedHistory { pending.samples = nil }
         }
         if scope.removesAudio { recoveries = []; retryingRecovery = nil }
         if scope.removesHistory {

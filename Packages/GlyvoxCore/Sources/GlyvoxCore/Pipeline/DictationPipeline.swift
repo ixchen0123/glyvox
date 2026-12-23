@@ -216,7 +216,11 @@ public final class DictationPipeline {
         let samples: [Float]
         var context: AppContext
         var target: InsertionTarget?
+        /// Belongs to History's review sheet, which shows the text itself.
         var reviewOnly: Bool
+        /// Remove History cleared where this recording was going, so a retry only
+        /// saves its text (AD-296).
+        var savesOnly = false
         let output: OutputSnapshot
         /// The original destination app, so a retry resolves its app rule again.
         var profileApp: String? = nil
@@ -232,7 +236,23 @@ public final class DictationPipeline {
     var wordlessSession: (token: UUID, kept: Bool)?
     /// Gaps of the last review-only run with `marksGaps`.
     var reviewGaps: [TranscriptGap] = []
-    var unsavedHistory: [(record: DictationRecord, samples: [Float]?)] = []
+    /// A dictation waiting for its History row. The delivery tail keeps a reference
+    /// to learn whether its own text was saved.
+    @MainActor final class UnsavedDictation {
+        let record: DictationRecord
+        var samples: [Float]?
+        /// The kept recording this text came from, released only once it is saved.
+        let recoveryID: UUID?
+        /// The saved row; nil until then.
+        var recordID: Int64?
+
+        init(_ record: DictationRecord, samples: [Float]?, recoveryID: UUID? = nil) {
+            self.record = record
+            self.samples = samples
+            self.recoveryID = recoveryID
+        }
+    }
+    var unsavedHistory: [UnsavedDictation] = []
     let historyDirectory: URL?
     public internal(set) var historyStore: HistoryStore?
     public internal(set) var lastOutcome: DictationOutcome?
@@ -250,10 +270,12 @@ public final class DictationPipeline {
     /// Why the dictation being processed stopped by itself. Nil when the user stopped
     /// it, and for a retry of an older recording.
     public var limitStopNotice: String? { limitStop?.token == generation ? limitStop?.notice : nil }
-    /// A review closes the recording window. It opens again only for what the user cannot know:
-    /// why a recording stopped by itself (AD-265), or that Paste did not paste (AD-278).
-    public var reopensRecordingWindow: Bool { limitStopNotice != nil || explainsRefusedPaste }
-    var explainsRefusedPaste = false
+    /// Delivery or a review closes the recording window. It opens again only for what the user
+    /// cannot know: why a recording stopped by itself (AD-265), that Paste did not paste
+    /// (AD-278), or where a retried text went (AD-296).
+    public var reopensRecordingWindow: Bool { limitStopNotice != nil || explainsAfterSaving }
+    /// Set while the delivery tail publishes such a notice.
+    var explainsAfterSaving = false
     public internal(set) var lastRecordingDuration: TimeInterval = 0
 
     public var onStateChange: ((PipelineState) -> Void)?
@@ -408,6 +430,8 @@ public final class DictationPipeline {
         case practice
         /// Retries during practice never paste or run a script.
         case copyOnly
+        /// Retries after Remove History: the text goes to History and nowhere else (AD-296).
+        case historyOnly
     }
     var contextAtStart: AppContext = .empty
     var processingTask: Task<Void, Never>?

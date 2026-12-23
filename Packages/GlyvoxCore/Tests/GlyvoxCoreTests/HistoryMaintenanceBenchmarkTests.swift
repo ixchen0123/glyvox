@@ -37,7 +37,7 @@ final class HistoryMaintenanceBenchmarkTests: XCTestCase {
         // The pipeline's own save path: what every delivered dictation runs.
         var saveMs: [Double] = []
         for _ in 0..<15 {
-            pipeline.unsavedHistory.append((record(text: Self.sentence, date: Date()), samples))
+            pipeline.unsavedHistory.append(.init(record(text: Self.sentence, date: Date()), samples: samples))
             let started = ContinuousClock.now
             await pipeline.retryHistorySave()
             saveMs.append(Self.milliseconds(ContinuousClock.now - started))

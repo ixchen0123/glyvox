@@ -323,7 +323,7 @@ final class AudioHistoryTests: XCTestCase {
                 factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }))
             let revision = pipeline.audioRevision
 
-            pipeline.unsavedHistory.append((record(), [0.3, 0.4]))
+            pipeline.unsavedHistory.append(.init(record(), samples: [0.3, 0.4]))
             await pipeline.retryHistorySave()
             XCTAssertNil(pipeline.historyStorageError)
             XCTAssertEqual(try store.recordings().entries.count, 2, "The save keeps the expired asset for the periodic pass")
