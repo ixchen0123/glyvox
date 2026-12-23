@@ -1178,6 +1178,24 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
+    /// The text is still selected when words are copied instead of pasted, so following a "press
+    /// ⌘V" would replace it after all. No language may ask for it.
+    func testCopyingOverASelectionNeverAsksToPasteInAnyLanguage() throws {
+        let languages = Bundle.module.localizations.filter { $0 != "Base" }
+        XCTAssertGreaterThanOrEqual(languages.count, 5)
+        for language in languages {
+            let path = try XCTUnwrap(Bundle.module.path(forResource: language, ofType: "lproj"), language)
+            let strings = try XCTUnwrap(Bundle(path: path), language)
+            func text(_ key: String) -> String { strings.localizedString(forKey: key, value: key, table: nil) }
+            for key in ["Selected text unchanged. Refinement failed, so your words were copied.", "Dictation copied"] {
+                XCTAssertFalse(text(key).contains("⌘"), "\(language): \(text(key))")
+            }
+            // The ordinary notice does ask, so this check can tell the two apart.
+            XCTAssertTrue(text("Dictation copied. Press ⌘V to paste.").contains("⌘V"), language)
+        }
+        XCTAssertEqual(TextInserter.unconfirmedNotice, "Dictation copied")
+    }
+
     /// Ordinary dictation keeps its promise: a refinement failure still inserts the raw text. So
     /// does a selection with refinement off, where the words only ever replace it.
     func testAFailedDictationWithoutASelectionStillInsertsTheRawText() async throws {
