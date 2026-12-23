@@ -103,7 +103,8 @@ final class TranscriberWireTests: XCTestCase {
 
     /// Every transcriber of a retiring model names it in its failures (AD-269).
     func testRetiredModelsAreNamedByTheirTranscribers() async throws {
-        for entry in SpeechModelRetirement.all {
+        // A provider that switches models by itself keeps answering (AD-283).
+        for entry in SpeechModelRetirement.all where entry.replacement == nil {
             let s = session { _ in (404, "") }
             defer { s.invalidateAndCancel() }
             let later: @Sendable () -> Date = { entry.date.addingTimeInterval(3600) }

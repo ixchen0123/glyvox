@@ -379,9 +379,16 @@ enum LocalE2E {
                     let started = ContinuousClock.now
                     media.importFile(URL(fileURLWithPath: path), configuration: configuration)
                     let deadline = ContinuousClock.now.advanced(by: .seconds(900))
+                    // AD-288: each change of the bar and the time left, to compare with the real end.
+                    var progress: [[String: Double]] = []
                     while media.isBusy, ContinuousClock.now < deadline {
                         try await Task.sleep(for: .milliseconds(200))
+                        guard let share = media.progress, share != progress.last?["progress"] else { continue }
+                        let passed = started.duration(to: .now).components
+                        progress.append(["seconds": Double(passed.seconds) + Double(passed.attoseconds) / 1e18, "progress": share,
+                                         "left": media.secondsRemaining ?? -1])
                     }
+                    report["progress"] = progress
                     let elapsed = started.duration(to: .now).components
                     report["mediaMs"] = Double(elapsed.seconds) * 1_000 + Double(elapsed.attoseconds) / 1e15
                     guard !media.isBusy, let document = media.document else { throw E2EError.pipeline(media.issue ?? "busy") }

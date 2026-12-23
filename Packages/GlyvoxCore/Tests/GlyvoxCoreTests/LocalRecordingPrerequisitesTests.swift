@@ -106,7 +106,7 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
         do {
             let cases: [(String, (inout RecordingPrerequisites.Environment) -> Void)] = [
                 ("microphone", { $0.microphoneAuthorized = false }),
-                ("Accessibility", { $0.accessibilityAuthorized = false }),
+                ("text insertion", { $0.accessibilityAuthorized = false }),
                 ("unavailable", { $0.devices = [] }),
                 ("speech model", { $0.installed = { _ in false } }),
             ]

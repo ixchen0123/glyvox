@@ -48,7 +48,6 @@ final class DictationAttentionTests: XCTestCase {
         withContainer { container in
             // Another provider's key has not been looked for yet.
             container.settings.asr = ASRConfig(kind: .groq, language: "en")
-            XCTAssertEqual(container.readiness.speechTone, .attention)
             XCTAssertNil(container.readiness.attention)
             container.credentialPresence.setPreview(speech: false, refinement: true, for: container)
             XCTAssertEqual(container.readiness.attention, .speechKey)

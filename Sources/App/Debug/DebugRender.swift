@@ -697,7 +697,7 @@ enum DebugRender {
                 DictationFlag(kind: .number, text: "8080", snippet: "…port 8080 on…"),
                 DictationFlag(kind: .negation, text: "not", snippet: "…should not restart…"),
             ], handling: .showAndWait)), levels: [], elapsed: 0)),
-        ]
+        ] + (RenderMode.value("NOTICE").map { [("notice-given", HUDSnapshot(state: .notice($0), levels: [], elapsed: 0))] } ?? [])
         var images: [NSImage] = []
         var classicWidths: [String: CGFloat] = [:]
         for style in HUDStyle.visibleStyles {
