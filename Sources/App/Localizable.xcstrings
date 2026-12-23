@@ -2985,6 +2985,34 @@
         }
       }
     },
+    "Allow Glyvox under Login Items in System Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite Glyvox en Ítems de inicio, en Ajustes del Sistema"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定の「ログイン項目」で Glyvox を許可してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“系统设置”的“登录项”中允许 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「系統設定」的「登入項目」中允許 Glyvox"
+          }
+        }
+      }
+    },
     "Can’t find that switch? Select Glyvox, click − to remove it, then add it again and click “Override System Protections”." : {
       "localizations" : {
         "es" : {
@@ -4578,34 +4606,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 用它來偵測快速鍵、把文字貼到游標處，並在這台 Mac 上確認文字有貼上。"
-          }
-        }
-      }
-    },
-    "Glyvox waits in the menu bar, without opening a window" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox espera en la barra de menús, sin abrir ninguna ventana"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox はウインドウを開かず、メニューバーで待機します"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 会在菜单栏等候，不打开窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 會在選單列等候，不開啟視窗"
           }
         }
       }
@@ -14729,13 +14729,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 无法完成更改，请重试。"
+            "value" : "macOS 无法完成更改。请重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 無法完成變更，請再試一次。"
+            "value" : "macOS 無法完成變更。請再試一次。"
           }
         }
       }
@@ -14820,34 +14820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型沒有下載完"
-          }
-        }
-      }
-    },
-    "Move Glyvox to the Applications folder to use this" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para usarlo, mueve Glyvox a la carpeta Aplicaciones"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用するには、Glyvox を「アプリケーション」フォルダに移動してください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先将 Glyvox 移到“应用程序”文件夹"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請先把 Glyvox 移到「應用程式」檔案夾"
           }
         }
       }
@@ -14987,7 +14959,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登入時打開"
+            "value" : "在登入時打開"
           }
         }
       }
@@ -15245,30 +15217,30 @@
         }
       }
     },
-    "Removing Glyvox from Login Items" : {
+    "Removing login item" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eliminando Glyvox de Ítems de inicio"
+            "value" : "Eliminando el ítem de inicio"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ログイン項目から Glyvox を削除中"
+            "value" : "ログイン項目を削除中"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在从登录项移除 Glyvox"
+            "value" : "正在移除登录项"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在從登入項目移除 Glyvox"
+            "value" : "正在移除登入項目"
           }
         }
       }
@@ -15694,34 +15666,6 @@
         }
       }
     },
-    "To allow this, turn on Glyvox in Login Items in System Settings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para permitirlo, activa Glyvox en Ítems de inicio, en Ajustes del Sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "許可するには、システム設定の「ログイン項目」で Glyvox をオンにしてください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如要允许，请在“系统设置”的“登录项”中开启 Glyvox"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "若要允許，請在「系統設定」的「登入項目」開啟 Glyvox"
-          }
-        }
-      }
-    },
     "Try again later, or use another option." : {
       "localizations" : {
         "es" : {
@@ -15802,6 +15746,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用"
+          }
+        }
+      }
+    },
+    "Waits in the menu bar for your shortcut, without opening a window" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera tu atajo en la barra de menús, sin abrir ninguna ventana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウを開かず、メニューバーでショートカットを待ちます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏等候你的快捷键，不会打开窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列等候你的快速鍵，不會打開視窗"
           }
         }
       }

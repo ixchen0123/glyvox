@@ -74,7 +74,7 @@ extension AppContainer {
                     guard !self.isolatedData else { return }
                     AppResetAdapters.resetPreferences(in: .standard, domains: AppResetAdapters.preferenceDomains)
                 },
-                .init("loginItem", title: String(localized: "Removing Glyvox from Login Items")) {
+                .init("loginItem", title: String(localized: "Removing login item")) {
                     try self.loginItem.remove()
                 },
                 .init("permissions", title: String(localized: "Resetting app permissions")) {

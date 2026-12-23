@@ -27,10 +27,10 @@ struct LoginItemRow: View {
 
     private var detail: String {
         switch item.issue {
-        case .needsApproval: String(localized: "To allow this, turn on Glyvox in Login Items in System Settings")
-        case .notInstalled: String(localized: "Move Glyvox to the Applications folder to use this")
+        case .needsApproval: String(localized: "Allow Glyvox under Login Items in System Settings")
+        case .notInstalled: String(localized: "Move Glyvox to Applications, then open it again")
         case .failed: String(localized: "macOS couldn’t change this. Try again.")
-        case nil: String(localized: "Glyvox waits in the menu bar, without opening a window")
+        case nil: String(localized: "Waits in the menu bar for your shortcut, without opening a window")
         }
     }
 }

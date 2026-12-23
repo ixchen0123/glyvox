@@ -304,7 +304,7 @@ enum SettingsHandlers {
         item.refresh()
         if on, !item.isOn {
             guard item.canRegister else {
-                throw ControlError(.setupRequired, "Move Glyvox to the Applications folder first.")
+                throw ControlError(.setupRequired, "Move Glyvox to Applications, then open it again.")
             }
             guard item.state != .needsApproval else {
                 throw ControlError(.setupRequired, "Login Items in System Settings does not allow Glyvox to open at login.",
