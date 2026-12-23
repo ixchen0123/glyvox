@@ -93,9 +93,9 @@ struct SendSettings: View {
                     }
                 }
                 RowDivider()
-                SettingRow(title: "Code-like words hold sending",
+                SettingRow(title: "Don't send if there are code-like words",
                            subtitle: "File names, paths and identifiers that aren't in Vocabulary") {
-                    Toggle("Code-like words hold sending", isOn: $settings.identifiersHoldSend)
+                    Toggle("Don't send if there are code-like words", isOn: $settings.identifiersHoldSend)
                         .labelsHidden().toggleStyle(.softSwitch)
                 }
                 RowDivider()

@@ -89,7 +89,7 @@ public actor AppleSpeechTranscriber: Transcriber {
                                             attributeOptions: readsConfidence ? preset.attributeOptions.union([.transcriptionConfidence, .audioTimeRange])
                                                                 : preset.attributeOptions)
         guard await AssetInventory.status(forModules: [transcriber]) == .installed else {
-            throw TranscriberError.providerFailure("Apple Speech", String(localized: "Language assets are not installed. Open Models and load Apple Speech before retrying.", bundle: .module))
+            throw TranscriberError.providerFailure("Apple Speech", String(localized: "The language for Apple Speech isn't installed. Connect to the internet, then retry to install it.", bundle: .module))
         }
         try Task.checkCancellation()
         let analyzer = SpeechAnalyzer(modules: [transcriber])

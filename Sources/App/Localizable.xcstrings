@@ -2165,30 +2165,60 @@
         }
       }
     },
-    "%lld unfinished recording(s) could not be read. Check folder access. Other recordings can still be recovered; Remove Audio Files in Settings clears unreadable drafts too." : {
+    "%lld unfinished recordings could not be read. Check folder access. Other recordings can still be recovered. Remove Audio Files in Settings clears the unreadable ones, but it also deletes all your saved audio." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unfinished recording could not be read. Check folder access. Other recordings can still be recovered. Remove Audio Files in Settings clears the unreadable one, but it also deletes all your saved audio."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unfinished recordings could not be read. Check folder access. Other recordings can still be recovered. Remove Audio Files in Settings clears the unreadable ones, but it also deletes all your saved audio."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron leer %lld grabaciones sin terminar. Revisa el acceso a la carpeta. Las demás grabaciones aún se pueden recuperar; “Eliminar archivos de audio” en Ajustes también borra los borradores ilegibles."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo leer %lld grabación sin terminar. Revisa el acceso a la carpeta. Las demás grabaciones aún se pueden recuperar. “Eliminar archivos de audio” en Ajustes borra la ilegible, pero también todo el audio guardado."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudieron leer %lld grabaciones sin terminar. Revisa el acceso a la carpeta. Las demás grabaciones aún se pueden recuperar. “Eliminar archivos de audio” en Ajustes borra las ilegibles, pero también todo el audio guardado."
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 件の未完了の録音を読み取れませんでした。フォルダへのアクセス権を確認してください。ほかの録音は引き続き復元できます。「設定」の「音声ファイルを削除」を実行すると、読み取れない下書きも消去されます。"
+            "value" : "%lld 件の未完了の録音を読み取れませんでした。フォルダへのアクセス権を確認してください。ほかの録音は引き続き復元できます。「設定」の「音声ファイルを削除」を実行すると読み取れない録音は消去されますが、保存済みの音声もすべて削除されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有 %lld 个未完成的录音无法读取。请检查文件夹访问权限。其他录音仍可恢复；在“设置”中执行“移除音频文件”也会清除无法读取的草稿。"
+            "value" : "有 %lld 个未完成的录音无法读取。请检查文件夹访问权限。其他录音仍可恢复。在“设置”中执行“移除音频文件”会清除这些无法读取的录音，但也会删除所有已保存的音频。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有 %lld 個未完成的錄音無法讀取。請檢查資料夾存取權限。其他錄音仍可復原；在「設定」中執行「移除音訊檔案」也會清除無法讀取的草稿。"
+            "value" : "有 %lld 個未完成的錄音無法讀取。請檢查資料夾存取權限。其他錄音仍可復原。在「設定」中執行「移除音訊檔案」會清除這些無法讀取的錄音，但也會刪除所有已儲存的音訊。"
           }
         }
       }
@@ -8350,30 +8380,30 @@
         }
       }
     },
-    "Code-like words hold sending" : {
+    "Don't send if there are code-like words" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retener el envío si hay palabras tipo código"
+            "value" : "No enviar si hay palabras tipo código"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コードのような語では送信を保留"
+            "value" : "コードのような語があるときは送信しない"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "类似代码的词会暂停发送"
+            "value" : "有类似代码的词时不发送"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "類似程式碼的字會暫停送出"
+            "value" : "有類似程式碼的字時不送出"
           }
         }
       }
@@ -12735,13 +12765,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导出 %@"
+            "value" : "导出  %@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯出 %@"
+            "value" : "匯出  %@"
           }
         }
       }
@@ -28576,7 +28606,7 @@
         }
       }
     },
-    "Save or approve access to the Soniox key that owns these uploads, then retry cleanup." : {
+    "Save the Soniox key used to upload these files, or allow access to it, then retry cleanup." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {

@@ -2141,30 +2141,30 @@
         }
       }
     },
-    "Audio capture fell behind. Recording stopped; the saved audio can be recovered from Transcribe." : {
+    "Glyvox couldn't keep up with the audio, so recording stopped. What was recorded is saved in Transcribe." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo capturar el audio a tiempo. La grabación se detuvo; el audio guardado se puede recuperar desde Transcribir."
+            "value" : "Glyvox no pudo seguir el ritmo del audio y la grabación se detuvo. Lo grabado está guardado en Transcribir."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声の取り込みが追いつかなくなったため、録音を停止しました。保存された音声は「文字起こし」から復元できます。"
+            "value" : "音声の取り込みが追いつかなくなったため、録音を停止しました。それまでの録音は「文字起こし」に保存されています。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "来不及处理音频，录音已停止。已保存的音频可从“转录”中恢复。"
+            "value" : "来不及处理音频，录音已停止。已录下的部分保存在“转录”中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "來不及處理音訊，錄音已停止。已儲存的音訊可從「轉錄」中復原。"
+            "value" : "來不及處理音訊，錄音已停止。已錄下的部分保存在「轉錄」中。"
           }
         }
       }
@@ -6034,30 +6034,30 @@
         }
       }
     },
-    "Language assets are not installed. Open Models and load Apple Speech before retrying." : {
+    "The language for Apple Speech isn't installed. Connect to the internet, then retry to install it." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los recursos de idioma no están instalados. Abre Modelos y carga Apple Speech antes de reintentar."
+            "value" : "El idioma de Apple Speech no está instalado. Conéctate a internet y vuelve a intentarlo para instalarlo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech の言語がインストールされていません。「モデル」を開いて Apple Speech を読み込んでから、再試行してください。"
+            "value" : "Apple Speech の言語がインストールされていません。インターネットに接続して再試行すると、インストールされます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "语言资源尚未安装。请打开“模型”并加载 Apple Speech 后重试。"
+            "value" : "Apple Speech 的语言尚未安装。请连接互联网后重试，Glyvox 会自动安装。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語言資源尚未安裝。請打開「模型」並載入 Apple Speech 後再重試。"
+            "value" : "Apple Speech 的語言尚未安裝。請連上網路後再重試，Glyvox 會自動安裝。"
           }
         }
       }
@@ -11163,30 +11163,30 @@
         }
       }
     },
-    "The audio clock changed. Recording stopped to preserve the saved timeline." : {
+    "The audio device's timing changed, so recording stopped. What was recorded is saved in Transcribe." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambió el reloj del dispositivo de audio. La grabación se detuvo para que los tiempos guardados no se desajusten."
+            "value" : "Cambió el reloj del dispositivo de audio y la grabación se detuvo. Lo grabado está guardado en Transcribir."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声デバイスの時刻の基準が変わりました。保存済みの時刻がずれないよう、録音を停止しました。"
+            "value" : "音声デバイスの時刻の基準が変わったため、録音を停止しました。それまでの録音は「文字起こし」に保存されています。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音频设备的时间基准发生了变化。录音已停止，以免已保存的时间错乱。"
+            "value" : "音频设备的时间基准发生了变化，录音已停止。已录下的部分保存在“转录”中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音訊裝置的時間基準改變了。錄音已停止，以免已儲存的時間錯亂。"
+            "value" : "音訊裝置的時間基準改變了，錄音已停止。已錄下的部分保存在「轉錄」中。"
           }
         }
       }

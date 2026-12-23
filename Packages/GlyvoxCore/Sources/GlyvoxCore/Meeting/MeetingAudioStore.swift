@@ -13,7 +13,7 @@ public enum MeetingError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .storage: return String(localized: "The recording could not be saved. Check disk access, then recover it from Transcribe.", bundle: .module)
-        case .invalidClock: return String(localized: "The audio clock changed. Recording stopped to preserve the saved timeline.", bundle: .module)
+        case .invalidClock: return String(localized: "The audio device's timing changed, so recording stopped. What was recorded is saved in Transcribe.", bundle: .module)
         case .permission: return String(localized: "Allow Microphone and Screen & System Audio Recording in System Settings, then try again.", bundle: .module)
         case .noDisplay: return String(localized: "No display is available for app audio capture. Connect a display and try again.", bundle: .module)
         case .sourceGone: return String(localized: "The selected app is no longer running. Choose it again.", bundle: .module)
