@@ -6,8 +6,10 @@ public struct MistralTranscriber: Transcriber {
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
 
-    public init(apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil) {
-        self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
+    public init(apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil,
+                now: @escaping @Sendable () -> Date = { Date() }) {
+        self.apiKey = apiKey; self.timeout = timeout
+        http = TranscriptionHTTP(session: session, kind: .mistral, model: "voxtral-mini-latest", now: now)
     }
 
     public func prepare() async throws {}

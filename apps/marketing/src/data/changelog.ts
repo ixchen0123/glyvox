@@ -46,6 +46,79 @@ export interface ChangelogEntry {
 // and refuses to prepare a release that has none. Give every change a kind
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
+  // Draft of 0.36.0. At release: set the date to the UTC day of publication.
+  {
+    id: "0-36-0",
+    version: "0.36.0",
+    date: "2026-12-25",
+    title: "Claude Code and Codex in guided setup",
+    changes: [
+      {
+        title: "Choose Claude Code or Codex in guided setup",
+        description:
+          "If Claude Code or Codex is installed and you are signed in, the last step of guided setup can now use it to tidy your words with your Claude or ChatGPT subscription. Setup tells you where your words go, sends a sample, and turns refinement on only if that works. If not, it says whether you need to sign in, have reached your usage limit or are offline. Where Apple Intelligence is available, it is still suggested first. While refinement is off, Open Models on Home takes you straight to its settings.",
+        kind: "new",
+      },
+      {
+        title: "A countdown before a recording stops",
+        description:
+          "When a dictation nears its recording limit, the recording window counts down the last 30 seconds. The limit is 10 minutes unless you set a shorter one in Settings. If the recording stops there, Glyvox pastes what you said until then and tells you why it stopped, so you know the rest wasn’t recorded. It doesn’t send the message for you in that case. With a limit under two minutes the countdown is shorter, and under 20 seconds there is none.",
+        kind: "new",
+      },
+      {
+        title: "Another model when a download can’t be reached",
+        description:
+          "Most speech models that run on your Mac have a single download source, and some networks can’t reach it. When that happens, guided setup and Models now offer SenseVoice, which can also be downloaded from another source. It recognizes Chinese, Cantonese, English, Japanese and Korean, so the button appears only if you dictate in one of these languages. Nothing changes until you press it.",
+        kind: "new",
+      },
+      {
+        title: "A notice before a cloud speech model is retired",
+        description:
+          "OpenAI plans to retire GPT-4o Transcribe and GPT-4o Mini Transcribe on February 26, 2027, and Mistral plans to retire Voxtral Mini Transcribe on April 30, 2027. Whisper 1 on OpenRouter may stop working too. Models now shows these dates, and Home reminds you if dictation or one of your profiles uses such a model. Glyvox never changes your model by itself, so choose another one before then.",
+        kind: "new",
+      },
+      {
+        title: "No long wait for refinement when you are offline",
+        description:
+          "Without a connection, Claude Code could keep you waiting for about a minute before your words appeared, and Codex for more than ten seconds. Glyvox now notices, pastes your words without refinement right away and tells you that you are offline. If you used the Edit shortcut, the selected text stays as it was.",
+        kind: "improved",
+      },
+      {
+        title: "Clearer errors from Claude Code and Codex",
+        description:
+          "When Claude Code or Codex fails, Glyvox now shows the tool’s own message instead of a code such as “HTTP 1”, which said nothing about the cause.",
+        kind: "improved",
+      },
+      {
+        title: "Cancelling during refinement keeps your words",
+        description:
+          "If you cancelled a dictation while it was being refined, the words already recognized were lost. They now stay in History, marked as cancelled, and nothing is pasted or copied. Cancelling earlier, while you speak or while speech is being transcribed, still discards the dictation.",
+        kind: "fixed",
+      },
+      {
+        title: "Transcribe finishes a file even if a part can’t be recognized",
+        description:
+          "If a model on this Mac couldn’t finish one part of a file, the whole transcription stopped there, and Resume stopped at the same place again. Transcribe now marks that part with its time and finishes the rest. The transcript and copied text show where words are missing, exported SRT subtitles leave that part empty, and summaries say that they may be incomplete. To finish a file that got stuck before, choose Resume.",
+        kind: "fixed",
+      },
+      {
+        title: "Models on this Mac no longer drop words without a notice",
+        description:
+          "Many local models can write only so much text for each stretch of audio. With very dense speech, or when a model got stuck repeating a phrase, the words after that point could be missing. Since 0.35.1, some models transcribe such a stretch again in shorter pieces. Now Qwen3-ASR, Whisper and the other local models with this limit do so too. If a model still can’t finish a dictation, Glyvox tells you and keeps the recording.",
+        kind: "fixed",
+      },
+      {
+        title: "GPT-4o Transcribe no longer cuts off long recordings",
+        description:
+          "OpenAI’s GPT-4o Transcribe and GPT-4o Mini Transcribe can write only so much text per request, so the end of a long dictation or file could be missing without a notice. Glyvox now sends recordings over four minutes in parts, split at quiet points, and joins the text in order. This also applies to these models on OpenRouter. If the text still comes back incomplete, Glyvox tells you and keeps the recording.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
   // Draft for the next release. At release: confirm the version and set the
   // date to the UTC day of publication.
   {
@@ -183,7 +256,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.35.0-build.930",
     },
   },
   {

@@ -1850,6 +1850,8 @@ private final class RetryDeliveryFixture {
                 XCTFail("Practice and retry fixtures never refine"); return nil
             }), recorder: recorder,
             inserter: inserter, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
+        // Like the app, name no frontmost app while Glyvox itself is in front; never read the Mac's real one.
+        pipeline.frontmostBundleID = { bundleID == Bundle.main.bundleIdentifier ? nil : bundleID }
         pipeline.onOutputDelivered = { [weak self] in self?.delivered += 1 }
     }
 

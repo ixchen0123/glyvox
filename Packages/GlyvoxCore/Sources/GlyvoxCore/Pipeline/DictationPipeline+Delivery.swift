@@ -27,6 +27,8 @@ extension DictationPipeline {
         var sendRequest: SendRequest?
         var submitted: Bool?
         var flags: [DictationFlag]?
+        /// The recording stopped at its limit, so Return did not follow the paste (AD-265).
+        var unsentAtLimit = false
     }
 
     /// A script can have external side effects, so it is never retried and never
@@ -239,8 +241,7 @@ extension DictationPipeline {
             }
         case .send where speed.stoppedAtLimit:
             report.submitted = false
-            report.notice = String(localized: "Pasted, not sent.", bundle: .module)
-            report.noticeRequiresAttention = false
+            report.unsentAtLimit = true
         case .send(let window):
             switch await performSend(window: window, target: target, stopRequested: stopRequested, token: token) {
             case true?:
@@ -307,6 +308,10 @@ extension DictationPipeline {
                     : String(localized: "\(reason); raw text inserted.", bundle: .module))
                 : String(localized: "\(reason); raw text is available in History.", bundle: .module)
         }
+        if report.unsentAtLimit {
+            // Added to why the text is raw, never instead of it.
+            notice = [notice, String(localized: "Pasted, not sent.", bundle: .module)].compactMap { $0 }.joined(separator: "\n")
+        }
 
         let app = historyApp(context: context, target: target, snapshot: snapshot)
         let record = DictationRecord(
@@ -352,7 +357,8 @@ extension DictationPipeline {
         // A cancelled session no longer owns the state, the HUD or the last
         // issue, which a newer session may already use.
         let ownsState = !report.cancelledBeforeWriting
-        if let stop = limitStop, stop.token == token {
+        let stop = limitStop?.token == token ? limitStop : nil
+        if let stop {
             // The recording ended by itself: say so before any delivery notice.
             notice = [stop.notice, notice].compactMap { $0 }.joined(separator: "\n")
             noticeRequiresAttention = true
@@ -372,6 +378,10 @@ extension DictationPipeline {
             if report.reviewDraft, ownsState, self.generation == token, self.state == .idle {
                 // The next recording can start while this tail runs. Never
                 // overwrite its HUD or announce a memory-only draft as saved.
+                // The review closed the recording window, which opens again only
+                // while the reason a recording stopped by itself is set (AD-265).
+                self.limitStop = stop
+                defer { self.limitStop = nil }
                 if savesHistory && !self.hasUnsavedDictations && self.historyStorageError == nil {
                     self.publishDeliveryNotice(notice, requiresAttention: noticeRequiresAttention)
                 } else {

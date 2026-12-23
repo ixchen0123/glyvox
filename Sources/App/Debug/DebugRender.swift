@@ -325,10 +325,9 @@ enum DebugRender {
                     } else if pageName == "media-editor" {
                         MediaDocumentEditor(initial: quietDocument ?? MediaPreview.document).ignoresSafeArea()
                     } else if pageName == "model-languages" {
-                        // AD-145: the model info sheet; `MODEL_LANGUAGES=<catalogue ID>` picks the model.
-                        let entry = ModelCatalogue.entries.first { $0.id == (RenderMode.value("MODEL_LANGUAGES") ?? "qwen3:1.7b") }
-                            ?? ModelCatalogue.entries[0]
-                        ModelInfoSheet(info: ModelInfo(entry: entry)).ignoresSafeArea()
+                        // AD-145: the model info sheet; `MODEL_LANGUAGES=<catalogue ID>` picks the model,
+                        // or `<provider>/<model ID>` a cloud one (AD-269).
+                        ModelInfoSheet(info: modelInfo(RenderMode.value("MODEL_LANGUAGES") ?? "qwen3:1.7b")).ignoresSafeArea()
                             .environment(\.controlActiveState, .key)
                             .background(Color(nsColor: .windowBackgroundColor))
                     } else if pageName == "base-prompt" {
@@ -464,6 +463,18 @@ enum DebugRender {
     }
 
     /// One state of a model download, without a transfer. `paused` shows in Models only.
+    private static func modelInfo(_ id: String) -> ModelInfo {
+        for preset in EndpointPreset.asr {
+            for model in SpeechModelInfo.models(for: preset.kind) where id == "\(preset.kind.rawValue)/\(model.id)" {
+                var config = ASRConfig()
+                config.select(preset.kind)
+                config.selectModel(model.id)
+                return ModelInfo(preset: preset, model: model, languages: .make(id: id, title: model.title, config: config))
+            }
+        }
+        return ModelInfo(entry: ModelCatalogue.entries.first { $0.id == id } ?? ModelCatalogue.entries[0])
+    }
+
     private static func previewDownload(_ stage: String, of config: ASRConfig, in downloads: ModelDownloadStore) {
         func progress(_ fraction: Double?, _ label: String = "AudioEncoder.mlmodelc/weights/weight.bin", stalled: Bool = false,
                       seconds: Double? = nil, received: Int64? = nil) {
