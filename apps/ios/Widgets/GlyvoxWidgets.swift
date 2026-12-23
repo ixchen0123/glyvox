@@ -48,13 +48,13 @@ struct DictationLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: activitySymbol(for: context.state.phase))
+                    Image(systemName: activitySymbol(for: context.state))
                         .font(.title2)
-                        .foregroundStyle(activityTint(for: context.state.phase))
+                        .foregroundStyle(activityTint(for: context.state))
                         .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(activityTitle(for: context.state.phase))
+                    Text(activityTitle(for: context.state))
                         .font(.headline)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -68,15 +68,15 @@ struct DictationLiveActivity: Widget {
                         .foregroundStyle(.secondary)
                 }
             } compactLeading: {
-                Image(systemName: activitySymbol(for: context.state.phase))
-                    .foregroundStyle(activityTint(for: context.state.phase))
+                Image(systemName: activitySymbol(for: context.state))
+                    .foregroundStyle(activityTint(for: context.state))
             } compactTrailing: {
                 TimeLabel(state: context.state)
                     .monospacedDigit()
                     .frame(maxWidth: 44)
             } minimal: {
-                Image(systemName: activitySymbol(for: context.state.phase))
-                    .foregroundStyle(activityTint(for: context.state.phase))
+                Image(systemName: activitySymbol(for: context.state))
+                    .foregroundStyle(activityTint(for: context.state))
             }
         }
     }
@@ -87,13 +87,13 @@ private struct LockScreenView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: activitySymbol(for: state.phase))
+            Image(systemName: activitySymbol(for: state))
                 .font(.title)
-                .foregroundStyle(activityTint(for: state.phase))
+                .foregroundStyle(activityTint(for: state))
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(activityTitle(for: state.phase))
+                Text(activityTitle(for: state))
                     .font(.headline)
                     .foregroundStyle(.white)
                 Text(activityDetail(for: state))
@@ -121,21 +121,22 @@ private struct TimeLabel: View {
     }
 }
 
-private func activitySymbol(for phase: DictationActivityAttributes.ContentState.Phase) -> String {
-    switch phase {
-    case .ready: "mic"
+private func activitySymbol(for state: DictationActivityAttributes.ContentState) -> String {
+    switch state.phase {
+    case .ready: state.showsKeptRecording ? "exclamationmark.triangle" : "mic"
     case .recording: "mic.fill"
     case .processing: "waveform"
     }
 }
 
-private func activityTint(for phase: DictationActivityAttributes.ContentState.Phase) -> Color {
-    phase == .recording ? .accentColor : .white
+private func activityTint(for state: DictationActivityAttributes.ContentState) -> Color {
+    if state.showsKeptRecording { return .orange }
+    return state.phase == .recording ? .accentColor : .white
 }
 
-private func activityTitle(for phase: DictationActivityAttributes.ContentState.Phase) -> String {
-    switch phase {
-    case .ready: String(localized: "Glyvox is ready")
+private func activityTitle(for state: DictationActivityAttributes.ContentState) -> String {
+    switch state.phase {
+    case .ready: state.showsKeptRecording ? String(localized: "Recording not transcribed") : String(localized: "Glyvox is ready")
     case .recording: String(localized: "Listening")
     case .processing: String(localized: "Writing your text")
     }
@@ -143,7 +144,7 @@ private func activityTitle(for phase: DictationActivityAttributes.ContentState.P
 
 private func activityDetail(for state: DictationActivityAttributes.ContentState) -> String {
     switch state.phase {
-    case .ready: String(localized: "Tap the microphone on the Glyvox keyboard.")
+    case .ready: state.showsKeptRecording ? String(localized: "Open Glyvox to retry.") : String(localized: "Tap the microphone on the Glyvox keyboard.")
     case .recording: String(localized: "Tap the microphone again to finish.")
     case .processing: String(localized: "Your text appears where you were typing.")
     }

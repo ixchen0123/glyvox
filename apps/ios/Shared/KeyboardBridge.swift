@@ -15,6 +15,8 @@ enum KeyboardBridge {
         case stop = "com.ixchen.glyvox.keyboard.stop"
         /// Keyboard → app: discard the recording.
         case cancel = "com.ixchen.glyvox.keyboard.cancel"
+        /// Keyboard → app: transcribe the kept recording again for the current request.
+        case retry = "com.ixchen.glyvox.keyboard.retry"
         /// Keyboard → app: the delivery was inserted (see `receipt`).
         case consumed = "com.ixchen.glyvox.keyboard.consumed"
         /// App → keyboard: `state` or `delivery` changed.
@@ -38,6 +40,9 @@ enum KeyboardBridge {
         /// A problem the keyboard shows, such as missing setup.
         var message: String?
         var updatedAt: Date
+        /// True while a recording that gave no text waits in the app for a retry
+        /// (AD-262). Optional, so a state written by an earlier version still reads.
+        var keepsRecording: Bool?
 
         static let off = State(phase: .off, endsAt: nil, recordingStartedAt: nil, message: nil, updatedAt: .distantPast)
 
@@ -50,7 +55,7 @@ enum KeyboardBridge {
         }
     }
 
-    /// One press of the keyboard's microphone. Only the keyboard process that
+    /// One press of the keyboard's microphone or Retry key. Only the keyboard process that
     /// made the request inserts its delivery: text never lands in a field the
     /// user did not dictate into.
     struct Request: Codable, Equatable, Sendable, Identifiable {

@@ -57,6 +57,17 @@ One wide microphone key over space, delete and return; the globe key appears
 when iOS asks for it. Status text sits above the keys in footnote size, up to
 four lines. Text grows no further than the first accessibility size: a taller
 keyboard would cover the text being written, as the system's own avoids.
+While a recording waits for a retry, a 92-point Retry key stands beside the
+microphone key and the status says what happened, then what the next failure
+would replace.
+
+## Kept recording card
+
+Home shows it right under the record card: the orange triangle and title with
+the recording's length, the reason, Retry (primary) and Discard side by side,
+the two reminders, then the speech model as a navigation row. The buttons keep
+their places while a retry runs (Retrying… and Cancel) and stack when larger
+text no longer fits. The reason appears only here, never again under the key.
 
 ## App icon
 

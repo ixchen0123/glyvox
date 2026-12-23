@@ -25,8 +25,9 @@ Implemented behavior only; release and verification status live in the vault.
 | Area | Behavior |
 | --- | --- |
 | Home | Record key with a level well; status and setup problems; last dictation with Copy and Share; keyboard session card |
-| Keyboard | Microphone key driven by the session, space, delete (repeats), return, globe; inserts its own delivery and confirms it |
-| Keyboard session | Standby input for 2–60 minutes (default 5), Live Activity, model preloaded, ends on time or by the user |
+| Kept recording | A dictation that failed, or gave no words after three seconds of sound, waits in memory with its reason: retry with the current settings, change the speech model, or discard after a confirmation. One waits at a time; only another failed recording replaces it, and Home says so |
+| Keyboard | Microphone key driven by the session, space, delete (repeats), return, globe; inserts its own delivery, only in the field that asked, and confirms it; a Retry key while a recording waits |
+| Keyboard session | Standby input for 2–60 minutes (default 5), Live Activity that also says when a recording waits for a retry, model preloaded, ends on time or by the user |
 | Controls and shortcuts | Control Center / Action Button controls and App Shortcuts: Dictate, Keyboard Session |
 | Speech | Apple Speech, Core ML Parakeet (v3 INT4, v3, v2, Japanese), Whisper Large v3 Turbo 626 MB, GGUF SenseVoice Small, Whisper Small/Base; cloud providers with keys; language choice |
 | Refinement | Off, Apple Intelligence, OpenAI, Anthropic, Gemini, OpenRouter, Groq, Cerebras, a self-hosted server; model list loading; raw text on failure |

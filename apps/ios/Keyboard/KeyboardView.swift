@@ -10,18 +10,36 @@ struct KeyboardView: View {
         VStack(spacing: 10) {
             status
                 .frame(maxWidth: .infinity, minHeight: 20)
-            Button { model.microphoneTapped() } label: {
-                HStack(spacing: 10) {
-                    microphoneSymbol
-                        .font(.system(size: 22, weight: .semibold))
-                    Text(microphoneLabel)
-                        .font(.headline)
+            HStack(spacing: 8) {
+                Button { model.microphoneTapped() } label: {
+                    HStack(spacing: 10) {
+                        microphoneSymbol
+                            .font(.system(size: 22, weight: .semibold))
+                        Text(microphoneLabel)
+                            .font(.headline)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 64)
                 }
-                .frame(maxWidth: .infinity, minHeight: 64)
+                .buttonStyle(KeyStyle(sunk: isRecording, radius: 16))
+                .disabled(model.mode == .processing)
+                .accessibilityLabel(Text(microphoneLabel))
+                if model.canRetry {
+                    Button { model.retryTapped() } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 20, weight: .semibold))
+                            Text("Retry")
+                                .font(.footnote.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .padding(.horizontal, 6)
+                        }
+                        .frame(minWidth: 92, minHeight: 64)
+                    }
+                    .buttonStyle(KeyStyle(radius: 16))
+                    .accessibilityLabel(Text("Retry"))
+                }
             }
-            .buttonStyle(KeyStyle(sunk: isRecording, radius: 16))
-            .disabled(model.mode == .processing)
-            .accessibilityLabel(Text(microphoneLabel))
             HStack(spacing: 8) {
                 if showsGlobe {
                     Button { model.nextKeyboard() } label: {
@@ -94,7 +112,19 @@ struct KeyboardView: View {
             case .processing:
                 Text("Turning your voice into text…")
             case .ready:
-                Text(model.message ?? String(localized: "Ready"))
+                // A message about the latest dictation comes before the one still waiting.
+                if let message = model.message {
+                    Text(message)
+                } else if model.canRetry {
+                    VStack(spacing: 2) {
+                        Text("Not transcribed. Tap Retry, or see why in Glyvox.")
+                            .foregroundStyle(.primary)
+                        Text("If the next one fails too, it replaces this one.")
+                    }
+                    .accessibilityElement(children: .combine)
+                } else {
+                    Text("Ready")
+                }
             }
         }
         .font(.footnote)

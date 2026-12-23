@@ -339,6 +339,15 @@ public final class MobileDictation {
         Self.log.notice("recording kept for retry seconds=\(Int(seconds))")
     }
 
+    #if DEBUG
+    /// A kept recording for the app's simulator screenshots; it holds no audio.
+    public func showPreviewKept(seconds: Double, reason: String, replacedSeconds: Double? = nil, retrying: Bool = false) {
+        kept = KeptRecording(id: UUID(), seconds: seconds, reason: reason, replacedSeconds: replacedSeconds)
+        isRetrying = retrying
+        phase = retrying ? .transcribing : .idle
+    }
+    #endif
+
     private static func seconds(_ samples: [Float]) -> Double { Double(samples.count) / AudioRecorder.sampleRate }
     private static var noWordsReason: String { String(localized: "No speech was recognized.", bundle: .module) }
 

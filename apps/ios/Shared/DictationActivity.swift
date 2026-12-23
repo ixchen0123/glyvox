@@ -15,5 +15,12 @@ struct DictationActivityAttributes: ActivityAttributes {
         var phase: Phase
         var endsAt: Date?
         var recordingStartedAt: Date?
+        /// True while a recording that gave no text waits in the app (AD-262).
+        /// Optional, so an activity started by an earlier version still reads.
+        var keepsRecording: Bool?
+
+        /// Standby is the only phase that mentions the kept recording: recording
+        /// and processing show the dictation in progress.
+        var showsKeptRecording: Bool { phase == .ready && keepsRecording == true }
     }
 }

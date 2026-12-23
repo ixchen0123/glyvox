@@ -1,0 +1,167 @@
+import UIKit
+import XCTest
+@testable import Glyvox
+
+/// The keyboard's requests: which keys it offers, and that a text reaches only
+/// the field it was asked for (AD-262 added Retry to the microphone's rules).
+@MainActor
+final class KeyboardModelTests: XCTestCase {
+    func testRetryAppearsOnlyWhileTheAppCanServeIt() throws {
+        let kit = try KeyboardFixture()
+        defer { kit.remove() }
+        kit.show(.ready)
+        XCTAssertFalse(kit.model.canRetry)
+        kit.show(.ready, kept: true)
+        XCTAssertTrue(kit.model.canRetry)
+        for phase in [KeyboardBridge.State.Phase.recording, .processing, .off] {
+            kit.show(phase, kept: true)
+            XCTAssertFalse(kit.model.canRetry, "\(phase)")
+        }
+        kit.show(.ready, kept: true, endsIn: -1)
+        XCTAssertFalse(kit.model.canRetry, "after the session the keyboard cannot tell whether the recording still exists")
+        kit.model.retryTapped()
+        XCTAssertTrue(kit.posted.isEmpty)
+    }
+
+    func testRetriedTextGoesToTheFieldThatAsked() throws {
+        let kit = try KeyboardFixture()
+        defer { kit.remove() }
+        // A request that failed leaves its identifier behind; the retry makes its own.
+        kit.show(.ready)
+        kit.model.microphoneTapped()
+        let failed = try XCTUnwrap(kit.store.request)
+        kit.show(.ready, kept: true)
+        kit.model.retryTapped()
+        let request = try XCTUnwrap(kit.store.request)
+        XCTAssertNotEqual(request.id, failed.id)
+        XCTAssertEqual(kit.posted, [.start, .retry])
+
+        kit.deliver("for the failed request", to: failed.id)
+        XCTAssertEqual(kit.field.typed, "")
+        kit.deliver("Retried text.", to: request.id)
+        XCTAssertEqual(kit.field.typed, "Retried text.")
+        XCTAssertEqual(kit.store.receipt?.confirmed, true)
+        XCTAssertEqual(kit.posted.last, .consumed)
+        kit.model.refresh()
+        XCTAssertEqual(kit.field.typed, "Retried text.", "one delivery is typed once")
+    }
+
+    /// Without a receipt the app copies the text, so nothing is lost.
+    func testTextNeverLandsInAnotherField() throws {
+        for ask in [KeyboardModel.retryTapped, KeyboardModel.microphoneTapped] {
+            do { // AnotherFieldOfTheSameApp: the keyboard stays open
+                let kit = try KeyboardFixture()
+                defer { kit.remove() }
+                kit.show(.ready, kept: true)
+                ask(kit.model)()
+                let request = try XCTUnwrap(kit.store.request)
+                let first = kit.field
+                kit.field = FixtureField()
+                kit.deliver("Retried text.", to: request.id)
+                XCTAssertEqual(kit.field.typed, "")
+                XCTAssertEqual(first.typed, "")
+                XCTAssertNil(kit.store.receipt)
+                XCTAssertFalse(kit.posted.contains(.consumed))
+            }
+
+            do { // AnotherApp: the keyboard closes and may open again elsewhere
+                let kit = try KeyboardFixture()
+                defer { kit.remove() }
+                kit.show(.ready, kept: true)
+                ask(kit.model)()
+                let request = try XCTUnwrap(kit.store.request)
+                kit.show(.processing, kept: true)
+                kit.model.leave()
+                XCTAssertFalse(kit.posted.contains(.cancel), "only a recording ends with its field")
+                kit.field = FixtureField()
+                kit.deliver("Retried text.", to: request.id)
+                XCTAssertEqual(kit.field.typed, "")
+                XCTAssertNil(kit.store.receipt)
+            }
+
+            do { // iOSNamesNoField: the request alone decides, as before
+                let kit = try KeyboardFixture()
+                defer { kit.remove() }
+                kit.field = FixtureField(isNamed: false)
+                kit.show(.ready, kept: true)
+                ask(kit.model)()
+                kit.deliver("Retried text.", to: try XCTUnwrap(kit.store.request).id)
+                XCTAssertEqual(kit.field.typed, "Retried text.")
+            }
+        }
+    }
+
+    func testAnAnswerEndsTheWaitAlsoWhenTheRetryFailsAtOnce() async throws {
+        let kit = try KeyboardFixture(answerTimeout: .milliseconds(20))
+        defer { kit.remove() }
+        kit.show(.ready, kept: true)
+        kit.model.retryTapped()
+        kit.show(.ready, kept: true)
+        // A slow Mac only makes this wait longer; it cannot fail a correct model.
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(kit.model.canRetry)
+        XCTAssertNil(kit.model.message)
+
+        kit.model.retryTapped()
+        let deadline = ContinuousClock.now + .seconds(20)
+        while kit.model.mode == .ready, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(kit.model.mode, .needsSession, "an app that does not answer has ended")
+        XCTAssertFalse(kit.model.canRetry)
+    }
+}
+
+/// A keyboard over disposable shared storage and a field the test can swap.
+@MainActor
+private final class KeyboardFixture {
+    let store: KeyboardBridge.Store
+    var field = FixtureField()
+    private(set) var posted: [KeyboardBridge.Signal] = []
+    private(set) var model: KeyboardModel!
+    private let suite = "glyvox.keyboard.\(UUID().uuidString)"
+
+    init(answerTimeout: Duration = .seconds(60)) throws {
+        let store = try XCTUnwrap(KeyboardBridge.Store(defaults: XCTUnwrap(UserDefaults(suiteName: suite))))
+        self.store = store
+        model = KeyboardModel(proxy: { [weak self] in self?.field }, hasFullAccess: { true }, nextKeyboard: {},
+                              answerTimeout: answerTimeout, openStore: { store },
+                              post: { [weak self] in self?.posted.append($0) })
+    }
+
+    func show(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300) {
+        store.state = KeyboardBridge.State(phase: phase, endsAt: Date().addingTimeInterval(seconds),
+                                           recordingStartedAt: nil, message: nil, updatedAt: Date(),
+                                           keepsRecording: kept ? true : nil)
+        model.refresh()
+    }
+
+    func deliver(_ text: String, to request: UUID) {
+        store.delivery = KeyboardBridge.Delivery(id: UUID(), requestID: request, text: text, createdAt: Date())
+        model.refresh()
+    }
+
+    func remove() { UserDefaults.standard.removePersistentDomain(forName: suite) }
+}
+
+/// A text field as a keyboard sees it.
+@MainActor
+private final class FixtureField: NSObject, UITextDocumentProxy {
+    let documentIdentifier = UUID()
+    /// iOS may have no field to name while the keyboard moves between two.
+    let isNamed: Bool
+    private(set) var typed = ""
+
+    init(isNamed: Bool = true) { self.isNamed = isNamed }
+
+    override func value(forKey key: String) -> Any? { isNamed ? super.value(forKey: key) : nil }
+
+    var documentContextBeforeInput: String? { typed.isEmpty ? nil : typed }
+    var documentContextAfterInput: String? { nil }
+    var selectedText: String? { nil }
+    var documentInputMode: UITextInputMode? { nil }
+    var hasText: Bool { !typed.isEmpty }
+    func adjustTextPosition(byCharacterOffset offset: Int) {}
+    func setMarkedText(_ markedText: String, selectedRange: NSRange) {}
+    func unmarkText() {}
+    func insertText(_ text: String) { typed += text }
+    func deleteBackward() { if !typed.isEmpty { typed.removeLast() } }
+}

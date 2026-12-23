@@ -5,7 +5,8 @@ import Foundation
 /// Debug-only launch arguments for simulator screenshots, which cannot tap:
 /// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|profiles|vocabulary|vocabulary-exists|speech|refinement|keyboard-setup|onboarding|keyboard>`
 /// opens that screen (`session` is Home with a keyboard session shown as on), `-GlyvoxConfirm`
-/// opens the question before its deletion, and
+/// opens the question before its deletion, `<kept|kept-replaced|kept-retrying|kept-activity>`
+/// shows Home with a recording that waits for a retry (`kept-activity` also starts its Live Activity) and
 /// `-GlyvoxSampleData` fills History, the last result and Transcribe with samples. Release builds contain none of this.
 enum DebugLaunch {
     static var screen: String? {
@@ -30,6 +31,7 @@ enum DebugLaunch {
 
     @MainActor
     static func loadSampleData(into container: MobileContainer) {
+        showKeptRecording(in: container)
         guard sampleData else { return }
         defer {
             container.controller.debugShow(MobileDictationResult(
@@ -60,6 +62,15 @@ enum DebugLaunch {
         Task { await container.transcribe.reload() }
     }
 
+    @MainActor
+    private static func showKeptRecording(in container: MobileContainer) {
+        guard let screen, screen.hasPrefix("kept") else { return }
+        container.dictation.showPreviewKept(seconds: 83, reason: FailureText.reason(URLError(.notConnectedToInternet)),
+                                            replacedSeconds: screen == "kept-replaced" ? 42 : nil,
+                                            retrying: screen == "kept-retrying")
+        if screen == "kept-activity" { container.controller.debugShowKeptActivity(endingAt: Date().addingTimeInterval(300)) }
+    }
+
     /// Nine hours apart, so the times always include a morning and an afternoon.
     static var sampleRecords: [DictationRecord] {
         let samples = [
@@ -82,7 +93,8 @@ enum DebugLaunch {
 import SwiftUI
 
 /// The keyboard as it appears in another app, for `-GlyvoxScreen keyboard`.
-/// `-GlyvoxKeyboardPhase ready|recording|off` sets the shared session state first.
+/// `-GlyvoxKeyboardPhase ready|recording|off` sets the shared session state first;
+/// `-GlyvoxKeyboardKept` adds a recording that waits for a retry.
 struct KeyboardPreviewScreen: View {
     @State private var model = KeyboardModel(proxy: { nil }, hasFullAccess: { true }, nextKeyboard: {})
 
@@ -109,7 +121,8 @@ struct KeyboardPreviewScreen: View {
             KeyboardBridge.Store()?.state = KeyboardBridge.State(
                 phase: phase, endsAt: phase == .off ? nil : now.addingTimeInterval(300),
                 recordingStartedAt: phase == .recording ? now.addingTimeInterval(-7) : nil,
-                message: nil, updatedAt: now)
+                message: nil, updatedAt: now,
+                keepsRecording: arguments.contains("-GlyvoxKeyboardKept") ? true : nil)
             model.refresh()
         }
     }

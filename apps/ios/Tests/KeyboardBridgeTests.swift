@@ -59,6 +59,23 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertFalse(delivery.isFresh(at: now.addingTimeInterval(60)), "text never lingers in shared storage")
     }
 
+    /// AD-262 added `keepsRecording`: values written before it, or by a version without it, still read.
+    func testValuesFromBeforeKeptRecordingsStillRead() throws {
+        let state = try JSONDecoder().decode(KeyboardBridge.State.self, from: Data(#"{"phase":"ready","endsAt":100,"updatedAt":40}"#.utf8))
+        XCTAssertEqual(state.phase, .ready)
+        XCTAssertNil(state.keepsRecording)
+        typealias Activity = DictationActivityAttributes.ContentState
+        let activity = try JSONDecoder().decode(Activity.self, from: Data(#"{"phase":"ready","endsAt":100}"#.utf8))
+        XCTAssertNil(activity.keepsRecording)
+        XCTAssertFalse(activity.showsKeptRecording)
+
+        let kept = Activity(phase: .ready, endsAt: nil, recordingStartedAt: nil, keepsRecording: true)
+        XCTAssertTrue(try JSONDecoder().decode(Activity.self, from: JSONEncoder().encode(kept)).showsKeptRecording)
+        for phase in [Activity.Phase.recording, .processing] {
+            XCTAssertFalse(Activity(phase: phase, keepsRecording: true).showsKeptRecording, "the dictation in progress comes first")
+        }
+    }
+
     func testInsertionIsConfirmedByTheFieldBeforeTheCursor() {
         XCTAssertTrue(KeyboardBridge.confirms("Hello there.", contextBeforeInput: "Note: Hello there."))
         XCTAssertFalse(KeyboardBridge.confirms("Hello there.", contextBeforeInput: "Note: "))

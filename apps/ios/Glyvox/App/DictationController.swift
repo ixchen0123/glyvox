@@ -26,6 +26,8 @@ final class DictationController {
     /// A short confirmation or problem for the Home screen.
     private(set) var notice: String?
     private(set) var lastResult: MobileDictationResult?
+    /// Counts the attempts that left a recording waiting, so Home can show and say it each time.
+    private(set) var keptFailures = 0
 
     var isSessionActive: Bool { sessionEndsAt != nil }
     /// Set by the container: a long Transcribe recording holds the microphone.
@@ -42,6 +44,9 @@ final class DictationController {
     @ObservationIgnored private let listener = DarwinSignalListener()
     @ObservationIgnored private let activity = LiveActivityController()
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
+    /// The recording or retry in progress. A cancelled one that returns late must
+    /// not touch the origin or notice of what the user started since.
+    @ObservationIgnored private var attempt = UUID()
     @ObservationIgnored private var receiptWaiter: (id: UUID, continuation: CheckedContinuation<KeyboardBridge.Receipt?, Never>)?
 
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "dictation-controller")
@@ -64,6 +69,7 @@ final class DictationController {
         listener.observe(.start) { [weak self] in self?.keyboardAskedToStart() }
         listener.observe(.stop) { [weak self] in Task { await self?.stop() } }
         listener.observe(.cancel) { [weak self] in self?.cancel() }
+        listener.observe(.retry) { [weak self] in self?.keyboardAskedToRetry() }
         listener.observe(.consumed) { [weak self] in self?.keyboardConsumed() }
         // A new process has no input open: any session from before is over.
         store?.delivery = nil
@@ -111,10 +117,40 @@ final class DictationController {
     func stop() async {
         guard dictation.phase == .recording, let origin else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        let current = UUID()
+        attempt = current
+        let waiting = dictation.kept?.id
         publishSoon()
         let result = await dictation.stop()
+        guard attempt == current else { return }
+        await finish(result, origin: origin, keptNow: dictation.kept?.id != waiting)
+    }
+
+    /// Transcribes the kept recording again with the current settings. The text goes
+    /// where a new recording from `origin` would go.
+    func retry(origin: Origin = .app) async {
+        guard dictation.phase == .idle, dictation.kept != nil else { return }
+        let current = UUID()
+        attempt = current
+        self.origin = origin
+        notice = nil
+        publishSoon(extendingSession: true)
+        let result = await dictation.retry()
+        guard attempt == current else { return }
+        await finish(result, origin: origin, keptNow: result == nil)
+    }
+
+    /// Drops the kept recording the user confirmed, unless another one took its place meanwhile.
+    func discardKept(_ id: UUID) {
+        guard dictation.kept?.id == id else { return }
+        dictation.discardKept()
+        publish()
+    }
+
+    private func finish(_ result: MobileDictationResult?, origin: Origin, keptNow: Bool) async {
         self.origin = nil
         guard let result else {
+            if keptNow { keptFailures += 1 }
             notice = dictation.lastError
             publish(message: dictation.lastError)
             return
@@ -124,7 +160,9 @@ final class DictationController {
         if isSessionActive { extendSession() }
     }
 
+    /// Discards the recording in progress, or stops a retry whose recording then stays.
     func cancel() {
+        attempt = UUID()
         dictation.cancel()
         origin = nil
         publish()
@@ -205,6 +243,17 @@ final class DictationController {
         start(origin: .keyboard(request: request.id))
     }
 
+    /// The retry needs no microphone, but the keyboard offers it only while its session
+    /// runs; the text goes to the field whose keyboard asked.
+    private func keyboardAskedToRetry() {
+        guard let request = store?.request, isSessionActive, dictation.phase == .idle, dictation.kept != nil else {
+            // The recording is gone or the app is busy: show the keyboard what is true now.
+            publish()
+            return
+        }
+        Task { await retry(origin: .keyboard(request: request.id)) }
+    }
+
     // MARK: - Delivery
 
     private func deliver(_ result: MobileDictationResult, origin: Origin) async {
@@ -281,17 +330,20 @@ final class DictationController {
         }
         let state = KeyboardBridge.State(phase: phase, endsAt: sessionEndsAt,
                                          recordingStartedAt: dictation.recordingStartedAt,
-                                         message: message, updatedAt: Date())
+                                         message: message, updatedAt: Date(),
+                                         keepsRecording: dictation.kept == nil ? nil : true)
         store?.state = state
         KeyboardBridge.post(.state)
         activity.show(state)
     }
 
-    /// Processing starts inside `stop()`; publish once the phase has moved.
-    private func publishSoon() {
+    /// Processing starts inside `stop()` and `retry()`; publish once the phase has moved,
+    /// so the keyboard never sees it ready again in between.
+    private func publishSoon(extendingSession: Bool = false) {
         Task { [weak self] in
             await Task.yield()
-            self?.publish()
+            guard let self else { return }
+            if extendingSession, self.isSessionActive { self.extendSession() } else { self.publish() }
         }
     }
 
@@ -304,6 +356,11 @@ final class DictationController {
     /// Home's session card without opening the microphone or a Live Activity.
     func debugShowSession(endingAt date: Date) {
         sessionEndsAt = date
+    }
+
+    /// The Live Activity of a session with a recording waiting for a retry.
+    func debugShowKeptActivity(endingAt date: Date) {
+        activity.show(KeyboardBridge.State(phase: .ready, endsAt: date, updatedAt: Date(), keepsRecording: true))
     }
     #endif
 

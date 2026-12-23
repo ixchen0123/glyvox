@@ -22,7 +22,7 @@ final class LiveActivityController {
     func show(_ state: KeyboardBridge.State) {
         let content: DictationActivityAttributes.ContentState? = switch state.phase {
         case .off: nil
-        case .ready: .init(phase: .ready, endsAt: state.endsAt, recordingStartedAt: nil)
+        case .ready: .init(phase: .ready, endsAt: state.endsAt, recordingStartedAt: nil, keepsRecording: state.keepsRecording)
         case .recording: .init(phase: .recording, endsAt: state.endsAt, recordingStartedAt: state.recordingStartedAt)
         case .processing: .init(phase: .processing, endsAt: state.endsAt, recordingStartedAt: nil)
         }

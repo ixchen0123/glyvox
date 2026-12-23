@@ -10,17 +10,25 @@ struct HomeView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ProfileStore.self) private var profiles
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Measured off the view body: it reads the Keychain and model files.
     @State private var setupIssue: String?
 
     var body: some View {
         NavigationStack {
-            SoftPage {
-                hero
-                if let result = controller.lastResult {
-                    ResultCard(result: result)
+            ScrollViewReader { page in
+                SoftPage {
+                    hero
+                    if let recording = dictation.kept {
+                        KeptRecordingCard(recording: recording)
+                            .id(Self.keptCard)
+                    }
+                    if let result = controller.lastResult {
+                        ResultCard(result: result)
+                    }
+                    KeyboardSessionCard()
                 }
-                KeyboardSessionCard()
+                .onChange(of: controller.keptFailures) { _, _ in showKeptRecording(in: page) }
             }
             .navigationTitle(Text(verbatim: "Glyvox"))
         }
@@ -28,6 +36,16 @@ struct HomeView: View {
                                phase: dictation.phase, scene: scenePhase)) {
             setupIssue = dictation.phase == .idle ? dictation.readinessIssue() : nil
         }
+    }
+
+    private static let keptCard = "kept-recording"
+
+    /// Brings the failure and its buttons into view, and says it for VoiceOver.
+    private func showKeptRecording(in page: ScrollViewProxy) {
+        guard let recording = dictation.kept else { return }
+        // After this update, once the card has its place; it scrolls only as far as needed.
+        Task { withAnimation(reduceMotion ? nil : .default) { page.scrollTo(Self.keptCard) } }
+        AccessibilityNotification.Announcement(String(localized: "Recording not transcribed") + "\n" + recording.reason).post()
     }
 
     private struct ReadinessKey: Equatable {
