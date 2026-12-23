@@ -31,8 +31,8 @@ const guide = guidesFor(locale).find(
         incluyes el micrófono.
       </li>
       <li>
-        Un modelo de voz local instalado, o una clave de API de Soniox para
-        transcribir en la nube.
+        Un modelo de voz local instalado, o una clave de API de un proveedor de
+        voz en la nube. En la nube, solo Soniox añade marcas de tiempo.
       </li>
       <li>
         Auriculares si tu micrófono puede captar los altavoces: no hay
@@ -91,17 +91,59 @@ const guide = guidesFor(locale).find(
       <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
         el comando glyvox
       </a>{" "}
-      pone en cola una carpeta entera.
+      pone en cola una carpeta entera. Las opciones se abren enseguida para que
+      elijas «Solo texto» o «Con marcas de tiempo» antes de empezar.
     </p>
   </GuideSection>
 
-  <GuideSection id="transcribe" title="Transcribe con hablantes">
+  <GuideSection id="transcribe" title="Conviértela en texto">
+    <p>
+      Elige «Transcribir» en la grabación. Empieza enseguida con el modelo de
+      voz de tu dictado y te da solo el texto, sin marcas de tiempo, hablantes
+      ni refinamiento. Al terminar, elige «Abrir transcripción» para leerla y
+      corregirla, o «Copiar» para pegar el texto en otro sitio.
+    </p>
+    <ul>
+      <li>
+        Las opciones se abren antes si el audio fuera a salir de tu Mac, si el
+        modelo no está descargado o no se puede usar, o si la última vez usaste
+        «Con marcas de tiempo».
+      </li>
+      <li>
+        Para refinar el texto o añadir marcas de tiempo, elige «Opciones de
+        transcripción…» en el menú ⋯ de la grabación. Si ya tiene una
+        transcripción, el menú dice «Nueva transcripción…».
+      </li>
+      <li>
+        Un modelo local muestra su progreso y, cuando Glyvox ha medido su
+        velocidad, cuánto falta aproximadamente. Si después queda refinar o
+        identificar hablantes, solo ves el progreso. Con un modelo en la nube,
+        el progreso avanza cada vez que termina una parte.
+      </li>
+      <li>
+        Si pausas una transcripción o se interrumpe, «Reanudar» sigue desde la
+        última parte guardada. Sin marcas de tiempo, el texto se guarda en
+        partes de hasta 10 minutos, así que una grabación más corta empieza de
+        nuevo.
+      </li>
+      <li>
+        Si un modelo local no puede terminar una parte, Glyvox marca su tiempo y
+        transcribe el resto.
+      </li>
+      <li>
+        Parakeet no admite chino. Para chino, o chino e inglés mezclados, elige
+        un modelo que lo admita, como Qwen3-ASR.
+      </li>
+    </ul>
+  </GuideSection>
+
+  <GuideSection id="speakers" title="Añade marcas de tiempo y hablantes">
     <p>
       En Ajustes → Funciones experimentales, activa «Identificar hablantes». En
-      la grabación, elige «Transcribir…», «Con marcas de tiempo» y «En este
-      Mac». Elige un modelo y un idioma y activa «Identificar hablantes» para
-      esa grabación. La primera vez, descarga el modelo de identificación en la
-      misma ventana.
+      el menú ⋯ de la grabación, elige «Opciones de transcripción…», «Con marcas
+      de tiempo» y «En este Mac». Elige un modelo y un idioma y activa
+      «Identificar hablantes» para esa grabación. La primera vez, descarga el
+      modelo de identificación en la misma ventana.
     </p>
     <ul>
       <li>
@@ -111,13 +153,7 @@ const guide = guidesFor(locale).find(
       </li>
       <li>
         Whisper conserva los tiempos de cada palabra; otros modelos locales dan
-        tiempos por segmento. Una transcripción interrumpida puede usar
-        «Reanudar» desde el último segmento terminado. Si un modelo local no
-        puede terminar una parte, Glyvox marca su tiempo y transcribe el resto.
-      </li>
-      <li>
-        Parakeet no admite chino. Para chino, o chino e inglés mezclados, elige
-        un modelo que lo admita, como Qwen3-ASR.
+        tiempos por segmento.
       </li>
     </ul>
   </GuideSection>
@@ -149,18 +185,19 @@ const guide = guidesFor(locale).find(
             </td>
           </tr>
           <tr>
-            <th scope="row">Transcripción con Soniox</th>
+            <th scope="row">Transcripción en la nube</th>
             <td>
-              Cuando eliges «Subir y transcribir», el audio va a Soniox con tu
-              clave de API y puede tener costo. Se conserva un WAV local.
+              Cuando eliges «Subir y transcribir», el audio va al proveedor de
+              voz con tu clave de API y puede tener costo. Se conserva un WAV
+              local.
             </td>
           </tr>
           <tr>
-            <th scope="row">Resumir</th>
+            <th scope="row">Refinar o resumir</th>
             <td>
-              Cuando lo confirmas, la transcripción va al proveedor de
-              refinamiento que elegiste; con el refinamiento local se queda en
-              tu Mac.
+              Si activas el refinamiento o confirmas un resumen, la
+              transcripción va al proveedor de refinamiento que elegiste; con el
+              refinamiento local se queda en tu Mac.
             </td>
           </tr>
         </tbody>
@@ -171,10 +208,11 @@ const guide = guidesFor(locale).find(
   <GuideSection id="export" title="Edita y exporta">
     <p>
       Tus cambios se guardan junto al original; alterna entre «Editado» y
-      «Original», y «Copiar» y «Exportar» usan la versión que se muestra.
-      Exporta TXT, JSON, SRT o VTT; los subtítulos conservan el tiempo y el
-      hablante de cada intervención. Selecciona una marca de tiempo para
-      reproducir la grabación desde ahí.
+      «Original», y «Copiar» y «Exportar» usan la versión que se muestra. «Solo
+      texto» se exporta como TXT o JSON. «Con marcas de tiempo» añade subtítulos
+      SRT y VTT, que conservan el tiempo y el hablante de cada intervención, y
+      puedes seleccionar una marca de tiempo para reproducir la grabación desde
+      ahí.
     </p>
     <p>
       Si una parte no se pudo transcribir, la transcripción y el TXT muestran su
