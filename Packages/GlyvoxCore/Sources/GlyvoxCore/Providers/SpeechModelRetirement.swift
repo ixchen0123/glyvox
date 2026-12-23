@@ -22,7 +22,7 @@ public struct SpeechModelRetirement: Sendable, Equatable {
     public static let all: [Self] = {
         let openAI = URL(string: "https://developers.openai.com/api/docs/deprecations")!
         let mistral = URL(string: "https://docs.mistral.ai/models/")!
-        let checked = day(2026, 12, 23)
+        let checked = day(2026, 12, 24)
         func entry(_ kind: ASRProviderKind, _ model: String, _ title: String, _ date: Date, announced: Bool = true, _ source: URL) -> Self {
             Self(kind: kind, model: model, title: title, date: date, isAnnounced: announced, source: source, checkedOn: checked)
         }
