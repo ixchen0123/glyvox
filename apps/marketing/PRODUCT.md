@@ -94,9 +94,9 @@ price, plan, trial or license key.
   terms in Chinese speech." 0.11.0 and earlier recommended SenseVoice
   for English, Japanese and Korean, and 0.10.2 suggested it on a Mac set to
   Chinese too; name them only where the older recommendation matters.
-  "SenseVoice" is the original multilingual SenseVoiceSmall (163 MB). 0.11.0 and
+  "SenseVoice" is the original multilingual SenseVoiceSmall (239.5 MB). 0.11.0 and
   earlier installed the WSYue Cantonese fine-tune under that name; the app now
-  shows it as "SenseVoice Cantonese" (166 MB), keeps it working for existing
+  shows it as "SenseVoice Cantonese" (237.4 MB), keeps it working for existing
   installs and lists it only while it is in use. Measurements of the old
   artifact stay as dated history labelled SenseVoice Cantonese.
   Qwen3-ASR and Whisper downloads are pinned to verified revisions from 0.11.0.

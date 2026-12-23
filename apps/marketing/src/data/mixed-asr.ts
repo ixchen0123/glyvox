@@ -46,9 +46,9 @@ export interface MixedAsrResult {
   /**
    * The download size the Models page shows, character for character:
    * ByteCountFormatter's decimal total of the pinned files
-   * (Packages/GlyvoxCore/.../local-pinned-models.json), or the fixed label
-   * for the sherpa-onnx archives (SherpaTranscriber.Model.sizeLabel). A listed
-   * size, not a measured transfer.
+   * (Packages/GlyvoxCore/.../local-pinned-models.json, and
+   * PinnedModelArtifacts.swift for the sherpa-onnx models). A listed size, not
+   * a measured transfer.
    */
   download: string;
   /** Mixed error rate on ASCEND, language Auto, as a percentage. */
@@ -81,7 +81,7 @@ export const mixedAsrResults: MixedAsrResult[] = [
   },
   {
     model: "FireRedASR2",
-    download: "840 MB",
+    download: "1.23 GB",
     mer: 9.3,
     englishKept: 75,
     ttsMer: 5.9,
@@ -114,7 +114,7 @@ export const mixedAsrResults: MixedAsrResult[] = [
       es: "Medido el 2026-10-24",
       ja: "2026-10-24 測定",
     },
-    download: "163 MB",
+    download: "239.5 MB",
     mer: 12.6,
     englishKept: 59,
     ttsMer: 12.2,
@@ -144,7 +144,7 @@ export const mixedAsrResults: MixedAsrResult[] = [
       es: "0.11.0 y anteriores",
       ja: "0.11.0 以前",
     },
-    download: "166 MB",
+    download: "237.4 MB",
     mer: 13.6,
     englishKept: 53,
     ttsMer: 10.3,

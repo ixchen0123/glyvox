@@ -48,8 +48,8 @@ export interface EjaAsrResult {
   note?: string;
   /**
    * The download size the Models page lists, character for character:
-   * ByteCountFormatter's decimal total of the pinned files, or the fixed
-   * label for the sherpa-onnx archive. A listed size, not a measured transfer.
+   * ByteCountFormatter's decimal total of the pinned files. A listed size,
+   * not a measured transfer.
    */
   download: string;
   /**
@@ -102,7 +102,7 @@ export const ejaAsrResults: Record<EjaLanguage, EjaAsrResult[]> = {
       // (README: 6.9%) and 0.0724, asr_ms_median 105 (Auto).
       model: "SenseVoice",
       note: "Original multilingual model",
-      download: "163 MB",
+      download: "239.5 MB",
       auto: { value: 6.9, ci: [5.1, 8.9] },
       explicit: { value: 7.2, ci: [5.4, 9.3] },
       medianMs: 105,
@@ -110,7 +110,7 @@ export const ejaAsrResults: Record<EjaLanguage, EjaAsrResult[]> = {
     {
       model: "SenseVoice Cantonese",
       note: "0.11.0 and earlier",
-      download: "166 MB",
+      download: "237.4 MB",
       auto: { value: 32.4, ci: [26.9, 38.1] },
       explicit: { value: 31.6, ci: [26.2, 37.4] },
       medianMs: 103,
@@ -135,7 +135,7 @@ export const ejaAsrResults: Record<EjaLanguage, EjaAsrResult[]> = {
       // error_raw 0.0517 and 0.052, asr_ms_median 153.
       model: "SenseVoice",
       note: "Original multilingual model",
-      download: "163 MB",
+      download: "239.5 MB",
       auto: { value: 5.2, ci: [4.0, 6.6] },
       explicit: { value: 5.2, ci: [3.9, 6.7] },
       medianMs: 153,
@@ -143,7 +143,7 @@ export const ejaAsrResults: Record<EjaLanguage, EjaAsrResult[]> = {
     {
       model: "SenseVoice Cantonese",
       note: "0.11.0 and earlier",
-      download: "166 MB",
+      download: "237.4 MB",
       auto: { value: 76.4, ci: [74.0, 78.6] },
       explicit: { value: 76.3, ci: [73.9, 78.6] },
       medianMs: 127,
@@ -168,7 +168,7 @@ export const ejaAsrResults: Record<EjaLanguage, EjaAsrResult[]> = {
       // error_raw 0.1302 and 0.132, asr_ms_median 128.
       model: "SenseVoice",
       note: "Original multilingual model",
-      download: "163 MB",
+      download: "239.5 MB",
       auto: { value: 13.0, ci: [9.0, 17.5] },
       explicit: { value: 13.2, ci: [9.2, 17.8] },
       medianMs: 128,
@@ -176,7 +176,7 @@ export const ejaAsrResults: Record<EjaLanguage, EjaAsrResult[]> = {
     {
       model: "SenseVoice Cantonese",
       note: "0.11.0 and earlier",
-      download: "166 MB",
+      download: "237.4 MB",
       auto: { value: 77.4, ci: [74.2, 80.5] },
       explicit: { value: 77.8, ci: [74.7, 80.8] },
       medianMs: 169,
