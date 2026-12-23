@@ -17,9 +17,10 @@ final class SetupCredentialPresence {
     private(set) var checkedRefinementKey: String?
     @ObservationIgnored private var changeObserver: NSObjectProtocol?
 
-    /// Presence only: never reads a key value or prompts.
+    /// Presence only: never reads a key value or prompts. Isolated data never consults
+    /// the user's Keychain.
     func refresh(_ container: AppContainer) async {
-        guard !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
+        guard !container.isolatedData, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
         let speech = container.speechConfig.keyRef
         let refinement = container.settings.llm.keyRef
         let rules = container.appRuleSpeechKeyRefs
@@ -44,7 +45,6 @@ final class SetupCredentialPresence {
     /// Keeps presence current without an open window, for the menu-bar icon. Called once
     /// from `AppContainer.start()`.
     func startRefreshing(_ container: AppContainer) {
-        // Isolated data never consults the user's Keychain.
         guard changeObserver == nil, !container.isolatedData else { return }
         observeChanges({ [weak container] in
             _ = (container?.speechConfig.keyRef, container?.settings.llm.keyRef)
@@ -76,6 +76,8 @@ final class SetupFacts {
         var speech: ASRConfig
         /// Nil unless output goes to a script.
         var scriptPath: String?
+        /// The file template of a profile that adds its text to a file, otherwise nil.
+        var filePath: String?
         var llm: LLMConfig
         /// Other local speech models that app rules choose (AD-080).
         var ruleSpeech: [ASRConfig] = []
@@ -86,6 +88,8 @@ final class SetupFacts {
         /// How much of a missing speech model an earlier download left on disk.
         var speechSavedFraction: Double?
         var scriptIssue: String?
+        /// Why the profile's file cannot take text; the recording check refuses then.
+        var fileIssue: String?
         var appleIntelligenceIssue: String?
         var cliMissing = false
         /// Installed subscription CLIs, looked for only while refinement is off so
@@ -108,7 +112,7 @@ final class SetupFacts {
         var installed: Bool
     }
 
-    enum Fact: Hashable, Sendable { case speech, script, appleIntelligence, cli, ruleSpeech }
+    enum Fact: Hashable, Sendable { case speech, script, file, appleIntelligence, cli, ruleSpeech }
 
     /// Recent measurements, newest first, keyed by their inputs. Switching back
     /// to an earlier model or script shows its last-known facts until the
@@ -151,6 +155,9 @@ final class SetupFacts {
         if inputs.scriptPath != nil {
             values.scriptIssue = known(.script, { $0.scriptPath == inputs.scriptPath }, \.scriptIssue) ?? nil
         }
+        if inputs.filePath != nil {
+            values.fileIssue = known(.file, { $0.filePath == inputs.filePath }, \.fileIssue) ?? nil
+        }
         if inputs.llm.kind == .appleIntelligence {
             values.appleIntelligenceIssue = known(.appleIntelligence, { $0.llm.kind == .appleIntelligence }, \.appleIntelligenceIssue) ?? nil
         }
@@ -186,11 +193,19 @@ final class SetupFacts {
         measurements = [(inputs, values)] + measurements.filter { $0.inputs != inputs }.prefix(Self.measurementLimit - 1)
     }
 
+    #if DEBUG
+    /// Tests state what a measurement found; they never read the real model folder.
+    func setPreview(_ values: Values, for inputs: Inputs) {
+        measurements = [(inputs, values)] + measurements.filter { $0.inputs != inputs }.prefix(Self.measurementLimit - 1)
+    }
+    #endif
+
     nonisolated static func measure(_ inputs: Inputs) -> Values {
         var values = Values()
         values.speechInstalled = !inputs.speech.kind.isLocal || LocalModels.isInstalled(inputs.speech)
         if !values.speechInstalled { values.speechSavedFraction = ModelDownloader.savedFraction(of: inputs.speech) }
         values.scriptIssue = inputs.scriptPath.flatMap { ScriptDelivery.unavailableReason(path: $0) }
+        values.fileIssue = inputs.filePath.flatMap { FileAppendDelivery.unavailableReason(template: $0) }
         if inputs.llm.kind == .appleIntelligence { values.appleIntelligenceIssue = AppleIntelligenceRefiner.unavailableReason }
         values.cliMissing = inputs.llm.kind.isCLI && inputs.llm.cliExecutable == nil
         if inputs.llm.kind == .none { values.subscriptionTools = SubscriptionTools.installed(inputs.llm) }
@@ -258,6 +273,7 @@ extension AppContainer {
     var setupFactsInputs: SetupFacts.Inputs {
         SetupFacts.Inputs(speech: speechConfig,
                           scriptPath: settings.outputDestination == .script ? settings.outputScriptPath : nil,
+                          filePath: effectiveProfile.output.flatMap { $0.kind == .file ? $0.filePath : nil },
                           llm: settings.llm,
                           ruleSpeech: AppRuleReadiness.localSpeechConfigs(appRuleSetups).filter { $0 != speechConfig })
     }
@@ -368,6 +384,23 @@ struct SetupReadiness {
 
     var speechKeyPresent: Bool { keys.speechKeyPresent }
 
+    /// The recording check refuses a cloud or custom model without a name.
+    var speechModelUnchosen: Bool {
+        let asr = container.speechConfig
+        return !asr.kind.isLocal && asr.speechModelID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var speechEndpointInvalid: Bool {
+        let asr = container.speechConfig
+        return asr.kind == .openAICompatible && !RecordingPrerequisites.isValidEndpoint(asr.baseURL)
+    }
+
+    /// A malformed address is refused before recording; a server that does not answer is not.
+    var refinementEndpointInvalid: Bool {
+        let llm = container.settings.llm
+        return llm.kind == .openAICompatible && !RecordingPrerequisites.isValidEndpoint(llm.baseURL)
+    }
+
     /// The unfinished download of the model dictation uses. Nil when another problem comes
     /// first, since downloading would not solve it.
     var speechDownload: ModelDownloadState? {
@@ -382,6 +415,8 @@ struct SetupReadiness {
         if let issue = speechLanguageIssue { return issue }
         let asr = container.speechConfig
         if !asr.kind.isLocal {
+            if speechModelUnchosen { return String(localized: "No speech model chosen") }
+            if speechEndpointInvalid { return String(localized: "Speech endpoint isn’t valid") }
             guard asr.kind.preset != nil else { return String(localized: "Custom endpoint") }
             return speechKeyPresent ? String(localized: "API key saved") : String(localized: "API key missing or locked")
         }
@@ -401,6 +436,7 @@ struct SetupReadiness {
     var speechTone: StatusDot.Tone {
         if container.effectiveProfile.speechModel?.unavailableReason != nil || speechLanguageIssue != nil { return .attention }
         let asr = container.speechConfig
+        if speechModelUnchosen || speechEndpointInvalid { return .attention }
         if !asr.kind.isLocal { return asr.kind.preset == nil || speechKeyPresent ? .ok : .attention }
         if let download = speechDownload { return download.isActive ? .busy : .attention }
         if facts.pending.contains(.speech) { return .busy }
@@ -481,7 +517,7 @@ struct SetupReadiness {
             if facts.pending.contains(.appleIntelligence) { return .busy }
             return facts.appleIntelligenceIssue == nil ? .ok : .attention
         }
-        if refinementNeedsKey || facts.cliMissing { return .attention }
+        if refinementNeedsKey || facts.cliMissing || refinementEndpointInvalid { return .attention }
         if facts.pending.contains(.cli) { return .busy }
         switch container.models.llmStatus.state {
         case .unreachable, .failed: return .attention
@@ -502,7 +538,8 @@ struct SetupReadiness {
             if facts.pending.contains(.appleIntelligence) { return String(localized: "Checking Apple Intelligence…") }
             return facts.appleIntelligenceIssue ?? String(localized: "On-device · \(container.effectiveProfile.displayName)")
         }
-        let state = refinementNeedsKey ? String(localized: "API key needed") : container.models.llmStatus.label
+        let state = refinementNeedsKey ? String(localized: "API key needed")
+            : refinementEndpointInvalid ? String(localized: "Endpoint isn’t valid") : container.models.llmStatus.label
         return "\(state) · \(container.effectiveProfile.displayName)"
     }
 }

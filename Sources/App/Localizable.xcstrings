@@ -39896,34 +39896,6 @@
         }
       }
     },
-    "Speech model didn’t load" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El modelo de voz no se cargó"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声モデルを読み込めません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音模型未能加载"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音模型無法載入"
-          }
-        }
-      }
-    },
     "Refinement isn’t set up" : {
       "localizations" : {
         "es" : {
@@ -39980,35 +39952,6 @@
         }
       }
     },
-    "Glyvox can’t dictate. %@" : {
-      "comment" : "VoiceOver name of the menu-bar icon; the reason follows",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox no puede dictar. %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox で音声入力できません。%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 无法听写。%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 無法聽寫。%@"
-          }
-        }
-      }
-    },
     "Speech language unsupported" : {
       "localizations" : {
         "es" : {
@@ -40061,6 +40004,151 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有錄音需要重試"
+          }
+        }
+      }
+    },
+    "Glyvox, needs attention. %@" : {
+      "comment" : "VoiceOver name of the menu-bar icon while dictation cannot start; the reason follows",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox, requiere atención. %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox、対応が必要です。%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox，需要处理。%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox，需要處理。%@"
+          }
+        }
+      }
+    },
+    "Output file isn’t available" : {
+      "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo de salida no disponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力ファイルを使用できません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输出文件无法使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸出檔案無法使用"
+          }
+        }
+      }
+    },
+    "No speech model chosen" : {
+      "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start; also Home's Speech row",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta elegir un modelo de voz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルが未選択です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未选择语音模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未選擇語音模型"
+          }
+        }
+      }
+    },
+    "Speech endpoint isn’t valid" : {
+      "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start; also Home's Speech row",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint de voz no válido"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声エンドポイントが無効です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音端点无效"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音端點無效"
+          }
+        }
+      }
+    },
+    "Endpoint isn’t valid" : {
+      "comment" : "Home's Refinement row: the custom server's address is malformed",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint no válido"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エンドポイントが無効です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端点无效"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端點無效"
           }
         }
       }

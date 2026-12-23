@@ -3,7 +3,8 @@ import AppKit
 
 /// Why dictation cannot start right now, in the order to solve it (AD-276). Only states
 /// that refuse or never hear the shortcut count: a refinement server that does not
-/// answer still delivers the raw transcript.
+/// answer still delivers the raw transcript, and a model that failed to load is loaded
+/// again by the next press.
 enum DictationAttention: CaseIterable {
     case accessibility
     /// macOS allows only some apps, and this shortcut needs all of them.
@@ -13,13 +14,15 @@ enum DictationAttention: CaseIterable {
     case shortcut
     case recordings
     case script
+    case outputFile
     case microphone
     case speechModelUnavailable
     case speechLanguage
+    case speechModelUnchosen
+    case speechEndpoint
     case speechKey
     case speechDownloading
     case speechModelMissing
-    case speechModelFailed
     case refinement
 
     /// One sentence short enough for a native menu item in every language.
@@ -32,13 +35,15 @@ enum DictationAttention: CaseIterable {
         case .shortcut: String(localized: "Shortcut isn’t working")
         case .recordings: String(localized: "Recordings need a retry")
         case .script: String(localized: "Output script can’t run")
+        case .outputFile: String(localized: "Output file isn’t available")
         case .microphone: String(localized: "Microphone isn’t available")
         case .speechModelUnavailable: String(localized: "Speech model isn’t available")
         case .speechLanguage: String(localized: "Speech language unsupported")
+        case .speechModelUnchosen: String(localized: "No speech model chosen")
+        case .speechEndpoint: String(localized: "Speech endpoint isn’t valid")
         case .speechKey: String(localized: "Speech API key is missing")
         case .speechDownloading: String(localized: "Speech model is downloading")
         case .speechModelMissing: String(localized: "Speech model isn’t installed")
-        case .speechModelFailed: String(localized: "Speech model didn’t load")
         case .refinement: String(localized: "Refinement isn’t set up")
         }
     }
@@ -54,7 +59,9 @@ enum DictationAttention: CaseIterable {
 
 extension SetupReadiness {
     /// The first thing that stops dictation. Facts still being checked never count, so
-    /// launch shows no warning before the first measurements land.
+    /// launch shows no warning before the first measurements land. Follows the chosen
+    /// profile: a problem only an app rule's profile has leaves other apps working, and
+    /// Home's App rules row reports it.
     var attention: DictationAttention? {
         let permissions = container.permissions, hotkeys = container.hotkeys
         let profile = container.effectiveProfile
@@ -69,6 +76,7 @@ extension SetupReadiness {
         if shortcutDown { return hotkeys.needsReopen ? .reopen : .shortcut }
         if recordingsBlocked { return .recordings }
         if profile.output == nil, container.settings.outputDestination == .script, scriptTone == .attention { return .script }
+        if facts.fileIssue != nil { return .outputFile }
         if !microphoneReady { return .microphone }
         return speechAttention ?? refinementAttention
     }
@@ -79,8 +87,11 @@ extension SetupReadiness {
         if container.effectiveProfile.speechModel?.unavailableReason != nil { return .speechModelUnavailable }
         if speechLanguageIssue != nil { return .speechLanguage }
         let speech = container.speechConfig
+        if speechModelUnchosen { return .speechModelUnchosen }
+        if speechEndpointInvalid { return .speechEndpoint }
         if !speech.kind.isLocal { return keys.checkedSpeechKey == speech.keyRef ? .speechKey : nil }
-        return speechInstalled ? .speechModelFailed : .speechModelMissing
+        // The next press loads an installed model again after a failed load.
+        return speechInstalled ? nil : .speechModelMissing
     }
 
     /// Only what `RecordingPrerequisites` refuses to record without.
@@ -88,7 +99,7 @@ extension SetupReadiness {
         let llm = container.settings.llm
         guard refinementTone == .attention else { return nil }
         if refinementNeedsKey { return keys.checkedRefinementKey == llm.keyRef ? .refinement : nil }
-        if llm.kind == .appleIntelligence { return .refinement }
+        if llm.kind == .appleIntelligence || refinementEndpointInvalid { return .refinement }
         return llm.kind.isCLI && facts.cliMissing ? .refinement : nil
     }
 
@@ -98,8 +109,9 @@ extension SetupReadiness {
             container.hotkeys.isActive ? String(localized: "Allow text insertion in System Settings") : container.hotkeys.statusText
         case .recordings: String(localized: "Several recordings are waiting. Retry or discard one to record again.")
         case .script: scriptDetail
+        case .outputFile: facts.fileIssue ?? attention.title
         case .microphonePermission, .microphone: microphoneDetail
-        case .speechModelUnavailable, .speechLanguage, .speechKey, .speechDownloading, .speechModelMissing, .speechModelFailed: speechDetail
+        case .speechModelUnavailable, .speechLanguage, .speechModelUnchosen, .speechEndpoint, .speechKey, .speechDownloading, .speechModelMissing: speechDetail
         case .refinement: refinementDetail
         }
     }
@@ -156,7 +168,7 @@ final class DictationAttentionMonitor {
             guard let self, let container, self.shown != nil else { return }
             Task {
                 await container.setupFacts.refresh(container.setupFactsInputs)
-                if !container.isolatedData { await container.credentialPresence.refresh(container) }
+                await container.credentialPresence.refresh(container)
             }
         }
     }
@@ -178,8 +190,8 @@ extension AppContainer {
     /// The menu-bar icon with the name VoiceOver reads.
     var menuBarImage: NSImage {
         guard let attention = menuBarAttention else { return MenuBarIcon.symbol(menuIcon, label: "Glyvox") }
-        return MenuBarIcon.attention(label: String(localized: "Glyvox can’t dictate. \(attention.title)",
-                                                   comment: "VoiceOver name of the menu-bar icon; the reason follows"))
+        return MenuBarIcon.attention(label: String(localized: "Glyvox, needs attention. \(attention.title)",
+                                                   comment: "VoiceOver name of the menu-bar icon while dictation cannot start; the reason follows"))
     }
 
     /// Opens the place that solves `attention`, the same one Home's row leads to.
@@ -191,9 +203,9 @@ extension AppContainer {
             else { openPermissionSettings(.microphone) }
         case .reopen: AppRelaunch.request()
         case .shortcut, .script, .microphone: show(.configuration)
-        case .recordings, .speechModelFailed: show(.home)
-        case .speechModelUnavailable: show(.profiles)
-        case .speechLanguage, .speechKey, .speechDownloading, .speechModelMissing: show(.models)
+        case .recordings: show(.home)
+        case .outputFile, .speechModelUnavailable: show(.profiles)
+        case .speechLanguage, .speechModelUnchosen, .speechEndpoint, .speechKey, .speechDownloading, .speechModelMissing: show(.models)
         case .refinement:
             show(.models)
             navigation.openRefinement()

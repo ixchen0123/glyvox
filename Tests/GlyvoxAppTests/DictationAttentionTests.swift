@@ -73,6 +73,59 @@ final class DictationAttentionTests: XCTestCase {
         }
     }
 
+    /// The next press loads the model again, so Home reports the failure and the icon does not.
+    func testAFailedLoadIsHomesToReport() {
+        withContainer { container in
+            let asr = ASRConfig(kind: .senseVoice, language: "en")
+            container.settings.asr = asr
+            var values = SetupFacts.Values()
+            values.speechInstalled = true
+            container.setupFacts.setPreview(values, for: container.setupFactsInputs)
+            container.engineStatus.setPreviewState(asr.engineID, .failed("Timed out"))
+            XCTAssertEqual(container.readiness.speechTone, .attention)
+            XCTAssertNil(container.readiness.attention)
+        }
+    }
+
+    /// A profile that adds to a file is refused while the file cannot take text.
+    func testAnOutputFileThatCannotTakeText() {
+        withContainer { container in
+            var profile = container.profiles.activeProfile
+            profile.output = ProfileOutput(kind: .file, filePath: "/tmp/glyvox-app-tests/missing/notes.txt")
+            container.profiles.update(profile)
+            XCTAssertNil(container.readiness.attention, "the file has not been checked yet")
+            var values = SetupFacts.Values()
+            values.speechInstalled = true
+            values.fileIssue = "The folder is missing."
+            container.setupFacts.setPreview(values, for: container.setupFactsInputs)
+            XCTAssertEqual(container.readiness.attention, .outputFile)
+            XCTAssertEqual(container.readiness.detail(of: .outputFile), "The folder is missing.")
+        }
+    }
+
+    func testAddressesAndModelNamesTheRecordingCheckRefuses() {
+        withContainer { container in
+            container.settings.asr = ASRConfig(kind: .openAICompatible, language: "en")
+            XCTAssertNil(container.readiness.attention)
+            container.settings.asr.baseURL = "not a server"
+            XCTAssertEqual(container.readiness.attention, .speechEndpoint)
+            XCTAssertEqual(container.readiness.speechTone, .attention)
+            container.settings.asr.model = " "
+            XCTAssertEqual(container.readiness.attention, .speechModelUnchosen)
+
+            container.settings.asr = ASRConfig(kind: .openAICompatible, language: "en")
+            container.settings.llm = LLMConfig(kind: .openAICompatible, baseURL: "not a server")
+            XCTAssertEqual(container.readiness.attention, .refinement)
+        }
+    }
+
+    /// The menu measures the real file rule off the main actor, like the script's.
+    func testMeasuringAMissingFolder() {
+        let missing = TestScratch.directory.appendingPathComponent(UUID().uuidString).appendingPathComponent("notes.txt").path
+        XCTAssertNotNil(SetupFacts.measure(.init(speech: ASRConfig(kind: .openAI), filePath: missing, llm: LLMConfig(kind: .openAI))).fileIssue)
+        XCTAssertNil(SetupFacts.measure(.init(speech: ASRConfig(kind: .openAI), llm: LLMConfig(kind: .openAI))).fileIssue)
+    }
+
     /// Dictation goes on with the raw transcript when a server does not answer, but
     /// refuses to record without a key.
     func testRefinementWarnsOnlyWhenItRefusesRecording() {
@@ -120,10 +173,11 @@ final class DictationAttentionTests: XCTestCase {
         for attention in DictationAttention.allCases {
             XCTAssertTrue(MenuTitle.fits(attention.title), attention.title)
         }
-        let icon = MenuBarIcon.attention(label: "Glyvox can’t dictate.")
+        let icon = MenuBarIcon.attention(label: "Glyvox, needs attention.")
         XCTAssertTrue(icon.isTemplate)
-        XCTAssertEqual(icon.accessibilityDescription, "Glyvox can’t dictate.")
+        XCTAssertEqual(icon.accessibilityDescription, "Glyvox, needs attention.")
         XCTAssertLessThanOrEqual(icon.size.height, 18, "fits a 22-point menu bar")
+        XCTAssertLessThanOrEqual(icon.size.width, 20)
         withContainer { XCTAssertEqual($0.menuBarImage.accessibilityDescription, "Glyvox") }
     }
 }
