@@ -55,6 +55,8 @@ def main():
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("dist/updates"))
     parser.add_argument("--release-notes", type=pathlib.Path,
                         help="HTML fragment from release_notes.py, embedded as the update's description")
+    parser.add_argument("--rehearse", action="store_true",
+                        help="Skip Apple's notary service and the public distribution gate; the result cannot be released")
     parser.add_argument("--account", default=os.environ.get("GLYVOX_SPARKLE_ACCOUNT", "com.ixchen.glyvox.sparkle"))
     args = parser.parse_args()
     app = args.app.resolve()
@@ -104,15 +106,17 @@ def main():
     if archive.exists():
         parser.error(f"Refusing to overwrite {archive}")
 
-    submissions = {"app": notarize(app)}
+    submissions = {} if args.rehearse else {"app": notarize(app)}
     run("uv", "run", "--locked", pathlib.Path(__file__).with_name("build-dmg.py"),
         "--app", app, "--output", archive)
     # Stapling rewrites the DMG, so it comes before the feed signs and measures it.
     run("codesign", "--force", "--sign", preflight(), "--timestamp", archive)
-    submissions["dmg"] = notarize(archive)
+    if not args.rehearse:
+        submissions["dmg"] = notarize(archive)
     inspect_dmg(archive)
-    run(sys.executable, pathlib.Path(__file__).with_name("verify-public-distribution.py"), archive)
-    (output / "notarization.json").write_text(json.dumps(submissions, indent=2) + "\n")
+    if not args.rehearse:
+        run(sys.executable, pathlib.Path(__file__).with_name("verify-public-distribution.py"), archive)
+        (output / "notarization.json").write_text(json.dumps(submissions, indent=2) + "\n")
     # generate_appcast embeds a same-named .html beside the archive as the
     # item's description; the feed signature then covers the notes too.
     notes = archive.with_suffix(".html")

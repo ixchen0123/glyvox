@@ -149,9 +149,13 @@ Then commit and push normally:
 
 ```sh
 git add <the files to release>
-git commit -m "feat: describe the change"
+TZ=UTC git commit -m "feat: describe the change"
 git push origin main
 ```
+
+The hook refuses new commits dated outside UTC. On a release Mac whose Sparkle key has
+another Keychain account name, export `GLYVOX_SPARKLE_ACCOUNT` first; preparation looks
+the item up before building.
 
 Every push to `origin/main` that can change the app performs the steps below.
 The hook compares the pushed commit with the commit of the latest published
@@ -164,6 +168,11 @@ finds no draft and stops without failing.
 Deploy the website separately (`pnpm --dir apps/marketing run deploy`). A released
 commit that is not an ancestor of the push counts as an app change.
 `GLYVOX_RELEASE_FORCE=1 git push origin main` releases regardless.
+
+`python3 scripts/release.py rehearse <commit>` runs these steps for any local commit,
+except that it skips Apple's notary service, the public distribution gate and GitHub.
+It writes to `dist/rehearsal-<tag>` and produces no `release.json`, so its DMG cannot be
+published.
 
 For an app release, the hook performs these steps:
 

@@ -1011,6 +1011,49 @@ class ReproducibleTests(unittest.TestCase):
         # The dSYMs name this Mac's folders, so they never join the uploaded assets.
         self.assertNotIn('dSYMs', source[source.index('assets = ['):])
 
+    def test_a_rehearsal_reaches_neither_apple_nor_github(self):
+        source = Path(release.__file__).read_text()
+        body = source[source.index('def prepare('):source.index('\ndef publish(')]
+        stop = body.index('Rehearsed {tag}')
+        for step in ('"release.json").write_text', 'gh("release", "create"', 'manifest = {"commit"'):
+            self.assertLess(stop, body.index(step))
+        self.assertIn('existing = None if rehearse else release_for(tag)', body)
+        package = Path(release.__file__).with_name('package-update.py').read_text()
+        self.assertEqual(package.count('notarize(app)') + package.count('notarize(archive)'), 2)
+        self.assertIn('{} if args.rehearse else {"app": notarize(app)}', package)
+        self.assertIn('if not args.rehearse:\n        submissions["dmg"] = notarize(archive)', package)
+        with patch.object(release.sys, 'argv', ['release.py', 'rehearse', 'a' * 40]), \
+             patch.object(release, 'prepare') as prepare, patch.object(release, 'release_keychain'), \
+             tempfile.TemporaryDirectory() as temporary, patch.object(release, 'ROOT', Path(temporary)):
+            release.main()
+        self.assertEqual(prepare.call_args.kwargs, {'rehearse': True})
+
+    def test_new_commits_are_dated_in_utc(self):
+        def log(*rows):
+            return '\n'.join('\t'.join(row) for row in rows)
+        utc, local = '2026-12-22 04:48:01 +0000', '2026-12-22 04:48:01 ' + self.OFFSET
+        own, outside = 'owner@example.org', 'contributor@example.org'
+        with patch.object(release, 'run', return_value=log(('a1', own, own, utc, utc), ('b2', outside, own, local, utc))):
+            release.check_commit_dates('p', 'c')
+        for authored, committed in ((local, utc), (utc, local)):
+            with patch.object(release, 'run', return_value=log(('a1', own, own, authored, committed))), \
+                 self.assertRaisesRegex(RuntimeError, 'outside UTC: a1'):
+                release.check_commit_dates('p', 'c')
+        with patch.object(release, 'run', return_value=''):
+            release.check_commit_dates('p', 'c')
+
+    def test_a_missing_update_key_stops_before_the_build(self):
+        for code in (0, 44):
+            with patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], code)) as run:
+                if code:
+                    with self.assertRaisesRegex(RuntimeError, 'GLYVOX_SPARKLE_ACCOUNT'):
+                        release.check_update_key()
+                else:
+                    release.check_update_key()
+            self.assertFalse({'-w', '-g'} & set(run.call_args.args[0]))
+        source = Path(release.__file__).read_text()
+        self.assertLess(source.index('    check_update_key()\n'), source.index('release_build + ["-configuration", "Release", "-destination"'))
+
     def test_feed_and_installer_are_written_in_utc(self):
         scripts = Path(release.__file__).parent
         self.assertIn('env=os.environ | {"TZ": "UTC"}', (scripts / 'package-update.py').read_text())

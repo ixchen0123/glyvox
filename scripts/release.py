@@ -544,7 +544,11 @@ def temporary_release_app(app):
         discard()
 
 
-def prepare(commit, test_scope="full", unverified_live_insertion=None, run_insertion_matrix=False):
+def prepare(commit, test_scope="full", unverified_live_insertion=None, run_insertion_matrix=False, rehearse=False):
+    """Build, verify and package `commit`, then upload it as a draft.
+
+    A rehearsal runs the same steps but sends nothing to Apple or GitHub: its DMG
+    carries no notarization ticket and it writes no release.json, so nothing can publish it."""
     verification = verification_for(test_scope)
     if sys.platform != "darwin":
         raise RuntimeError("Release preparation requires the signing Mac")
@@ -555,7 +559,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     project = run("git", "show", f"{commit}:project.yml", capture=True)
     version, tag = version_for(project, build)
     previous = check_previous_release()
-    existing = release_for(tag)
+    existing = None if rehearse else release_for(tag)
     if existing:
         with tempfile.TemporaryDirectory(prefix="glyvox-release-check-") as temporary:
             manifest = download_and_verify(tag, commit, Path(temporary))
@@ -569,9 +573,10 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     identity = preflight()
     development = preflight(DEVELOPMENT)
     check_login()
+    check_update_key()
     project = re.sub(r'CFBundleVersion: "[0-9]+"', f'CFBundleVersion: "{build}"', project)
     (source / "project.yml").write_text(project + "\n")
-    output = ROOT / "dist/releases" / tag
+    output = ROOT / "dist" / (f"rehearsal-{tag}" if rehearse else f"releases/{tag}")
     output.mkdir(parents=True, exist_ok=True)
     notes = output / "notes.md"
     notes.write_text(notes_markdown)
@@ -655,11 +660,17 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
             artifacts = Path(temporary)
             logged([sys.executable, source / "scripts/package-update.py", "--app", app,
                     "--sparkle-bin", tools, "--output", artifacts, "--release-notes", output / "notes.html",
-                    "--download-url-prefix", f"https://github.com/{REPO}/releases/download/{tag}/"], source, output / "build.log")
+                    "--download-url-prefix", f"https://github.com/{REPO}/releases/download/{tag}/",
+                    *(["--rehearse"] if rehearse else [])], source, output / "build.log")
             for asset in artifacts.iterdir():
                 if asset.is_file() and asset.suffix in (".xml", ".dmg", ".json"):
                     shutil.copy2(asset, output / asset.name)
     archive = output / f"Glyvox-{version}-{build}-arm64.dmg"
+    if rehearse:
+        logged([sys.executable, source / "scripts/reproducible.py", "check", archive, output / "appcast.xml", notes],
+               source, output / "build.log")
+        print(f"Rehearsed {tag} without notarization or upload: {output}", flush=True)
+        return
     stable = output / STABLE_DMG
     stable.unlink(missing_ok=True)
     assets = [archive, output / "appcast.xml"]
@@ -734,6 +745,34 @@ def install_hook():
     print(f"Installed {hook}. Every push to origin/main now prepares a local DMG.")
 
 
+def check_update_key():
+    """Fail before the long build when the Sparkle key's Keychain item has another name.
+
+    Looks the item up without reading it, so macOS never asks. Packaging still compares
+    the public keys."""
+    found = subprocess.run(["security", "find-generic-password", "-s", "https://sparkle-project.org", "-a", ACCOUNT],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if found.returncode:
+        raise RuntimeError(f"The Keychain has no Sparkle key for account {ACCOUNT}; "
+                           "set GLYVOX_SPARKLE_ACCOUNT to the existing item's account (docs/updates.md)")
+
+
+def check_commit_dates(previous, commit):
+    """Refuse new commits made on this Mac outside UTC; published history cannot change.
+
+    An outside contributor's author date stays as they wrote it."""
+    log = run("git", "log", "--format=%h%x09%ae%x09%ce%x09%ai%x09%ci", f"{previous}..{commit}", capture=True)
+    local = []
+    for line in log.splitlines():
+        name, author, committer, authored, committed = line.split("\t")
+        dates = [committed] + ([authored] if author == committer else [])
+        if any(not date.endswith("+0000") for date in dates):
+            local.append(name)
+    if local:
+        raise RuntimeError(f"Commits dated outside UTC: {', '.join(local)}. Commit with TZ=UTC "
+                           "and rewrite these before pushing (docs/updates.md)")
+
+
 def warn_unmerged_work():
     """List branches with commits main lacks, so a release never silently leaves
     finished work behind (.agents/skills/parallel-work). Informational: other
@@ -758,7 +797,7 @@ def warn_unmerged_work():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["install-hook", "pre-push", "prepare", "publish"])
+    parser.add_argument("command", choices=["install-hook", "pre-push", "prepare", "publish", "rehearse"])
     parser.add_argument("arguments", nargs="*")
     parser.add_argument("--test-scope", choices=TEST_SCOPES,
                         default=os.environ.get("GLYVOX_RELEASE_TEST_SCOPE", "full"),
@@ -790,6 +829,7 @@ def main():
         commit, previous = pushed
         if previous != ZERO:
             run("git", "merge-base", "--is-ancestor", previous, commit)
+            check_commit_dates(previous, commit)
         warn_unmerged_work()
         if not needs_app_release(commit):
             return
@@ -798,7 +838,8 @@ def main():
     with lock_path.open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         with release_keychain():
-            prepare(commit, args.test_scope, args.unverified_live_insertion, args.insertion_matrix)
+            prepare(commit, args.test_scope, args.unverified_live_insertion, args.insertion_matrix,
+                    rehearse=args.command == "rehearse")
 
 
 if __name__ == "__main__":
