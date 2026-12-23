@@ -629,7 +629,7 @@ struct OnboardingDoneStep: View {
     @Environment(AppContainer.self) private var container
     /// Applied when setup finishes; nil until this step has read the current state.
     @Binding var opensAtLogin: Bool?
-    let finish: () -> Void
+    let finish: () -> Bool
 
     var body: some View {
         let settings = container.settings

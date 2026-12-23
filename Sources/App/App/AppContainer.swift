@@ -112,6 +112,7 @@ final class AppContainer {
     init(settings suppliedSettings: AppSettings? = nil, dataDirectory: URL? = nil,
          mediaRemoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
          permissions suppliedPermissions: SystemPermissions? = nil,
+         loginService: LoginItem.Service? = nil,
          dictationBoundary: DictationBoundary? = nil) {
         permissions = suppliedPermissions ?? SystemPermissions()
         hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive)
@@ -130,7 +131,7 @@ final class AppContainer {
         experiments = ExperimentalFeatures(defaults: isolatedData ? nil : .standard)
         interfaceLanguage = InterfaceLanguageStore(storage: isolatedData ? .memory() : .appDomain)
         loginItem = isolatedData
-            ? LoginItem(service: .memory(), canRegister: true)
+            ? LoginItem(service: loginService ?? .memory(), canRegister: true)
             : LoginItem(service: .system, canRegister: LoginItem.canRegister(Bundle.main.bundleURL))
         engineStatus = EngineStatus()
         #if DEBUG

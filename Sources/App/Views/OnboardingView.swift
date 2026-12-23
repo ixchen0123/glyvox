@@ -226,20 +226,22 @@ struct OnboardingView: View {
         case .practice:
             container.settings.endOnboardingPractice()
             animate { _ = progress.complete() }
-        case .done: finish()
+        case .done: _ = finish()
         default:
             if let next = step.next { changeStep(next) }
         }
     }
 
-    private func finish() {
+    /// Returns whether setup closed, so nothing leads away from a reason still on screen.
+    private func finish() -> Bool {
         if let opensAtLogin, !container.loginItem.set(opensAtLogin) {
             // The step stays open once with the reason; the switch shows what macOS reports.
             self.opensAtLogin = container.loginItem.isOn
-            return
+            return false
         }
         progress.finish()
         container.navigation.page = .home
+        return true
     }
 
     private func initialize() {
