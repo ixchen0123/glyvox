@@ -72,7 +72,7 @@ UNSIGNED_SETTINGS = ("CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO")
 # These suites exercise credentials or provider API-key contracts, even when
 # their transport is mocked. Keep the same boundary in local and release runs.
 EXCLUDED_SUITES = frozenset("""
-AdditionalCloudSpeechTests SonioxMediaTests CredentialRemovalTests KeychainAccessTests CredentialEditorTests
+AdditionalCloudSpeechTests CloudPollingTests SonioxMediaTests CredentialRemovalTests KeychainAccessTests CredentialEditorTests
 RefinerWireTests TranscriberWireTests SpeechCloudLanguageTests CloudOutputCapTests
 RecordingPrerequisitesTests RefinementProviderTests CompletionResponseTests
 OpenRouterTests SpeechPresetTests
