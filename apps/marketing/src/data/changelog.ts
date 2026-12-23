@@ -49,7 +49,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-36-0",
     version: "0.36.0",
-    date: "2026-12-24",
+    date: "2026-12-23",
     title: "Claude Code and Codex in guided setup",
     changes: [
       {
