@@ -128,6 +128,8 @@ extension DictationPipeline {
         var skipReason: String?
         var llmError: String?
         var llmRejected = false
+        /// What to tell the user about `llmError`, which goes to History as it is.
+        var failure: RefinementFailure?
         /// False for every failure, rejection and skipped refinement: `refined` is the raw transcript.
         var isRefined: Bool { llmEngine != nil }
     }
@@ -434,6 +436,7 @@ extension DictationPipeline {
                 Self.log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(result.engine, privacy: .public)")
                 stage.llmError = violation.message
                 stage.llmRejected = true
+                stage.failure = .unusable
                 stage.skipReason = "LLM output rejected, using raw transcript"
             } else {
                 stage.refined = checked.text
@@ -442,6 +445,7 @@ extension DictationPipeline {
             }
         } catch {
             stage.llmError = error.localizedDescription
+            stage.failure = RefinementFailure(error)
             stage.skipReason = "LLM failed, using raw transcript"
         }
         let llmMs = Int((ProcessInfo.processInfo.systemUptime - refinementStarted) * 1000)

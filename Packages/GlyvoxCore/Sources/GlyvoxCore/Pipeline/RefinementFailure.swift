@@ -1,0 +1,35 @@
+#if os(macOS)
+// Part of the macOS dictation pipeline; iOS uses MobileDictation.
+
+import Foundation
+
+/// Why refinement gave no usable text, as far as a notice needs to tell (AD-261).
+enum RefinementFailure: Equatable, CaseIterable {
+    /// No connection to the service, including a local server that is not running.
+    case unreachable
+    case timeout
+    /// Too many requests, or a plan or balance that is used up.
+    case limit
+    /// It answered, but not with text that can stand for the speech.
+    case unusable
+    /// A refused key, a server error, a command that failed: only its own message explains it.
+    case other
+
+    init(_ error: any Error) {
+        switch error {
+        case RefinerError.timeout: self = .timeout
+        case RefinerError.http(let status, _) where status == 429 || status == 402: self = .limit
+        case RefinerError.invalidResponse, RefinerError.incompleteOutput, RefinerError.emptyOutput: self = .unusable
+        case let error as URLError:
+            switch error.code {
+            case .timedOut: self = .timeout
+            case .notConnectedToInternet, .dataNotAllowed, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost,
+                 .networkConnectionLost, .secureConnectionFailed: self = .unreachable
+            default: self = .other
+            }
+        default: self = .other
+        }
+    }
+}
+
+#endif

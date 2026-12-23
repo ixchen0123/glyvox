@@ -82,10 +82,14 @@ extension DictationPipeline {
         if insertionEnabled, delivery == .copyOnly || keptSelection != nil {
             // Neither a paste nor the recording's saved script: copy for the user.
             if speed.request != nil { report.submitted = false }
-            // ⌘V would replace a selection the answer covers only in part, so that notice does not ask for it.
             let tooLong = keptSelection == .tooLong
-            let result = inserter.copyOnly(final, notice: tooLong ? TextInserter.unconfirmedNotice : TextInserter.copiedNotice,
-                                           requiresAttention: false)
+            // The text is still selected: ⌘V would replace it, so these notices do not ask for it.
+            let notice = switch keptSelection {
+            case .refinementFailed: String(localized: "Selected text unchanged. Refinement failed, so your words were copied.", bundle: .module)
+            case .tooLong: TextInserter.unconfirmedNotice
+            case nil: TextInserter.copiedNotice
+            }
+            let result = inserter.copyOnly(final, notice: notice, requiresAttention: false)
             report.notice = result.notice
             report.noticeRequiresAttention = result.noticeRequiresAttention
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
@@ -185,16 +189,24 @@ extension DictationPipeline {
     static var selectionLimitNotice: String {
         String(localized: "Select up to \(AppContext.maximumSelectionCharacters) characters to edit.", bundle: .module)
     }
-    static var unchangedSelectionNotice: String { String(localized: "The selected text was not changed.", bundle: .module) }
 
-    /// An edit without a usable answer (AD-261): why the selection stayed as it was.
+    /// An edit without a usable answer (AD-261). One sentence says why the selection stayed as
+    /// it was; the provider's own message can be long and goes to History only.
     static func unchangedSelection(_ refinement: RefinementStage, tooLong: Bool = false) -> DeliveryReport {
-        let unchanged = unchangedSelectionNotice
-        let reason = tooLong ? selectionLimitNotice
-            : String(localized: "The Edit shortcut needs refinement. Choose a refinement provider in Models.", bundle: .module)
-        // History already stores the refinement error itself.
-        return DeliveryReport(notice: unchanged + " " + (refinement.llmError ?? reason),
-                              deliveryError: refinement.llmError == nil ? unchanged + " " + reason : unchanged)
+        let notice = tooLong ? selectionLimitNotice : unchangedSelectionNotice(refinement.failure)
+        return DeliveryReport(notice: notice, noticeRequiresAttention: false, deliveryError: refinement.llmError == nil ? notice : nil)
+    }
+
+    /// Nil when no provider was asked.
+    static func unchangedSelectionNotice(_ failure: RefinementFailure?) -> String {
+        switch failure {
+        case .unreachable: String(localized: "Selected text unchanged. Can’t reach the refinement service.", bundle: .module)
+        case .timeout: String(localized: "Selected text unchanged. Refinement took too long.", bundle: .module)
+        case .limit: String(localized: "Selected text unchanged. The refinement service reached its usage limit.", bundle: .module)
+        case .unusable: String(localized: "Selected text unchanged. The refined text wasn’t usable.", bundle: .module)
+        case .other: String(localized: "Selected text unchanged. Refinement failed. See History for the reason.", bundle: .module)
+        case nil: String(localized: "Selected text unchanged. Choose a refinement provider in Models first.", bundle: .module)
+        }
     }
 
     /// AD-104: after a delivered paste, press Return when the request allows it,

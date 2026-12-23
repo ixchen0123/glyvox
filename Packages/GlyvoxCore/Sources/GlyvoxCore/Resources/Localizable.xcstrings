@@ -10265,6 +10265,202 @@
         }
       }
     },
+    "Selected text unchanged. Can’t reach the refinement service." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. No se pudo conectar con el servicio de refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。整形サービスに接続できませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为无法连接润色服务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為連不上潤稿服務"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. Choose a refinement provider in Models first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. Elige antes un proveedor de refinamiento en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。先に「モデル」で整形のプロバイダを選択してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，请先在“模型”中选择润色提供商"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，請先在「模型」選擇潤稿供應商"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. Refinement failed, so your words were copied." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. El refinamiento falló y lo que dijiste se copió."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。整形に失敗したため、話した内容をコピーしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改。润色失败，你说的话已复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改。潤稿失敗，你說的話已拷貝"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. Refinement failed. See History for the reason." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. El refinamiento falló; consulta el motivo en Historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。整形に失敗した理由は「履歴」にあります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，润色失败的原因在“历史记录”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，潤稿失敗的原因在「記錄」"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. Refinement took too long." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. El refinamiento tardó demasiado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。整形に時間がかかりすぎました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为润色太久没有响应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為潤稿太久沒有回應"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. The refined text wasn’t usable." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. El resultado del refinamiento no se puede usar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。整形の結果を使用できませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为润色结果不能用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為潤稿結果不能用"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. The refinement service reached its usage limit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. El servicio de refinamiento alcanzó su límite de uso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。整形サービスの利用上限に達しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为润色服务已达用量上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為潤稿服務已達用量上限"
+          }
+        }
+      }
+    },
     "Send to script" : {
       "localizations" : {
         "es" : {
@@ -12202,34 +12398,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所選的腳本無法執行。請啟用其執行權限。"
-          }
-        }
-      }
-    },
-    "The selected text was not changed." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El texto seleccionado no se ha modificado."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択したテキストは変更されていません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选中的文本没有修改。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選取的文字沒有修改。"
           }
         }
       }

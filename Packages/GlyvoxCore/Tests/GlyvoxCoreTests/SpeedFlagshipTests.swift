@@ -1078,17 +1078,33 @@ final class SpeedPipelineTests: XCTestCase {
     }
 
     /// Ways refinement ends without a usable answer (AD-261).
-    private static let unusableRefinements: [(name: String, refiner: ScriptedEditRefiner)] = [
-        ("timeout", ScriptedEditRefiner(answer: nil)),
-        ("error", ScriptedEditRefiner(failure: RefinerError.http(status: 429, body: ""))),
-        ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet))),
-        ("rejected", ScriptedEditRefiner(answer: "<think>The user wants a formal tone.")),
+    private static let unusableRefinements: [(name: String, refiner: ScriptedEditRefiner, failure: RefinementFailure)] = [
+        ("timeout", ScriptedEditRefiner(answer: nil), .timeout),
+        ("limit", ScriptedEditRefiner(failure: RefinerError.http(status: 429, body: "")), .limit),
+        ("server error", ScriptedEditRefiner(failure: RefinerError.http(status: 500, body: "internal-detail")), .other),
+        ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet)), .unreachable),
+        ("rejected", ScriptedEditRefiner(answer: "<think>The user wants a formal tone."), .unusable),
     ]
+
+    func testEachRefinementFailureHasItsOwnSentence() {
+        let expected: [(any Error, RefinementFailure)] = [
+            (RefinerError.timeout, .timeout), (URLError(.timedOut), .timeout),
+            (RefinerError.http(status: 429, body: ""), .limit), (RefinerError.http(status: 402, body: ""), .limit),
+            (RefinerError.http(status: 401, body: ""), .other), (RefinerError.http(status: 0, body: ""), .other),
+            (RefinerError.invalidResponse, .unusable), (RefinerError.incompleteOutput, .unusable), (RefinerError.emptyOutput, .unusable),
+            (URLError(.cannotFindHost), .unreachable), (URLError(.cannotConnectToHost), .unreachable),
+            (URLError(.networkConnectionLost), .unreachable), (URLError(.secureConnectionFailed), .unreachable),
+            (URLError(.badURL), .other), (CocoaError(.fileNoSuchFile), .other),
+        ]
+        for (error, failure) in expected { XCTAssertEqual(RefinementFailure(error), failure, "\(error)") }
+        let notices = RefinementFailure.allCases.map(DictationPipeline.unchangedSelectionNotice) + [DictationPipeline.unchangedSelectionNotice(nil)]
+        XCTAssertEqual(Set(notices).count, notices.count)
+        XCTAssertTrue(notices.allSatisfy { !$0.contains("⌘V") })
+    }
 
     /// AD-261: a failed edit pasted the spoken instruction over the selected text.
     func testAFailedEditLeavesTheSelectionAndTheClipboardAlone() async throws {
-        let unchanged = DictationPipeline.unchangedSelectionNotice
-        for (name, refiner) in Self.unusableRefinements {
+        for (name, refiner, failure) in Self.unusableRefinements {
             for retried in [false, true] {
                 let label = "\(name) retried=\(retried)"
                 let fixture = try SpeedFixture(speech: "Make it formal", refinement: refiner)
@@ -1111,13 +1127,12 @@ final class SpeedPipelineTests: XCTestCase {
                 XCTAssertTrue(fixture.probe.insertedTexts.isEmpty, "\(label): the instruction must never replace the selection")
                 XCTAssertEqual(fixture.clipboard.string(forType: .string), "Before", label)
                 XCTAssertEqual(fixture.probe.returns, 0, label)
-                let notice = try XCTUnwrap(fixture.pipeline.lastIssue, label)
-                XCTAssertTrue(notice.hasPrefix(unchanged), "\(label): \(notice)")
-                XCTAssertGreaterThan(notice.count, unchanged.count + 1, "\(label): the notice names the reason")
+                XCTAssertEqual(fixture.pipeline.lastIssue, DictationPipeline.unchangedSelectionNotice(failure), label)
                 let record = try XCTUnwrap(fixture.history.recent().first, label)
                 XCTAssertEqual(record.finalText, "Make it formal", "\(label): the instruction stays in History")
                 XCTAssertEqual(record.deliveryStatus, .notDelivered, label)
-                XCTAssertTrue(record.error?.contains(unchanged) == true, label)
+                XCTAssertNotNil(record.error, "\(label): History keeps the provider's own message")
+                if failure == .other { XCTAssertEqual(record.error?.contains("internal-detail"), true, label) }
                 XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, label)
             }
         }
@@ -1136,14 +1151,15 @@ final class SpeedPipelineTests: XCTestCase {
         try await fixture.finished()
         XCTAssertTrue(fixture.probe.insertedTexts.isEmpty)
         XCTAssertEqual(fixture.clipboard.string(forType: .string), "Before")
-        XCTAssertTrue(fixture.pipeline.lastIssue?.hasPrefix(DictationPipeline.unchangedSelectionNotice) == true)
+        XCTAssertEqual(fixture.pipeline.lastIssue, DictationPipeline.unchangedSelectionNotice(nil))
         XCTAssertEqual(try fixture.history.recent().first?.deliveryStatus, .notDelivered)
+        XCTAssertEqual(try fixture.history.recent().first?.error, DictationPipeline.unchangedSelectionNotice(nil))
     }
 
     /// With Read app context on, a dictation over selected text may be an instruction or a
     /// replacement. When refinement fails nobody can tell, so the text is copied.
     func testAFailedDictationOverASelectionIsCopiedInsteadOfPasted() async throws {
-        for (name, refiner) in Self.unusableRefinements {
+        for (name, refiner, _) in Self.unusableRefinements {
             let fixture = try SpeedFixture(speech: "Please make this more formal", refinement: refiner)
             defer { fixture.cleanUp() }
             if name == "timeout" { fixture.settings.llm.timeoutSeconds = 0.2 }
@@ -1155,7 +1171,7 @@ final class SpeedPipelineTests: XCTestCase {
             try await fixture.dictate()
             XCTAssertTrue(fixture.probe.insertedTexts.isEmpty, name)
             XCTAssertEqual(fixture.clipboard.string(forType: .string), "Please make this more formal", name)
-            XCTAssertEqual(fixture.pipeline.lastIssue, TextInserter.copiedNotice, name)
+            XCTAssertEqual(fixture.pipeline.lastIssue, "Selected text unchanged. Refinement failed, so your words were copied.", name)
             let record = try XCTUnwrap(fixture.history.recent().first, name)
             XCTAssertEqual(record.deliveryStatus, .notDelivered, name)
             XCTAssertNotNil(record.error, "\(name): History keeps the reason")
@@ -1166,7 +1182,7 @@ final class SpeedPipelineTests: XCTestCase {
     /// does a selection with refinement off, where the words only ever replace it.
     func testAFailedDictationWithoutASelectionStillInsertsTheRawText() async throws {
         let speech = "Please send the report on Friday"
-        for (name, refiner) in Self.unusableRefinements {
+        for (name, refiner, _) in Self.unusableRefinements {
             for readsContext in [false, true] {
                 let fixture = try SpeedFixture(speech: speech, refinement: refiner)
                 defer { fixture.cleanUp() }
@@ -1229,7 +1245,7 @@ final class SpeedPipelineTests: XCTestCase {
         try await fixture.finished()
         XCTAssertTrue(fixture.probe.insertedTexts.isEmpty)
         XCTAssertEqual(fixture.clipboard.string(forType: .string), "Before")
-        XCTAssertEqual(fixture.pipeline.lastIssue, DictationPipeline.unchangedSelectionNotice + " " + DictationPipeline.selectionLimitNotice)
+        XCTAssertEqual(fixture.pipeline.lastIssue, DictationPipeline.selectionLimitNotice)
         XCTAssertEqual(try fixture.history.recent().first?.deliveryStatus, .notDelivered)
     }
 
