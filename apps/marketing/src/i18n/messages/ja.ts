@@ -205,7 +205,7 @@ export const ja: Messages = {
     download: {
       title: ["Glyvox を入手", "{えっと、}Glyvox を入手"],
       app: "アプリをダウンロード",
-      note: "macOS 15 以降の Apple シリコン搭載 Mac で無料で使えます。DMG を開き、Glyvox を「アプリケーション」にドラッグして起動すると、音声入力の練習ができます。",
+      note: "Glyvox は、macOS 15 以降の Apple シリコン搭載 Mac で使える、無料でオープンソースの音声入力アプリです。DMG を開き、Glyvox を「アプリケーション」にドラッグして起動すると、音声入力の練習ができます。",
       notarized:
         "Apple の公証済み。悪意のあるソフトウェアの検査を受け、Developer ID で署名されています。",
       help: "インストールの方法",

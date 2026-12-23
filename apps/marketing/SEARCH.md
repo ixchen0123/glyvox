@@ -1,9 +1,10 @@
 # Search implementation
 
 This is the website's implementation and operating contract. Research, launch
-status and dated verification belong in the Glyvox vault. The primary sources
-below were checked on **2026-10-05**. Recheck them before changing crawler policy
-or making claims about search features.
+status and dated verification belong in the Glyvox vault. The Google, OpenAI,
+Anthropic and Perplexity pages below were checked on **2026-12-23**, the others
+(Bing, Lighthouse, llms.txt) on 2026-10-05. Recheck them before changing crawler
+policy or making claims about search features.
 
 ## Discovery and content
 
@@ -57,7 +58,8 @@ or making claims about search features.
   latest changelog version, the GPL-3.0 license and two free offers, the
   download and the source build, each at price `0` in USD; `check-search.py`
   rejects any other offer and a homepage application without one.
-  Guides add a TechArticle whose `datePublished` and `dateModified` come from
+  Guides add a TechArticle whose `headline` is the heading on the page and
+  whose `datePublished` and `dateModified` come from
   the guide body's Git history, and `og:type` article. Support, Feedback,
   Privacy, Changelog and the guide hub carry BreadcrumbList data.
   Google's software-app rich result requires `name`, `offers.price`, and either
@@ -135,8 +137,10 @@ affect AI training and grounding separately from Google Search ranking.
 `robots.txt` expresses crawler preferences and cannot grant network access.
 Infrastructure and Cloudflare Access changes are outside this implementation.
 Keep the 404 non-indexable, but avoid `nosnippet`, restrictive `max-snippet`, or
-`data-nosnippet` on public product answers. Google requires snippet eligibility
-for AI supporting links. See [Google's AI features contract](https://developers.google.com/search/docs/appearance/ai-features).
+`data-nosnippet` on public product answers. Google's AI features
+show only pages that are indexed and eligible for a snippet. See
+[Google's AI optimization guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide),
+which took over its AI features page on December 2, 2026.
 
 ## Build and local verification
 
