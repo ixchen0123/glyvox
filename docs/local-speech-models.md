@@ -83,8 +83,8 @@ same result, so it halves that window at the quietest point of its middle third,
 halves again while a part of 6 seconds or more still stops early. Other windows are
 decoded once, as before, and the model and language stay the same. A shorter part that
 still stops early fails the transcription with a localized message and keeps the
-recording. Recovery may add 30 seconds of decoding per transcription, or twice what
-the stopped windows took on slower models.
+recording; Transcribe marks it and goes on instead (`media-transcription.md`). Recovery may add 30 seconds of decoding per transcription, or twice what
+the stopped windows took on slower models (once in Transcribe, whose windows have a deadline).
 
 | Engine | Cap for one decode | How Glyvox knows |
 | --- | --- | --- |

@@ -18,6 +18,10 @@ With `--json`, stdout holds exactly one object:
 
 - A `notice` in `data` or in a job's item says the result differs from what was
   asked, for example the recognized words because refinement failed. Pass it on.
+- `gaps` in a job's item or a transcript lists speech the model could not transcribe,
+  as `start` and `end` in seconds; it is absent when there is none. The text and the
+  txt and JSON files mark those places, VTT names them in a comment and SRT leaves
+  them out. The exit code stays 0. Tell the user what is missing, and never fill it in.
 
 Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` or
 `--output` for long text.

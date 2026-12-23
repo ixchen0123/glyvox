@@ -46,8 +46,14 @@ enum TranscriptOutput {
 
     /// Speakers are named only where the transcription told them apart.
     static func plainText(_ document: TranscriptDocument, original: Bool) -> String {
-        guard isTimed(document), document.configuration.identifySpeakers else { return original ? document.originalText : document.text }
+        guard isTimed(document), document.configuration.identifySpeakers else { return document.readableText(original: original) }
         return document.textForCopy(original: original)
+    }
+
+    /// Speech the model could not finish, in seconds, or nil. The text has a mark there.
+    static func gaps(_ document: TranscriptDocument) -> JSONValue? {
+        guard let gaps = document.gaps, !gaps.isEmpty else { return nil }
+        return .array(gaps.map { ["start": .number($0.start), "end": .number($0.end)] })
     }
 
     /// The title as a file name: no folders, hidden names or control characters.

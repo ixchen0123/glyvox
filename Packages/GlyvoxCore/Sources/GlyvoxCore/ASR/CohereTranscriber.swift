@@ -33,7 +33,7 @@ public actor CohereTranscriber: Transcriber {
         )).language, model: modelId)
         let model = try await loadedModel()
         let started = Date()
-        let recovery = LocalASRRecovery()
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
         let text = try AudioChunker.transcribe(samples, maxSeconds: 25) { window in
             try recovery.decode(window, using: { part in
                 func decode(_ maxTokens: Int) -> String {
@@ -48,7 +48,9 @@ public actor CohereTranscriber: Transcriber {
         }
         recovery.log(engine: id, sampleCount: samples.count)
         let ms = Int(Date().timeIntervalSince(started) * 1000)
-        return Transcript(text: text, language: language, engine: id, latencyMs: ms)
+        var transcript = Transcript(text: text, language: language, engine: id, latencyMs: ms)
+        recovery.report(in: &transcript)
+        return transcript
     }
 
     /// The runtime takes a missing or unknown language for English, so never leave it to that.

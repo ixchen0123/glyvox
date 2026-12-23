@@ -141,7 +141,7 @@ Transcribe audio or video files, or every one in a folder. Prints the job ID to 
 - `--detach`: Return the job ID at once instead of waiting.
 - `--overwrite`: Replace files that already exist.
 
-Returns `job: id, state, items[]: name, state, transcript, text, durationSeconds, error; files[]`
+Returns `job: id, state, items[]: name, state, transcript, text, durationSeconds, notice, gaps[], error; files[]`
 
 ```sh
 glyvox transcribe interview.m4a --profile Meeting --format txt,srt --output-dir out
@@ -609,7 +609,7 @@ Show a transcript.
 - `--original`: Show the words before edits.
 - `--timestamps`: Add times to plain text.
 
-Returns `transcript: id, title, createdAt, versions[], speakers[], passages[], text, summary`
+Returns `transcript: id, title, createdAt, versions[], speakers[], passages[], text, summary, gaps[] when some speech could not be transcribed`
 
 ### `glyvox transcripts export <transcript> [options]`
 

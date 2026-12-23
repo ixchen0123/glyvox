@@ -210,6 +210,33 @@ Transcript remains available for finished recognition even if the audio
 has gone away. Cancelling an import before document creation leaves no
 resumable checkpoint and shows no pause notice.
 
+## Passages the model could not finish
+
+A local model that reaches its output cap leaves speech undecoded; see Output caps in
+`local-speech-models.md`. Dictation fails there and keeps the recording. A long file
+would stop at the same place on every Resume, so Transcribe marks the passage and goes
+on. `TranscriptionHints.marksGaps` asks for it, on both the text-only and the timed path.
+
+- Only an unfinished passage is marked. Cancellation, a model that will not load,
+  timeouts, storage and network errors stop the job as before.
+- `TranscriptDocument.gaps` keeps each start and end in recording time. It is optional:
+  documents without gaps are written as before, and older ones open unchanged. A turn
+  never spans a gap.
+- A transcript of nothing but gaps fails. Its progress is cleared, so Resume starts over.
+- A job that stopped at such a passage before gaps existed finishes on Resume.
+- `TranscriptDocument.passages` gives turns and gaps in reading order. The editor lists
+  a gap as its own row that plays the audio there. Copy, TXT and the `glyvox` command
+  write a mark with its times; JSON adds `gaps`. `text` and `originalText` stay the
+  words alone, so search and previews never read a mark.
+- Subtitles never show a mark as speech: VTT lists gaps in a `NOTE` comment, and SRT has
+  no comments, so there only the app and the command report them.
+- A summary request marks the place and forbids guessing, and the saved summary ends
+  with a line saying that it may be incomplete.
+- Saved audio transcribed for a single text (`history retranscribe`) has no place for a
+  mark and still fails.
+
+`GLYVOX_RENDER_MEDIA_GAP=1` shows a gap in the transcript renders.
+
 ## With timestamps · Soniox processing
 
 Timed cloud processing requires choosing Soniox and confirming Upload and Transcribe. The sheet

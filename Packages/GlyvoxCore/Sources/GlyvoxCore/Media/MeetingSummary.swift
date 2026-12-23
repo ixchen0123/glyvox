@@ -57,15 +57,20 @@ public enum MeetingSummaryPrompt {
     No preamble and no closing line.
     """
 
+    /// Only for a transcript with gaps, so that others keep their request.
+    static let gapRule = "A line such as [not transcribed: 3:12–3:16] stands for speech missing from the transcript. Never guess what was said there, and never repeat the line."
+
     /// Speaker-labelled lines, never splitting a request beyond the limit;
     /// a single long edited turn is split on character boundaries.
     public static func sections(for document: TranscriptDocument, limit: Int = sectionCharacterLimit) -> [String] {
         // `String.count` walks the string, so the length is tracked alongside it.
         var chunks: [String] = []; var current = ""; var length = 0
         let labels = document.configuration.dictation == nil ? TranscriptDocument.OutputSpeakerLabels(document) : nil
-        for turn in document.turns {
-            let prefix = labels.map { $0[turn.speaker] + ": " } ?? ""
-            let line = prefix + turn.text + "\n"
+        for passage in document.passages {
+            let line = switch passage {
+            case .turn(let index): (labels.map { $0[document.turns[index].speaker] + ": " } ?? "") + document.turns[index].text + "\n"
+            case .gap(let gap): "[not transcribed: \(gap.timeRange)]\n"
+            }
             let lineLength = line.count
             if length + lineLength > limit, !current.isEmpty { chunks.append(current); current = ""; length = 0 }
             if length + lineLength <= limit {
@@ -83,15 +88,19 @@ public enum MeetingSummaryPrompt {
     }
 
     public static func requests(for document: TranscriptDocument, template: MeetingSummaryTemplate) -> [RefineRequest] {
-        let profile = template.profile
+        var profile = template.profile
+        if document.hasGaps { profile.instructions += " " + gapRule }
         return sections(for: document).map {
             RefineRequest(transcript: $0, profile: profile, baseRules: baseRules, context: .empty, family: .general, dictionary: [])
         }
     }
 
     /// Ordered section summaries avoid a second unbounded model request.
-    public static func combine(_ parts: [String]) -> String {
-        parts.enumerated().map { parts.count > 1 ? String(localized: "Part \($0.offset + 1)", bundle: .module) + "\n" + $0.element : $0.element }
+    /// A transcript with gaps says so in its summary, whatever the model wrote.
+    public static func combine(_ parts: [String], for document: TranscriptDocument) -> String {
+        let summary = parts.enumerated().map { parts.count > 1 ? String(localized: "Part \($0.offset + 1)", bundle: .module) + "\n" + $0.element : $0.element }
             .joined(separator: "\n\n")
+        guard document.hasGaps else { return summary }
+        return summary + "\n\n" + String(localized: "Some parts of the recording couldn’t be transcribed, so this summary may be incomplete.", bundle: .module)
     }
 }

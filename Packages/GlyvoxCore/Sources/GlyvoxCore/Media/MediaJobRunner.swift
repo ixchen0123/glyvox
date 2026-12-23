@@ -28,7 +28,7 @@ public final class MediaJobRunner {
     /// How the last job ended, for callers that wait on `finished()`.
     public enum Outcome: Sendable { case completed, cancelled, failed(any Error) }
     @ObservationIgnored public private(set) var outcome: Outcome?
-    public typealias WindowDecoder = @Sendable ([Float], Double, ASRConfig) async throws -> [TranscriptWord]
+    public typealias WindowDecoder = @Sendable ([Float], Double, ASRConfig) async throws -> MediaWindow
     public typealias SpeakerDecoder = @Sendable (URL, Double) async throws -> [SpeakerInterval]
     public typealias RemoteCleanup = @Sendable (TranscriptDocument) async throws -> Void
     @ObservationIgnored private let windowDecoder: WindowDecoder
@@ -158,7 +158,7 @@ public final class MediaJobRunner {
                     parts.append(text); progress = Double(index + 1) / Double(requests.count)
                 }
                 try Task.checkCancellation()
-                try await persist { $0.summary = MeetingSummaryPrompt.combine(parts); $0.summaryTemplate = template; $0.issue = nil }
+                try await persist { $0.summary = MeetingSummaryPrompt.combine(parts, for: saved); $0.summaryTemplate = template; $0.issue = nil }
             } catch {
                 outcome = error is CancellationError || Task.isCancelled ? .cancelled : .failed(error)
                 issue = error is CancellationError ? String(localized: "Summary cancelled. The transcript is unchanged.", bundle: .module) : String(localized: "Summary failed:", bundle: .module) + " " + error.localizedDescription
@@ -180,9 +180,15 @@ public final class MediaJobRunner {
         let pending = current; let history = history
         document = try await Task.detached { try history.updateDocument(pending) }.value
     }
+    /// A transcript of nothing but gaps is a failure. It starts over on Resume.
+    private func refuseOnlyGaps() async throws {
+        guard let document, document.hasGaps, document.originalText.allSatisfy(\.isWhitespace) else { return }
+        try await persist { $0.gaps = nil; $0.words = []; $0.turns = []; $0.completedSeconds = 0 }
+        throw LocalASRRecovery.incomplete
+    }
     // Includes queueing and the existing 120-second model load budget. A late
     // decoder can only return words, never update a paused or resumed document.
-    private func decodeWindow(_ samples: [Float], offset: Double, config: ASRConfig) async throws -> [TranscriptWord] {
+    private func decodeWindow(_ samples: [Float], offset: Double, config: ASRConfig) async throws -> MediaWindow {
         do {
             return try await OperationDeadline.run(seconds: windowTimeout) { [windowDecoder] in
                 try await windowDecoder(samples, offset, config)
@@ -240,11 +246,13 @@ public final class MediaJobRunner {
                         overlapping: false))
                 }
                 $0.completedSeconds = end
+                $0.addGaps(result.gaps.map { $0.shifted(by: offset) })
                 if let notice = result.notice { $0.issue = notice }
             }
             progress = min(1, end / duration)
         }
         try Task.checkCancellation()
+        try await refuseOnlyGaps()
         try await persist { $0.transcriptionComplete = true; $0.stage = .completed }
     }
 
@@ -315,7 +323,8 @@ public final class MediaJobRunner {
                     let chunk = segmentTiming ? samples : AudioChunker.split(samples, maxSeconds: 25, minTailSeconds: 0).first!.samples
                     let seconds = Double(chunk.count) / 16_000
                     let config = languageLock.config(for: initial.configuration.asr, seconds: seconds)
-                    var words = try await decodeWindow(chunk, offset: offset, config: config)
+                    let window = try await decodeWindow(chunk, offset: offset, config: config)
+                    var words = window.words
                     let wasLocked = languageLock.language != nil
                     languageLock.observe(words.map(\.text).joined(), seconds: seconds)
                     if !wasLocked, languageLock.language != nil, let saved = document?.words {
@@ -329,7 +338,8 @@ public final class MediaJobRunner {
                             }.value
                             let redone = languageLock.config(for: initial.configuration.asr, seconds: Double(audio.count) / 16_000)
                             let text = try await decodeWindow(audio, offset: word.start, config: redone)
-                            if let first = text.first { revised[index].text = first.text }
+                            // Part of the passage is no better than the text it has.
+                            if text.gaps.isEmpty, let first = text.words.first { revised[index].text = first.text }
                         }
                         try Task.checkCancellation()
                         try await persist { $0.words = revised; $0.rebuildTurns() }
@@ -340,18 +350,20 @@ public final class MediaJobRunner {
                             var value = word
                             value.speaker = segment.speaker == SpeakerInterval.unassigned ? nil : segment.speaker
                             value.overlapping = segment.overlapping; value.timing = .segment
-                            value.pauses = pauses
+                            value.pauses = window.gaps.isEmpty ? pauses : pauses.filter { $0.end > word.start && $0.start < word.end }
                             return value
                         }
                     }
                     try Task.checkCancellation()
                     try await persist {
                         $0.words += words
+                        $0.addGaps(window.gaps)
                         $0.completedSeconds = Double(frame + chunk.count) / 16_000
                         $0.rebuildTurns()
                     }
                     progress = min(1, (document?.completedSeconds ?? 0) / asset.duration)
                 }
+                try await refuseOnlyGaps()
                 try await persist { $0.transcriptionComplete = true; $0.rebuildTurns() }
             }
         }

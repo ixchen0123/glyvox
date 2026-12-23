@@ -26,6 +26,9 @@ struct LocalASRDecode: Sendable {
 ///
 /// Only the engine's own stop decides, never the text: a person who repeats a phrase ends
 /// normally. One instance serves one transcription, window after window.
+///
+/// A part that is too short to halve, or out of time, fails the transcription. With
+/// `marksGaps` (Transcribe) it becomes a gap instead and the rest goes on.
 final class LocalASRRecovery {
     /// Parts at least this long are halved. The cut falls in the middle third,
     /// so no part gets shorter than a third of this.
@@ -36,6 +39,8 @@ final class LocalASRRecovery {
     /// A slow engine may spend this many times what its stopped windows took:
     /// Whisper Large v3 needed about a minute for one.
     static let extraFactor = 2.0
+    /// Transcribe bounds each window to three minutes, so there a slow engine gets less.
+    static let gapExtraFactor = 1.0
 
     struct Part {
         let chunk: AudioChunker.Chunk
@@ -48,19 +53,24 @@ final class LocalASRRecovery {
 
     /// Reported by the first part that has one.
     private(set) var language: String?
+    private(set) var gaps: [TranscriptGap] = []
+    /// The accepted parts, in order. Kept only with `marksGaps`.
+    private(set) var runs: [Transcript.Cue] = []
     /// Decodes beyond one per window, and the time they took.
     private(set) var extraDecodes = 0
     private(set) var spentSeconds = 0.0
     private var stoppedSeconds = 0.0
     private var offset = 0
     private let skipsSilence: Bool
+    private let marksGaps: Bool
     private let extraSeconds: Double
     private let now: () -> Double
 
     /// `skipsSilence` drops parts of exact digital silence, for engines that invent text on them.
-    init(skipsSilence: Bool = false, extraSeconds: Double = LocalASRRecovery.extraSeconds,
+    init(skipsSilence: Bool = false, marksGaps: Bool = false, extraSeconds: Double = LocalASRRecovery.extraSeconds,
          now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
         self.skipsSilence = skipsSilence
+        self.marksGaps = marksGaps
         self.extraSeconds = extraSeconds
         self.now = now
     }
@@ -96,10 +106,17 @@ final class LocalASRRecovery {
 
     private static let logger = Logger(subsystem: AppIdentity.logSubsystem, category: "asr-recovery")
 
+    /// Adds the gaps, and the text around them, to the transcript the engine returns.
+    func report(in transcript: inout Transcript) {
+        guard !gaps.isEmpty else { return }
+        transcript.gaps = gaps
+        transcript.runs = runs
+    }
+
     /// Counts and times only, never text. Silent when every window ended normally.
     func log(engine: String, sampleCount: Int) {
-        guard extraDecodes > 0 else { return }
-        Self.logger.notice("engine=\(engine, privacy: .public) recovered early stop extraDecodes=\(self.extraDecodes) extraSeconds=\(self.spentSeconds) audioSeconds=\(Double(sampleCount) / 16_000)")
+        guard extraDecodes > 0 || !gaps.isEmpty else { return }
+        Self.logger.notice("engine=\(engine, privacy: .public) recovered early stop extraDecodes=\(self.extraDecodes) gaps=\(self.gaps.count) extraSeconds=\(self.spentSeconds) audioSeconds=\(Double(sampleCount) / 16_000)")
     }
 
     // MARK: - One window
@@ -127,7 +144,10 @@ final class LocalASRRecovery {
             if skipsSilence, !piece.samples.contains(where: { $0 != 0 }) { continue }
             // Half a transcript must not pass for a whole one: out of time is a
             // failure that keeps the recording, not a shorter result.
-            if piece.isExtra, spentSeconds >= max(extraSeconds, Self.extraFactor * stoppedSeconds) { throw Self.incomplete }
+            if piece.isExtra, spentSeconds >= max(extraSeconds, (marksGaps ? Self.gapExtraFactor : Self.extraFactor) * stoppedSeconds) {
+                try giveUp(piece)
+                continue
+            }
             return piece
         }
         return nil
@@ -144,7 +164,7 @@ final class LocalASRRecovery {
         guard result.end == .complete else {
             // Whatever was said after the stop was never decoded, so even one
             // clean copy of a loop could hide missing speech.
-            guard Double(piece.samples.count) >= Self.splitSeconds * 16_000 else { throw Self.incomplete }
+            guard Double(piece.samples.count) >= Self.splitSeconds * 16_000 else { return try giveUp(piece) }
             let cut = Self.quietestMiddle(piece.samples)
             work.pending.append(Piece(samples: Array(piece.samples[cut...]), start: piece.start + cut, isExtra: true))
             work.pending.append(Piece(samples: Array(piece.samples[..<cut]), start: piece.start, isExtra: true))
@@ -154,15 +174,20 @@ final class LocalASRRecovery {
         let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         work.texts.append(text)
-        let start = Double(piece.start) / 16_000
-        onPart(Part(chunk: .init(samples: piece.samples, startSeconds: start), text: text,
-                    endSeconds: Double(piece.start + piece.samples.count) / 16_000,
+        let start = Double(piece.start) / 16_000, end = Double(piece.start + piece.samples.count) / 16_000
+        if marksGaps { runs.append(.init(text: text, start: start, end: end)) }
+        onPart(Part(chunk: .init(samples: piece.samples, startSeconds: start), text: text, endSeconds: end,
                     tokens: result.tokens.map { token in
                         var token = token
                         token.start += start
                         token.end += start
                         return token
                     }))
+    }
+
+    private func giveUp(_ piece: Piece) throws {
+        guard marksGaps else { throw Self.incomplete }
+        TranscriptGap.append(.init(start: Double(piece.start) / 16_000, end: Double(piece.start + piece.samples.count) / 16_000), to: &gaps)
     }
 
     /// The middle of the quietest 20 ms frame in the middle third.

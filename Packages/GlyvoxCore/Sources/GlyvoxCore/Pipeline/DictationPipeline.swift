@@ -202,6 +202,8 @@ public final class DictationPipeline {
         var request = RecordingRequest()
         /// Send and flag choices captured at recording start (AD-104).
         var speed = SpeedOptions()
+        /// Transcribe marks what a model could not finish; dictation fails there.
+        var marksGaps = false
     }
     var recordingAtStart: RecordingSnapshot?
     let sendScript: @Sendable (String, String) async throws -> Void
@@ -226,6 +228,8 @@ public final class DictationPipeline {
     var retryingRecovery: (token: UUID, id: UUID)?
     /// The last session that ended without any words, and whether its audio was kept (AD-266).
     var wordlessSession: (token: UUID, kept: Bool)?
+    /// Gaps of the last review-only run with `marksGaps`.
+    var reviewGaps: [TranscriptGap] = []
     var unsavedHistory: [(record: DictationRecord, samples: [Float]?)] = []
     let historyDirectory: URL?
     public internal(set) var historyStore: HistoryStore?

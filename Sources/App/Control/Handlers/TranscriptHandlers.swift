@@ -365,6 +365,7 @@ enum TranscriptHandlers {
         value["state"] = .string(state(document))
         value["speakers"] = speakers(in: document)
         value["passages"] = .array(document.turns.map { .object(passage($0, in: document, original: original)) })
+        value["gaps"] = TranscriptOutput.gaps(document)
         value["summary"] = if !original, let summary = document.summary {
             ["template": .optional(document.summaryTemplate.map(name)), "text": .string(summary)]
         } else { .null }
