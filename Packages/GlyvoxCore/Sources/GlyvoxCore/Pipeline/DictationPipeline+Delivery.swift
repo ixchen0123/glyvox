@@ -27,6 +27,8 @@ extension DictationPipeline {
         var sendRequest: SendRequest?
         var submitted: Bool?
         var flags: [DictationFlag]?
+        /// The recording stopped at its limit, so Return did not follow the paste (AD-265).
+        var unsentAtLimit = false
     }
 
     /// A script can have external side effects, so it is never retried and never
@@ -239,8 +241,7 @@ extension DictationPipeline {
             }
         case .send where speed.stoppedAtLimit:
             report.submitted = false
-            report.notice = String(localized: "Pasted, not sent.", bundle: .module)
-            report.noticeRequiresAttention = false
+            report.unsentAtLimit = true
         case .send(let window):
             switch await performSend(window: window, target: target, stopRequested: stopRequested, token: token) {
             case true?:
@@ -306,6 +307,10 @@ extension DictationPipeline {
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)
                     : String(localized: "\(reason); raw text inserted.", bundle: .module))
                 : String(localized: "\(reason); raw text is available in History.", bundle: .module)
+        }
+        if report.unsentAtLimit {
+            // Added to why the text is raw, never instead of it.
+            notice = [notice, String(localized: "Pasted, not sent.", bundle: .module)].compactMap { $0 }.joined(separator: "\n")
         }
 
         let app = historyApp(context: context, target: target, snapshot: snapshot)

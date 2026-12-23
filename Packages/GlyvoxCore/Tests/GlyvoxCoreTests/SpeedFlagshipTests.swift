@@ -1008,6 +1008,23 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(fixture.pipeline.state, .idle)
     }
 
+    /// AD-264, AD-265: offline at the limit, the notice says why it stopped, that the text is
+    /// raw and that it was not sent. None of these hides another.
+    func testStopAtTheLimitWhileOfflineKeepsEveryReason() async throws {
+        let speech = "Please tell the team that the meeting moved"
+        let fixture = try SpeedFixture(speech: speech, refinement: ScriptedEditRefiner(failure: RefinerError.offline))
+        defer { fixture.cleanUp() }
+        fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+        fixture.pipeline.recordingLimitSeconds = { _, _ in 1 }
+        fixture.pipeline.startRecording()
+        try await fixture.finished()
+        XCTAssertEqual(fixture.probe.insertedTexts, [speech])
+        XCTAssertEqual(fixture.probe.returns, 0)
+        guard case .notice(let text, _) = fixture.pipeline.state else { return XCTFail("The stop must be explained") }
+        let reason = RecordingLimitStop.service(name: fixture.settings.asr.displayName, seconds: 1).notice
+        XCTAssertEqual(text, reason + "\nYou’re offline; raw text inserted.\nPasted, not sent.")
+    }
+
     /// Kept recordings, the speech service and Settings each give their own reason.
     func testLimitStopNamesWhatSetTheLimit() throws {
         let fixture = try SpeedFixture(speech: "Unused")
