@@ -383,9 +383,124 @@ final class MobileDictationTests: XCTestCase {
             XCTAssertNil(kit.dictation.limitStopNotice)
         }
     }
+
+    /// AD-262: a grant of background time is given back however the work ends, and when iOS
+    /// takes it back first, the recording waits for a retry before the app is suspended.
+    @MainActor func testBackgroundTimeIsAlwaysGivenBack() async throws {
+        let kit = try KeptFixture()
+        defer { kit.remove() }
+        let phone = FakePhone()
+        /// What the app does around each stop or retry.
+        func held(_ id: UUID = UUID(), _ work: @MainActor () async -> Void) async {
+            let dictation = kit.dictation
+            await phone.time.hold(id, expired: { dictation.runOutOfTime() }, while: work)
+        }
+
+        do { // TextAndFailure
+            for script in [SpeechScript.text("hello"), .failure("Offline"), .text("")] {
+                kit.speech.value = script
+                kit.recorder.seconds = 30
+                try kit.dictation.start()
+                await held {
+                    XCTAssertEqual(phone.open.count, 1)
+                    await kit.dictation.stop()
+                }
+                XCTAssertTrue(phone.open.isEmpty, "\(script)")
+            }
+            kit.dictation.discardKept()
+        }
+
+        do { // CancelGivesItBackBeforeTheEngineReturns
+            let gate = Gate(), id = UUID()
+            kit.speech.value = .held(gate, then: .text("too late"))
+            try kit.dictation.start()
+            async let work: Void = held(id) { await kit.dictation.stop() }
+            await gate.reached()
+            kit.dictation.cancel()
+            phone.time.end(id)
+            XCTAssertTrue(phone.open.isEmpty)
+            gate.open()
+            await work
+            XCTAssertNil(kit.dictation.kept)
+        }
+
+        do { // TimeRunsOutDuringARecordingsTranscription
+            let gate = Gate()
+            kit.speech.value = .held(gate, then: .text("too late"))
+            try kit.dictation.start()
+            async let work: Void = held { await kit.dictation.stop() }
+            await gate.reached()
+            phone.runOut()
+            // Everything below is true before iOS suspends the app.
+            XCTAssertTrue(phone.open.isEmpty)
+            XCTAssertEqual(kit.dictation.phase, .idle)
+            XCTAssertEqual(kit.dictation.kept?.seconds ?? 0, 30, accuracy: 0.01)
+            XCTAssertEqual(kit.dictation.kept?.reason, "iOS paused Glyvox before the text was ready.")
+            gate.open()
+            await work
+            XCTAssertTrue(gate.wasCancelled)
+            XCTAssertNotNil(kit.dictation.kept, "a late result changes nothing")
+        }
+
+        do { // TimeRunsOutDuringItsRetry, then a retry in the foreground works
+            let gate = Gate(), kept = kit.dictation.kept?.id
+            kit.speech.value = .held(gate, then: .text("too late"))
+            async let work: Void = held { await kit.dictation.retry() }
+            await gate.reached()
+            phone.runOut()
+            XCTAssertFalse(kit.dictation.isRetrying)
+            XCTAssertEqual(kit.dictation.phase, .idle)
+            XCTAssertEqual(kit.dictation.kept?.id, kept)
+            gate.open()
+            await work
+            kit.speech.value = .text("everything")
+            let result = await kit.dictation.retry()
+            XCTAssertEqual(result?.final, "everything")
+            XCTAssertNil(kit.dictation.kept)
+        }
+
+        do { // NothingToKeepOutsideProcessing
+            XCTAssertFalse(kit.dictation.runOutOfTime())
+            try kit.dictation.start()
+            XCTAssertFalse(kit.dictation.runOutOfTime(), "an open microphone keeps the app running")
+            XCTAssertEqual(kit.dictation.phase, .recording)
+            kit.dictation.cancel()
+        }
+
+        do { // OneGrantPerWork, and none when iOS refuses
+            let id = UUID(), before = phone.requested
+            phone.time.begin(id) {}
+            phone.time.begin(id) {}
+            XCTAssertEqual(phone.requested, before + 1)
+            phone.time.end(id)
+            phone.time.end(id)
+            phone.refuses = true
+            await held {}
+        }
+        XCTAssertTrue(phone.open.isEmpty)
+        XCTAssertEqual(phone.returnedTwice, 0)
+    }
 }
 
 // MARK: - Fixtures
+
+/// iOS's side of background time: which grants are open, and running out of time.
+@MainActor
+private final class FakePhone {
+    private(set) var open: [Int: @MainActor @Sendable () -> Void] = [:]
+    private(set) var requested = 0
+    private(set) var returnedTwice = 0
+    var refuses = false
+    private(set) lazy var time = BackgroundTime(request: { [unowned self] expired in
+        guard !refuses else { return nil }
+        requested += 1
+        open[requested] = expired
+        return requested
+    }, giveBack: { [unowned self] in
+        if open.removeValue(forKey: $0) == nil { returnedTwice += 1 }
+    })
+    func runOut() { for expired in Array(open.values) { expired() } }
+}
 
 /// What the fixture engine does with the next audio it gets.
 private indirect enum SpeechScript: Sendable {

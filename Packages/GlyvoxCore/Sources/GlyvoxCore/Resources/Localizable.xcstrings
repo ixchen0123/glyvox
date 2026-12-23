@@ -7986,6 +7986,34 @@
         }
       }
     },
+    "iOS paused Glyvox before the text was ready." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS pausó Glyvox antes de que el texto estuviera listo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしが終わる前に、iOSがGlyvoxを一時停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字还没完成，iOS 就暂停了 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字還沒完成，iOS 就暫停了 Glyvox。"
+          }
+        }
+      }
+    },
     "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention." : {
       "localizations" : {
         "es" : {

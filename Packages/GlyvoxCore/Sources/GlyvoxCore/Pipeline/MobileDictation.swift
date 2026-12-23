@@ -158,6 +158,8 @@ public final class MobileDictation {
     private var limitTask: Task<Void, Never>?
     /// The engine work of the current attempt, so a cancel frees the model for the next recording.
     @ObservationIgnored private var processing: Task<MobileDictationResult?, any Error>?
+    /// The audio `processing` works on, in case the app runs out of time.
+    @ObservationIgnored private var processedSamples: [Float]?
     private var pendingSamples: [Float]?
     @ObservationIgnored private var keptSamples: [Float] = []
     private static let levelHistoryLength = 48
@@ -292,10 +294,25 @@ public final class MobileDictation {
         case failed(String)
     }
 
+    /// iOS is about to suspend the app before the text is ready (AD-262): stops the work and
+    /// keeps its recording for a retry, all before returning. False when nothing was processed.
+    @discardableResult
+    public func runOutOfTime() -> Bool {
+        guard let samples = processedSamples else { return false }
+        let retrying = isRetrying, stopped = limitStopNotice
+        let reason = String(localized: "iOS paused Glyvox before the text was ready.", bundle: .module)
+        cancel()
+        limitStopNotice = stopped
+        if retrying { kept?.reason = reason } else { keep(samples, reason: reason) }
+        Self.log.error("dictation ran out of background time retry=\(retrying)")
+        return true
+    }
+
     /// One pass over a capture; nil when it was cancelled meanwhile, whatever it returned.
     private func run(_ samples: [Float], snapshot: MobileDictationSnapshot) async -> Attempt? {
         let current = token
         phase = .transcribing
+        processedSamples = samples
         defer {
             if token == current {
                 phase = .idle
@@ -303,6 +320,7 @@ public final class MobileDictation {
                 recordingLimit = nil
                 isRetrying = false
                 processing = nil
+                processedSamples = nil
             }
         }
         do {
@@ -384,6 +402,7 @@ public final class MobileDictation {
     public func cancel() {
         limitTask?.cancel()
         processing?.cancel()
+        processedSamples = nil
         token = UUID()
         if recorder.isRecording { recorder.cancel() }
         recorder.levelHandler = nil

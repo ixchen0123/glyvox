@@ -45,7 +45,8 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         set { lock.withLock { levelCallback = newValue } }
     }
 
-    /// Delivered on the main queue when a call, Siri or a route change takes the input.
+    /// Delivered on the main queue when a call, Siri or a route change takes the input,
+    /// recording or in standby: iOS suspends a background app that has no input open.
     public var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
 
     public convenience init() { self.init(notifications: .default) }
@@ -209,11 +210,11 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
 
     /// A call or reset stops the engine; keep what was captured for the owner.
     private func interrupt(_ reason: AudioRecorderError) {
-        let wasRecording = isRecording
+        let wasRecording = isRecording, wasOpen = wasRecording || standby
         standby = false
         if !wasRecording { closeInput() }
         Self.log.error("recorder: input interrupted recording=\(wasRecording)")
-        if wasRecording { interruptionHandler?(reason) }
+        if wasOpen { interruptionHandler?(reason) }
     }
 
     private func installCaptureTap(on engine: AVAudioEngine) throws {

@@ -40,6 +40,7 @@ final class DictationController {
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let mobile: MobileSettings
     @ObservationIgnored private let factory: EngineFactory
+    @ObservationIgnored private let backgroundTime: BackgroundTime
     @ObservationIgnored private let store = KeyboardBridge.Store()
     @ObservationIgnored private let listener = DarwinSignalListener()
     @ObservationIgnored private let activity = LiveActivityController()
@@ -56,12 +57,13 @@ final class DictationController {
     static let receiptTimeout: Duration = .seconds(6)
 
     init(dictation: MobileDictation, recorder: AudioRecorder, settings: AppSettings,
-         mobile: MobileSettings, factory: EngineFactory) {
+         mobile: MobileSettings, factory: EngineFactory, backgroundTime: BackgroundTime = .system("Dictation")) {
         self.dictation = dictation
         self.recorder = recorder
         self.settings = settings
         self.mobile = mobile
         self.factory = factory
+        self.backgroundTime = backgroundTime
         dictation.onAutomaticStop = { [weak self] in
             Task { await self?.stop() }
         }
@@ -123,10 +125,14 @@ final class DictationController {
         let current = UUID()
         attempt = current
         let waiting = dictation.kept?.id
-        publishSoon()
-        let result = await dictation.stop()
-        guard attempt == current else { return }
-        await finish(result, origin: origin, keptNow: dictation.kept?.id != waiting)
+        // Held until the text is delivered, whether the app is in the background already
+        // or leaves the screen on the way.
+        await backgroundTime.hold(current, expired: { [weak self] in self?.ranOutOfTime(current) }) {
+            publishSoon()
+            let result = await dictation.stop()
+            guard attempt == current else { return }
+            await finish(result, origin: origin, keptNow: dictation.kept?.id != waiting)
+        }
     }
 
     /// Transcribes the kept recording again with the current settings. The text goes
@@ -137,10 +143,29 @@ final class DictationController {
         attempt = current
         self.origin = origin
         notice = nil
-        publishSoon(extendingSession: true)
-        let result = await dictation.retry()
+        await backgroundTime.hold(current, expired: { [weak self] in self?.ranOutOfTime(current) }) {
+            publishSoon(extendingSession: true)
+            let result = await dictation.retry()
+            guard attempt == current else { return }
+            await finish(result, origin: origin, keptNow: result == nil)
+        }
+    }
+
+    /// iOS suspends the app when this returns, and may close it later: leave a recording
+    /// to retry, never one that still looks busy.
+    private func ranOutOfTime(_ current: UUID) {
         guard attempt == current else { return }
-        await finish(result, origin: origin, keptNow: result == nil)
+        // The keyboard session's open input keeps the app running without this time.
+        guard !(isSessionActive && recorder.isInputRunning) else { return }
+        let waiting = dictation.kept?.id, retrying = dictation.isRetrying
+        guard dictation.runOutOfTime() else {
+            // The text is ready and only the keyboard has not answered: copy it instead.
+            if let receiptWaiter { resolveReceipt(id: receiptWaiter.id, receipt: nil) }
+            return
+        }
+        attempt = UUID()
+        origin = nil
+        showFailure(keptNow: retrying || dictation.kept?.id != waiting)
     }
 
     /// Drops the kept recording the user confirmed, unless another one took its place meanwhile.
@@ -153,10 +178,7 @@ final class DictationController {
     private func finish(_ result: MobileDictationResult?, origin: Origin, keptNow: Bool) async {
         self.origin = nil
         guard let result else {
-            if keptNow { keptFailures += 1 }
-            // The kept recording's card says itself why the recording stopped.
-            notice = keptNow ? dictation.lastError : Self.lines(dictation.lastError, dictation.limitStopNotice)
-            publish(message: notice)
+            showFailure(keptNow: keptNow)
             return
         }
         lastResult = result
@@ -164,8 +186,16 @@ final class DictationController {
         if isSessionActive { extendSession(message: message) }
     }
 
+    private func showFailure(keptNow: Bool) {
+        if keptNow { keptFailures += 1 }
+        // The kept recording's card says itself why the recording stopped.
+        notice = keptNow ? dictation.lastError : Self.lines(dictation.lastError, dictation.limitStopNotice)
+        publish(message: notice)
+    }
+
     /// Discards the recording in progress, or stops a retry whose recording then stays.
     func cancel() {
+        backgroundTime.end(attempt)
         attempt = UUID()
         dictation.cancel()
         origin = nil
@@ -220,6 +250,11 @@ final class DictationController {
         sessionTask = nil
         sessionEndsAt = nil
         if dictation.phase == .recording { dictation.cancel(); origin = nil }
+        if dictation.isBusy {
+            // The input kept the app running so far; what is left needs time of its own.
+            let current = attempt
+            backgroundTime.begin(current) { [weak self] in self?.ranOutOfTime(current) }
+        }
         recorder.endStandby()
         publish()
         Self.log.notice("keyboard session ended")

@@ -50,6 +50,8 @@ final class TranscribeController {
     /// The last recording being saved, and interrupted ones being recovered.
     @ObservationIgnored private(set) var saving: Task<Void, Never>?
     @ObservationIgnored private(set) var recovery: Task<Void, Never>?
+    /// A recording that stops in the background still reaches History; its transcription can resume later.
+    @ObservationIgnored private let backgroundTime = BackgroundTime.system("Save recording")
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "transcribe")
     private static let configurationKey = "ios.transcribe.configuration"
     private static let unlistedKey = "ios.transcribe.unlistedRecordings"
@@ -246,7 +248,7 @@ final class TranscribeController {
         issue = cause.map { PhoneFailure.recordingStopped($0) }
         if let cause { Self.log.error("recording stopped by itself: \(cause.localizedDescription, privacy: .public)") }
         saving = Task {
-            await save(recording, cause: cause)
+            await backgroundTime.hold(UUID(), expired: {}) { await save(recording, cause: cause) }
             isPreparing = false
         }
     }
