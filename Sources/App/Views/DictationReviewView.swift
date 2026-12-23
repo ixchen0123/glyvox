@@ -134,10 +134,7 @@ final class ReviewSession {
         }
         focused = index.flatMap { rows.indices.contains($0) ? $0 : nil }
         applyResponder()
-        // A field made in this update exists once SwiftUI has laid it out.
-        DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated { self?.applyResponder() }
-        }
+        applyResponderNext()
         if announce, let window = keyView?.window {
             NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [
                 .announcement: announcement, .priority: NSAccessibilityPriorityLevel.high.rawValue,
@@ -145,8 +142,18 @@ final class ReviewSession {
         }
     }
 
-    func register(_ field: NSTextField, for index: Int) {
+    /// SwiftUI may make the field later than the update that asked for it, so a new
+    /// field takes the focus waiting for it once it is in the window.
+    func register(_ field: ReviewTextField, for index: Int) {
         fields[index] = WeakField(field: field)
+        field.onEnteringWindow = { [weak self] in self?.applyResponderNext() }
+    }
+
+    /// After the current view update, which must not change what it is reading.
+    private func applyResponderNext() {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.applyResponder() }
+        }
     }
 
     private func applyResponder() {
@@ -597,6 +604,13 @@ final class ReviewTextField: NSTextField {
         get { ReviewTextFieldCell.self }
         set {}
     }
+
+    var onEnteringWindow: (() -> Void)?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { onEnteringWindow?() }
+    }
 }
 
 final class ReviewTextFieldCell: NSTextFieldCell {
@@ -634,7 +648,7 @@ private struct ReviewField: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(session: session, index: index) }
 
-    func makeNSView(context: Context) -> NSTextField {
+    func makeNSView(context: Context) -> ReviewTextField {
         let field = ReviewTextField(string: session.fieldWords(index))
         field.isBordered = false
         field.drawsBackground = false
@@ -650,7 +664,7 @@ private struct ReviewField: NSViewRepresentable {
         return field
     }
 
-    func updateNSView(_ field: NSTextField, context: Context) {
+    func updateNSView(_ field: ReviewTextField, context: Context) {
         context.coordinator.index = index
         session.register(field, for: index)
         let words = session.fieldWords(index)

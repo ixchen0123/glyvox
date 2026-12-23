@@ -139,4 +139,44 @@ final class ReviewDraftTests: XCTestCase {
         XCTAssertEqual(widths([100, 100], 100), [64, 64])
         XCTAssertEqual(widths([300], 200), [200])
     }
+
+    /// A busy Mac can create the field after the update that asked for it. The
+    /// field must still take the focus, or typing would reach the answer keys.
+    @MainActor
+    func testAFieldMadeLateStillTakesTheFocus() async throws {
+        let session = ReviewSession(review: ReviewSamples.review(.three, language: "en"))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 80), styleMask: .titled, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let keys = ReviewKeyView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
+        keys.session = session
+        session.keyView = keys
+        window.contentView?.addSubview(keys)
+        func mainQueueDrained() async { await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } } }
+
+        session.start()
+        await mainQueueDrained()
+        XCTAssertTrue(window.firstResponder === keys)
+        session.beginEditing(1)
+        await mainQueueDrained()
+        XCTAssertTrue(window.firstResponder === keys, "No field exists yet")
+
+        let field = ReviewTextField(string: "words")
+        field.frame = NSRect(x: 0, y: 40, width: 200, height: 24)
+        session.register(field, for: 1)
+        window.contentView?.addSubview(field)
+        await mainQueueDrained()
+        XCTAssertNotNil(field.currentEditor())
+        XCTAssertEqual(session.fieldFocused, 1)
+
+        // A field that arrives after the focus moved on leaves it alone.
+        session.focus(0)
+        await mainQueueDrained()
+        let late = ReviewTextField(string: "late")
+        session.register(late, for: 1)
+        window.contentView?.addSubview(late)
+        await mainQueueDrained()
+        XCTAssertNil(late.currentEditor())
+        XCTAssertTrue(window.firstResponder === keys)
+    }
 }

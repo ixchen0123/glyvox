@@ -800,7 +800,7 @@ enum NativeUIVerification {
         decision = nil
         // Command-E types the row's words; Return applies them and pastes.
         key(window, "e", code: 14, flags: .command)
-        pump()
+        wait(until: { window.firstResponder is NSTextView })
         guard let editor = window.firstResponder as? NSTextView, session.showsField(2) else {
             preconditionFailure("Command-E must open the row's field")
         }
@@ -857,6 +857,12 @@ enum NativeUIVerification {
     }
     private static func close(_ window: NSWindow) { window.orderOut(nil); window.contentView = nil; pump() }
     private static func pump() { RunLoop.main.run(until: Date().addingTimeInterval(0.3)) }
+    /// Runs the run loop until `condition` holds, or for at most ten seconds; the
+    /// caller then checks it. A busy Mac may need more than one `pump`.
+    private static func wait(until condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(10)
+        while !condition(), Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+    }
     private static func value(_ object: NSObject, _ key: String) -> Any? {
         object.responds(to: NSSelectorFromString(key)) ? object.value(forKey: key) : nil
     }
