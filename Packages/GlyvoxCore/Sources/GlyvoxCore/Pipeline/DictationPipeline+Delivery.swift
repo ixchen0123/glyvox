@@ -208,6 +208,7 @@ extension DictationPipeline {
     /// Nil when no provider was asked.
     static func unchangedSelectionNotice(_ failure: RefinementFailure?) -> String {
         switch failure {
+        case .offline: String(localized: "Selected text unchanged. You’re offline.", bundle: .module)
         case .unreachable: String(localized: "Selected text unchanged. Can’t reach the refinement service.", bundle: .module)
         case .timeout: String(localized: "Selected text unchanged. Refinement took too long.", bundle: .module)
         case .limit: String(localized: "Selected text unchanged. The refinement service reached its usage limit.", bundle: .module)
@@ -290,7 +291,8 @@ extension DictationPipeline {
         holdsRecordingWindow = false
         defer { if keptBudgetStop?.token == token { keptBudgetStop = nil } }
         if refinement.llmError != nil, notice == nil {
-            let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module) : String(localized: "Refinement unavailable", bundle: .module)
+            let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module)
+                : refinement.failure == .offline ? String(localized: "You’re offline", bundle: .module) : String(localized: "Refinement unavailable", bundle: .module)
             notice = report.outputSucceeded
                 ? (output.target == .script ? String(localized: "\(reason); raw text sent to script.", bundle: .module)
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)

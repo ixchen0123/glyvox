@@ -91,6 +91,8 @@ public enum RefinerError: Error, LocalizedError {
     case incompleteOutput
     case emptyOutput
     case timeout
+    /// The system reports no network (AD-264).
+    case offline
 
     public var errorDescription: String? {
         switch self {
@@ -104,6 +106,7 @@ public enum RefinerError: Error, LocalizedError {
         case .incompleteOutput: return String(localized: "The refinement response was incomplete. The original transcript was kept.", bundle: .module)
         case .emptyOutput: return String(localized: "The refinement provider returned empty text.", bundle: .module)
         case .timeout: return String(localized: "Refinement timed out.", bundle: .module)
+        case .offline: return String(localized: "You’re offline.", bundle: .module)
         }
     }
 }

@@ -24,6 +24,7 @@ public struct CLIRefiner: Refiner {
     /// isolation option as before.
     let capabilities: CLICapabilities
     private var warmOwner: UUID?
+    var network = NetworkPath.system
 
     public func prepare(_ request: RefineRequest, backend: RefinementPreparationBackend, owner: UUID) async throws -> any Refiner {
         try Task.checkCancellation()
@@ -162,7 +163,21 @@ public struct CLIRefiner: Refiner {
         PromptBuilder.userMessage(for: request)
     }
 
+    /// AD-264: without a network the CLIs keep retrying (Claude Code past the 60-second
+    /// deadline). Their output cannot tell: Claude Code prints nothing while a service
+    /// does not answer, and Codex reports waiting for a network while the Mac has one.
     public func refine(_ request: RefineRequest) async throws -> RefineResult {
+        guard needsNetwork else { return try await answer(request) }
+        return try await network.run { try await answer(request) }
+    }
+
+    /// Claude Code can be pointed at a server on this Mac, which works offline.
+    private var needsNetwork: Bool {
+        guard tool == .claudeCode, let server = environment["ANTHROPIC_BASE_URL"] else { return true }
+        return !ProviderLocation.isLoopback(server)
+    }
+
+    private func answer(_ request: RefineRequest) async throws -> RefineResult {
         let started = Date()
         let systemPrompt = PromptBuilder.systemPrompt(for: request)
         try Task.checkCancellation()

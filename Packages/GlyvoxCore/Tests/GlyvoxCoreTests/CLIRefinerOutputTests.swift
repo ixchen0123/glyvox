@@ -213,6 +213,81 @@ final class CLIRefinerOutputTests: XCTestCase {
         }
     }
 
+    /// AD-264: the system's network state, never the CLI's output, ends a run early.
+    /// The state is injected; no test changes this Mac's network.
+    func testAMissingNetworkEndsTheRunAndAnUnstableOneDoesNot() async throws {
+        /// `states` arrive at once, now and for each later look.
+        func network(_ states: [Bool], later: [Bool]? = nil) -> NetworkPath {
+            let looks = Locked(0)
+            return NetworkPath(offline: {
+                let look = looks.withLock { look in defer { look += 1 }; return look }
+                return AsyncStream { continuation in
+                    (look == 0 ? states : later ?? states).forEach { continuation.yield($0) }
+                }
+            }, answerSeconds: 0.2, lossSeconds: 0.2)
+        }
+        func refiner(_ tool: CLIRefiner.Tool, _ cli: URL, _ network: NetworkPath) -> CLIRefiner {
+            var refiner = CLIRefiner(tool: tool, executable: cli.path, model: "test-model", timeout: 20)
+            refiner.network = network
+            return refiner
+        }
+        let claudeAnswer = #"echo '{"type":"result","subtype":"success","is_error":false,"result":"Answer."}'"#
+        let codexAnswer = """
+        previous=""
+        for arg in "$@"; do
+          if [ "$previous" = -o ]; then output="$arg"; fi
+          previous="$arg"
+        done
+        cat > /dev/null
+        /bin/sleep 1
+        printf 'Answer.' > "$output"
+        """
+        // NoNetworkNeverStartsTheTool
+        for tool in [CLIRefiner.Tool.claudeCode, .codex] {
+            let cli = try fakeCLI("/usr/bin/touch \"$0.started\"\nexec /bin/sleep 30")
+            defer { try? FileManager.default.removeItem(at: cli) }
+            do {
+                _ = try await refiner(tool, cli, network([true])).refine(request)
+                XCTFail("\(tool) cannot answer without a network")
+            } catch RefinerError.offline {}
+            XCTAssertFalse(FileManager.default.fileExists(atPath: cli.path + ".started"))
+        }
+        // ALastingLossStopsColdWarmAndCodexRuns
+        // Silent tools: Claude Code prints nothing while a service does not answer.
+        for (tool, warm) in [(CLIRefiner.Tool.claudeCode, false), (.claudeCode, true), (.codex, false)] {
+            let cli = try fakeCLI("echo $$ > \"$0.pid\"\nexec /bin/sleep 30")
+            let pidFile = URL(fileURLWithPath: cli.path + ".pid")
+            defer { [cli, pidFile].forEach { try? FileManager.default.removeItem(at: $0) } }
+            var lossy = refiner(tool, cli, network([false], later: [false, true, true]))
+            // Long enough for the shell to write its process ID.
+            lossy.network.lossSeconds = 2
+            if warm {
+                lossy.warmSystemPrompt = PromptBuilder.systemPrompt(for: request)
+                await lossy.prewarm()
+            }
+            let started = Date()
+            do {
+                _ = try await lossy.refine(request)
+                XCTFail("\(tool) cannot answer without a network")
+            } catch RefinerError.offline {}
+            // The tool sleeps for 30 s and its deadline is 20 s.
+            XCTAssertLessThan(Date().timeIntervalSince(started), 12, "\(tool) warm=\(warm)")
+            let pid = try XCTUnwrap(pid_t(String(contentsOf: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+            for _ in 0..<500 where kill(pid, 0) == 0 { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertNotEqual(kill(pid, 0), 0, "\(tool) warm=\(warm) is still running")
+        }
+        // AMomentaryLossAndAnUnknownStateKeepWaiting
+        // The answer takes a second, five times the time a loss has to last here.
+        for path in [network([false], later: [false, true, false]), network([])] {
+            let claude = try fakeCLI("cat > /dev/null\n/bin/sleep 1\n" + claudeAnswer), codex = try fakeCLI(codexAnswer)
+            defer { [claude, codex].forEach { try? FileManager.default.removeItem(at: $0) } }
+            let first = try await refiner(.claudeCode, claude, path).refine(request)
+            XCTAssertEqual(first.text, "Answer.")
+            let second = try await refiner(.codex, codex, path).refine(request)
+            XCTAssertEqual(second.text, "Answer.")
+        }
+    }
+
     private func fakeCLI(_ body: String) throws -> URL {
         let url = TestScratch.directory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
         try ("#!/bin/sh\n" + body + "\n").write(to: url, atomically: true, encoding: .utf8)

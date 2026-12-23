@@ -198,6 +198,7 @@ enum RefinementRun {
             return ControlError(.setupRequired, "\(name) refused the API key (HTTP \(status)).", next: KeyHandlers.setCommand(config.keyRef))
         case RefinerError.http(let status, _): return problem("\(name) returned HTTP \(status).")
         case RefinerError.timeout: return problem("\(name) did not answer in time.")
+        case RefinerError.offline: return problem("This Mac is offline. Connect to the internet, then try again.")
         case RefinerError.incompleteOutput: return problem("\(name)'s answer was incomplete.")
         case RefinerError.emptyOutput: return problem("\(name) returned no text.")
         case RefinerError.invalidResponse: return problem("\(name) returned an unexpected answer.")
