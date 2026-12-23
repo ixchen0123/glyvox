@@ -97,7 +97,8 @@ enum ModelDownloadTransfer {
                         responded = responded || partial.responses > 0
                         guard isTransient(error), responded || !hasBackup else { throw error }
                         if partial.count > best { (best, failures) = (partial.count, 0) }
-                        guard failures < context.retryDelays.count else { throw error }
+                        let retries = responded ? context.retryDelays.count : min(context.unansweredRetries, context.retryDelays.count)
+                        guard failures < retries else { throw error }
                         failures += 1
                         try await context.sleep(context.retryDelays[failures - 1])
                         continue

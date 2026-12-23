@@ -98,15 +98,17 @@ extension ModelDownloadProgressTests {
         XCTAssertEqual(defaults.responseSeconds, 15)
         XCTAssertEqual(defaults.dataSeconds, 30)
 
-        for reply in [FakeDownloadSource.Reply.failure(URLError(.networkConnectionLost)), .failure(URLError(.timedOut)),
-                      .failure(URLError(.notConnectedToInternet)), .refusal(429), .refusal(500), .refusal(503)] {
+        // A server that never answered gets two retries, one that did gets four.
+        for (reply, waits) in [(FakeDownloadSource.Reply.failure(URLError(.networkConnectionLost)), [2.0, 5]),
+                               (.failure(URLError(.timedOut)), [2, 5]), (.failure(URLError(.notConnectedToInternet)), [2, 5]),
+                               (.refusal(429), [2, 5, 15, 30]), (.refusal(500), [2, 5, 15, 30]), (.refusal(503), [2, 5, 15, 30])] {
             let fixture = try Fixture()
             defer { fixture.remove() }
             let source = FakeDownloadSource([reply])
             let (error, _) = await fixture.install(from: source)
             XCTAssertNotNil(error)
-            XCTAssertEqual(source.waits.value, [2, 5, 15, 30])
-            XCTAssertEqual(source.requests.count, 5)
+            XCTAssertEqual(source.waits.value, waits)
+            XCTAssertEqual(source.requests.count, waits.count + 1)
             XCTAssertNil(fixture.installed)
         }
 
@@ -212,7 +214,8 @@ extension ModelDownloadProgressTests {
         let alone = FakeDownloadSource([.silence])
         let withoutBackup = await fixture.install(from: alone)
         XCTAssertEqual((withoutBackup.error as? URLError)?.code, .timedOut)
-        XCTAssertEqual(alone.waits.value, [2, 5, 15, 30])
+        // Parakeet and most models: under a minute of Connecting, then a reason and Retry.
+        XCTAssertEqual(alone.waits.value, [2, 5])
 
         // One that answered before gets its retries, and keeps its bytes.
         let dropped = FakeDownloadSource { request, index in index == 0 ? .part(of: fixture.data, for: request, limit: 300) : .silence }

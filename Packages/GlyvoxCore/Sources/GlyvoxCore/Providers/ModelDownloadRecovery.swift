@@ -164,6 +164,8 @@ extension ModelDownloadTransfer {
         var fetch: Fetch = { try await ModelDownloadTransfer.network($0, $1) }
         /// Waits before trying again. New data starts the list over.
         var retryDelays: [Double] = [2, 5, 15, 30]
+        /// Retries of a source that never answered. More would only say Connecting for two minutes.
+        var unansweredRetries = 2
         /// The longest wait for the first response, and between two pieces of data.
         var responseSeconds = 15.0
         var dataSeconds = 30.0

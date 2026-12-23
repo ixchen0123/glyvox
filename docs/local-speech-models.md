@@ -143,7 +143,8 @@ and from a release archive have different names and are never joined.
 
 - A dropped connection, a timeout, HTTP 408, 429 and 5xx are tried again after 2, 5, 15 and
   30 seconds. Four retries without new data end the download; new data starts the count
-  over. The wait for an answer is 15 seconds, and for the next data 30.
+  over. A source that never answered gets two, so a blocked host without a backup fails
+  within a minute. The wait for an answer is 15 seconds, and for the next data 30.
 - A retry, or a later download after quitting, asks for the rest with `Range`. A server that
   ignores it, or answers for another place or size, makes the file start over. A joined file
   with a wrong digest is downloaded once more as a whole before `checksumMismatch`.
