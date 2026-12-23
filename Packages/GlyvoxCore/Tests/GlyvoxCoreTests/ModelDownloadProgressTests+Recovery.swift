@@ -452,4 +452,29 @@ extension ModelDownloadProgressTests {
         XCTAssertNil(stopped.jobs[config.engineID]?.failure)
         XCTAssertEqual(stopped.unseenFailures, [])
     }
+
+    /// AD-252: the button's download uses the second source and shows its size from the start; a
+    /// retry goes back to asking the first one.
+    @MainActor func testADownloadFromTheBackupNamesItsOwnSizeAtOnce() async throws {
+        let config = ASRConfig(kind: .senseVoiceMultilingual)
+        let bytes = try XCTUnwrap(ModelDownloader.backupBytes(for: config))
+        XCTAssertNil(ModelDownloader.backupBytes(for: ASRConfig(kind: .parakeet)))
+        let used = Locked<[String]>([])
+        let store = ModelDownloadStore(download: { _, _ in used.withLock { $0.append("main") } },
+                                       downloadBackup: { _, _ in
+                                           used.withLock { $0.append("backup") }
+                                           throw ModelDownloader.DownloadError.unreachable
+                                       },
+                                       installed: { _ in true })
+        store.start(config, fromBackup: true)
+        XCTAssertEqual(store.jobs[config.engineID]?.progress?.phase, .preparing)
+        XCTAssertEqual(store.jobs[config.engineID]?.progress?.totalBytes, bytes)
+        for _ in 0..<1_000 where store.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(store.jobs[config.engineID]?.isSourceUnreachable, true)
+        store.start(config)
+        XCTAssertNil(store.jobs[config.engineID]?.progress?.totalBytes)
+        for _ in 0..<1_000 where store.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(used.value, ["backup", "main"])
+        XCTAssertNil(store.jobs[config.engineID]?.error)
+    }
 }

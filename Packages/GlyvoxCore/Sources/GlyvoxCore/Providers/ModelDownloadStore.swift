@@ -9,6 +9,8 @@ public final class ModelDownloadStore {
         public var error: String?
         /// False when the failure would repeat, so the interface offers another model instead.
         public var canRetry = true
+        /// The connection works, but no source of the model could be reached.
+        public var isSourceUnreachable = false
         public var cancelling = false
         /// The user stopped it, which is not a failure.
         public var isCancelled = false
@@ -27,12 +29,16 @@ public final class ModelDownloadStore {
     @ObservationIgnored private let now: @Sendable () -> Double
     @ObservationIgnored private let sleep: @Sendable (Double) async throws -> Void
     @ObservationIgnored private let download: @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void
+    @ObservationIgnored private let downloadBackup: @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void
     @ObservationIgnored private let installed: @Sendable (ASRConfig) -> Bool
     @ObservationIgnored private let remove: @Sendable (ASRConfig) throws -> Void
 
     public init(
         download: @escaping @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void = { config, progress in
             try await ModelDownloader.shared.download(config, progress: progress)
+        },
+        downloadBackup: @escaping @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void = { config, progress in
+            try await ModelDownloader.shared.download(config, fromBackup: true, progress: progress)
         },
         installed: @escaping @Sendable (ASRConfig) -> Bool = { LocalModels.isInstalled($0) },
         now: @escaping @Sendable () -> Double = { ProcessInfo.processInfo.systemUptime },
@@ -43,6 +49,7 @@ public final class ModelDownloadStore {
         self.now = now
         self.sleep = sleep
         self.download = download
+        self.downloadBackup = downloadBackup
         self.installed = installed
     }
 
@@ -62,11 +69,15 @@ public final class ModelDownloadStore {
     }
     #endif
 
-    public func start(_ config: ASRConfig, onComplete: @escaping @MainActor () -> Void = {}) {
+    /// `fromBackup` skips a source the user was just told cannot be reached.
+    public func start(_ config: ASRConfig, fromBackup: Bool = false, onComplete: @escaping @MainActor () -> Void = {}) {
         let id = config.engineID
         guard tasks[id] == nil else { return }
         let token = UUID()
-        jobs[id] = Job(progress: .preparing, token: token)
+        // The copy on the backup has its own size, known before it answers.
+        let total = fromBackup ? ModelDownloader.backupBytes(for: config) : nil
+        jobs[id] = Job(progress: .init(.preparing, received: 0, total: total, name: ""), token: token)
+        let transfer = fromBackup ? downloadBackup : download
         unseenFailures.remove(id)
         rates[id] = DownloadRate(now: now())
         tasks[id] = Task { [self] in
@@ -84,7 +95,7 @@ public final class ModelDownloadStore {
             }
             defer { continuation.finish(); receiver.cancel(); watcher.cancel(); tasks[id] = nil; rates[id] = nil }
             do {
-                try await download(config) { continuation.yield($0) }
+                try await transfer(config) { continuation.yield($0) }
                 continuation.finish()
                 await receiver.value
                 try Task.checkCancellation()
@@ -107,8 +118,9 @@ public final class ModelDownloadStore {
             // Nothing arrived, so there is no progress to keep.
             String(localized: "You’re offline.", bundle: .module)
         } else { error.localizedDescription }
+        let isUnreachable = if case ModelDownloader.DownloadError.unreachable = error { !cancelled } else { false }
         jobs[id] = Job(progress: nil, error: message, canRetry: (error as? ModelDownloader.DownloadError)?.retryCanHelp ?? true,
-                       isCancelled: cancelled, token: token)
+                       isSourceUnreachable: isUnreachable, isCancelled: cancelled, token: token)
         if !cancelled { unseenFailures.insert(id) }
     }
 

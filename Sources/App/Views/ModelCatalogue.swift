@@ -844,6 +844,8 @@ struct ModelRow: View {
     let entry: ModelEntry
     /// Why the entry is in the compact recommended set, if it is.
     var role: LocalModelShortlist.Role?
+    /// The rows listed with this one, asked for only after a failed download.
+    var listed: () -> [ModelEntry] = { [] }
     @State private var error: String?
     @State private var installed = false
     /// How much of an unfinished download is on disk.
@@ -933,6 +935,16 @@ struct ModelRow: View {
             }
             if let error {
                 Text(error).appFont(.annotation).foregroundStyle(.orange).padding(.leading, ModelRowLayout.textStart)
+            }
+            // A profile with its own model keeps it, so "Use" would change nothing.
+            if download?.isFailed == true, container.profiles.activeProfile.speechModel == nil,
+               let host = ModelDownloadAlternative.host(among: listed(), selected: settings.asr, in: container.downloads),
+               host.rowID == entry.id {
+                let other = host.alternative.entry
+                ModelDownloadAlternativeRow(alternative: host.alternative) { installed in
+                    if installed { other.select(&container.settings.asr) } else { container.downloadAndUse(other, fromBackup: true) }
+                }
+                .padding(.leading, ModelRowLayout.textStart)
             }
         }
         .padding(Theme.cardPadding)
@@ -1109,20 +1121,8 @@ struct ModelRow: View {
     }
 
     private func download() {
-        let config = entryConfig
-        let originalSelection = container.settings.asr
-        let followedAppDefault = container.profiles.activeProfile.speechModel == nil
         error = nil
-        container.downloads.start(config) {
-            // Completing a background download must not override a newer choice.
-            if followedAppDefault, container.profiles.activeProfile.speechModel == nil,
-               container.settings.asr == originalSelection {
-                entry.select(&container.settings.asr)
-            }
-            if container.speechConfig.engineID == config.engineID {
-                container.models.loadSpeechModel()
-            }
-        }
+        container.downloadAndUse(entry)
     }
 }
 

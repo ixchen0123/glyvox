@@ -117,6 +117,10 @@ struct OnboardingSpeechStep: View {
         // The main button retries.
         if !speech.localInstalled, let download = ModelDownloadState(speech.download, saved: saved) {
             ModelDownloadStatus(state: download)
+            if download.isFailed, let alternative = ModelDownloadAlternative.offer(insteadOf: speech.localConfig, in: container.downloads) {
+                ModelDownloadAlternativeRow(alternative: alternative) { _ in speech.use(alternative, in: container) }
+                    .padding(.leading, ModelDownloadStatus.failureTextInset)
+            }
         }
     }
 
@@ -150,6 +154,9 @@ struct OnboardingSpeechStep: View {
         default:
             detail = entry.note
         }
+        // The size helps to decide on a download. Afterwards it could only contradict the
+        // progress, because a second source offers the model at another size.
+        if speech.localInstalled || speech.isDownloading { return detail }
         return String(localized: "\(entry.downloadSize) download. \(detail)")
     }
 
@@ -564,6 +571,10 @@ struct OnboardingPracticeStep: View {
                 } else {
                     Button("Choose Another Model") { changeStep(.speech) }.disabled(busy)
                 }
+            }
+            if let alternative = ModelDownloadAlternative.offer(insteadOf: chosen, in: container.downloads) {
+                ModelDownloadAlternativeRow(alternative: alternative) { _ in speech.use(alternative, in: container) }
+                    .disabled(busy)
             }
         } else if let download {
             VStack(alignment: .leading, spacing: 6) {
