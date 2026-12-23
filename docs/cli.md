@@ -186,8 +186,7 @@ written to a temporary sibling and renamed; an existing file is refused unless
   change. When the provider replaces the model by itself, the same check has state `ok`.
 - `status` reports anything that could not be saved and `doctor --retry` tries
   again. A setting that applies at the next launch says `restartRequired`.
-- `behavior.open-at-login` reads and changes the macOS login item, which macOS
-  confirms with a notification, never a question. Turning it on returns
+- `behavior.open-at-login` reads and changes the macOS login item. Turning it on returns
   `setup_required` when the app is outside an Applications folder or when Login
   Items in System Settings does not allow it.
 
