@@ -56,13 +56,13 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Choose Claude Code or Codex in guided setup",
         description:
-          "If Claude Code or Codex is installed and you are signed in, the last step of guided setup can now use it to tidy your words with your Claude or ChatGPT subscription. Setup tells you where your words go, sends a sample, and turns refinement on only if that works. If not, it says whether you need to sign in, have reached your usage limit or are offline. Where Apple Intelligence is available, it is still suggested first. While refinement is off, Open Models on Home takes you straight to its settings.",
+          "If Claude Code or Codex is installed and you are signed in, the last step of guided setup can now use it to tidy your words with your Claude or ChatGPT subscription. Setup tells you where your words go, sends a sample, and turns refinement on only if that works. If it doesn’t, Glyvox tells you why when it can, for example that you need to sign in, have reached your usage limit or are offline. Where Apple Intelligence is available, it is still suggested first. While refinement is off, Open Models on Home takes you straight to its settings.",
         kind: "new",
       },
       {
         title: "A countdown before a recording stops",
         description:
-          "When a dictation nears its recording limit, the recording window counts down the last 30 seconds. The limit is 10 minutes unless you set a shorter one in Settings. If the recording stops there, Glyvox pastes what you said until then and tells you why it stopped, so you know the rest wasn’t recorded. It doesn’t send the message for you in that case. With a limit under two minutes the countdown is shorter, and under 20 seconds there is none.",
+          "When a dictation nears its recording limit, the recording window counts down the last 30 seconds. The limit is 10 minutes unless you set a shorter one in Settings. It can also be shorter while recordings on Home are waiting to be retried. If the recording stops there, Glyvox pastes what you said until then and tells you why it stopped, so you know the rest wasn’t recorded. It doesn’t send the message for you in that case. With a limit under two minutes the countdown is shorter, and under 20 seconds there is none.",
         kind: "new",
       },
       {
@@ -74,7 +74,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "A notice before a cloud speech model is retired",
         description:
-          "OpenAI plans to retire GPT-4o Transcribe and GPT-4o Mini Transcribe on February 26, 2027, and Mistral plans to retire Voxtral Mini Transcribe on April 30, 2027. Whisper 1 on OpenRouter may stop working too. Models now shows these dates, and Home reminds you if dictation or one of your profiles uses such a model. Glyvox never changes your model by itself, so choose another one before then.",
+          "OpenAI plans to retire GPT-4o Transcribe and GPT-4o Mini Transcribe on February 26, 2027, and Mistral plans to retire Voxtral Mini Transcribe on April 30, 2027. On OpenRouter, both GPT-4o models and Whisper 1 may stop working too. Models now shows these dates, and Home reminds you if dictation or one of your profiles uses such a model. Glyvox never changes your model by itself, so choose another one before then.",
         kind: "new",
       },
       {

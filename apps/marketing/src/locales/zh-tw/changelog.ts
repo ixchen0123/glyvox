@@ -11,12 +11,12 @@ export const changelog: ChangelogText = {
       {
         title: "設定導覽可以選用 Claude Code 或 Codex",
         description:
-          "如果這台 Mac 已安裝並登入 Claude Code 或 Codex，設定導覽的最後一步現在可以直接用它潤稿，使用你的 Claude 或 ChatGPT 訂閱。選用前會說明文字傳到哪裡，再傳一句範例，確認能用才會開啟潤稿。不能用時，會告訴你是還沒登入、已達用量上限，還是沒有網路。Apple Intelligence 可以使用時，仍會優先建議它。潤稿關閉時，「首頁」的「打開模型」會直接帶你到潤稿設定。",
+          "如果這台 Mac 已安裝並登入 Claude Code 或 Codex，設定導覽的最後一步現在可以直接用它潤稿，使用你的 Claude 或 ChatGPT 訂閱。選用前會說明文字傳到哪裡，再傳一句範例，確認能用才會開啟潤稿。不能用時，會盡量說明原因，例如還沒登入、已達用量上限或沒有網路。Apple Intelligence 可以使用時，仍會優先建議它。潤稿關閉時，「首頁」的「打開模型」會直接帶你到潤稿設定。",
       },
       {
         title: "錄音停止前會倒數",
         description:
-          "聽寫快到錄音上限時，錄音視窗會倒數最後 30 秒。上限是 10 分鐘，可以在「設定」中調短。如果錄音因此停止，Glyvox 會貼上已錄到的內容，並說明停止的原因，讓你知道之後說的話沒有錄到。這時不會自動送出訊息。上限不到兩分鐘時，倒數會縮短；不到 20 秒則不倒數。",
+          "聽寫快到錄音上限時，錄音視窗會倒數最後 30 秒。上限是 10 分鐘，可以在「設定」中調短。「首頁」有待處理的錄音時，上限也可能變短。如果錄音因此停止，Glyvox 會貼上已錄到的內容，並說明停止的原因，讓你知道之後說的話沒有錄到。這時不會自動送出訊息。上限不到兩分鐘時，倒數會縮短；不到 20 秒則不倒數。",
       },
       {
         title: "連不上下載來源時，可以改用其他模型",
@@ -26,7 +26,7 @@ export const changelog: ChangelogText = {
       {
         title: "雲端語音模型停用前會提醒",
         description:
-          "OpenAI 預計在 2027 年 2 月 26 日停用 GPT-4o Transcribe 和 GPT-4o Mini Transcribe，Mistral 預計在 2027 年 4 月 30 日停用 Voxtral Mini Transcribe。OpenRouter 上的 Whisper 1 也可能停用。「模型」現在會顯示這些日期。如果聽寫或任何模式使用這些模型，「首頁」也會提醒你。Glyvox 不會自動更換模型，請在停用前選擇其他模型。",
+          "OpenAI 預計在 2027 年 2 月 26 日停用 GPT-4o Transcribe 和 GPT-4o Mini Transcribe，Mistral 預計在 2027 年 4 月 30 日停用 Voxtral Mini Transcribe。OpenRouter 上的這兩個 GPT-4o 模型和 Whisper 1 也可能停用。「模型」現在會顯示這些日期。如果聽寫或任何模式使用這些模型，「首頁」也會提醒你。Glyvox 不會自動更換模型，請在停用前選擇其他模型。",
       },
       {
         title: "沒有網路時，不再久等潤稿",
