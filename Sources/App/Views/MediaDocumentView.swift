@@ -287,7 +287,7 @@ struct MediaDocumentEditor: View {
                 .padding([.bottom, .horizontal], Theme.pagePadding)
                 .padding(.top, Theme.controlSpacing)
         }
-        .frame(width: 680, height: 580)
+        .frame(width: 680, height: RenderMode.value("HEIGHT").flatMap(Double.init) ?? 580)
         .background { PageSurface(fallback: Theme.islandBackground) }
         .interactiveDismissDisabled(dirty)
         .onChange(of: document.title) { _, _ in otherChanges = true }

@@ -200,7 +200,10 @@ enum DebugRender {
         }
         if let stage = env["GLYVOX_RENDER_DOWNLOAD"], !pageName.hasPrefix("onboarding-") {
             for entry in ModelCatalogue.entries where entry.isDownloadable {
-                previewDownload(stage, of: entry.config(from: container.settings.asr), in: container.downloads)
+                let config = entry.config(from: container.settings.asr)
+                // A model with a second source stays available, so Models can offer it (AD-252).
+                if stage == "unreachable", ModelDownloader.backupBytes(for: config) != nil { continue }
+                previewDownload(stage, of: config, in: container.downloads)
             }
         }
         // `many` overflows the list with long names, `missing` saves a device that is gone.
