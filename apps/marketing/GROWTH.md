@@ -47,20 +47,47 @@ The next run restores available daily totals within GitHub's rolling 14 days.
 Do not sum rolling totals or daily uniques. Missed hourly snapshots and
 historical top lists cannot be reconstructed.
 
-The Mac tile shows website downloads by Macs beside the unchanged total, which
-also counts requests from systems Glyvox cannot run on (AD-239). It reads the
-daily `os` counts, so it has no hourly view. On a day with fewer than five Mac
+The Mac tile (按下載（Mac）) shows website download presses by Macs beside the
+unchanged total, which also counts requests from systems Glyvox cannot run on
+(AD-239). It reads the daily `os` counts, so it has no hourly view. On a day with fewer than five Mac
 downloads, or before systems were counted, it shows a range: the certain count
 and the most it can be. It still counts requests, not people: a program can claim
 to be a Mac, and an iPad asking for desktop pages looks like one.
+
+Beside the presses, two tiles show actual downloads (實際下載, AD-282): how much
+GitHub's download counts of the release DMGs grew between snapshots. No new data is
+collected. A press only asks for the file; these count files GitHub served.
+
+- 官網檔案 is `Glyvox.dmg`, which the website and README link to. People can also take
+  it from the release page.
+- 全部檔案 adds the versioned DMGs, which in-app updates and Homebrew use, so it is
+  not a count of new users.
+- Each release downloads its own files several times to check them, before and after
+  publication (4 to 8 each so far), and GitHub cannot tell those from visitors. All a
+  file had counted by the first snapshot an hour or more after its release is shown
+  in the lighter color and left out of the lower number. Visitors in that time are
+  left out with it, and any later check of our own still counts.
+- New files start from zero, and a file that is deleted or returns never adds its
+  earlier downloads again.
+- A UTC day closes with a snapshot from its last two hours, usually minute 34 of the
+  last one, so a day can be off by the downloads after it. Without such a snapshot
+  the day and the next share one lighter bar and one table row. A time no snapshot
+  covers stays empty, never zero.
+
+The website group's rate, actual downloads of `Glyvox.dmg` per 100 views, uses only
+the days both are known and is a range while release checks are in it. It is hidden
+under 100 views and when release checks could be more than half of the downloads. It
+divides two separate totals: some of those files were taken from GitHub or the README.
 
 ## Optional local archive
 
 Run `python3 -B scripts/growth/collect.py` for an independent local snapshot
 or add `--render` to render offline. Keep history.json and index.html in the
 owner-only `~/Library/Application Support/Glyvox Growth/` directory outside
-the public site and repository. This page has daily data only. Use `python3 -B dash/bridge.py --seed` only
-for the initial aggregate import.
+the public site and repository. This page has daily data only: it takes each
+day's snapshot as the end of that day, and leaves everything a new file had counted
+by its first one out of the lower number. Use `python3 -B dash/bridge.py --seed`
+only for the initial aggregate import.
 
 ## Counters
 
@@ -121,9 +148,17 @@ the download redirects still work. Never bind dev, and keep the hosting analytic
 settings unchanged.
 
 After a deployment run `python3 -B scripts/check-search.py --base-url https://glyvox.com`.
-The probes never follow the download redirect and opt out of counting. No public
-test traffic should be counted: send `DNT: 1` with any manual request. Verify
-aggregates privately through the report.
+The automated checks (`check-search.py`, `check-live.mjs`, `indexnow.mjs`) send
+`DNT: 1` with every request, never follow the download redirect and are not counted.
+Keep that in any new check, and send `DNT: 1` with any manual request.
+
+A browser is counted: opening the production site to look at it adds views, and
+trying its controls or download keys adds those too. People and agents judge pages
+in a local preview (`pnpm preview:marketing`, or a copy of `dist/`) or on the
+development site, neither of which can write production counts. Confirm a production
+deployment with the checks above. If production must be seen in a browser, use one
+that sends Global Privacy Control or Do Not Track. Verify aggregates privately
+through the report.
 
 `scripts/growth/prepare.py` did the setup: `--database-id ID` writes the binding
 and `--readme` verifies the live redirect, then switches the README's download

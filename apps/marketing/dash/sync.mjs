@@ -183,19 +183,41 @@ export async function synchronize(
 }
 
 const recentHours = "hour>=strftime('%Y-%m-%dT%H','now','-8 days')";
-// Downloads since the previous snapshot. A file missing from that snapshot was
-// published in between, so all its downloads are new.
-function increments(rows) {
-  let before;
+// Every hourly snapshot after the first keeps only the files that changed.
+function changes(rows) {
+  const seen = new Map();
   return rows.map((r) => {
-    const now = new Map(JSON.parse(r.payload).map((a) => [a.id, a.count]));
-    let added = 0;
-    if (before)
-      for (const [id, n] of now)
-        added += Math.max(0, n - (before.get(id) ?? 0));
-    before = now;
-    return [r.stamp, added];
+    const files = JSON.parse(r.payload).filter(
+      (a) => seen.get(a.id) !== a.count,
+    );
+    for (const a of files) seen.set(a.id, a.count);
+    return [r.stamp, files.map(({ id, name, count }) => ({ id, name, count }))];
   });
+}
+// What each file had counted in the first snapshot an hour or more after its
+// release, or so far when there is none. Releasing downloads every file a few
+// times to check it, and GitHub cannot tell those from a visitor's.
+async function earlyDownloads(env, rows) {
+  const settled = {};
+  for (const r of rows)
+    for (const { id, published } of JSON.parse(r.payload))
+      if (published)
+        settled[id] = new Date(Date.parse(published) + 3600000).toISOString();
+  const { results } = await env.REPORT.prepare(
+    `SELECT stamp,payload FROM snapshots WHERE source='assets' AND hour IN (
+ SELECT (SELECT hour FROM snapshots
+ WHERE source='assets' AND hour>=substr(value,1,13) AND stamp>=value
+ ORDER BY hour LIMIT 1) FROM json_each(?)) ORDER BY hour`,
+  )
+    .bind(JSON.stringify([...new Set(Object.values(settled))]))
+    .all();
+  const early = {};
+  for (const r of results)
+    for (const { id, count } of JSON.parse(r.payload))
+      if (r.stamp >= settled[id]) early[id] ??= count;
+  for (const { id, count } of JSON.parse(rows.at(-1).payload))
+    if (settled[id]) early[id] ??= count;
+  return early;
 }
 
 export async function history(env) {
@@ -218,9 +240,14 @@ export async function history(env) {
   const from = (source) => hourly.results.filter((r) => r.source === source);
   h.hours = {
     repo: from("repo").map((r) => [r.stamp, JSON.parse(r.payload)]),
-    files: increments(from("assets")),
+    files: changes(from("assets")),
     site: siteHours.results.map((r) => [r.stamp, JSON.parse(r.payload)]),
   };
+  const files = snaps.results.filter((r) => r.source === "assets");
+  h.taken = Object.fromEntries(
+    files.map((r) => [r.stamp.slice(0, 10), r.stamp]),
+  );
+  if (files.length) h.early = await earlyDownloads(env, files);
   for (const r of snaps.results) {
     const value = JSON.parse(r.payload);
     const daily = value.daily;

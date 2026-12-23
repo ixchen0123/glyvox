@@ -210,17 +210,21 @@
       .tile[aria-pressed="true"] > span {
         color: var(--ink);
       }
+      /* A note that does not fit beside its number wraps out of sight. */
       .figure {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
-        gap: 7px;
-        min-height: 36px;
+        gap: 0 7px;
+        height: 36px;
+        overflow: hidden;
       }
       .figure strong {
         font-size: 26px;
         font-weight: 600;
         line-height: 36px;
         letter-spacing: -0.4px;
+        white-space: nowrap;
       }
       .figure small {
         color: var(--sub);
@@ -276,6 +280,14 @@
       #view {
         position: relative;
         margin-top: 8px;
+      }
+      #hint {
+        margin: 8px 0 0;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      #hint:empty {
+        display: none;
       }
       #view > svg {
         width: 100%;
@@ -372,6 +384,14 @@
       .heat i[data-none] {
         background: none;
         box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .heat i.mixed,
+      .legend .mixed {
+        background: repeating-linear-gradient(
+          135deg,
+          var(--tint) 0 2px,
+          var(--wash) 2px 5px
+        );
       }
       .heat i:is(:hover, :focus-visible) {
         outline: 2px solid var(--ink);
@@ -593,6 +613,7 @@
           <div id="kind" class="seg" role="group" aria-label="檢視"></div>
         </div>
         <div id="view"></div>
+        <p id="hint"></p>
       </section>
       <div id="groups"></div>
     </main>
@@ -754,46 +775,97 @@
 
       // Every metric becomes bins of { from, to, value, part }: a level holds
       // through its bin, a flow happened inside it. `part` is a subset of value,
-      // which `whole` names. Mac downloads are known only within those two.
+      // which `whole` names where the true number lies between the two.
       const site = data.site ?? [];
       const siteStart = site[0]?.day;
       const metrics = [
         { id: "stars", name: "星數", level: true, goal: 600 },
-        { id: "views", name: "GitHub 瀏覽", part: "不重複訪客" },
-        { id: "clones", name: "Clone", part: "不重複來源" },
-        { id: "visit", name: "官網瀏覽", site: true },
-        {
-          id: "mac",
-          name: "官網下載（Mac）",
-          part: "確定",
-          whole: "最多",
-          hint: "同一天不到 5 次的系統會合併，那天只知道範圍",
-        },
-        { id: "download", name: "官網下載（全部）", site: true },
+        { id: "views", name: "GitHub 瀏覽", part: "不重複訪客", days: true },
+        { id: "clones", name: "Clone", part: "不重複來源", days: true },
         { id: "forks", name: "Fork", level: true },
         { id: "issues", name: "未結議題", level: true },
         { id: "prs", name: "開放 PR", level: true },
-        { id: "readme", name: "README 下載", site: true },
-        { id: "files", name: "DMG 下載" },
+        { id: "visit", name: "官網瀏覽", site: true },
+        {
+          id: "mac",
+          name: "按下載（Mac）",
+          part: "確定",
+          whole: "最多",
+          days: true,
+          hint: "同一天不到 5 次的系統會合併，那天只知道範圍。",
+        },
+        { id: "download", name: "按下載（全部）", site: true },
+        {
+          id: "plain",
+          name: "實際下載（官網檔案）",
+          part: "扣掉剛發布時",
+          whole: "全部",
+          file: "Glyvox.dmg",
+          hint: "官網和 README 給的 Glyvox.dmg。每版剛發布的一兩個小時，分不出是我們核對安裝檔還是訪客下載。",
+        },
+        {
+          id: "files",
+          name: "實際下載（全部檔案）",
+          part: "扣掉剛發布時",
+          whole: "全部",
+          hint: "所有 DMG，也包含 App 自動更新和 Homebrew 用的，所以不是新訪客的人數。剛發布時含我們自己的核對。",
+        },
+        { id: "readme", name: "README 按下載", site: true },
       ];
       const dayList = (count, end = today) =>
         Array.from({ length: count }, (_, i) =>
           iso(Date.parse(end) - (count - 1 - i) * DAY),
         );
-      const fileDays = (() => {
-        const out = {};
-        let before;
-        for (const day of Object.keys(data.assets ?? {}).sort()) {
-          const files = new Map(data.assets[day].map((a) => [a.id, a.count]));
-          if (before) {
-            out[day] = 0;
-            for (const [id, count] of files)
-              out[day] += Math.max(0, count - (before.get(id) ?? 0));
-          }
-          before = files;
-        }
-        return out;
-      })();
+      // DMG downloads between snapshots, one bin each. What a file had counted by
+      // the end of its release (data.early) stays out of `part`; without that,
+      // everything it had when first seen does.
+      function fileBins(rows, only, early = {}) {
+        const seen = new Map(),
+          first = {};
+        return rows
+          .map(([to, files], i) => {
+            const bin = { from: rows[i - 1]?.[0], to, value: 0, part: 0 };
+            for (const { id, name, count } of files) {
+              if (only && name !== only) continue;
+              const before = seen.get(id) ?? 0;
+              const release = early[id] ?? (first[id] ??= count);
+              bin.value += Math.max(0, count - before);
+              bin.part += Math.max(0, count - Math.max(before, release));
+              seen.set(id, Math.max(before, count));
+            }
+            return bin;
+          })
+          .slice(1);
+      }
+      // A day closes with a snapshot from its last two hours. Without one, its
+      // downloads cannot be told from the next day's, so both share a bin.
+      const fileDays = Object.keys(data.assets ?? {})
+        .sort()
+        .map((day) => {
+          const end = Date.parse(day) + DAY;
+          const taken = data.taken ? Date.parse(data.taken[day]) : end;
+          return [
+            end,
+            data.assets[day],
+            day === today || end - taken < 2 * HOUR,
+          ];
+        })
+        .filter(([, , closed]) => closed);
+      // The bins of a period, with null for time no snapshot covers. A bin that
+      // reaches past the period may not belong to it.
+      function within(bins, start, end, step) {
+        const inside = bins
+          .filter((b) => b.to > start && b.from < end)
+          .map((b) =>
+            spans(b, step) && (b.from < start || b.to > end)
+              ? { ...b, part: 0 }
+              : b,
+          );
+        for (let from = start; step === DAY && from < end; from += DAY)
+          if (!inside.some((b) => b.from <= from && b.to > from))
+            inside.push({ from, to: from + DAY, value: null });
+        return inside.sort((a, b) => a.from - b.from);
+      }
       const siteDays = new Map(
         site
           .filter((r) => r.dimension === "total")
@@ -817,20 +889,40 @@
             ? macDownloads(siteDays.get("download" + day) ?? 0, systems[day])
             : [];
         if (m.part) return data["daily_" + m.id]?.[day] ?? [];
-        if (m.id === "files") return [fileDays[day]];
         if (!siteStart || day < siteStart) return [];
         return [siteDays.get(m.id + day) ?? 0];
       }
-      const dayBins = (m, days) =>
-        days.map((day) => {
+      const fromFiles = (m) => ["plain", "files"].includes(m.id);
+      function dayBins(m, days) {
+        if (fromFiles(m))
+          return within(
+            fileBins(fileDays, m.file, data.early),
+            Date.parse(days[0]),
+            Date.parse(days.at(-1)) + DAY,
+            DAY,
+          );
+        return days.map((day) => {
           const [value, part] = daily(m, day);
           const from = Date.parse(day);
           return { from, to: from + DAY, value: value ?? null, part };
         });
+      }
       function hourBins(m, start) {
-        const rows = data.hours?.[m.level ? "repo" : m.site ? "site" : "files"];
+        const rows =
+          data.hours?.[m.level ? "repo" : fromFiles(m) ? "files" : "site"];
         if (!rows?.length) return null;
         const at = rows.map(([stamp]) => Date.parse(stamp));
+        if (fromFiles(m))
+          return within(
+            fileBins(
+              rows.map(([, files], i) => [at[i], files]),
+              m.file,
+              data.early,
+            ),
+            start,
+            Infinity,
+            HOUR,
+          );
         const bins = m.level
           ? rows.map(([, r], i) => ({
               from: at[i],
@@ -840,13 +932,11 @@
           : rows.slice(1).map(([, r], i) => ({
               from: at[i],
               to: at[i + 1],
-              value: m.site
-                ? Math.max(0, (r[m.id] ?? 0) - (rows[i][1][m.id] ?? 0))
-                : r,
+              value: Math.max(0, (r[m.id] ?? 0) - (rows[i][1][m.id] ?? 0)),
             }));
         return bins.filter((b) => b.to > start && b.to > b.from);
       }
-      const hourly = (m) => !m.part && data.hours !== undefined;
+      const hourly = (m) => !m.days && data.hours !== undefined;
 
       const ranges = { "24h": 1, "7d": 7, "30d": 30, "90d": 90 };
       const rangeNames = {
@@ -921,8 +1011,8 @@
           };
         }
         if (!bins.length) return { value: null, note: [] };
-        // One GitHub day stands in for the last 24 hours.
-        if (m.part && state.range === "24h")
+        // One day stands in for the last 24 hours of a count kept by day.
+        if (!hourly(m) && state.range === "24h")
           return {
             value: tally(m, bins.slice(-1)),
             note: [utcDay(bins.at(-1).from)],
@@ -982,6 +1072,7 @@
       const spans = (b, step) => b.to - b.from >= 1.5 * step;
       const rate = (b, step) =>
         b.value / Math.max(1, Math.round((b.to - b.from) / step));
+      const unsure = (m, b) => m.whole && b.part < b.value;
 
       function spark(m) {
         const s = series(m),
@@ -1020,7 +1111,7 @@
                 height: h,
                 fill: !b.value
                   ? "var(--line)"
-                  : spans(b, s.step) || (m.whole && b.part < b.value)
+                  : spans(b, s.step) || unsure(m, b)
                     ? "var(--tint)"
                     : "var(--accent)",
               }),
@@ -1037,7 +1128,6 @@
               {
                 class: "tile",
                 "data-id": m.id,
-                title: m.hint,
                 "aria-pressed": String(m.id === state.metric),
                 onclick: () => {
                   keep("metric", m.id);
@@ -1075,7 +1165,7 @@
 
       const when = (b, step) =>
         step === DAY
-          ? utcDay(b.from) + " UTC"
+          ? span(utcDay(b.from), utcDay(b.to - DAY)) + " UTC"
           : monthDay(b.from) +
             " " +
             clock(b.from) +
@@ -1283,7 +1373,7 @@
               rate(b, s.step),
               m.part || !single ? "var(--tint)" : "var(--accent)",
             );
-            if (m.part) draw(b.part, "var(--accent)");
+            if (m.part && single) draw(b.part, "var(--accent)");
           }
         let index = bins.length;
         function select(i) {
@@ -1375,6 +1465,7 @@
             from: Math.min(b.from, cell?.from ?? Infinity),
             to: b.to,
             value: b.value + (cell?.value ?? 0),
+            part: b.part + (cell?.part ?? 0),
           });
         }
         const peak = Math.max(1, ...[...cells.values()].map((b) => b.value));
@@ -1397,7 +1488,7 @@
               showTip(
                 box.right - root.left,
                 box.top - root.top,
-                [[b?.value, m.name]],
+                b ? rowsOf(m, b) : [[null, m.name]],
                 when(b ?? { from, to: from + HOUR }, HOUR),
                 [],
               );
@@ -1406,9 +1497,11 @@
             grid.append(
               el("i", {
                 "data-none": !b,
-                style: b?.value
-                  ? `background:color-mix(in oklab, var(--accent) ${Math.round(22 + (78 * b.value) / peak)}%, var(--bg))`
-                  : null,
+                class: b?.value && unsure(m, b) ? "mixed" : null,
+                style:
+                  b?.value && !unsure(m, b)
+                    ? `background:color-mix(in oklab, var(--accent) ${Math.round(22 + (78 * b.value) / peak)}%, var(--bg))`
+                    : null,
                 tabindex: b?.value ? 0 : null,
                 role: b?.value ? "img" : null,
                 "aria-label": b?.value
@@ -1440,6 +1533,9 @@
         const heatable = !m.level && hourly(m);
         const kind = state.kind === "heat" && !heatable ? "chart" : state.kind;
         $("legend").replaceChildren(
+          ...(m.whole && kind === "heat"
+            ? [el("span", {}, el("i", { class: "mixed" }), "含剛發布時")]
+            : []),
           ...(m.part && kind === "chart"
             ? [
                 el("span", {}, el("i", { class: "second" }), m.whole ?? "次數"),
@@ -1472,6 +1568,7 @@
             render();
           },
         );
+        $("hint").textContent = m.hint ?? "";
         tip.hidden = true;
         const ready = kind === "heat" || known(s.bins).length;
         $("view").replaceChildren(
@@ -1550,7 +1647,6 @@
                 (bucket === undefined || r.label === bucket),
             )
             .reduce((t, r) => t + r.n, 0);
-        const visits = sum("visit", "total");
         // Groups under five are merged into "other" and say nothing about Macs.
         const known = sum("visit", "os") - sum("visit", "os", "other");
         const out = [];
@@ -1560,13 +1656,28 @@
               Math.round((100 * sum("visit", "os", "macos")) / known) +
               "%",
           );
-        if (visits)
-          out.push(
-            "每 100 次瀏覽下載 " +
-              Math.round((1000 * sum("download", "total")) / visits) / 10 +
-              " 次",
-          );
         return out;
+      }
+      // Actual downloads of the website's file per 100 views, over the days both
+      // are known. Nothing under 100 views, or while release checks could be
+      // more than half of the downloads.
+      function downloadRate(days) {
+        const plain = metrics.find((m) => m.id === "plain");
+        const bins = known(dayBins(plain, days)).filter(
+          (b) => b.from >= Math.max(Date.parse(days[0]), Date.parse(siteStart)),
+        );
+        const views = days
+          .filter((day) =>
+            bins.some(
+              (b) => Date.parse(day) >= b.from && Date.parse(day) < b.to,
+            ),
+          )
+          .reduce((t, day) => t + (siteDays.get("visit" + day) ?? 0), 0);
+        const most = sum(bins),
+          certain = sum(bins, "part");
+        if (views < 100 || most > 2 * certain) return [];
+        const per = (v) => Math.round((1000 * v) / views) / 10;
+        return [`每 100 次瀏覽實際下載 ${span(per(certain), per(most))} 次`];
       }
       function groups() {
         // Pages, languages and places are counted by UTC day, never by hour.
@@ -1671,7 +1782,7 @@
         $("groups").replaceChildren(
           group(
             "官網",
-            [period, ...siteRates(rows)],
+            [period, ...siteRates(rows), ...downloadRate(days)],
             el(
               "div",
               { class: "cols" },
