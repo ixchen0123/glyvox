@@ -210,7 +210,7 @@ extension DictationPipeline {
             reviewOutcome = DictationOutcome(raw: transcript.text, refined: refinement.refined, final: final,
                 asrMs: transcript.latencyMs, llmMs: refinement.llmMs, llmSkippedReason: refinement.skipReason, timings: timings)
             resolveRecovery(for: token)
-            lastIssue = refinement.llmError.map { String(localized: "Refinement failed; the original transcript is shown.", bundle: .module) + " " + $0 }
+            lastIssue = refinement.llmError.map { String(localized: "Refinement failed; the raw text is shown.", bundle: .module) + " " + $0 }
             set(.idle)
             return
         }

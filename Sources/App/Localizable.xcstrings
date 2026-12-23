@@ -4610,30 +4610,30 @@
         }
       }
     },
-    "Glyvox and Debug share local data and provider keys. Preferences for Glyvox, Debug and legacy Transcribar will be reset. Permission target: %@. Old Accessibility entries may need removal in System Settings." : {
+    "Glyvox and Debug share local data and provider keys. Preferences for Glyvox, Debug and legacy Transcribar will be reset. Permission target: %@. Old Glyvox entries may need removal in System Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox y Debug comparten datos locales y claves de proveedores. Se restablecerán las preferencias de Glyvox, Debug y del antiguo Transcribar. Destino de permisos: %@. Puede que tengas que eliminar entradas antiguas de Accesibilidad en Ajustes del Sistema."
+            "value" : "Glyvox y Debug comparten datos locales y claves de proveedores. Se restablecerán las preferencias de Glyvox, Debug y del antiguo Transcribar. Destino de permisos: %@. Puede que tengas que eliminar entradas antiguas de Glyvox en Ajustes del Sistema."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox と Debug はローカルデータとプロバイダのキーを共有しています。Glyvox、Debug、旧 Transcribar の環境設定がリセットされます。権限の対象：%@。古い「アクセシビリティ」の項目はシステム設定で削除する必要がある場合があります。"
+            "value" : "Glyvox と Debug はローカルデータとプロバイダのキーを共有しています。Glyvox、Debug、旧 Transcribar の環境設定がリセットされます。権限の対象：%@。古い Glyvox の項目はシステム設定で削除する必要がある場合があります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 与 Debug 版共用本地数据和提供商密钥。Glyvox、Debug 版和旧版 Transcribar 的偏好设置都会被重置。权限对象：%@。旧的“辅助功能”条目可能需要在“系统设置”中移除。"
+            "value" : "Glyvox 与 Debug 版共用本地数据和提供商密钥。Glyvox、Debug 版和旧版 Transcribar 的偏好设置都会被重置。权限对象：%@。旧的 Glyvox 条目可能需要在“系统设置”中移除。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 與 Debug 版共用本機資料與供應商金鑰。Glyvox、Debug 版與舊版 Transcribar 的偏好設定都會重置。權限對象：%@。舊的「輔助使用」項目可能需要在「系統設定」中移除。"
+            "value" : "Glyvox 與 Debug 版共用本機資料與供應商金鑰。Glyvox、Debug 版與舊版 Transcribar 的偏好設定都會重置。權限對象：%@。舊的 Glyvox 項目可能需要在「系統設定」中移除。"
           }
         }
       }
@@ -17191,30 +17191,30 @@
         }
       }
     },
-    "If you opened Glyvox from the DMG, drag it into Applications and eject the DMG first. Removing an Accessibility entry does not delete your dictation history or settings." : {
+    "If you opened Glyvox from the DMG, drag it into Applications and eject the DMG first. Removing Glyvox from the list in System Settings does not delete your dictation history or settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si abriste Glyvox desde el DMG, primero arrástralo a Aplicaciones y expulsa el DMG. Eliminar una entrada de Accesibilidad no borra tu historial de dictados ni tus ajustes."
+            "value" : "Si abriste Glyvox desde el DMG, primero arrástralo a Aplicaciones y expulsa el DMG. Quitar Glyvox de la lista de Ajustes del Sistema no borra tu historial de dictados ni tus ajustes."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DMG から Glyvox を開いた場合は、先に「アプリケーション」にドラッグして DMG を取り出してください。「アクセシビリティ」の項目を削除しても、音声入力の履歴や設定は消えません。"
+            "value" : "DMG から Glyvox を開いた場合は、先に「アプリケーション」にドラッグして DMG を取り出してください。システム設定のリストから Glyvox を削除しても、音声入力の履歴や設定は消えません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果你是从 DMG 打开 Glyvox 的，请先把它拖到“应用程序”并推出 DMG。移除“辅助功能”条目不会删除你的听写历史记录或设置。"
+            "value" : "如果你是从 DMG 打开 Glyvox 的，请先把它拖到“应用程序”并推出 DMG。从“系统设置”的列表中移除 Glyvox，不会删除你的听写历史记录或设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果你是從 DMG 打開 Glyvox，請先把它拖到「應用程式」並退出 DMG。移除「輔助使用」項目不會刪除你的聽寫記錄或設定。"
+            "value" : "如果你是從 DMG 打開 Glyvox，請先把它拖到「應用程式」並退出 DMG。從「系統設定」的列表移除 Glyvox，不會刪除你的聽寫記錄或設定。"
           }
         }
       }
@@ -22810,12 +22810,12 @@
         }
       }
     },
-    "Off · original transcript" : {
+    "Off · raw text" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desactivado · transcripción original"
+            "value" : "Desactivado · texto sin procesar"
           }
         },
         "ja" : {
@@ -26582,12 +26582,12 @@
         }
       }
     },
-    "Raw transcript without refinement" : {
+    "Raw text without refinement" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transcripción sin procesar, sin refinamiento"
+            "value" : "Texto sin procesar, sin refinamiento"
           }
         },
         "ja" : {
@@ -26610,12 +26610,12 @@
         }
       }
     },
-    "Raw transcript; refinement is off for this profile." : {
+    "Raw text; refinement is off for this profile." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transcripción sin procesar; el refinamiento está desactivado en este perfil."
+            "value" : "Texto sin procesar; el refinamiento está desactivado en este perfil."
           }
         },
         "ja" : {
@@ -37497,7 +37497,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ショートカットの許可が不足（%@）"
+            "value" : "ショートカットの許可が不足しています（%@）"
           }
         },
         "zh-Hans" : {
@@ -38523,30 +38523,30 @@
         }
       }
     },
-    "macOS may retain old Accessibility entries. Remove obsolete Glyvox entries with the minus button in System Settings." : {
+    "macOS may keep old Glyvox entries. Remove them with the minus button in System Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puede que macOS conserve entradas antiguas de Accesibilidad. Elimina las entradas obsoletas de Glyvox con el botón de menos en Ajustes del Sistema."
+            "value" : "Puede que macOS conserve entradas antiguas de Glyvox. Elimínalas con el botón de menos en Ajustes del Sistema."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS に古い「アクセシビリティ」の項目が残っている場合があります。システム設定でマイナスボタンを使い、不要になった Glyvox の項目を削除してください。"
+            "value" : "macOS に古い Glyvox の項目が残っている場合があります。システム設定でマイナスボタンを使って削除してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 可能保留旧的“辅助功能”条目。请在“系统设置”中用减号按钮移除过时的 Glyvox 条目。"
+            "value" : "macOS 可能保留旧的 Glyvox 条目。请在“系统设置”中用减号按钮移除。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 可能保留舊的「輔助使用」項目。請在「系統設定」中用減號按鈕移除過時的 Glyvox 項目。"
+            "value" : "macOS 可能保留舊的 Glyvox 項目。請在「系統設定」中用減號按鈕移除。"
           }
         }
       }

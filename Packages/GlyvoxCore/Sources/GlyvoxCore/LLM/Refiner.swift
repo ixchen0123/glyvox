@@ -103,7 +103,7 @@ public enum RefinerError: Error, LocalizedError {
             let detail = ProviderErrorBody.summary(message).map { ": \($0)" } ?? "."
             return String(localized: "\(name) reported an error\(detail)", bundle: .module)
         case .invalidResponse: return String(localized: "The refinement provider returned an unexpected response.", bundle: .module)
-        case .incompleteOutput: return String(localized: "The refinement response was incomplete. The original transcript was kept.", bundle: .module)
+        case .incompleteOutput: return String(localized: "The refinement response was incomplete. The raw text was kept.", bundle: .module)
         case .emptyOutput: return String(localized: "The refinement provider returned empty text.", bundle: .module)
         case .timeout: return String(localized: "Refinement timed out.", bundle: .module)
         case .offline: return String(localized: "You’re offline.", bundle: .module)

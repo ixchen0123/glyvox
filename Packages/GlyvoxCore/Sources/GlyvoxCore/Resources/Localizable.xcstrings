@@ -1390,30 +1390,30 @@
         }
       }
     },
-    "Text insertion isn’t allowed" : {
+    "Text insertion isn’t allowed." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inserción de texto sin permiso"
+            "value" : "Inserción de texto sin permiso."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "テキストの挿入が未許可です"
+            "value" : "テキストの挿入が未許可です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未允许插入文字"
+            "value" : "未允许插入文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未允許插入文字"
+            "value" : "未允許插入文字。"
           }
         }
       }
@@ -9641,12 +9641,12 @@
         }
       }
     },
-    "Refinement failed; the original transcript is shown." : {
+    "Refinement failed; the raw text is shown." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Error en el refinamiento; se muestra la transcripción original."
+            "value" : "Error en el refinamiento; se muestra el texto sin procesar."
           }
         },
         "ja" : {
@@ -12582,12 +12582,12 @@
         }
       }
     },
-    "The refinement response was incomplete. The original transcript was kept." : {
+    "The refinement response was incomplete. The raw text was kept." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La respuesta del refinamiento estaba incompleta. Se conservó la transcripción original."
+            "value" : "La respuesta del refinamiento estaba incompleta. Se conservó el texto sin procesar."
           }
         },
         "ja" : {

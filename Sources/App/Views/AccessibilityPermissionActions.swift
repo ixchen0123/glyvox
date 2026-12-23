@@ -62,7 +62,7 @@ struct AccessibilityPermissionHelp: View {
                         Text("If its switch is already on").appFont(.body, weight: .semibold)
                         Text("1. Quit every running copy of Glyvox.\n2. Turn off and remove the old Glyvox entries with the minus button.\n3. Add the copy you installed in Applications with the plus button, then enable it.\n4. Reopen that same copy of Glyvox.")
                             .appFont(.body).lineSpacing(4)
-                        Text("If you opened Glyvox from the DMG, drag it into Applications and eject the DMG first. Removing an Accessibility entry does not delete your dictation history or settings.")
+                        Text("If you opened Glyvox from the DMG, drag it into Applications and eject the DMG first. Removing Glyvox from the list in System Settings does not delete your dictation history or settings.")
                             .appFont(.body).foregroundStyle(.secondary)
                         if installation.isAdHoc {
                             Text("This release uses ad-hoc signing. macOS may require these steps again after an update.")

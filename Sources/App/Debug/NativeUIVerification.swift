@@ -263,7 +263,7 @@ enum NativeUIVerification {
             do { _ = try SpeechLanguagePolicy.resolve(config); preconditionFailure("Fixture must be unsupported") }
             catch { expected = error.localizedDescription }
             precondition(text(row).contains(expected), "Show the same actionable policy error used by preflight")
-            precondition(text(find(id: "readiness.refinement", in: window)).contains("Off · original transcript"))
+            precondition(text(find(id: "readiness.refinement", in: window)).contains("Off · raw text"))
             precondition(text(window).contains("no refinement"), "Summary must respect profile refinement opt-out")
             precondition(press(id: "home.speech-language-action", in: window))
             precondition(container.navigation.page == .models, "Language action must reach Models")

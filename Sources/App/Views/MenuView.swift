@@ -280,8 +280,8 @@ struct MenuView: View {
     }
 
     private var llmDetail: String {
-        guard upcoming.profile.usesLLM else { return String(localized: "Raw transcript; refinement is off for this profile.") }
-        guard container.settings.llm.kind != .none else { return String(localized: "Raw transcript without refinement") }
+        guard upcoming.profile.usesLLM else { return String(localized: "Raw text; refinement is off for this profile.") }
+        guard container.settings.llm.kind != .none else { return String(localized: "Raw text without refinement") }
         if container.settings.llm.kind == .appleIntelligence {
             return AppleIntelligenceRefiner.unavailableReason ?? String(localized: "Apple Intelligence · on-device")
         }

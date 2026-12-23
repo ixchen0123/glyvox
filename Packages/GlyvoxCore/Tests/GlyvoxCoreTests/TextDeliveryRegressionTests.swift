@@ -1337,7 +1337,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
                 XCTAssertEqual(fixture.delivered, 0, "\(shape): a copy does not complete practice")
                 XCTAssertEqual(record.deliveryStatus, .notDelivered, shape)
                 XCTAssertEqual(fixture.editor.clipboard.string(forType: .string), Editor.dictation, shape)
-                XCTAssertEqual(fixture.pipeline.state, .notice(TextInserter.unconfirmedNotice, requiresAttention: false), shape)
+                XCTAssertEqual(fixture.pipeline.state, .notice(TextInserter.copiedNotice, requiresAttention: false), shape)
             }
             fixture.settings.endOnboardingPractice()
         }
@@ -1378,7 +1378,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         try await fixture.waitUntilFinished()
         XCTAssertTrue(practice.received.isEmpty)
         XCTAssertEqual(fixture.delivered, 0)
-        XCTAssertEqual(fixture.pipeline.state, .notice(TextInserter.unconfirmedNotice, requiresAttention: false))
+        XCTAssertEqual(fixture.pipeline.state, .notice(TextInserter.copiedNotice, requiresAttention: false))
     }
 
     func testCancelledInsertionNeverChangesClipboardOrDestination() async throws {
@@ -1706,8 +1706,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         if copiedOnly {
             XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
             let notice = unconfirmed
-                ? "Dictation copied"
-                : (copyWithinApp ? TextInserter.unconfirmedNotice : TextInserter.copiedNotice)
+                ? TextInserter.unconfirmedNotice : TextInserter.copiedNotice
             XCTAssertEqual(pipeline.state, .notice(notice,
                                                   requiresAttention: !copyWithinApp))
             if unconfirmed {

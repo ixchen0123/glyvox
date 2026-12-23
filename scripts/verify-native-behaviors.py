@@ -401,7 +401,7 @@ enum HUDStyle: String, CaseIterable {
             style = activeStyle
             update(.recording)
             update(.inserting)
-            let confirmation = PipelineState.notice("Copied to clipboard", requiresAttention: false)
+            let confirmation = PipelineState.notice("Dictation copied", requiresAttention: false)
             update(confirmation)
             let panel = NSApp.windows.first { $0 is NSPanel && $0.isVisible }!
             let shown = ContinuousClock.now
@@ -438,7 +438,7 @@ enum HUDStyle: String, CaseIterable {
             precondition(panel.isVisible && panel.alphaValue > 0 && panel.alphaValue < 1,
                          "Clipboard confirmation must start fading at five seconds")
             try await Task.sleep(for: .milliseconds(450))
-            precondition(!panel.isVisible, "Copied to clipboard must disappear after the notice timeout")
+            precondition(!panel.isVisible, "Dictation copied must disappear after the notice timeout")
             update(.idle)
             precondition(!panel.isVisible, "Later idle updates must not reopen the confirmation")
             print("PASS: \(activeStyle) clipboard confirmation fades and stays hidden")
@@ -529,7 +529,7 @@ enum HUDStyle: String, CaseIterable {
         try await Task.sleep(for: .milliseconds(4700))
         precondition(!visible(), "Recovery notices must also expire after five seconds plus the fade")
         update(.recording)
-        update(.notice("Copied to clipboard", requiresAttention: false))
+        update(.notice("Dictation copied", requiresAttention: false))
         update(.idle)
         try await Task.sleep(for: .milliseconds(60))
         update(.recording)

@@ -123,7 +123,7 @@ struct DataCleanupSettings: View {
         if !preview.countsAvailable { parts.append(String(localized: "History counts are unavailable. Approximately \(size) of managed files will be removed.")) }
         if selection == .reset {
             let target = Bundle.main.bundleIdentifier ?? "Glyvox"
-            parts.append(String(localized: "Glyvox and Debug share local data and provider keys. Preferences for Glyvox, Debug and legacy Transcribar will be reset. Permission target: \(target). Old Accessibility entries may need removal in System Settings."))
+            parts.append(String(localized: "Glyvox and Debug share local data and provider keys. Preferences for Glyvox, Debug and legacy Transcribar will be reset. Permission target: \(target). Old Glyvox entries may need removal in System Settings."))
         }
         parts.append(String(localized: "External original media and exported copies stay. This cannot be undone."))
         return parts.joined(separator: "\n\n")
@@ -166,7 +166,7 @@ struct DataCleanupProgress: View {
                 Text("Keep Glyvox open until this finishes.").supportingText()
             } else if container.cleanup.finishedScope == .reset {
                 Text("App data and setup are cleared. Reopen Glyvox to start again.")
-                Text("macOS may retain old Accessibility entries. Remove obsolete Glyvox entries with the minus button in System Settings.").supportingText()
+                Text("macOS may keep old Glyvox entries. Remove them with the minus button in System Settings.").supportingText()
             } else {
                 Text(container.cleanup.error ?? String(localized: "An interrupted cleanup needs to finish before new work can start."))
                     .textSelection(.enabled)

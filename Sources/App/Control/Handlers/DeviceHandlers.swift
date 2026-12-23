@@ -94,7 +94,7 @@ enum DeviceHandlers {
         }
         return ControlResult(["permissions": [
             permission("microphone", "Microphone", states.microphone, ReadinessChecks.microphonePage),
-            permission("accessibility", "Accessibility", states.accessibility, ReadinessChecks.accessibilityPage),
+            permission("accessibility", "Text insertion", states.accessibility, ReadinessChecks.accessibilityPage),
         ]])
     }
 

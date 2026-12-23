@@ -114,7 +114,7 @@ extension DictationPipeline {
                 if delivery == .practice {
                     result = practiceTarget?.insertDictation(final) == true
                         ? InsertionResult(method: .practiceEditor, notice: nil)
-                        : inserter.copyOnly(final, notice: TextInserter.unconfirmedNotice, requiresAttention: false)
+                        : inserter.copyOnly(final, notice: TextInserter.copiedNotice, requiresAttention: false)
                 } else if let insertText {
                     result = await insertText(final, output.insertionMethod, target)
                 } else if speed.reviewed {

@@ -461,7 +461,7 @@ struct SetupReadiness {
             if container.effectiveProfile.usesLLM, let tool = facts.subscriptionTools.first {
                 return String(localized: "Off · \(tool.shortTitle) is installed and can be used")
             }
-            return String(localized: "Off · original transcript")
+            return String(localized: "Off · raw text")
         }
         if llm.kind == .appleIntelligence {
             if facts.pending.contains(.appleIntelligence) { return String(localized: "Checking Apple Intelligence…") }

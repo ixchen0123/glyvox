@@ -20,7 +20,7 @@ final class SetupReadinessTests: XCTestCase {
             container.settings.llm.select(.none)
             let readiness = container.readiness
             XCTAssertEqual(readiness.refinementTone, .inactive)
-            XCTAssertEqual(readiness.refinementDetail, "Off · original transcript")
+            XCTAssertEqual(readiness.refinementDetail, "Off · raw text")
             XCTAssertFalse(readiness.refinementNeedsKey)
         }
 

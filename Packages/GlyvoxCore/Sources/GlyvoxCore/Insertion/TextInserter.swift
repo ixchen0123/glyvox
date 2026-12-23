@@ -182,7 +182,7 @@ public final class TextInserter {
     public static var copiedNotice: String { String(localized: "Dictation copied. Press ⌘V to paste.", bundle: .module) }
     /// The same after a paste that was posted but never confirmed. The text may already be in
     /// the field, so this does not ask for another ⌘V.
-    /// It also reports a copy that was all the user asked for.
+    /// Copy Only shows it as well: that profile never pastes.
     public static var unconfirmedNotice: String { String(localized: "Dictation copied", bundle: .module) }
 
     /// `allowsUnconfirmedPaste` false (an explicit retry of a kept recording)
@@ -201,7 +201,7 @@ public final class TextInserter {
         // Dictated while glyvox itself was in front: there is nowhere sensible to type.
         if let bundle = target?.bundleID, bundle == Bundle.main.bundleIdentifier {
             Self.log.notice("insert: target is glyvox, copied only")
-            return copyOnly(text, notice: Self.unconfirmedNotice, requiresAttention: false,
+            return copyOnly(text, notice: Self.copiedNotice, requiresAttention: false,
                             failure: .glyvox)
         }
 
@@ -220,7 +220,7 @@ public final class TextInserter {
         guard environment.isTrusted() else {
             Self.log.error("insert: Accessibility not granted, copied only")
             return copyOnly(text, notice: Self.copiedNotice,
-                            detail: String(localized: "Text insertion isn’t allowed", bundle: .module),
+                            detail: String(localized: "Text insertion isn’t allowed.", bundle: .module),
                             failure: .accessibilityOff)
         }
         // Do not bring an app forward only to find that macOS would drop the paste.
