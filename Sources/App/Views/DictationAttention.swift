@@ -7,7 +7,7 @@ import AppKit
 /// again by the next press.
 enum DictationAttention: CaseIterable {
     case accessibility
-    /// macOS allows only some apps, and this shortcut needs all of them.
+    /// Only the shortcut needs the access: nothing is pasted, or macOS allows some apps.
     case partialAccessibility
     case microphonePermission
     case reopen
@@ -28,7 +28,7 @@ enum DictationAttention: CaseIterable {
     /// One sentence short enough for a native menu item in every language.
     var title: String {
         switch self {
-        case .accessibility: String(localized: "Accessibility access is off")
+        case .accessibility: String(localized: "Text insertion isn’t allowed")
         case .partialAccessibility: String(localized: "Shortcut needs full access")
         case .microphonePermission: String(localized: "Microphone access is off")
         case .reopen: String(localized: "Reopen Glyvox to dictate")
@@ -58,49 +58,44 @@ enum DictationAttention: CaseIterable {
 }
 
 extension SetupReadiness {
-    /// The first thing that stops dictation. Facts still being checked never count, so
-    /// launch shows no warning before the first measurements land. Follows the chosen
-    /// profile: a problem only an app rule's profile has leaves other apps working, and
-    /// Home's App rules row reports it.
+    /// The profile a dictation started now would use, with its app rule (AD-080).
+    private var upcoming: RefinementProfile { container.settings.effectiveProfile(container.upcomingProfile.profile) }
+    private var upcomingSpeech: ASRConfig { upcoming.speechConfig(default: container.settings.asr) }
+
+    /// The first thing that stops dictation into the app in front. Speech and refinement
+    /// are judged by the recording check itself (`EngineSetupFacts`). Facts still being
+    /// checked never count, so launch shows no warning before the first measurements land.
     var attention: DictationAttention? {
         let permissions = container.permissions, hotkeys = container.hotkeys
-        let profile = container.effectiveProfile
+        let profile = upcoming
         let pastes = profile.deliversToCursor(appDefault: container.settings.outputDestination)
-        // Recording a shortcut or practicing it pauses the shortcut on purpose.
-        let shortcutDown = !hotkeys.isActive && !hotkeys.suspended && !hotkeys.rehearsing
-        let shortcutNeedsAccess = shortcutDown && hotkeys.backend == .eventTap && !permissions.accessibilityGranted
-
-        if permissions.accessibility == .none, pastes || shortcutNeedsAccess { return .accessibility }
+        if permissions.accessibility == .none, pastes { return .accessibility }
         if permissions.microphone != .authorized { return .microphonePermission }
-        if shortcutNeedsAccess { return .partialAccessibility }
-        if shortcutDown { return hotkeys.needsReopen ? .reopen : .shortcut }
+        // Recording a shortcut or practicing it pauses the shortcut on purpose.
+        if !hotkeys.isActive, !hotkeys.suspended, !hotkeys.rehearsing {
+            return DictationAttention(inactiveShortcut: hotkeys.backend, accessGranted: permissions.accessibilityGranted)
+        }
         if recordingsBlocked { return .recordings }
         if profile.output == nil, container.settings.outputDestination == .script, scriptTone == .attention { return .script }
-        if facts.fileIssue != nil { return .outputFile }
+        if outputFileIssue != nil { return .outputFile }
         if !microphoneReady { return .microphone }
-        return speechAttention ?? refinementAttention
+        if profile.speechModel?.unavailableReason != nil { return .speechModelUnavailable }
+        guard let issue = engineIssue else { return nil }
+        return DictationAttention(issue, isDownloading: upcomingDownload?.isActive == true)
     }
 
-    private var speechAttention: DictationAttention? {
-        if speechDownload?.isActive == true { return .speechDownloading }
-        guard speechTone == .attention else { return nil }
-        if container.effectiveProfile.speechModel?.unavailableReason != nil { return .speechModelUnavailable }
-        if speechLanguageIssue != nil { return .speechLanguage }
-        let speech = container.speechConfig
-        if speechModelUnchosen { return .speechModelUnchosen }
-        if speechEndpointInvalid { return .speechEndpoint }
-        if !speech.kind.isLocal { return keys.checkedSpeechKey == speech.keyRef ? .speechKey : nil }
-        // The next press loads an installed model again after a failed load.
-        return speechInstalled ? nil : .speechModelMissing
+    private var engineIssue: EngineSetupIssue? {
+        let engines = engineFacts
+        return engines.speech(upcomingSpeech).issue ?? (upcoming.usesLLM ? engines.refinement(container.settings.llm).issue : nil)
     }
 
-    /// Only what `RecordingPrerequisites` refuses to record without.
-    private var refinementAttention: DictationAttention? {
-        let llm = container.settings.llm
-        guard refinementTone == .attention else { return nil }
-        if refinementNeedsKey { return keys.checkedRefinementKey == llm.keyRef ? .refinement : nil }
-        if llm.kind == .appleIntelligence || refinementEndpointInvalid { return .refinement }
-        return llm.kind.isCLI && facts.cliMissing ? .refinement : nil
+    private var outputFileIssue: String? {
+        guard let output = upcoming.output, output.kind == .file else { return nil }
+        return facts.files.first { $0.path == output.filePath }?.issue
+    }
+
+    private var upcomingDownload: ModelDownloadState? {
+        ModelDownloadState(container.downloads.jobs[upcomingSpeech.engineID], saved: nil)
     }
 
     func detail(of attention: DictationAttention) -> String {
@@ -109,10 +104,33 @@ extension SetupReadiness {
             container.hotkeys.isActive ? String(localized: "Allow text insertion in System Settings") : container.hotkeys.statusText
         case .recordings: String(localized: "Several recordings are waiting. Retry or discard one to record again.")
         case .script: scriptDetail
-        case .outputFile: facts.fileIssue ?? attention.title
+        case .outputFile: outputFileIssue ?? attention.title
         case .microphonePermission, .microphone: microphoneDetail
-        case .speechModelUnavailable, .speechLanguage, .speechModelUnchosen, .speechEndpoint, .speechKey, .speechDownloading, .speechModelMissing: speechDetail
-        case .refinement: refinementDetail
+        case .speechModelUnavailable: upcoming.speechModel?.unavailableReason ?? attention.title
+        case .speechDownloading: upcomingDownload?.text ?? attention.title
+        case .speechLanguage, .speechModelUnchosen, .speechEndpoint, .speechKey, .speechModelMissing, .refinement:
+            engineIssue?.message ?? attention.title
+        }
+    }
+}
+
+extension DictationAttention {
+    /// Only the event tap needs access to every app; with it, a silent tap needs a new process.
+    init(inactiveShortcut backend: HotkeyService.Backend, accessGranted: Bool) {
+        guard backend == .eventTap else { self = .shortcut; return }
+        self = accessGranted ? .reopen : .partialAccessibility
+    }
+
+    /// Exhaustive on purpose: a new reason the recording check refuses must get its title here.
+    init(_ issue: EngineSetupIssue, isDownloading: Bool) {
+        self = switch issue {
+        case .speechLanguage: .speechLanguage
+        case .speechCatalogue: .speechModelMissing
+        case .speechModelMissing: isDownloading ? .speechDownloading : .speechModelMissing
+        case .speechModelUnchosen: .speechModelUnchosen
+        case .speechEndpoint: .speechEndpoint
+        case .speechKeyMissing, .speechKeyLocked: .speechKey
+        case .appleIntelligence, .refinementKeyMissing, .refinementKeyLocked, .refinementCLI, .refinementEndpoint: .refinement
         }
     }
 }
@@ -190,7 +208,7 @@ extension AppContainer {
     /// The menu-bar icon with the name VoiceOver reads.
     var menuBarImage: NSImage {
         guard let attention = menuBarAttention else { return MenuBarIcon.symbol(menuIcon, label: "Glyvox") }
-        return MenuBarIcon.attention(label: String(localized: "Glyvox, needs attention. \(attention.title)",
+        return MenuBarIcon.attention(label: String(localized: "Glyvox can’t dictate. \(attention.title)",
                                                    comment: "VoiceOver name of the menu-bar icon while dictation cannot start; the reason follows"))
     }
 

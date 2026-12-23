@@ -39588,34 +39588,6 @@
         }
       }
     },
-    "Accessibility access is off" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accesibilidad sin permiso"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティが未許可です"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限未开启"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限未開啟"
-          }
-        }
-      }
-    },
     "Shortcut needs full access" : {
       "localizations" : {
         "es" : {
@@ -40008,35 +39980,6 @@
         }
       }
     },
-    "Glyvox, needs attention. %@" : {
-      "comment" : "VoiceOver name of the menu-bar icon while dictation cannot start; the reason follows",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox, requiere atención. %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox、対応が必要です。%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox，需要处理。%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox，需要處理。%@"
-          }
-        }
-      }
-    },
     "Output file isn’t available" : {
       "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start",
       "localizations" : {
@@ -40067,7 +40010,7 @@
       }
     },
     "No speech model chosen" : {
-      "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start; also Home's Speech row",
+      "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -40096,7 +40039,7 @@
       }
     },
     "Speech endpoint isn’t valid" : {
-      "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start; also Home's Speech row",
+      "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -40124,31 +40067,60 @@
         }
       }
     },
-    "Endpoint isn’t valid" : {
-      "comment" : "Home's Refinement row: the custom server's address is malformed",
+    "Glyvox can’t dictate. %@" : {
+      "comment" : "VoiceOver name of the menu-bar icon; the reason follows",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Endpoint no válido"
+            "value" : "Glyvox no puede dictar. %@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "エンドポイントが無効です"
+            "value" : "Glyvox で音声入力できません。%@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "端点无效"
+            "value" : "Glyvox 无法听写。%@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "端點無效"
+            "value" : "Glyvox 無法聽寫。%@"
+          }
+        }
+      }
+    },
+    "Text insertion isn’t allowed" : {
+      "comment" : "Menu-bar menu item, at most 190 points wide: why dictation cannot start",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserción de texto sin permiso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストの挿入が未許可です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未允许插入文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未允許插入文字"
           }
         }
       }
