@@ -158,7 +158,12 @@ enum DebugRender {
                 settings.llm.thinkingEffort = effort
             }
             if ProcessInfo.processInfo.environment["GLYVOX_RENDER_FAST_MODE"] == "1" { settings.llm.fastMode = true }
-            container = AppContainer(settings: settings, dataDirectory: LocalE2E.isActive ? LocalE2E.directory : nil)
+            // `ACCESSIBILITY=someApps|none` shows that state without changing this Mac's permissions.
+            let access = RenderMode.value("ACCESSIBILITY").flatMap(AccessibilityAccess.init(rawValue:)).flatMap { $0 == .full ? nil : $0 }
+            container = AppContainer(settings: settings, dataDirectory: LocalE2E.isActive ? LocalE2E.directory : nil,
+                                     permissions: access.map { access in SystemPermissions(checkAccessibility: { access }) })
+            // Without full access this starts no event tap; it only fills in the shortcut's status.
+            if access != nil { container.hotkeys.apply(settings.hotkey) }
         } else {
             container = AppContainer.shared
             usesSharedSettings = true

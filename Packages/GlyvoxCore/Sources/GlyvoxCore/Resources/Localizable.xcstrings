@@ -4605,34 +4605,6 @@
         }
       }
     },
-    "Downloading weights…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descargando pesos…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重みをダウンロード中…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在下载权重…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在下載權重⋯"
-          }
-        }
-      }
-    },
     "Edit · %lld characters" : {
       "localizations" : {
         "es" : {
@@ -8582,34 +8554,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在準備下載⋯"
-          }
-        }
-      }
-    },
-    "Preparing model…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparando el modelo…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデルを準備中…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在准备模型…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在準備模型⋯"
           }
         }
       }

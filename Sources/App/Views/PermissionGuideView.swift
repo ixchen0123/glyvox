@@ -70,6 +70,9 @@ struct PermissionGuideView: View {
             Spacer(minLength: 0)
             if guide.isGranted {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 18)).foregroundStyle(Color.accentColor)
+            } else if guide.isPartial {
+                // The step names the ⓘ beside Glyvox, not its switch.
+                Image(systemName: "info.circle").font(.system(size: 18)).foregroundStyle(.secondary)
             } else if !drags {
                 switchMark
             }
