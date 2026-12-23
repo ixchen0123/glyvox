@@ -182,6 +182,7 @@ public final class TextInserter {
     public static var copiedNotice: String { String(localized: "Dictation copied. Press ⌘V to paste.", bundle: .module) }
     /// The same after a paste that was posted but never confirmed. The text may already be in
     /// the field, so this does not ask for another ⌘V.
+    /// It also reports a copy that was all the user asked for.
     public static var unconfirmedNotice: String { String(localized: "Dictation copied", bundle: .module) }
 
     /// `allowsUnconfirmedPaste` false (an explicit retry of a kept recording)
@@ -200,7 +201,7 @@ public final class TextInserter {
         // Dictated while glyvox itself was in front: there is nowhere sensible to type.
         if let bundle = target?.bundleID, bundle == Bundle.main.bundleIdentifier {
             Self.log.notice("insert: target is glyvox, copied only")
-            return copyOnly(text, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false,
+            return copyOnly(text, notice: Self.unconfirmedNotice, requiresAttention: false,
                             failure: .glyvox)
         }
 
@@ -218,8 +219,8 @@ public final class TextInserter {
         // Bring the original app back if focus moved while we were transcribing.
         guard environment.isTrusted() else {
             Self.log.error("insert: Accessibility not granted, copied only")
-            return copyOnly(text, notice: String(localized: "Accessibility is off. Press ⌘V to paste.", bundle: .module),
-                            detail: String(localized: "Accessibility is off, text copied", bundle: .module),
+            return copyOnly(text, notice: Self.copiedNotice,
+                            detail: String(localized: "Text insertion isn’t allowed", bundle: .module),
                             failure: .accessibilityOff)
         }
         // Do not bring an app forward only to find that macOS would drop the paste.
@@ -305,15 +306,20 @@ public final class TextInserter {
                                     confirmation: confirmation, reviewedTarget: target, onDelivered: onDelivered)
     }
 
+    /// The user chose Paste, so this says why nothing arrived. Keeping the draft has its own receipt.
+    static var refusedPasteNotice: String {
+        String(localized: "Not pasted: the field changed or couldn’t be checked. Copy your text from History.", bundle: .module)
+    }
+
     private static var keptDraft: InsertionResult {
         InsertionResult(method: .clipboardOnly,
-            notice: String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module),
+            notice: refusedPasteNotice,
             detail: String(localized: "Destination changed.", bundle: .module))
     }
 
     private static var clipboardChanged: InsertionResult {
         InsertionResult(method: .clipboardOnly,
-            notice: String(localized: "Clipboard changed before paste. Your text is available in History.", bundle: .module),
+            notice: String(localized: "Not pasted: the clipboard changed. Copy your text from History.", bundle: .module),
             failure: .clipboard)
     }
 
@@ -822,7 +828,7 @@ public final class TextInserter {
             }
             Self.log.error("insert: clipboard write failed; paste not posted")
             return InsertionResult(method: .clipboardOnly,
-                notice: String(localized: "Couldn't copy or paste. Your text is available in History.", bundle: .module),
+                notice: String(localized: "Couldn’t copy or paste. Copy your text from History.", bundle: .module),
                 failure: .clipboard)
         }
         let ourChange = pasteboard.changeCount
@@ -843,7 +849,7 @@ public final class TextInserter {
             if reviewedTarget != nil {
                 if pasteboard.changeCount == ourChange { restore(pasteboard, items: saved) }
                 return InsertionResult(method: .clipboardOnly,
-                    notice: String(localized: "Couldn't copy or paste. Your text is available in History.", bundle: .module),
+                    notice: String(localized: "Couldn’t copy or paste. Copy your text from History.", bundle: .module),
                     failure: .pasteNotPosted)
             }
             return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
@@ -890,7 +896,7 @@ public final class TextInserter {
                     """)
                 guard kept else {
                     return InsertionResult(method: .clipboardOnly,
-                        notice: String(localized: "Paste couldn't be confirmed. Clipboard changed; recover your text from History.", bundle: .module),
+                        notice: String(localized: "Paste couldn’t be confirmed, and the clipboard changed. If the text is missing, copy it from History.", bundle: .module),
                         failure: reason)
                 }
                 if reviewedTarget != nil {
@@ -990,7 +996,7 @@ public final class TextInserter {
         environment.pasteboard.clearContents()
         guard environment.pasteboard.setString(text, forType: .string),
               environment.pasteboard.string(forType: .string) == text else {
-            return InsertionResult(method: .clipboardOnly, notice: String(localized: "Couldn't copy. Your text is available in History.", bundle: .module),
+            return InsertionResult(method: .clipboardOnly, notice: String(localized: "Couldn’t copy. Copy your text from History.", bundle: .module),
                                    failure: failure ?? .clipboard)
         }
         return InsertionResult(method: .clipboardOnly, notice: notice, noticeRequiresAttention: requiresAttention, detail: detail,

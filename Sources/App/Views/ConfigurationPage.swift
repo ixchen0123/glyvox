@@ -136,6 +136,8 @@ struct ConfigurationPage: View {
 
             PageSection("Behavior") {
                 SettingsCard {
+                    LoginItemRow(item: container.loginItem)
+                    RowDivider()
                     SettingRow(title: "Read app context",
                                subtitle: "Sends window title, nearby text and selection to AI. Skips password fields and managers.") {
                         Toggle("Read app context", isOn: $settings.useAppContext).labelsHidden().toggleStyle(.softSwitch)
@@ -208,7 +210,8 @@ struct ConfigurationPage: View {
                         }
                         RowDivider()
                         SettingRow(title: "Preview source", detail: settings.livePreviewEnabled ? nil : String(localized: "Enable Show text while speaking")) {
-                            SoftPicker("Preview source", selection: $settings.livePreviewSource, width: 200) {
+                            SoftPicker("Preview source", selection: $settings.livePreviewSource,
+                                       width: SoftPickerWidth.fitting(LivePreviewSource.allCases.map(\.title), minimum: 200)) {
                                 ForEach(LivePreviewSource.allCases) { Text($0.title).tag($0) }
                             }
                             .disabled(!settings.livePreviewEnabled)
@@ -245,7 +248,7 @@ struct ConfigurationPage: View {
                             let new = choice.cutoff() ?? .distantFuture
                             if new > old { pendingRetention = choice; confirmRetention = true }
                             else { settings.audioRetention = choice }
-                        }), width: 160) {
+                        }), width: SoftPickerWidth.fitting(AudioRetention.allCases.map(\.title), minimum: 160)) {
                             ForEach(AudioRetention.allCases) { Text($0.title).tag($0) }
                         }
                     }

@@ -147,7 +147,7 @@ extension DictationPipeline {
         processingTask = Task {
             await process(samples: recovery.samples, seconds: recovery.info.seconds,
                           context: recovery.context, target: recovery.target, token: token, snapshot: snapshot,
-                          reviewOnly: recovery.reviewOnly, delivery: delivery)
+                          reviewOnly: recovery.reviewOnly, delivery: delivery, isCutShort: recovery.isCutShort)
         }
     }
 
@@ -159,14 +159,16 @@ extension DictationPipeline {
     /// Keeps failed audio. A failed retry replaces its own entry and becomes the newest.
     func retain(_ samples: [Float], context: AppContext, target: InsertionTarget?, reviewOnly: Bool = false,
                         output: OutputSnapshot? = nil, profileApp: String? = nil, request: RecordingRequest? = nil,
-                        issue: String, replacing id: UUID? = nil) {
+                        issue: String, isCutShort: Bool = false, replacing id: UUID? = nil) {
         var isReview = reviewOnly && reviewGeneration == generation
         var profileApp = profileApp
         var request = request
+        var isCutShort = isCutShort
         if let id, let index = recoveries.firstIndex(where: { $0.info.id == id }) {
             isReview = recoveries[index].info.isReview
             profileApp = profileApp ?? recoveries[index].profileApp
             request = request ?? recoveries[index].request
+            isCutShort = isCutShort || recoveries[index].isCutShort
             recoveries.remove(at: index)
         }
         if isReview { recoveries.removeAll { $0.info.isReview } }
@@ -174,7 +176,8 @@ extension DictationPipeline {
                                     issue: issue, isReview: isReview)
         recoveries.append(Recovery(info: info, samples: samples, context: context, target: target, reviewOnly: reviewOnly,
                                    output: output ?? recordingAtStart?.output ?? selectedOutput(),
-                                   profileApp: profileApp, request: request ?? recordingAtStart?.request ?? RecordingRequest()))
+                                   profileApp: profileApp, request: request ?? recordingAtStart?.request ?? RecordingRequest(),
+                                   isCutShort: isCutShort))
     }
 
     /// Successful processing resolves the recovery a retry was processing, once

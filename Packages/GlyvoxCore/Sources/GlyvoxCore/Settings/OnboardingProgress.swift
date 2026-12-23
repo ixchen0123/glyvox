@@ -28,8 +28,13 @@ public final class OnboardingProgress {
         var skippedMissing = false
         /// The speech setup chosen in onboarding while its model still downloads.
         var chosenSpeech: ASRConfig?
+        /// A new installation until its first setup is finished or skipped.
+        var firstSetup = false
 
-        init(dismissed: Bool = false) { self.dismissed = dismissed }
+        init(existingSetup: Bool = false) {
+            dismissed = existingSetup
+            firstSetup = !existingSetup
+        }
 
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -44,6 +49,7 @@ public final class OnboardingProgress {
             // Older versions did not record it: a skipped setup stays skipped.
             skippedMissing = try values.decodeIfPresent(Bool.self, forKey: .skippedMissing) ?? (dismissed && !completed)
             chosenSpeech = try? values.decodeIfPresent(ASRConfig.self, forKey: .chosenSpeech)
+            firstSetup = try values.decodeIfPresent(Bool.self, forKey: .firstSetup) ?? false
         }
     }
 
@@ -57,6 +63,8 @@ public final class OnboardingProgress {
     public var deliveredDuringPractice: Bool { practiceDeliveries > 0 }
     public var step: Step { saved.step }
     public var isComplete: Bool { saved.completed }
+    /// Setup may suggest choices to someone who has never used Glyvox, never to anyone else.
+    public var isFirstSetup: Bool { saved.firstSetup }
     public var hasBeenDismissed: Bool { saved.dismissed }
     private var isUnfinished: Bool { !hasUnansweredSetup && !saved.dismissed && !saved.completed }
     /// A new installation and an unfinished setup always open. Everyone else, with
@@ -84,7 +92,7 @@ public final class OnboardingProgress {
             hasUnansweredSetup = false
         } else {
             // Do not interrupt a working setup or overwrite its engine choices.
-            saved = Saved(dismissed: existingSetup)
+            saved = Saved(existingSetup: existingSetup)
             hasUnansweredSetup = existingSetup
         }
     }
@@ -105,7 +113,10 @@ public final class OnboardingProgress {
         guard !isPresented else { return }
         practiceDeliveries = 0
         let replaying = saved.step == .done
-        if replaying { saved.step = .welcome }
+        if replaying {
+            saved.step = .welcome
+            saved.firstSetup = false
+        }
         // Saved at once: settings written before the first step change must not make
         // the next launch mistake a new installation for an existing one.
         if replaying || !saved.dismissed { persist() }
@@ -144,6 +155,7 @@ public final class OnboardingProgress {
     public func finish() {
         guard saved.completed else { return dismiss() }
         saved.dismissed = true
+        saved.firstSetup = false
         saved.chosenSpeech = nil
         isPresented = false
         persist()
@@ -153,6 +165,7 @@ public final class OnboardingProgress {
     public func dismiss(missingEssentials: Bool = true) {
         saved.dismissed = true
         saved.skippedMissing = missingEssentials
+        saved.firstSetup = false
         saved.chosenSpeech = nil
         isPresented = false
         persist()

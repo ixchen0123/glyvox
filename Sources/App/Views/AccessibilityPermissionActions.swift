@@ -27,7 +27,7 @@ struct AccessibilityPermissionHelp: View {
                     Text(container.permissions.accessibility == .someApps
                          ? AccessibilityInstructions.partialSummary
                          : container.permissions.accessibilityGranted
-                         ? "macOS now grants this running copy Accessibility access."
+                         ? "macOS now grants this running copy access."
                          : "macOS has not granted this running copy access. An enabled switch for another copy or an older build does not confirm access for this one.")
                         .foregroundStyle(.secondary)
 

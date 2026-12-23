@@ -214,12 +214,17 @@ enum ModelsPerformanceVerification {
     }
 
     private static func verifyShortTables() {
+        // A scrolling table's rows span the card like a short one's, under the same header.
+        var rowEdges: [Int: CGRect] = [:]
         for count in [0, 1, 3, 92] {
             measuringViewport = true
             viewportHeight = 0
             let host = NSHostingView(rootView: ModelTable(cost: .storage, rowCount: count) {
                 if count == 0 { Text("No models").padding(Theme.cardPadding) }
-                ForEach(0..<count, id: \.self) { index in Text("Model \(index)").frame(height: 64) }
+                ForEach(0..<count, id: \.self) { index in
+                    Text("Model \(index)").frame(maxWidth: .infinity).frame(height: 64)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if index == 0 { rowEdges[count] = $0 } }
+                }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 536, height: 600),
                                   styleMask: [.borderless], backing: .buffered, defer: false)
@@ -232,6 +237,9 @@ enum ModelsPerformanceVerification {
             precondition(count == 92 ? abs(height - Theme.modelTableMaxHeight) < 1 : height < Theme.modelTableMaxHeight)
             window.contentView = nil
         }
+        guard let short = rowEdges[3], let long = rowEdges[92] else { preconditionFailure("Model rows were not laid out") }
+        precondition(abs(short.minX - long.minX) < 1 && abs(short.maxX - long.maxX) < 1,
+                     "Scrolling model rows must line up with the header: \(long) instead of \(short)")
         // AD-071: the compact recommended set shows all of its rows without an inner scroll.
         measuringViewport = true
         viewportHeight = 0

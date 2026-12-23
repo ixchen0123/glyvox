@@ -25,7 +25,7 @@ final class ModelLifecycle {
     private let lmStudio = LMStudioControl()
     private var lastLLM: LLMConfig?
     private var lastASR: ASRConfig?
-    private var speechLoadTask: Task<Void, Never>?
+    private(set) var speechLoadTask: Task<Void, Never>?
     private var llmCleanupGeneration = UUID()
     private(set) var dictationBusy = false
     private var started = false
@@ -62,7 +62,8 @@ final class ModelLifecycle {
         self.profiles = profiles
     }
 
-    func start() {
+    /// `preloadsSpeech` is off when macOS opened Glyvox at login: the first dictation loads the model.
+    func start(preloadsSpeech: Bool = true) {
         guard !started else { return }
         started = true
         lastASR = speechConfig
@@ -70,7 +71,7 @@ final class ModelLifecycle {
         Task { await factory.setIdleUnloadMinutes(settings.idleUnloadMinutes) }
         Task { await refreshLLMStatus() }
         observe()
-        loadSpeechModel()
+        if preloadsSpeech { loadSpeechModel() }
         memoryPressure = MemoryPressureResponder { [weak self] level in
             await self?.respondToMemoryPressure(level) ?? .completed
         }
@@ -416,10 +417,17 @@ final class ModelLifecycle {
         llmCleanupGeneration = UUID()
         try await OperationDeadline.run(seconds: 30) { [self] in
             async let speech: Void = retireSpeechForReset()
-            async let cli: Void = CLIWarmPool.shared.shutdown()
+            async let cli: Void = stopCLIs(quitting: false)
             async let llm: Void = waitForLLMPreparations()
             _ = await (speech, cli, llm)
         }
+    }
+
+    /// The one waiting for the next dictation and any that is answering now. A reset may go on
+    /// to use them again; quitting may not.
+    private func stopCLIs(quitting: Bool) async {
+        await CLIWarmPool.shared.shutdown()
+        await CLIRefiner.stopRunning(quitting: quitting)
     }
 
     private func retireSpeechForReset() async {
@@ -439,7 +447,7 @@ final class ModelLifecycle {
         do {
             try await OperationDeadline.run(seconds: 5) { [self] in
                 async let speech: Void = factory.unloadAll()
-                async let cli: Void = CLIWarmPool.shared.shutdown()
+                async let cli: Void = stopCLIs(quitting: true)
                 async let llm: Void = retireLLMOnQuit()
                 _ = await (speech, cli, llm)
             }

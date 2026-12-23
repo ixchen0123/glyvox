@@ -835,6 +835,7 @@ final class SpeedPipelineTests: XCTestCase {
             f.pipeline.onStateChange = { [weak pipeline = f.pipeline] state in
                 if case .notice(let message, _) = state, message.contains("Draft kept in History") {
                     receipts.append(pipeline?.hasUnsavedDictations == false)
+                    XCTAssertEqual(pipeline?.reopensRecordingWindow, false, "Keeping the draft was the user's own choice")
                 }
             }
             try await f.dictate()
@@ -1301,6 +1302,47 @@ final class SpeedPipelineTests: XCTestCase {
         fixture.context.value = AppContext(bundleId: "com.openai.chat", appName: "ChatGPT", selectedText: "hey whats up", processID: 101)
         try await fixture.dictate()
         XCTAssertEqual(fixture.probe.insertedTexts, [speech])
+    }
+
+    /// AD-277: an instruction that broke off at the limit replaced the selected text with an
+    /// answer to half of it. The answer is copied, also when a kept recording is retried later.
+    func testAnInstructionThatWasCutShortNeverReplacesTheSelection() async throws {
+        for (isEdit, retried) in [(true, false), (false, false), (true, true)] {
+            let label = "edit=\(isEdit) retried=\(retried)"
+            let fixture = try SpeedFixture(speech: "Translate this to Spanish but keep the", refinement: ScriptedEditRefiner(answer: "Hola, equipo."))
+            defer { fixture.cleanUp() }
+            fixture.settings.useAppContext = !isEdit
+            fixture.context.value = AppContext(bundleId: "com.apple.TextEdit", appName: "TextEdit", selectedText: "Hello, team.", processID: 101)
+            let request = RecordingRequest(intent: isEdit ? .editSelection : .dictate)
+            if retried {
+                fixture.pipeline.retain(Array(repeating: 0.125, count: 16_000), context: fixture.context.value, target: nil,
+                                        request: request, issue: "Speech failed", isCutShort: true)
+                fixture.pipeline.retryRecording()
+            } else {
+                fixture.pipeline.recordingLimitSeconds = { _, _ in 1 }
+                fixture.pipeline.startRecording(request)
+            }
+            try await fixture.finished()
+            XCTAssertTrue(fixture.probe.insertedTexts.isEmpty, label)
+            XCTAssertEqual(fixture.clipboard.string(forType: .string), "Hola, equipo.", label)
+            let notice = DictationPipeline.cutShortCopiedNotice
+            let reason = RecordingLimitStop.service(name: fixture.settings.asr.displayName, seconds: 1).notice
+            XCTAssertEqual(fixture.pipeline.lastIssue, retried ? notice : reason + "\nSelected text unchanged. The result was copied.", label)
+            let record = try XCTUnwrap(fixture.history.recent().first, label)
+            XCTAssertEqual(record.finalText, "Hola, equipo.", label)
+            XCTAssertEqual(record.deliveryStatus, .notDelivered, label)
+            XCTAssertEqual(record.error, notice, "\(label): History says why")
+        }
+    }
+
+    /// A kept recording stays cut short through failed retries, whichever way it ended early.
+    func testAKeptRecordingRemembersThatItWasCutShort() async throws {
+        let fixture = try SpeedFixture(speech: "")
+        defer { fixture.cleanUp() }
+        fixture.pipeline.retain(Array(repeating: 0.125, count: 16_000), context: .empty, target: nil, issue: "Stopped", isCutShort: true)
+        fixture.pipeline.retryRecording()
+        try await waitUntil("The retry finds no words") { !fixture.pipeline.isBusy && fixture.pipeline.recoveries.last?.info.issue != "Stopped" }
+        XCTAssertEqual(fixture.pipeline.recoveries.map(\.isCutShort), [true])
     }
 
     /// AD-261: a request carries the first 4,000 characters, but the answer replaced the whole selection.

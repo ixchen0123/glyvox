@@ -53,6 +53,18 @@ final class LocalASRRecoveryTests: XCTestCase {
         }
     }
 
+    /// AD-255: every on-device engine decodes through here, whichever runtime prints the token.
+    func testNoEnginePrintsItsUnknownToken() throws {
+        var parts: [String] = []
+        let recovery = LocalASRRecovery(marksGaps: true)
+        let heard = ["we met <unk> at noon", "<unk>", "小<unk>川"]
+        let texts = try heard.map { text in
+            try recovery.decode(speech(0..<2), using: { _ in Decode(text: text) }, onPart: { parts.append($0.text) })
+        }
+        XCTAssertEqual(texts, ["we met at noon", "", "小川"])
+        XCTAssertEqual(parts, ["we met at noon", "小川"], "A part with nothing else has no text")
+    }
+
     func testAShortPartThatHitsItsCapFailsInsteadOfLosingItsEnd() {
         let recovery = LocalASRRecovery()
         XCTAssertThrowsError(try recovery.decode(speech(0..<5), using: { _ in Decode(text: "w0 w1", end: .truncated) })) {

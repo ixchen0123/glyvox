@@ -385,9 +385,20 @@ enum ModelRowLayout {
     /// The selected row's recessed well sits this far inside the card edge,
     /// with corners concentric to the card's.
     static let wellInset: CGFloat = 4
+    /// A plain native List keeps 17 points of column spacing outside its cells (8 leading,
+    /// 9 trailing), even with zero row insets. Taking them back lines its rows up with the
+    /// header, and with the rows of tables short enough not to scroll.
+    static let listInsets = EdgeInsets(top: 0, leading: -8, bottom: 0, trailing: -9)
 }
 
 extension View {
+    /// One row of a `ModelTable`, as wide as the card whether or not the table scrolls.
+    func modelTableRow() -> some View {
+        listRowInsets(ModelRowLayout.listInsets)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+
     /// The model dictation uses sits in a recessed well, like the sidebar's
     /// selected page; hovering another row only tints it.
     func modelRowWell(selected: Bool, hovering: Bool) -> some View {
@@ -538,9 +549,7 @@ struct ModelTable<Rows: View>: View {
                     // scrolling without traversing a lazy SwiftUI identity tree.
                     List {
                         rows
-                            .listRowInsets(EdgeInsets())
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
+                            .modelTableRow()
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
@@ -939,6 +948,11 @@ struct ModelRow: View {
             if let error {
                 Text(error).appFont(.annotation).foregroundStyle(.orange).padding(.leading, ModelRowLayout.textStart)
             }
+            if let notice = container.languageBlockNotice(for: entry, installed: installed || RenderMode.isActive) {
+                Text(notice).supportingText().fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, ModelRowLayout.textStart)
+                    .accessibilityIdentifier("models.language-block.\(entry.id)")
+            }
             // A profile with its own model keeps it, so "Use" would change nothing.
             if download?.isFailed == true, container.profiles.activeProfile.speechModel == nil,
                let host = ModelDownloadAlternative.host(among: listed(), selected: settings.asr, in: container.downloads),
@@ -1099,6 +1113,7 @@ struct ModelRow: View {
               !container.engineStatus.hasPendingLoad(for: entryConfig.engineID) else { return }
         do {
             try LocalModels.remove(entryConfig)
+            container.languageBlockedModels.remove(entryConfig.engineID)
             error = nil
         } catch {
             self.error = String(localized: "Could not delete the model files: \(error.localizedDescription)")

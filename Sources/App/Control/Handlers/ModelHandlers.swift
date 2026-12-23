@@ -295,6 +295,7 @@ enum ModelHandlers {
             } catch {
                 throw ControlError(.internal, "The files could not be deleted: \(error.localizedDescription)")
             }
+            container.languageBlockedModels.remove(config.engineID)
             await container.setupFacts.refresh(container.setupFactsInputs)
         }
         return ControlResult(["removed": [["id": .string(choice.id), "name": .string(name), "sizeBytes": .optional(files.bytes)]]])

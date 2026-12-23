@@ -13,6 +13,8 @@ extension DictationPipeline {
         var noticeRequiresAttention = true
         /// Show the draft receipt only after the ordered history write succeeds.
         var reviewDraft = false
+        /// That draft was meant to be pasted (AD-278).
+        var refusedPaste = false
         var deliveryError: String?
         /// The destination confirmed the text.
         var inserted = false
@@ -84,18 +86,22 @@ extension DictationPipeline {
         if insertionEnabled, delivery == .copyOnly || keptSelection != nil {
             // Neither a paste nor the recording's saved script: copy for the user.
             if speed.request != nil { report.submitted = false }
-            let tooLong = keptSelection == .tooLong
             // The text is still selected: ⌘V would replace it, so these notices do not ask for it.
             let notice = switch keptSelection {
             case .refinementFailed: String(localized: "Selected text unchanged. Refinement failed, so your words were copied.", bundle: .module)
             case .tooLong: Self.longSelectionCopiedNotice
+            // The line above it already says that the recording stopped.
+            case .cutShort where limitStop?.token == token: String(localized: "Selected text unchanged. The result was copied.", bundle: .module)
+            case .cutShort: Self.cutShortCopiedNotice
             case nil: TextInserter.copiedNotice
             }
             let result = inserter.copyOnly(final, notice: notice, requiresAttention: false)
             report.notice = result.notice
             report.noticeRequiresAttention = result.noticeRequiresAttention
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
-            else if tooLong { report.deliveryError = Self.longSelectionCopiedNotice }
+            // A failed refinement already gives History its own reason.
+            else if keptSelection == .tooLong { report.deliveryError = notice }
+            else if keptSelection == .cutShort { report.deliveryError = Self.cutShortCopiedNotice }
         } else if insertionEnabled {
             var target = target
             target?.isEdit = isEdit
@@ -108,7 +114,7 @@ extension DictationPipeline {
                 if delivery == .practice {
                     result = practiceTarget?.insertDictation(final) == true
                         ? InsertionResult(method: .practiceEditor, notice: nil)
-                        : inserter.copyOnly(final, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false)
+                        : inserter.copyOnly(final, notice: TextInserter.unconfirmedNotice, requiresAttention: false)
                 } else if let insertText {
                     result = await insertText(final, output.insertionMethod, target)
                 } else if speed.reviewed {
@@ -120,6 +126,7 @@ extension DictationPipeline {
                 }
                 report.sentUnverified = result.delivery == .sentUnverified
                 report.reviewDraft = speed.reviewed && !result.wasSent
+                report.refusedPaste = report.reviewDraft
                 // `inserted` records only confirmed text. A paste sent to a
                 // validated caretless editor succeeded without confirmation.
                 report.inserted = result.didInsert
@@ -144,7 +151,7 @@ extension DictationPipeline {
                     }
                 }
             case .copy:
-                let result = inserter.copyOnly(final, notice: String(localized: "Copied to clipboard", bundle: .module), requiresAttention: false)
+                let result = inserter.copyOnly(final, notice: TextInserter.unconfirmedNotice, requiresAttention: false)
                 report.outputSucceeded = result.noticeRequiresAttention == false
                 report.notice = result.notice
                 report.noticeRequiresAttention = result.noticeRequiresAttention
@@ -183,15 +190,19 @@ extension DictationPipeline {
         case refinementFailed
         /// Past `AppContext.maximumSelectionCharacters`.
         case tooLong
+        /// The recording ended before the person did, so the instruction may be half of one (AD-277).
+        case cutShort
     }
 
     /// Words spoken over a selection may be an instruction or its replacement, and only a failed
     /// refinement could tell. A selection past the limit never reaches refinement, so nothing can
     /// tell there. Without refinement the words simply replace the selection, as typing would.
-    static func keptSelection(_ refinement: RefinementStage, context: AppContext, output: OutputSnapshot) -> KeptSelection? {
+    static func keptSelection(_ refinement: RefinementStage, context: AppContext, output: OutputSnapshot,
+                              isCutShort: Bool = false) -> KeptSelection? {
         guard output.target == .cursor, context.hasSelection, refinement.isRefined || refinement.llmError != nil else { return nil }
         if context.exceedsSelectionLimit { return .tooLong }
-        return refinement.isRefined ? nil : .refinementFailed
+        guard refinement.isRefined else { return .refinementFailed }
+        return isCutShort ? .cutShort : nil
     }
 
     /// For the Edit shortcut only: it asks for a shorter selection.
@@ -202,6 +213,11 @@ extension DictationPipeline {
     /// For a dictation over a long selection, in the recording window and in History.
     static var longSelectionCopiedNotice: String {
         String(localized: "Selected text unchanged because it’s over \(AppContext.maximumSelectionCharacters) characters. The result was copied.", bundle: .module)
+    }
+
+    /// After an instruction that broke off, in History and when a kept recording is retried.
+    static var cutShortCopiedNotice: String {
+        String(localized: "Selected text unchanged because the recording was cut short. The result was copied.", bundle: .module)
     }
 
     /// An edit without a usable answer (AD-261). One sentence says why the selection stayed as
@@ -306,7 +322,7 @@ extension DictationPipeline {
                 ? (output.target == .script ? String(localized: "\(reason); raw text sent to script.", bundle: .module)
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)
                     : String(localized: "\(reason); raw text inserted.", bundle: .module))
-                : String(localized: "\(reason); raw text is available in History.", bundle: .module)
+                : String(localized: "\(reason); copy the raw text from History.", bundle: .module)
         }
         if report.unsentAtLimit {
             // Added to why the text is raw, never instead of it.
@@ -377,6 +393,8 @@ extension DictationPipeline {
             if report.reviewDraft, ownsState, self.generation == token, self.state == .idle {
                 // The next recording can start while this tail runs. Never
                 // overwrite its HUD or announce a memory-only draft as saved.
+                self.explainsRefusedPaste = report.refusedPaste
+                defer { self.explainsRefusedPaste = false }
                 if savesHistory && !self.hasUnsavedDictations && self.historyStorageError == nil {
                     self.publishDeliveryNotice(notice, requiresAttention: noticeRequiresAttention)
                 } else {

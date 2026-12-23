@@ -394,7 +394,7 @@ final class TextInsertionTests: XCTestCase {
             return true
         }, confirmation: { false })
         XCTAssertFalse(result.didInsert)
-        XCTAssertEqual(result.notice, "Paste couldn't be confirmed. Clipboard changed; recover your text from History.")
+        XCTAssertEqual(result.notice, "Paste couldn’t be confirmed, and the clipboard changed. If the text is missing, copy it from History.")
         XCTAssertEqual(pasteboard.string(forType: .string), "Newer copy")
     }
 

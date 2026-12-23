@@ -606,30 +606,30 @@
         }
       }
     },
-    "%@; raw text is available in History." : {
+    "%@; copy the raw text from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@; el texto sin procesar está disponible en el Historial."
+            "value" : "%@; copia el texto sin procesar desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@。元のテキストは「履歴」で確認できます。"
+            "value" : "%@。元のテキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@；原始文本可在“历史记录”中找到。"
+            "value" : "%@；请到“历史记录”复制原始文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@；原始文字可在「記錄」中取得。"
+            "value" : "%@；請到「記錄」拷貝原始文字。"
           }
         }
       }
@@ -1334,34 +1334,6 @@
         }
       }
     },
-    "Accessibility is off. Press ⌘V to paste." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accesibilidad está desactivada. Pulsa ⌘V para pegar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティがオフです。⌘V でペーストできます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能已关闭，按 ⌘V 粘贴"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用已關閉，按 ⌘V 貼上"
-          }
-        }
-      }
-    },
     "API key removed." : {
       "localizations" : {
         "es" : {
@@ -1418,30 +1390,30 @@
         }
       }
     },
-    "Accessibility is off, text copied" : {
+    "Text insertion isn’t allowed" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accesibilidad desactivada; texto copiado"
+            "value" : "Inserción de texto sin permiso"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクセシビリティがオフのため、テキストをコピーしました"
+            "value" : "テキストの挿入が未許可です"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辅助功能已关闭，文本已复制"
+            "value" : "未允许插入文字"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輔助使用已關閉，已拷貝文字"
+            "value" : "未允許插入文字"
           }
         }
       }
@@ -1643,6 +1615,34 @@
         }
       }
     },
+    "Deletes app data, settings, profiles, vocabulary, provider keys and downloaded models. Resets this app’s permissions and removes it from Login Items. Quit when finished to restart setup." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina los datos de la app, los ajustes, los perfiles, el vocabulario, las claves de proveedores y los modelos descargados. Restablece los permisos de esta app y la elimina de Ítems de inicio. Sal al terminar para volver a configurarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリのデータ、設定、モード、語彙、プロバイダのキー、ダウンロードしたモデルを削除し、このアプリの権限をリセットして、ログイン項目から削除します。完了したら終了して、設定をやり直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 App 数据、设置、模式、词汇、提供商密钥和已下载的模型，重置此 App 的权限，并将它从登录项移除。完成后请退出 App 以重新设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除 App 資料、設定、模式、詞彙、供應商金鑰與已下載的模型，重置此 App 的權限，並從登入項目移除。完成後請結束 App 以重新設定。"
+          }
+        }
+      }
+    },
     "Dictation copied. Press ⌘V to paste." : {
       "localizations" : {
         "es" : {
@@ -1654,7 +1654,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声入力をコピーしました。⌘V でペーストできます"
+            "value" : "音声入力をコピーしました。⌘V でペーストできます。"
           }
         },
         "zh-Hans" : {
@@ -1867,30 +1867,30 @@
         }
       }
     },
-    "Allow Accessibility access in Settings." : {
+    "Allow text insertion in System Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite el acceso de Accesibilidad en Ajustes."
+            "value" : "Permite la inserción de texto en Ajustes del Sistema."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「設定」でアクセシビリティを許可してください。"
+            "value" : "システム設定でテキストの挿入を許可してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“设置”中允许辅助功能权限。"
+            "value" : "请在“系统设置”中允许插入文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「設定」中允許輔助使用權限。"
+            "value" : "請在「系統設定」中允許插入文字。"
           }
         }
       }
@@ -3549,30 +3549,30 @@
         }
       }
     },
-    "Clipboard changed before paste. Your text is available in History." : {
+    "Not pasted: the clipboard changed. Copy your text from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El portapapeles cambió antes de pegar. Tu texto está disponible en el Historial."
+            "value" : "No se pegó: el portapapeles cambió. Copia tu texto desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ペーストする前にクリップボードが変更されました。テキストは「履歴」で確認できます。"
+            "value" : "ペーストしていません：クリップボードが変更されました。テキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粘贴前剪贴板已更改。你的文本可在“历史记录”中找到。"
+            "value" : "未粘贴：剪贴板已更改。请到“历史记录”复制文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "貼上前剪貼簿已變更。你的文字可在「記錄」中取得。"
+            "value" : "未貼上：剪貼簿已變更。請到「記錄」拷貝文字。"
           }
         }
       }
@@ -3803,34 +3803,6 @@
         }
       }
     },
-    "Copied to clipboard" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiado al portapapeles"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クリップボードにコピーしました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已复制到剪贴板"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已拷貝到剪貼簿"
-          }
-        }
-      }
-    },
     "Core ML speech model" : {
       "localizations" : {
         "es" : {
@@ -4055,58 +4027,58 @@
         }
       }
     },
-    "Couldn't copy or paste. Your text is available in History." : {
+    "Couldn’t copy or paste. Copy your text from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo copiar ni pegar. Tu texto está disponible en el Historial."
+            "value" : "No se pudo copiar ni pegar. Copia tu texto desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コピーもペーストもできませんでした。テキストは「履歴」で確認できます。"
+            "value" : "コピーもペーストもできませんでした。テキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法复制或粘贴。你的文本可在“历史记录”中找到。"
+            "value" : "无法复制或粘贴。请到“历史记录”复制文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法拷貝或貼上。你的文字可在「記錄」中取得。"
+            "value" : "無法拷貝或貼上。請到「記錄」拷貝文字。"
           }
         }
       }
     },
-    "Couldn't copy. Your text is available in History." : {
+    "Couldn’t copy. Copy your text from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo copiar. Tu texto está disponible en el Historial."
+            "value" : "No se pudo copiar. Copia tu texto desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コピーできませんでした。テキストは「履歴」で確認できます。"
+            "value" : "コピーできませんでした。テキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法复制。你的文本可在“历史记录”中找到。"
+            "value" : "无法复制。请到“历史记录”复制文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法拷貝。你的文字可在「記錄」中取得。"
+            "value" : "無法拷貝。請到「記錄」拷貝文字。"
           }
         }
       }
@@ -4516,34 +4488,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除所有聽寫記錄、逐字稿、記住的講者名稱與錄音，包括中斷的錄音。設定與模型會保留。"
-          }
-        }
-      }
-    },
-    "Deletes app data, settings, profiles, vocabulary, provider keys and downloaded models. Resets this app’s permissions. Quit when finished to restart setup." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina los datos de la app, los ajustes, los perfiles, el vocabulario, las claves de proveedores y los modelos descargados. Restablece los permisos de esta app. Sal al terminar para volver a configurarla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリのデータ、設定、モード、語彙、プロバイダのキー、ダウンロードしたモデルを削除し、このアプリの権限をリセットします。完了したら終了して、設定をやり直してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除 App 数据、设置、模式、词汇、提供商密钥和已下载的模型，并重置此 App 的权限。完成后请退出 App 以重新设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除 App 資料、設定、模式、詞彙、供應商金鑰與已下載的模型，並重置此 App 的權限。完成後請結束 App 以重新設定。"
           }
         }
       }
@@ -8430,30 +8374,30 @@
         }
       }
     },
-    "Paste couldn't be confirmed. Clipboard changed; recover your text from History." : {
+    "Paste couldn’t be confirmed, and the clipboard changed. If the text is missing, copy it from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo confirmar el pegado. El portapapeles cambió; recupera tu texto desde el Historial."
+            "value" : "No se pudo confirmar el pegado y el portapapeles cambió. Si falta el texto, cópialo desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ペーストを確認できませんでした。クリップボードが変更されたため、「履歴」からテキストを復元してください。"
+            "value" : "ペーストを確認できず、クリップボードも変更されました。テキストがない場合は、「履歴」からコピーしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法确认是否已粘贴。剪贴板已更改；请从“历史记录”中找回你的文本。"
+            "value" : "无法确认是否已粘贴，剪贴板也已更改。如果没有看到文本，请到“历史记录”复制。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法確認是否已貼上。剪貼簿已變更；請從「記錄」中找回你的文字。"
+            "value" : "無法確認是否已貼上，剪貼簿也已變更。如果沒有看到文字，請到「記錄」拷貝。"
           }
         }
       }
@@ -9708,19 +9652,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形に失敗しました。元の文字起こしを表示しています。"
+            "value" : "整形に失敗しました。元のテキストを表示しています。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色失败；已显示原始转录文本。"
+            "value" : "润色失败；已显示原始文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潤稿失敗；已顯示原始逐字稿。"
+            "value" : "潤稿失敗；已顯示原始文字。"
           }
         }
       }
@@ -10484,19 +10428,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは %lld 文字を超えているため、変更していません。音声入力の結果をコピーしました"
+            "value" : "選択したテキストは %lld 文字を超えているため、変更していません。音声入力の結果をコピーしました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为超过 %lld 个字符。听写结果已复制"
+            "value" : "选中的文本没有修改，因为超过 %lld 个字符。听写结果已复制。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為超過 %lld 個字元。聽寫結果已拷貝"
+            "value" : "選取的文字沒有修改，因為超過 %lld 個字元。聽寫結果已拷貝。"
           }
         }
       }
@@ -10568,19 +10512,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形サービスに接続できませんでした"
+            "value" : "選択したテキストは変更していません。整形サービスに接続できませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为无法连接润色服务"
+            "value" : "选中的文本没有修改，因为无法连接润色服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為連不上潤稿服務"
+            "value" : "選取的文字沒有修改，因為連不上潤稿服務。"
           }
         }
       }
@@ -10596,19 +10540,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。先に「モデル」で整形のプロバイダを選択してください"
+            "value" : "選択したテキストは変更していません。先に「モデル」で整形のプロバイダを選択してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，请先在“模型”中选择润色提供商"
+            "value" : "选中的文本没有修改，请先在“模型”中选择润色提供商。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，請先在「模型」選擇潤稿供應商"
+            "value" : "選取的文字沒有修改，請先在「模型」選擇潤稿供應商。"
           }
         }
       }
@@ -10624,19 +10568,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形に失敗したため、話した内容をコピーしました"
+            "value" : "選択したテキストは変更していません。整形に失敗したため、話した内容をコピーしました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改。润色失败，你说的话已复制"
+            "value" : "选中的文本没有修改。润色失败，你说的话已复制。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改。潤稿失敗，你說的話已拷貝"
+            "value" : "選取的文字沒有修改。潤稿失敗，你說的話已拷貝。"
           }
         }
       }
@@ -10646,25 +10590,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El texto seleccionado no ha cambiado. El refinamiento falló; consulta el motivo en Historial."
+            "value" : "El texto seleccionado no ha cambiado. El refinamiento falló; consulta el motivo en el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形に失敗した理由は「履歴」にあります"
+            "value" : "選択したテキストは変更していません。整形に失敗した理由は「履歴」にあります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，润色失败的原因在“历史记录”"
+            "value" : "选中的文本没有修改，润色失败的原因在“历史记录”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，潤稿失敗的原因在「記錄」"
+            "value" : "選取的文字沒有修改，潤稿失敗的原因在「記錄」。"
           }
         }
       }
@@ -10680,19 +10624,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形に時間がかかりすぎました"
+            "value" : "選択したテキストは変更していません。整形に時間がかかりすぎました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为润色太久没有响应"
+            "value" : "选中的文本没有修改，因为润色太久没有响应。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為潤稿太久沒有回應"
+            "value" : "選取的文字沒有修改，因為潤稿太久沒有回應。"
           }
         }
       }
@@ -10708,19 +10652,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形の結果を使用できませんでした"
+            "value" : "選択したテキストは変更していません。整形の結果を使用できませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为润色结果不能用"
+            "value" : "选中的文本没有修改，因为润色结果不能用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為潤稿結果不能用"
+            "value" : "選取的文字沒有修改，因為潤稿結果不能用。"
           }
         }
       }
@@ -10736,19 +10680,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形サービスの利用上限に達しました"
+            "value" : "選択したテキストは変更していません。整形サービスの利用上限に達しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为润色服务已达用量上限"
+            "value" : "选中的文本没有修改，因为润色服务已达用量上限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為潤稿服務已達用量上限"
+            "value" : "選取的文字沒有修改，因為潤稿服務已達用量上限。"
           }
         }
       }
@@ -10764,19 +10708,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。オフラインです"
+            "value" : "選択したテキストは変更していません。オフラインです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为没有网络"
+            "value" : "选中的文本没有修改，因为没有网络。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為沒有網路"
+            "value" : "選取的文字沒有修改，因為沒有網路。"
           }
         }
       }
@@ -12649,19 +12593,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形の応答が不完全でした。元の文字起こしを保持しました。"
+            "value" : "整形の応答が不完全でした。元のテキストを保持しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色响应不完整。已保留原始转录文本。"
+            "value" : "润色响应不完整。已保留原始文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潤稿回應不完整。已保留原始逐字稿。"
+            "value" : "潤稿回應不完整。已保留原始文字。"
           }
         }
       }
@@ -14938,6 +14882,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有網路，進度會保留。"
+          }
+        }
+      }
+    },
+    "Selected text unchanged because the recording was cut short. The result was copied." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado porque la grabación se cortó. Se copió el resultado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音が途中で終わったため、選択したテキストは変更していません。結果をコピーしました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为录音没有录完。结果已复制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為錄音沒有錄完。結果已拷貝。"
+          }
+        }
+      }
+    },
+    "Not pasted: the field changed or couldn’t be checked. Copy your text from History." : {
+      "comment" : "Recording window: the user chose Paste after reviewing a dictation",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pegó: el campo cambió o no se pudo comprobar. Copia tu texto desde el Historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペーストしていません：入力欄が変わったか、確認できませんでした。テキストは「履歴」からコピーできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未粘贴：输入栏已改变或无法确认。请到“历史记录”复制文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未貼上：輸入欄已改變或無法確認。請到「記錄」拷貝文字。"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. The result was copied." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. Se copió el resultado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。結果をコピーしました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，结果已复制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，結果已拷貝。"
           }
         }
       }

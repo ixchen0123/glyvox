@@ -3153,6 +3153,34 @@
         }
       }
     },
+    "Allow Glyvox under Login Items in System Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite Glyvox en Ítems de inicio, en Ajustes del Sistema"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定の「ログイン項目」で Glyvox を許可してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“系统设置”的“登录项”中允许 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「系統設定」的「登入項目」中允許 Glyvox"
+          }
+        }
+      }
+    },
     "Can’t find that switch? Select Glyvox, click − to remove it, then add it again and click “Override System Protections”." : {
       "localizations" : {
         "es" : {
@@ -14880,6 +14908,62 @@
         }
       }
     },
+    "login item" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ítem de inicio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログイン項目"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入項目"
+          }
+        }
+      }
+    },
+    "macOS couldn’t change this. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no ha podido cambiarlo. Inténtalo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS で変更できませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 无法完成更改。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 無法完成變更。請再試一次。"
+          }
+        }
+      }
+    },
     "macOS will show a strong warning, ask you to confirm five items, then ask for your Mac login password. This is normal." : {
       "localizations" : {
         "es" : {
@@ -15072,6 +15156,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請打開 %@，確認已登入且能正常使用，再重試。"
+          }
+        }
+      }
+    },
+    "Open at login" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir al iniciar sesión"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログイン時に開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录时打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在登入時打開"
           }
         }
       }
@@ -15381,6 +15493,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在重新連線⋯"
+          }
+        }
+      }
+    },
+    "Removing login item" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminando el ítem de inicio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログイン項目を削除中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在移除登录项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在移除登入項目"
           }
         }
       }
@@ -15914,6 +16054,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用"
+          }
+        }
+      }
+    },
+    "Waits in the menu bar for your shortcut, without opening a window" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera tu atajo en la barra de menús, sin abrir ninguna ventana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウを開かず、メニューバーでショートカットを待ちます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏等候你的快捷键，不会打开窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列等候你的快速鍵，不會打開視窗"
           }
         }
       }
@@ -17000,7 +17168,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si sales ahora, perderás los dictados sin guardar. Mantén Glyvox abierto y vuelve a intentar guardarlos en Historial."
+            "value" : "Si sales ahora, perderás los dictados sin guardar. Mantén Glyvox abierto y vuelve a intentar guardarlos en el Historial."
           }
         },
         "ja" : {
@@ -22653,19 +22821,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフ · 元の文字起こし"
+            "value" : "オフ · 元のテキスト"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭 · 原始转录文本"
+            "value" : "关闭 · 原始文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉 · 原始逐字稿"
+            "value" : "關閉 · 原始文字"
           }
         }
       }
@@ -26425,19 +26593,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形していない元の文字起こし"
+            "value" : "整形していない元のテキスト"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未经润色的原始转录文本"
+            "value" : "未经润色的原始文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未經潤稿的原始逐字稿"
+            "value" : "未經潤稿的原始文字"
           }
         }
       }
@@ -26453,19 +26621,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "元の文字起こしです。このモードでは整形がオフです。"
+            "value" : "元のテキストです。このモードでは整形がオフです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始转录文本；此模式已关闭润色。"
+            "value" : "原始文本；此模式已关闭润色。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始逐字稿；此模式已關閉潤稿。"
+            "value" : "原始文字；此模式已關閉潤稿。"
           }
         }
       }
@@ -34470,7 +34638,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法複製技能。請檢查資料夾權限後再試一次。"
+            "value" : "無法拷貝技能。請檢查資料夾權限後再試一次。"
           }
         }
       }
@@ -37318,30 +37486,30 @@
         }
       }
     },
-    "Waiting for Accessibility permission (needed for %@)" : {
+    "Shortcut needs full access (%@)" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando el permiso de Accesibilidad (necesario para %@)"
+            "value" : "El atajo necesita más acceso (%@)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクセシビリティの権限を待っています（%@ に必要）"
+            "value" : "ショートカットの許可が不足（%@）"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在等待辅助功能权限（%@ 需要）"
+            "value" : "快捷键需要完整权限（%@）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在等待輔助使用權限（%@ 需要）"
+            "value" : "快速鍵需要完整權限（%@）"
           }
         }
       }
@@ -38383,30 +38551,30 @@
         }
       }
     },
-    "macOS now grants this running copy Accessibility access." : {
+    "macOS now grants this running copy access." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS ya concede acceso de Accesibilidad a esta copia en ejecución."
+            "value" : "macOS ya concede acceso a esta copia en ejecución."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS が実行中のこの Glyvox にアクセシビリティを許可しました。"
+            "value" : "macOS が実行中のこの Glyvox にアクセスを許可しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 已授予这份正在运行的 Glyvox 辅助功能权限。"
+            "value" : "macOS 已授权这份正在运行的 Glyvox。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 已授予這份正在執行的 Glyvox 輔助使用權限。"
+            "value" : "macOS 已授權這份正在執行的 Glyvox。"
           }
         }
       }
@@ -39584,6 +39752,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留草稿"
+          }
+        }
+      }
+    },
+    "Downloaded, but it doesn’t support %@. To use it, change the speech language, then choose this model." : {
+      "comment" : "Under a downloaded speech model, after the user changed the speech language meanwhile. The argument is a language name",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargado, pero no admite %@. Para usarlo, cambia el idioma de voz y elige este modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードしましたが、%@に対応していません。使用するには、音声の言語を変更してから、このモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载，但不支持%@。要使用它，请先更改语音语言，再选择此模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下載，但不支援%@。要使用它，請先更改語音語言，再選擇這個模型。"
+          }
+        }
+      }
+    },
+    "Downloaded, but it can’t detect the language automatically. To use it, choose a speech language, then choose this model." : {
+      "comment" : "Under a downloaded speech model, after the user changed the speech language to automatic detection meanwhile",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargado, pero no puede detectar el idioma automáticamente. Para usarlo, elige un idioma de voz y luego este modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードしましたが、言語を自動検出できません。使用するには、音声の言語を選択してから、このモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载，但无法自动检测语言。要使用它，请先选择语音语言，再选择此模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下載，但無法自動偵測語言。要使用它，請先選擇語音語言，再選擇這個模型。"
           }
         }
       }

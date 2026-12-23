@@ -222,6 +222,8 @@ public final class DictationPipeline {
         var profileApp: String? = nil
         /// A profile or Edit shortcut's request, so a retry uses the same profile.
         var request = RecordingRequest()
+        /// The recording ended before the person did, at its limit or with its microphone.
+        var isCutShort = false
     }
     var recoveries: [Recovery] = []
     /// The recovery an explicit retry is processing, keyed by its generation.
@@ -248,6 +250,10 @@ public final class DictationPipeline {
     /// Why the dictation being processed stopped by itself. Nil when the user stopped
     /// it, and for a retry of an older recording.
     public var limitStopNotice: String? { limitStop?.token == generation ? limitStop?.notice : nil }
+    /// A review closes the recording window. It opens again only for what the user cannot know:
+    /// why a recording stopped by itself (AD-265), or that Paste did not paste (AD-278).
+    public var reopensRecordingWindow: Bool { limitStopNotice != nil || explainsRefusedPaste }
+    var explainsRefusedPaste = false
     public internal(set) var lastRecordingDuration: TimeInterval = 0
 
     public var onStateChange: ((PipelineState) -> Void)?

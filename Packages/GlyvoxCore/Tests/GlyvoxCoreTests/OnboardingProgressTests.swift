@@ -158,6 +158,50 @@ import XCTest
         }
     }
 
+    /// Only a new installation's first setup may suggest choices (AD-241): it survives a
+    /// restart, and ends with Finish, Set Up Later or a replay. Older saved progress is not new.
+    func testFirstSetupEndsWithFinishSkipOrReplay() {
+        func defaults() -> (UserDefaults, String) {
+            let name = "OnboardingTests.\(UUID())"
+            return (UserDefaults(suiteName: name)!, name)
+        }
+        func atReady(_ defaults: UserDefaults) -> OnboardingProgress {
+            let first = OnboardingProgress(defaults: defaults, existingSetup: false)
+            XCTAssertTrue(first.isFirstSetup)
+            first.present()
+            // Permissions often need a restart, when settings already exist.
+            let resumed = OnboardingProgress(defaults: defaults, existingSetup: true)
+            XCTAssertTrue(resumed.isFirstSetup)
+            resumed.present()
+            resumed.move(to: .practice)
+            resumed.noteDelivery()
+            XCTAssertTrue(resumed.complete())
+            XCTAssertTrue(resumed.isFirstSetup, "The last step still belongs to the first setup")
+            return resumed
+        }
+        let (finished, finishedName) = defaults(), (skipped, skippedName) = defaults(), (closed, closedName) = defaults()
+        let (existing, existingName) = defaults(), (older, olderName) = defaults()
+        defer { for name in [finishedName, skippedName, closedName, existingName, olderName] {
+            UserDefaults.standard.removePersistentDomain(forName: name)
+        } }
+        atReady(finished).finish()
+        XCTAssertFalse(OnboardingProgress(defaults: finished, existingSetup: false).isFirstSetup)
+
+        let skipping = OnboardingProgress(defaults: skipped, existingSetup: false)
+        skipping.present()
+        skipping.dismiss()
+        XCTAssertFalse(OnboardingProgress(defaults: skipped, existingSetup: false).isFirstSetup)
+
+        _ = atReady(closed)
+        let replayed = OnboardingProgress(defaults: closed, existingSetup: true)
+        replayed.present()
+        XCTAssertFalse(replayed.isFirstSetup, "Closed on the last step, then replayed later")
+
+        XCTAssertFalse(OnboardingProgress(defaults: existing, existingSetup: true).isFirstSetup)
+        older.set(Data(#"{"step":"practice","dismissed":false,"completed":false}"#.utf8), forKey: "onboarding.progress")
+        XCTAssertFalse(OnboardingProgress(defaults: older, existingSetup: false).isFirstSetup)
+    }
+
     /// A new install resumes progress without claiming success, existing users and skip stay
     /// dismissed but can replay, legacy three-step progress keeps its step, and the chosen
     /// speech survives restart until skipped.

@@ -137,9 +137,9 @@ final class IndicatorPanelController {
             dismiss()
         case .failed, .notice:
             // Successful delivery already started the exit. Recovery details
-            // remain on Home; late notices must not reopen the capsule, except the
-            // reason a recording stopped by itself after a review closed it (AD-265).
-            if case .notice = state, dismissalID != nil, pipeline.hudLimit.stopNotice == nil { return }
+            // remain on Home; late notices must not reopen the capsule, except what
+            // a review that closed it leaves unsaid.
+            if case .notice = state, dismissalID != nil, !pipeline.reopensRecordingWindow { return }
             // Appearance changes must neither restart the deadline nor reopen
             // a message that has already timed out.
             if !isStateChange {

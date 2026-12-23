@@ -47,6 +47,16 @@ final class OnboardingRefinementTrialTests: XCTestCase {
         XCTAssertEqual(choice.phase, .idle)
         XCTAssertEqual(container.settings.llm, off)
 
+        // Quitting cancels it as well (AD-279), before anything asks the tool about its login.
+        let (asking, asked) = AsyncStream.makeStream(of: Void.self)
+        choice.start(.claudeCode, in: container, using: RefinementTrial(makeRefiner: { _ in
+            StubRefiner { _ in asked.yield(); try await Task.sleep(for: .seconds(30)); throw RefinerError.timeout }
+        }, isOffline: { false }, isSignedOut: { _ in XCTFail("The tool would start again"); return false }))
+        for await _ in asking { break }
+        container.beginShutdown()
+        XCTAssertEqual(choice.phase, .idle)
+        XCTAssertEqual(container.settings.llm, off)
+
         // Another choice made during the check stays.
         choice.start(.claudeCode, in: container, using: trial { $0.transcript })
         container.settings.llm.select(.appleIntelligence)

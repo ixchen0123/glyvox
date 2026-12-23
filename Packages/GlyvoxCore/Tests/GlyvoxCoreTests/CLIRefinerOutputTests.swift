@@ -13,6 +13,69 @@ final class CLIRefinerOutputTests: XCTestCase {
     private let request = RefineRequest(transcript: "test", profile: RefinementProfile.defaults[0],
                                         context: .empty, family: .general, dictionary: [])
 
+    /// AD-279: quitting left the tool running, with nobody to read its answer or end it. The
+    /// stand-in ignores the first signal, and a request that was cancelled first has already
+    /// returned by then. A warm process that is answering has left its pool.
+    func testStoppingToolsWaitsForEveryProcessEvenAfterItsRequestWasCancelled() async throws {
+        for (warm, cancelled) in [(false, false), (false, true), (true, false), (true, true)] {
+            let label = "warm=\(warm) cancelled=\(cancelled)"
+            let cli = try fakeCLI("""
+            trap '' TERM
+            read line
+            echo $$ > "$0.pid"
+            while :; do /bin/sleep 0.1; done
+            """)
+            let pidFile = URL(fileURLWithPath: cli.path + ".pid")
+            defer { for url in [cli, pidFile] { try? FileManager.default.removeItem(at: url) } }
+            let request = request, tools = CLIToolProcesses()
+            var refiner = CLIRefiner(tool: .claudeCode, executable: cli.path, model: "sonnet", timeout: 30)
+            refiner.network = NetworkPath(offline: { AsyncStream { $0.yield(false) } }, answerSeconds: 0.2)
+            refiner.tools = tools
+            if warm {
+                refiner.warmSystemPrompt = PromptBuilder.systemPrompt(for: request)
+                await refiner.prewarm()
+            }
+            let ready = refiner
+            let answer = Task { try await ready.refine(request) }
+            // Written once the request has arrived, so the tool is answering.
+            var pid: Int32?
+            for _ in 0..<1000 where pid == nil {
+                pid = (try? String(contentsOf: pidFile, encoding: .utf8)).flatMap { Int32($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            let running = try XCTUnwrap(pid, "\(label): the stand-in never started")
+            if cancelled {
+                answer.cancel()
+                _ = await answer.result
+            }
+            await tools.stopAll(closing: false)
+            XCTAssertEqual(kill(running, 0), -1, "\(label): the process outlived the app")
+            if case .success = await answer.result { XCTFail("\(label): a stopped tool has no answer") }
+        }
+    }
+
+    /// Nothing starts behind a quit that has begun; a reset lets tools start again.
+    func testNoToolStartsOnceQuittingStoppedThem() async throws {
+        let cli = try fakeCLI("""
+        echo started > "$0.started"
+        cat > /dev/null
+        echo '{"type":"result","subtype":"success","is_error":false,"result":"Answer."}'
+        """)
+        let started = URL(fileURLWithPath: cli.path + ".started")
+        defer { for url in [cli, started] { try? FileManager.default.removeItem(at: url) } }
+        var refiner = CLIRefiner(tool: .claudeCode, executable: cli.path, model: "sonnet", timeout: 20)
+        refiner.network = NetworkPath(offline: { AsyncStream { $0.yield(false) } }, answerSeconds: 0.2)
+        refiner.tools = CLIToolProcesses()
+        await refiner.tools.stopAll(closing: false)
+        let answer = try await refiner.refine(request)
+        XCTAssertEqual(answer.text, "Answer.")
+        try FileManager.default.removeItem(at: started)
+
+        await refiner.tools.stopAll(closing: true)
+        do { _ = try await refiner.refine(request); XCTFail("Quitting has begun") } catch {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: started.path))
+    }
+
     func testOnlyTheFinalAnswerIsReadFromColdWarmAndCodexRuns() async throws {
         // ClaudeColdReadsOnlyTheResultField
         do {

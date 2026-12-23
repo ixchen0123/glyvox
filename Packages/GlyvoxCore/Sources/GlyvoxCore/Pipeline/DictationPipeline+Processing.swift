@@ -142,7 +142,7 @@ extension DictationPipeline {
     }
 
     func process(samples: [Float], seconds: Double, context: AppContext, target: InsertionTarget?, token: UUID,
-                 snapshot: RecordingSnapshot, reviewOnly: Bool = false, delivery: DeliveryPolicy = .normal,
+                 snapshot: RecordingSnapshot, reviewOnly: Bool = false, delivery: DeliveryPolicy = .normal, isCutShort: Bool = false,
                  live: (any LiveTranscriptSession)? = nil) async {
         defer { live?.cancel() }
         guard isCurrent(token) else { return }
@@ -224,7 +224,8 @@ extension DictationPipeline {
                            token: token, processingStarted: processingStarted, timings: timings)
             return
         }
-        let keptSelection = Self.keptSelection(refinement, context: context, output: snapshot.output)
+        let keptSelection = Self.keptSelection(refinement, context: context, output: snapshot.output,
+                                               isCutShort: isCutShort || limitStop?.token == token)
 
         // AD-104: flag high-risk words and decide whether Return follows delivery.
         var speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery,
@@ -250,8 +251,10 @@ extension DictationPipeline {
             let empty = final.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             if empty { final = review.proposed }
             if !paste || empty || (target == nil && insertText == nil) {
-                let notice = String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module)
-                let draft = DeliveryReport(notice: notice, noticeRequiresAttention: false, reviewDraft: true,
+                let refused = paste && !empty
+                let notice = refused ? TextInserter.refusedPasteNotice
+                    : String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module)
+                let draft = DeliveryReport(notice: notice, noticeRequiresAttention: refused, reviewDraft: true, refusedPaste: refused,
                                            sendRequest: speed.request, submitted: speed.request == nil ? nil : false,
                                            flags: flags)
                 finishDelivery(draft, transcript: transcript, refinement: refinement, final: final, samples: samples,
@@ -390,10 +393,11 @@ extension DictationPipeline {
     /// Keeps audio that produced no transcript and says why. A retry keeps its own entry.
     private func keepForRetry(_ samples: [Float], issue: String, context: AppContext, target: InsertionTarget?,
                               token: UUID, snapshot: RecordingSnapshot, reviewOnly: Bool) {
+        let isCutShort = limitStop?.token == token
         let message = explainingLimitStop(issue, token: token)
         let retried = retryingRecovery?.token == token ? retryingRecovery?.id : nil
         retryingRecovery = nil
-        retain(samples, context: context, target: target, reviewOnly: reviewOnly, output: snapshot.output, profileApp: snapshot.profileApp, request: snapshot.request, issue: message, replacing: retried)
+        retain(samples, context: context, target: target, reviewOnly: reviewOnly, output: snapshot.output, profileApp: snapshot.profileApp, request: snapshot.request, issue: message, isCutShort: isCutShort, replacing: retried)
         fail(message, openRecovery: !reviewOnly)
     }
 

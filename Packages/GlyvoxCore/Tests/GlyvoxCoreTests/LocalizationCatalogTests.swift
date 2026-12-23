@@ -113,7 +113,7 @@ final class LocalizationCatalogTests: XCTestCase {
             let path = try XCTUnwrap(Bundle.module.path(forResource: "zh-Hant", ofType: "lproj"))
             let chinese = try XCTUnwrap(Bundle(path: path))
             XCTAssertEqual(chinese.localizedString(forKey: "Off", value: nil, table: nil), "關閉")
-            XCTAssertEqual(chinese.localizedString(forKey: "Copied to clipboard", value: nil, table: nil), "已拷貝到剪貼簿")
+            XCTAssertEqual(chinese.localizedString(forKey: "Dictation copied", value: nil, table: nil), "聽寫內容已拷貝")
             // Built-in profile names and a modifier key's side are shown in the interface language.
             XCTAssertEqual(chinese.localizedString(forKey: "Clean", value: nil, table: nil), "整理")
             XCTAssertEqual(chinese.localizedString(forKey: "Verbatim", value: nil, table: nil), "逐字")
@@ -128,7 +128,7 @@ final class LocalizationCatalogTests: XCTestCase {
             let path = try XCTUnwrap(Bundle.module.path(forResource: "zh-Hans", ofType: "lproj"))
             let chinese = try XCTUnwrap(Bundle(path: path))
             XCTAssertEqual(chinese.localizedString(forKey: "Off", value: nil, table: nil), "关闭")
-            XCTAssertEqual(chinese.localizedString(forKey: "Copied to clipboard", value: nil, table: nil), "已复制到剪贴板")
+            XCTAssertEqual(chinese.localizedString(forKey: "Dictation copied", value: nil, table: nil), "听写内容已复制")
             // Built-in profile names and a modifier key's side are shown in the interface language.
             XCTAssertEqual(chinese.localizedString(forKey: "Clean", value: nil, table: nil), "整理")
             XCTAssertEqual(chinese.localizedString(forKey: "Verbatim", value: nil, table: nil), "逐字")
@@ -139,9 +139,9 @@ final class LocalizationCatalogTests: XCTestCase {
         // The Core bundle resolves Spanish and Japanese.
         do {
             let expected: [String: [String: String]] = [
-                "es": ["Off": "Desactivado", "Copied to clipboard": "Copiado al portapapeles", "Clean": "Limpio",
+                "es": ["Off": "Desactivado", "Dictation copied": "Dictado copiado", "Clean": "Limpio",
                        "Verbatim": "Literal", "Right %@": "%@ derecha", "Microphone": "Micrófono"],
-                "ja": ["Off": "オフ", "Copied to clipboard": "クリップボードにコピーしました", "Clean": "クリーン",
+                "ja": ["Off": "オフ", "Dictation copied": "音声入力をコピーしました", "Clean": "クリーン",
                        "Verbatim": "逐語", "Right %@": "右 %@", "Microphone": "マイク"],
             ]
             for (language, values) in expected {

@@ -14,7 +14,7 @@ same numbers.
 | Remove History | Text, context, statistics, pending text saves, remembered meeting speaker names, and the transcription queue's finished jobs and held results | Independent recording assets, files still waiting in the queue, settings and models |
 | Remove Audio Files | Managed audio, in-memory recovery samples and the queue's copies of its files; unfinished files become cancelled | Saved and pending text, the job list with its results, settings and models |
 | Remove History and Audio Files | Both preceding scopes, with every queued job | Settings, profiles, vocabulary, keys, models and permissions |
-| Reset App | Both scopes, app files/models/caches, preferences, profiles, vocabulary, every Keychain item under the app's services and current app permission decisions | Installed app, external originals and exported copies |
+| Reset App | Both scopes, app files/models/caches, preferences, profiles, vocabulary, every Keychain item under the app's services current app permission decisions and the login item | Installed app, external originals and exported copies |
 
 Reset targets the shared Glyvox app-data directory. It clears preferences for
 Glyvox, Debug and legacy Transcribar and marks legacy import complete, so old
@@ -84,6 +84,10 @@ deadline and an exact app-identity allowlist. Never use a system-wide reset, sud
 edit TCC.db. The result screen provides the Accessibility settings link: macOS may
 retain old path-based entries that the person must remove manually. Successful reset
 holds the app closed to new work and offers Quit; reopening begins onboarding.
+
+Reset also turns off Open at login through `LoginItem.remove()`. The step fails, and can
+be retried, only while macOS still reports that Glyvox opens at login. Isolated containers
+use an in-memory login item, so no render, fixture or test changes the Mac's Login Items.
 
 All destructive verification uses temporary data directories, isolated preferences,
 metadata/deletion doubles and fake permission steps. Render/E2E containers skip

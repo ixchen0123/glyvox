@@ -50,6 +50,7 @@ final class OnboardingRefinementTrial {
         config.select(kind)
         let request = RefinementSample.request(for: container)
         phase = .checking(kind)
+        container.refinementTrial = self
         task = Task { [weak self] in
             let next: Phase
             do {
@@ -103,7 +104,7 @@ extension OnboardingRefinementTrial.Phase {
 /// asks for a key, a download or a prompt; keys stay in Models.
 struct OnboardingRefinementChoice: View {
     @Environment(AppContainer.self) private var container
-    let finish: () -> Void
+    let finish: () -> Bool
     @State private var availability = AppleIntelligenceSetup.availability
     @State private var trial = OnboardingRefinementTrial(phase: .rendered)
     @State private var showsOthers = RenderMode.value("SETUP_EXPANDED") == "1"
@@ -368,7 +369,7 @@ struct OnboardingRefinementChoice: View {
 
     private var openModelsButton: some View {
         Button("Open Models") {
-            finish()
+            guard finish() else { return }
             container.navigation.openRefinement()
         }
         .buttonStyle(SoftButtonStyle())

@@ -71,6 +71,43 @@ final class ModelDownloadStateTests: XCTestCase {
         XCTAssertTrue(speech.canContinue)
     }
 
+    /// AD-280: changing the language during a download silently cancelled the promised switch. It
+    /// now goes ahead where the model supports the new language, and otherwise Models says why not.
+    func testALanguageChangedDuringADownloadIsHonoredOrExplained() throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let container = isolated.container
+        let entry = try XCTUnwrap(ModelCatalogue.entries.first { $0.id == "sherpa:senseVoiceMultilingual" })
+        let original = ASRConfig(kind: .whisperKit, language: "en")
+        func finish(_ change: (inout ASRConfig) -> Void) {
+            container.languageBlockedModels = []
+            container.settings.asr = original
+            change(&container.settings.asr)
+            container.useDownloaded(entry, insteadOf: original)
+        }
+
+        finish { _ in }
+        XCTAssertTrue(entry.isSelected(container.settings.asr))
+        finish { $0.language = "ja"; $0.chineseScript = .simplified }
+        XCTAssertTrue(entry.isSelected(container.settings.asr), "The model supports it, so nothing needs explaining")
+        XCTAssertEqual(container.settings.asr.language, "ja")
+        XCTAssertNil(container.languageBlockNotice(for: entry, installed: true))
+
+        finish { $0.language = "es" }
+        XCTAssertEqual(container.settings.asr.kind, .whisperKit, "Dictation keeps working in the new language")
+        XCTAssertEqual(container.languageBlockNotice(for: entry, installed: true), "Downloaded, but it doesn’t support Spanish. To use it, change the speech language, then choose this model.")
+        XCTAssertNil(container.languageBlockNotice(for: entry, installed: false), "Its files were deleted")
+        container.downloads.setPreviewProgress(.init(fraction: 0.5, currentFile: "weights.bin"), for: entry.config(from: original))
+        XCTAssertNil(container.languageBlockNotice(for: entry, installed: true), "It is downloading again")
+        container.downloads.setPreviewFailure(Failure.busy, for: entry.config(from: original))
+        container.settings.asr.language = "en"
+        XCTAssertNil(container.languageBlockNotice(for: entry, installed: true), "No longer the reason")
+
+        finish { $0.kind = .parakeet }
+        XCTAssertEqual(container.settings.asr.kind, .parakeet, "Another model chosen meanwhile stays")
+        XCTAssertNil(container.languageBlockNotice(for: entry, installed: true), "The user knows why")
+    }
+
     /// AD-252: another model is offered only for a source that cannot be reached, only where it
     /// has a second source, and only for the languages it recognizes.
     func testAnUnreachableSourceOffersSenseVoiceOnlyWhereItCanHelp() throws {
