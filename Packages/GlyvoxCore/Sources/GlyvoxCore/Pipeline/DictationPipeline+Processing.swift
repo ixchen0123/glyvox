@@ -154,8 +154,8 @@ extension DictationPipeline {
             discardRefinementPreparation(for: token)
             releaseSpeechSessionPin(for: token)
             // Silent, empty or cancelled sessions end without a notice; never leave
-            // their budget stop behind.
-            if keptBudgetStop?.token == token { keptBudgetStop = nil }
+            // their limit stop behind.
+            if limitStop?.token == token { limitStop = nil }
             Self.log.notice("processing timing totalMs=\(Self.elapsed(since: processingStarted)) preparationWaitMs=\(timings.preparationWaitMs) refinementRequestMs=\(timings.refinementRequestMs) postProcessingMs=\(timings.postProcessingMs) deliveryMs=\(timings.deliveryMs) historyMs=\(timings.historyMs) stopToDeliveryMs=\(timings.stopToDeliveryMs ?? -1) pressToCaptureMs=\(timings.pressToCaptureMs ?? -1)")
         }
         // Silent recordings contain no speech. Recognizers hallucinate on them
@@ -261,6 +261,8 @@ extension DictationPipeline {
             }
             speed.reviewed = true
         }
+        // A stop at the limit is explained after delivery, so the window stays for it.
+        speed.stoppedAtLimit = limitStop?.token == token
         holdsRecordingWindow = speed.holdsWindow
 
         // 4. Deliver once, then 5. hand persistence to the delivery tail.
@@ -283,9 +285,11 @@ extension DictationPipeline {
         var request: SendRequest?
         var options = SpeedOptions()
         var reviewed = false
+        /// The speech may break off mid-sentence, so it is pasted and never sent (AD-265).
+        var stoppedAtLimit = false
         // In-memory only. Identical words can have different acoustic evidence.
         var cueIndices: [Int: Int] = [:]
-        var holdsWindow: Bool { !reviewed && (request != nil || (options.showsFlagsAfterDictation && !(flags ?? []).isEmpty)) }
+        var holdsWindow: Bool { stoppedAtLimit || !reviewed && (request != nil || (options.showsFlagsAfterDictation && !(flags ?? []).isEmpty)) }
         static let none = SpeedPlan()
     }
 
@@ -386,16 +390,18 @@ extension DictationPipeline {
     /// Keeps audio that produced no transcript and says why. A retry keeps its own entry.
     private func keepForRetry(_ samples: [Float], issue: String, context: AppContext, target: InsertionTarget?,
                               token: UUID, snapshot: RecordingSnapshot, reviewOnly: Bool) {
-        var message = issue
-        if let budget = keptBudgetStop, budget.token == token {
-            // AD-077: a recording shortened by kept audio says why with its failure too.
-            keptBudgetStop = nil
-            message += " " + keptBudgetStopNotice(seconds: budget.seconds)
-        }
+        let message = explainingLimitStop(issue, token: token)
         let retried = retryingRecovery?.token == token ? retryingRecovery?.id : nil
         retryingRecovery = nil
         retain(samples, context: context, target: target, reviewOnly: reviewOnly, output: snapshot.output, profileApp: snapshot.profileApp, request: snapshot.request, issue: message, replacing: retried)
         fail(message, openRecovery: !reviewOnly)
+    }
+
+    /// AD-077, AD-265: a recording that stopped at its limit says why with its failure too.
+    private func explainingLimitStop(_ failure: String, token: UUID) -> String {
+        guard let stop = limitStop, stop.token == token else { return failure }
+        limitStop = nil
+        return failure + "\n" + stop.notice
     }
 
     /// AD-266: a recording that gave no words never disappears without a reason, and a
@@ -421,9 +427,9 @@ extension DictationPipeline {
             lastIssue = reason
             set(.idle)
         } else if silent, isLong {
-            fail(String(localized: "No sound was heard from \(snapshot.microphone.displayName). Check that it isn’t muted, or choose another microphone.", bundle: .module))
+            fail(explainingLimitStop(String(localized: "No sound was heard from \(snapshot.microphone.displayName). Check that it isn’t muted, or choose another microphone.", bundle: .module), token: token))
         } else if delivery == .practice {
-            fail(String(localized: "No speech was recognized. Try again, a little closer to the microphone.", bundle: .module))
+            fail(explainingLimitStop(String(localized: "No speech was recognized. Try again, a little closer to the microphone.", bundle: .module), token: token))
         } else {
             set(.idle)
         }

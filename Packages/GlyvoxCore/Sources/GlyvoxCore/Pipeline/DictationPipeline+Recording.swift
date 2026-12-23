@@ -135,7 +135,7 @@ extension DictationPipeline {
         // audio cannot grow meanwhile.
         let limit = Double(recordingLimitSeconds(settings.maxRecordingSeconds, asr.kind))
         let allowedSeconds = availableRecordingSeconds(for: asr)
-        let budgetLimited = allowedSeconds < limit
+        let limitNotice = limitStopReason(allowed: allowedSeconds, limit: limit, asr: asr)
         // Read earlier dictations while startup checks run, before the destination is known.
         let recentFinals = snapshot.useAppContext ? prefetchRecentFinals(appBundleId: nil) : nil
         var speechLanguage: String?
@@ -285,6 +285,7 @@ extension DictationPipeline {
         // The timer and the limit count from the start of capture, so buffered
         // audio never takes a recording past its effective limit.
         recordingStartedAt = captureStartedAt
+        recordingLimit = allowedSeconds
         stopRequestedAt = nil
         levelHistory = []
         set(.recording)
@@ -296,7 +297,8 @@ extension DictationPipeline {
         autoStopTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(remaining))
             guard let self, self.isCurrent(token) else { return }
-            if budgetLimited { self.keptBudgetStop = (token, allowedSeconds) }
+            // A release just before the limit already ended the speech: nothing is missing.
+            if !self.stopping { self.limitStop = (token, limitNotice) }
             self.finishRecording()
         }
         if let pending = pendingStartupStop, pending.token == token {
@@ -405,11 +407,13 @@ extension DictationPipeline {
         let heldSeconds = recordingStartedAt.map { Date().timeIntervalSince($0) } ?? 0
         lastRecordingDuration = seconds
         recordingStartedAt = nil
+        recordingLimit = nil
 
         guard seconds >= Self.minimumRecordingSeconds else {
             live?.cancel()
             discardRefinementPreparation()
             releaseSpeechSessionPin()
+            limitStop = nil
             if samples.isEmpty, heldSeconds >= Self.noAudioNoticeSeconds {
                 // The input ran without delivering anything (AD-160): say so rather
                 // than treat it like a tap too short to record.
@@ -457,6 +461,8 @@ extension DictationPipeline {
         pendingStartupStop = nil
         if recorder.isRecording { recorder.cancel() }
         recordingStartedAt = nil
+        recordingLimit = nil
+        limitStop = nil
         recordingAtStart = nil
         stopShiftMonitor()
         sendLocked = false

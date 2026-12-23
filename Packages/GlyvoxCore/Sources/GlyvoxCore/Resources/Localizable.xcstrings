@@ -9495,6 +9495,68 @@
         }
       }
     },
+    "Recording stopped at %@, the longest %@ can transcribe at once. Anything you said after that wasn’t recorded." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Recording stopped at %1$@, the longest %2$@ can transcribe at once. Anything you said after that wasn’t recorded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo a los %1$@, el máximo que %2$@ transcribe de una vez. Lo que dijiste después no se grabó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ が一度に文字起こしできる上限に達したため、%1$@ で録音を停止しました。その後に話した内容は録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已在 %1$@ 停止，因为这是 %2$@ 一次能转录的上限。之后说的话没有录到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已在 %1$@ 停止，因為這是 %2$@ 一次能轉錄的上限。之後說的話沒有錄到。"
+          }
+        }
+      }
+    },
+    "Recording stopped at %@, the maximum in Settings. Anything you said after that wasn’t recorded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo a los %@, el máximo fijado en Ajustes. Lo que dijiste después no se grabó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」の最大録音時間に達したため、%@ で録音を停止しました。その後に話した内容は録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已在 %@ 停止，因为到了“设置”里的最长录音时间。之后说的话没有录到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已在 %@ 停止，因為到了「設定」裡的最長錄音時間。之後說的話沒有錄到。"
+          }
+        }
+      }
+    },
     "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe." : {
       "localizations" : {
         "es" : {

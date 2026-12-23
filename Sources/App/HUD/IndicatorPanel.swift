@@ -19,6 +19,7 @@ final class IndicatorPanelController {
     private let messagePasteboard: NSPasteboard
     private let reduceMotion: () -> Bool
     private let screenFrame: () -> NSRect?
+    private let announce: @MainActor (String, NSWindow) -> Void
     private var currentStyle: HUDStyle = .classic
     private var currentDisco = false
     private var currentDiscoIntensity = AppSettings.defaultDiscoIntensity
@@ -26,6 +27,10 @@ final class IndicatorPanelController {
     private var currentLiveText = LiveTextOptions()
     private var currentPreview = false
     private var lastVisibleState: PipelineState = .idle
+    // The current session's own values: the pipeline clears them before the window has faded.
+    private var recordingStart: Date?
+    private var recordingCountdown: RecordingLimitCountdown?
+    private var stoppedAtLimit = false
     private var messageTimeoutTask: Task<Void, Never>?
     private var dismissalID: UUID?
     private var contentID = UUID()
@@ -41,7 +46,8 @@ final class IndicatorPanelController {
          liveText: @escaping () -> LiveTextOptions = { LiveTextOptions() },
          messagePasteboard: NSPasteboard = .general,
          reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
-         screenFrame: (() -> NSRect?)? = nil) {
+         screenFrame: (() -> NSRect?)? = nil,
+         announce: @escaping @MainActor (String, NSWindow) -> Void = IndicatorPanelController.postAnnouncement) {
         self.pipeline = pipeline
         self.styleProvider = style
         self.flatSurfacesProvider = flatSurfaces
@@ -51,6 +57,7 @@ final class IndicatorPanelController {
         self.liveTextProvider = liveText
         self.messagePasteboard = messagePasteboard
         self.reduceMotion = reduceMotion
+        self.announce = announce
         self.screenFrame = screenFrame ?? {
             let mouse = NSEvent.mouseLocation
             return (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
@@ -109,6 +116,15 @@ final class IndicatorPanelController {
     }
 
     func update(for state: PipelineState, isStateChange: Bool = true) {
+        if state == .recording {
+            recordingStart = pipeline.recordingStartedAt
+            recordingCountdown = RecordingLimitCountdown(limit: pipeline.hudLimit.seconds)
+        } else if state == .transcribing {
+            let notice = pipeline.hudLimit.stopNotice
+            stoppedAtLimit = notice != nil
+            // Spoken only now: during the countdown the microphone would record VoiceOver.
+            if isStateChange, let notice { announce(notice, panel) }
+        }
         switch state {
         case .idle:
             if messageTimeoutTask != nil, dismissalID == nil {
@@ -121,8 +137,9 @@ final class IndicatorPanelController {
             dismiss()
         case .failed, .notice:
             // Successful delivery already started the exit. Recovery details
-            // remain on Home; late notices must not reopen the capsule.
-            if case .notice = state, dismissalID != nil { return }
+            // remain on Home; late notices must not reopen the capsule, except the
+            // reason a recording stopped by itself after a review closed it (AD-265).
+            if case .notice = state, dismissalID != nil, pipeline.hudLimit.stopNotice == nil { return }
             // Appearance changes must neither restart the deadline nor reopen
             // a message that has already timed out.
             if !isStateChange {
@@ -176,8 +193,14 @@ final class IndicatorPanelController {
         // the final display so idle cannot bring back the recording timer.
         let reduced = reduceMotion()
         let staticEnergy = SpatialHUDMotion.energy(levels: pipeline.levelHistory, recording: lastVisibleState == .recording)
+        // A cancelled recording never publishes its duration; use its own start.
+        let elapsed = lastVisibleState == .recording
+            ? recordingStart.map { Date().timeIntervalSince($0) } ?? pipeline.lastRecordingDuration
+            : pipeline.lastRecordingDuration
         let snapshot = HUDSnapshot(state: lastVisibleState, levels: pipeline.levelHistory,
-                                   elapsed: pipeline.lastRecordingDuration,
+                                   elapsed: elapsed,
+                                   countdown: recordingCountdown?.reading(after: elapsed),
+                                   stoppedAtLimit: stoppedAtLimit,
                                    visualizerTime: spatialAnimation.motion.phase,
                                    visualizerEnergy: reduced ? staticEnergy : spatialAnimation.motion.energy,
                                    visualizerDisco: reduced ? .still(energy: staticEnergy, intensity: currentDiscoIntensity)
@@ -207,6 +230,12 @@ final class IndicatorPanelController {
     }
 
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "hud")
+
+    private static func postAnnouncement(_ text: String, from window: NSWindow) {
+        NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [
+            .announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
+    }
 
     /// An ordered-out panel still owns its SwiftUI graph and its animation clocks.
     private func releaseContent() {
@@ -297,10 +326,14 @@ struct RecordingHUDView: View {
             } else if showPreview {
                 LivePreviewCard(text: shownText, options: liveText)
             }
-            IndicatorView(pipeline: pipeline, snapshot: snapshot, style: style, timer: timer,
-                          discoEnabled: discoEnabled, discoIntensity: discoIntensity,
-                          messageMaxWidth: messageMaxWidth, messageMaxHeight: messageMaxHeight,
-                          messagePasteboard: messagePasteboard, spatialAnimation: spatialAnimation)
+            if snapshot == nil, let pipeline, pipeline.isRecording, let start = pipeline.recordingStartedAt,
+               let countdown = RecordingLimitCountdown(limit: pipeline.hudLimit.seconds) {
+                TimelineView(.explicit(countdown.changes(from: start))) { context in
+                    indicator(countdown.reading(after: context.date.timeIntervalSince(start)))
+                }
+            } else {
+                indicator(nil)
+            }
         }
         .fixedSize()
         .transformEnvironment(\.usesFlatSurfaces) { value in
@@ -312,6 +345,26 @@ struct RecordingHUDView: View {
             if let pipeline { previewNotice?.present(message, for: HUDPreviewNotice.seconds(for: pipeline)) }
         }
     }
+
+    private func indicator(_ countdown: RecordingLimitCountdown.Reading?) -> some View {
+        IndicatorView(pipeline: pipeline, snapshot: snapshot, style: style, timer: timer, countdown: countdown,
+                      discoEnabled: discoEnabled, discoIntensity: discoIntensity,
+                      messageMaxWidth: messageMaxWidth, messageMaxHeight: messageMaxHeight,
+                      messagePasteboard: messagePasteboard, spatialAnimation: spatialAnimation)
+    }
+}
+
+/// The current recording's limit as the recording window needs it (AD-265).
+struct HUDRecordingLimit: Equatable {
+    /// Seconds from `recordingStartedAt` to the automatic stop, whatever sets it.
+    var seconds: TimeInterval?
+    /// Why the recording being processed stopped by itself; nil when the user stopped
+    /// it, and for a retry of an older recording.
+    var stopNotice: String?
+}
+
+extension DictationPipeline {
+    var hudLimit: HUDRecordingLimit { HUDRecordingLimit(seconds: recordingLimit, stopNotice: limitStopNotice) }
 }
 
 /// Live text floats above the capsule. The newest lines stay crisp at the
@@ -764,6 +817,9 @@ struct HUDSnapshot {
     var state: PipelineState
     var levels: [Float]
     var elapsed: TimeInterval
+    /// Shown while recording, in place of the timer.
+    var countdown: RecordingLimitCountdown.Reading?
+    var stoppedAtLimit = false
     /// Deterministic animation phase for previews; delivery snapshots stay still.
     var visualizerTime: TimeInterval = 1.4
     var visualizerEnergy: Double?
@@ -778,11 +834,15 @@ struct IndicatorView: View {
     static let contentInset: CGFloat = 6
     static let textOuterInset: CGFloat = 12
     static let visualizerSize = CGSize(width: 82, height: 22)
+    private static let spacing: CGFloat = 8
+    /// The highlighted countdown is as tall as the well, so it sits closer to it.
+    private static let countdownGap: CGFloat = 4
 
     var pipeline: DictationPipeline?
     var snapshot: HUDSnapshot?
     var style: HUDStyle = .classic
     var timer: HUDTimerOptions
+    var countdown: RecordingLimitCountdown.Reading?
     var discoEnabled: Bool
     var discoIntensity: Double
     var messageMaxWidth: CGFloat = 560
@@ -792,6 +852,7 @@ struct IndicatorView: View {
 
     init(pipeline: DictationPipeline? = nil, snapshot: HUDSnapshot? = nil, style: HUDStyle = .classic,
          timer: HUDTimerOptions = HUDTimerOptions(),
+         countdown: RecordingLimitCountdown.Reading? = nil,
          discoEnabled: Bool = false,
          discoIntensity: Double = AppSettings.defaultDiscoIntensity,
          messageMaxWidth: CGFloat = 560, messageMaxHeight: CGFloat = 420,
@@ -801,6 +862,7 @@ struct IndicatorView: View {
         self.snapshot = snapshot
         self.style = style
         self.timer = timer
+        self.countdown = countdown ?? snapshot?.countdown
         self.discoEnabled = discoEnabled
         self.discoIntensity = discoIntensity
         self.messageMaxWidth = messageMaxWidth
@@ -810,6 +872,7 @@ struct IndicatorView: View {
     }
 
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var state: PipelineState { snapshot?.state ?? pipeline?.state ?? .idle }
     private var levels: [Float] { snapshot?.levels ?? pipeline?.levelHistory ?? [] }
@@ -820,25 +883,18 @@ struct IndicatorView: View {
                 HUDMessageView(message: message, allowsCopy: state.hudAllowsCopy, maxWidth: messageMaxWidth,
                                maxHeight: messageMaxHeight, pasteboard: messagePasteboard)
             } else {
-                HStack(spacing: 8) {
-                    if showsTimer && timer.position == .left {
-                        ElapsedTime(pipeline: pipeline, snapshot: snapshot).fixedSize()
-                            .padding(.leading, Self.textOuterInset - Self.contentInset)
-                            .accessibilityIdentifier("hud.timer")
-                    }
+                HStack(spacing: 0) {
+                    if timer.position == .left { clock }
                     visualizer
                         .accessibilityIdentifier("hud.visualizer")
-                    if showsTimer && timer.position == .right {
-                        ElapsedTime(pipeline: pipeline, snapshot: snapshot).fixedSize()
-                            .padding(.trailing, Self.textOuterInset - Self.contentInset)
-                            .accessibilityIdentifier("hud.timer")
-                    }
+                    if timer.position == .right { clock }
                     if let caption {
                         Text(caption)
                             .font(.system(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.white.opacity(0.7))
+                            .foregroundStyle(Color.white.opacity(showsLimitStop ? 0.95 : 0.7))
                             .fixedSize()
                             .environment(\.layoutDirection, layoutDirection)
+                            .padding(.leading, Self.spacing)
                             .padding(.trailing, Self.textOuterInset - Self.contentInset)
                             .accessibilityIdentifier("hud.status")
                     }
@@ -868,9 +924,32 @@ struct IndicatorView: View {
             }
         }
         .environment(\.colorScheme, .dark)
+        // The capsule widens once, when the countdown starts. Replacing the timer barely
+        // changes the width, so that swap is immediate, like a timer that gains a digit.
+        .animation(reduceMotion || timer.isEnabled ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.28), value: showsCountdown)
     }
 
     private var showsTimer: Bool { timer.isEnabled && state == .recording }
+    private var showsCountdown: Bool { countdown != nil && state == .recording }
+    private var showsLimitStop: Bool {
+        state == .transcribing && (snapshot?.stoppedAtLimit ?? (pipeline?.hudLimit.stopNotice != nil))
+    }
+
+    /// The timer, or the countdown that replaces it near the limit. The countdown also
+    /// shows with the timer off, on the side Timer position names.
+    @ViewBuilder private var clock: some View {
+        if showsCountdown, let countdown {
+            RecordingCountdownLabel(reading: countdown, height: Self.visualizerSize.height)
+                .environment(\.layoutDirection, layoutDirection)
+                .padding(timer.position == .left ? .trailing : .leading, Self.countdownGap)
+                .transition(.recordingCountdown)
+        } else if showsTimer {
+            ElapsedTime(pipeline: pipeline, snapshot: snapshot).fixedSize()
+                .padding(timer.position == .left ? .leading : .trailing, Self.textOuterInset - Self.contentInset)
+                .padding(timer.position == .left ? .trailing : .leading, Self.spacing)
+                .accessibilityIdentifier("hud.timer")
+        }
+    }
 
     /// Processing status, or while recording the send lock or Edit target (AD-104).
     private var caption: String? {
@@ -882,6 +961,9 @@ struct IndicatorView: View {
         }
         if state == .inserting, pipeline?.isSendPending == true {
             return String(localized: "Sending", comment: "Recording window status")
+        }
+        if showsLimitStop {
+            return String(localized: "Limit reached · Transcribing", comment: "Recording window status: the recording stopped by itself at its limit")
         }
         return state.hudCaption
     }

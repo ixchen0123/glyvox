@@ -242,6 +242,12 @@ public final class DictationPipeline {
     public internal(set) var levelHistory: [Float] = []
     public static let levelHistoryLength = 22
     public internal(set) var recordingStartedAt: Date?
+    /// Seconds from `recordingStartedAt` to the automatic stop, whatever sets it
+    /// (AD-265); nil when nothing is recording.
+    public internal(set) var recordingLimit: TimeInterval?
+    /// Why the dictation being processed stopped by itself. Nil when the user stopped
+    /// it, and for a retry of an older recording.
+    public var limitStopNotice: String? { limitStop?.token == generation ? limitStop?.notice : nil }
     public internal(set) var lastRecordingDuration: TimeInterval = 0
 
     public var onStateChange: ((PipelineState) -> Void)?
@@ -363,9 +369,8 @@ public final class DictationPipeline {
     /// A provider's effective recording limit for the saved setting; tests shorten it.
     var recordingLimitSeconds: (Int, ASRProviderKind) -> Int = { SpeechInputLimits.recordingSeconds($0, for: $1) }
     var minimumRecordingWithinBudget = DictationPipeline.minimumBudgetedRecordingSeconds
-    /// The session whose auto-stop came from the kept-audio budget, with the
-    /// duration it was allowed.
-    var keptBudgetStop: (token: UUID, seconds: Double)?
+    /// The session that stopped at its recording limit, with the reason to show.
+    var limitStop: (token: UUID, notice: String)?
     /// The session whose capture started before its recording state, while the
     /// destination and app context are being read.
     var startingCapture: UUID?

@@ -266,7 +266,7 @@ final class AppProfileRuleTests: XCTestCase {
             XCTAssertEqual(fixture.pipeline.availableRecordingSeconds, 600)
             XCTAssertFalse(fixture.pipeline.keptAudioShortensNextRecording)
 
-            // A recording into the rule's app stops at its model's limit, with no kept-audio notice.
+            // A recording into the rule's app stops at its model's limit, and names that model, not kept audio.
             fixture.frontmost = "dev.warp.Warp"
             try await fixture.pipeline.startFromAutomation()
             XCTAssertEqual(fixture.preflightASR?.kind, .parakeet)
@@ -275,7 +275,9 @@ final class AppProfileRuleTests: XCTestCase {
             XCTAssertFalse(fixture.pipeline.isRecording, "The rule's model limit stops the recording")
             try await fixture.waitIdle()
             XCTAssertEqual(try fixture.history.recent().first?.asrEngine, bound.engineID)
-            XCTAssertEqual(fixture.pipeline.state, .idle, "A provider limit is not a kept-audio stop")
+            guard case .notice(let notice, _) = fixture.pipeline.state else { return XCTFail("The stop must be explained") }
+            XCTAssertEqual(notice, RecordingLimitStop.service(name: bound.displayName, seconds: 1).notice,
+                           "A provider limit is not a kept-audio stop")
 
             // The chosen profile's shorter limit does not shorten the rule's recording.
             fixture.pipeline.recordingLimitSeconds = { requested, kind in kind == .senseVoice ? 1 : requested }

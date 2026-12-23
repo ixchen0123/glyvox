@@ -237,6 +237,10 @@ extension DictationPipeline {
                 report.notice = Self.flagNotice(flags)
                 report.noticeRequiresAttention = false
             }
+        case .send where speed.stoppedAtLimit:
+            report.submitted = false
+            report.notice = String(localized: "Pasted, not sent.", bundle: .module)
+            report.noticeRequiresAttention = false
         case .send(let window):
             switch await performSend(window: window, target: target, stopRequested: stopRequested, token: token) {
             case true?:
@@ -293,7 +297,7 @@ extension DictationPipeline {
         var notice = report.notice
         var noticeRequiresAttention = report.noticeRequiresAttention
         holdsRecordingWindow = false
-        defer { if keptBudgetStop?.token == token { keptBudgetStop = nil } }
+        defer { if limitStop?.token == token { limitStop = nil } }
         if refinement.llmError != nil, notice == nil {
             let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module)
                 : refinement.failure == .offline ? String(localized: "You’re offline", bundle: .module) : String(localized: "Refinement unavailable", bundle: .module)
@@ -348,9 +352,9 @@ extension DictationPipeline {
         // A cancelled session no longer owns the state, the HUD or the last
         // issue, which a newer session may already use.
         let ownsState = !report.cancelledBeforeWriting
-        if let budget = keptBudgetStop, budget.token == token {
-            // The recording ended early: say so before any delivery notice.
-            notice = [keptBudgetStopNotice(seconds: budget.seconds), notice].compactMap { $0 }.joined(separator: " ")
+        if let stop = limitStop, stop.token == token {
+            // The recording ended by itself: say so before any delivery notice.
+            notice = [stop.notice, notice].compactMap { $0 }.joined(separator: "\n")
             noticeRequiresAttention = true
         }
         let historyStarted = ProcessInfo.processInfo.systemUptime
