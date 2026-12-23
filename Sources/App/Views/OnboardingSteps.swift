@@ -35,6 +35,13 @@ struct OnboardingSpeechStep: View {
                  : String(localized: "Your voice never leaves this Mac."))
                 .appFont(.body).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+            if speech.useCloud {
+                Text("This is only for speech recognition. In the last step, a Claude or ChatGPT subscription can tidy your words.")
+                    .supportingText()
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("onboarding.speech-only")
+            }
 
             SettingsCard {
                 if speech.useCloud { cloud } else { local }
@@ -623,121 +630,6 @@ struct OnboardingDoneStep: View {
     }
 }
 
-/// Setup's refinement choice, offered after practice so the user has just seen the raw
-/// transcript. On-device Apple Intelligence is one click; nothing here asks for a key,
-/// a download or a prompt. Every other provider stays in Models.
-struct OnboardingRefinementChoice: View {
-    @Environment(AppContainer.self) private var container
-    let finish: () -> Void
-    @State private var availability = AppleIntelligenceSetup.availability
-
-    private var llm: LLMConfig { container.settings.llm }
-    private var available: Bool { availability == .available }
-    /// The speech language Apple Intelligence cannot write, by name. Setup then
-    /// explains it and points to Models instead of offering the one-click choice.
-    private var unsupportedLanguage: String? { AppleIntelligenceSetup.unsupportedLanguageName(for: container.speechConfig) }
-    private var offersAppleIntelligence: Bool { available && unsupportedLanguage == nil }
-    /// The saved active profile, not practice's temporary override. A profile that
-    /// skips refinement, such as Verbatim, keeps the transcript whatever provider is set.
-    private var profile: RefinementProfile { container.profiles.activeProfile }
-    private var keepsExactWords: Bool { !profile.usesLLM }
-
-    var body: some View {
-        SettingsCard {
-            HStack(spacing: Theme.controlSpacing) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, height: 28)
-                    .background { NeumorphicSurface(shape: RoundedRectangle(cornerRadius: 8, style: .continuous), inset: true, depth: 1.5) }
-                VStack(alignment: .leading, spacing: 2) {
-                    title.appFont(.body, weight: .medium)
-                    detail.supportingText().fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("onboarding.refinement")
-                Spacer(minLength: Theme.controlSpacing)
-                action
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            // Someone who turns Apple Intelligence on in System Settings comes back to the choice.
-            availability = AppleIntelligenceSetup.availability
-        }
-    }
-
-    private var title: Text {
-        if keepsExactWords {
-            return profile.name.isEmpty ? Text("This profile keeps your exact words") : Text("\(profile.displayName) keeps your exact words")
-        }
-        return switch llm.kind {
-        case .none: offersAppleIntelligence ? Text("Tidy your words with Apple Intelligence") : Text("Let AI tidy your words")
-        case .appleIntelligence: Text("Apple Intelligence tidies your words")
-        default: Text("Your words are tidied by \(llm.displayName)")
-        }
-    }
-
-    private var detail: Text {
-        if keepsExactWords {
-            return switch llm.kind {
-            case .none where offersAppleIntelligence:
-                Text("This profile skips tidying. Apple Intelligence can tidy profiles that use refinement, on this Mac with no API key.")
-            case .none:
-                Text("This profile skips tidying. To tidy words, set up refinement in Models and use a profile that refines.")
-            case .appleIntelligence:
-                Text("This profile skips tidying. Apple Intelligence tidies profiles that use refinement.")
-            default:
-                Text("This profile skips tidying. \(llm.displayName) tidies profiles that use refinement.")
-            }
-        }
-        return switch llm.kind {
-        case .none:
-            if offersAppleIntelligence {
-                Text("Removes filler words and fixes punctuation. It runs on this Mac, with no API key or download.")
-            } else if available, let unsupportedLanguage {
-                Text("Apple Intelligence can’t write \(unsupportedLanguage) yet. You can set up another way to tidy your words in Models.")
-            } else {
-                AppleIntelligenceSetup.explanation(availability)
-            }
-        case .appleIntelligence:
-            if !available {
-                AppleIntelligenceSetup.explanation(availability)
-            } else if let unsupportedLanguage {
-                Text("Apple Intelligence can’t write \(unsupportedLanguage) yet, so your words may stay as you said them. You can change this in Models.")
-            } else {
-                Text("On this Mac. You can change or turn this off in Models.")
-            }
-        default: Text("You can change this in Models.")
-        }
-    }
-
-    @ViewBuilder private var action: some View {
-        switch llm.kind {
-        case .none where !keepsExactWords && availability == .notEnabled,
-             .appleIntelligence where !keepsExactWords && availability == .notEnabled:
-            // Setup stays open; returning to Glyvox checks availability again.
-            Button("Open System Settings") { AppleIntelligenceSetup.openSystemSettings() }
-                .buttonStyle(SoftButtonStyle())
-                .accessibilityIdentifier("onboarding.open-apple-intelligence-settings")
-        case .none where offersAppleIntelligence:
-            Button("Use Apple Intelligence") { container.settings.chooseRefinement(.appleIntelligence) }
-                .buttonStyle(SoftButtonStyle())
-                .accessibilityIdentifier("onboarding.use-apple-intelligence")
-        case .appleIntelligence:
-            Button("Turn Off") { container.settings.chooseRefinement(.none) }
-                .buttonStyle(SoftButtonStyle())
-                .accessibilityIdentifier("onboarding.refinement-off")
-        default:
-            Button("Open Models") {
-                finish()
-                container.navigation.page = .models
-            }
-            .buttonStyle(SoftButtonStyle())
-            .accessibilityIdentifier("onboarding.refinement-models")
-        }
-    }
-}
-
 /// Apple Intelligence availability for setup, from the same system check refinement
 /// uses. Renders and fixtures inject it with `GLYVOX_RENDER_APPLE_INTELLIGENCE`.
 enum AppleIntelligenceSetup {
@@ -765,14 +657,14 @@ enum AppleIntelligenceSetup {
         return AppleIntelligenceRefiner.unsupportedLanguageName(for: config)
     }
 
-    static func explanation(_ availability: AppleIntelligenceRefiner.Availability) -> Text {
+    static func explanation(_ availability: AppleIntelligenceRefiner.Availability) -> String {
         switch availability {
-        case .available: Text("Apple Intelligence is ready on this Mac.")
-        case .requiresNewerSystem: Text("Apple Intelligence needs macOS 26 or later. You can set up another way to tidy your words in Models.")
-        case .deviceNotEligible: Text("This Mac can’t run Apple Intelligence. You can set up another way to tidy your words in Models.")
-        case .notEnabled: Text("Turn on Apple Intelligence in System Settings, then come back here. Or set it up later in Models.")
-        case .modelNotReady: Text("Apple Intelligence is still getting ready on this Mac. Try again soon, or set it up later in Models.")
-        case .unavailable: Text("Apple Intelligence isn’t available right now. You can set up a way to tidy your words later in Models.")
+        case .available: String(localized: "Apple Intelligence is ready on this Mac.")
+        case .requiresNewerSystem: String(localized: "Apple Intelligence needs macOS 26 or later. You can set up another way to tidy your words in Models.")
+        case .deviceNotEligible: String(localized: "This Mac can’t run Apple Intelligence. You can set up another way to tidy your words in Models.")
+        case .notEnabled: String(localized: "Turn on Apple Intelligence in System Settings, then come back here. Or set it up later in Models.")
+        case .modelNotReady: String(localized: "Apple Intelligence is still getting ready on this Mac. Try again soon, or set it up later in Models.")
+        case .unavailable: String(localized: "Apple Intelligence isn’t available right now. You can set up a way to tidy your words later in Models.")
         }
     }
 }

@@ -156,6 +156,26 @@ struct ModelsPage: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page.onChange(of: container.navigation.scrollsToRefinement, initial: true) { _, requested in
+                guard requested else { return }
+                container.navigation.scrollsToRefinement = false
+                Task {
+                    // Installed models add rows above; measure them before jumping.
+                    await refreshInstalled()
+                    // One turn for that layout. Never animated: see SettingsSearchScaffold.
+                    try? await Task.sleep(for: .milliseconds(50))
+                    var jump = Transaction()
+                    jump.disablesAnimations = true
+                    withTransaction(jump) { proxy.scrollTo(Self.refinementSection, anchor: .top) }
+                }
+            }
+        }
+    }
+
+    private static let refinementSection = "models.refinement"
+
+    @ViewBuilder private var page: some View {
         @Bindable var settings = container.settings
         PageScaffold(.models) {
             if container.profiles.activeProfile.speechModel != nil {
@@ -223,6 +243,7 @@ struct ModelsPage: View {
             }) {
                 RefinementSettings()
             }
+            .id(Self.refinementSection)
 
             if settings.livePreviewEnabled && settings.livePreviewSource == .appleSpeech { SpeechPreviewSettings() }
 
