@@ -69,7 +69,7 @@ export const changelog: ChangelogText = {
       {
         title: "Tu modelo de voz en línea guardado se respeta",
         description:
-          "Si el modelo en línea que habías guardado ya no estaba en la lista de Glyvox, se usaba otro sin avisarte. Ahora se usa tal como lo guardaste, y Modelos te indica que no está en la lista.",
+          "Si el modelo en línea que habías guardado ya no estaba en la lista de Glyvox, se usaba otro sin avisarte. Ahora se mantiene el modelo que elijas, y Modelos te indica si no está en la lista. Si Glyvox ya lo había sustituido, seguirá usando el sustituto; puedes cambiarlo en Modelos.",
       },
       {
         title:

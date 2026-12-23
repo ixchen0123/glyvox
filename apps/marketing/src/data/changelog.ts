@@ -127,7 +127,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Your saved online speech model stays yours",
         description:
-          "If Glyvox no longer listed the online model you had saved, it used another one without telling you. It now uses the model exactly as you saved it, and Models tells you that it isn’t in the list.",
+          "If Glyvox no longer listed the online model you had saved, it used another one without telling you. It now keeps the model you choose, and Models tells you if it isn’t in the list. If Glyvox had already replaced yours, it keeps using the replacement; you can change it in Models.",
         kind: "fixed",
       },
       {
