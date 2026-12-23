@@ -30,13 +30,83 @@ public enum LocalASRDecodeBudget {
     }
 }
 
+/// Whether a decoder ended by itself or ran into its output cap (AD-263). Read from what each
+/// pinned runtime reports; check these against its source when a pin moves.
+extension LocalASRDecodeBudget {
+    /// About the most tokens a speech tokenizer needs for `text`, without loading one, so that
+    /// ordinary speech needs no other check. On the evaluation texts Qwen's tokenizer used at
+    /// most 0.73 of this and Cohere's at most 1.24 (Cantonese, Chinese 1.14).
+    static func generousTokenCount(_ text: String) -> Int {
+        var tenths = 0
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 0x41...0x5A, 0x61...0x7A, 0xC0...0x24F: tenths += 6 // Latin letters share tokens
+            case ..<0x900, 0x1E00...0x1EFF: tenths += 10
+            case 0xFFFD: tenths += 30 // each byte of a broken character can be a token
+            default: tenths += 15
+            }
+        }
+        return tenths / 10
+    }
+
+    /// speech-swift returns only text, so its tokens are counted again, and only for text that
+    /// could have filled the cap: counting loads the tokenizer. The count misses the language
+    /// prefix and can differ where the model spelled a word in other pieces, hence the margin;
+    /// measured speech used at most 66% of the cap. A loop needs less proof: nobody repeats a
+    /// phrase at half the cap's rate, eight tokens a second.
+    static func qwenEnd(_ text: String, maxTokens: Int, tokenCount: () -> Int?) -> LocalASRDecode.End {
+        let near = Int(Double(maxTokens) * 0.9)
+        guard generousTokenCount(text) >= near else { return .complete }
+        let count = tokenCount()
+        if let count, count >= near { return .truncated }
+        return (count ?? maxTokens) >= maxTokens / 2 && endsInLoop(text) ? .truncated : .complete
+    }
+
+    /// speech-swift's default `CohereTranscribeDecodingOptions.maxTokens`.
+    static let cohereTokens = 512
+    /// The slightly smaller cap that shows whether the first one was reached.
+    static let cohereConfirmationTokens = 504
+
+    /// `shorter` decodes the same audio with `cohereConfirmationTokens`. Greedy decoding gives
+    /// the same text unless the cap cut it. Asked only for text long enough to have reached it,
+    /// which leaves room for Cohere's tokenizer needing more than the estimate.
+    static func cohereEnd(_ text: String, shorter: () -> String) -> LocalASRDecode.End {
+        guard generousTokenCount(text) >= cohereConfirmationTokens * 4 / 5 else { return .complete }
+        return endsInLoop(text) || shorter() != text ? .truncated : .complete
+    }
+
+    /// sherpa-onnx's FireRedASR search stops after eight tokens per second of audio.
+    static func fireRedEnd(tokenCount: Int, sampleCount: Int) -> LocalASRDecode.End {
+        let seconds = Double(sampleCount) / 16_000
+        let cap = Int(seconds * 8)
+        // The runtime counts feature frames, which can round one token down. A short part
+        // cannot be halved, so there a guess would fail a good dictation.
+        let near = seconds >= LocalASRRecovery.splitSeconds ? cap - 1 : cap
+        return tokenCount > 0 && tokenCount >= near ? .truncated : .complete
+    }
+
+    /// FluidAudio's `TdtConfig.maxTokensPerChunk`.
+    static let parakeetTokens = 150
+
+    static func parakeetEnd(tokenCount: Int) -> LocalASRDecode.End { tokenCount >= parakeetTokens ? .truncated : .complete }
+
+    /// The text's last words repeat like a decoder loop. True speech can too, so this only
+    /// supports a decision the length of the text already allows.
+    private static func endsInLoop(_ text: String) -> Bool {
+        let units = TranscriptRepetition.units(text)
+        guard let loop = TranscriptRepetition.loop(in: units) else { return false }
+        return units.count - loop.remove.upperBound < loop.period
+    }
+}
+
 /// Checks local speech output before refinement (AD-082, AD-098):
 ///  1. an empty result on audible audio gets one relaxed retry (engines that support it);
 ///  2. under Auto, a result in a script none of the user's languages use, or a
 ///     Latin-only result the engine's own language probe attributes to one of the
 ///     user's languages written in another script (a probable translation, Whisper),
 ///     is decoded once more with the best explicit language the same model supports;
-///  3. decoder loops are cut to one occurrence.
+///  3. decoder loops are cut to one occurrence. Engines handle a decoder that stopped
+///     early themselves (`LocalASRRecovery`), so no speech is missing after a loop.
 /// Retries reuse the same engine and lease; models are never switched. Retry
 /// failures keep the first result. Every action is recorded on the transcript.
 public enum LocalASROutputGuard {
