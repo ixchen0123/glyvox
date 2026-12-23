@@ -182,7 +182,7 @@
 
       #tiles {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 0 24px;
         margin-top: 12px;
       }
@@ -506,6 +506,11 @@
         text-align: right;
       }
 
+      @media (max-width: 1100px) {
+        #tiles {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
       @media (max-width: 900px) {
         .cols {
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -747,7 +752,8 @@
             : k;
 
       // Every metric becomes bins of { from, to, value, part }: a level holds
-      // through its bin, a flow happened inside it. `part` is a subset of value.
+      // through its bin, a flow happened inside it. `part` is a subset of value,
+      // which `whole` names. Mac downloads are known only within those two.
       const site = data.site ?? [];
       const siteStart = site[0]?.day;
       const metrics = [
@@ -755,7 +761,14 @@
         { id: "views", name: "GitHub 瀏覽", part: "不重複訪客" },
         { id: "clones", name: "Clone", part: "不重複來源" },
         { id: "visit", name: "官網瀏覽", site: true },
-        { id: "download", name: "官網下載", site: true },
+        {
+          id: "mac",
+          name: "官網下載（Mac）",
+          part: "確定",
+          whole: "最多",
+          hint: "同一天不到 5 次的系統會合併，那天只知道範圍",
+        },
+        { id: "download", name: "官網下載（全部）", site: true },
         { id: "forks", name: "Fork", level: true },
         { id: "issues", name: "未結議題", level: true },
         { id: "prs", name: "開放 PR", level: true },
@@ -785,8 +798,23 @@
           .filter((r) => r.dimension === "total")
           .map((r) => [r.event + r.day, r.n]),
       );
+      const systems = {};
+      for (const r of site)
+        if (r.event === "download" && r.dimension === "os")
+          (systems[r.day] ??= {})[r.label] = r.n;
+      // Mac downloads of one day as [at most, certain]. Systems under five are
+      // merged into "other"; downloads before systems were counted have none.
+      function macDownloads(total, { macos, other = 0, ...rest } = {}) {
+        const named = Object.values(rest).reduce((t, v) => t + v, 0);
+        const hidden = macos === undefined ? Math.max(0, other - 4) : other;
+        return [total - named - hidden, macos ?? 0];
+      }
       function daily(m, day) {
         if (m.level) return [data.repo?.[day]?.[m.id]];
+        if (m.id === "mac")
+          return siteStart && day >= siteStart
+            ? macDownloads(siteDays.get("download" + day) ?? 0, systems[day])
+            : [];
         if (m.part) return data["daily_" + m.id]?.[day] ?? [];
         if (m.id === "files") return [fileDays[day]];
         if (!siteStart || day < siteStart) return [];
@@ -870,7 +898,12 @@
         };
       }
       const known = (bins) => bins.filter((b) => b.value != null);
-      const sum = (bins) => bins.reduce((t, b) => t + b.value, 0);
+      const sum = (bins, key = "value") => bins.reduce((t, b) => t + b[key], 0);
+      function tally(m, bins) {
+        const most = sum(bins),
+          certain = m.whole ? sum(bins, "part") : most;
+        return certain === most ? most : n(certain) + "–" + n(most);
+      }
       function headline(m) {
         const s = series(m);
         const bins = known(s.bins);
@@ -889,13 +922,16 @@
         if (!bins.length) return { value: null, note: [] };
         // One GitHub day stands in for the last 24 hours.
         if (m.part && state.range === "24h")
-          return { value: bins.at(-1).value, note: [utcDay(bins.at(-1).from)] };
+          return {
+            value: tally(m, bins.slice(-1)),
+            note: [utcDay(bins.at(-1).from)],
+          };
         const days = ranges[state.range];
         const before = dayBins(m, dayList(2 * days).slice(0, days));
         const full = days > 1 && before.every((b) => b.value != null);
         return {
-          value: sum(bins),
-          note: [full && "前期 " + n(sum(before))],
+          value: tally(m, bins),
+          note: [full && "前期 " + n(tally(m, before))],
         };
       }
 
@@ -983,7 +1019,7 @@
                 height: h,
                 fill: !b.value
                   ? "var(--line)"
-                  : spans(b, s.step)
+                  : spans(b, s.step) || (m.whole && b.part < b.value)
                     ? "var(--tint)"
                     : "var(--accent)",
               }),
@@ -1000,6 +1036,7 @@
               {
                 class: "tile",
                 "data-id": m.id,
+                title: m.hint,
                 "aria-pressed": String(m.id === state.metric),
                 onclick: () => {
                   keep("metric", m.id);
@@ -1096,7 +1133,7 @@
       const rowsOf = (m, b) =>
         m.part
           ? [
-              [b.value, "次", "second"],
+              [b.value, m.whole ?? "次", "second"],
               [b.part, m.part, "first"],
             ]
           : [[b.value, m.name]];
@@ -1289,7 +1326,10 @@
       }
 
       function table(m, s) {
-        const head = ["時間", ...(m.part ? ["次數", m.part] : [m.name])];
+        const head = [
+          "時間",
+          ...(m.part ? [m.whole ?? "次數", m.part] : [m.name]),
+        ];
         return [
           el(
             "div",
@@ -1401,7 +1441,7 @@
         $("legend").replaceChildren(
           ...(m.part && kind === "chart"
             ? [
-                el("span", {}, el("i", { class: "second" }), "次數"),
+                el("span", {}, el("i", { class: "second" }), m.whole ?? "次數"),
                 el("span", {}, el("i"), m.part),
               ]
             : []),

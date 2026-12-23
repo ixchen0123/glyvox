@@ -270,3 +270,21 @@ test("visitor categories under five merge into other before they leave D1", asyn
   for (const hidden of ["LI", "reddit", "tablet", "linux", "opera", "ko"])
     assert.ok(!labels.includes(hidden), hidden);
 });
+
+test("Mac downloads are a range where a day's systems are merged or missing", () => {
+  const page = readFileSync(
+    new URL("../scripts/growth/dashboard.html", import.meta.url),
+    "utf8",
+  );
+  const [source] = page.match(/function macDownloads\([\s\S]*?\n {6}\}/);
+  const mac = new Function(`return ${source}`)();
+  // [at most, certain]
+  assert.deepEqual(mac(45, { macos: 10, windows: 35 }), [10, 10]);
+  assert.deepEqual(mac(21, { macos: 9, linux: 8, other: 4 }), [9, 9]);
+  assert.deepEqual(mac(7, { other: 7 }), [4, 0]);
+  assert.deepEqual(mac(3, { other: 3 }), [3, 0]);
+  assert.deepEqual(mac(12, { windows: 12 }), [0, 0]);
+  assert.deepEqual(mac(58, { macos: 10, windows: 35 }), [23, 10]);
+  assert.deepEqual(mac(27), [27, 0]);
+  assert.deepEqual(mac(0), [0, 0]);
+});

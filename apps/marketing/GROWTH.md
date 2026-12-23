@@ -47,6 +47,13 @@ The next run restores available daily totals within GitHub's rolling 14 days.
 Do not sum rolling totals or daily uniques. Missed hourly snapshots and
 historical top lists cannot be reconstructed.
 
+The Mac tile shows website downloads by Macs beside the unchanged total, which
+also counts requests from systems Glyvox cannot run on (AD-239). It reads the
+daily `os` counts, so it has no hourly view. On a day with fewer than five Mac
+downloads, or before systems were counted, it shows a range: the certain count
+and the most it can be. It still counts requests, not people: a program can claim
+to be a Mac, and an iPad asking for desktop pages looks like one.
+
 ## Optional local archive
 
 Run `python3 -B scripts/growth/collect.py` for an independent local snapshot
