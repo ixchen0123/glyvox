@@ -269,13 +269,32 @@ failure or cancellation. Each deletion has a two-second limit; cleanup failure i
 logged without credentials or audio and does not discard a successful transcript.
 If the network is unavailable, retained resources can be removed in the Soniox console.
 
+AssemblyAI, Gemini, Speechmatics and Soniox, in dictation and in Transcribe, read a
+job's status and its result through one `CloudSpeechReader` (AD-290), because a failed
+read also deletes the job the provider is still working on. It repeats HTTP 408, 429
+and 5xx, timeouts and lost connections, up to four in a row, after 1, 2, 4 and 8
+seconds or the provider's `Retry-After` (seconds or a date). A wait that would pass the
+deadline ends at once with the provider's reason. Other statuses, such as 401 or 404,
+fail at once. It sends only GET: uploads and job creation are never repeated, since a
+repeat could be billed twice. One read may take 20 seconds (120 in Transcribe), so a
+silently dropped connection leaves time for another.
+
+Checks start 0.5 seconds apart, then 1 second after ten checks and 2 seconds after
+twenty. Repeated checks follow the same spacing, so no minute holds more than 43;
+AssemblyAI refuses more than
+[60 a minute for one transcript](https://www.assemblyai.com/docs/pre-recorded-audio/rate-limits)
+(checked 2026-12-24). Any speech request that still ends in 429 says that the provider's
+rate or quota limit was reached, and dictation keeps the recording for a retry.
+
 Paid Deepgram/ElevenLabs keyterm add-ons are not enabled automatically. The local
 dictionary still applies after refinement for every provider. Soniox and OpenAI
 receive bounded dictionary hints through their native request fields.
 
 `TranscriberWireTests` and `CloudOutputCapTests` cover native request formats, WAV upload, response decoding,
 missing keys, empty audio, malformed replies, HTTP failures, Soniox lifecycle,
-deadline/cancellation cleanup, and cleanup failure. `SpeechPresetTests` cover preset
+deadline/cancellation cleanup, and cleanup failure. `CloudPollingTests` cover repeated
+status checks, `Retry-After`, the rate of checks, deadlines and cancellation on an
+injected clock. `SpeechPresetTests` cover preset
 selection, migrations, custom endpoint preservation, factory routing and identities.
 These use an isolated URLSession transport and do not spend API credits or upload
 user recordings. Live quality and latency comparisons require provider credentials

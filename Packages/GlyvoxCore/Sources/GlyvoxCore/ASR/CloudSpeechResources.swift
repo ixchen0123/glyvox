@@ -1,14 +1,14 @@
 import Foundation
 import os
 
-/// Shared deadline and resource deletion, independent of provider payloads.
+/// Shared requests and resource deletion, independent of provider payloads.
 enum CloudSpeechResources {
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cloud-speech")
 
     static func request(_ url: URL, method: String = "GET", key: String, header: String = "Authorization",
-                        prefix: String = "Bearer ", deadline: Date) throws -> URLRequest {
+                        prefix: String = "Bearer ", deadline: Date, now: Date = Date()) throws -> URLRequest {
         try Task.checkCancellation()
-        let remaining = deadline.timeIntervalSinceNow
+        let remaining = deadline.timeIntervalSince(now)
         guard remaining > 0 else { throw TranscriberError.timedOut }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -19,12 +19,6 @@ enum CloudSpeechResources {
 
     static func isResourceID(_ value: String) -> Bool {
         value.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil
-    }
-
-    static func pause(interval: TimeInterval, deadline: Date) async throws {
-        try Task.checkCancellation()
-        guard deadline.timeIntervalSinceNow > 0 else { throw TranscriberError.timedOut }
-        try await Task.sleep(for: .seconds(min(max(0.01, interval), deadline.timeIntervalSinceNow)))
     }
 
     /// Callers supply only a validated ID from this invocation and a fixed provider host.
@@ -41,5 +35,145 @@ enum CloudSpeechResources {
                 log.warning("Cloud speech cleanup failed. Check the provider console for retained resources.")
             }
         }.value
+    }
+}
+
+/// The time polling runs on. Tests move it forward instead of waiting.
+struct CloudSpeechClock: Sendable {
+    var now: @Sendable () -> Date
+    var sleep: @Sendable (TimeInterval) async throws -> Void
+
+    static let live = Self(now: { Date() }, sleep: { try await Task.sleep(for: .seconds($0)) })
+}
+
+/// Asks a provider about a job it already has, and fetches the result (AD-290).
+///
+/// One rate limit, server error or lost connection must not end a transcription the
+/// provider is still working on, because failing also deletes that job. These reads
+/// are repeated; uploads and job creation never are, since a repeat could be billed
+/// twice. It takes only a URL and always sends GET, so it cannot repeat anything else.
+struct CloudSpeechReader: Sendable {
+    let http: TranscriptionHTTP
+    let key: String
+    var header = "Authorization"
+    var prefix = "Bearer "
+    let deadline: Date
+    /// The wait between the first checks. Later ones are further apart.
+    var pollInterval: TimeInterval = 0.5
+    /// One read that hangs, as after a silent disconnection, must leave time for another.
+    var attemptTimeout: TimeInterval = 20
+    var clock = CloudSpeechClock.live
+
+    /// Failures in a row that are tried again; the next one ends the transcription.
+    static let maximumRetries = 4
+    private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cloud-speech")
+
+    /// Short recordings finish within the first, closely spaced checks. Repeated checks
+    /// count and wait at least this long too, so with the default interval no minute
+    /// holds more than 43 of them; AssemblyAI allows 60 per transcript.
+    static func pollDelay(after checks: Int, interval: TimeInterval) -> TimeInterval {
+        switch checks {
+        case ..<10: interval
+        case ..<20: interval * 2
+        default: interval * 4
+        }
+    }
+
+    /// 1, 2, 4 and 8 seconds, or longer when the provider asks for it.
+    static func retryDelay(after failures: Int, retryAfter: TimeInterval?) -> TimeInterval {
+        retryAfter.map { max(1, $0) } ?? pow(2, Double(max(1, failures) - 1))
+    }
+
+    /// `Retry-After` holds whole seconds or an HTTP date.
+    static func retryAfter(_ value: String?, now: Date) -> TimeInterval? {
+        guard let value = value?.trimmingCharacters(in: .whitespaces), !value.isEmpty else { return nil }
+        if let seconds = Double(value) { return seconds.isFinite && seconds >= 0 ? seconds : nil }
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.timeZone = TimeZone(secondsFromGMT: 0)
+        format.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return format.date(from: value).map { max(0, $0.timeIntervalSince(now)) }
+    }
+
+    static func isTransient(_ error: any Error) -> Bool {
+        switch error {
+        case TranscriberError.http(let status, _): return status == 408 || status == 429 || (500..<600).contains(status)
+        case TranscriberError.timedOut: return true
+        case let error as URLError:
+            return [.timedOut, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost, .dnsLookupFailed,
+                    .notConnectedToInternet, .secureConnectionFailed].contains(error.code)
+        default: return false
+        }
+    }
+
+    /// Checks `url` until `isDone` accepts the reply. `isDone` throws for a failed job.
+    /// A reply that creating the job already returned can be passed as `first`.
+    func poll<Reply: Decodable>(_ type: Reply.Type, _ url: URL, first: Reply? = nil,
+                                until isDone: (Reply) throws -> Bool) async throws -> Reply {
+        if let first, try isDone(first) { return first }
+        var checks = 0
+        while true {
+            if checks > 0 || first != nil { try await wait(Self.pollDelay(after: checks, interval: pollInterval)) }
+            let reply = try Self.reply(type, from: await data(url, checks: &checks))
+            if try isDone(reply) { return reply }
+        }
+    }
+
+    func decode<Reply: Decodable>(_ type: Reply.Type, _ url: URL) async throws -> Reply {
+        try Self.reply(type, from: await data(url))
+    }
+
+    func data(_ url: URL) async throws -> Data {
+        var checks = 0
+        return try await data(url, checks: &checks)
+    }
+
+    private static func reply<Reply: Decodable>(_ type: Reply.Type, from data: Data) throws -> Reply {
+        guard let reply = try? JSONDecoder().decode(type, from: data) else { throw TranscriberError.invalidResponse }
+        return reply
+    }
+
+    private func data(_ url: URL, checks: inout Int) async throws -> Data {
+        var failures = 0
+        while true {
+            var request = try CloudSpeechResources.request(url, key: key, header: header, prefix: prefix, deadline: deadline, now: clock.now())
+            request.timeoutInterval = min(request.timeoutInterval, attemptTimeout)
+            var retryAfter: TimeInterval?
+            checks += 1
+            do {
+                let (data, response) = try await http.exchange(request)
+                retryAfter = Self.retryAfter(response.value(forHTTPHeaderField: "Retry-After"), now: clock.now())
+                try http.check(response, data)
+                return data
+            } catch {
+                // URLSession reports a cancelled task as its own error.
+                if Task.isCancelled { throw CancellationError() }
+                guard Self.isTransient(error) else { throw error }
+                failures += 1
+                let delay = max(Self.retryDelay(after: failures, retryAfter: retryAfter),
+                                Self.pollDelay(after: checks, interval: pollInterval))
+                // Waiting past the deadline would only replace this reason with a timeout.
+                guard failures <= Self.maximumRetries, clock.now().addingTimeInterval(delay) < deadline else { throw error }
+                Self.log.notice("Speech status check failed; retry \(failures, privacy: .public) in \(delay, privacy: .public) s: \(Self.reason(error), privacy: .public)")
+                try await wait(delay)
+            }
+        }
+    }
+
+    private func wait(_ seconds: TimeInterval) async throws {
+        try Task.checkCancellation()
+        let remaining = deadline.timeIntervalSince(clock.now())
+        guard remaining > 0 else { throw TranscriberError.timedOut }
+        try await clock.sleep(min(max(0.01, seconds), remaining))
+        try Task.checkCancellation()
+    }
+
+    /// A status or error code only: response bodies stay out of the log.
+    private static func reason(_ error: any Error) -> String {
+        switch error {
+        case TranscriberError.http(let status, _): "HTTP \(status)"
+        case let error as URLError: "network \(error.code.rawValue)"
+        default: "timed out"
+        }
     }
 }

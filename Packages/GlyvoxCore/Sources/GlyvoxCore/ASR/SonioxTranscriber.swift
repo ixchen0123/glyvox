@@ -9,6 +9,8 @@ public struct SonioxTranscriber: Transcriber {
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
     private let pollInterval: TimeInterval
+    var clock = CloudSpeechClock.live
+    private static let base = URL(string: "https://api.soniox.com/v1")!
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "soniox")
 
     public init(model: String = "stt-async-v5", apiKey: String?, timeout: TimeInterval = 60, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
@@ -16,7 +18,7 @@ public struct SonioxTranscriber: Transcriber {
         self.apiKey = apiKey
         self.timeout = timeout
         self.http = TranscriptionHTTP(session: session)
-        self.pollInterval = max(0.01, pollInterval)
+        self.pollInterval = pollInterval
     }
 
     public func prepare() async throws {}
@@ -30,49 +32,36 @@ public struct SonioxTranscriber: Transcriber {
         return body
     }
 
-    private func request(_ path: String, method: String = "GET", key: String, deadline: Date) throws -> URLRequest {
-        try Task.checkCancellation()
-        let remaining = deadline.timeIntervalSinceNow
-        guard remaining > 0 else { throw TranscriberError.timedOut }
-        var request = URLRequest(url: URL(string: "https://api.soniox.com/v1")!.appendingPathComponent(path))
-        request.httpMethod = method
-        request.timeoutInterval = remaining
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-        return request
-    }
-
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Soniox")
         let started = Date()
-        let deadline = started.addingTimeInterval(timeout)
+        let deadline = clock.now().addingTimeInterval(timeout)
         var fileID: String?
         var jobID: String?
         do {
             struct Upload: Decodable { let id: String }
             let form = MultipartForm()
-            var upload = try request("files", method: "POST", key: key, deadline: deadline)
+            var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("files"), method: "POST", key: key, deadline: deadline, now: clock.now())
             upload.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
             upload.httpBody = form.body(fields: [], wav: WAVEncoder.encode(samples: samples))
             fileID = try await http.decode(Upload.self, from: upload).id
             guard let fileID, UUID(uuidString: fileID) != nil else { throw TranscriberError.invalidResponse }
 
             struct Job: Decodable { let id: String; let status: String; let error_message: String? }
-            var create = try request("transcriptions", method: "POST", key: key, deadline: deadline)
+            var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("transcriptions"), method: "POST", key: key, deadline: deadline, now: clock.now())
             create.setValue("application/json", forHTTPHeaderField: "Content-Type")
             create.httpBody = try JSONSerialization.data(withJSONObject: payload(fileID: fileID, hints: hints))
-            var job = try await http.decode(Job.self, from: create)
-            guard UUID(uuidString: job.id) != nil else { throw TranscriberError.invalidResponse }
-            jobID = job.id
-            while job.status != "completed" {
+            let created = try await http.decode(Job.self, from: create)
+            guard UUID(uuidString: created.id) != nil else { throw TranscriberError.invalidResponse }
+            jobID = created.id
+            let reader = CloudSpeechReader(http: http, key: key, deadline: deadline, pollInterval: pollInterval, clock: clock)
+            let jobURL = Self.base.appendingPathComponent("transcriptions/\(created.id)")
+            _ = try await reader.poll(Job.self, jobURL, first: created) { job in
+                guard job.id == created.id else { throw TranscriberError.invalidResponse }
                 if job.status == "error" { throw TranscriberError.providerFailure("Soniox", job.error_message ?? "Transcription failed.") }
-                guard ["queued", "processing"].contains(job.status) else { throw TranscriberError.invalidResponse }
-                guard deadline.timeIntervalSinceNow > 0 else { throw TranscriberError.timedOut }
-                try await Task.sleep(for: .seconds(max(0, min(pollInterval, deadline.timeIntervalSinceNow))))
-                let poll = try request("transcriptions/\(job.id)", key: key, deadline: deadline)
-                let next = try await http.decode(Job.self, from: poll)
-                guard next.id == job.id else { throw TranscriberError.invalidResponse }
-                job = next
+                guard ["queued", "processing", "completed"].contains(job.status) else { throw TranscriberError.invalidResponse }
+                return job.status == "completed"
             }
             struct Reply: Decodable {
                 struct Token: Decodable {
@@ -85,8 +74,7 @@ public struct SonioxTranscriber: Transcriber {
                 let text: String
                 let tokens: WordConfidence.Lenient<Token>?
             }
-            let result = try request("transcriptions/\(job.id)/transcript", key: key, deadline: deadline)
-            let reply = try await http.decode(Reply.self, from: result)
+            let reply = try await reader.decode(Reply.self, jobURL.appendingPathComponent("transcript"))
             var transcript = Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
                                         language: reply.tokens?.items.compactMap(\.language).first ?? hints.isoLanguage,
                                         engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
@@ -113,7 +101,8 @@ public struct SonioxTranscriber: Transcriber {
             if let fileID, UUID(uuidString: fileID) != nil { paths.append("files/\(fileID)") }
             for path in paths {
                 do {
-                    let deletion = try request(path, method: "DELETE", key: key, deadline: Date().addingTimeInterval(2))
+                    let deletion = try CloudSpeechResources.request(Self.base.appendingPathComponent(path), method: "DELETE", key: key,
+                                                                    deadline: Date().addingTimeInterval(2))
                     _ = try await http.send(deletion)
                 } catch {
                     Self.log.warning("Could not delete a Soniox resource. Check the Soniox console for retained uploads.")

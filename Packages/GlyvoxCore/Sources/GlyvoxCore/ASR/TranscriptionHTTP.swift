@@ -18,17 +18,24 @@ struct TranscriptionHTTP: Sendable {
     }
 
     func response(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let (data, http) = try await HTTPDeadline.data(for: request, session: session,
-                                                       timeoutError: TranscriberError.timedOut,
-                                                       invalidResponse: TranscriberError.invalidResponse)
-        guard (200..<300).contains(http.statusCode) else {
-            let body = String(decoding: data, as: UTF8.self)
-            if let retirement, retirement.explains(status: http.statusCode, body: body, at: now()) {
-                throw TranscriberError.modelRetired(retirement.title)
-            }
-            throw TranscriberError.http(status: http.statusCode, body: body)
-        }
+        let (data, http) = try await exchange(request)
+        try check(http, data)
         return (data, http)
+    }
+
+    /// The reply whatever its status, for callers that need the headers of a refusal.
+    func exchange(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        try await HTTPDeadline.data(for: request, session: session, timeoutError: TranscriberError.timedOut,
+                                    invalidResponse: TranscriberError.invalidResponse)
+    }
+
+    func check(_ http: HTTPURLResponse, _ data: Data) throws {
+        guard !(200..<300).contains(http.statusCode) else { return }
+        let body = String(decoding: data, as: UTF8.self)
+        if let retirement, retirement.explains(status: http.statusCode, body: body, at: now()) {
+            throw TranscriberError.modelRetired(retirement.title)
+        }
+        throw TranscriberError.http(status: http.statusCode, body: body)
     }
 
     func decode<T: Decodable>(_ type: T.Type, from request: URLRequest) async throws -> T {
