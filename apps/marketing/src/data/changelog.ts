@@ -115,7 +115,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.36.0-build.1044",
     },
   },
   {

@@ -331,7 +331,11 @@ and Local releases below.
   metadata and structured data aligned; never invent sale availability, reviews or
   ranking claims. The app comparison guide cites each product's own pages with
   check dates, states where competitors are better and marks unknown cells Not
-  checked; recheck rows before changing their dates. Marketing builds validate generated crawlability, canonical URLs,
+  checked; recheck rows before changing their dates. The Mac dictation help guide
+  (`mac-dictation-not-working`) fixes Apple's own feature first and mentions Glyvox only near
+  the end, with its limits. Every step links the official page it
+  relies on, from `src/data/mac-dictation.ts`; recheck every link there, including the open Warp
+  issue, before changing its check date. Marketing builds validate generated crawlability, canonical URLs,
   sitemap membership, links, feeds and social previews, and title (60) and
   description (160) widths, CJK counting double. Keep `_redirects` aligned
   with canonical HTML routes. The build also fails when a page, anchor, redirect or
