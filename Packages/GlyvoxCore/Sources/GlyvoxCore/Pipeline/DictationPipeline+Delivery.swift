@@ -34,8 +34,8 @@ extension DictationPipeline {
         /// Adding to a file or running a script failed. Whether History has the text is
         /// known only after saving, so the notice waits for it (AD-299).
         var failure: (summary: String, reason: String)?
-        /// The recording stopped at its limit, so Return did not follow the paste (AD-265).
-        var unsentAtLimit = false
+        /// The recording may miss words, so Return did not follow the paste (AD-265, AD-298).
+        var unsentIncomplete = false
 
         mutating func fail(_ summary: String, _ error: any Error) {
             failure = (summary, error.localizedDescription)
@@ -123,8 +123,8 @@ extension DictationPipeline {
             let notice = switch keptSelection {
             case .refinementFailed: String(localized: "Selected text unchanged. Refinement failed, so your words were copied.", bundle: .module)
             case .tooLong: Self.longSelectionCopiedNotice
-            // The line above it already says that the recording stopped.
-            case .cutShort where limitStop?.token == token: String(localized: "Selected text unchanged. The result was copied.", bundle: .module)
+            // The line above it already says what the recording lost.
+            case .cutShort where isIncomplete(token): String(localized: "Selected text unchanged. The result was copied.", bundle: .module)
             case .cutShort: Self.cutShortCopiedNotice
             case nil: TextInserter.copiedNotice
             }
@@ -288,9 +288,9 @@ extension DictationPipeline {
                 report.notice = Self.flagNotice(flags)
                 report.noticeRequiresAttention = false
             }
-        case .send where speed.stoppedAtLimit:
+        case .send where speed.isIncomplete:
             report.submitted = false
-            report.unsentAtLimit = true
+            report.unsentIncomplete = true
         case .send(let window):
             switch await performSend(window: window, target: target, stopRequested: stopRequested, token: token) {
             case true?:
@@ -347,7 +347,7 @@ extension DictationPipeline {
         var notice = report.notice
         var noticeRequiresAttention = report.noticeRequiresAttention
         holdsRecordingWindow = false
-        defer { if limitStop?.token == token { limitStop = nil } }
+        defer { clearRecordingNotice(for: token) }
         if refinement.llmError != nil, notice == nil, !report.waitsForSave {
             let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module)
                 : refinement.failure == .offline ? String(localized: "You’re offline", bundle: .module)
@@ -360,7 +360,7 @@ extension DictationPipeline {
                     : String(localized: "\(reason); raw text inserted.", bundle: .module))
                 : String(localized: "\(reason); copy the raw text from History.", bundle: .module)
         }
-        if report.unsentAtLimit {
+        if report.unsentIncomplete {
             // Added to why the text is raw, never instead of it.
             notice = [notice, String(localized: "Pasted, not sent.", bundle: .module)].compactMap { $0 }.joined(separator: "\n")
         }
@@ -415,8 +415,8 @@ extension DictationPipeline {
         // A cancelled session no longer owns the state, the HUD or the last
         // issue, which a newer session may already use.
         let ownsState = !report.cancelledBeforeWriting
-        // The recording ended by itself: say so before any delivery notice.
-        let recordingNotice = limitStop?.token == token ? limitStop?.notice : nil
+        // Speech is missing: say so before any delivery notice.
+        let recordingNotice = recordingNotice(for: token)
         if let recordingNotice {
             notice = [recordingNotice, notice].compactMap { $0 }.joined(separator: "\n")
             noticeRequiresAttention = true

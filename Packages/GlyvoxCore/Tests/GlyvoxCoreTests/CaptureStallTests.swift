@@ -35,6 +35,26 @@ final class CaptureStallTests: XCTestCase {
         XCTAssertEqual(narrowband.stallDeadline, 4 * 4096 / 8_000, accuracy: 0.0001)
     }
 
+    /// AD-298: only audio missing between buffers, or before the stop, is a gap.
+    func testGapsAreCountedBetweenBuffersAndNeverBeforeTheFirst() {
+        var gap = CaptureGap()
+        gap.stopped(at: 9)
+        XCTAssertEqual(gap.seconds, 0, "Nothing arrived at all: that is AD-160")
+        gap.received(at: 10, duration: 0.1)
+        for tick in 1...10 { gap.received(at: 10 + Double(tick) * 0.1, duration: 0.1) }
+        gap.received(at: 11.3, duration: 0.1)
+        XCTAssertEqual(gap.seconds, 0, "Late buffers are not missing audio")
+        gap.received(at: 13.5, duration: 0.1)
+        XCTAssertEqual(gap.seconds, 2.1, accuracy: 0.001)
+        gap.received(at: 14, duration: 0.1)
+        XCTAssertEqual(gap.seconds, 2.5, accuracy: 0.001, "Every gap counts")
+        var stopped = gap
+        stopped.stopped(at: 14.6)
+        XCTAssertEqual(stopped.seconds, 2.5, accuracy: 0.001, "The last buffer of a slow input")
+        gap.stopped(at: 17)
+        XCTAssertEqual(gap.seconds, 5.5, accuracy: 0.001, "Still silent when the recording stopped")
+    }
+
     func testRecordingThatCapturedNothingSaysNoAudioArrived() async throws {
         let fixture = try PipelineFixture(samples: [])
         defer { fixture.close() }

@@ -1009,6 +1009,41 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(try fixture.history.recent().first?.submitted, false)
     }
 
+    /// AD-298: speech lost while the microphone was silent is mentioned after the paste, in one
+    /// notice with a stop at the limit, and such a text is never sent. A short hiccup is not.
+    func testAGapInTheRecordingIsExplainedAndNeverSent() async throws {
+        let gap = "The microphone cut out for about 2 seconds. Anything you said then wasn’t recorded."
+        let unsent = "\nPasted, not sent."
+        for (missed, limit, reviewed, expected) in [(2.0, false, false, gap + unsent), (0.3, false, false, nil), (2.0, true, false, gap + unsent),
+                                                    (2.0, false, true, gap), (1.0, false, false, "The microphone cut out for about 1 second. Anything you said then wasn’t recorded." + unsent)] as [(Double, Bool, Bool, String?)] {
+            let label = "missed \(missed), limit \(limit), reviewed \(reviewed)"
+            let fixture = try SpeedFixture(speech: reviewed ? "Use user_service" : "Message with a hole")
+            defer { fixture.cleanUp() }
+            fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+            fixture.setReview(reviewed)
+            fixture.pipeline.reviewBeforePaste = { review, _ in .paste(review.proposed) }
+            fixture.recorder.missedSeconds = missed
+            var notices: [String] = [], held: [Bool] = []
+            fixture.pipeline.onStateChange = { [weak pipeline = fixture.pipeline] state in
+                guard case .notice(let text, _) = state else { return }
+                notices.append(text)
+                XCTAssertEqual(pipeline?.reopensRecordingWindow, true, label)
+            }
+            fixture.pipeline.onOutputDelivered = { [weak pipeline = fixture.pipeline] in held.append(pipeline?.holdsRecordingWindow ?? false) }
+            if limit {
+                fixture.pipeline.recordingLimitSeconds = { _, _ in 1 }
+                fixture.pipeline.startRecording()
+                try await fixture.finished()
+            } else { try await fixture.dictate() }
+            let stop = limit ? RecordingLimitStop.service(name: fixture.settings.asr.displayName, seconds: 1).notice + "\n" : ""
+            XCTAssertEqual(notices, expected.map { [stop + $0] } ?? [], label)
+            XCTAssertEqual(fixture.probe.insertedTexts.count, 1, label)
+            XCTAssertEqual(fixture.probe.returns, expected == nil ? 1 : 0, label)
+            XCTAssertEqual(held.first, true, "The window stays for the reason or the send, \(label)")
+            XCTAssertNil(fixture.pipeline.captureGap, "The reason is shown once, \(label)")
+        }
+    }
+
     /// AD-265: a recording that stops by itself is pasted, never sent, and says why once the
     /// text has arrived. Stopping it yourself changes nothing, even just before the limit.
     func testStopAtTheLimitPastesAndExplainsButNeverSends() async throws {
@@ -1676,6 +1711,7 @@ private final class SpeedTestRecorder: AudioRecording, @unchecked Sendable {
         startCount += 1
         isRecording = true
     }
+    var missedSeconds: TimeInterval = 0
     func stop() -> [Float] { isRecording = false; return [Float](repeating: 0.125, count: 16_000) }
     func cancel() { isRecording = false }
 }

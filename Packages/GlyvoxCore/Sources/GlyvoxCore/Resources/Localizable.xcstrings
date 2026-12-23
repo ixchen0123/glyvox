@@ -11966,6 +11966,64 @@
         }
       }
     },
+    "The microphone cut out for about %lld seconds. Anything you said then wasn’t recorded." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The microphone cut out for about %lld second. Anything you said then wasn’t recorded."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The microphone cut out for about %lld seconds. Anything you said then wasn’t recorded."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El micrófono se cortó durante cerca de %lld segundo. Lo que dijiste en ese momento no se grabó."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El micrófono se cortó durante unos %lld segundos. Lo que dijiste en ese momento no se grabó."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクが約 %lld 秒間途切れました。その間に話した内容は録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风中断了约 %lld 秒，这段时间说的话没有录到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麥克風中斷了約 %lld 秒，這段時間說的話沒有錄到。"
+          }
+        }
+      }
+    },
     "The OpenRouter key is valid, but this model is not in the current public speech catalog. Refresh the catalog or choose another model." : {
       "localizations" : {
         "es" : {

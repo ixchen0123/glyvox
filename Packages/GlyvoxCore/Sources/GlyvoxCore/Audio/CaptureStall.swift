@@ -66,3 +66,28 @@ public struct CaptureStallPolicy: Sendable, Equatable {
         return restartsWithoutAudio < maximumRestarts ? .restart : .giveUp
     }
 }
+
+/// Adds up the time a running recording received no audio (AD-298), whether the input
+/// resumed by itself or on a fresh unit. Waiting for the first buffer is not a gap: that
+/// is how long the microphone takes to open.
+struct CaptureGap: Equatable {
+    /// Shorter pauses are the buffers' own timing, not missing audio.
+    static let shortest: TimeInterval = 0.25
+    /// A gap still open when the recording stops counts from here on: slow inputs
+    /// deliver their last buffer up to half a second before that.
+    static let shortestAtStop: TimeInterval = 1
+
+    private(set) var seconds: TimeInterval = 0
+    private var lastAudioAt: TimeInterval?
+
+    /// A buffer holding the last `duration` seconds arrived.
+    mutating func received(at now: TimeInterval, duration: TimeInterval) {
+        if let lastAudioAt, now - duration - lastAudioAt >= Self.shortest { seconds += now - duration - lastAudioAt }
+        lastAudioAt = now
+    }
+
+    mutating func stopped(at now: TimeInterval) {
+        if let lastAudioAt, now - lastAudioAt >= Self.shortestAtStop { seconds += now - lastAudioAt }
+        lastAudioAt = nil
+    }
+}

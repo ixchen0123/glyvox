@@ -398,6 +398,8 @@ extension DictationPipeline {
         sessionSendLock = (generation, sendLocked)
         recordingBadge = nil
         var samples = recorder.stop()
+        let missed = recorder.missedSeconds
+        captureGap = missed >= Self.captureGapNoticeSeconds ? (generation, Self.captureGapNotice(missed)) : nil
         if let keepingSeconds {
             let kept = max(0, Int(keepingSeconds * AudioRecorder.sampleRate))
             if samples.count > kept { samples.removeLast(samples.count - kept) }
@@ -413,7 +415,7 @@ extension DictationPipeline {
             live?.cancel()
             discardRefinementPreparation()
             releaseSpeechSessionPin()
-            limitStop = nil
+            clearRecordingNotice(for: generation)
             if samples.isEmpty, heldSeconds >= Self.noAudioNoticeSeconds {
                 // The input ran without delivering anything (AD-160): say so rather
                 // than treat it like a tap too short to record.
@@ -463,6 +465,7 @@ extension DictationPipeline {
         recordingStartedAt = nil
         recordingLimit = nil
         limitStop = nil
+        captureGap = nil
         recordingAtStart = nil
         stopShiftMonitor()
         sendLocked = false

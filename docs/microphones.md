@@ -79,6 +79,13 @@ two fresh units in a row deliver nothing it reports
 shows like any interruption. A dictation held 1 s or more that still captured no
 samples shows the same message instead of ending silently like a short tap.
 
+Audio that goes missing while a recording runs is counted (`CaptureGap`, AD-298),
+whether the input resumed by itself, was restarted or was still silent at the stop.
+Waiting for the first buffer is not a gap. From 1 s in total, the notice after
+delivery says how long the microphone was silent, together with a stop at the limit
+if there was one. Such a dictation may miss words, so it is never sent automatically
+and never replaces selected text.
+
 An input can also deliver nothing but silence: muted, or not the one the user
 speaks into. A dictation of 3 s or more without any sound
 (`AudioActivity.isSilent`) is not recognized or kept, and says that no sound was

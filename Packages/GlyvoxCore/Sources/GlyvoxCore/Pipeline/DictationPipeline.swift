@@ -273,9 +273,9 @@ public final class DictationPipeline {
     /// it, and for a retry of an older recording.
     public var limitStopNotice: String? { limitStop?.token == generation ? limitStop?.notice : nil }
     /// Delivery or a review closes the recording window. It opens again only for what the user
-    /// cannot know: why a recording stopped by itself (AD-265), that Paste did not paste
-    /// (AD-278), or where a retried text went (AD-296).
-    public var reopensRecordingWindow: Bool { limitStopNotice != nil || explainsAfterSaving }
+    /// cannot know: why a recording stopped by itself (AD-265) or misses a part (AD-298), that
+    /// Paste did not paste (AD-278), or where a text went after saving (AD-296, AD-299).
+    public var reopensRecordingWindow: Bool { isIncomplete(generation) || explainsAfterSaving }
     /// Set while the delivery tail publishes such a notice.
     var explainsAfterSaving = false
     public internal(set) var lastRecordingDuration: TimeInterval = 0
@@ -401,6 +401,25 @@ public final class DictationPipeline {
     var minimumRecordingWithinBudget = DictationPipeline.minimumBudgetedRecordingSeconds
     /// The session that stopped at its recording limit, with the reason to show.
     var limitStop: (token: UUID, notice: String)?
+    /// The session whose microphone fell silent for a while, with the notice to show (AD-298).
+    var captureGap: (token: UUID, notice: String)?
+
+    /// What the recording itself lost, in one notice: it stopped at its limit, misses a part, or both.
+    func recordingNotice(for token: UUID) -> String? {
+        let notices = [limitStop, captureGap].compactMap { $0?.token == token ? $0?.notice : nil }
+        return notices.isEmpty ? nil : notices.joined(separator: "\n")
+    }
+    /// The speech may miss words, so it is never sent and never replaces selected text.
+    func isIncomplete(_ token: UUID) -> Bool { limitStop?.token == token || captureGap?.token == token }
+    func clearRecordingNotice(for token: UUID) {
+        if limitStop?.token == token { limitStop = nil }
+        if captureGap?.token == token { captureGap = nil }
+    }
+    static func captureGapNotice(_ seconds: TimeInterval) -> String {
+        String(localized: "The microphone cut out for about \(Int(seconds.rounded())) seconds. Anything you said then wasn’t recorded.", bundle: .module)
+    }
+    /// The shortest gap worth a notice.
+    static let captureGapNoticeSeconds: TimeInterval = 1
     /// The session whose capture started before its recording state, while the
     /// destination and app context are being read.
     var startingCapture: UUID?

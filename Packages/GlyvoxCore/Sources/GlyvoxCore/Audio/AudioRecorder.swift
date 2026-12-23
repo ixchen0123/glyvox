@@ -62,6 +62,9 @@ public protocol AudioRecording: AnyObject, Sendable {
     var levelHandler: (@Sendable (Float) -> Void)? { get set }
     var samplesHandler: (@Sendable ([Float]) -> Void)? { get set }
     var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)? { get set }
+    /// Seconds of the last recording that never arrived although the input was open.
+    /// Read it after `stop()`.
+    var missedSeconds: TimeInterval { get }
     func start(microphone: MicrophonePreference) throws
     func stop() -> [Float]
     func cancel()
@@ -69,13 +72,14 @@ public protocol AudioRecording: AnyObject, Sendable {
 
 public extension AudioRecording {
     var samplesHandler: (@Sendable ([Float]) -> Void)? { get { nil } set {} }
+    var missedSeconds: TimeInterval { 0 }
 }
 
 #if os(macOS)
 /// Unchecked: the capture unit, device listeners, timers and interruption handler
 /// are configured on the main thread by the owner, while the HAL input callback
-/// touches only `samples`, `converter`, `monitoringOnly`, `lastBufferAt` and the
-/// sample/level callbacks under `lock`. AVAudioConverter is not Sendable, and an
+/// touches only `samples`, `converter`, `monitoringOnly`, `lastBufferAt`, `gap` and
+/// the sample/level callbacks under `lock`. AVAudioConverter is not Sendable, and an
 /// actor hop is not allowed on the realtime audio thread.
 public final class AudioRecorder: AudioRecording, @unchecked Sendable {
     public static let sampleRate: Double = 16_000
@@ -105,6 +109,10 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
     private var inputChannelIndex = 0
     /// The current unit's latest accepted buffer, nil until its first; under `lock`.
     private var lastBufferAt: TimeInterval?
+    /// Outlives a restarted unit, unlike `lastBufferAt`; under `lock`.
+    private var gap = CaptureGap()
+
+    public var missedSeconds: TimeInterval { lock.withLock { gap.seconds } }
 
     /// Optional preview receives the same converted samples after the capture lock
     /// is released. Monitoring-only sessions never feed transcription.
@@ -158,6 +166,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         samples.removeAll(keepingCapacity: true)
         self.monitoringOnly = monitoringOnly
         lastBufferAt = nil
+        gap = CaptureGap()
         lock.unlock()
         closeCapture()
 
@@ -454,13 +463,14 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         recording = false
         monitoringOnly = false
         lastBufferAt = nil
+        gap.stopped(at: ProcessInfo.processInfo.systemUptime)
         guard wasActive else {
             samples.removeAll()
             return []
         }
         var out = samples
         let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
-        Self.log.notice("recorder: stopped frames=\(out.count) peak=\(peak) restarts=\(restarts)")
+        Self.log.notice("recorder: stopped frames=\(out.count) peak=\(peak) restarts=\(restarts) missed=\(self.gap.seconds, format: .fixed(precision: 2))s")
         samples.removeAll()
         if !out.isEmpty {
             out.append(contentsOf: [Float](repeating: 0, count: Int(Self.tailPaddingSeconds * Self.sampleRate)))
@@ -520,7 +530,9 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
 
         let count = Int(out.frameLength)
         let chunk = Array(UnsafeBufferPointer(start: channel, count: count))
-        lastBufferAt = ProcessInfo.processInfo.systemUptime
+        let now = ProcessInfo.processInfo.systemUptime
+        lastBufferAt = now
+        gap.received(at: now, duration: Double(buffer.frameLength) / buffer.format.sampleRate)
 
         if !monitoringOnly { samples.append(contentsOf: chunk) }
         let preview = monitoringOnly ? nil : sampleCallback
