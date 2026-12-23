@@ -8,7 +8,7 @@
   "memory_gb": 48,
   "macos": "27.0.1 (26A434)"
  },
- "run_window": "phase 1 2026-10-25 01:29-03:47 (2640 runs), phase 2 16:16-16:58 (360 runs), Asia/Taipei",
+ "run_window": "phase 1 2026-10-24 17:29-19:47 (2640 runs), phase 2 2026-10-25 08:16-08:58 (360 runs), UTC",
  "conditions": "Machine shared with other agent sessions running Xcode builds. 1-minute load average per run is in the raw run files: median 4.1, p90 10.7 (peak about 60 early in phase 1). Latency is noisy; compare models, not absolute numbers.",
  "system_languages": {
   "es": "-AppleLanguages (es-419)",

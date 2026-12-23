@@ -34,13 +34,13 @@ has one.
 ## Where the data lives
 
 Audio and transcripts are not in this repository: several licences forbid it
-(see Licences), and the repository is public. Build the sets into the
-maintainer's Project Files folder:
+(see Licences), and the repository is public. Build the sets into a
+folder outside the repository:
 
 ```bash
 uv run --with pyarrow,soundfile,numpy python -I eval/qa-sets/build_sets.py \
   --cache ~/Library/Caches/glyvox-qa-sets \
-  --out "/Users/lightiichen/Desktop/Project Files/Production Projects/Glyvox/qa-sets"
+  --out ~/glyvox-qa-sets
 ```
 
 The cache needs about 4 GB; the built sets are about 50 MB. `ffmpeg` must be on
