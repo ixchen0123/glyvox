@@ -32,7 +32,9 @@ struct ModelRetirementNotices: View {
     @Environment(AppContainer.self) private var container
 
     var body: some View {
-        ForEach(SpeechModelRetirementNotice.current(profiles: container.profiles, settings: container.settings)) { notice in
+        // A model its provider replaces by itself leaves nothing to do here.
+        ForEach(SpeechModelRetirementNotice.current(profiles: container.profiles, settings: container.settings)
+            .filter { $0.retirement.replacement == nil }) { notice in
             InlineNotice(notice.message(at: .now)) {
                 if notice.use == .appDefault {
                     Button("Open Models") { container.navigation.page = .models }
@@ -52,11 +54,15 @@ struct ModelRetirementTag: View {
 
     static func label(_ retirement: SpeechModelRetirement) -> String {
         let date = retirement.dateText(.abbreviated)
+        if retirement.replacement != nil { return String(localized: "Automatic update: \(date)") }
         return retirement.isAnnounced ? String(localized: "Retirement: \(date)") : String(localized: "Expected retirement: \(date)")
     }
 
     static func detail(_ retirement: SpeechModelRetirement) -> String {
         let checked = retirement.checkedText(.long)
+        if let replacement = retirement.replacement {
+            return String(localized: "\(replacement.title) takes over on \(retirement.dateText(.long)). You don’t need to do anything. Date as of \(checked). The provider may change it.")
+        }
         // Only OpenRouter serves another company's model without a date of its own.
         return retirement.isAnnounced
             ? String(localized: "Date as of \(checked). The provider may change it.")

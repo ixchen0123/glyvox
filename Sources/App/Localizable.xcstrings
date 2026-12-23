@@ -40574,6 +40574,62 @@
           }
         }
       }
+    },
+    "Automatic update: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualización automática: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動切り替え：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动更换：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動更換：%@"
+          }
+        }
+      }
+    },
+    "%@ takes over on %@. You don’t need to do anything. Date as of %@. The provider may change it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ lo sustituye el %2$@. No tienes que hacer nada. Fecha consultada el %3$@. El proveedor puede cambiarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@に%1$@へ自動で切り替わります。操作は必要ありません。%3$@時点の日付です。プロバイダによって変更される場合があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@起自动改用 %1$@，你无需操作。这是 %3$@查到的日期，提供商可能会更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@起自動改用 %1$@，你不必做任何事。這是 %3$@查到的日期，供應商可能更改。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

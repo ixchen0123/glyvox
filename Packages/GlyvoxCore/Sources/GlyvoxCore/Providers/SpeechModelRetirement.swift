@@ -15,16 +15,28 @@ public struct SpeechModelRetirement: Sendable, Equatable {
     public let date: Date
     /// False when only the model's maker announced it, not the service in use.
     public let isAnnounced: Bool
+    /// The model the provider answers with from that day on. Dictation keeps working and
+    /// nobody has to choose again, so only Models and `glyvox doctor` mention these.
+    public let replacement: Replacement?
     public let source: URL
     /// The day `source` was last read.
     public let checkedOn: Date
 
+    public struct Replacement: Sendable, Equatable {
+        public let model: String
+        public let title: String
+    }
+
     public static let all: [Self] = {
+        let soniox = URL(string: "https://soniox.com/docs/stt/models")!
+        let assemblyAI = URL(string: "https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations")!
         let openAI = URL(string: "https://developers.openai.com/api/docs/deprecations")!
         let mistral = URL(string: "https://docs.mistral.ai/models/")!
         let checked = day(2026, 12, 24)
-        func entry(_ kind: ASRProviderKind, _ model: String, _ title: String, _ date: Date, announced: Bool = true, _ source: URL) -> Self {
-            Self(kind: kind, model: model, title: title, date: date, isAnnounced: announced, source: source, checkedOn: checked)
+        func entry(_ kind: ASRProviderKind, _ model: String, _ title: String, _ date: Date, announced: Bool = true,
+                   replacedBy replacement: Replacement? = nil, _ source: URL) -> Self {
+            Self(kind: kind, model: model, title: title, date: date, isAnnounced: announced, replacement: replacement,
+                 source: source, checkedOn: checked)
         }
         return [
             entry(.openAI, "gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), openAI),
@@ -34,6 +46,11 @@ public struct SpeechModelRetirement: Sendable, Equatable {
             entry(.openRouter, "openai/gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), announced: false, openAI),
             entry(.openRouter, "openai/gpt-4o-mini-transcribe", "GPT-4o Mini Transcribe", day(2027, 2, 26), announced: false, openAI),
             entry(.mistral, "voxtral-mini-latest", "Voxtral Mini Transcribe", day(2027, 4, 30), mistral),
+            entry(.soniox, "stt-async-v5", "Soniox v5", day(2027, 2, 1),
+                  replacedBy: .init(model: "stt-async-v6", title: "Soniox v6"), soniox),
+            // Tentative. Its real-time model, used only for live text, is due a month earlier.
+            entry(.assemblyAI, "universal-3-5-pro", "Universal-3.5 Pro", day(2027, 3, 1),
+                  replacedBy: .init(model: "assemblyai-stt-3-7", title: "AssemblyAI-STT-3.7"), assemblyAI),
         ]
     }()
 
@@ -43,6 +60,13 @@ public struct SpeechModelRetirement: Sendable, Equatable {
 
     /// From the retirement day on.
     public func hasPassed(at now: Date) -> Bool { now >= date }
+
+    /// Whether a reply made by `used` is the announced switch, not another model answering.
+    /// From the day on any successor counts: the replacement may have been replaced as well.
+    func accepts(_ used: String, at now: Date) -> Bool {
+        guard let replacement else { return false }
+        return used == replacement.model || hasPassed(at: now)
+    }
 
     /// The provider's calendar day, the same in every time zone.
     public func dateText(_ style: Date.FormatStyle.DateStyle, locale: Locale = .current) -> String { Self.text(date, style, locale) }

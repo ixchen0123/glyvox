@@ -68,6 +68,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
             let options = try XCTUnwrap(payload["language_detection_options"] as? [String: Any])
             XCTAssertEqual(options["expected_languages"] as? [String], ["en", "zh"])
             XCTAssertEqual(options["code_switching"] as? Bool, true)
+            XCTAssertEqual(payload["disfluencies"] as? Bool, false, "The replacement would keep filler words")
             XCTAssertNil(payload["prompt"])
             XCTAssertThrowsError(try engine.payload(audioURL: "", hints: .init(language: "yue")))
             XCTAssertEqual(SpeechLanguagePolicy.assemblyLanguages.count, 18)
@@ -203,6 +204,34 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                     XCTAssertTrue(message == "Preview unavailable" || message.contains("AssemblyAI used universal-3-5-pro"))
                 } catch { XCTFail("\(error)") }
                 XCTAssertEqual(submittedModels.value, [["universal-3-6-pro-preview"]])
+                await fulfillment(of: [deleted], timeout: 1)
+            }
+        }
+        // AssemblyReplacesARetiredModelByItself (AD-283)
+        do {
+            let retired = try XCTUnwrap(ISO8601DateFormatter().date(from: "2027-03-01T00:00:00Z"))
+            for (used, now, accepted) in [("assemblyai-stt-3-7", retired.addingTimeInterval(-1), true), ("assemblyai-stt-3-7", retired, true),
+                                          ("a-later-model", retired, true), ("universal-2", retired.addingTimeInterval(-1), false)] {
+                let deleted = expectation(description: "Replaced job deleted")
+                let s = session { request in
+                    if request.httpMethod == "DELETE" { deleted.fulfill(); return .init() }
+                    if request.url?.lastPathComponent == "upload" {
+                        return .init(body: #"{"upload_url":"https://cdn.assemblyai.com/upload/fixture"}"#)
+                    }
+                    if request.httpMethod == "POST" { return .init(body: "{\"id\":\"\(Self.jobID)\",\"status\":\"queued\"}") }
+                    return .init(body: "{\"id\":\"\(Self.jobID)\",\"status\":\"completed\",\"text\":\"Kept\",\"speech_model_used\":\"\(used)\"}")
+                }
+                defer { s.invalidateAndCancel() }
+                do {
+                    let result = try await AssemblyAITranscriber(apiKey: "key", session: s, pollInterval: 0.01, now: { now })
+                        .transcribe(samples: samples, hints: hints)
+                    XCTAssertTrue(accepted, used)
+                    XCTAssertEqual(result.text, "Kept")
+                    XCTAssertEqual(result.engine, "assemblyAI:\(used)", "History names the model that answered")
+                } catch TranscriberError.providerFailure(_, let message) {
+                    XCTAssertFalse(accepted, used)
+                    XCTAssertTrue(message.contains("AssemblyAI used \(used)"))
+                }
                 await fulfillment(of: [deleted], timeout: 1)
             }
         }

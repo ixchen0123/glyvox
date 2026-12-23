@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Batch transcription supports Glyvox's full recording length without chunking.
 public struct AssemblyAITranscriber: Transcriber {
@@ -8,12 +9,15 @@ public struct AssemblyAITranscriber: Transcriber {
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
     private let pollInterval: TimeInterval
+    private let now: @Sendable () -> Date
     private static let base = URL(string: "https://api.assemblyai.com/v2")!
+    private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cloud-speech")
 
-    public init(model: String = "universal-3-5-pro", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
+    public init(model: String = "universal-3-5-pro", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5,
+                now: @escaping @Sendable () -> Date = { Date() }) {
         self.model = model
         self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
-        self.pollInterval = pollInterval
+        self.pollInterval = pollInterval; self.now = now
     }
 
     public func prepare() async throws {}
@@ -31,6 +35,8 @@ public struct AssemblyAITranscriber: Transcriber {
         }
         var body: [String: Any] = ["audio_url": audioURL, "speech_models": [model],
                                    "language_detection": true, "language_detection_options": options]
+        // This model's own default. Its replacement keeps filler words unless told not to (AD-283).
+        if model == "universal-3-5-pro" { body["disfluencies"] = false }
         let terms = hints.vocabularyTerms.prefix(100).filter { $0.split(whereSeparator: \.isWhitespace).count <= 6 }
         if !terms.isEmpty { body["keyterms_prompt"] = Array(terms) }
         return body
@@ -77,20 +83,27 @@ public struct AssemblyAITranscriber: Transcriber {
                 job = next
             }
             guard let text = job.text else { throw TranscriberError.invalidResponse }
+            // The model that really answered, which History records.
+            var engine = id
             if let used = job.speech_model_used, used != model,
                !(model == "universal-3-6-pro-preview" && used == "universal-3-6-pro") {
-                throw TranscriberError.providerFailure("AssemblyAI", String(localized: "Requested \(model), but AssemblyAI used \(used). Choose another model or retry.", bundle: .module))
+                // AssemblyAI announced this switch for a retired model; any other one is a failure (AD-283).
+                guard SpeechModelRetirement.of(.assemblyAI, model: model)?.accepts(used, at: now()) == true else {
+                    throw TranscriberError.providerFailure("AssemblyAI", String(localized: "Requested \(model), but AssemblyAI used \(used). Choose another model or retry.", bundle: .module))
+                }
+                engine = "assemblyAI:\(used)"
+                Self.log.notice("AssemblyAI replaced \(model, privacy: .public) with \(used, privacy: .public)")
             }
             await cleanup(jobID, key: key)
             jobID = nil
             try Task.checkCancellation()
             var transcript = Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), language: job.language_code ?? hints.isoLanguage,
-                                        engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
+                                        engine: engine, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
             // Word times are milliseconds (AD-190).
             transcript.cues = WordConfidence.marked(WordConfidence.spokenWords((job.words?.items ?? []).compactMap { word in
                 guard let text = word.text, let start = word.start, let end = word.end else { return nil }
                 return .init(text: text, start: start / 1000, end: end / 1000, probability: word.confidence)
-            }), engine: id)
+            }), engine: engine)
             return transcript
         } catch {
             await cleanup(jobID, key: key)

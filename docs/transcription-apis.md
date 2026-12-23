@@ -21,7 +21,7 @@ and optional add-ons. Network time, clip length, accent and language affect resu
 
 ## Retiring models (AD-269)
 
-Checked December 23, 2026. `SpeechModelRetirement.all` is the only copy of these
+Checked December 24, 2026. `SpeechModelRetirement.all` is the only copy of these
 dates in the app; check them against their sources before each release.
 
 | Provider | Model | Due to stop working | Source |
@@ -29,6 +29,8 @@ dates in the app; check them against their sources before each release.
 | OpenAI | `gpt-4o-transcribe`, `gpt-4o-mini-transcribe` | February 26, 2027 | [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) |
 | OpenRouter | `openai/whisper-1`, `openai/gpt-4o-transcribe`, `openai/gpt-4o-mini-transcribe` | February 26, 2027, expected: OpenAI announced it, OpenRouter has not | [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) |
 | Mistral | `voxtral-mini-latest` | April 30, 2027 | [Mistral models](https://docs.mistral.ai/models/) |
+| Soniox | `stt-async-v5`, and `stt-rt-v5` for live text | February 1, 2027, replaced by `stt-async-v6` and `stt-rt-v6` | [Soniox models](https://soniox.com/docs/stt/models) |
+| AssemblyAI | `universal-3-5-pro` | March 1, 2027, tentative, replaced by `assemblyai-stt-3-7`; its real-time model February 1, 2027 | [AssemblyAI model versions](https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations) |
 
 Models shows the date on the model's row. Home reminds anyone whose app default or
 any profile uses one, and `glyvox doctor` returns a `speech-retirement` warning.
@@ -40,6 +42,14 @@ recording is kept as after any other failure. Custom servers are not covered.
 
 A retiring model stays in the catalogue, because removing it would silently move
 its users to the provider's first model.
+
+Soniox and AssemblyAI answer requests for the retired model with its replacement, so
+dictation keeps working and there is nothing to choose. Models says so on the row, and
+`glyvox doctor` lists it as `ok`; Home stays quiet. Glyvox accepts AssemblyAI's
+announced replacement (`speech_model_used`), and from the retirement day whichever model
+takes over, and History's engine names the one that answered. Any other switch still
+fails. Requests set `disfluencies` to false, 3.5 Pro's own default, because 3.7 keeps
+filler words unless told otherwise.
 
 ## Model selection and evidence
 

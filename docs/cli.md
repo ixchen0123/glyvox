@@ -182,7 +182,7 @@ written to a temporary sibling and renamed; an existing file is refused unless
   checks and downloads. Installing an update stays in the app.
 - `doctor` lists a cloud speech model its provider is retiring as a
   `speech-retirement` warning. The model still works, so `ok` and `ready` do not
-  change.
+  change. When the provider replaces the model by itself, the same check has state `ok`.
 - `status` reports anything that could not be saved and `doctor --retry` tries
   again. A setting that applies at the next launch says `restartRequired`.
 - `behavior.open-at-login` reads and changes the macOS login item, which macOS

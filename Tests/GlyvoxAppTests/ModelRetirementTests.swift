@@ -39,6 +39,10 @@ final class ModelRetirementTests: ControlTestCase {
         let checked = gpt.checkedText(.long)
         XCTAssertEqual(ModelRetirementTag.detail(gpt), "Date as of \(checked). The provider may change it.")
         XCTAssertEqual(ModelRetirementTag.detail(whisper), "OpenAI’s date as of \(checked). OpenRouter hasn’t announced one.")
+        let soniox = try retirement(.soniox, "stt-async-v5")
+        XCTAssertEqual(ModelRetirementTag.label(soniox), "Automatic update: \(soniox.dateText(.abbreviated))")
+        XCTAssertEqual(ModelRetirementTag.detail(soniox),
+                       "Soniox v6 takes over on \(soniox.dateText(.long)). You don’t need to do anything. Date as of \(checked). The provider may change it.")
         for entry in SpeechModelRetirement.all where !entry.isAnnounced {
             XCTAssertEqual(entry.kind, .openRouter)
             XCTAssertTrue(entry.model.hasPrefix("openai/"), entry.model)
@@ -68,5 +72,13 @@ final class ModelRetirementTests: ControlTestCase {
         XCTAssertEqual(found.first?["state"], "warning")
         XCTAssertEqual(found.first?["next"], "glyvox models list --location cloud")
         XCTAssertTrue(found.first?["message"]?.stringValue?.contains("2027-02-26") == true)
+
+        // The provider switches by itself: worth knowing, nothing to act on.
+        container.settings.asr.select(.assemblyAI)
+        let replaced = try await warnings()
+        XCTAssertEqual(replaced.count, 1)
+        XCTAssertEqual(replaced.first?["state"], "ok")
+        XCTAssertNil(replaced.first?["next"]?.stringValue)
+        XCTAssertTrue(replaced.first?["message"]?.stringValue?.contains("AssemblyAI-STT-3.7 on 2027-03-01") == true)
     }
 }

@@ -181,6 +181,11 @@ struct ReadinessChecks {
             case .profiles(let names): names.map { "“\($0)”" }.joined(separator: ", ")
             }
             let date = retirement.date.formatted(.iso8601.year().month().day())
+            if let replacement = retirement.replacement {
+                return Check(id: "speech-retirement", state: .ok,
+                             message: "The provider replaces \(retirement.title), used by \(users), with \(replacement.title) on \(date). Nothing needs to change.",
+                             next: nil)
+            }
             return Check(id: "speech-retirement", state: .warning,
                          message: "\(retirement.title), used by \(users), \(retirement.isAnnounced ? "is due" : "is expected") to stop working on \(date).",
                          next: "glyvox models list --location cloud")

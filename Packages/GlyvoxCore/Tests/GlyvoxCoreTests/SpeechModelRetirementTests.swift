@@ -16,7 +16,7 @@ final class SpeechModelRetirementTests: XCTestCase {
         XCTAssertEqual(SpeechModelRetirement.all.map { "\($0.kind.rawValue)/\($0.model)" }, [
             "openAI/gpt-4o-transcribe", "openAI/gpt-4o-mini-transcribe",
             "openRouter/openai/whisper-1", "openRouter/openai/gpt-4o-transcribe", "openRouter/openai/gpt-4o-mini-transcribe",
-            "mistral/voxtral-mini-latest",
+            "mistral/voxtral-mini-latest", "soniox/stt-async-v5", "assemblyAI/universal-3-5-pro",
         ])
         for entry in SpeechModelRetirement.all {
             XCTAssertEqual(entry.source.scheme, "https")
@@ -31,7 +31,9 @@ final class SpeechModelRetirementTests: XCTestCase {
             // OpenRouter has announced nothing itself.
             XCTAssertEqual(entry.isAnnounced, entry.kind != .openRouter)
             // Nobody is sent to a model that is about to go away as well.
-            XCTAssertNotEqual(entry.kind == .mistral ? nil : entry.kind.preset?.defaultModel, entry.model)
+            XCTAssertNotEqual(entry.kind == .mistral || entry.replacement != nil ? nil : entry.kind.preset?.defaultModel, entry.model)
+            // Only these two providers announced that they switch by themselves.
+            XCTAssertEqual(entry.replacement != nil, [.soniox, .assemblyAI].contains(entry.kind))
         }
         XCTAssertNil(SpeechModelRetirement.of(.openAI, model: "gpt-transcribe"))
         XCTAssertNil(SpeechModelRetirement.of(.openRouter, model: "gpt-4o-transcribe"))
@@ -49,6 +51,16 @@ final class SpeechModelRetirementTests: XCTestCase {
         XCTAssertEqual(openAI.dateText(.long, locale: Locale(identifier: "en_US")), "February 26, 2027")
         XCTAssertEqual(openAI.dateText(.abbreviated, locale: Locale(identifier: "en_US")), "Feb 26, 2027")
         XCTAssertEqual(openAI.dateText(.long, locale: Locale(identifier: "zh_TW")), "2027年2月26日")
+    }
+
+    /// AD-283: the announced replacement always counts; another model only from the day on.
+    func testOnlyTheAnnouncedSwitchIsAccepted() throws {
+        let assembly = try retirement(.assemblyAI, "universal-3-5-pro")
+        let before = try date("2027-02-28T23:59:59Z"), day = try date("2027-03-01T00:00:00Z")
+        XCTAssertTrue(assembly.accepts("assemblyai-stt-3-7", at: before))
+        XCTAssertFalse(assembly.accepts("universal-2", at: before))
+        XCTAssertTrue(assembly.accepts("a-later-model", at: day))
+        XCTAssertFalse(try retirement(.openAI, "gpt-4o-transcribe").accepts("gpt-transcribe", at: day))
     }
 
     /// The request always goes out. Only a reply that says the model is gone,
