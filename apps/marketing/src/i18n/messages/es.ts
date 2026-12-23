@@ -250,7 +250,7 @@ export const es: Messages = {
       review: [
         "¿Puedo revisar el texto antes de pegarlo?",
         [
-          "Sí. En Perfiles, activa Revisar antes de pegar en los perfiles que elijas. Cuando uno de ellos va a pegar en el cursor y Glyvox encuentra algo que conviene comprobar, se detiene y lo marca en la frase: una cifra, negación, nombre o palabra de código que cambió la limpieza, o una palabra de la que el modelo de voz no estaba seguro, si el modelo lo indica. También revisa texto en chino. Cada marca ofrece la versión limpia y la original; elige una con un clic y pulsa Retorno para pegar. Si no hay nada que comprobar, el texto se pega directamente. El texto revisado nunca se envía automáticamente. Una palabra mal reconocida con seguridad que la limpieza no tocó no se marca.",
+          "Sí. En Perfiles, activa Revisar antes de pegar en los perfiles que elijas. Cuando uno de ellos va a pegar en el cursor y Glyvox encuentra algo que conviene comprobar, se detiene y lo marca en la frase: una cifra, negación, nombre o palabra de código que cambió la limpieza, o una palabra de la que el modelo de voz no estaba seguro, si el modelo lo indica. También revisa texto en chino y japonés. Cada marca ofrece la versión limpia y la original; elige una con un clic y pulsa Retorno para pegar. Si no hay nada que comprobar, el texto se pega directamente. El texto revisado nunca se envía automáticamente. Una palabra mal reconocida con seguridad que la limpieza no tocó no se marca.",
         ],
       ],
       free: [

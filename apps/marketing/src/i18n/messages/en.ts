@@ -245,7 +245,7 @@ export const en: Messages = {
       review: [
         "Can I check the text before it pastes?",
         [
-          "Yes. In Profiles, turn on Review before pasting for the profiles you choose. When one of them is about to paste at the cursor and Glyvox finds something worth checking, it stops and marks the spot in the sentence: a number, negation, name or code word that cleanup changed, or a word the speech model was unsure of when the model reports that. Chinese text is checked too. Each mark offers the cleaned and the original wording; pick one with a click, then press Return to paste. When nothing needs checking, the text pastes straight away. Reviewed text is never sent automatically. A word misheard with confidence that cleanup left alone is not marked.",
+          "Yes. In Profiles, turn on Review before pasting for the profiles you choose. When one of them is about to paste at the cursor and Glyvox finds something worth checking, it stops and marks the spot in the sentence: a number, negation, name or code word that cleanup changed, or a word the speech model was unsure of when the model reports that. Chinese and Japanese are checked too. Each mark offers the cleaned and the original wording; pick one with a click, then press Return to paste. When nothing needs checking, the text pastes straight away. Reviewed text is never sent automatically. A word misheard with confidence that cleanup left alone is not marked.",
         ],
       ],
       free: [

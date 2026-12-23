@@ -676,7 +676,7 @@ export const changelog: ChangelogText = {
       {
         title: "Pulsa Retorno cuando el texto ya está pegado",
         description:
-          "Mantén Mayúsculas mientras grabas, o activa «Enviar automáticamente» en un perfil que uses con chats y agentes de IA, y Glyvox pulsa Retorno una vez cuando el campo original confirma el texto pegado. El envío automático no se hace en navegadores, correo ni apps de chat, el correo nunca se envía, y Esc durante la breve espera deja el texto sin enviar.",
+          "Mantén Shift mientras grabas, o activa «Enviar automáticamente» en un perfil que uses con chats y agentes de IA, y Glyvox pulsa Retorno una vez cuando el campo original confirma el texto pegado. El envío automático no se hace en navegadores, correo ni apps de chat, el correo nunca se envía, y Esc durante la breve espera deja el texto sin enviar.",
       },
       {
         title: "Palabras que conviene revisar",
