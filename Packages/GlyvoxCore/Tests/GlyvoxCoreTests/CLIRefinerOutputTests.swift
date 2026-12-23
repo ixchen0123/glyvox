@@ -48,7 +48,10 @@ final class CLIRefinerOutputTests: XCTestCase {
                 answer.cancel()
                 _ = await answer.result
             }
+            let began = ContinuousClock.now
             await tools.stopAll(closing: false)
+            // Not by the request's own 30-second deadline.
+            XCTAssertLessThan(began.duration(to: .now), .seconds(15), label)
             XCTAssertEqual(kill(running, 0), -1, "\(label): the process outlived the app")
             if case .success = await answer.result { XCTFail("\(label): a stopped tool has no answer") }
         }
