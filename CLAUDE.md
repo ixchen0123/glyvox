@@ -975,9 +975,13 @@ and Local releases below.
   engine, halves only that window at a quiet point, with the same model and language, for at
   most 30 extra seconds, or twice what the stopped windows took on slower engines (once in
   Transcribe). A part too short to halve fails and keeps the recording. The engine's own stop
-  decides, never repeated text; check each cap when its pin moves. Other decoder loops are cut
-  to one copy (one token repeated 8 times, two tokens 6 times, longer blocks 4 times);
-  ordinary emphasis survives. Retries reuse the same model and lease, never switch
+  decides, never repeated text; check each cap when its pin moves. A long
+  repeat in a window that ended normally (one token 8 times, two tokens 6 times, longer
+  blocks 4 times) may be real speech or invented (AD-271), so engines that write word after
+  word hear that window once more in two halves, only to count. The text stays when at least
+  half of the repeats return at a speakable rate; otherwise it keeps the copies heard, at
+  least one. Never cut a repeat from the text alone. SenseVoice, sherpa-onnx and Core ML
+  transducers, Apple Speech and Whisper in Transcribe keep repeats as written. Retries reuse the same model and lease, never switch
   models, run only when the first decode was fast enough, keep the first result on
   failure and propagate cancellation: an empty result on audible audio gets one
   relaxed retry (Whisper without its no-speech gate or prompt, rejecting filler-only
@@ -1201,6 +1205,8 @@ and Local releases below.
   hides its ~1.3 s session setup behind recording and ASR. Codex `exec` has no streaming input and
   always runs cold. Launch and read CLI processes only through `CLIProcess` / `PipeLineReader`
   (output drained while running, wall-clock deadline, cancellation, SIGKILL fallback).
+  Start and stop these tools through `CLIToolProcesses`, which ends each tool's whole process
+  group after every request, reset and quit, and never a tool the user started (AD-279).
 - Each dictation owns a generation and cancellable release timer. Stale asynchronous
   work must never change a newer session or insert text. Capture the local insertion
   target independently of optional LLM context. When the editor exposes a caret,
@@ -2010,8 +2016,8 @@ scripts and docs cite.
   or picks another. `SpeechModelRetirement.all` alone holds the dates: check them against their
   sources before each release. A new default never changes an earlier saved choice.
   A model its provider replaces by itself is explained only in Models and `glyvox doctor`,
-  never on Home; Glyvox accepts the announced replacement and records the model that
-  answered (AD-283).
+  never on Home; Glyvox accepts the announced replacement (AD-283).
+  Only AssemblyAI reports, and so records, the model that answered.
   Core ML speech choices use `CoreMLSpeechModelCatalog` / `FluidAudioTranscriber`
   and FluidAudio's explicit `AsrModels.loadLocal` only; SDK auto-download/recovery is
   forbidden. FluidAudio is built with `traits: []` (AD-175): never enable its TTS trait,
