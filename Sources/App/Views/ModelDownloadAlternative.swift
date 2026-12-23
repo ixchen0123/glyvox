@@ -124,9 +124,9 @@ extension AppContainer {
     private func languageBlock(of entry: ModelEntry) -> String? {
         do { _ = try SpeechLanguagePolicy.resolve(entry.config(from: settings.asr)); return nil }
         catch SpeechLanguageError.automaticUnavailable {
-            return String(localized: "Downloaded, but not in use because it can’t detect the language automatically.")
+            return String(localized: "Downloaded, but it can’t detect the language automatically. To use it, choose a speech language, then choose this model.")
         } catch {
-            return String(localized: "Downloaded, but not in use because it doesn’t support \(SpeechLanguagePolicy.languageName(settings.asr.language)).")
+            return String(localized: "Downloaded, but it doesn’t support \(SpeechLanguagePolicy.languageName(settings.asr.language)). To use it, change the speech language, then choose this model.")
         }
     }
 }

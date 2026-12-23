@@ -307,7 +307,7 @@ public final class TextInserter {
 
     /// The user chose Paste, so this says why nothing arrived. Keeping the draft has its own receipt.
     static var refusedPasteNotice: String {
-        String(localized: "Not pasted, because the original text field changed or couldn’t be checked. Your text is in History.", bundle: .module)
+        String(localized: "Not pasted: the field changed or couldn’t be checked. Copy your text from History.", bundle: .module)
     }
 
     private static var keptDraft: InsertionResult {
@@ -318,7 +318,7 @@ public final class TextInserter {
 
     private static var clipboardChanged: InsertionResult {
         InsertionResult(method: .clipboardOnly,
-            notice: String(localized: "Clipboard changed before paste. Your text is available in History.", bundle: .module),
+            notice: String(localized: "Not pasted: the clipboard changed. Copy your text from History.", bundle: .module),
             failure: .clipboard)
     }
 

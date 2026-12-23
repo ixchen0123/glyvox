@@ -1327,7 +1327,7 @@ final class SpeedPipelineTests: XCTestCase {
             XCTAssertEqual(fixture.clipboard.string(forType: .string), "Hola, equipo.", label)
             let notice = DictationPipeline.cutShortCopiedNotice
             let reason = RecordingLimitStop.service(name: fixture.settings.asr.displayName, seconds: 1).notice
-            XCTAssertEqual(fixture.pipeline.lastIssue, retried ? notice : reason + "\n" + notice, label)
+            XCTAssertEqual(fixture.pipeline.lastIssue, retried ? notice : reason + "\nSelected text unchanged. The result was copied.", label)
             let record = try XCTUnwrap(fixture.history.recent().first, label)
             XCTAssertEqual(record.finalText, "Hola, equipo.", label)
             XCTAssertEqual(record.deliveryStatus, .notDelivered, label)

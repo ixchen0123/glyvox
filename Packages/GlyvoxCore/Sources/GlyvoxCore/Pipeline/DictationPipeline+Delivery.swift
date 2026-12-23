@@ -90,6 +90,8 @@ extension DictationPipeline {
             let notice = switch keptSelection {
             case .refinementFailed: String(localized: "Selected text unchanged. Refinement failed, so your words were copied.", bundle: .module)
             case .tooLong: Self.longSelectionCopiedNotice
+            // The line above it already says that the recording stopped.
+            case .cutShort where limitStop?.token == token: String(localized: "Selected text unchanged. The result was copied.", bundle: .module)
             case .cutShort: Self.cutShortCopiedNotice
             case nil: TextInserter.copiedNotice
             }
@@ -98,7 +100,8 @@ extension DictationPipeline {
             report.noticeRequiresAttention = result.noticeRequiresAttention
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
             // A failed refinement already gives History its own reason.
-            else if keptSelection == .tooLong || keptSelection == .cutShort { report.deliveryError = notice }
+            else if keptSelection == .tooLong { report.deliveryError = notice }
+            else if keptSelection == .cutShort { report.deliveryError = Self.cutShortCopiedNotice }
         } else if insertionEnabled {
             var target = target
             target?.isEdit = isEdit
@@ -212,7 +215,7 @@ extension DictationPipeline {
         String(localized: "Selected text unchanged because it’s over \(AppContext.maximumSelectionCharacters) characters. The result was copied.", bundle: .module)
     }
 
-    /// After an instruction that broke off, in the recording window and in History.
+    /// After an instruction that broke off, in History and when a kept recording is retried.
     static var cutShortCopiedNotice: String {
         String(localized: "Selected text unchanged because the recording was cut short. The result was copied.", bundle: .module)
     }

@@ -95,7 +95,7 @@ final class ModelDownloadStateTests: XCTestCase {
 
         finish { $0.language = "es" }
         XCTAssertEqual(container.settings.asr.kind, .whisperKit, "Dictation keeps working in the new language")
-        XCTAssertEqual(container.languageBlockNotice(for: entry, installed: true), "Downloaded, but not in use because it doesn’t support Spanish.")
+        XCTAssertEqual(container.languageBlockNotice(for: entry, installed: true), "Downloaded, but it doesn’t support Spanish. To use it, change the speech language, then choose this model.")
         XCTAssertNil(container.languageBlockNotice(for: entry, installed: false), "Its files were deleted")
         container.downloads.setPreviewProgress(.init(.downloading, received: 1, total: 2, name: ""), for: entry.config(from: original))
         XCTAssertNil(container.languageBlockNotice(for: entry, installed: true), "It is downloading again")

@@ -3577,30 +3577,30 @@
         }
       }
     },
-    "Clipboard changed before paste. Your text is available in History." : {
+    "Not pasted: the clipboard changed. Copy your text from History." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El portapapeles cambió antes de pegar. Tu texto está disponible en el Historial."
+            "value" : "No se pegó: el portapapeles cambió. Copia tu texto desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ペーストする前にクリップボードが変更されました。テキストは「履歴」で確認できます。"
+            "value" : "ペーストしていません：クリップボードが変更されました。テキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粘贴前剪贴板已更改。你的文本可在“历史记录”中找到。"
+            "value" : "未粘贴：剪贴板已更改。请到“历史记录”复制文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "貼上前剪貼簿已變更。你的文字可在「記錄」中取得。"
+            "value" : "未貼上：剪貼簿已變更。請到「記錄」拷貝文字。"
           }
         }
       }
@@ -14947,54 +14947,82 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El texto seleccionado no ha cambiado porque la grabación se cortó. Se copió el resultado del dictado."
+            "value" : "El texto seleccionado no ha cambiado porque la grabación se cortó. Se copió el resultado."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "録音が途中で終わったため、選択したテキストは変更していません。音声入力の結果をコピーしました。"
+            "value" : "録音が途中で終わったため、選択したテキストは変更していません。結果をコピーしました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为录音没有录完。听写结果已复制。"
+            "value" : "选中的文本没有修改，因为录音没有录完。结果已复制。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為錄音沒有錄完。聽寫結果已拷貝。"
+            "value" : "選取的文字沒有修改，因為錄音沒有錄完。結果已拷貝。"
           }
         }
       }
     },
-    "Not pasted, because the original text field changed or couldn’t be checked. Your text is in History." : {
+    "Not pasted: the field changed or couldn’t be checked. Copy your text from History." : {
       "comment" : "Recording window: the user chose Paste after reviewing a dictation",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pegó porque el campo de texto original cambió o no se pudo comprobar. Tu texto está en el Historial."
+            "value" : "No se pegó: el campo cambió o no se pudo comprobar. Copia tu texto desde el Historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "元の入力欄が変わったか確認できなかったため、ペーストしませんでした。テキストは「履歴」にあります。"
+            "value" : "ペーストしていません：入力欄が変わったか、確認できませんでした。テキストは「履歴」からコピーできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有粘贴，因为原来的文本框已改变或无法确认。你的文本在“历史记录”中。"
+            "value" : "未粘贴：输入栏已改变或无法确认。请到“历史记录”复制文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有貼上，因為原本的文字欄位已改變或無法確認。你的文字在「記錄」中。"
+            "value" : "未貼上：輸入欄已改變或無法確認。請到「記錄」拷貝文字。"
+          }
+        }
+      }
+    },
+    "Selected text unchanged. The result was copied." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. Se copió el resultado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。結果をコピーしました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，结果已复制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，結果已拷貝。"
           }
         }
       }
