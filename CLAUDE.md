@@ -1099,10 +1099,17 @@ and Local releases below.
   and bar together over 0.2 seconds, without extrapolating during network pauses;
   Reduce Motion updates directly. Keep callbacks ordered and bound pending UI updates.
 - Refinement providers are native, not shims: `LLMProviderKind` carries the endpoint, Keychain
-  key ref, default model and `wire` (OpenAI chat, Anthropic messages, Gemini generateContent),
+  key ref and `wire` (OpenAI chat, Anthropic messages, Gemini generateContent),
   and `EngineFactory.refiner` switches on the wire. A new provider is a new case plus, for a new
   wire, a `Refiner` and a request-shape test in `RefinerWireTests` (a wrong field name otherwise
   only shows up as a 400 mid-dictation). Cloud keys live under `llm.<provider>` in the Keychain.
+- Glyvox recommends no refinement model (AD-284). `LLMConfig()` is off; a provider or
+  server used for the first time has no model, and `needsModel` blocks it everywhere a
+  missing key does. Never add a default, preselect the first listed model or replace a
+  saved one. `LLMConfig.beforeModelChoice` only interprets settings saved before 0.35.2.
+  Claude Code may run without a model. Codex always gets `--model` and
+  `model_catalog_json`; when `model/list` reports no default, never start `codex exec`.
+  `MissingModelReply` names a model the provider does not offer.
 - Apple Intelligence refinement uses Foundation Models on macOS 26+ with a fresh
   on-device session per dictation. Check system availability before recording;
   never read a key or contact an endpoint for it. Keep the shared prompts and
