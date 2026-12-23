@@ -43,7 +43,6 @@ final class PartialFile: Sendable {
         }
     }
 
-    #if os(macOS)
     /// Deletes partials nobody continued for `days`. Run at launch.
     static func removeStale(in folder: URL, days: Double = 7, now: Date = Date()) {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
@@ -53,7 +52,6 @@ final class PartialFile: Sendable {
             remove(folder.appendingPathComponent(file.lastPathComponent))
         }
     }
-    #endif
 
     init(_ file: ModelDownloadTransfer.File, in folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -181,7 +179,7 @@ extension ModelDownloadTransfer {
         /// Free bytes on the volume of a folder. Nil skips the check.
         var freeSpace: @Sendable (URL) -> Int64? = { ModelDownloadTransfer.freeSpace(at: $0) }
 
-        /// Room left for everything else on the Mac.
+        /// Room left for everything else on the device.
         static let reserve: Int64 = 500_000_000
 
         func requireSpace(for bytes: Int64) throws {
@@ -202,15 +200,10 @@ extension ModelDownloadTransfer {
     }
 
     static func freeSpace(at folder: URL) -> Int64? {
-        #if os(macOS)
         let values = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
         // Volumes without purgeable space report zero for important usage.
         if let bytes = values?.volumeAvailableCapacityForImportantUsage, bytes > 0 { return bytes }
         return values?.volumeAvailableCapacity.map(Int64.init)
-        #else
-        // iOS needs a declared reason to read free space; the write itself still reports a full disk.
-        return nil
-        #endif
     }
 
     static func isOutOfSpace(_ error: any Error) -> Bool {

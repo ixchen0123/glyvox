@@ -223,10 +223,8 @@ public actor ModelDownloader {
         }
     }
 
-    #if os(macOS)
     /// Deletes unfinished downloads nobody continued for a week. Run at launch.
     public static func removeStalePartials() { PartialFile.removeStale(in: LocalModels.partialsFolder) }
-    #endif
 
     /// The pinned files of the model `config` selects. Empty for an archive and for engines
     /// without files; throws for a model without a reviewed download.

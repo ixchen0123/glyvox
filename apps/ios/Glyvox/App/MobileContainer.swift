@@ -59,6 +59,7 @@ final class MobileContainer {
         }
         controller.otherCaptureActive = { [weak transcribe] in transcribe?.isRecording == true }
         Self.excludeModelsFromBackup()
+        Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }
     }
 
     /// Downloaded models can be downloaded again; keep them out of iCloud backups.

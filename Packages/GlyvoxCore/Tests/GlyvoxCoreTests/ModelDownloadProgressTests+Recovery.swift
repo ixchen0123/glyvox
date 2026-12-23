@@ -327,14 +327,12 @@ extension ModelDownloadProgressTests {
         XCTAssertTrue(own.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
         XCTAssertTrue(FileManager.default.fileExists(atPath: other.path))
 
-        #if os(macOS)
         let now = Date()
         try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-8 * 86_400)], ofItemAtPath: other.path)
         try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-6 * 86_400)], ofItemAtPath: fixture.partial.path)
         PartialFile.removeStale(in: fixture.partials, now: now)
         XCTAssertFalse(FileManager.default.fileExists(atPath: other.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.partial.path))
-        #endif
 
         // One being written stays, and a second download of the same file gets its own copy.
         let first = try PartialFile(fixture.file, in: fixture.partials), second = try PartialFile(fixture.file, in: fixture.partials)

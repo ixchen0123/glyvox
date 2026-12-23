@@ -291,10 +291,13 @@ public final class AppSettings {
     /// such as the Chinese script of a new setup.
     public init(defaults: UserDefaults = .standard, preferredLanguages: [String] = SystemLanguages.preferred) {
         self.defaults = defaults
+        #if os(macOS)
+        // The iPhone app never had the old identifier, and may read only its own defaults.
         if defaults === UserDefaults.standard, Bundle.main.bundleIdentifier == AppIdentity.bundleID {
             AppIdentity.importLegacyDefaults(into: defaults,
                 legacy: defaults.persistentDomain(forName: AppIdentity.legacyBundleID) ?? [:])
         }
+        #endif
         let existingSetup = defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("settings.") }
         hadExistingSetup = existingSetup
         onboarding = OnboardingProgress(defaults: defaults, existingSetup: existingSetup)

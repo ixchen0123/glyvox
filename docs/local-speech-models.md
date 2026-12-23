@@ -167,7 +167,7 @@ and from a release archive have different names and are never joined.
 - Before any request, the bytes still missing plus 500 MB have to fit on the disk. An
   archive also counts 1.5 times its size for the unpacked files.
 - Partials go when the model is installed or deleted, at reset, and at launch after seven
-  days without new data (Mac only). Nothing continues by itself after a relaunch.
+  days without new data. Nothing continues by itself after a relaunch.
 - Paused and failed rows on Mac and iPhone delete what is on disk (`ModelDownloadStore.discard`),
   and so does `glyvox models delete`.
 
