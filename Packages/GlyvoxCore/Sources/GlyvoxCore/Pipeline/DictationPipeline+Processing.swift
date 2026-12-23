@@ -199,15 +199,14 @@ extension DictationPipeline {
 
         // AD-261: without a refined answer an edit has only the spoken instruction, which
         // would replace the selected text. Nothing is pasted or copied; History keeps it.
-        if snapshot.request.intent == .editSelection, !refinement.isRefined {
-            finishDelivery(Self.unchangedSelection(refinement), transcript: transcript, refinement: refinement, final: final,
-                           samples: samples, seconds: seconds, context: context, target: target, snapshot: snapshot,
+        // The same when the answer covers only the beginning of a longer selection.
+        if snapshot.request.intent == .editSelection, !refinement.isRefined || context.exceedsSelectionLimit {
+            finishDelivery(Self.unchangedSelection(refinement, tooLong: context.exceedsSelectionLimit),
+                           transcript: transcript, refinement: refinement, final: final, samples: samples, seconds: seconds, context: context, target: target, snapshot: snapshot,
                            token: token, processingStarted: processingStarted, timings: timings)
             return
         }
-        // Words spoken over a selection may be an instruction or its replacement. Only the
-        // failed refinement could tell, so they are copied instead of pasted over it.
-        let keepsSelection = refinement.llmError != nil && context.hasSelection && snapshot.output.target == .cursor
+        let keptSelection = Self.keptSelection(refinement, context: context, output: snapshot.output)
 
         // AD-104: flag high-risk words and decide whether Return follows delivery.
         var speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery,
@@ -215,7 +214,7 @@ extension DictationPipeline {
         // AD-190: with review on, a cursor dictation stops only for something to
         // check, with its answers. Rewording alone pastes as if review were off.
         // Edits, practice and retries never open it.
-        if !keepsSelection, opensReview(snapshot, delivery: delivery, reviewOnly: reviewOnly),
+        if keptSelection == nil, opensReview(snapshot, delivery: delivery, reviewOnly: reviewOnly),
            let flags = speed.flags,
            case let review = DictationReview(transcript: transcript, final: final, flags: flags,
                                              sampleCount: samples.count, cueIndices: speed.cueIndices,
@@ -249,7 +248,7 @@ extension DictationPipeline {
         // 4. Deliver once, then 5. hand persistence to the delivery tail.
         guard let report = await deliver(final, output: snapshot.output, target: target, token: token,
                                          delivery: delivery, stopRequested: stopRequested, speed: speed,
-                                         keepsSelection: keepsSelection, timings: &timings) else {
+                                         keptSelection: keptSelection, timings: &timings) else {
             holdsRecordingWindow = false
             return
         }

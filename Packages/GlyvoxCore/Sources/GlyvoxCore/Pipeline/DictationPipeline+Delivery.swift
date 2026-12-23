@@ -37,10 +37,10 @@ extension DictationPipeline {
     /// dictation's text and audio still reach History, marked not delivered
     /// (`cancelledBeforeWriting`). An unreviewed retry keeps its audio for
     /// another attempt. An edited retry must preserve the user's text as well.
-    /// `keepsSelection` copies instead of pasting over the text the user selected.
+    /// `keptSelection` copies instead of pasting over the text the user selected.
     func deliver(_ final: String, output: OutputSnapshot, target: InsertionTarget?, token: UUID,
                  delivery: DeliveryPolicy, stopRequested: TimeInterval?, speed: SpeedPlan = .none,
-                 keepsSelection: Bool = false, timings: inout DictationTimings) async -> DeliveryReport? {
+                 keptSelection: KeptSelection? = nil, timings: inout DictationTimings) async -> DeliveryReport? {
         set(.inserting)
         let deliveryStarted = ProcessInfo.processInfo.systemUptime
         if insertionEnabled, delivery == .copyOnly || output.target == .cursor || output.target == .copy {
@@ -79,13 +79,17 @@ extension DictationPipeline {
             if let stopRequested { stopToDeliveryMs = Self.elapsed(since: stopRequested) }
             self.onOutputDelivered?()
         }
-        if insertionEnabled, delivery == .copyOnly || keepsSelection {
+        if insertionEnabled, delivery == .copyOnly || keptSelection != nil {
             // Neither a paste nor the recording's saved script: copy for the user.
             if speed.request != nil { report.submitted = false }
-            let result = inserter.copyOnly(final, notice: TextInserter.copiedNotice, requiresAttention: false)
+            // ⌘V would replace a selection the answer covers only in part, so that notice does not ask for it.
+            let tooLong = keptSelection == .tooLong
+            let result = inserter.copyOnly(final, notice: tooLong ? TextInserter.unconfirmedNotice : TextInserter.copiedNotice,
+                                           requiresAttention: false)
             report.notice = result.notice
             report.noticeRequiresAttention = result.noticeRequiresAttention
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
+            else if tooLong { report.deliveryError = Self.selectionLimitNotice }
         } else if insertionEnabled {
             var target = target
             if output.target == .cursor, delivery == .normal, !speed.reviewed, insertText == nil, isCurrent(token), !Task.isCancelled {
@@ -162,15 +166,35 @@ extension DictationPipeline {
         return report
     }
 
+    /// Why a dictation over selected text is copied instead of pasted (AD-261).
+    enum KeptSelection {
+        case refinementFailed
+        /// Past `AppContext.maximumSelectionCharacters`.
+        case tooLong
+    }
+
+    /// Words spoken over a selection may be an instruction or its replacement, and only a failed
+    /// refinement could tell. An answer about a selection past the limit covers only its
+    /// beginning. Without refinement the words simply replace the selection, as typing would.
+    static func keptSelection(_ refinement: RefinementStage, context: AppContext, output: OutputSnapshot) -> KeptSelection? {
+        guard output.target == .cursor, context.hasSelection, refinement.isRefined || refinement.llmError != nil else { return nil }
+        if context.exceedsSelectionLimit { return .tooLong }
+        return refinement.isRefined ? nil : .refinementFailed
+    }
+
+    static var selectionLimitNotice: String {
+        String(localized: "Select up to \(AppContext.maximumSelectionCharacters) characters to edit.", bundle: .module)
+    }
     static var unchangedSelectionNotice: String { String(localized: "The selected text was not changed.", bundle: .module) }
 
     /// An edit without a usable answer (AD-261): why the selection stayed as it was.
-    static func unchangedSelection(_ refinement: RefinementStage) -> DeliveryReport {
+    static func unchangedSelection(_ refinement: RefinementStage, tooLong: Bool = false) -> DeliveryReport {
         let unchanged = unchangedSelectionNotice
-        let needsRefinement = String(localized: "The Edit shortcut needs refinement. Choose a refinement provider in Models.", bundle: .module)
+        let reason = tooLong ? selectionLimitNotice
+            : String(localized: "The Edit shortcut needs refinement. Choose a refinement provider in Models.", bundle: .module)
         // History already stores the refinement error itself.
-        return DeliveryReport(notice: unchanged + " " + (refinement.llmError ?? needsRefinement),
-                              deliveryError: refinement.llmError == nil ? unchanged + " " + needsRefinement : unchanged)
+        return DeliveryReport(notice: unchanged + " " + (refinement.llmError ?? reason),
+                              deliveryError: refinement.llmError == nil ? unchanged + " " + reason : unchanged)
     }
 
     /// AD-104: after a delivered paste, press Return when the request allows it,

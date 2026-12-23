@@ -209,6 +209,10 @@ extension DictationPipeline {
                 fail(String(localized: "No selected text found. Select the text to edit, then try again. If it’s already selected, Glyvox may not have access to this app.", bundle: .module))
                 return
             }
+            guard !selected.exceedsSelectionLimit else {
+                fail(Self.selectionLimitNotice)
+                return
+            }
             editContext = selected
             recordingBadge = Self.editBadge(characters: text.count)
         }

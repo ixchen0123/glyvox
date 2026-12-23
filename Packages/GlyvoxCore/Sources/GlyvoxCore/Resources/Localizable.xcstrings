@@ -10181,6 +10181,34 @@
         }
       }
     },
+    "Select up to %lld characters to edit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecciona hasta %lld caracteres para editar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集できるのは %lld 文字までです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑时最多选中 %lld 个字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯時最多選取 %lld 個字元。"
+          }
+        }
+      }
+    },
     "No selected text found. Select the text to edit, then try again. If it’s already selected, Glyvox may not have access to this app." : {
       "localizations" : {
         "es" : {

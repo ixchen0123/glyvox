@@ -1187,6 +1187,82 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(fixture.probe.insertedTexts, [speech])
     }
 
+    /// AD-261: a request carries the first 4,000 characters, but the answer replaced the whole selection.
+    func testAnEditPastTheLimitNeverReplacesTheSelection() async throws {
+        let limit = AppContext.maximumSelectionCharacters
+        for character in ["a", "字", "🙂"] {
+            func context(_ count: Int) -> AppContext {
+                AppContext(bundleId: "com.apple.TextEdit", appName: "TextEdit", selectedText: String(repeating: character, count: count), processID: 101)
+            }
+            do {
+                let fixture = try SpeedFixture(speech: "Make it formal", refinement: ScriptedEditRefiner(answer: "Dear team, hello."))
+                defer { fixture.cleanUp() }
+                fixture.context.value = context(limit)
+                fixture.pipeline.startRecording(RecordingRequest(intent: .editSelection))
+                try await waitUntil("recording") { fixture.pipeline.isRecording }
+                fixture.pipeline.stopAndProcess()
+                try await fixture.finished()
+                XCTAssertEqual(fixture.probe.insertedTexts, ["Dear team, hello."], "\(character): the limit itself is allowed")
+            }
+            do {
+                let fixture = try SpeedFixture(speech: "Make it formal", refinement: ScriptedEditRefiner(answer: "Dear team, hello."))
+                defer { fixture.cleanUp() }
+                fixture.context.value = context(limit + 1)
+                var failures: [String] = []
+                fixture.pipeline.onStateChange = { if case .failed(let message) = $0 { failures.append(message) } }
+                fixture.pipeline.startRecording(RecordingRequest(intent: .editSelection))
+                try await waitUntil("refused") { !failures.isEmpty }
+                XCTAssertEqual(failures, [DictationPipeline.selectionLimitNotice], character)
+                XCTAssertEqual(fixture.recorder.startCount, 0, "\(character): the microphone never opens")
+            }
+        }
+        // A retry has no such check before it, and here the edit itself succeeds.
+        let fixture = try SpeedFixture(speech: "Make it formal", refinement: ScriptedEditRefiner(answer: "Dear team, hello."))
+        defer { fixture.cleanUp() }
+        fixture.clipboard.clearContents()
+        fixture.clipboard.setString("Before", forType: .string)
+        var selection = AppContext()
+        selection.setSelection(String(repeating: "a", count: limit + 1))
+        fixture.pipeline.retain(Array(repeating: 0.125, count: 16_000), context: selection, target: nil,
+                                request: RecordingRequest(intent: .editSelection), issue: "Speech failed")
+        fixture.pipeline.retryRecording()
+        try await fixture.finished()
+        XCTAssertTrue(fixture.probe.insertedTexts.isEmpty)
+        XCTAssertEqual(fixture.clipboard.string(forType: .string), "Before")
+        XCTAssertEqual(fixture.pipeline.lastIssue, DictationPipeline.unchangedSelectionNotice + " " + DictationPipeline.selectionLimitNotice)
+        XCTAssertEqual(try fixture.history.recent().first?.deliveryStatus, .notDelivered)
+    }
+
+    /// The same with Read app context on: the answer is copied, and the notice does not ask for
+    /// ⌘V, which would replace the selection after all.
+    func testADictationOverASelectionPastTheLimitIsCopiedWhetherOrNotRefinementWorks() async throws {
+        let limit = AppContext.maximumSelectionCharacters, speech = "Please make this more formal"
+        func run(_ count: Int, _ refiner: ScriptedEditRefiner?) async throws -> (inserted: [String], copied: String?, issue: String?, record: DictationRecord?) {
+            let fixture = try SpeedFixture(speech: speech, refinement: refiner)
+            defer { fixture.cleanUp() }
+            fixture.settings.useAppContext = true
+            fixture.clipboard.clearContents()
+            fixture.context.value = AppContext(bundleId: "com.openai.chat", appName: "ChatGPT",
+                                               selectedText: String(repeating: "字", count: count), processID: 101)
+            try await fixture.dictate()
+            return (fixture.probe.insertedTexts, fixture.clipboard.string(forType: .string), fixture.pipeline.lastIssue, try fixture.history.recent().first)
+        }
+        let answer = ScriptedEditRefiner(answer: "Dear team, hello."), failure = ScriptedEditRefiner(failure: RefinerError.emptyOutput)
+        for (refiner, text) in [(answer, "Dear team, hello."), (failure, speech)] {
+            let outcome = try await run(limit + 1, refiner)
+            XCTAssertTrue(outcome.inserted.isEmpty, text)
+            XCTAssertEqual(outcome.copied, text)
+            XCTAssertEqual(outcome.issue, TextInserter.unconfirmedNotice, text)
+            XCTAssertEqual(outcome.record?.deliveryStatus, .notDelivered, text)
+            XCTAssertEqual(outcome.record?.error?.contains(DictationPipeline.selectionLimitNotice), true, text)
+        }
+        let atLimit = try await run(limit, answer)
+        XCTAssertEqual(atLimit.inserted, ["Dear team, hello."])
+        // Without refinement nothing was cut: the words replace the selection as typing would.
+        let typed = try await run(limit + 1, nil)
+        XCTAssertEqual(typed.inserted, [speech])
+    }
+
     func testDeliveryCountsWithoutReasonsStillDecode() throws {
         let json = #"{"delivered":4,"sentUnverified":1,"notDelivered":2}"#
         let counts = try JSONDecoder().decode(SpeedMetricsSnapshot.DeliveryCounts.self, from: Data(json.utf8))

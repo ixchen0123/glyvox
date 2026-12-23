@@ -7,7 +7,10 @@ public struct AppContext: Codable, Sendable, Equatable {
     public var appName: String?
     public var windowTitle: String?
     public var url: String?
+    /// At most `maximumSelectionCharacters` when read from another app (`setSelection`).
     public var selectedText: String?
+    /// More was selected than `selectedText` holds.
+    public private(set) var selectionIsTruncated = false
     public var textBeforeCursor: String?
     public var textAfterCursor: String?
     /// Final text of the last few dictations into the same app (oldest first).
@@ -39,7 +42,25 @@ public struct AppContext: Codable, Sendable, Equatable {
 
     public static let empty = AppContext()
 
+    /// The most selected text a refinement request carries (AD-261): an answer covers no more
+    /// than this, so it must never replace a longer selection. `PromptBuilder` cuts at the same
+    /// number; `AppContextTests` fails when the two differ.
+    public static let maximumSelectionCharacters = 4_000
+
+    /// Keeps the beginning of a long selection and remembers that there was more.
+    public mutating func setSelection(_ text: String) {
+        let kept = text.prefix(Self.maximumSelectionCharacters)
+        selectedText = String(kept)
+        selectionIsTruncated = kept.endIndex < text.endIndex
+    }
+
+    /// Refinement sees only the beginning of the selection.
+    public var exceedsSelectionLimit: Bool {
+        selectionIsTruncated || selectedText.map { !$0.dropFirst(Self.maximumSelectionCharacters).isEmpty } ?? false
+    }
+
     public var hasSelection: Bool {
+        if selectionIsTruncated { return true }
         guard let s = selectedText?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
         return !s.isEmpty
     }

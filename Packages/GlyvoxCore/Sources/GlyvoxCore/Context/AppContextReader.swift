@@ -12,7 +12,6 @@ import Foundation
 public final class AppContextReader {
     public var maxBeforeChars = 1000
     public var maxAfterChars = 300
-    public var maxSelectionChars = 5000
 
     private let override: (@MainActor () -> AppContext)?
 
@@ -65,7 +64,7 @@ public final class AppContextReader {
             return ctx
         }
         if let sel: String = attribute(focused, kAXSelectedTextAttribute), !sel.isEmpty {
-            ctx.selectedText = String(sel.prefix(maxSelectionChars))
+            ctx.setSelection(sel)
         }
 
         // Value + selected range gives us text around the cursor for plain
@@ -89,8 +88,9 @@ public final class AppContextReader {
     public func readSelection() -> AppContext {
         if let override {
             let full = override()
-            return AppContext(bundleId: full.bundleId, appName: full.appName, selectedText: full.selectedText,
-                              processID: full.processID)
+            var ctx = AppContext(bundleId: full.bundleId, appName: full.appName, processID: full.processID)
+            if let selected = full.selectedText { ctx.setSelection(selected) }
+            return ctx
         }
         var ctx = AppContext()
         guard let app = NSWorkspace.shared.frontmostApplication else { return ctx }
@@ -104,7 +104,7 @@ public final class AppContextReader {
         AXUIElementSetMessagingTimeout(focused, 0.3)
         if let subrole: String = attribute(focused, kAXSubroleAttribute), subrole == kAXSecureTextFieldSubrole { return ctx }
         if let selected: String = attribute(focused, kAXSelectedTextAttribute), !selected.isEmpty {
-            ctx.selectedText = String(selected.prefix(maxSelectionChars))
+            ctx.setSelection(selected)
         }
         return ctx
     }

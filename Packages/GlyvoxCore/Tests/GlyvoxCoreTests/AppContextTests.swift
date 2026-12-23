@@ -40,6 +40,40 @@ final class AppContextTests: XCTestCase {
             XCTAssertTrue(AppContext(selectedText: " 中文🙂 ").hasSelection)
             XCTAssertFalse(AppContext.empty.hasSelection)
         }
+        // ALongSelectionIsCutAndSaysSo (AD-261): characters as people count them, not bytes or UTF-16.
+        do {
+            let limit = AppContext.maximumSelectionCharacters
+            for character in ["a", "字", "🙂", "👨‍👩‍👧‍👦", "é"] {
+                var exact = AppContext(), longer = AppContext()
+                exact.setSelection(String(repeating: character, count: limit))
+                XCTAssertEqual(exact.selectedText?.count, limit, character)
+                XCTAssertFalse(exact.exceedsSelectionLimit, character)
+                longer.setSelection(String(repeating: character, count: limit + 1))
+                XCTAssertEqual(longer.selectedText, exact.selectedText, character)
+                XCTAssertTrue(longer.exceedsSelectionLimit, character)
+                // Text set directly is measured too.
+                XCTAssertTrue(AppContext(selectedText: String(repeating: character, count: limit + 1)).exceedsSelectionLimit, character)
+                // A later, shorter selection clears it.
+                longer.setSelection(character)
+                XCTAssertFalse(longer.exceedsSelectionLimit, character)
+            }
+            XCTAssertFalse(AppContext.empty.exceedsSelectionLimit)
+            // Blank text at the start does not hide the rest.
+            var blankStart = AppContext()
+            blankStart.setSelection(String(repeating: " ", count: limit) + "text")
+            XCTAssertTrue(blankStart.hasSelection)
+            let read = AppContextReader(reading: { AppContext(selectedText: String(repeating: "字", count: limit + 1)) }).readSelection()
+            XCTAssertEqual(read.selectedText?.count, limit)
+            XCTAssertTrue(read.exceedsSelectionLimit)
+            // A request carries exactly as much as the reader keeps. PromptBuilder holds its own
+            // number because its source is bound to the prompt evaluation.
+            for (count, isWhole) in [(limit, true), (limit + 1, false)] {
+                let request = RefineRequest(transcript: "Shorten it", profile: RefinementProfile.defaults[0], baseRules: "",
+                                            context: AppContext(selectedText: String(repeating: "a", count: count - 1) + "Z"),
+                                            family: .general, dictionary: [])
+                XCTAssertEqual(PromptBuilder.userMessage(for: request).contains("aZ\n</selected_text>"), isWhole)
+            }
+        }
     }
 
 }
