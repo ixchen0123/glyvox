@@ -244,7 +244,7 @@ export const es: Messages = {
       offline: [
         "¿Funciona sin conexión?",
         [
-          "Sí. Descarga primero un modelo de voz local. Para dictar sin conexión, desactiva el refinamiento o usa también un modelo local para ese paso. Mira ",
+          "Sí. Descarga primero un modelo de voz local. Para dictar sin conexión, desactiva el refinamiento o usa también un modelo local para ese paso. Si refinas con un servicio en línea, Claude Code o Codex, tus palabras se pegan sin refinar cuando no tienes conexión. Mira ",
           { link: "offlineGuide", text: "qué modelo va mejor con tu idioma" },
           ".",
         ],

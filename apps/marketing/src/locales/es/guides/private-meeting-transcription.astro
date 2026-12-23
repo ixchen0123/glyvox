@@ -108,7 +108,8 @@ const guide = guidesFor(locale).find(
       <li>
         Whisper conserva los tiempos de cada palabra; otros modelos locales dan
         tiempos por segmento. Una transcripción interrumpida puede usar
-        «Reanudar» desde el último segmento terminado.
+        «Reanudar» desde el último segmento terminado. Si un modelo local no
+        puede terminar una parte, Glyvox marca su tiempo y transcribe el resto.
       </li>
       <li>
         Parakeet no admite chino. Para chino, o chino e inglés mezclados, elige
@@ -170,6 +171,12 @@ const guide = guidesFor(locale).find(
       Exporta TXT, JSON, SRT o VTT; los subtítulos conservan el tiempo y el
       hablante de cada intervención. Selecciona una marca de tiempo para
       reproducir la grabación desde ahí.
+    </p>
+    <p>
+      Si una parte no se pudo transcribir, la transcripción y el TXT muestran su
+      tiempo, y el JSON la incluye en <code>gaps</code>. El SRT deja esa parte
+      vacía y el VTT solo la anota en un comentario que los reproductores no
+      muestran.
     </p>
     <p>
       Las grabaciones y los archivos importados en «Transcribir» no siguen la

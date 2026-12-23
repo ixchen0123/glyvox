@@ -147,7 +147,8 @@ const voiceRows = [
         By default Glyvox pastes once and leaves Return to you. Shift to send is
         optional. Automatic sending for supported AI chats and agents needs a
         confirmed paste. In terminals that cannot confirm insertion, Shift to
-        send requires a separate opt-in.
+        send requires a separate opt-in. A dictation that stopped at the
+        recording limit is never sent for you.
       </li>
       <li>
         Terminal and iTerm2 expose their cursor and text, so Glyvox reads the
@@ -213,7 +214,9 @@ const voiceRows = [
         <p>
           In Models → Refinement, choose Claude Code or Codex. The model list
           comes from your installed CLI, with Thinking effort beside it; lower
-          is faster and uses less of your plan.
+          is faster and uses less of your plan. If one of them is installed, the
+          last step of guided setup can turn it on too, after trying it with a
+          sample.
         </p>
       </li>
       <li>
@@ -281,7 +284,10 @@ const voiceRows = [
               Anthropic or OpenAI through your CLI account. With Read app
               context on, so do the app name, window title, selected text, text
               near the cursor and terms from recent dictations in the same app.
-              The CLI runs on your Mac; its model does not.
+              Guided setup and Test in Models send a sample sentence instead of
+              your words, with Glyvox’s and your profile’s instructions but no
+              app context or vocabulary. The CLI runs on your Mac; its model
+              does not.
             </td>
           </tr>
           <tr>

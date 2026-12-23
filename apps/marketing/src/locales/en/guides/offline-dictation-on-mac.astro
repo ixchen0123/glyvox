@@ -103,7 +103,9 @@ const cells = (row: EjaAsrResult) => [
         <p>
           Open Models and choose a local model that supports your language.
           Glyvox downloads models only when you request them. An installed model
-          loads automatically when you start dictating.
+          loads automatically when you start dictating. If your network can’t
+          reach the download, Models may offer SenseVoice from another source,
+          for Chinese, Cantonese, English, Japanese and Korean.
         </p>
       </li>
       <li>
@@ -329,6 +331,10 @@ const cells = (row: EjaAsrResult) => [
       your dictation. Initial downloads and app updates are separate network
       activities. A custom endpoint on another computer is not processing on
       this Mac.
+    </p>
+    <p>
+      If refinement uses an online service, Claude Code or Codex, Glyvox pastes
+      your words without it while you are offline.
     </p>
     <p>
       Read{" "}
