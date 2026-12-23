@@ -19,7 +19,9 @@ about all apps (`kAXTrustedCheckTargetAllApplications`). Earlier systems answer 
 
 - Setup is not complete. Home, Settings, diagnostics and `glyvox doctor` say so and
   explain the fix. The recording window mentions it once per launch, unless it shows
-  live text. After Set Up Later, setup does not open by itself again.
+  live text. Launch still opens the main window for anyone who finished setup or has a
+  delivered dictation in History, when nothing else is missing. Others see setup, which
+  does not open by itself again after Set Up Later.
 - Recording is not refused, and an ordinary key combination works as before. A shortcut
   that needs the event tap says that it does not respond; the tap is still tried, so a
   wrong answer from macOS never costs a working shortcut.

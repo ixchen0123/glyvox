@@ -491,8 +491,23 @@ final class AppContainer {
         let progress = settings.onboarding
         let missing = progress.launchDependsOnEssentials ? missingSetupStep : nil
         if progress.launchDependsOnEssentials, missing == nil { progress.noteNothingMissing() }
+        guard !dictatesWithPartialAccess else { return }
         if progress.shouldPresentOnLaunch(missingEssentials: missing != nil) {
             progress.presentOnLaunch(at: missing)
+        }
+    }
+
+    /// macOS 27.3 can allow only some apps. Someone who already dictates that way lacks
+    /// nothing else, so launch opens the main window, where Home says what the access limits
+    /// and how to change it. Launch only: the missing access still counts as a setup step,
+    /// and losing it altogether opens setup again.
+    private var dictatesWithPartialAccess: Bool {
+        guard permissions.accessibility == .someApps, permissions.microphone == .authorized,
+              missingSetupStep == .permissions else { return false }
+        if settings.onboarding.isComplete { return true }
+        do { return try history?.hasDeliveredDictation() ?? false } catch {
+            Self.log.error("launch: cannot read earlier dictations: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 

@@ -291,6 +291,97 @@ final class PermissionGuideTests: XCTestCase {
         }
     }
 
+    /// AD-253: access to only some apps opened setup after an update for people whose dictation
+    /// worked. They get the main window; everyone else, and every other gap, keeps setup.
+    func testPartialAccessOpensTheMainWindowOnlyForPeopleWhoAlreadyDictate() throws {
+        enum Past { case nothing, copiedOnly, dictated, finishedSetup }
+        func launch(_ past: Past, _ access: AccessibilityAccess, microphone: Bool = true, usableSpeech: Bool = true,
+                    answered: Bool = true, _ check: (AppContainer) -> Void) throws {
+            let isolated = IsolatedContainer(microphoneAllowed: microphone, accessibility: access)
+            defer { isolated.tearDown() }
+            let app = isolated.container
+            // A custom server needs no key or file. Models are shared by the whole Mac, so the
+            // missing one is a model nobody can have installed.
+            app.settings.asr = usableSpeech ? ASRConfig(kind: .openAICompatible)
+                : ASRConfig(kind: .whisperKit, whisperModel: "fixture-never-installed")
+            app.settings.outputDestination = .cursor
+            let progress = app.settings.onboarding
+            switch past {
+            case .nothing: break
+            case .copiedOnly, .dictated:
+                _ = try XCTUnwrap(app.history).save(DictationRecord(
+                    mode: "fixture", family: "document", rawTranscript: "Earlier", refinedText: "Earlier", finalText: "Earlier",
+                    asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: past == .dictated), samples: nil)
+            case .finishedSetup:
+                progress.present()
+                progress.move(to: .practice)
+                progress.noteDelivery()
+                XCTAssertTrue(progress.complete())
+                progress.finish()
+            }
+            if answered, past != .finishedSetup { progress.dismiss(missingEssentials: false) }
+            app.prepareLaunchSetup()
+            check(app)
+        }
+
+        for past in [Past.dictated, .finishedSetup] {
+            try launch(past, .someApps) { app in
+                XCTAssertFalse(app.showsSetupWindow, "\(past)")
+                // Home and the command still report the access; only the window differs.
+                XCTAssertFalse(app.readiness.outputReady)
+                XCTAssertEqual(app.missingSetupStep, .permissions)
+                XCTAssertEqual(ReadinessChecks(container: app).all.first { $0.id == "output" }?.state, .warning)
+                // Losing the access altogether is news: this launch was not an answer to it.
+                XCTAssertTrue(app.settings.onboarding.shouldPresentOnLaunch(missingEssentials: true))
+            }
+            try launch(past, .none) { app in
+                XCTAssertTrue(app.showsSetupWindow, "\(past)")
+                XCTAssertEqual(app.settings.onboarding.step, .permissions)
+            }
+            try launch(past, .someApps, microphone: false) { XCTAssertTrue($0.showsSetupWindow, "\(past)") }
+            try launch(past, .someApps, usableSpeech: false) { app in
+                XCTAssertTrue(app.showsSetupWindow, "\(past)")
+                XCTAssertEqual(app.settings.onboarding.step, .speech)
+            }
+        }
+        // Setup that opened after the update and was closed without an answer.
+        try launch(.dictated, .someApps, answered: false) { XCTAssertFalse($0.showsSetupWindow) }
+
+        try launch(.nothing, .someApps, answered: false) { app in
+            XCTAssertTrue(app.showsSetupWindow, "A new installation always sees setup")
+            XCTAssertEqual(app.settings.onboarding.step, .welcome)
+        }
+        for past in [Past.nothing, .copiedOnly] {
+            try launch(past, .someApps) { app in
+                XCTAssertTrue(app.showsSetupWindow, "\(past)")
+                XCTAssertEqual(app.settings.onboarding.step, .permissions)
+                // Set Up Later stays the answer at every later launch.
+                app.settings.onboarding.dismiss(missingEssentials: app.missingSetupStep != nil)
+                app.prepareLaunchSetup()
+                XCTAssertFalse(app.showsSetupWindow)
+            }
+        }
+    }
+
+    /// Set Up Later under partial access survives a launch that opened the main window.
+    func testPartialAccessLaunchKeepsTheSetUpLaterAnswer() throws {
+        let isolated = IsolatedContainer(accessibility: .someApps)
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        app.settings.asr = ASRConfig(kind: .openAICompatible)
+        app.settings.outputDestination = .cursor
+        app.settings.onboarding.dismiss(missingEssentials: true)
+        let history = try XCTUnwrap(app.history)
+        let saved = try history.save(DictationRecord(
+            mode: "fixture", family: "document", rawTranscript: "Earlier", refinedText: "Earlier", finalText: "Earlier",
+            asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: true), samples: nil)
+        app.prepareLaunchSetup()
+        XCTAssertFalse(app.showsSetupWindow)
+        try history.delete(id: XCTUnwrap(saved.id))
+        app.prepareLaunchSetup()
+        XCTAssertFalse(app.showsSetupWindow, "Deleting History does not ask again")
+    }
+
     func testExplicitPageOpensWithoutLosingTheUnfinishedStep() {
         let isolated = IsolatedContainer(microphoneAllowed: false, accessibility: .none)
         defer { isolated.tearDown() }

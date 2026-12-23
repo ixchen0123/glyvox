@@ -798,6 +798,14 @@ public final class HistoryStore: Sendable {
         try dbQueue.read { db in try DictationRecord.fetchCount(db) }
     }
 
+    /// Whether any saved dictation reached its destination, confirmed or sent unverified.
+    /// Stops at the first one, so launch can ask.
+    public func hasDeliveredDictation() throws -> Bool {
+        try dbQueue.read { db in
+            try DictationRecord.filter(Column("inserted") == true || Column("outputSucceeded") == true).limit(1).fetchOne(db) != nil
+        }
+    }
+
     public struct Stats: Sendable, Equatable {
         public var dictations: Int
         public var words: Int
