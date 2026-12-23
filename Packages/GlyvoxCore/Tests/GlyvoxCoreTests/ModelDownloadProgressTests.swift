@@ -9,34 +9,32 @@ final class ModelDownloadProgressTests: XCTestCase {
     /// the aggregate includes tokenizer and cached bytes, and failed or wrong-size downloads
     /// never install.
     func testTransferReportsLiveBytesAggregatesFilesAndRejectsFailedDownloads() async throws {
-        do { // ReportsBytesBeforeFileCompletes
-            let server = try await SlowModelServer.start()
-            defer { server.stop() }
-            let updates = DownloadUpdates()
-            let (file, _) = try await ModelDownloadTransfer.download(from: server.url("weights")) { received, total in
-                updates.append(.init(fraction: total.map { Double(received) / Double($0) },
-                                     currentFile: "weights", receivedBytes: received, totalBytes: total))
+        do { // ReportsBytesBeforeFileCompletes, also without a declared length
+            for path in ["weights", "unknown"] {
+                let server = try await SlowModelServer.start()
+                defer { server.stop() }
+                let root = try scratch()
+                defer { try? FileManager.default.removeItem(at: root) }
+                let updates = DownloadUpdates(), file = weights(server.url(path), at: root)
+                try await ModelDownloadTransfer.install([file], context: loopback(root)) { updates.append($0) }
+                let partial = updates.values.filter { ($0.fraction ?? 0) > 0 && ($0.fraction ?? 1) < 1 }
+                XCTAssertGreaterThan(partial.count, 2, "Progress must arrive during a single large file, not only at completion")
+                XCTAssertEqual(partial.first?.totalBytes, Int64(SlowModelServer.size))
+                XCTAssertEqual(updates.values.compactMap(\.receivedBytes), updates.values.compactMap(\.receivedBytes).sorted())
+                XCTAssertEqual(try Data(contentsOf: file.destination), SlowModelServer.body)
             }
-            defer { try? FileManager.default.removeItem(at: file) }
-            let partial = updates.values.filter { ($0.fraction ?? 0) > 0 && ($0.fraction ?? 1) < 1 }
-            XCTAssertGreaterThan(partial.count, 2, "Progress must arrive during a single large file, not only at completion")
-            XCTAssertEqual(partial.first?.totalBytes, Int64(SlowModelServer.size))
-            XCTAssertEqual(updates.values.compactMap(\.receivedBytes), updates.values.compactMap(\.receivedBytes).sorted())
-            XCTAssertEqual(try Data(contentsOf: file).count, SlowModelServer.size)
         }
 
-        do { // UnknownLengthReportsReceivedBytesWithoutInventingPercentage
+        do { // ContinuesOverARealConnectionThatDropped, through a redirect
             let server = try await SlowModelServer.start()
             defer { server.stop() }
-            let updates = DownloadUpdates()
-            let (file, _) = try await ModelDownloadTransfer.download(from: server.url("unknown")) { received, total in
-                updates.append(.init(fraction: total.map { Double(received) / Double($0) },
-                                     currentFile: "weights", receivedBytes: received, totalBytes: total))
-            }
-            defer { try? FileManager.default.removeItem(at: file) }
-            XCTAssertGreaterThan(updates.values.count, 2)
-            XCTAssertTrue(updates.values.allSatisfy { $0.fraction == nil && $0.totalBytes == nil })
-            XCTAssertTrue(updates.values.allSatisfy { ($0.receivedBytes ?? 0) > 0 })
+            let root = try scratch()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let updates = DownloadUpdates(), file = weights(server.url("moved"), at: root)
+            try await ModelDownloadTransfer.install([file], context: loopback(root)) { updates.append($0) }
+            XCTAssertEqual(try Data(contentsOf: file.destination), SlowModelServer.body)
+            XCTAssertEqual(server.ranges.value, ["", "", "bytes=\(SlowModelServer.size / 2)-", "bytes=\(SlowModelServer.size / 2)-"])
+            XCTAssertFalse(updates.values.contains { $0.phase == .restarting })
         }
 
         do { // AggregateIncludesTokenizerAndCachedBytes
@@ -48,10 +46,10 @@ final class ModelDownloadProgressTests: XCTestCase {
             try Data(repeating: 3, count: 32).write(to: cached)
             let updates = DownloadUpdates()
             try await ModelDownloadTransfer.install([
-                .init(url: server.url("missing"), destination: cached, size: 32),
-                .init(url: server.url("weights"), destination: root.appendingPathComponent("weights"), size: Int64(SlowModelServer.size)),
-                .init(url: server.url("tokenizer"), destination: root.appendingPathComponent("tokenizer"), size: Int64(SlowModelServer.size))
-            ], progress: { updates.append($0) })
+                .init(url: server.url("missing"), destination: cached, size: 32, sha256: Data(repeating: 3, count: 32).testDigest),
+                weights(server.url("weights"), at: root),
+                weights(server.url("tokenizer"), at: root)
+            ], context: loopback(root)) { updates.append($0) }
             let values = updates.values
             XCTAssertTrue(values.filter { $0.currentFile == "weights" }.allSatisfy { ($0.fraction ?? 1) < 1 })
             XCTAssertTrue(values.filter { $0.currentFile == "tokenizer" }.contains { ($0.fraction ?? 1) < 1 })
@@ -70,8 +68,8 @@ final class ModelDownloadProgressTests: XCTestCase {
                 let destination = root.appendingPathComponent(path)
                 do {
                     try await ModelDownloadTransfer.install([
-                        .init(url: server.url(path), destination: destination, size: Int64(size))
-                    ], progress: { _ in })
+                        .init(url: server.url(path), destination: destination, size: Int64(size), sha256: SlowModelServer.body.testDigest)
+                    ], context: loopback(root)) { _ in }
                     XCTFail("Must reject HTTP errors and incomplete manifest sizes")
                 } catch { XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path)) }
             }
@@ -88,16 +86,11 @@ final class ModelDownloadProgressTests: XCTestCase {
             let digest = SHA256.hash(data: valid).map { String(format: "%02x", $0) }.joined()
             let file = ModelDownloadTransfer.File(url: URL(string: "https://example.invalid/model")!,
                                                  destination: destination, size: Int64(valid.count), sha256: digest)
-            try await ModelDownloadTransfer.install([file], progress: { _ in }, fetch: { url, _ in
-                let temporary = root.appendingPathComponent(UUID().uuidString)
-                try valid.write(to: temporary)
-                return (temporary, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
-            })
+            let partials = root.appendingPathComponent("partials"), source = FakeDownloadSource([.whole(valid)])
+            try await ModelDownloadTransfer.install([file], context: source.context(in: partials)) { _ in }
             XCTAssertEqual(try Data(contentsOf: destination), valid)
-            try await ModelDownloadTransfer.install([file], progress: { _ in }, fetch: { _, _ in
-                XCTFail("A verified cache must not download again")
-                throw URLError(.badURL)
-            })
+            try await ModelDownloadTransfer.install([file], context: source.context(in: partials)) { _ in }
+            XCTAssertEqual(source.requests.count, 1, "A verified cache must not download again")
         }
 
         do { // WrongDigestNeverReplacesExistingFiles
@@ -108,16 +101,13 @@ final class ModelDownloadProgressTests: XCTestCase {
             try original.write(to: destination)
             let file = ModelDownloadTransfer.File(url: URL(string: "https://example.invalid/model")!,
                                                  destination: destination, size: 3, sha256: String(repeating: "0", count: 64))
+            let partials = root.appendingPathComponent("partials")
             do {
-                try await ModelDownloadTransfer.install([file], progress: { _ in }, fetch: { url, _ in
-                    let temporary = root.appendingPathComponent("temporary")
-                    try Data("bad".utf8).write(to: temporary)
-                    return (temporary, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
-                })
+                try await ModelDownloadTransfer.install([file], context: FakeDownloadSource([.whole(Data("bad".utf8))]).context(in: partials)) { _ in }
                 XCTFail("Must reject a same-size response with a wrong digest")
             } catch ModelDownloader.DownloadError.checksumMismatch {}
             XCTAssertEqual(try Data(contentsOf: destination), original)
-            XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("temporary").path))
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: partials.path), [])
         }
     }
 
@@ -127,11 +117,9 @@ final class ModelDownloadProgressTests: XCTestCase {
         defer { server.stop() }
         let root = try scratch()
         defer { try? FileManager.default.removeItem(at: root) }
-        let destination = root.appendingPathComponent("weights")
+        let file = weights(server.url("weights"), at: root), destination = file.destination, context = loopback(root)
         let store = ModelDownloadStore(download: { _, progress in
-            try await ModelDownloadTransfer.install([
-                .init(url: server.url("weights"), destination: destination, size: Int64(SlowModelServer.size))
-            ], progress: progress)
+            try await ModelDownloadTransfer.install([file], context: context, progress: progress)
         }, installed: { _ in FileManager.default.fileExists(atPath: destination.path) })
         let config = ASRConfig(kind: .whisperKit)
         var completed = false
@@ -173,6 +161,16 @@ final class ModelDownloadProgressTests: XCTestCase {
         XCTAssertEqual(ModelDownloader.Progress(fraction: 1, currentFile: "weights").detail, "100.0%")
     }
 
+    private func weights(_ url: URL, at root: URL) -> ModelDownloadTransfer.File {
+        .init(url: url, destination: root.appendingPathComponent(url.lastPathComponent),
+              size: Int64(SlowModelServer.size), sha256: SlowModelServer.body.testDigest)
+    }
+
+    /// Real requests, but no pauses between them.
+    private func loopback(_ root: URL) -> ModelDownloadTransfer.Context {
+        .init(partials: root.appendingPathComponent("partials"), retryDelays: [0], sleep: { try await Task.sleep(for: .seconds($0)) })
+    }
+
     private func scratch() throws -> URL {
         let root = TestScratch.directory.appendingPathComponent("glyvox-transfer-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -192,6 +190,9 @@ private final class DownloadUpdates: Sendable {
 /// NWListener/NWConnection callback queue; NWListener itself is not Sendable.
 private final class SlowModelServer: @unchecked Sendable {
     static let size = 1_048_576
+    static let body = Data(repeating: 42, count: size)
+    /// The Range of each request for the file that moved, empty for a whole one.
+    let ranges = Locked<[String]>([])
     private let listener: NWListener
     private let queue = DispatchQueue(label: "glyvox.test.download-server")
     private var connections: [NWConnection] = []
@@ -217,6 +218,25 @@ private final class SlowModelServer: @unchecked Sendable {
                     if request.contains("/missing") {
                         connection.send(content: Data("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8),
                                         completion: .contentProcessed { _ in connection.cancel() })
+                        return
+                    }
+                    let range = request.split(separator: "\r\n").first { $0.lowercased().hasPrefix("range: ") }.map { String($0.dropFirst(7)) } ?? ""
+                    if request.contains("/moved") {
+                        server.ranges.withLock { $0.append(range) }
+                        connection.send(content: Data("HTTP/1.1 302 Found\r\nLocation: /dropping\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8),
+                                        completion: .contentProcessed { _ in connection.cancel() })
+                        return
+                    }
+                    if request.contains("/dropping") {
+                        // Half the file, then the connection ends; the rest when asked for it.
+                        server.ranges.withLock { $0.append(range) }
+                        let half = size / 2
+                        let headers = range == "bytes=\(half)-"
+                            ? "HTTP/1.1 206 Partial Content\r\nContent-Length: \(half)\r\nContent-Range: bytes \(half)-\(size - 1)/\(size)\r\n"
+                            : "HTTP/1.1 200 OK\r\nContent-Length: \(size)\r\n"
+                        connection.send(content: Data((headers + "Connection: close\r\n\r\n").utf8), completion: .contentProcessed { error in
+                            if error == nil { server.sendChunk(connection, remaining: 4) }
+                        })
                         return
                     }
                     let length = request.contains("/unknown") ? "" : "Content-Length: \(size)\r\n"

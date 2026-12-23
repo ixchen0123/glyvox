@@ -267,9 +267,13 @@ enum ModelHandlers {
             throw ControlError.invalid("“\(name)” has no downloaded files.", next: "glyvox models list --installed")
         }
         let files = await files([choice])[0]
-        let partial = await Task.detached { LocalModels.folder(for: config).map { FileManager.default.fileExists(atPath: $0.path) } ?? false }.value
+        let partial = await Task.detached {
+            LocalModels.folder(for: config).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+                || ModelDownloader.savedFraction(of: config) != nil
+        }.value
         guard files.installed || partial else { throw ControlError.invalid("“\(name)” is not installed.", next: "glyvox models list --installed") }
-        switch container.speechModelUse({ selects(choice, $0) }) {
+        // Nothing can use an unfinished download yet.
+        switch files.installed ? container.speechModelUse({ selects(choice, $0) }) : nil {
         case nil: break
         case .appRule(let profile)?:
             throw ControlError.invalid("“\(name)” is used by the profile “\(profile)”.", next: "glyvox profiles edit \(ReadinessChecks.quoted(profile)) --speech-model default")
@@ -286,7 +290,9 @@ enum ModelHandlers {
         }
         if !context.isDryRun {
             if container.engineStatus.state(for: config.engineID) == .ready { await container.factory.unloadAll() }
-            do { try await Task.detached { try LocalModels.remove(config) }.value } catch {
+            do {
+                if files.installed { try await Task.detached { try LocalModels.remove(config) }.value } else { try container.downloads.discard(config) }
+            } catch {
                 throw ControlError(.internal, "The files could not be deleted: \(error.localizedDescription)")
             }
             await container.setupFacts.refresh(container.setupFactsInputs)

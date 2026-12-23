@@ -86,8 +86,8 @@ extension PinnedHubModelTests {
         } catch ModelDownloader.DownloadError.unpinned {}
     }
 
-    /// A file replaced upstream arrives whole with other bytes, often another size. Both are a
-    /// changed file, not an interrupted one.
+    /// A file replaced upstream arrives whole with other bytes. With another size it is refused
+    /// unread, and could as well be the page of a network that blocks the source.
     @MainActor func testAReplacedFileIsNotInstalledAndDoesNotInviteRetries() async throws {
         let root = TestScratch.directory.appendingPathComponent("replaced-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -96,23 +96,22 @@ extension PinnedHubModelTests {
         let digest = SHA256.hash(data: Data("reviewed".utf8)).map { String(format: "%02x", $0) }.joined()
         func install(_ served: String, declared: Int? = nil) async -> ModelDownloader.DownloadError? {
             do {
+                var reply = FakeDownloadSource.Reply.whole(Data(served.utf8))
+                if let declared { reply.headers["Content-Length"] = String(declared) }
                 try await ModelDownloadTransfer.install([.init(url: URL(string: "https://example.invalid/model")!,
                                                                destination: destination, size: 8, sha256: digest)],
-                                                        progress: { _ in }, fetch: { url, _ in
-                    let temporary = root.appendingPathComponent(UUID().uuidString)
-                    try Data(served.utf8).write(to: temporary)
-                    return (temporary, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil,
-                                                       headerFields: ["Content-Length": String(declared ?? served.utf8.count)])!)
-                })
+                                                        context: FakeDownloadSource([reply]).context(in: root.appendingPathComponent("partials"))) { _ in }
                 return nil
             } catch { return error as? ModelDownloader.DownloadError }
         }
-        for served in ["replaced upstream", "replaced"] {
-            let error = await install(served)
-            guard case .checksumMismatch? = error else { return XCTFail("\(served): \(String(describing: error))") }
-            XCTAssertEqual(error?.retryCanHelp, false)
-            XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
-        }
+        let otherSize = await install("replaced upstream")
+        guard case .unexpectedContent? = otherSize else { return XCTFail("\(String(describing: otherSize))") }
+        XCTAssertEqual(otherSize?.localizedDescription, "Received a different file. Try another network or model.")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+        let replaced = await install("replaced")
+        guard case .checksumMismatch? = replaced else { return XCTFail("\(String(describing: replaced))") }
+        XCTAssertEqual(replaced?.retryCanHelp, false)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
         let interrupted = await install("rev", declared: 8)
         guard case .incomplete? = interrupted else { return XCTFail("\(String(describing: interrupted))") }
         XCTAssertEqual(interrupted?.retryCanHelp, true)
@@ -121,7 +120,7 @@ extension PinnedHubModelTests {
         XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "reviewed")
 
         let message = ModelDownloader.DownloadError.checksumMismatch.localizedDescription
-        XCTAssertTrue(message.contains("choose another model"), message)
+        XCTAssertTrue(message.contains("Choose another one"), message)
         XCTAssertFalse(message.contains("Download it again"), message)
         XCTAssertFalse(ModelDownloader.DownloadError.download(file: "encoder", status: 404).retryCanHelp)
         XCTAssertTrue(ModelDownloader.DownloadError.download(file: "encoder", status: 503).retryCanHelp)
@@ -161,11 +160,15 @@ extension PinnedHubModelTests {
         let backup = SherpaTranscriber.Model.Archive(url: URL(string: "https://backup.invalid/model.tar.bz2")!,
                                                      bytes: Int64(archiveData.count), sha256: digest(archiveData))
 
-        enum Reply: Sendable { case data(Data), status(Int), error(any Error) }
-        struct Outcome { let error: (any Error)?; let hosts: [String]; let progress: [ModelDownloader.Progress]; let installed: Bool }
-        func run(weights first: Reply, tokens second: Reply = .data(Data("tokens".utf8)), backup reply: Reply) async throws -> Outcome {
+        typealias Reply = FakeDownloadSource.Reply
+        struct Outcome { let error: (any Error)?; let hosts: [String]; let waits: [Double]; let progress: [ModelDownloader.Progress]; let installed: Bool }
+        func run(weights first: Reply, tokens second: Reply = .whole(Data("tokens".utf8)), backup reply: Reply) async throws -> Outcome {
             let root = base.appendingPathComponent(UUID().uuidString), folder = root.appendingPathComponent(model.folderName)
-            let hosts = Mutex<[String]>([]), updates = Mutex<[ModelDownloader.Progress]>([])
+            let updates = Mutex<[ModelDownloader.Progress]>([])
+            let source = FakeDownloadSource { request, _ in
+                if request.url?.host() == "backup.invalid" { return reply }
+                return request.url?.lastPathComponent == "tokens.txt" ? second : first
+            }
             let files: [ModelDownloadTransfer.File] = [
                 .init(url: URL(string: "https://main.invalid/model.int8.onnx")!, destination: folder.appendingPathComponent("model.int8.onnx"),
                       size: Int64(weights.count), sha256: digest(weights)),
@@ -174,37 +177,27 @@ extension PinnedHubModelTests {
             ]
             var failure: (any Error)?
             do {
-                try await ModelDownloader.installSherpaFiles(files, model: model, fallback: backup, root: root, progress: { update in
+                try await ModelDownloader.installSherpaFiles(files, model: model, fallback: backup, root: root,
+                                                             context: source.context(in: root.appendingPathComponent("partials"))) { update in
                     updates.withLock { $0.append(update) }
-                }, fetch: { url, progress in
-                    let host = url.host() ?? ""
-                    hosts.withLock { if $0.last != host { $0.append(host) } }
-                    let answer = host == "backup.invalid" ? reply : url.lastPathComponent == "tokens.txt" ? second : first
-                    var body = Data("error page".utf8), status = 200
-                    switch answer {
-                    case .error(let error): throw error
-                    case .status(let code): status = code
-                    case .data(let data):
-                        body = data
-                        for part in 1...4 { progress(Int64(data.count * part / 4), Int64(data.count)) }
-                    }
-                    let file = base.appendingPathComponent(UUID().uuidString)
-                    try body.write(to: file)
-                    return (file, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil,
-                                                  headerFields: ["Content-Length": String(body.count)])!)
-                })
+                }
             } catch { failure = error }
-            return Outcome(error: failure, hosts: hosts.withLock { $0 }, progress: updates.withLock { $0 },
+            let hosts = source.requests.compactMap { $0.url?.host() }.reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
+            return Outcome(error: failure, hosts: hosts, waits: source.waits.value, progress: updates.withLock { $0 },
                            installed: LocalModels.hasSherpa(model, at: folder))
         }
 
-        // Blocked from the start, a server error, and a connection lost after half the files.
-        let archiveReply = Reply.data(archiveData)
-        for (first, second) in [(Reply.error(URLError(.cannotConnectToHost)), Reply.data(tokens)), (.error(URLError(.timedOut)), .data(tokens)),
-                                (.status(503), .data(tokens)), (.data(weights), .error(URLError(.networkConnectionLost)))] {
+        // A source that never answers is left at once. One that answered gets its retries first.
+        let archiveReply = Reply.whole(archiveData), retries = [2.0, 5, 15, 30]
+        for (first, second, waits) in [(Reply.failure(URLError(.cannotConnectToHost)), Reply.whole(tokens), [Double]()),
+                                       (.failure(URLError(.secureConnectionFailed)), .whole(tokens), []),
+                                       (.silence, .whole(tokens), []),
+                                       (.refusal(503), .whole(tokens), retries),
+                                       (.whole(weights), .failure(URLError(.networkConnectionLost)), retries)] {
             let outcome = try await run(weights: first, tokens: second, backup: archiveReply)
             XCTAssertNil(outcome.error)
             XCTAssertEqual(outcome.hosts, ["main.invalid", "backup.invalid"])
+            XCTAssertEqual(outcome.waits, waits)
             XCTAssertTrue(outcome.installed)
             let fractions = outcome.progress.compactMap(\.fraction), bytes = outcome.progress.compactMap(\.receivedBytes)
             XCTAssertEqual(fractions, fractions.sorted())
@@ -215,9 +208,26 @@ extension PinnedHubModelTests {
                            Int64(archiveData.count) + (outcome.progress.contains { $0.currentFile == "model.int8.onnx" && $0.fraction != nil } ? Int64(weights.count) : 0))
         }
 
+        // Bytes from the main source are never joined to the archive.
+        let mixed = FakeDownloadSource { request, _ in
+            guard request.url?.host() == "main.invalid" else { return .part(of: archiveData, for: request) }
+            return .part(of: weights, for: request, limit: 0)
+        }
+        let mixedRoot = base.appendingPathComponent("mixed"), partials = mixedRoot.appendingPathComponent("partials")
+        let weightsFile = ModelDownloadTransfer.File(url: URL(string: "https://main.invalid/model.int8.onnx")!,
+                                                     destination: mixedRoot.appendingPathComponent("unused"), size: Int64(weights.count), sha256: digest(weights))
+        try FileManager.default.createDirectory(at: partials, withIntermediateDirectories: true)
+        try weights.prefix(3).write(to: PartialFile.location(of: weightsFile.sha256, in: partials))
+        try archiveData.prefix(5).write(to: PartialFile.location(of: backup.sha256, in: partials))
+        try await ModelDownloader.installSherpaFiles([weightsFile], model: model, fallback: backup, root: mixedRoot,
+                                                     context: mixed.context(in: partials)) { _ in }
+        XCTAssertEqual(Set(mixed.requests.map { "\($0.url?.host() ?? "") \($0.value(forHTTPHeaderField: "Range") ?? "")" }),
+                       ["main.invalid bytes=3-", "backup.invalid bytes=5-"])
+        XCTAssertTrue(LocalModels.hasSherpa(model, at: mixedRoot.appendingPathComponent(model.folderName)))
+
         // A changed file, a cancellation, a full disk and a missing file keep the main source's error.
-        for reply in [Reply.data(Data("replaced".utf8)), .error(CancellationError()), .error(URLError(.cancelled)),
-                      .error(URLError(.cannotWriteToFile)), .error(CocoaError(.fileWriteOutOfSpace)), .status(404)] {
+        for reply in [Reply.whole(Data("replaced".utf8)), .failure(CancellationError()), .failure(URLError(.cancelled)),
+                      .failure(URLError(.cannotWriteToFile)), .failure(CocoaError(.fileWriteOutOfSpace)), .refusal(404)] {
             let outcome = try await run(weights: reply, backup: archiveReply)
             XCTAssertNotNil(outcome.error)
             XCTAssertEqual(outcome.hosts, ["main.invalid"])
@@ -225,20 +235,23 @@ extension PinnedHubModelTests {
         }
 
         // Both sources out, or a backup that upstream replaced.
-        for reply in [Reply.error(URLError(.timedOut)), .status(500), .data(Data("replaced archive".utf8))] {
-            let outcome = try await run(weights: .error(URLError(.cannotFindHost)), backup: reply)
+        for reply in [Reply.failure(URLError(.timedOut)), .refusal(500), .whole(Data("replaced archive".utf8))] {
+            let outcome = try await run(weights: .failure(URLError(.cannotFindHost)), backup: reply)
             guard case ModelDownloader.DownloadError.unreachable? = outcome.error else {
                 return XCTFail("\(String(describing: outcome.error))")
             }
             XCTAssertEqual((outcome.error as? ModelDownloader.DownloadError)?.retryCanHelp, true)
-            XCTAssertTrue(outcome.error?.localizedDescription.contains("internet connection") == true)
+            XCTAssertTrue(outcome.error?.localizedDescription.contains("another network") == true)
             XCTAssertFalse(outcome.installed)
         }
         // Cancelling or filling the disk during the backup is not a connection problem.
-        let cancelled = try await run(weights: .error(URLError(.timedOut)), backup: .error(CancellationError()))
+        let cancelled = try await run(weights: .failure(URLError(.timedOut)), backup: .failure(CancellationError()))
         XCTAssertTrue(cancelled.error is CancellationError)
-        let full = try await run(weights: .error(URLError(.timedOut)), backup: .error(CocoaError(.fileWriteOutOfSpace)))
+        let full = try await run(weights: .failure(URLError(.timedOut)), backup: .failure(CocoaError(.fileWriteOutOfSpace)))
         XCTAssertTrue(full.error is CocoaError)
+        // Without any connection the message says so.
+        let offline = try await run(weights: .failure(URLError(.notConnectedToInternet)), backup: .failure(URLError(.notConnectedToInternet)))
+        guard case ModelDownloader.DownloadError.offline? = offline.error else { return XCTFail("\(String(describing: offline.error))") }
     }
     #endif
 }

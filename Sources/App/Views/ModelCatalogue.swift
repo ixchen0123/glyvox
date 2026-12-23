@@ -379,7 +379,7 @@ enum ModelRowLayout {
     static let identitySpacing: CGFloat = 16
     static let markWidth: CGFloat = 14
     static let brandSize: CGFloat = 24
-    /// Where the model's text starts, so progress and errors line up below it.
+    /// Where the model's text starts, so errors line up below it.
     static let textStart = markWidth + brandSize + identitySpacing * 2
     static let accessoryWidth: CGFloat = 16
     /// The selected row's recessed well sits this far inside the card edge,
@@ -407,6 +407,10 @@ extension View {
 
 /// Shared column geometry keeps both tables aligned, including at the minimum window width.
 struct ModelComparisonColumns<Identity: View, Speed: View, Accuracy: View, Cost: View, Accessory: View>: View {
+    /// Takes the place of the rating and cost columns, so a download never changes the row's height.
+    var status: AnyView?
+    /// A failure's own button replaces the accessory.
+    var statusCoversAccessory = false
     @ViewBuilder var identity: Identity
     @ViewBuilder var speed: Speed
     @ViewBuilder var accuracy: Accuracy
@@ -419,10 +423,19 @@ struct ModelComparisonColumns<Identity: View, Speed: View, Accuracy: View, Cost:
         let widths = ModelColumnWidths.widths(textScale: textScale)
         HStack(alignment: .center, spacing: Theme.controlSpacing) {
             identity.frame(maxWidth: .infinity, alignment: .leading)
-            speed.frame(width: widths.speed, alignment: .leading)
-            accuracy.frame(width: widths.accuracy, alignment: .leading)
-            cost.frame(width: costColumn == .storage ? widths.storage : widths.pricing, alignment: .leading)
-            accessory.frame(width: ModelRowLayout.accessoryWidth)
+            let costWidth = costColumn == .storage ? widths.storage : widths.pricing
+            if let status {
+                let width = widths.speed + widths.accuracy + costWidth + Theme.controlSpacing * 2
+                status.frame(width: statusCoversAccessory ? width + Theme.controlSpacing + ModelRowLayout.accessoryWidth : width,
+                             alignment: .leading)
+            } else {
+                speed.frame(width: widths.speed, alignment: .leading)
+                accuracy.frame(width: widths.accuracy, alignment: .leading)
+                cost.frame(width: costWidth, alignment: .leading)
+            }
+            if status == nil || !statusCoversAccessory {
+                accessory.frame(width: ModelRowLayout.accessoryWidth)
+            }
         }
     }
 }
@@ -833,12 +846,16 @@ struct ModelRow: View {
     var role: LocalModelShortlist.Role?
     @State private var error: String?
     @State private var installed = false
+    /// How much of an unfinished download is on disk.
+    @State private var saved: Double?
     @State private var checkingInstallation = true
     @State private var hovering = false
     @State private var confirmDelete = false
 
     private var progress: ModelDownloader.Progress? { container.downloads.jobs[entryConfig.engineID]?.progress }
-    private var downloadError: String? { container.downloads.jobs[entryConfig.engineID]?.error }
+    private var downloadState: ModelDownloadState? {
+        ModelDownloadState(container.downloads.jobs[entryConfig.engineID], saved: installed ? nil : saved)
+    }
 
     private var entryConfig: ASRConfig { entry.config(from: container.settings.asr) }
     /// Why dictation may use this model now, which protects its files.
@@ -865,8 +882,10 @@ struct ModelRow: View {
         let _ = ModelsPerformanceVerification.noteRow(entry.id)
         #endif
         let selected = entry.isSelected(settings.asr)
+        let download = downloadState
         VStack(alignment: .leading, spacing: 6) {
-            ModelComparisonColumns {
+            ModelComparisonColumns(status: download.map { AnyView(ModelDownloadStatus(state: $0, retry: { self.download() }, discard: discard)) },
+                                   statusCoversAccessory: download?.isFailed == true) {
                 HStack(spacing: 4) {
                     HStack(spacing: ModelRowLayout.identitySpacing) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
@@ -912,10 +931,7 @@ struct ModelRow: View {
             } accessory: {
                 actions
             }
-            if let progress {
-                ModelDownloadProgress(progress: progress).padding(.leading, ModelRowLayout.textStart)
-            }
-            if let error = error ?? downloadError {
+            if let error {
                 Text(error).appFont(.annotation).foregroundStyle(.orange).padding(.leading, ModelRowLayout.textStart)
             }
         }
@@ -928,10 +944,15 @@ struct ModelRow: View {
         .onHover { hovering = $0 }
         .task(id: progress != nil) {
             checkingInstallation = true
-            let config = entryConfig
-            let result = await Task.detached(priority: .utility) { LocalModels.isInstalled(config) }.value
+            let config = entryConfig, downloading = progress != nil
+            if downloading { saved = nil }
+            let result = await Task.detached(priority: .utility) { () -> (installed: Bool, saved: Double?) in
+                let installed = LocalModels.isInstalled(config)
+                return (installed, installed || downloading ? nil : ModelDownloader.savedFraction(of: config))
+            }.value
             guard !Task.isCancelled else { return }
-            installed = result
+            (installed, saved) = result
+            if !installed, !downloading, RenderMode.value("DOWNLOAD") != nil { saved = 0.42 }
             checkingInstallation = false
         }
     }
@@ -1070,6 +1091,21 @@ struct ModelRow: View {
         installed = LocalModels.isInstalled(entryConfig)
         // Home's Speech and App rules rows read measured facts: measure again now.
         Task { await container.setupFacts.refresh(container.setupFactsInputs) }
+    }
+
+    /// Nil while nothing is on disk.
+    private var discard: ModelDownloadStatus.Discard? {
+        guard !installed, progress == nil, saved != nil else { return nil }
+        return ModelDownloadStatus.Discard(model: entry.title) {
+            do {
+                try container.downloads.discard(entryConfig)
+                saved = nil
+                error = nil
+            } catch {
+                self.error = String(localized: "Could not delete the model files: \(error.localizedDescription)")
+            }
+            Task { await container.setupFacts.refresh(container.setupFactsInputs) }
+        }
     }
 
     private func download() {

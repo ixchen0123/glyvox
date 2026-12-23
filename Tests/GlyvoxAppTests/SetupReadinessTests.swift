@@ -77,6 +77,42 @@ final class SetupReadinessTests: XCTestCase {
         }
     }
 
+    /// A download of the model dictation uses reads as in progress, never as ready: nothing can
+    /// be dictated until it ends. A failure names its reason; stopping is not a failure.
+    func testAnUnfinishedSpeechDownloadStaysASetupStep() {
+        typealias Failure = ModelDownloader.DownloadError
+        withContainer { container in
+            let asr = ASRConfig(kind: .senseVoice, language: "en")
+            container.settings.asr = asr
+            container.settings.llm.select(.none)
+            container.settings.outputDestination = .cursor
+            container.settings.microphone = MicrophonePreference(uid: "fixture-main", name: "Fixture Main", channelIndex: 0)
+            let readiness = { container.readiness }
+            // Only the shortcut, which an unstarted container never registers.
+            XCTAssertEqual(readiness().setupIssueCount, 1)
+            XCTAssertNil(readiness().speechDownload)
+
+            container.downloads.setPreviewProgress(.init(fraction: 0.42, currentFile: "weights"), secondsRemaining: 170, for: asr)
+            XCTAssertEqual(readiness().speechTone, .busy)
+            XCTAssertEqual(readiness().speechDetail, "Downloading, 42.0% · About 3 min left")
+            XCTAssertEqual(readiness().setupIssueCount, 2)
+            XCTAssertEqual(ReadinessChecks(container: container).all.first { $0.id == "speech" }?.state, .problem)
+
+            container.downloads.setPreviewFailure(Failure.busy, for: asr)
+            XCTAssertEqual(readiness().speechTone, .attention)
+            XCTAssertEqual(readiness().speechDetail, Failure.busy.localizedDescription)
+            XCTAssertEqual(readiness().speechDownload, .failed(Failure.busy.localizedDescription, canRetry: true))
+            XCTAssertEqual(readiness().setupIssueCount, 2)
+
+            container.downloads.setPreviewFailure(CancellationError(), for: asr)
+            XCTAssertNil(readiness().speechDownload)
+
+            // Another model's failure never blocks dictation.
+            container.downloads.setPreviewFailure(Failure.busy, for: ASRConfig(kind: .parakeet))
+            XCTAssertEqual(readiness().setupIssueCount, 1)
+        }
+    }
+
     /// Without kept recordings there are no pipeline blockers; the summary and footer count setup steps.
     func testNoBlockersWithoutKeptRecordingsAndSummaryAndFooterCountSetupSteps() {
         withContainer { container in

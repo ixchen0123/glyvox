@@ -67,6 +67,8 @@ struct SpeechModelsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModelDownloadStore.self) private var downloads
     @State private var installed: Set<String> = []
+    /// How much of an unfinished download is on this iPhone.
+    @State private var saved: [String: Double] = [:]
     @State private var refresh = 0
 
     var body: some View {
@@ -76,7 +78,7 @@ struct SpeechModelsView: View {
                 ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
                     if index > 0 { RowDivider() }
                     LocalModelRow(choice: choice, isSelected: isSelected(choice),
-                                  isInstalled: installed.contains(choice.id),
+                                  isInstalled: installed.contains(choice.id), saved: saved[choice.id],
                                   job: downloads.jobs[choice.config(settings.asr).engineID]) { action in
                         perform(action, on: choice)
                     }
@@ -103,12 +105,13 @@ struct SpeechModelsView: View {
         }
         .navigationTitle("Speech Model")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: TaskKey(refresh: refresh, jobs: downloads.jobs.count)) { await measureInstalled() }
+        .task(id: TaskKey(refresh: refresh, active: downloads.jobs.filter { $0.value.progress != nil }.keys.sorted())) { await measureInstalled() }
     }
 
     private struct TaskKey: Equatable {
         let refresh: Int
-        let jobs: Int
+        /// Downloads that run: one that ends changes the files, however it ends.
+        let active: [String]
     }
 
     private func isSelected(_ choice: MobileSpeechCatalogue.Choice) -> Bool {
@@ -118,9 +121,15 @@ struct SpeechModelsView: View {
     /// Installation checks touch the file system; never in a view body.
     private func measureInstalled() async {
         let configs = MobileSpeechCatalogue.local().map { ($0.id, $0.config(settings.asr)) }
-        installed = await Task.detached(priority: .utility) {
-            Set(configs.filter { LocalModels.isInstalled($0.1) }.map(\.0))
+        let measured = await Task.detached(priority: .utility) { () -> (installed: Set<String>, saved: [String: Double]) in
+            let installed = Set(configs.filter { LocalModels.isInstalled($0.1) }.map(\.0))
+            let saved = configs.filter { !installed.contains($0.0) }.compactMap { id, config in
+                ModelDownloader.savedFraction(of: config).map { (id, $0) }
+            }
+            return (installed, Dictionary(uniqueKeysWithValues: saved))
         }.value
+        guard !Task.isCancelled else { return }
+        (installed, saved) = measured
     }
 
     private func perform(_ action: LocalModelRow.Action, on choice: MobileSpeechCatalogue.Choice) {
@@ -135,18 +144,27 @@ struct SpeechModelsView: View {
         case .delete:
             try? LocalModels.remove(config)
             refresh += 1
+        case .discard:
+            try? downloads.discard(config)
+            refresh += 1
         }
     }
 }
 
 private struct LocalModelRow: View {
-    enum Action { case use, download, cancel, delete }
+    enum Action { case use, download, cancel, delete, discard }
 
     let choice: MobileSpeechCatalogue.Choice
     let isSelected: Bool
     let isInstalled: Bool
+    /// Nil when nothing of the model is on this iPhone.
+    let saved: Double?
     let job: ModelDownloadStore.Job?
     let perform: (Action) -> Void
+    @State private var confirmsDiscard = false
+
+    /// A job stays after its download ended, with the reason when it failed.
+    private var isDownloading: Bool { job?.progress != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -161,17 +179,19 @@ private struct LocalModelRow: View {
                 Spacer(minLength: 8)
                 action
             }
-            if let job {
-                if let fraction = job.progress?.fraction {
+            if let progress = job?.progress {
+                if let fraction = progress.fraction {
                     ProgressView(value: fraction)
                         .accessibilityLabel(Text("Download progress"))
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if let error = job.error {
-                    Text(error).font(.footnote).foregroundStyle(.red)
+            } else if !isInstalled {
+                if let failure = job?.failure {
+                    Text(failure).font(.footnote).foregroundStyle(.red)
                 }
+                if let saved { unfinished(saved) }
             }
         }
         .padding(.vertical, 4)
@@ -182,8 +202,30 @@ private struct LocalModelRow: View {
         }
     }
 
+    private func unfinished(_ fraction: Double) -> some View {
+        HStack(spacing: 12) {
+            Text("Paused at \(ModelDownloader.Progress.percentage(fraction))")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Button { confirmsDiscard = true } label: {
+                Image(systemName: "trash")
+                    .frame(minWidth: MobileTheme.touchTarget, minHeight: MobileTheme.touchTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel("Delete unfinished download of \(choice.title)")
+        }
+        .confirmationDialog("Delete the unfinished download of \(choice.title)?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { perform(.discard) }
+        } message: {
+            Text("The next download starts over.")
+        }
+    }
+
     @ViewBuilder private var action: some View {
-        if job != nil {
+        if isDownloading {
             Button("Cancel") { perform(.cancel) }
                 .buttonStyle(.softCompact)
         } else if isSelected {
@@ -194,6 +236,9 @@ private struct LocalModelRow: View {
         } else if isInstalled || choice.bytes == nil {
             Button("Use") { perform(.use) }
                 .buttonStyle(.softCompactProminent)
+        } else if saved != nil {
+            Button("Resume") { perform(.download) }
+                .buttonStyle(.softCompact)
         } else {
             Button("Download") { perform(.download) }
                 .buttonStyle(.softCompact)

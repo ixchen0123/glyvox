@@ -48,6 +48,8 @@ extension SherpaTranscriber {
             let url: URL
             let bytes: Int64
             let sha256: String
+            /// Room for the unpacked files. The published archives unpack to at most 1.48 times their size.
+            var unpackedBytes: Int64 { bytes * 3 / 2 }
         }
 
         /// Every main source is an immutable revision. The k2-fsa `asr-models` GitHub release

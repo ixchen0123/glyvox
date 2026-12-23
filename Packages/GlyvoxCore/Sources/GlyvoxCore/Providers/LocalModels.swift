@@ -51,7 +51,7 @@ public enum LocalModels {
         }
     }
 
-    /// Deletes the downloaded files of the model `config` selects. Model ids come
+    /// Deletes the downloaded files of the model `config` selects, finished or not. Model ids come
     /// from saved settings, so the folder must resolve inside `root`.
     public static func remove(_ config: ASRConfig) throws {
         guard let folder = folder(for: config) else { return }
@@ -59,8 +59,13 @@ public enum LocalModels {
         guard folder.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(rootPath) else {
             throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: folder.path])
         }
-        try FileManager.default.removeItem(at: folder)
+        // An unfinished download may have left only partials.
+        if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+        ModelDownloader.removePartials(of: config)
     }
+
+    /// Unfinished downloads, beside the model folders and never inside one, so none counts as installed.
+    static var partialsFolder: URL { root.appendingPathComponent(".downloads", isDirectory: true) }
 
     public static var root: URL {
         #if DEBUG

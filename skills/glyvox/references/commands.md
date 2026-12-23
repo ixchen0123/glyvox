@@ -757,7 +757,7 @@ Returns `model`
 
 ### `glyvox models delete <model> [options]`
 
-Delete a downloaded model's files. Models in use by the app or a profile are kept. Needs `--yes`; `--dry-run` only reports.
+Delete a downloaded model's files. Models in use by the app or a profile are kept. An unfinished download is deleted too. Needs `--yes`; `--dry-run` only reports.
 
 - `<model>`: Model ID or name. Required.
 

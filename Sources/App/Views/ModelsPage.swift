@@ -58,7 +58,7 @@ struct ModelsPage: View {
 
     /// Entries the user relies on stay listed in the compact set and in a
     /// collapsed Experimental group: the app default, the active profile's
-    /// model, running downloads and installed files (checked on a worker).
+    /// model, running downloads, installed files and unfinished ones (checked on a worker).
     private var inUseIDs: Set<String> {
         let asr = container.settings.asr
         let speech = container.speechConfig
@@ -77,7 +77,7 @@ struct ModelsPage: View {
         let asr = container.settings.asr
         let candidates = ModelCatalogue.entries.filter(\.isDownloadable).map { ($0.id, $0.config(from: asr)) }
         let installed = await Task.detached(priority: .utility) {
-            Set(candidates.filter { LocalModels.isInstalled($0.1) }.map(\.0))
+            Set(candidates.filter { LocalModels.isInstalled($0.1) || ModelDownloader.savedFraction(of: $0.1) != nil }.map(\.0))
         }.value
         guard !Task.isCancelled else { return }
         installedIDs = installed
@@ -201,6 +201,7 @@ struct ModelsPage: View {
             }
             // Finished or cancelled downloads change which files are installed.
             .task(id: container.downloads.jobs.keys.sorted()) { await refreshInstalled() }
+            .onChange(of: container.downloads.unseenFailures, initial: true) { _, _ in container.downloads.markFailuresSeen() }
 
             if !RenderMode.excludesCredentials { customSpeechSettings }
 

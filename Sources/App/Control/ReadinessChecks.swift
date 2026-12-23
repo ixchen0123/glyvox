@@ -107,6 +107,9 @@ struct ReadinessChecks {
         if readiness.speechLanguageIssue != nil {
             return problem("\(name) cannot use the chosen speech language.", "glyvox models show \(id)")
         }
+        if readiness.speechDownload?.isActive == true {
+            return problem("\(name) is still downloading.", "glyvox models show \(id)")
+        }
         switch readiness.speechTone {
         case .ok:
             return Check(id: "speech", state: .ok, message: readiness.speechLoadsOnDemand ? "\(name) is installed and loads when needed." : "\(name) is ready.")

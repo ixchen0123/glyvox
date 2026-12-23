@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 import Synchronization
 
 /// Anonymous downloads into `LocalModels.root`, every file checked by size and SHA-256
@@ -9,22 +10,33 @@ public actor ModelDownloader {
     public static let shared = ModelDownloader()
 
     private let fetch: ModelDownloadTransfer.Fetch
+    private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "downloads")
 
-    init(fetch: @escaping ModelDownloadTransfer.Fetch = { try await ModelDownloadTransfer.download(from: $0, progress: $1) }) {
+    init(fetch: @escaping ModelDownloadTransfer.Fetch = { try await ModelDownloadTransfer.network($0, $1) }) {
         self.fetch = fetch
     }
 
     #if DEBUG
     /// Local E2E only: requests to `host` go to a closed local port, like a blocked network.
     public init(unreachableHost host: String) {
-        self.init { url, progress in
-            try await ModelDownloadTransfer.download(from: url.host() == host ? URL(string: "https://127.0.0.1:9/")! : url,
-                                                     progress: progress)
+        self.init { request, receiver in
+            var request = request
+            if request.url?.host() == host { request.url = URL(string: "https://127.0.0.1:9/")! }
+            try await ModelDownloadTransfer.network(request, receiver)
         }
     }
     #endif
 
+    private var context: ModelDownloadTransfer.Context { .init(partials: LocalModels.partialsFolder, fetch: fetch) }
+
     public struct Progress: Sendable, Equatable {
+        public enum Phase: Sendable, Equatable {
+            case preparing, connecting, downloading
+            /// The bytes received before could not be used, so the count starts again.
+            case restarting
+            case verifying, unpacking
+        }
+        public var phase = Phase.downloading
         /// Nil means the current stage has no measurable total, never an invented zero percent.
         public var fraction: Double?
         public var currentFile: String
@@ -37,13 +49,36 @@ public actor ModelDownloader {
             self.totalBytes = totalBytes
         }
 
+        /// One stage of a transfer of known size. `name` is the file on its way.
+        init(_ phase: Phase, received: Int64, total: Int64?, name: String) {
+            let measured = phase == .downloading || (phase == .connecting && received > 0)
+            let label = switch phase {
+            case .preparing: String(localized: "Preparing download…", bundle: .module)
+            case .connecting: String(localized: "Connecting…", bundle: .module)
+            case .downloading: name
+            case .restarting: String(localized: "Incomplete file. Starting over…", bundle: .module)
+            case .verifying: String(localized: "Verifying…", bundle: .module)
+            case .unpacking: String(localized: "Unpacking…", bundle: .module)
+            }
+            self.init(fraction: measured ? total.map { Double(received) / Double($0) } : nil, currentFile: label,
+                      receivedBytes: received, totalBytes: total)
+            self.phase = phase
+        }
+
+        static let preparing = Progress(.preparing, received: 0, total: nil, name: "")
+
+        /// Tiny files can arrive well before the first weights chunk. Keep that
+        /// progress visible, and never round an unfinished transfer up to 100%.
+        public static func percentage(_ fraction: Double) -> String {
+            fraction < 0.001 ? "<0.1%" : String(format: "%.1f%%", floor(fraction * 1_000) / 10)
+        }
+
+        /// Nil before the first byte and in stages without a measurable total.
+        public var percentage: String? { fraction.flatMap { $0 > 0 ? Self.percentage($0) : nil } }
+
         public var detail: String {
             var parts: [String] = []
-            if let fraction, fraction > 0 {
-                // Tiny files can arrive well before the first weights chunk. Keep that
-                // progress visible, and never round an unfinished transfer up to 100%.
-                parts.append(fraction < 0.001 ? "<0.1%" : String(format: "%.1f%%", floor(fraction * 1_000) / 10))
-            }
+            if let percentage { parts.append(percentage) }
             if let receivedBytes, receivedBytes > 0 {
                 let received = ByteCountFormatter.string(fromByteCount: receivedBytes, countStyle: .file)
                 if let totalBytes {
@@ -60,20 +95,41 @@ public actor ModelDownloader {
         case alreadyInProgress
         case incomplete
         case checksumMismatch
+        /// The answer is not the pinned file, such as the page of a network that blocks the
+        /// source. Refused before any of it is written.
+        case unexpectedContent
         case unsafePath(String)
         case unpinned(String)
-        /// Neither the main source nor the backup archive could deliver the model.
+        /// Free bytes the download needs, and how many are missing.
+        case insufficientSpace(required: Int64, missing: Int64)
+        /// This Mac has no connection.
+        case offline
+        /// The connection works, but not to any source of the model.
         case unreachable
+        /// The source answered that it cannot serve the file now.
+        case busy
         public var errorDescription: String? {
             switch self {
+            case .download where !retryCanHelp: return Self.refused
             case .download(let f, let s): return String(localized: "Download of \(f) failed (HTTP \(s)).", bundle: .module)
             case .alreadyInProgress: return String(localized: "This model is already downloading.", bundle: .module)
             case .incomplete: return String(localized: "The model download is incomplete. Retry to finish the missing files.", bundle: .module)
-            case .checksumMismatch: return String(localized: "The downloaded model isn’t the version Glyvox checked, so it wasn’t installed. Trying again is unlikely to help. Update Glyvox or choose another model.", bundle: .module)
-            case .unreachable: return String(localized: "Glyvox couldn’t download this model from either of its sources. Check your internet connection, then try again.", bundle: .module)
+            case .checksumMismatch: return Self.refused
+            case .unexpectedContent: return String(localized: "Received a different file. Try another network or model.", bundle: .module)
+            case .insufficientSpace(let required, let missing):
+                let required = ByteCountFormatter.string(fromByteCount: required, countStyle: .file)
+                let missing = ByteCountFormatter.string(fromByteCount: missing, countStyle: .file)
+                return String(localized: "Needs \(required) free. You’re \(missing) short.", bundle: .module, comment: "Free disk space a model download needs")
+            case .offline: return String(localized: "You’re offline. Progress is saved.", bundle: .module)
+            case .unreachable: return String(localized: "Can’t connect. Try another network.", bundle: .module)
+            case .busy: return String(localized: "Can’t download now. Try again later.", bundle: .module)
             case .unsafePath(let path): return String(localized: "Refused to download \(path): it points outside the models folder.", bundle: .module)
             case .unpinned(let model): return String(localized: "\(model) has no reviewed download. Choose a model from the Models list.", bundle: .module)
             }
+        }
+
+        private static var refused: String {
+            String(localized: "This model can’t be downloaded now. Choose another one.", bundle: .module)
         }
 
         /// False when the same request would fail the same way, so nothing should offer a retry.
@@ -81,7 +137,7 @@ public actor ModelDownloader {
             switch self {
             case .checksumMismatch, .unsafePath, .unpinned: return false
             case .download(_, let status): return ![401, 403, 404, 410].contains(status)
-            case .alreadyInProgress, .incomplete, .unreachable: return true
+            case .alreadyInProgress, .incomplete, .unexpectedContent, .insufficientSpace, .offline, .unreachable, .busy: return true
             }
         }
     }
@@ -95,7 +151,21 @@ public actor ModelDownloader {
         guard !active.contains(key) else { throw DownloadError.alreadyInProgress }
         active.insert(key)
         defer { active.remove(key) }
-        try await work()
+        do { try await work() } catch {
+            if !Task.isCancelled {
+                Self.log.error("download failed key=\(key, privacy: .public) error=\(String(describing: error), privacy: .public)")
+            }
+            throw Self.explained(error)
+        }
+    }
+
+    /// The failure in terms of what the user can do. The original goes to the log.
+    static func explained(_ error: any Error) -> any Error {
+        if let code = (error as? URLError)?.code, [.notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff].contains(code) {
+            return DownloadError.offline
+        }
+        guard isUnreachable(error) else { return error }
+        return error is URLError ? DownloadError.unreachable : DownloadError.busy
     }
 
     /// Downloads whatever the engine `config` selects needs; no-op for engines without files.
@@ -115,31 +185,128 @@ public actor ModelDownloader {
             try Task.checkCancellation()
             guard LocalModels.hasFiles(config) else { throw DownloadError.incomplete }
             if let marker { try FileManager.default.removeItem(at: marker) }
+            Self.removePartials(of: config)
         }
     }
 
-    private func downloadFiles(_ config: ASRConfig, progress: @escaping ProgressHandler) async throws {
+    // MARK: Unfinished downloads
+
+    /// How much of the model `config` selects is on disk, or nil when nothing is. Reads
+    /// file sizes only; call it off the main actor.
+    public static func savedFraction(of config: ASRConfig) -> Double? {
+        savedFraction(files: (try? files(for: config)) ?? [], archives: archives(for: config), in: LocalModels.partialsFolder,
+                      model: LocalModels.folder(for: config))
+    }
+
+    /// `model` is the model's own folder. A file outside it, such as the tokenizer every Whisper
+    /// model shares, never makes a model that was not downloaded look unfinished.
+    static func savedFraction(files: [ModelDownloadTransfer.File], archives: [SherpaTranscriber.Model.Archive], in folder: URL,
+                              model: URL? = nil) -> Double? {
+        func saved(_ sha256: String, _ size: Int64) -> Int64 { PartialFile.savedBytes(of: sha256, size: size, in: folder) }
+        let total = files.reduce(0) { $0 + $1.size }
+        var received: Int64 = 0, own: Int64 = 0
+        for file in files {
+            let bytes = file.isPresent ? file.size : saved(file.sha256, file.size)
+            received += bytes
+            if model.map({ file.destination.path.hasPrefix($0.path + "/") }) ?? true { own += bytes }
+        }
+        let fractions = [total > 0 && own > 0 ? Double(received) / Double(total) : 0]
+            + archives.map { Double(saved($0.sha256, $0.bytes)) / Double($0.bytes) }
+        return fractions.max().flatMap { $0 > 0 ? min(1, $0) : nil }
+    }
+
+    /// Deletes what is left of unfinished downloads of one model, from any source.
+    static func removePartials(of config: ASRConfig, in folder: URL = LocalModels.partialsFolder) {
+        for digest in ((try? files(for: config)) ?? []).map(\.sha256) + archives(for: config).map(\.sha256) {
+            PartialFile.remove(PartialFile.location(of: digest, in: folder))
+        }
+    }
+
+    #if os(macOS)
+    /// Deletes unfinished downloads nobody continued for a week. Run at launch.
+    public static func removeStalePartials() { PartialFile.removeStale(in: LocalModels.partialsFolder) }
+    #endif
+
+    /// The pinned files of the model `config` selects. Empty for an archive and for engines
+    /// without files; throws for a model without a reviewed download.
+    static func files(for config: ASRConfig) throws -> [ModelDownloadTransfer.File] {
         switch config.kind {
         case .fluidAudio:
             // A damaged catalogue refuses with its reinstall message; nothing is installed from it.
             let entry = try CoreMLSpeechModelCatalog.bundled.require(config.model)
             guard let folder = LocalModels.coreMLSpeechFolder(for: entry.id) else { throw DownloadError.unpinned(config.model) }
-            let files = try entry.files.map { file in
+            return try entry.files.map { file in
                 guard let url = entry.downloadURL(for: file) else { throw DownloadError.unsafePath(file.path) }
-                return ModelDownloadTransfer.File(url: url, destination: folder.appendingPathComponent(file.path),
-                                                  size: file.bytes, sha256: file.sha256)
+                return .init(url: url, destination: folder.appendingPathComponent(file.path), size: file.bytes, sha256: file.sha256)
             }
-            try await ModelDownloadTransfer.install(files, progress: progress)
-        case .orukeet: try await downloadSherpa(model: .orukeet, progress: progress)
-        case .haasJa: try await downloadSherpa(model: .haasJa, progress: progress)
         case .transcribeCpp:
             let entry = try GGUFModelCatalog.bundled.require(config.model)
             guard let file = LocalModels.ggufFile(for: entry.id), let url = entry.downloadURL else {
                 throw DownloadError.unpinned(config.model)
             }
-            try await ModelDownloadTransfer.install([
-                .init(url: url, destination: file, size: entry.bytes, sha256: entry.sha256)
-            ], progress: progress)
+            return [.init(url: url, destination: file, size: entry.bytes, sha256: entry.sha256)]
+        case .whisperKit: return try whisperFiles(config.whisperModel)
+        case .qwen3: return try qwen3Files(config.qwen3Model)
+        case .cohere: return try cohereFiles(config.cohereModel)
+        case .orukeet, .haasJa, .fireRed, .senseVoice, .senseVoiceMultilingual, .parakeet:
+            guard let model = sherpaModel(config.kind), case .files(let artifact) = model.source else { return [] }
+            return try artifact.transferFiles(into: LocalModels.sherpaFolder(for: model))
+        case .apple, .openAICompatible, .openAI, .openRouter, .groq, .elevenLabs, .deepgram, .soniox,
+             .assemblyAI, .cartesia, .speechmatics, .xAI, .mistral, .gemini: return []
+        }
+    }
+
+    static func archives(for config: ASRConfig) -> [SherpaTranscriber.Model.Archive] {
+        guard let model = sherpaModel(config.kind) else { return [] }
+        if case .archive(let archive) = model.source { return [archive] }
+        return model.fallbackArchive.map { [$0] } ?? []
+    }
+
+    private static func sherpaModel(_ kind: ASRProviderKind) -> SherpaTranscriber.Model? {
+        switch kind {
+        case .orukeet: .orukeet
+        case .haasJa: .haasJa
+        case .fireRed: .fireRed
+        case .senseVoice: .senseVoice
+        case .senseVoiceMultilingual: .senseVoiceMultilingual
+        case .parakeet: .parakeet
+        default: nil
+        }
+    }
+
+    /// Qwen3-ASR weights and tokenizer at a pinned revision, each file checked
+    /// against its manifest size and SHA-256 before it enters the model folder.
+    /// Files already present are kept when they match, so existing installs
+    /// never download again.
+    private static func qwen3Files(_ modelId: String) throws -> [ModelDownloadTransfer.File] {
+        try PinnedHubModelCatalog.bundled.require("qwen3:\(modelId)", model: modelId)
+            .transferFiles(into: LocalModels.qwen3Folder(for: modelId))
+    }
+
+    /// Cohere Transcribe weights at a pinned revision. Loading goes through
+    /// speech-swift's offline path, never its downloader, which follows `main`.
+    private static func cohereFiles(_ modelId: String) throws -> [ModelDownloadTransfer.File] {
+        guard let artifact = PinnedHubArtifact.cohere(modelId) else { throw DownloadError.unpinned(modelId) }
+        return try artifact.transferFiles(into: LocalModels.cohereFolder(for: modelId))
+    }
+
+    /// A WhisperKit variant plus the shared tokenizer files, each pinned to an
+    /// immutable revision with its size and SHA-256.
+    private static func whisperFiles(_ variant: String) throws -> [ModelDownloadTransfer.File] {
+        guard let choice = WhisperModelVariant(rawValue: variant) else { throw DownloadError.unpinned(variant) }
+        let files = try PinnedHubModelCatalog.bundled.require("whisper:\(choice.rawValue)", model: variant)
+            .transferFiles(into: LocalModels.whisperFolder(for: variant))
+        if LocalModels.hasWhisperTokenizer { return files }
+        return try files + PinnedHubModelCatalog.bundled.require("whisper-tokenizer", model: "whisper-tokenizer")
+            .transferFiles(into: LocalModels.whisperTokenizerFolder)
+    }
+
+    private func downloadFiles(_ config: ASRConfig, progress: @escaping ProgressHandler) async throws {
+        switch config.kind {
+        case .fluidAudio, .transcribeCpp:
+            try await ModelDownloadTransfer.install(Self.files(for: config), context: context, progress: progress)
+        case .orukeet: try await downloadSherpa(model: .orukeet, progress: progress)
+        case .haasJa: try await downloadSherpa(model: .haasJa, progress: progress)
         case .whisperKit: try await downloadWhisper(variant: config.whisperModel, progress: progress)
         case .qwen3: try await downloadQwen3(modelId: config.qwen3Model, progress: progress)
         case .cohere: try await downloadCohere(modelId: config.cohereModel, progress: progress)
@@ -156,27 +323,27 @@ public actor ModelDownloader {
         }
     }
 
-    /// Qwen3-ASR weights and tokenizer at a pinned revision, each file checked
-    /// against its manifest size and SHA-256 before it enters the model folder.
-    /// Files already present are kept when they match, so existing installs
-    /// never download again.
     public func downloadQwen3(modelId: String, progress: @escaping ProgressHandler) async throws {
         try await exclusive("qwen3:\(modelId)") {
-            let artifact = try PinnedHubModelCatalog.bundled.require("qwen3:\(modelId)", model: modelId)
-            progress(Progress(fraction: nil, currentFile: String(localized: "Preparing download…", bundle: .module)))
-            try await ModelDownloadTransfer.install(artifact.transferFiles(into: LocalModels.qwen3Folder(for: modelId)),
-                                                    progress: progress)
+            let files = try Self.qwen3Files(modelId)
+            progress(.preparing)
+            try await ModelDownloadTransfer.install(files, context: context, progress: progress)
         }
     }
 
-    /// Cohere Transcribe weights at a pinned revision. Loading goes through
-    /// speech-swift's offline path, never its downloader, which follows `main`.
     public func downloadCohere(modelId: String, progress: @escaping ProgressHandler) async throws {
         try await exclusive("cohere:\(modelId)") {
-            guard let artifact = PinnedHubArtifact.cohere(modelId) else { throw DownloadError.unpinned(modelId) }
-            progress(Progress(fraction: nil, currentFile: String(localized: "Preparing download…", bundle: .module)))
-            try await ModelDownloadTransfer.install(artifact.transferFiles(into: LocalModels.cohereFolder(for: modelId)),
-                                                    progress: progress)
+            let files = try Self.cohereFiles(modelId)
+            progress(.preparing)
+            try await ModelDownloadTransfer.install(files, context: context, progress: progress)
+        }
+    }
+
+    public func downloadWhisper(variant: String, progress: @escaping ProgressHandler) async throws {
+        try await exclusive("whisper:\(variant)") {
+            let files = try Self.whisperFiles(variant)
+            progress(.preparing)
+            try await ModelDownloadTransfer.install(files, context: context, progress: progress)
         }
     }
 
@@ -184,15 +351,14 @@ public actor ModelDownloader {
     /// (.tar.bz2) unpacked with /usr/bin/tar where the publisher offers nothing else.
     public func downloadSherpa(model: SherpaTranscriber.Model, progress: @escaping ProgressHandler) async throws {
         try await exclusive("sherpa:\(model.rawValue)") {
-            progress(Progress(fraction: nil, currentFile: String(localized: "Connecting…", bundle: .module)))
             switch model.source {
             case .files(let artifact):
                 try await Self.installSherpaFiles(artifact.transferFiles(into: LocalModels.sherpaFolder(for: model)),
                                                   model: model, fallback: model.fallbackArchive,
-                                                  root: LocalModels.sherpaRoot, progress: progress, fetch: fetch)
+                                                  root: LocalModels.sherpaRoot, context: context, progress: progress)
             case .archive(let archive):
                 try await Self.downloadSherpaArchive(archive, model: model, root: LocalModels.sherpaRoot,
-                                                     progress: progress, fetch: fetch)
+                                                     context: context, progress: progress)
             }
         }
     }
@@ -201,16 +367,16 @@ public actor ModelDownloader {
     /// download, a full disk or a file that fails its check never switches source.
     static func installSherpaFiles(_ files: [ModelDownloadTransfer.File], model: SherpaTranscriber.Model,
                                    fallback: SherpaTranscriber.Model.Archive?, root: URL,
-                                   progress: @escaping ProgressHandler, fetch: @escaping ModelDownloadTransfer.Fetch) async throws {
+                                   context: ModelDownloadTransfer.Context, progress: @escaping ProgressHandler) async throws {
         let last = Mutex(Progress(fraction: nil, currentFile: ""))
         do {
-            try await ModelDownloadTransfer.install(files, progress: { update in
+            try await ModelDownloadTransfer.install(files, context: context, hasBackup: fallback != nil) { update in
                 last.withLock { last in
                     last.fraction = update.fraction ?? last.fraction
                     last.receivedBytes = update.receivedBytes ?? last.receivedBytes
                 }
                 progress(update)
-            }, fetch: fetch)
+            }
         } catch {
             guard let fallback, isUnreachable(error) else { throw error }
             try Task.checkCancellation()
@@ -218,11 +384,12 @@ public actor ModelDownloader {
             // backwards and the total covers what this download really transfers.
             let before = last.withLock { $0 }
             do {
-                try await downloadSherpaArchive(fallback, model: model, root: root, after: before, progress: progress, fetch: fetch)
-            } catch DownloadError.checksumMismatch {
-                // The backup was replaced upstream; the pinned files are still right once reachable.
+                try await downloadSherpaArchive(fallback, model: model, root: root, after: before, context: context, progress: progress)
+            } catch DownloadError.checksumMismatch, DownloadError.unexpectedContent {
+                // The backup was replaced upstream or is blocked; the pinned files are still right once reachable.
                 throw DownloadError.unreachable
             } catch where isUnreachable(error) {
+                if case DownloadError.offline = explained(error) { throw DownloadError.offline }
                 throw DownloadError.unreachable
             }
         }
@@ -238,40 +405,41 @@ public actor ModelDownloader {
                 .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot].contains(code)
     }
 
-    private static func downloadSherpaArchive(_ archive: SherpaTranscriber.Model.Archive, model: SherpaTranscriber.Model, root: URL,
-                                              after before: Progress? = nil, progress: @escaping ProgressHandler,
-                                              fetch: @escaping ModelDownloadTransfer.Fetch) async throws {
+    /// Verified before it touches the installation root, including an existing model. The archive
+    /// stays among the partials, so an unpacking that fails needs no second download.
+    static func downloadSherpaArchive(_ archive: SherpaTranscriber.Model.Archive, model: SherpaTranscriber.Model, root: URL,
+                                              after before: Progress? = nil, context: ModelDownloadTransfer.Context,
+                                              progress: @escaping ProgressHandler) async throws {
         let done = before?.receivedBytes ?? 0, floor = before?.fraction ?? 0
-        let (tmp, response) = try await fetch(archive.url) { received, total in
-            let total = total.map { $0 + done }
-            progress(Progress(fraction: total.map { max(floor, Double(done + received) / Double($0)) },
-                              currentFile: model.folderName + ".tar.bz2", receivedBytes: done + received, totalBytes: total))
+        let name = model.folderName + ".tar.bz2"
+        let file = ModelDownloadTransfer.File(url: archive.url, destination: root.appendingPathComponent(name),
+                                              size: archive.bytes, sha256: archive.sha256)
+        let needed = { archive.bytes - PartialFile.savedBytes(of: archive.sha256, size: archive.bytes, in: context.partials) + archive.unpackedBytes }
+        try await context.checkingSpace(for: needed) {
+            var responded = false
+            let partial = try await ModelDownloadTransfer.obtain(file, context: context, responded: &responded) { phase, bytes in
+                var update = Progress(phase, received: done + bytes, total: done + archive.bytes, name: name)
+                update.fraction = update.fraction.map { max(floor, $0) }
+                progress(update)
+            }
+            do {
+                try Task.checkCancellation()
+                progress(Progress(.unpacking, received: done + archive.bytes, total: done + archive.bytes, name: name))
+                try await unpackSherpaArchive(partial.url, model: model, root: root)
+            } catch {
+                partial.close(keeping: true)
+                throw error
+            }
+            partial.close(keeping: false)
         }
-        defer { try? FileManager.default.removeItem(at: tmp) }
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw DownloadError.download(file: model.folderName, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
-        }
-        try Task.checkCancellation()
-        try await installSherpaArchive(tmp, archive: archive, model: model, root: root, progress: progress)
     }
 
-    /// Verify before touching the installation root, including an existing model.
-    static func installSherpaArchive(_ downloaded: URL, archive pinned: SherpaTranscriber.Model.Archive,
-                                    model: SherpaTranscriber.Model, root: URL, progress: ProgressHandler) async throws {
-        // Pinned by URL, exact bytes and SHA-256: a different size fails before hashing.
-        let size = (try? downloaded.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
-        guard size == pinned.bytes else { throw DownloadError.checksumMismatch }
-        progress(Progress(fraction: nil, currentFile: String(localized: "Verifying archive…", bundle: .module)))
-        try verifySHA256(of: downloaded, expected: pinned.sha256)
-        progress(Progress(fraction: nil, currentFile: String(localized: "Unpacking…", bundle: .module)))
+    private static func unpackSherpaArchive(_ archive: URL, model: SherpaTranscriber.Model, root: URL) async throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let archive = root.appendingPathComponent(model.folderName + ".tar.bz2")
-        try? FileManager.default.removeItem(at: archive)
-        try FileManager.default.moveItem(at: downloaded, to: archive)
-        defer { try? FileManager.default.removeItem(at: archive) }
         let status = try await unpack(archive, into: root)
         guard status == 0, LocalModels.hasSherpa(model, at: root.appendingPathComponent(model.folderName)) else {
-            throw DownloadError.download(file: model.folderName, status: Int(status))
+            log.error("unpacking failed model=\(model.rawValue, privacy: .public) status=\(status)")
+            throw DownloadError.incomplete
         }
     }
 
@@ -286,22 +454,6 @@ public actor ModelDownloader {
         }
         let actual = hasher.finalize().map { String(format: "%02x", $0) }.joined()
         guard actual == expected.lowercased() else { throw DownloadError.checksumMismatch }
-    }
-
-    /// A WhisperKit variant plus the shared tokenizer files, each pinned to an
-    /// immutable revision with its size and SHA-256.
-    public func downloadWhisper(variant: String, progress: @escaping ProgressHandler) async throws {
-        try await exclusive("whisper:\(variant)") {
-            guard let choice = WhisperModelVariant(rawValue: variant) else { throw DownloadError.unpinned(variant) }
-            let artifact = try PinnedHubModelCatalog.bundled.require("whisper:\(choice.rawValue)", model: variant)
-            progress(Progress(fraction: nil, currentFile: String(localized: "Preparing download…", bundle: .module)))
-            var files = try artifact.transferFiles(into: LocalModels.whisperFolder(for: variant))
-            if !LocalModels.hasWhisperTokenizer {
-                let tokenizer = try PinnedHubModelCatalog.bundled.require("whisper-tokenizer", model: "whisper-tokenizer")
-                files += try tokenizer.transferFiles(into: LocalModels.whisperTokenizerFolder)
-            }
-            try await ModelDownloadTransfer.install(files, progress: progress)
-        }
     }
 
     /// bsdtar refuses absolute and `..` member paths by default.
@@ -324,7 +476,7 @@ public actor ModelDownloader {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let marker = folder.appendingPathComponent(LocalModels.incompleteMarker)
             try Data().write(to: marker, options: .atomic)
-            try await ModelDownloadTransfer.install(PinnedHubArtifact.speakerKit.transferFiles(into: folder), progress: progress)
+            try await ModelDownloadTransfer.install(PinnedHubArtifact.speakerKit.transferFiles(into: folder), context: context, progress: progress)
             try Task.checkCancellation()
             try FileManager.default.removeItem(at: marker)
             guard LocalSpeakerDiarizer.isInstalled else { throw DownloadError.incomplete }

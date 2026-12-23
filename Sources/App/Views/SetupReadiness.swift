@@ -48,6 +48,8 @@ final class SetupFacts {
 
     struct Values: Equatable, Sendable {
         var speechInstalled = false
+        /// How much of a missing speech model an earlier download left on disk.
+        var speechSavedFraction: Double?
         var scriptIssue: String?
         var appleIntelligenceIssue: String?
         var cliMissing = false
@@ -106,6 +108,7 @@ final class SetupFacts {
             values.speechInstalled = true
         } else if let installed = known(.speech, { $0.speech == inputs.speech }, \.speechInstalled) {
             values.speechInstalled = installed
+            values.speechSavedFraction = known(.speech, { $0.speech == inputs.speech }, \.speechSavedFraction) ?? nil
         }
         if inputs.scriptPath != nil {
             values.scriptIssue = known(.script, { $0.scriptPath == inputs.scriptPath }, \.scriptIssue) ?? nil
@@ -143,6 +146,7 @@ final class SetupFacts {
     nonisolated static func measure(_ inputs: Inputs) -> Values {
         var values = Values()
         values.speechInstalled = !inputs.speech.kind.isLocal || LocalModels.isInstalled(inputs.speech)
+        if !values.speechInstalled { values.speechSavedFraction = ModelDownloader.savedFraction(of: inputs.speech) }
         values.scriptIssue = inputs.scriptPath.flatMap { ScriptDelivery.unavailableReason(path: $0) }
         if inputs.llm.kind == .appleIntelligence { values.appleIntelligenceIssue = AppleIntelligenceRefiner.unavailableReason }
         values.cliMissing = inputs.llm.kind.isCLI && inputs.llm.cliExecutable == nil
@@ -233,8 +237,10 @@ struct SetupReadiness {
     /// so Home never says Ready while the shortcut would be refused.
     var issueCount: Int { setupIssueCount + blockers.count }
 
+    /// A download is under way, not wrong, but nothing can be dictated until it ends.
     var setupIssueCount: Int {
-        [container.hotkeys.isActive, outputReady, microphoneReady, speechTone != .attention, refinementTone != .attention,
+        [container.hotkeys.isActive, outputReady, microphoneReady, speechTone != .attention && speechDownload?.isActive != true,
+         refinementTone != .attention,
          appRuleIssues.isEmpty]
             .filter { !$0 }.count
     }
@@ -318,6 +324,15 @@ struct SetupReadiness {
 
     var speechKeyPresent: Bool { keys.speechKeyPresent }
 
+    /// The unfinished download of the model dictation uses. Nil when another problem comes
+    /// first, since downloading would not solve it.
+    var speechDownload: ModelDownloadState? {
+        let asr = container.speechConfig, facts = self.facts
+        guard asr.kind.isLocal, !facts.speechInstalled, LocalModels.catalogueError(for: asr) == nil,
+              container.effectiveProfile.speechModel?.unavailableReason == nil, speechLanguageIssue == nil else { return nil }
+        return ModelDownloadState(container.downloads.jobs[asr.engineID], saved: facts.speechSavedFraction)
+    }
+
     var speechDetail: String {
         if let reason = container.effectiveProfile.speechModel?.unavailableReason { return reason }
         if let issue = speechLanguageIssue { return issue }
@@ -326,6 +341,7 @@ struct SetupReadiness {
             guard asr.kind.preset != nil else { return String(localized: "Custom endpoint") }
             return speechKeyPresent ? String(localized: "API key saved") : String(localized: "API key missing or locked")
         }
+        if let download = speechDownload { return download.text }
         if facts.pending.contains(.speech) { return String(localized: "Checking model files…") }
         if !facts.speechInstalled {
             // A damaged bundled catalogue cannot be fixed by downloading.
@@ -342,6 +358,7 @@ struct SetupReadiness {
         if container.effectiveProfile.speechModel?.unavailableReason != nil || speechLanguageIssue != nil { return .attention }
         let asr = container.speechConfig
         if !asr.kind.isLocal { return asr.kind.preset == nil || speechKeyPresent ? .ok : .attention }
+        if let download = speechDownload { return download.isActive ? .busy : .attention }
         if facts.pending.contains(.speech) { return .busy }
         guard facts.speechInstalled else { return .attention }
         switch container.engineStatus.state(for: asr.engineID) {

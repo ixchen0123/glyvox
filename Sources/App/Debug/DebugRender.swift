@@ -92,14 +92,19 @@ enum DebugRender {
             if state == "practice-success" {
                 container.settings.onboarding.noteDelivery()
             }
-            if ["speech-downloading", "practice-downloading", "permissions-downloading"].contains(state) {
+            if ["speech-downloading", "practice-downloading", "permissions-downloading", "shortcut-downloading"].contains(state) {
                 // Isolated preview progress for a model this fixture has not installed.
                 let base = container.settings.asr
                 let pending = ModelCatalogue.firstRunEntry.config(from: base)
                 let model = pending.kind == .transcribeCpp ? GGUFModelCatalog.model(pending.model) : nil
                 let bytes = model?.bytes ?? 1_500_000_000
-                container.downloads.setPreviewProgress(.init(fraction: 0.42, currentFile: model?.filename ?? "AudioEncoder.mlmodelc",
-                    receivedBytes: bytes * 42 / 100, totalBytes: bytes), for: pending)
+                // `GLYVOX_RENDER_DOWNLOAD` shows another state of the same download.
+                if let stage = env["GLYVOX_RENDER_DOWNLOAD"] {
+                    previewDownload(stage, of: pending, in: container.downloads)
+                } else {
+                    container.downloads.setPreviewProgress(.init(fraction: 0.42, currentFile: model?.filename ?? "AudioEncoder.mlmodelc",
+                        receivedBytes: bytes * 42 / 100, totalBytes: bytes), secondsRemaining: 170, for: pending)
+                }
                 container.settings.onboarding.chooseSpeech(pending)
             }
         } else if let fixtureDirectory {
@@ -189,17 +194,9 @@ enum DebugRender {
         if let code = env["GLYVOX_RENDER_INTERFACE_LANGUAGE"], container.isolatedData {
             container.interfaceLanguage.select(InterfaceLanguage.shipped.first { $0.code == code })
         }
-        if let stage = env["GLYVOX_RENDER_DOWNLOAD"] {
-            let progress: ModelDownloader.Progress
-            switch stage {
-            case "preparing": progress = .init(fraction: nil, currentFile: "Preparing download…")
-            case "unknown": progress = .init(fraction: nil, currentFile: "model.safetensors", receivedBytes: 12_345_678)
-            case "unpacking": progress = .init(fraction: nil, currentFile: "Unpacking…")
-            default: progress = .init(fraction: 0.123, currentFile: "AudioEncoder.mlmodelc/weights/weight.bin",
-                                      receivedBytes: 123_000_000, totalBytes: 1_000_000_000)
-            }
+        if let stage = env["GLYVOX_RENDER_DOWNLOAD"], !pageName.hasPrefix("onboarding-") {
             for entry in ModelCatalogue.entries where entry.isDownloadable {
-                container.downloads.setPreviewProgress(progress, for: entry.config(from: container.settings.asr))
+                previewDownload(stage, of: entry.config(from: container.settings.asr), in: container.downloads)
             }
         }
         // `many` overflows the list with long names, `missing` saves a device that is gone.
@@ -460,6 +457,36 @@ enum DebugRender {
                 let name = pageName == "all" ? page.rawValue : pageName
                 saveWindow(host, to: dir.appendingPathComponent("\(name)-\(suffix).png"))
             }
+        }
+    }
+
+    /// One state of a model download, without a transfer. `paused` shows in Models only.
+    private static func previewDownload(_ stage: String, of config: ASRConfig, in downloads: ModelDownloadStore) {
+        func progress(_ fraction: Double?, _ label: String = "AudioEncoder.mlmodelc/weights/weight.bin", stalled: Bool = false,
+                      seconds: Double? = nil, received: Int64? = nil) {
+            downloads.setPreviewProgress(.init(fraction: fraction, currentFile: label,
+                                               receivedBytes: received ?? fraction.map { Int64($0 * 1_000_000_000) },
+                                               totalBytes: fraction == nil ? nil : 1_000_000_000),
+                                         isStalled: stalled, secondsRemaining: seconds, for: config)
+        }
+        func fail(_ error: ModelDownloader.DownloadError) {
+            // A failure keeps the bytes that arrived before it.
+            progress(0.42)
+            downloads.setPreviewFailure(error, for: config)
+        }
+        switch stage {
+        case "paused": break
+        case "preparing": progress(nil, "Preparing download…")
+        case "unknown": progress(nil, "model.safetensors", received: 12_345_678)
+        case "unpacking": progress(nil, "Unpacking…")
+        case "stalled": progress(0.42, stalled: true)
+        case "offline": fail(.offline)
+        case "unreachable": fail(.unreachable)
+        case "busy": fail(.busy)
+        case "space": fail(.insufficientSpace(required: 1_100_000_000, missing: 410_000_000))
+        case "refused": fail(.checksumMismatch)
+        case "intercepted": fail(.unexpectedContent)
+        default: progress(0.42, seconds: 170)
         }
     }
 

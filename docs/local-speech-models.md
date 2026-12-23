@@ -134,7 +134,8 @@ Networks that block Hugging Face could still reach GitHub, so SenseVoice, SenseV
 Cantonese, FireRedASR2 and Haas-ja keep their old release archive as a backup
 (`fallbackArchive`). It is used only when Hugging Face cannot be reached, times out or
 answers with a server error; a cancelled download, a full disk or a failed check stays
-an error. The archive passes the same size and SHA-256 checks before unpacking, so one
+an error. A source that never answered is left at once; one that answered gets its
+retries first (see Interrupted downloads). The archive passes the same size and SHA-256 checks before unpacking, so one
 that upstream replaces installs nothing. Progress carries on from the bytes already
 received, with the total adjusted. If both sources fail, the message says so and offers
 a retry. Parakeet has no backup because its archive was already replaced, and no
@@ -144,6 +145,44 @@ A complete file that differs from its pin fails with `checksumMismatch` and is n
 installed. That failure repeats, so its message, first-run setup and the `glyvox`
 command point to another model or an update instead of a retry
 (`DownloadError.retryCanHelp`). An interrupted transfer still offers one.
+
+### Interrupted downloads
+
+`ModelDownloadTransfer` writes each file to `Models/.downloads/<SHA-256>.partial` and moves
+it into the model folder only after its size and digest match, so an unfinished file never
+counts as installed. The name is the digest of the finished file: bytes from Hugging Face
+and from a release archive have different names and are never joined.
+
+- A dropped connection, a timeout, HTTP 408, 429 and 5xx are tried again after 2, 5, 15 and
+  30 seconds. Four retries without new data end the download; new data starts the count
+  over. A source that never answered gets two, so a blocked host without a backup fails
+  within a minute. The wait for an answer is 15 seconds, and for the next data 30.
+- A retry, or a later download after quitting, asks for the rest with `Range`. A server that
+  ignores it, or answers for another place or size, makes the file start over. A joined file
+  with a wrong digest is downloaded once more as a whole before `checksumMismatch`.
+- An answer that is not the pinned file, such as the page of a network that blocks the source,
+  fails with `unexpectedContent` before a byte is written: another size, no size while a
+  partial exists, or an HTML page. The partial stays and Retry continues it. Only bytes that
+  were written and fail their digest are deleted.
+- Before any request, the bytes still missing plus 500 MB have to fit on the disk. An
+  archive also counts 1.5 times its size for the unpacked files.
+- Partials go when the model is installed or deleted, at reset, and at launch after seven
+  days without new data (Mac only). Nothing continues by itself after a relaunch.
+- Paused and failed rows on Mac and iPhone delete what is on disk (`ModelDownloadStore.discard`),
+  and so does `glyvox models delete`.
+
+`ModelDownloadStore.Job` reports a gap (`isStalled`) after ten seconds and the time left from
+the speed of the last ten. Tests script the server with `FakeDownloadSource` and inject the
+pauses, the clock and the free space, so none of them waits or downloads.
+
+`ModelDownloadState` decides what a page says: on its way, failed with a reason, or paused
+with the part already on disk (`ModelDownloader.savedFraction(of:)`, also after a relaunch).
+Models shows it in place of the rating and size columns, setup above its footer buttons, and
+Home on the Speech row, which stays a setup step until the model is installed. A failed
+download of a model dictation does not use only shows Model Not Downloaded in the sidebar
+until Models has been opened. Retry appears only where it can help. Renders take
+`GLYVOX_RENDER_DOWNLOAD=stalled|paused|offline|unreachable|busy|space|refused|intercepted|preparing|unpacking`
+for Models and the `onboarding-*-downloading` pages.
 
 ## SenseVoice artifacts
 
