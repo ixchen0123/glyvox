@@ -170,7 +170,9 @@ public actor ModelDownloader {
     }
 
     /// Downloads whatever the engine `config` selects needs; no-op for engines without files.
-    public func download(_ config: ASRConfig, progress: @escaping ProgressHandler) async throws {
+    /// `fromBackup` goes straight to a model's second source, for a user who was just told
+    /// that the first one cannot be reached (AD-252). Models without one ignore it.
+    public func download(_ config: ASRConfig, fromBackup: Bool = false, progress: @escaping ProgressHandler) async throws {
         try await exclusive("install:\(config.engineID)") {
             let marker: URL?
             if let folder = LocalModels.folder(for: config) {
@@ -182,7 +184,13 @@ public actor ModelDownloader {
                 marker = folder.appendingPathComponent(LocalModels.incompleteMarker)
                 try Data().write(to: marker!, options: .atomic)
             } else { marker = nil }
-            try await downloadFiles(config, progress: progress)
+            if fromBackup, let model = Self.sherpaModel(config.kind), let backup = model.fallbackArchive {
+                try await exclusive("sherpa:\(model.rawValue)") {
+                    try await Self.installSherpaBackup(backup, model: model, root: LocalModels.sherpaRoot, context: context, progress: progress)
+                }
+            } else {
+                try await downloadFiles(config, progress: progress)
+            }
             try Task.checkCancellation()
             guard LocalModels.hasFiles(config) else { throw DownloadError.incomplete }
             if let marker { try FileManager.default.removeItem(at: marker) }
@@ -385,15 +393,23 @@ public actor ModelDownloader {
             // Bytes already received stay counted, so neither the bytes nor the percentage run
             // backwards and the total covers what this download really transfers.
             let before = last.withLock { $0 }
-            do {
-                try await downloadSherpaArchive(fallback, model: model, root: root, after: before, context: context, progress: progress)
-            } catch DownloadError.checksumMismatch, DownloadError.unexpectedContent {
-                // The backup was replaced upstream or is blocked; the pinned files are still right once reachable.
-                throw DownloadError.unreachable
-            } catch where isUnreachable(error) {
-                if case DownloadError.offline = explained(error) { throw DownloadError.offline }
-                throw DownloadError.unreachable
-            }
+            try await installSherpaBackup(fallback, model: model, root: root, after: before, context: context, progress: progress)
+        }
+    }
+
+    /// The archive on the second source. Its failures never blame the model: another attempt
+    /// asks the first source again.
+    static func installSherpaBackup(_ archive: SherpaTranscriber.Model.Archive, model: SherpaTranscriber.Model, root: URL,
+                                    after before: Progress? = nil, context: ModelDownloadTransfer.Context,
+                                    progress: @escaping ProgressHandler) async throws {
+        do {
+            try await downloadSherpaArchive(archive, model: model, root: root, after: before, context: context, progress: progress)
+        } catch DownloadError.checksumMismatch, DownloadError.unexpectedContent {
+            // The backup was replaced upstream or is blocked; the pinned files are still right once reachable.
+            throw DownloadError.unreachable
+        } catch where isUnreachable(error) {
+            if case DownloadError.offline = explained(error) { throw DownloadError.offline }
+            throw DownloadError.unreachable
         }
     }
 

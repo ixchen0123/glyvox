@@ -112,6 +112,7 @@ struct OnboardingSpeechStep: View {
             ModelDownloadStatus(state: download)
             if download.isFailed, let alternative = ModelDownloadAlternative.offer(insteadOf: speech.localConfig, in: container.downloads) {
                 ModelDownloadAlternativeRow(alternative: alternative) { _ in speech.use(alternative, in: container) }
+                    .padding(.leading, ModelDownloadStatus.failureTextInset)
             }
         }
     }
@@ -146,7 +147,10 @@ struct OnboardingSpeechStep: View {
         default:
             detail = entry.note
         }
-        return String(localized: "\(entry.downloadSize) download. \(detail)")
+        // A second source can offer the model at another size than the list names.
+        let total = speech.isDownloading ? speech.download?.progress?.totalBytes : nil
+        let size = total.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .decimal) } ?? entry.downloadSize
+        return String(localized: "\(size) download. \(detail)")
     }
 
     /// The system language the recommendation was made for, in the interface language.

@@ -46,11 +46,13 @@ struct ModelDownloadAlternativeRow: View {
     var body: some View {
         HStack(spacing: Theme.controlSpacing) {
             Text(installed ? String(localized: "\(title) is already on this Mac.")
-                 : String(localized: "\(title) can also be downloaded from GitHub."))
+                 : String(localized: "\(title) can be downloaded from another source."))
                 .supportingText()
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(installed ? String(localized: "Use \(title)")
+            // Keyed apart from the model list's "Use": this one replaces the model chosen before.
+            Button(installed ? String(localized: "DownloadAlternativeUse", defaultValue: "Use \(title)",
+                                      comment: "Button: switches to this model instead of the one that could not be downloaded")
                    : String(localized: "Use \(title) (\(alternative.size))", comment: "Button: model name and download size")) { use(installed) }
                 .buttonStyle(SoftButtonStyle())
                 .accessibilityIdentifier("download.alternative")
@@ -67,11 +69,11 @@ struct ModelDownloadAlternativeRow: View {
 extension AppContainer {
     /// Downloads a model and makes it the app default, unless another was chosen meanwhile or
     /// the active profile brings its own.
-    func downloadAndUse(_ entry: ModelEntry) {
+    func downloadAndUse(_ entry: ModelEntry, fromBackup: Bool = false) {
         let config = entry.config(from: settings.asr)
         let originalSelection = settings.asr
         let followedAppDefault = profiles.activeProfile.speechModel == nil
-        downloads.start(config) { [weak self] in
+        downloads.start(config, fromBackup: fromBackup) { [weak self] in
             guard let self else { return }
             // Completing a background download must not override a newer choice.
             if followedAppDefault, profiles.activeProfile.speechModel == nil, settings.asr == originalSelection {
@@ -83,7 +85,8 @@ extension AppContainer {
 }
 
 extension OnboardingSpeechChoice {
-    /// Setup's answer to the button: the same as choosing the model and pressing the main button.
+    /// Setup's answer to the button: the same as choosing the model and pressing the main
+    /// button, but straight from its second source.
     func use(_ alternative: ModelDownloadAlternative, in container: AppContainer) {
         localChoice = alternative.entry.id
         refreshInstalled()
@@ -92,7 +95,7 @@ extension OnboardingSpeechChoice {
         if localInstalled {
             container.applyOnboardingSpeechIfReady()
         } else {
-            container.downloads.start(config) { [weak container] in container?.applyOnboardingSpeechIfReady() }
+            container.downloads.start(config, fromBackup: true) { [weak container] in container?.applyOnboardingSpeechIfReady() }
         }
     }
 }

@@ -483,30 +483,30 @@
         }
       }
     },
-    "%@ can also be downloaded from GitHub." : {
+    "%@ can be downloaded from another source." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ también se puede descargar de GitHub."
+            "value" : "%@ se puede descargar desde otra fuente."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ は GitHub からもダウンロードできます。"
+            "value" : "%@ は別の提供元からダウンロードできます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 也可以从 GitHub 下载。"
+            "value" : "%@ 可以从另一个来源下载。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 也可以從 GitHub 下載。"
+            "value" : "%@ 可以從另一個來源下載。"
           }
         }
       }
@@ -11905,6 +11905,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動下載更新項目"
+          }
+        }
+      }
+    },
+    "DownloadAlternativeUse" : {
+      "comment" : "Button: switches to this model instead of the one that could not be downloaded",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を使用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 %@"
           }
         }
       }
@@ -35219,19 +35255,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ を使用（%2$@）"
+            "value" : "%1$@ を使用 (%2$@)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 %1$@（%2$@）"
+            "value" : "改用 %1$@ (%2$@)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 %1$@（%2$@）"
+            "value" : "改用 %1$@ (%2$@)"
           }
         }
       }

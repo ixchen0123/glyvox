@@ -137,11 +137,12 @@ an error. A source that never answered is left at once; one that answered gets i
 retries first (see Interrupted downloads). The archive passes the same size and SHA-256 checks before unpacking, so one
 that upstream replaces installs nothing. Progress carries on from the bytes already
 received, with the total adjusted. If both sources fail, the message says so and offers
-a retry. A model without a backup also offers SenseVoice from GitHub with its download size
+a retry. A model without a backup also offers SenseVoice with its download size
 (`ModelDownloadAlternative`): in setup and in Models, only after `DownloadError.unreachable`
 and only when SenseVoice recognizes the chosen speech language, or the Mac's first language
 under automatic detection. The user presses the button; nothing switches by itself, and the
-unfinished download stays. Parakeet has no backup because its archive was already replaced, and no
+unfinished download stays. The button downloads the release archive at once, without asking
+Hugging Face again; Retry after that starts with Hugging Face as usual. Parakeet has no backup because its archive was already replaced, and no
 third-party mirror is used.
 
 A complete file that differs from its pin fails with `checksumMismatch` and is not

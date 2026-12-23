@@ -938,7 +938,7 @@ struct ModelRow: View {
             if download?.isFailed == true, container.profiles.activeProfile.speechModel == nil,
                let alternative = ModelDownloadAlternative.offer(insteadOf: entryConfig, in: container.downloads) {
                 ModelDownloadAlternativeRow(alternative: alternative) { installed in
-                    if installed { alternative.entry.select(&container.settings.asr) } else { container.downloadAndUse(alternative.entry) }
+                    if installed { alternative.entry.select(&container.settings.asr) } else { container.downloadAndUse(alternative.entry, fromBackup: true) }
                 }
                     .padding(.leading, ModelRowLayout.textStart)
             }

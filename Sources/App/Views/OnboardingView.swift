@@ -170,6 +170,8 @@ struct OnboardingView: View {
                 }
                 if let alternative = ModelDownloadAlternative.offer(insteadOf: speech.localConfig, in: container.downloads) {
                     ModelDownloadAlternativeRow(alternative: alternative) { _ in speech.use(alternative, in: container) }
+                        // Under the row's text, past its status dot.
+                        .padding(.leading, StatusDot.size + Theme.controlSpacing)
                 }
             }
             .disabled(busy)
