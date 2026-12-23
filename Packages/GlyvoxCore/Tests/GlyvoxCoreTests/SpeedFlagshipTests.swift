@@ -1267,11 +1267,12 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(try fixture.history.recent().first?.deliveryStatus, .notDelivered)
     }
 
-    /// The same with Read app context on: the answer is copied, and the notice does not ask for
-    /// ⌘V, which would replace the selection after all.
+    /// The same with Read app context on: only the spoken words are refined, the result is
+    /// copied, and the notice does not ask for ⌘V, which would replace the selection after all.
     func testADictationOverASelectionPastTheLimitIsCopiedWhetherOrNotRefinementWorks() async throws {
         let limit = AppContext.maximumSelectionCharacters, speech = "Please make this more formal"
-        func run(_ count: Int, _ refiner: ScriptedEditRefiner?) async throws -> (inserted: [String], copied: String?, issue: String?, record: DictationRecord?) {
+        func run(_ count: Int, _ refiner: ScriptedEditRefiner?, speech: String = "Please make this more formal") async throws
+            -> (inserted: [String], copied: String?, issue: String?, record: DictationRecord?) {
             let fixture = try SpeedFixture(speech: speech, refinement: refiner)
             defer { fixture.cleanUp() }
             fixture.settings.useAppContext = true
@@ -1281,17 +1282,38 @@ final class SpeedPipelineTests: XCTestCase {
             try await fixture.dictate()
             return (fixture.probe.insertedTexts, fixture.clipboard.string(forType: .string), fixture.pipeline.lastIssue, try fixture.history.recent().first)
         }
-        let answer = ScriptedEditRefiner(answer: "Dear team, hello."), failure = ScriptedEditRefiner(failure: RefinerError.emptyOutput)
-        for (refiner, text) in [(answer, "Dear team, hello."), (failure, speech)] {
+        let cleaned = ScriptedEditRefiner(answer: speech + "."), failure = ScriptedEditRefiner(failure: RefinerError.emptyOutput)
+        for (refiner, text) in [(cleaned, speech + "."), (failure, speech)] {
             let outcome = try await run(limit + 1, refiner)
             XCTAssertTrue(outcome.inserted.isEmpty, text)
             XCTAssertEqual(outcome.copied, text)
-            XCTAssertEqual(outcome.issue, TextInserter.unconfirmedNotice, text)
+            XCTAssertEqual(outcome.issue, DictationPipeline.longSelectionCopiedNotice, text)
+            XCTAssertEqual(outcome.issue?.contains("⌘V"), false, text)
             XCTAssertEqual(outcome.record?.deliveryStatus, .notDelivered, text)
-            XCTAssertEqual(outcome.record?.error?.contains(DictationPipeline.selectionLimitNotice), true, text)
+            XCTAssertEqual(outcome.record?.error?.contains(DictationPipeline.longSelectionCopiedNotice), true, text)
+            XCTAssertEqual(outcome.record?.error?.contains(DictationPipeline.selectionLimitNotice), false, "\(text): that one asks for a shorter selection")
         }
-        let atLimit = try await run(limit, answer)
+        // None of a longer selection is sent. One word is refined and copied too: skipping
+        // refinement for a short utterance would paste it over the selection.
+        for spoken in [speech, "Formal"] {
+            let requests = Locked<[RefineRequest]>([])
+            let outcome = try await run(limit + 1, ScriptedEditRefiner(answer: spoken + ".", requests: requests), speech: spoken)
+            XCTAssertTrue(outcome.inserted.isEmpty, spoken)
+            XCTAssertEqual(outcome.copied, spoken + ".")
+            XCTAssertEqual(requests.value.count, 1, spoken)
+            let request = try XCTUnwrap(requests.value.first, spoken)
+            XCTAssertFalse(request.context.hasSelection, spoken)
+            XCTAssertEqual(request.context.appName, "ChatGPT", "The rest of the context stays")
+            XCTAssertFalse(PromptBuilder.userMessage(for: request).contains("字"), spoken)
+        }
+        // The words are then an ordinary dictation, so an answer in another language is refused.
+        let translated = try await run(limit + 1, ScriptedEditRefiner(answer: "請把這封信改得正式一點，謝謝你"))
+        XCTAssertTrue(translated.inserted.isEmpty)
+        XCTAssertEqual(translated.copied, speech)
+        let whole = Locked<[RefineRequest]>([])
+        let atLimit = try await run(limit, ScriptedEditRefiner(answer: "Dear team, hello.", requests: whole))
         XCTAssertEqual(atLimit.inserted, ["Dear team, hello."])
+        XCTAssertEqual(whole.value.first?.context.selectedText?.count, limit)
         // Without refinement nothing was cut: the words replace the selection as typing would.
         let typed = try await run(limit + 1, nil)
         XCTAssertEqual(typed.inserted, [speech])
@@ -1505,7 +1527,9 @@ private struct ScriptedEditRefiner: Refiner {
     let id = "speed-scripted-refiner"
     var answer: String?
     var failure: (any Error)?
+    var requests: Locked<[RefineRequest]>?
     func refine(_ request: RefineRequest) async throws -> RefineResult {
+        requests?.withLock { $0.append(request) }
         if let failure { throw failure }
         guard let answer else {
             try await Task.sleep(for: .seconds(60))

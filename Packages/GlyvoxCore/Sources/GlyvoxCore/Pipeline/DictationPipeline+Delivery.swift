@@ -87,14 +87,14 @@ extension DictationPipeline {
             // The text is still selected: ⌘V would replace it, so these notices do not ask for it.
             let notice = switch keptSelection {
             case .refinementFailed: String(localized: "Selected text unchanged. Refinement failed, so your words were copied.", bundle: .module)
-            case .tooLong: TextInserter.unconfirmedNotice
+            case .tooLong: Self.longSelectionCopiedNotice
             case nil: TextInserter.copiedNotice
             }
             let result = inserter.copyOnly(final, notice: notice, requiresAttention: false)
             report.notice = result.notice
             report.noticeRequiresAttention = result.noticeRequiresAttention
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
-            else if tooLong { report.deliveryError = Self.selectionLimitNotice }
+            else if tooLong { report.deliveryError = Self.longSelectionCopiedNotice }
         } else if insertionEnabled {
             var target = target
             target?.isEdit = isEdit
@@ -180,16 +180,22 @@ extension DictationPipeline {
     }
 
     /// Words spoken over a selection may be an instruction or its replacement, and only a failed
-    /// refinement could tell. An answer about a selection past the limit covers only its
-    /// beginning. Without refinement the words simply replace the selection, as typing would.
+    /// refinement could tell. A selection past the limit never reaches refinement, so nothing can
+    /// tell there. Without refinement the words simply replace the selection, as typing would.
     static func keptSelection(_ refinement: RefinementStage, context: AppContext, output: OutputSnapshot) -> KeptSelection? {
         guard output.target == .cursor, context.hasSelection, refinement.isRefined || refinement.llmError != nil else { return nil }
         if context.exceedsSelectionLimit { return .tooLong }
         return refinement.isRefined ? nil : .refinementFailed
     }
 
+    /// For the Edit shortcut only: it asks for a shorter selection.
     static var selectionLimitNotice: String {
-        String(localized: "Select up to \(AppContext.maximumSelectionCharacters) characters to edit.", bundle: .module)
+        String(localized: "Selection too long to edit. Select up to \(AppContext.maximumSelectionCharacters) characters at a time.", bundle: .module)
+    }
+
+    /// For a dictation over a long selection, in the recording window and in History.
+    static var longSelectionCopiedNotice: String {
+        String(localized: "Selected text unchanged because it’s over \(AppContext.maximumSelectionCharacters) characters. The result was copied.", bundle: .module)
     }
 
     /// An edit without a usable answer (AD-261). One sentence says why the selection stayed as

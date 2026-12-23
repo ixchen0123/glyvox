@@ -42,9 +42,8 @@ public struct AppContext: Codable, Sendable, Equatable {
 
     public static let empty = AppContext()
 
-    /// The most selected text a refinement request carries (AD-261): an answer covers no more
-    /// than this, so it must never replace a longer selection. `PromptBuilder` cuts at the same
-    /// number; `AppContextTests` fails when the two differ.
+    /// The most selected text a refinement request carries (AD-261). `PromptBuilder` cuts at the
+    /// same number; `AppContextTests` fails when the two differ.
     public static let maximumSelectionCharacters = 4_000
 
     /// Keeps the beginning of a long selection and remembers that there was more.
@@ -54,9 +53,20 @@ public struct AppContext: Codable, Sendable, Equatable {
         selectionIsTruncated = kept.endIndex < text.endIndex
     }
 
-    /// Refinement sees only the beginning of the selection.
+    /// More is selected than one request can carry, so no answer may replace it.
     public var exceedsSelectionLimit: Bool {
         selectionIsTruncated || selectedText.map { !$0.dropFirst(Self.maximumSelectionCharacters).isEmpty } ?? false
+    }
+
+    /// What a refinement request gets (AD-261). An answer about the beginning of a longer
+    /// selection would drop the rest once pasted, so that selection is left out and only the
+    /// spoken words are refined. Delivery still decides by the full context.
+    var forRefinement: AppContext {
+        guard exceedsSelectionLimit else { return self }
+        var context = self
+        context.selectedText = nil
+        context.selectionIsTruncated = false
+        return context
     }
 
     public var hasSelection: Bool {

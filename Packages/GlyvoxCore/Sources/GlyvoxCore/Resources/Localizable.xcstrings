@@ -10293,30 +10293,58 @@
         }
       }
     },
-    "Select up to %lld characters to edit." : {
+    "Selection too long to edit. Select up to %lld characters at a time." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecciona hasta %lld caracteres para editar."
+            "value" : "El texto seleccionado es demasiado largo. Selecciona como máximo %lld caracteres cada vez."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編集できるのは %lld 文字までです。"
+            "value" : "選択したテキストが長すぎます。一度に編集できるのは %lld 文字までなので、分けて選択してください"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "编辑时最多选中 %lld 个字符。"
+            "value" : "选中的文本太长。一次最多编辑 %lld 个字符，请分段选择"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯時最多選取 %lld 個字元。"
+            "value" : "選取的文字太長。一次最多編輯 %lld 個字元，請分段選取"
+          }
+        }
+      }
+    },
+    "Selected text unchanged because it’s over %lld characters. The result was copied." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado porque supera los %lld caracteres. Se copió el resultado del dictado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは %lld 文字を超えているため、変更していません。音声入力の結果をコピーしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为超过 %lld 个字符。听写结果已复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為超過 %lld 個字元。聽寫結果已拷貝"
           }
         }
       }

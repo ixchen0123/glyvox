@@ -31,6 +31,8 @@ extension DictationPipeline {
         let config = snapshot.llm
         let profile = snapshot.profile
         guard profile.usesLLM, config.kind != .none else { return }
+        // The same context as the final request, or the warmed prompt would be wasted.
+        let context = context.forRefinement
         let request = RefineRequest(
             transcript: "",
             profile: profile,
@@ -200,7 +202,7 @@ extension DictationPipeline {
 
         // AD-261: without a refined answer an edit has only the spoken instruction, which
         // would replace the selected text. Nothing is pasted or copied; History keeps it.
-        // The same when the answer covers only the beginning of a longer selection.
+        // The same when more is selected than a request can carry.
         if snapshot.request.intent == .editSelection, !refinement.isRefined || context.exceedsSelectionLimit {
             finishDelivery(Self.unchangedSelection(refinement, tooLong: context.exceedsSelectionLimit),
                            transcript: transcript, refinement: refinement, final: final, samples: samples, seconds: seconds, context: context, target: target, snapshot: snapshot,
@@ -422,6 +424,7 @@ extension DictationPipeline {
             stage.skipReason = "\(profile.name): no LLM"
             return stage
         }
+        // A selection too long to send still counts: skipping would paste the words over it.
         guard wordCount >= llmConfig.minWordsForLLM || context.hasSelection else {
             stage.skipReason = "short utterance (\(wordCount) words)"
             return stage
@@ -431,6 +434,7 @@ extension DictationPipeline {
             return stage
         }
         set(.refining)
+        let context = context.forRefinement
         let request = RefineRequest(
             transcript: transcript.text,
             profile: profile,

@@ -144,6 +144,23 @@ final class PipelinePreparationTests: XCTestCase {
     }
 
     func testPromptPrefixSharesTheCapturedRequestAndNeverConsumesTheFinalBudget() async throws {
+        do { // APrefixLeavesOutASelectionTooLongToSend (AD-261): otherwise the warmed prompt is wasted.
+            let limit = AppContext.maximumSelectionCharacters
+            for (count, isSent) in [(limit, true), (limit + 1, false)] {
+                let context = AppContext(bundleId: "com.apple.TextEdit", appName: "TextEdit", selectedText: String(repeating: "字", count: count))
+                let fixture = try Fixture(prefixWork: { _ in }, context: context)
+                defer { fixture.cleanUp() }
+                fixture.pipeline.prepareRefinement = { _ in .lmStudio }
+                try await fixture.pipeline.startFromAutomation()
+                try await waitUntil("Prompt prefix is requested") { !fixture.probe.prefixRequests.isEmpty }
+                try fixture.pipeline.stopFromAutomation()
+                try await finished(fixture)
+                let prefix = try XCTUnwrap(fixture.probe.prefixRequests.first), final = try XCTUnwrap(fixture.probe.requests.first)
+                XCTAssertEqual(prefix.context, final.context)
+                XCTAssertEqual(PromptBuilder.systemPrompt(for: prefix), PromptBuilder.systemPrompt(for: final))
+                XCTAssertEqual(final.context.hasSelection, isSent)
+            }
+        }
         do { // PromptPrefixPreparationAndFinalRefinementShareTheCapturedRequest
             let gate = PreparationGate()
             let fixture = try Fixture(text: "Final words floze", prefixWork: { _ in await gate.enter() })
@@ -473,7 +490,8 @@ final class PipelinePreparationTests: XCTestCase {
         init(text: String = "Final words", speechResponses: [PreparationSpeech.Response]? = nil,
              decodeDelay: Duration = .zero, refineDelay: Duration = .zero,
              service: PreparationService? = nil,
-             prefixWork: (@Sendable (LLMConfig) async throws -> Void)? = nil) throws {
+             prefixWork: (@Sendable (LLMConfig) async throws -> Void)? = nil,
+             context: AppContext? = nil) throws {
             suite = "glyvox.pipeline-preparation.\(UUID().uuidString)"
             directory = TestScratch.directory.appendingPathComponent(suite)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -483,7 +501,7 @@ final class PipelinePreparationTests: XCTestCase {
             settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
             settings.asr = ASRConfig(kind: .parakeet, chineseScript: .traditional)
             settings.llm = Self.config
-            settings.useAppContext = false
+            settings.useAppContext = context != nil
             settings.livePreviewEnabled = false
             settings.outputDestination = .script
             settings.outputScriptPath = script.path
@@ -503,7 +521,7 @@ final class PipelinePreparationTests: XCTestCase {
                 return PreparationRefiner(config: config, probe: probe, delay: refineDelay, service: service, prefixWork: prefixWork)
             })
             pipeline = DictationPipeline(settings: settings, dictionary: dictionary, profiles: profiles,
-                history: history, factory: factory, recorder: recorder,
+                history: history, factory: factory, recorder: recorder, contextReader: AppContextReader(reading: { context ?? .empty }),
                 sendScript: { text, _ in probe.delivered(text) },
                 recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
         }
