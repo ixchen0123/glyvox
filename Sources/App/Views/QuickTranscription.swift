@@ -42,7 +42,8 @@ enum TranscriptionProgressText {
     static func time(_ seconds: Double?) -> String? { DownloadText.note(isStalled: false, secondsRemaining: seconds) }
 }
 
-/// Copies a finished transcript and says so for a moment, without changing its width.
+/// Copies a finished transcript. A check mark takes the label's place for a moment, so
+/// the button is as wide as Copy in every language; VoiceOver hears Copied.
 struct CopyTranscriptButton: View {
     let text: () -> String
     @State private var copied = false
@@ -62,7 +63,7 @@ struct CopyTranscriptButton: View {
         } label: {
             ZStack {
                 Text("Copy").opacity(copied ? 0 : 1)
-                Text("Copied").opacity(copied ? 1 : 0)
+                Image(systemName: "checkmark").opacity(copied ? 1 : 0)
             }
         }
         .buttonStyle(SoftButtonStyle())
