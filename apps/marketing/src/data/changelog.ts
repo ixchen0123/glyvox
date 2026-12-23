@@ -73,6 +73,30 @@ export const changelog: ChangelogEntry[] = [
         kind: "new",
       },
       {
+        title: "A failed edit no longer replaces your text",
+        description:
+          "If refinement failed after you used the Edit shortcut, Glyvox pasted your spoken instruction over the selected text. Now that text stays as it was, the recording window says why, and History keeps your instruction. With Read app context on, if refinement fails when you dictate over selected text, Glyvox copies what you said instead of pasting over it.",
+        kind: "fixed",
+      },
+      {
+        title: "Editing a long selection no longer loses the rest",
+        description:
+          "Glyvox can edit up to 4,000 characters at a time. If you selected more, everything after that disappeared, even when the edit worked. The Edit shortcut now tells you the limit before it starts recording. With Read app context on, dictating over a longer selection copies the result instead of pasting it.",
+        kind: "fixed",
+      },
+      {
+        title: "Dictation no longer replaces text selected somewhere else",
+        description:
+          "If you start dictating before clicking in a text field, Glyvox looks for one again just before it pastes. If text was selected in that field, it was replaced. Glyvox now copies your dictation instead and leaves that text alone.",
+        kind: "fixed",
+      },
+      {
+        title: "Recordings without recognized words are no longer lost",
+        description:
+          "When the speech model found no words, Glyvox stopped without a message and the recording was gone. Now a recording of three seconds or more is kept on Home, where you can retry or discard it. If it holds no sound at all, Glyvox asks you to check the microphone instead. If a retry finds no words either, the recording stays.",
+        kind: "fixed",
+      },
+      {
         title: "Repeating a phrase is less likely to fail a dictation",
         description:
           "Some local models, such as Cohere Transcribe 2 Nano, could get stuck when you repeated the same phrase for several seconds. The whole dictation then failed with a technical message, and retrying gave the same result. Glyvox now transcribes that part again in shorter pieces, and may keep the repeated phrase only once. If the model still can’t finish, your recording is kept and you are asked to choose another model.",
@@ -89,6 +113,12 @@ export const changelog: ChangelogEntry[] = [
         description:
           "Several messages now tell you what to do. When a recording can’t be read, Glyvox warns that Remove Audio Files also deletes all your saved audio. When a recording in Transcribe stops early, it says that what was recorded is saved. When the Edit shortcut finds no selected text, it adds that Glyvox may not have access to that app.",
         kind: "improved",
+      },
+      {
+        title: "Sharper logo in the installer",
+        description:
+          "The Glyvox logo in the installer window is no longer blurry.",
+        kind: "fixed",
       },
     ],
     source: {

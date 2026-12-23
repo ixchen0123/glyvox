@@ -22,6 +22,26 @@ export const changelog: ChangelogText = {
           "En Modelos, las descargas en pausa o fallidas tienen ahora un botón de papelera que elimina la parte descargada y libera ese espacio. La siguiente descarga empezará desde cero.",
       },
       {
+        title: "Una edición fallida ya no reemplaza tu texto",
+        description:
+          "Si el refinamiento fallaba al usar el atajo de edición, Glyvox pegaba la instrucción que habías dicho sobre el texto seleccionado. Ahora ese texto queda como estaba, la ventana de grabación explica el motivo e Historial conserva tu instrucción. Con «Leer el contexto de la app» activado, si el refinamiento falla al dictar con texto seleccionado, Glyvox copia lo que dijiste en lugar de pegarlo encima.",
+      },
+      {
+        title: "Editar un texto largo ya no borra el resto",
+        description:
+          "Glyvox puede editar hasta 4000 caracteres a la vez. Si seleccionabas más, el resto desaparecía aunque la edición saliera bien. Ahora el atajo de edición te avisa del límite antes de empezar a grabar. Con «Leer el contexto de la app» activado, si dictas con una selección más larga, Glyvox copia el resultado en lugar de pegarlo.",
+      },
+      {
+        title: "El dictado ya no reemplaza texto seleccionado en otro lugar",
+        description:
+          "Si empiezas a dictar sin haber hecho clic en un campo de texto, Glyvox vuelve a buscar uno justo antes de pegar. Si en ese campo había texto seleccionado, lo reemplazaba. Ahora copia el dictado y no toca ese texto.",
+      },
+      {
+        title: "Las grabaciones sin palabras reconocidas ya no se pierden",
+        description:
+          "Cuando el modelo de voz no reconocía ninguna palabra, Glyvox terminaba sin avisar y la grabación se perdía. Ahora las grabaciones de tres segundos o más se conservan en Inicio, donde puedes reintentarlas o descartarlas. Si no hay ningún sonido, Glyvox te pide que revises el micrófono. Si al reintentar tampoco se reconocen palabras, la grabación se conserva.",
+      },
+      {
         title:
           "Repetir una frase ya no estropea el dictado con tanta facilidad",
         description:
@@ -37,6 +57,11 @@ export const changelog: ChangelogText = {
         title: "Mensajes más claros",
         description:
           "Varios mensajes te dicen ahora qué hacer. Si no se puede leer una grabación, Glyvox te avisa de que «Eliminar archivos de audio» también borra todo el audio guardado. Si una grabación de Transcribir se detiene antes de tiempo, indica que lo grabado está guardado. Si el atajo de edición no encuentra texto seleccionado, añade que Glyvox puede no tener permiso en esa app.",
+      },
+      {
+        title: "Logotipo más nítido en el instalador",
+        description:
+          "El logotipo de Glyvox en la ventana del instalador ya no se ve borroso.",
       },
     ],
   },
