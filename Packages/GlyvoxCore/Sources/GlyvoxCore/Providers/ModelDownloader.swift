@@ -17,11 +17,12 @@ public actor ModelDownloader {
     }
 
     #if DEBUG
-    /// Local E2E only: requests to `host` go to a closed local port, like a blocked network.
-    public init(unreachableHost host: String) {
+    /// Local E2E only: requests to `host` go to this Mac instead. The default port is closed,
+    /// like a blocked network; a test server on another one can drop, stall or replace the file.
+    public init(unreachableHost host: String, servedBy local: URL = URL(string: "https://127.0.0.1:9")!) {
         self.init { request, receiver in
             var request = request
-            if request.url?.host() == host { request.url = URL(string: "https://127.0.0.1:9/")! }
+            if let url = request.url, url.host() == host { request.url = local.appending(path: url.path()) }
             try await ModelDownloadTransfer.network(request, receiver)
         }
     }

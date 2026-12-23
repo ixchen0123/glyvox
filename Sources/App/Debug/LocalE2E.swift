@@ -124,7 +124,12 @@ enum LocalE2E {
                     report["appleIntelligenceUnavailable"] = AppleIntelligenceRefiner.unavailableReason ?? ""
                     report["status"] = "passed"
                 case "download":
-                    let downloader = argument("--e2e-unreachable-host").map { ModelDownloader(unreachableHost: $0) } ?? .shared
+                    var downloader = argument("--e2e-unreachable-host").map { ModelDownloader(unreachableHost: $0) } ?? .shared
+                    if let address = argument("--e2e-download-server") {
+                        guard let host = argument("--e2e-unreachable-host"), let server = URL(string: address),
+                              ["127.0.0.1", "localhost", "::1"].contains(server.host() ?? "") else { throw E2EError.unknownAction }
+                        downloader = ModelDownloader(unreachableHost: host, servedBy: server)
+                    }
                     try await downloader.download(app.settings.asr) { progress in
                         print("E2E download \(progress.detail) \(progress.currentFile)")
                     }
