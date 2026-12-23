@@ -51,32 +51,44 @@ const locale: Locale = "en";
         then grant it again.
       </p>
     </Disclosure>
-    <Disclosure summary="It says allowed, but the shortcut does nothing">
+    <Disclosure summary="It says allowed, but the shortcut or pasting doesn’t work">
       <div class="guide-body">
         <p>
           From macOS 27.3, you can let Glyvox control every app or only some.
-          With only some apps, Glyvox may still say it is allowed, but the
-          shortcut and pasting don’t work. To fix it:
+          With only some apps, Glyvox may still say it is allowed, but:
         </p>
+        <ul>
+          <li>
+            Shortcuts made only of modifier keys do nothing. That includes the
+            default, ⌃⌥ (Control and Option). Shortcuts with an ordinary key
+            usually still work.
+          </li>
+          <li>Glyvox can paste only into the apps you chose.</li>
+        </ul>
+        <p>To fix it, remove Glyvox from the list first, then add it again:</p>
         <ol class="guide-steps">
           <li>
             Open System Settings ▸ Privacy & Security ▸ System & App Protection
             Override.
           </li>
           <li>
-            Click ⓘ next to Glyvox and turn on “Control Your Entire Mac and All
-            Apps”. If you can’t find that switch, select Glyvox and click −,
-            then add it again with + ▸ “Choose App…”. When macOS warns you,
-            click “Override System Protections”, not “Choose Apps”.
+            Select Glyvox in the list and click − to remove it. Don’t skip this:
+            you can’t switch Glyvox to all apps while it is in the list.
           </li>
           <li>
-            When macOS asks you to confirm, click OK on all five items, then
+            Click + ▸ “Choose App…”, pick Glyvox in your Applications folder and
+            click Open. When macOS warns you, click “Override System
+            Protections”, not “Choose Apps”, even though that one is
+            highlighted.
+          </li>
+          <li>
+            Click OK on all five items (scroll down to see them all), then
             “Allow System & App Protection Override”, and enter your Mac login
             password.
           </li>
           <li>
-            If the shortcut still does nothing, quit Glyvox from the menu bar
-            and open it again.
+            If it still doesn’t respond, quit Glyvox from the menu bar and open
+            it again.
           </li>
         </ol>
         <p>

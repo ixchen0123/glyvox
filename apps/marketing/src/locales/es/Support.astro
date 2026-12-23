@@ -53,13 +53,24 @@ const locale: Locale = "es";
         concederlo.
       </p>
     </Disclosure>
-    <Disclosure summary="Dice que tiene permiso, pero el atajo no hace nada">
+    <Disclosure summary="Dice que tiene permiso, pero el atajo o el pegado no funcionan">
       <div class="guide-body">
         <p>
           Desde macOS 27.3, puedes dejar que Glyvox controle todas las apps o
           solo algunas. Con solo algunas, Glyvox puede seguir indicando que
-          tiene permiso, pero ni el atajo ni el pegado funcionan. Para
-          arreglarlo:
+          tiene permiso, pero:
+        </p>
+        <ul>
+          <li>
+            Los atajos formados solo por teclas modificadoras no hacen nada,
+            incluido el predeterminado, ⌃⌥ (Control y Option). Los que incluyen
+            una tecla normal suelen seguir funcionando.
+          </li>
+          <li>Glyvox solo puede pegar en las apps que elegiste.</li>
+        </ul>
+        <p>
+          Para arreglarlo, primero quita Glyvox de la lista y luego vuelve a
+          añadirlo:
         </p>
         <ol class="guide-steps">
           <li>
@@ -67,20 +78,25 @@ const locale: Locale = "es";
             las protecciones del sistema y las apps».
           </li>
           <li>
-            Haz clic en ⓘ junto a Glyvox y activa «Controlar todo el Mac y las
-            apps». Si no encuentras ese interruptor, selecciona Glyvox, haz clic
-            en − y vuelve a añadir la app con + ▸ «Seleccionar app…». Cuando
-            aparezca la advertencia, haz clic en «Anular protecciones del
-            sistema», no en «Seleccionar apps».
+            Selecciona Glyvox en la lista y haz clic en − para quitarlo. No te
+            saltes este paso: mientras siga en la lista, no puedes darle acceso
+            a todas las apps.
           </li>
           <li>
-            Cuando macOS te pida confirmar, haz clic en «Aceptar» en los cinco
-            puntos y luego en «Permitir anular las protecciones del sistema y
-            las apps», y escribe la contraseña de inicio de sesión del Mac.
+            Haz clic en + ▸ «Seleccionar app…», elige Glyvox en la carpeta
+            Aplicaciones y haz clic en «Abrir». Cuando aparezca la advertencia,
+            haz clic en «Anular protecciones del sistema», no en «Seleccionar
+            apps», aunque ese sea el botón destacado.
           </li>
           <li>
-            Si el atajo sigue sin hacer nada, sal de Glyvox desde la barra de
-            menús y vuelve a abrir la app.
+            Haz clic en «Aceptar» en los cinco puntos (desplázate hacia abajo
+            para verlos todos) y luego en «Permitir anular las protecciones del
+            sistema y las apps», y escribe la contraseña de inicio de sesión del
+            Mac.
+          </li>
+          <li>
+            Si sigue sin responder, sal de Glyvox desde la barra de menús y
+            vuelve a abrir la app.
           </li>
         </ol>
         <p>

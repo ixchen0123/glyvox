@@ -51,25 +51,36 @@ const locale: Locale = "zh-tw";
         ，再重新授權一次。
       </p>
     </Disclosure>
-    <Disclosure summary="顯示已授權，但按快速鍵沒反應">
+    <Disclosure summary="顯示已授權，但快速鍵或貼上沒反應">
       <div class="guide-body">
         <p>
           從 macOS 27.3 起，你可以讓 Glyvox 控制所有 App，或只控制部分
-          App。只授權部分 App 時，Glyvox
-          可能仍顯示已授權，但快速鍵和貼上都不能用。改法如下：
+          App。只授權部分 App 時，Glyvox 可能仍顯示已授權，但會有這些狀況：
         </p>
+        <ul>
+          <li>
+            只有修飾鍵的快速鍵沒有反應，包括預設的 ⌃⌥（Control 和
+            Option）。含有一般按鍵的快速鍵通常還能用。
+          </li>
+          <li>只能貼到你選過的 App，其他 App 貼不上。</li>
+        </ul>
+        <p>改法是先把 Glyvox 從清單移除，再重新加入：</p>
         <ol class="guide-steps">
           <li>打開「系統設定」▸「隱私權與安全性」▸「覆蓋系統與 App 防護」。</li>
           <li>
-            按 Glyvox 旁邊的 ⓘ，打開「控制整部 Mac 和所有
-            App」。找不到這個開關時，選取 Glyvox 並按「－」，再按「＋」▸「選擇
-            App⋯」重新加入。出現警告時，按「覆蓋系統防護」，不要按「選擇 App」。
+            在清單裡選取 Glyvox，按「－」移除。這一步不能省略：Glyvox
+            還在清單裡時，不能直接改成所有 App。
           </li>
           <li>
-            macOS 請你確認時，五個項目都按「好」，再按「允許覆蓋系統與 App
+            按「＋」▸「選擇 App⋯」，在「應用程式」檔案夾選
+            Glyvox，再按「打開」。出現警告時，按「覆蓋系統防護」，不要按「選擇
+            App」，即使它是比較醒目的按鈕。
+          </li>
+          <li>
+            五個項目都按「好」（要往下捲才看得完），再按「允許覆蓋系統與 App
             防護」，最後輸入 Mac 的登入密碼。
           </li>
-          <li>快速鍵還是沒反應時，從選單列結束 Glyvox，再重新打開。</li>
+          <li>如果還是沒反應，從選單列結束 Glyvox，再重新打開。</li>
         </ol>
         <p>
           警告看起來很嚴重，因為任何 App 有了這個權限，都能控制整部 Mac。Glyvox
