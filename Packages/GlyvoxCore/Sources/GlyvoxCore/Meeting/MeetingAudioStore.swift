@@ -7,6 +7,8 @@ public struct MeetingDraft: Codable, Identifiable, Sendable {
     public var createdAt: Date
     public var microphone: Bool
     public var interruptions: [String] = []
+    /// Set when one app was chosen instead of All Apps, so its silence means something is missing (AD-300).
+    public var choseApplication: Bool?
 }
 public enum MeetingError: LocalizedError {
     case storage, invalidClock, permission, noDisplay, sourceGone, diskSpace, noAudio
@@ -81,6 +83,10 @@ public final class MeetingAudioWriter {
             try MeetingAudioStore.save(draft, in: folder)
         }
     }
+    func noteChosenApplication() throws {
+        draft.choseApplication = true
+        try MeetingAudioStore.save(draft, in: folder)
+    }
     public func finish(reason: String? = nil) throws -> MeetingDraft {
         guard !closed else { return draft }
         if let reason { try note(reason) }
@@ -154,6 +160,8 @@ public enum MeetingAudioStore {
         let length = tracks.map(\.1).max() ?? 0
         guard length > 0 else { throw MeetingError.noAudio }
         let sourceCount = Float(tracks.filter { $0.1 > 0 }.count)
+        // A stream can deliver nothing but zeros. Any other sample counts; there is no level threshold.
+        var heard = tracks.map { _ in false }
         let output = folder.appendingPathComponent("complete.wav")
         if FileManager.default.fileExists(atPath: output.path) { try regular(output); try FileManager.default.removeItem(at: output) }
         do {
@@ -167,6 +175,7 @@ public enum MeetingAudioStore {
                 buffer.frameLength = AVAudioFrameCount(count)
                 for (channel, pair) in tracks.enumerated() {
                     let data = try pair.0.read(upToCount: count * 2) ?? Data()
+                    if !heard[channel] { heard[channel] = data.contains { $0 != 0 } }
                     let pointer = buffer.floatChannelData![channel]
                     pointer.initialize(repeating: 0, count: count)
                     data.withUnsafeBytes { bytes in
@@ -187,7 +196,9 @@ public enum MeetingAudioStore {
         } // Close WAV before publishing its asset.
         var notes = draft.interruptions
         if interrupted { notes.insert(String(localized: "Recovered after recording was interrupted; the final audio may be incomplete.", bundle: .module), at: 0) }
-        if tracks[1].1 == 0 { notes.append(String(localized: "No app audio was received.", bundle: .module)) }
+        // With All Apps, a microphone that heard something can be a conversation in the room.
+        let expectsAppAudio = draft.choseApplication == true || !heard[0]
+        if tracks[1].1 == 0 || (!heard[1] && expectsAppAudio) { notes.append(String(localized: "No app audio was received.", bundle: .module)) }
         if draft.microphone && tracks[0].1 == 0 { notes.append(String(localized: "No microphone audio was received.", bundle: .module)) }
         let asset = try history.importRecording(from: output, source: .meeting, recordingID: draft.id,
             captureIssue: notes.isEmpty ? nil : Array(Set(notes)).sorted().joined(separator: " "), createdAt: draft.createdAt)

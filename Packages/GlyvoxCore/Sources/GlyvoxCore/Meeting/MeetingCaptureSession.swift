@@ -101,6 +101,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
         if let applicationID {
             guard let app = content.applications.first(where: { $0.processID == applicationID }) else { throw MeetingError.sourceGone }
             filter = SCContentFilter(display: display, including: [app], exceptingWindows: [])
+            try queue.sync { try writer.noteChosenApplication() }
         } else {
             let own = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
             filter = SCContentFilter(display: display, excludingApplications: own, exceptingWindows: [])

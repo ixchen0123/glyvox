@@ -94,6 +94,32 @@ final class MeetingCaptureTests: XCTestCase {
         }
     }
 
+    /// AD-300: a stream of nothing but zeros is said in the recording's details, like one that never arrived.
+    func testAppAudioThatIsOnlyZerosIsNoted() throws {
+        let silence = [Float](repeating: 0, count: 32_000)
+        let speech = [Float](repeating: 0.2, count: 32_000)
+        var faint = silence; faint[31_999] = 2 / 32_767
+        func issue(app: [Float], microphone: [Float]?, chosen: Bool, finishes: Bool = true) throws -> String? {
+            let root = try directory(); let history = try HistoryStore(directory: root)
+            let writer = try MeetingAudioWriter(directory: root, microphone: microphone != nil)
+            if chosen { try writer.noteChosenApplication() }
+            try writer.append(app, track: .system, at: 0)
+            if let microphone { try writer.append(microphone, track: .microphone, at: 0) }
+            if finishes { _ = try writer.finish() }
+            let draft = try XCTUnwrap(MeetingAudioStore.drafts(in: root).first)
+            return try MeetingAudioStore.recover(draft, directory: root, history: history, interrupted: !finishes).captureIssue
+        }
+        let missing = "No app audio was received."
+        XCTAssertEqual(try issue(app: silence, microphone: speech, chosen: true), missing)
+        XCTAssertEqual(try issue(app: silence, microphone: nil, chosen: false), missing)
+        XCTAssertEqual(try issue(app: silence, microphone: silence, chosen: false), missing)
+        XCTAssertEqual(try issue(app: silence, microphone: speech, chosen: true, finishes: false)?.contains(missing), true,
+                       "A recovered recording keeps what was chosen")
+        XCTAssertNil(try issue(app: faint, microphone: speech, chosen: true), "One faint sample is audio")
+        XCTAssertNil(try issue(app: speech, microphone: speech, chosen: true))
+        XCTAssertNil(try issue(app: silence, microphone: speech, chosen: false), "All Apps can be a conversation in the room")
+    }
+
     func testDraftRecoveryIsIdempotentSkipsUnreadableDraftsAndRejectsUnsafeFiles() throws {
         // An interrupted writer recovers without a header or transcript, with idempotent adoption.
         do {

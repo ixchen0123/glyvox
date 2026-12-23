@@ -72,6 +72,9 @@ The header actions share the 28-point control height.
   silence detector. Capture more than five seconds behind the host clock also
   stops. Gaps over 0.25 seconds, missing sources and early track endings become
   recording details; interruption may leave an incomplete tail.
+- App audio that is nothing but zeros is noted like app audio that never arrived,
+  with no level threshold. With All Apps it is noted only when the microphone heard
+  nothing either: a conversation in the room has no app audio to miss.
 
 Sleep or capture failure cancels an unfinished start; during capture it stops
 and saves. Normal Quit cancels an unfinished start, stops recording
