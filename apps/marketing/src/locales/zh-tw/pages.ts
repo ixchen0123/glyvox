@@ -14,9 +14,9 @@ export const zhTw: PageCopy = {
     action: "回到首頁",
   },
   hub: {
-    title: "Mac 聽寫設定與模型指南｜Glyvox",
+    title: "Mac 語音輸入設定與模型指南｜Glyvox",
     description:
-      "Glyvox 實用指南：離線聽寫、中英混著講、Claude Code 與終端機、本機或雲端模型、會議逐字稿、App 比較，以及下載或自行編譯怎麼選。",
+      "Glyvox 實用指南：離線語音輸入、中英混合、Claude Code 與終端機、隱私與本機模型、會議逐字稿、錄音檔轉文字，以及語音輸入 App 比較。",
     heading: "聽寫指南",
     help: ["設定好了卻出問題？", "檢查權限、快速鍵與常見問題。"],
     get: "取得 Glyvox",
@@ -119,53 +119,53 @@ export const zhTw: PageCopy = {
       summary: "有疑點才停下來，選對字再貼上。",
     },
     "offline-dictation-on-mac": {
-      title: "在 Mac 上設定離線聽寫",
+      title: "在 Mac 上設定離線語音輸入",
       description:
-        "用本機語音辨識與選用的本機 AI 潤稿設定 Glyvox。包含 Mac 需求、模型怎麼選、Glyvox 自行測量的英文、日文與韓文結果，以及權限與模式設定。",
+        "不連網也能在 Mac 上把語音轉成文字：Glyvox 的本機模型怎麼選、需要什麼 Mac、權限怎麼設，AI 潤稿也能留在本機。附英文、日文與韓文實測。",
       summary: "依語言選語音模型，潤稿也留在本機，完成第一次聽寫。",
     },
     "mixed-chinese-english-dictation": {
-      title: "在 Mac 上中英混著講：本機模型怎麼選",
+      title: "中英混合語音輸入：Mac 本機模型怎麼選",
       description:
-        "一句話夾著英文術語時，該選哪個本機語音模型？Glyvox 自行測量五個模型的錯誤率、英文詞保留率、下載大小、記憶體與速度。",
+        "一句話夾著英文術語，不用切換語言也能辨識。Glyvox 自行測量各本機語音模型的錯誤率、英文詞保留率、下載大小、記憶體與速度。",
       summary: "中英混說該用哪個本機模型，附 Glyvox 的實測取捨。",
     },
     "dictate-to-claude-code-and-terminals": {
-      title: "用語音在 Claude Code、Codex 與終端機輸入提示詞",
+      title: "Claude Code 中文語音輸入，Codex 與終端機也能用",
       description:
-        "在 Mac 上用語音輸入 Claude Code 和 Codex 提示詞。比較內建 /voice 與 Glyvox，依 App 設定模式，貼上前確認改動。",
+        "Claude Code 內建的 /voice 沒有列出中文。說明如何在 Mac 上用 Glyvox 以中文語音輸入 Claude Code、Codex 與終端機，並在貼上前確認。",
       summary: "比較內建 /voice 與 Glyvox，貼上前確認改動，依 App 切換模式。",
     },
     "let-ai-agents-use-glyvox": {
-      title: "讓 AI agent 使用 Glyvox",
-      metaTitle: "讓 AI agent 用命令列操作 Glyvox 轉錄錄音",
+      title: "用 Claude Code 或 Codex 把錄音檔轉成文字",
       description:
-        "請 Claude Code 或 Codex 建立 Glyvox 模式、轉錄整個資料夾並匯出字幕。說明怎麼開啟、agent 看得到什麼，以及使用限制。",
+        "請 Claude Code 或 Codex 用 Glyvox 把整個資料夾的錄音檔轉成文字並匯出字幕。說明怎麼開啟、agent 看得到什麼，以及使用限制。",
       summary: "一句話就能建立模式、轉錄整個資料夾並拿到字幕。",
     },
     "local-vs-cloud-dictation": {
-      title: "聽寫該用本機還是雲端？",
+      title: "語音輸入的隱私與資安：本機或雲端怎麼選",
       description:
-        "比較 Glyvox 本機與雲端的語音辨識和潤稿選項。選定組合前，先看清楚音訊、逐字稿與已開啟的 App 情境會送到哪裡。",
+        "語音輸入時，聲音和文字會送到哪裡？逐一說明 Glyvox 本機與雲端的每種組合送出什麼、送給誰，以及怎麼讓兩者都留在 Mac 上。",
       summary: "每種模型組合下，音訊與文字分別送到哪裡。",
     },
     "free-source-or-official-app": {
       title: "下載 Glyvox 還是自行編譯？",
+      metaTitle: "免費開源的 Mac 語音輸入：下載 Glyvox 或自行編譯",
       description:
         "Glyvox 免費且開放原始碼。比較已簽署、會自動更新的下載版，以及用 Xcode 自行編譯、可以修改程式碼或參與開發的版本。",
       summary: "兩種都免費。比較安裝、第一次打開、更新與能修改的範圍。",
     },
     "private-meeting-transcription": {
-      title: "在自己的 Mac 上把會議轉成逐字稿",
+      title: "Mac 會議錄音轉逐字稿，在本機處理",
       description:
-        "在「轉錄」頁錄下會議的 App 音訊與麥克風，或匯入音訊、影片檔，在 Mac 上轉成逐字稿，可選擇標出講者。另說明所需權限、限制與匯出格式。",
+        "在 Mac 上錄下會議的 App 音訊與麥克風，或匯入錄音檔、影片，在本機轉成逐字稿，可選擇標出講者。另說明所需權限、限制與匯出格式。",
       summary: "錄下通話或匯入檔案，標出講者，再匯出字幕。",
     },
     "compare-mac-dictation-apps": {
-      title: "Glyvox 與另外九款聽寫工具比較",
-      metaTitle: "Glyvox 與 Wispr Flow、Superwhisper、VoiceInk 等比較",
+      title: "十款 Mac 語音輸入 App 比較",
+      metaTitle: "Mac 語音輸入 App 比較：Typeless、Wispr Flow、Glyvox 等",
       description:
-        "比較 Glyvox、Wispr Flow、Superwhisper、MacWhisper、VoiceInk、FluidVoice、OpenWhispr 等工具的費用、本機處理、檔案轉錄與支援裝置。",
+        "比較 Mac 內建聽寫、Typeless、Wispr Flow、Superwhisper、VoiceInk、MacWhisper、Glyvox 等十款工具的費用、本機處理、檔案轉錄與支援裝置。",
       summary: "比較十款工具的費用、本機處理、檔案轉錄與支援裝置。",
     },
   },

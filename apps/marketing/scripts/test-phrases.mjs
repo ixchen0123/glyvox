@@ -11,6 +11,8 @@ test("Chinese headings break between words, never before punctuation", () => {
     "Mac |聽寫|如何|在貼上前|確認 |AI |潤稿？",
     "不用 |agent |也能用",
     "「會議」|改為|「轉錄」",
+    "十款 |Mac |語音輸入 |App |比較",
+    "Mac |会议|录音|转文字，|在本机|处理",
   ])
     assert.equal(broken(heading.replaceAll("|", "")), heading);
 });
