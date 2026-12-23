@@ -330,14 +330,14 @@ enum ArchitectureVerification {
         let fixture = try Fixture()
         defer { fixture.close() }
         _ = try fixture.createMedia()
-        // The first destructive phase completes, then meeting-draft removal
+        // The first destructive phases complete, then meeting-draft removal
         // fails against a disposable non-directory. The journal must resume.
         let obstruction = fixture.directory.appendingPathComponent("MeetingStaging")
         try Data([0]).write(to: obstruction)
         await fixture.app.performCleanup(.historyAndAudio)
         try require(fixture.app.cleanup.pendingScope == .historyAndAudio && fixture.app.pipeline.isMaintainingData,
                     "Interrupted destructive cleanup lost its fence")
-        try require(fixture.app.cleanup.completedSteps == ["pending", "history"], "Completed cleanup phases were not recorded")
+        try require(fixture.app.cleanup.completedSteps == ["pending", "history", "transcriptionQueue"], "Completed cleanup phases were not recorded")
         try assertStillOwned(fixture)
         try FileManager.default.removeItem(at: obstruction)
         // A sentinel inserted only by this fixture detects repetition of the
