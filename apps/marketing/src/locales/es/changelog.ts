@@ -28,6 +28,11 @@ export const changelog: ChangelogText = {
           "Algunos modelos locales, como Cohere Transcribe 2 Nano, podían atascarse si repetías la misma frase durante varios segundos. Entonces fallaba todo el dictado con un mensaje en inglés, y reintentarlo daba el mismo resultado. Ahora Glyvox vuelve a transcribir esa parte en fragmentos más cortos y puede dejar la frase repetida una sola vez. Si aun así el modelo no termina, la grabación se conserva y te pide que elijas otro modelo.",
       },
       {
+        title: "La configuración ya no sustituye a la ventana principal tras actualizar",
+        description:
+          "Si ya dictas con Glyvox y macOS 27.3 solo le permite controlar algunas apps, Glyvox abre su ventana habitual en lugar de la configuración guiada. Inicio explica qué está limitado y te ayuda a cambiarlo.",
+      },
+      {
         title: "Mensajes más claros",
         description:
           "Varios mensajes te dicen ahora qué hacer. Si no se puede leer una grabación, Glyvox te avisa de que «Eliminar archivos de audio» también borra todo el audio guardado. Si una grabación de Transcribir se detiene antes de tiempo, indica que lo grabado está guardado. Si el atajo de edición no encuentra texto seleccionado, añade que Glyvox puede no tener permiso en esa app.",

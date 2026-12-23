@@ -79,6 +79,12 @@ export const changelog: ChangelogEntry[] = [
         kind: "fixed",
       },
       {
+        title: "Setup no longer replaces the main window after an update",
+        description:
+          "If you already dictate with Glyvox and macOS 27.3 lets it control only some apps, Glyvox now opens its usual window instead of guided setup. Home explains what is limited and helps you change it.",
+        kind: "fixed",
+      },
+      {
         title: "Clearer messages",
         description:
           "Several messages now tell you what to do. When a recording can’t be read, Glyvox warns that Remove Audio Files also deletes all your saved audio. When a recording in Transcribe stops early, it says that what was recorded is saved. When the Edit shortcut finds no selected text, it adds that Glyvox may not have access to that app.",
