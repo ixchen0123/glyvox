@@ -4,7 +4,9 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import plistlib
+import re
 import runpy
 import shutil
 import struct
@@ -935,6 +937,67 @@ class AccessibilityAccessTests(unittest.TestCase):
                    for path in (self.ROOT / folder).rglob('*.swift')
                    if '/.build/' not in str(path) and 'AXIsProcessTrusted' in path.read_text()]
         self.assertEqual(callers, ['Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/AccessibilityAccess.swift'])
+
+
+class DisposableSettingsTests(unittest.TestCase):
+    """AD-302: a named UserDefaults suite leaves a file in ~/Library/Preferences for good."""
+    ROOT = Path(__file__).resolve().parents[1]
+    # The only places that may open settings by name, with the argument each passes: an absolute path in
+    # a folder that is deleted, or settings the app really shares. Tests use TestScratch.defaults and
+    # Debug tools DebugScratch.defaults.
+    ALLOWED = {
+        'Packages/GlyvoxControl/Tests/GlyvoxControlTests/RunnerTests.swift': 'target.preferences',
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift': 'file.path',
+        'Sources/App/Debug/DebugScratch.swift': 'file.path',
+        'Sources/App/Debug/LocalE2E.swift': 'ControlTarget.isolatedPreferences(directory.path)',
+        'Sources/App/Views/OnboardingSteps.swift': '"com.apple.HIToolbox"',
+        'Tests/GlyvoxAppTests/IsolatedContainer.swift': 'root.appendingPathComponent("preferences").path',
+        'apps/ios/Shared/AppGroup.swift': 'identifier',
+        'apps/ios/Tests/KeyboardBridgeTests.swift': 'folder.appendingPathComponent("preferences").path',
+        'scripts/verify-app-icons.swift': 'folder.appendingPathComponent("preferences").path',
+    }
+
+    def test_settings_opened_by_name_stay_out_of_the_preferences_folder(self):
+        found = {}
+        for folder in ('Sources', 'Packages', 'Tests', 'apps/ios', 'scripts', 'eval'):
+            for path in (self.ROOT / folder).rglob('*.swift'):
+                if '/.build/' in str(path) or '/Vendor/' in str(path):
+                    continue
+                text = path.read_text()
+                for start in re.finditer(r'\(\s*suiteName:\s*', text):
+                    depth, end = 1, start.end()
+                    while depth:
+                        depth += {'(': 1, ')': -1}.get(text[end], 0)
+                        end += 1
+                    found.setdefault(str(path.relative_to(self.ROOT)), set()).add(text[start.end():end - 1].strip())
+        self.assertEqual(found, {name: {argument} for name, argument in self.ALLOWED.items()},
+                         'Use TestScratch.defaults or DebugScratch.defaults')
+
+    def test_cleanup_lists_by_default_and_deletes_only_known_test_names(self):
+        tool = runpy.run_path(str(self.ROOT / 'scripts/clean-test-settings.py'))
+        random, digest = '0F9B1C2D-1111-4222-8333-ABCDEF012345', 'ab' * 32
+        ours = [f'glyvox.speed.{random}', f'airdraft.latency.{random}', f'glyvox-settings-fixture-{random}',
+                f'airdraft.telemetry.onboarding.{random}.existing', f'OnboardingTests.{random}', f'glyvox.local-e2e.{digest}']
+        others = ['com.ixchen.glyvox', 'com.ixchen.glyvox.debug', 'com.lightiichen.transcribar', 'glyvox', 'glyvox.speed',
+                  f'com.ixchen.glyvox.updater-test.{digest[:32]}', f'com.ixchen.glyvox.speed.{random}', f'glyvox.unknown.{random}',
+                  f'AppearanceTests-{random}', f'glyvox.speed.{random}.copy', 'glyvox.local-e2e.ui', 'com.apple.finder']
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            for name in ours + others:
+                (folder / f'{name}.plist').write_bytes(plistlib.dumps({'key': 'value'}))
+                os.utime(folder / f'{name}.plist', (0, 0))
+            recent = folder / f'glyvox.speed.{random.replace("0F9B", "1F9B")}.plist'
+            recent.write_bytes(plistlib.dumps({}))
+            link = folder / f'glyvox.speed.{random.replace("0F9B", "2F9B")}.plist'
+            link.symlink_to(folder / 'com.apple.finder.plist')
+            everything = sorted(p.name for p in folder.iterdir())
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                tool['main'](['--folder', temporary, '--samples', '1'])
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), everything)
+            self.assertIn(f'would remove {len(ours)} files', output.getvalue())
+            with contextlib.redirect_stdout(io.StringIO()):
+                tool['main'](['--folder', temporary, '--delete'])
+            self.assertEqual({p.name for p in folder.iterdir()}, {f'{name}.plist' for name in others} | {recent.name, link.name})
 
 
 class ReproducibleTests(unittest.TestCase):

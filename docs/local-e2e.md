@@ -32,6 +32,13 @@ Glyvox, starts hotkeys, reads the user's preferences or history, or touches
 Keychain items; readiness tests use a disposable container with injected
 permissions and a dictation boundary that refuses to record. The runner requires
 at least one executed App case and no unsuccessful ones (`app-tests.json`).
+Tests open settings only through `TestScratch.defaults(_:)`, Debug tools through
+`DebugScratch.defaults(_:)`. Both keep the file in a temporary folder removed with
+the process: a plain `UserDefaults` suite name leaves a file in
+`~/Library/Preferences` for good, because removing the domain only empties it.
+`test-release.py` refuses any other `UserDefaults(suiteName:)`. Files from earlier
+runs are listed, and deleted only with `--delete`, by
+`python3 scripts/clean-test-settings.py`.
 Before accepting a successful Xcode exit, it checks the actual xcresult with
 `verify-insertion-regressions.py`. Every mandatory insertion case must be present
 and Passed, including the production capture-to-paste and context-off pipeline
@@ -95,7 +102,7 @@ env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" \
 
 Keep the minimal launch environment so API-key environment variables are not
 inherited by test subprocesses. Use a separate data directory for each independent
-scenario. The directory's SHA-256 identifies its preferences suite. History, vocabulary, profiles and audio
+scenario. Its settings are in `preferences.plist` inside it. History, vocabulary, profiles and audio
 belong to that directory; downloaded models default to its `Models` subdirectory.
 An absolute model-root override can share disposable model files between scenarios.
 A reused directory rejects cloud speech selections and remote refinement
