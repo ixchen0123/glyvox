@@ -63,7 +63,7 @@ struct ModelLanguageInfo: Identifiable, Equatable {
             return String(localized: "Supports \(names.count) languages: \(names.formatted(.list(type: .and)))")
         }
         if ownedByMacOS { return String(localized: "Uses the Apple Speech locale chosen in Speech options.") }
-        return summary + " " + String(localized: "Glyvox has no complete language list for this model.")
+        return FailureText.sentences(summary, String(localized: "Glyvox has no complete language list for this model."))
     }
 }
 

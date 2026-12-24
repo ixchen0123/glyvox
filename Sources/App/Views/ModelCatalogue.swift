@@ -675,7 +675,7 @@ struct CloudModelRow: View {
                 .accessibilityValue(selected ? "Selected" : "Not selected")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { choose() }
-                .help(model.qualityDetail + " " + model.speedDetail)
+                .help(FailureText.sentences(model.qualityDetail, model.speedDetail))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 ModelInfoButton(info: { ModelInfo(preset: preset, model: model, languages: languages) },
                                 title: model.title, rowHovered: hovering)
@@ -688,7 +688,7 @@ struct CloudModelRow: View {
         } accuracy: {
             ModelMetric(title: String(localized: "Accuracy"), fraction: model.wordErrorRate.map { 1 - $0 / 100 },
                         label: model.wordErrorRate.map { String(localized: "\(NumberText.percent($0 / 100)) WER") } ?? String(localized: "Not rated"),
-                        detail: model.qualityDetail + " " + (model.wordErrorRate == nil ? String(localized: "No numeric rating is available.")
+                        detail: FailureText.sentences(model.qualityDetail, model.wordErrorRate == nil ? String(localized: "No numeric rating is available.")
                             : String(localized: "WER is word error rate; lower is better.")))
         } cost: {
             Text(model.price).appFont(.detail).monospacedDigit().foregroundStyle(.secondary)
@@ -943,8 +943,8 @@ struct ModelRow: View {
                             detail: entry.speed > 0 ? String(localized: "Glyvox's rough comparison of local models. Actual speed depends on your Mac.") : String(localized: "Not benchmarked in Glyvox."))
             } accuracy: {
                 ModelMetric(title: String(localized: "Accuracy"), fraction: entry.accuracy > 0 ? Double(entry.accuracy) / 5 : nil, label: entry.accuracy > 0 ? ModelRating.label(entry.accuracy) : String(localized: "Not rated"),
-                            detail: (entry.accuracy > 0 ? String(localized: "Glyvox's rough comparison of local models.")
-                                     : String(localized: "Not benchmarked in Glyvox.")) + " " + entry.note)
+                            detail: FailureText.sentences(entry.accuracy > 0 ? String(localized: "Glyvox's rough comparison of local models.")
+                                     : String(localized: "Not benchmarked in Glyvox."), entry.note))
             } cost: {
                 storageLabel
             } accessory: {

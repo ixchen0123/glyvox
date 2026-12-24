@@ -122,7 +122,7 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
             return [.init(id: "stt-async-v5", title: "Soniox v5", price: NumberText.dollarsPerHour(0.10, estimated: true),
                           billing: String(localized: "Token-based estimate. Dictionary context can add cost. Glyvox deletes the audio and job after use, and tries again later if that fails.", bundle: .module),
                           quality: String(localized: "Mixed languages", bundle: .module), qualityDetail: String(localized: "Recognizes language switches within speech.", bundle: .module),
-                          speed: String(localized: "Not published", bundle: .module), speedDetail: String(localized: "Asynchronous processing adds job scheduling and polling.", bundle: .module) + " " + unpublished,
+                          speed: String(localized: "Not published", bundle: .module), speedDetail: FailureText.sentences(String(localized: "Asynchronous processing adds job scheduling and polling.", bundle: .module), unpublished),
                           documentationURL: URL(string: "https://soniox.com/docs/stt/models")!)]
         case .assemblyAI:
             return [.init(id: "universal-3-5-pro", title: "Universal-3.5 Pro", price: String(localized: "See pricing", bundle: .module),

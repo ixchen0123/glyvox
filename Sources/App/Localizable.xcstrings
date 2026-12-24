@@ -1829,19 +1829,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。%2$@ %3$@"
+            "value" : "%1$@。%2$@%3$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。%2$@ %3$@"
+            "value" : "%1$@。%2$@%3$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。%2$@ %3$@"
+            "value" : "%1$@。%2$@%3$@"
           }
         }
       }
