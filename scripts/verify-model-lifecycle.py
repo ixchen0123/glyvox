@@ -103,6 +103,7 @@ actor EngineFactory {
 }
 @MainActor func observeChanges(_ read: () -> Void, onChange: @escaping () -> Void) { read() }
 enum RefinerError: Error { case timeout }
+enum FailureText { static func reason(_ error: any Error) -> String { error.localizedDescription } }
 actor CLIWarmPool {
     static let shared = CLIWarmPool()
     var shutdownCount = 0

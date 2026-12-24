@@ -138,5 +138,6 @@ private struct Fixture: View {
     (scratch / 'Fixture.swift').write_text(fixture)
     binary = scratch / 'verify-progress'
     subprocess.run(['xcrun', 'swiftc', '-parse-as-library', str(scratch / 'Progress.swift'),
+                    str(root / 'Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/NumberText.swift'),
                     str(scratch / 'View.swift'), str(scratch / 'Typography.swift'), str(scratch / 'Fixture.swift'), '-o', str(binary)], check=True)
     subprocess.run([str(binary), str(output)], check=True, timeout=40)

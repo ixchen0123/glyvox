@@ -67,6 +67,14 @@ enum OperationDeadline {
     func cancelAll() {}
 }
 @MainActor final class MediaFixture { func cancel() {} }
+@MainActor final class MediaQueueFixture {
+    var suspensions = 0
+    func suspendWork() async { suspensions += 1; await Task.yield() }
+}
+enum LaunchOrigin {
+    case person
+    static func detect() -> Self { .person }
+}
 @MainActor final class MeetingFixture {
     var isBusy = false
     var shutdownCalls = 0
@@ -87,11 +95,12 @@ enum OperationDeadline {
     let downloads = DownloadsFixture()
     let models = ModelsFixture()
     var media: MediaFixture? = nil
+    var mediaQueue: MediaQueueFixture? = MediaQueueFixture()
     var meeting: MeetingFixture? = MeetingFixture()
     let updates = UpdaterFixture()
     var shutdownCalls = 0
     func beginShutdown() { shutdownCalls += 1 }
-    func start() {}
+    func start(_ origin: LaunchOrigin) {}
     func showMainWindow() {}
 }
 
@@ -169,8 +178,8 @@ enum OperationDeadline {
         let expectedAttempts = CommandLine.arguments.contains("draft") ? 1 : 0
         guard app.pipeline.saveAttempts == expectedAttempts, !app.pipeline.hasUnsavedDictations,
               app.shutdownCalls == 1, app.models.shutdownCalls == 1,
-              app.meeting?.shutdownCalls == 1 else {
-            print("FAIL: Quit must finish model and meeting shutdown exactly once")
+              app.mediaQueue?.suspensions == 1, app.meeting?.shutdownCalls == 1 else {
+            print("FAIL: Quit must suspend the transcription queue and finish model and meeting shutdown exactly once")
             exit(1)
         }
         print("PASS: \(CommandLine.arguments.last!) modal Quit; active cleanup fenced; shutdown completed")
