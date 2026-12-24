@@ -71,10 +71,11 @@ Pass `--parakeet-model /absolute/path/to/installed/parakeet` to enable the real
 official-sample, reload and 45-second transcription test. Installed CLI integration
 tests stay opt-in; fixture executable tests always run.
 
-`verify-native-checks.py` (AD-314) runs every native check that neither CI nor
-`release.py` runs, in about seven minutes, against one Debug build: the scripts below, the
-shadow, header, sidebar and app-icon checks, and the `--render-window` fixtures. Run it before a
-release; `--only <check>…` runs some, `--output <dir>` keeps logs, images and `report.json`.
+`verify-native-checks.py` (AD-314) runs every native check that has no other place, in about
+six minutes, against one Debug build: the scripts below, the shadow, header, sidebar and
+app-icon checks, and the `--render-window` fixtures. Release preparation runs them all (AD-333),
+so run only those of a component you changed, with `--only <check>…`; `--output <dir>` keeps
+logs, images and `report.json`.
 Its `MANUAL` list names the checks left to a person, with the reason. `--typecheck` compiles the
 checks' sources in a few seconds without running them, including the ones only release preparation
 runs. Run it before merging a change to Swift sources, with `--app` for the two that need built

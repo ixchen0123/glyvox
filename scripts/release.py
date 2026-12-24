@@ -13,7 +13,6 @@ import plistlib
 import re
 import runpy
 import shutil
-import signal
 import subprocess
 import sys
 import tarfile
@@ -22,6 +21,7 @@ import xml.etree.ElementTree as ET
 
 from release_notes import NotesError, notes as changelog_notes
 from notarization import check_login, inspect_code, inspect_command, sign_app
+from process_tree import stop_tree
 from release_signing import (DEVELOPMENT, POLICY, build_settings as signing_settings, inspect_app,
                              inspect_dmg, preflight, release_keychain, validate_metadata)
 from reproducible import archive_symbols, local_zone, prefix_map_settings, problems, strip_debug_map
@@ -43,6 +43,8 @@ XCODEGEN_TREE_SHA256 = "5bfb20739477e4fea4498ebf319da56f4250acdf366798f2bbcd0ece
 TEST_SCOPES = ("full", "credential-free")
 # About 40 seconds on the release Mac.
 SHORT_TEST_SECONDS = 600
+# About 6 minutes there. One check may take 10 before it is stopped and the rest go on.
+NATIVE_CHECK_SECONDS = 1800
 # Release builds are the official distribution: Sparkle updates.
 OFFICIAL_DISTRIBUTION = "GLYVOX_DISTRIBUTION=official"
 # A byte-identical copy of the versioned DMG under a fixed name, so
@@ -471,17 +473,12 @@ def export_snapshot(commit):
 def logged(args, source, log, *, env=None, timeout=None):
     print(f"Running {args[-1]}; log: {log}", flush=True)
     with log.open("a") as output:
-        # With a deadline the command gets its own process group, so that what it started ends with it.
         process = subprocess.Popen([str(a) for a in args], cwd=source, env=env, stdout=output,
                                    stderr=subprocess.STDOUT, start_new_session=timeout is not None)
         try:
             code = process.wait(timeout=timeout)
         except BaseException as error:
-            if timeout is None:
-                process.kill()
-            else:
-                os.killpg(process.pid, signal.SIGKILL)
-            process.wait()
+            stop_tree(process)
             if isinstance(error, subprocess.TimeoutExpired):
                 raise RuntimeError(f"Local validation exceeded {timeout} seconds; see {log}") from None
             raise
@@ -505,6 +502,39 @@ def run_short_tests(debug_build, source, output, long_results, scope, env, local
     report = local_tests["verify_short_tests"](tree(results), tree(long_results), selection)
     print(f"PASS: {report['passed']} short tests in {len(report['suites'])} classes", flush=True)
     return report
+
+
+def run_native_checks(source, output, debug_app):
+    """Run every native check against the Debug app the tests just built (AD-333).
+
+    They use no keys and only data of their own, so both test scopes run them all."""
+    script = source / "scripts/verify-native-checks.py"
+    checks = runpy.run_path(str(script))
+    expected = [*checks["FIXTURES"], *checks["APP_SCRIPTS"], *checks["PAGES"]]
+    print(f"Running {len(expected)} native checks", flush=True)
+    # Images and sample data go; the release keeps the log and the log of each check that did not pass.
+    with tempfile.TemporaryDirectory(prefix="glyvox-native-checks-") as temporary:
+        folder, stopped = Path(temporary), None
+        try:
+            logged([sys.executable, "-B", script, "--output", folder, "--app", debug_app], source, output / "native-checks.log",
+                   env={**local_test_environment(), "GLYVOX_RENDER_OFFSCREEN": "1"}, timeout=NATIVE_CHECK_SECONDS)
+        except RuntimeError as error:
+            stopped = error
+        report = folder / "report.json"
+        results = {result["check"]: result for result in json.loads(report.read_text())} if report.is_file() else {}
+        failed = [name for name, result in results.items() if not result["passed"]]
+        missing = [name for name in expected if name not in results]
+        unfinished = [name for name in missing if (folder / name / "log.txt").is_file()]
+        unrun = [name for name in missing if name not in unfinished]
+        for name in failed + unfinished:
+            shutil.copyfile(folder / name / "log.txt", output / f"native-check-{name}.log")
+    if stopped or failed or missing:
+        reasons = [*(f"{name} failed" for name in failed), *(f"{name} did not finish" for name in unfinished)]
+        if unrun:
+            reasons.append(f"{len(unrun)} did not run ({', '.join(unrun)})")
+        raise RuntimeError(f"Native checks: {', '.join(reasons) or 'no check failed'}. {stopped or ''}".strip()) from stopped
+    print(f"PASS: {len(results)} native checks", flush=True)
+    return {"passed": len(results), "seconds": round(sum(result["seconds"] for result in results.values())), "checks": expected}
 
 
 def live_insertion_evidence(source, output, debug_app, commit, unverified_reason=None):
@@ -668,6 +698,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     raw = run(*debug_build, '-configuration', 'Debug', '-showBuildSettings', '-json', cwd=source, capture=True)
     debug = next(item['buildSettings'] for item in json.loads(raw) if item['target'] == 'glyvox')
     debug_app = Path(debug['TARGET_BUILD_DIR']) / debug['FULL_PRODUCT_NAME']
+    # After the tests, whose deadlines a busy Mac could miss, and before the live check needs the screen.
+    native_checks = run_native_checks(source, output, debug_app)
     print(f'Live insertion fixture: {debug_app}; reports: {output / "insertion-e2e"}', flush=True)
     matrix = insertion_matrix(source, output, debug_app, commit) if run_insertion_matrix else None
     live_insertion = live_insertion_evidence(source, output, debug_app, commit, unverified_live_insertion)
@@ -720,7 +752,8 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         shutil.copyfile(archive, stable)
         assets.append(stable)
     manifest = {"commit": commit, "tag": tag, "version": version, "build": build, "signing": signing,
-                "verification": verification, "shortTests": short_tests, "liveInsertion": live_insertion,
+                "verification": verification, "shortTests": short_tests,
+                "nativeChecks": native_checks, "liveInsertion": live_insertion,
                 "sha256": {p.name: sha256(p) for p in assets}}
     if matrix is not None:
         manifest["insertionMatrix"] = matrix

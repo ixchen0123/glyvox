@@ -2,6 +2,7 @@
 """Release gates: push scope, source identity, and hostile/mismatched manifests."""
 import contextlib
 import importlib.util
+import inspect
 import io
 import json
 import os
@@ -11,6 +12,7 @@ import runpy
 import shutil
 import struct
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 import tempfile
@@ -271,15 +273,73 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn('done', log.read_text())
             with self.assertRaisesRegex(RuntimeError, 'Local validation failed'), patch('sys.stderr', io.StringIO()):
                 release.logged(['/bin/sh', '-c', 'exit 3'], scratch, log, timeout=30)
-            with self.assertRaisesRegex(RuntimeError, 'exceeded 1 seconds'):
-                release.logged(['/bin/sh', '-c', 'sleep 60 & echo $! >&2; wait'], scratch, log, timeout=1)
-            child = int(log.read_text().split()[-1])
-            for _ in range(100):
-                if subprocess.run(['ps', '-p', str(child)], capture_output=True).returncode:
-                    break
-                time.sleep(0.05)
-            else:
-                self.fail('A child outlived the deadline')
+            in_a_group_of_its_own = ('import subprocess; child = subprocess.Popen(["sleep", "60"], start_new_session=True); '
+                                     'print(child.pid, flush=True); child.wait()')
+            for command in [['/bin/sh', '-c', 'sleep 60 & echo $! >&2; wait'],
+                            ['/bin/sh', '-c', '(sleep 60 & echo $! >&2); exec sleep 60'],  # Its parent has ended.
+                            [sys.executable, '-c', in_a_group_of_its_own]]:
+                with self.subTest(command=command[-1]):
+                    with self.assertRaisesRegex(RuntimeError, 'exceeded 2 seconds'):
+                        release.logged(command, scratch, log, timeout=2)
+                    child = int(log.read_text().split()[-1])
+                    for _ in range(100):
+                        if subprocess.run(['ps', '-p', str(child)], capture_output=True).returncode:
+                            break
+                        time.sleep(0.05)
+                    else:
+                        self.fail('A child outlived the deadline')
+
+    def test_release_runs_every_native_check(self):
+        checks = runpy.run_path(str(Path(__file__).with_name('verify-native-checks.py')))
+        names = [*checks['FIXTURES'], *checks['APP_SCRIPTS'], *checks['PAGES']]
+        source = Path(__file__).resolve().parents[1]
+        prepare = inspect.getsource(release.prepare)
+        self.assertLess(prepare.index('run_short_tests('), prepare.index('run_native_checks('), 'Not beside tests with deadlines')
+        self.assertLess(prepare.index('run_native_checks('), prepare.index('live_insertion_evidence('))
+        self.assertIn('"nativeChecks": native_checks', prepare)
+
+        def report(failed=(), unrun=(), stopped=None):
+            def run(command, folder, log, *, env, timeout):
+                self.assertNotIn('--only', command)
+                self.assertEqual(command[command.index('--app') + 1], Path('/Debug.app'))
+                self.assertEqual((env['GLYVOX_RENDER_OFFSCREEN'], timeout), ('1', release.NATIVE_CHECK_SECONDS))
+                self.assertNotIn('ANTHROPIC_API_KEY', env)
+                root = command[command.index('--output') + 1]
+                done = [name for name in names if name not in unrun]
+                for name in [*done, *unrun[:1]]:
+                    (root / name).mkdir()
+                    (root / name / 'log.txt').write_text(f'log of {name}')
+                checks['save']([{'check': name, 'passed': name not in failed, 'exit': 0, 'seconds': 1.0} for name in done], root)
+                if stopped:
+                    raise RuntimeError(stopped)
+            return run
+        with tempfile.TemporaryDirectory() as scratch, patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'fixture'}):
+            output = Path(scratch)
+            with patch.object(release, 'logged', side_effect=report()):
+                self.assertEqual(release.run_native_checks(source, output, Path('/Debug.app')),
+                                 {'passed': len(names), 'seconds': len(names), 'checks': names})
+            self.assertEqual(list(output.iterdir()), [])
+            for options, message in [
+                ({'failed': ['header'], 'stopped': 'Local validation failed'}, 'Native checks: header failed. Local validation failed'),
+                ({'unrun': ['menu', 'native-ui'], 'stopped': 'exceeded'}, r'menu did not finish, 1 did not run \(native-ui\)\. exceeded'),
+                ({'unrun': ['menu']}, 'menu did not finish'),  # A run that claims success without it.
+            ]:
+                with self.subTest(message=message), patch.object(release, 'logged', side_effect=report(**options)), \
+                        self.assertRaisesRegex(RuntimeError, message):
+                    release.run_native_checks(source, output, Path('/Debug.app'))
+            self.assertEqual({path.name for path in output.iterdir()}, {'native-check-header.log', 'native-check-menu.log'})
+            with patch.object(release, 'logged', side_effect=RuntimeError('No app')), self.assertRaisesRegex(RuntimeError, 'No app'):
+                release.run_native_checks(source, output, Path('/Debug.app'))
+
+    def test_a_native_check_that_hangs_is_stopped_with_its_app(self):
+        checks = runpy.run_path(str(Path(__file__).with_name('verify-native-checks.py')))
+        with tempfile.TemporaryDirectory() as scratch, contextlib.redirect_stdout(io.StringIO()):
+            code = ('import subprocess; child = subprocess.Popen(["sleep", "60"], start_new_session=True); '
+                    'print(child.pid, flush=True); child.wait()')
+            result = checks['run']('fixture', [sys.executable, '-c', code], Path(scratch), {}, timeout=2)
+            child = (Path(scratch) / 'log.txt').read_text().split()[0]
+        self.assertFalse(result['passed'])
+        self.assertTrue(subprocess.run(['ps', '-p', child, '-o', 'stat='], capture_output=True, text=True).stdout.strip()[:1] in ('', 'Z'))
 
     def test_deletion_is_rejected(self):
         with self.assertRaises(RuntimeError):

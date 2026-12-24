@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Run every native check that neither `release.py` nor CI runs, and say which ones failed.
+"""Run every native check that has no other place, and say which ones failed.
 
     python3 scripts/verify-native-checks.py --app "<DerivedData>/Build/Products/Debug/Glyvox Debug.app"
     python3 scripts/verify-native-checks.py --typecheck [--app <the same>]
 
-The first runs them all against one Debug build, a few minutes before a release. Windows
-stay past the corner of the screen, nothing takes the focus, makes a sound, asks for a permission
-or reads real data. Without --app only the checks that compile their own sources run.
+The first runs them all against one Debug build, in about six minutes. Release preparation does
+that in both test scopes and stops when one fails (AD-333), so by hand it is for a change to one
+component, with --only. Windows stay past the corner of the screen, nothing takes the focus, makes
+a sound, asks for a permission or reads real data. Without --app only the checks that compile
+their own sources run.
 
 --typecheck compiles those sources without running anything, in a few seconds. The checks list
 production files and stand-ins by hand, so a new type in the app breaks them silently: run this
@@ -25,6 +27,7 @@ import sys
 import tempfile
 import time
 
+from process_tree import stop_tree
 from standalone_sources import OFFSCREEN_WINDOWS, compile_fixture
 
 REPO = Path(__file__).resolve().parents[1]
@@ -103,10 +106,12 @@ def run(name: str, command: list, folder: Path, environment: dict, timeout: int 
     started = time.monotonic()
     log = folder / "log.txt"
     with log.open("w") as output:
+        process = subprocess.Popen([str(part) for part in command], stdout=output, stderr=subprocess.STDOUT,
+                                   cwd=REPO, env={**os.environ, **environment})
         try:
-            code = subprocess.run([str(part) for part in command], stdout=output, stderr=subprocess.STDOUT,
-                                  cwd=REPO, timeout=timeout, env={**os.environ, **environment}).returncode
+            code = process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
+            stop_tree(process)
             code = -1
             output.write(f"\nTimed out after {timeout} seconds\n")
     text = log.read_text(errors="replace")
@@ -118,6 +123,13 @@ def run(name: str, command: list, folder: Path, environment: dict, timeout: int 
         telling = [line for line in lines if "error:" in line or "FAIL" in line or "Precondition failed" in line]
         print("\n".join(f"  {line[:300]}" for line in (telling or lines)[-6:]), flush=True)
     return result
+
+
+def save(results: list[dict], root: Path) -> None:
+    """After every check, so that a run that is stopped still says how far it came."""
+    draft = root / "report.json.part"
+    draft.write_text(json.dumps(results, indent=2) + "\n")
+    draft.replace(root / "report.json")
 
 
 def main() -> int:
@@ -177,10 +189,12 @@ def main() -> int:
                     environment = {f"GLYVOX_RENDER_{key}": value for key, value in {"OFFSCREEN": "1", **values}.items()}
                     environment["GLYVOX_E2E_MODEL_ROOT"] = str(data / "models")
                 results.append(run(name, command, folder(name), environment))
+                if args.output:
+                    save(results, root)
             if not args.app:
                 print("Not run without --app: " + ", ".join([*APP_SCRIPTS, *PAGES]))
         if args.output:
-            (root / "report.json").write_text(json.dumps(results, indent=2) + "\n")
+            save(results, root)
     failed = [result["check"] for result in results if not result["passed"]]
     print(f"{len(results) - len(failed)} passed, {len(failed)} failed" + (f": {', '.join(failed)}" if failed else ""))
     return 1 if failed else 0
