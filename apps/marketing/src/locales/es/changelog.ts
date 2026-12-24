@@ -3,6 +3,61 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-0": {
+    title: "Nuevos modelos de voz en línea que ya puedes elegir",
+    changes: [
+      {
+        title: "Cinco nuevos modelos de voz en línea",
+        description:
+          "Modelos ofrece ahora Soniox v6, AssemblyAI-STT-3.7, Scribe v3 de ElevenLabs, Gemini Transcribe 1 y Voxtral Mini Transcribe 3 (Preview) de Mistral. Cada uno funciona con la clave de voz que ya guardaste para ese proveedor. En Transcribir, «Con marcas de tiempo» te deja elegir Soniox v6 o v5. Glyvox mantiene tu modelo actual hasta que elijas otro.",
+      },
+      {
+        title: "Tu vocabulario, fuera de AssemblyAI-STT-3.7 si quieres",
+        description:
+          "AssemblyAI cobra 0,21 US$ por hora de audio con este modelo, o 0,26 US$ cuando Glyvox envía tu vocabulario. Para no enviarlo, desactiva «Vocabulario en el reconocimiento de voz» en Ajustes. Ese interruptor no cambia lo que reciben otros modelos en línea.",
+      },
+      {
+        title: "Los avisos dicen qué modelo viene después",
+        description:
+          "Soniox sustituye la v5 el 1 de febrero de 2027, y AssemblyAI prevé sustituir Universal-3.5 Pro el 1 de marzo de 2027. Modelos dice ahora que puedes elegir ya el nuevo modelo o no hacer nada. GPT-4o Transcribe, GPT-4o Mini Transcribe y Voxtral Mini Transcribe, en cambio, dejarán de funcionar. Si usas uno de ellos con una clave de OpenAI o Mistral, el aviso indica ahora el sustituto del proveedor. AssemblyAI ya no incluye Universal-3.6 Pro (Preview) en su lista, así que Glyvox solo lo muestra si ya lo usas.",
+      },
+      {
+        title: "Las listas se abren en el modelo que usas",
+        description:
+          "Si tu modelo de voz está muy abajo en una lista larga de Modelos, la lista se abre ahora en ese punto y no al principio. Los detalles de un modelo explican su precio por hora de audio, igual que la lista, y la fecha de retirada es más fácil de encontrar.",
+      },
+      {
+        title: "Inicio muestra lo que falta",
+        description:
+          "Inicio te invita ahora a dictar solo cuando todo está listo. Hasta entonces, sus botones dicen adónde llevan: «Abrir Modelos», «Obtener modelo» o «Añadir clave de API».",
+      },
+      {
+        title: "Más fácil de leer",
+        description:
+          "Los porcentajes de «Tiempos de dictado», en Inicio, se distinguen mejor, y las cifras de Inicio tienen más espacio con los tamaños de texto más grandes. Cuando «Revisar antes de pegar» encuentra más de cuatro puntos que comprobar, muestra en cuál estás, por ejemplo 3 de 12.",
+      },
+      {
+        title: "Historial vuelve a abrirse sin perder tus palabras",
+        description:
+          "Si Glyvox no podía abrir Historial, por ejemplo porque el disco estaba lleno, un mensaje te pedía reiniciar. Con eso se habrían perdido los dictados que aún no se habían guardado. Ahora hay un solo mensaje, y «Reintentar guardar» abre Historial y los guarda.",
+      },
+      {
+        title: "La configuración y la práctica respetan lo que elegiste",
+        description:
+          "La configuración guiada y la práctica ya no cambian el refinamiento, la salida ni el modelo de voz que elegiste. Si se descargan varios modelos de voz, se usa el último que elegiste.",
+      },
+      {
+        title: "El restablecimiento comprueba que no queda nada",
+        description:
+          "Al restablecer la app, Glyvox comprueba ahora que tus ajustes, claves y archivos se han eliminado de verdad, y ofrece Reintentar cuando macOS no ha podido eliminarlos.",
+      },
+      {
+        title: "Los ajustes coinciden con lo que hace Glyvox",
+        description:
+          "Claude Code y Codex siempre tienen al menos 60 segundos para refinar, pero «Tiempo de espera» podía mostrar menos. Ahora muestra el tiempo real. «Datos y restablecimiento» dice ahora que eliminar el historial y los archivos de audio también elimina tus dictados. Transcribir ya no dice que las grabaciones se quedan en este Mac, porque un modelo en línea recibe el audio que subes.",
+      },
+    ],
+  },
   "0-37-7": {
     title: "Un aviso antes de que se retire tu modelo de refinamiento",
     changes: [

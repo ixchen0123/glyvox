@@ -5,6 +5,61 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-0": {
+    title: "可以選用新的線上語音模型",
+    changes: [
+      {
+        title: "五個新的線上語音模型",
+        description:
+          "「模型」新增 Soniox v6、AssemblyAI-STT-3.7、ElevenLabs 的 Scribe v3、Gemini Transcribe 1，以及 Mistral 的 Voxtral Mini Transcribe 3 (Preview)。沿用你已為該供應商儲存的語音金鑰就能使用。在「轉錄」選「加上時間戳記」時，可以選 Soniox v6 或 v5。在你改選之前，Glyvox 會繼續用現在的模型。",
+      },
+      {
+        title: "可以不把詞彙送給 AssemblyAI-STT-3.7",
+        description:
+          "AssemblyAI 對這個模型的收費是每小時音訊 US$0.21，Glyvox 一併送出你的詞彙時是 US$0.26。不想送出，請在「設定」關閉「語音辨識使用詞彙」。這個開關不會改變其他線上模型收到的內容。",
+      },
+      {
+        title: "停用提醒會寫出接下來的模型",
+        description:
+          "Soniox 將在 2027 年 2 月 1 日換掉 v5，AssemblyAI 預計在 2027 年 3 月 1 日換掉 Universal-3.5 Pro。「模型」現在會說明，你可以先選用新模型，也可以什麼都不做。GPT-4o Transcribe、GPT-4o Mini Transcribe 和 Voxtral Mini Transcribe 則會停止運作，所以使用 OpenAI 或 Mistral 金鑰時，提醒會寫出供應商的替代模型。AssemblyAI 已不再列出 Universal-3.6 Pro (Preview)，只有已經在用的人才會看到它。",
+      },
+      {
+        title: "模型清單會從你使用的模型開始顯示",
+        description:
+          "如果你的語音模型排在「模型」長清單的後面，現在打開時會直接顯示到那裡，不再從頭開始。模型的詳細資訊和清單一樣，以每小時音訊說明價格，停用日期也更容易找到。",
+      },
+      {
+        title: "「首頁」會說明還缺什麼",
+        description:
+          "現在要等一切準備好，「首頁」才會請你開始聽寫。在那之前，按鈕會寫明要去哪裡：「打開模型」、「取得模型」或「加入 API 金鑰」。",
+      },
+      {
+        title: "更容易閱讀",
+        description:
+          "「首頁」的「聽寫耗時」百分比看得更清楚；選用較大的文字時，「首頁」的數字也有更多空間。「貼上前確認」找到超過四個要確認的地方時，會顯示你看到第幾個，例如 3/12。",
+      },
+      {
+        title: "重新打開「記錄」，不會丟掉你的話",
+        description:
+          "以前「記錄」打不開時，例如磁碟已滿，會有一則訊息請你重新啟動。照做的話，還沒儲存的聽寫就會消失。現在只會顯示一則訊息，按「重新儲存」就會打開「記錄」並存好這些聽寫。",
+      },
+      {
+        title: "設定導覽和練習不會改掉你的選擇",
+        description:
+          "設定導覽和練習不會再改變你選的潤稿、輸出或語音模型。同時下載多個語音模型時，會使用你最後選的那一個。",
+      },
+      {
+        title: "重置會確認全部清除",
+        description:
+          "現在重置時，會確認設定、金鑰和檔案真的已經清除。如果 macOS 無法移除，會提供「重試」。",
+      },
+      {
+        title: "設定的說明和實際情況一致",
+        description:
+          "Claude Code 和 Codex 潤稿時一定有至少 60 秒，但「逾時」可能顯示較短的時間。現在會顯示實際使用的時間。「資料與重置」現在會寫明，移除記錄與音訊檔案時也會刪除聽寫。「轉錄」不再說錄音會留在這台 Mac，因為使用線上模型時會上傳音訊。",
+      },
+    ],
+  },
   "0-37-7": {
     title: "潤稿模型停用前會提醒你",
     changes: [

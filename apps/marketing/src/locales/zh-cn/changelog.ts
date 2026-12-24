@@ -3,6 +3,61 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-0": {
+    title: "可以选用新的在线语音模型",
+    changes: [
+      {
+        title: "五个新的在线语音模型",
+        description:
+          "“模型”新增 Soniox v6、AssemblyAI-STT-3.7、ElevenLabs 的 Scribe v3、Gemini Transcribe 1，以及 Mistral 的 Voxtral Mini Transcribe 3 (Preview)。沿用你已为该提供商保存的语音密钥就能使用。在“转录”中选择“带时间戳”时，可以选 Soniox v6 或 v5。在你改选之前，Glyvox 会继续使用现在的模型。",
+      },
+      {
+        title: "可以不把词汇发送给 AssemblyAI-STT-3.7",
+        description:
+          "AssemblyAI 对这个模型的收费是每小时音频 US$0.21，Glyvox 一并发送你的词汇时是 US$0.26。不想发送，请在“设置”中关闭“在语音识别中使用词汇”。这个开关不会改变其他在线模型收到的内容。",
+      },
+      {
+        title: "停用提醒会写出接下来的模型",
+        description:
+          "Soniox 将在 2027 年 2 月 1 日换掉 v5，AssemblyAI 预计在 2027 年 3 月 1 日换掉 Universal-3.5 Pro。“模型”现在会说明，你可以先选用新模型，也可以什么都不做。GPT-4o Transcribe、GPT-4o Mini Transcribe 和 Voxtral Mini Transcribe 则会停止工作，所以使用 OpenAI 或 Mistral 密钥时，提醒会写出提供商的替代模型。AssemblyAI 已不再列出 Universal-3.6 Pro (Preview)，只有已经在用的人才会看到它。",
+      },
+      {
+        title: "模型列表会从你使用的模型开始显示",
+        description:
+          "如果你的语音模型排在“模型”长列表的后面，现在打开时会直接显示到那里，不再从头开始。模型的详细信息和列表一样，以每小时音频说明价格，停用日期也更容易找到。",
+      },
+      {
+        title: "“主页”会说明还缺什么",
+        description:
+          "现在要等一切准备好，“主页”才会请你开始听写。在那之前，按钮会写明要去哪里：“打开模型”、“获取模型”或“添加 API 密钥”。",
+      },
+      {
+        title: "更容易阅读",
+        description:
+          "“主页”的“听写耗时”百分比看得更清楚；选用较大的文字时，“主页”的数字也有更多空间。“粘贴前确认”找到超过四个要确认的地方时，会显示你看到第几个，例如 3/12。",
+      },
+      {
+        title: "重新打开“历史记录”，不会丢掉你的话",
+        description:
+          "以前“历史记录”打不开时，例如磁盘已满，会有一条消息请你重新启动。照做的话，还没保存的听写就会消失。现在只会显示一条消息，点按“重新保存”就会打开“历史记录”并保存这些听写。",
+      },
+      {
+        title: "设置向导和练习不会改掉你的选择",
+        description:
+          "设置向导和练习不会再改变你选的润色、输出或语音模型。同时下载多个语音模型时，会使用你最后选的那一个。",
+      },
+      {
+        title: "重置会确认全部清除",
+        description:
+          "现在重置时，会确认设置、密钥和文件真的已经清除。如果 macOS 无法移除，会提供“重试”。",
+      },
+      {
+        title: "设置的说明和实际情况一致",
+        description:
+          "Claude Code 和 Codex 润色时一定有至少 60 秒，但“超时”可能显示较短的时间。现在会显示实际使用的时间。“数据与重置”现在会写明，移除历史记录和音频文件时也会删除听写。“转录”不再说录音会留在这台 Mac，因为使用在线模型时会上传音频。",
+      },
+    ],
+  },
   "0-37-7": {
     title: "润色模型停用前会提醒你",
     changes: [

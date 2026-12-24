@@ -47,6 +47,78 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-0",
+    version: "0.38.0",
+    date: "2026-12-26",
+    title: "New online speech models you can choose now",
+    changes: [
+      {
+        title: "Five new online speech models",
+        description:
+          "Models now offers Soniox v6, AssemblyAI-STT-3.7, Scribe v3 from ElevenLabs, Gemini Transcribe 1 and Voxtral Mini Transcribe 3 (Preview) from Mistral. Each works with the speech key you already saved for that provider. In Transcribe, With timestamps lets you choose Soniox v6 or v5. Glyvox keeps your current model until you choose another.",
+        kind: "new",
+      },
+      {
+        title: "Keep your Vocabulary out of AssemblyAI-STT-3.7",
+        description:
+          "AssemblyAI charges $0.21 per hour of audio for this model, or $0.26 when Glyvox sends your Vocabulary. To send none, turn off Vocabulary in speech recognition in Settings. That switch doesn’t change what other online models receive.",
+        kind: "new",
+      },
+      {
+        title: "Reminders say which model comes next",
+        description:
+          "Soniox replaces v5 on February 1, 2027, and AssemblyAI plans to replace Universal-3.5 Pro on March 1, 2027. Models now says that you can choose the new model already or do nothing. GPT-4o Transcribe, GPT-4o Mini Transcribe and Voxtral Mini Transcribe will stop working. If you use one of them with an OpenAI or Mistral key, the reminder now names the provider’s replacement. AssemblyAI no longer lists Universal-3.6 Pro (Preview), so Glyvox shows it only if you already use it.",
+        kind: "improved",
+      },
+      {
+        title: "Model lists open at the model you use",
+        description:
+          "If your speech model is far down a long list in Models, the list now opens there instead of at the top. A model’s details explain its price per hour of audio, as the list does, and its retirement date is easier to find.",
+        kind: "improved",
+      },
+      {
+        title: "Home shows what is still missing",
+        description:
+          "Home now invites you to dictate only once everything it needs is ready. Until then, its buttons say where they lead: Open Models, Get Model or Add API Key.",
+        kind: "improved",
+      },
+      {
+        title: "Easier to read",
+        description:
+          "The percentages under Dictation timing on Home stand out more, and Home’s numbers have more room at the larger text sizes. When Review before pasting finds more than four places to check, it shows which one you are at, such as 3 of 12.",
+        kind: "improved",
+      },
+      {
+        title: "History opens again without losing your words",
+        description:
+          "If Glyvox couldn’t open History, for example because the disk was full, a message asked you to restart. That would have lost the dictations still waiting to be saved. There is now one message, and Retry Saving opens History and saves them.",
+        kind: "fixed",
+      },
+      {
+        title: "Setup and practice keep your choices",
+        description:
+          "Setup and practice no longer change your refinement, output or speech model choices, and when several speech models download, the one you chose last is used.",
+        kind: "fixed",
+      },
+      {
+        title: "Reset checks that everything is gone",
+        description:
+          "Reset now checks that your settings, keys and files are really gone, and offers Retry when macOS could not remove them.",
+        kind: "fixed",
+      },
+      {
+        title: "Settings match what Glyvox does",
+        description:
+          "Claude Code and Codex always have at least 60 seconds to refine, but Timeout could show less. It now shows the time in use. Data & reset now says that removing your history and audio files deletes your dictations too. Transcribe no longer says that recordings stay on this Mac, because an online model receives the audio you upload.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-37-7",
     version: "0.37.7",
     date: "2026-12-24",
