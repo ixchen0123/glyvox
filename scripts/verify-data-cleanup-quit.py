@@ -56,7 +56,6 @@ enum AppRelaunch {
         hasUnsavedDictations = false
         historyStorageError = nil
     }
-    func cancel() {}
 }
 // Core's bounded wait for the delivery tail; no tail is pending in these scenarios.
 enum OperationDeadline {
@@ -102,6 +101,7 @@ enum LaunchOrigin {
     let updates = UpdaterFixture()
     var shutdownCalls = 0
     func beginShutdown() { shutdownCalls += 1 }
+    // FINISH_SHUTDOWN
     func start(_ origin: LaunchOrigin) {}
     func showMainWindow() {}
 }
@@ -177,7 +177,8 @@ enum LaunchOrigin {
 
     func applicationWillTerminate(_ notification: Notification) {
         let app = AppContainer.shared
-        let expectedAttempts = CommandLine.arguments.contains("draft") ? 1 : 0
+        // Every shutdown saves what is left; a draft is also saved before asking.
+        let expectedAttempts = CommandLine.arguments.contains("draft") ? 2 : 1
         guard app.pipeline.saveAttempts == expectedAttempts, !app.pipeline.hasUnsavedDictations,
               app.shutdownCalls == 1, app.models.shutdownCalls == 1,
               app.mediaQueue?.suspensions == 1, app.meeting?.shutdownCalls == 1 else {
@@ -209,6 +210,10 @@ def main():
     delegate = delegate.replace("NSAlert()", "UnexpectedQuitAlert()")
     if "NSAlert" in delegate:
         raise SystemExit("Unstubbed alert in quit delegate")
+    # The production steps, run against the doubles.
+    container = (REPO / "Sources/App/App/AppContainer.swift").read_text()
+    start = container.index("    func finishShutdown() async {")
+    shutdown = container[start:container.index("\n    }\n", start) + len("\n    }\n")]
     policy = (REPO / "Sources/App/Views/DataCleanupSheetWindow.swift").read_text()
     if args.legacy:
         policy = policy.replace("window?.preventsApplicationTerminationWhenModal = isRunning", "// Former default modal policy")
@@ -216,7 +221,7 @@ def main():
         root = Path(temporary)
         source = root / "QuitCheck.swift"
         binary = root / "QuitCheck"
-        source.write_text(policy + "\n" + delegate + "\n" + FIXTURE)
+        source.write_text(policy + "\n" + delegate + "\n" + FIXTURE.replace("    // FINISH_SHUTDOWN\n", shutdown))
         if not compile_fixture(source, binary=binary):
             return
         for scenario in ("unavailable", "interrupted", "reset", "draft"):
