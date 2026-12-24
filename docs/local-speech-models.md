@@ -265,7 +265,9 @@ after that wait does it fail, and that reason goes as soon as the old load retur
 `ModelSequenceTests` runs random orders of downloads, network failures, loads, switches,
 dictations, deletions, idle and memory-pressure unloads, resets and relaunches through the app's
 own stores, over tiny files and fake engines. `GLYVOX_LONG_TESTS=1` runs 500 of them, and
-`GLYVOX_SEQUENCE_SEEDS=<first>-<last>` repeats some.
+`GLYVOX_SEQUENCE_SEEDS=<first>-<last>` repeats some. After each step it asks the engine
+factory whether a request is still on its way: a load changes nothing that people see until it
+reaches its model, and on a busy Mac a wait that only looks for changes ends before that.
 
 ## SenseVoice artifacts
 

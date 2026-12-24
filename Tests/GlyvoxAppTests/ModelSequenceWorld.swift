@@ -117,17 +117,21 @@ final class ModelSequenceEngine: Transcriber {
     let id: String
     let config: ASRConfig
     private let loads: ModelGate, speech: ModelGate
-    private let isStubborn: @Sendable () -> Bool
+    private let isStubborn: @Sendable () -> Bool, pause: @Sendable () -> Duration?
     let phase = Mutex(Phase.empty)
     let isTranscribing = Atomic(false)
 
-    init(_ config: ASRConfig, loads: ModelGate, speech: ModelGate, isStubborn: @escaping @Sendable () -> Bool) {
+    init(_ config: ASRConfig, loads: ModelGate, speech: ModelGate, isStubborn: @escaping @Sendable () -> Bool,
+         pause: @escaping @Sendable () -> Duration?) {
         id = config.engineID
-        (self.config, self.loads, self.speech, self.isStubborn) = (config, loads, speech, isStubborn)
+        (self.config, self.loads, self.speech, self.isStubborn, self.pause) = (config, loads, speech, isStubborn, pause)
     }
 
     var current: Phase { phase.withLock { $0 } }
-    func isReady() async -> Bool { current == .ready }
+    func isReady() async -> Bool {
+        if let pause = pause() { try? await Task.sleep(for: pause, tolerance: .zero) }
+        return current == .ready
+    }
 
     func prepare() async throws {
         guard current != .ready else { return }
@@ -158,6 +162,8 @@ final class ModelSequenceEngine: Transcriber {
 final class ModelSequenceMemory: Sendable {
     let engines = Mutex<[ModelSequenceEngine]>([])
     let isStubborn = Atomic(false)
+    /// How long a model takes to say whether it is loaded, as on a busy Mac.
+    let pauses = Mutex<[String: Duration]>([:])
 }
 
 /// Every pinned file with a few bytes made from its real digest, served without a network.
@@ -325,13 +331,20 @@ final class ModelSequenceWorld {
         isolated = IsolatedContainer(downloads: store, modelDownloader: downloader) { status in
             EngineFactory(status: status, credentialReader: { _ in nil }, transcriberBuilder: { config in
                 let engine = ModelSequenceEngine(config, loads: loads, speech: speech,
-                                                 isStubborn: { memory.isStubborn.load(ordering: .sequentiallyConsistent) })
+                                                 isStubborn: { memory.isStubborn.load(ordering: .sequentiallyConsistent) },
+                                                 pause: { memory.pauses.withLock { $0[config.engineID] } })
                 memory.engines.withLock { $0.append(engine) }
                 return engine
             }, now: { clock.date }, sleep: { try await clock.sleep($0) })
         }
         container.settings.asr = config
         container.models.start()
+    }
+
+    /// The factory asks a model whether it is loaded before it says that it loads. Nothing shows
+    /// in that time, so a wait that only looks for changes ends too early (AD-348).
+    func delay(_ model: Model, by pause: Duration) {
+        memory.pauses.withLock { $0[config(model).engineID] = pause }
     }
 
     func close() {
@@ -642,8 +655,13 @@ final class ModelSequenceWorld {
         while quiet < 4 {
             await Task.yield()
             try await Task.sleep(for: .microseconds(200), tolerance: .zero)
+            // A request that is on its way changes nothing here until its model loads, which takes
+            // long on a busy Mac. Only the factory knows of it, whoever asked (AD-348).
+            let requests = await container.factory.pendingRequests
+            let isHeld = speech.count > 0 || Model.allCases.contains { state($0) == .loading }
+            let isOnItsWay = requests.inLease > 0 && !isHeld || requests.waiting > 0 && loads.count == 0
             let now = snapshot
-            quiet = isSettled && now == last ? quiet + 1 : 0
+            quiet = isSettled && !isOnItsWay && now == last ? quiet + 1 : 0
             last = now
             if ContinuousClock.now - started > .seconds(5) {
                 throw ModelViolation(rule: .workEnds, detail: "Still busy: \(now)")

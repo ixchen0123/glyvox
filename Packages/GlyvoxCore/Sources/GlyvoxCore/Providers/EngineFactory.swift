@@ -421,6 +421,10 @@ public actor EngineFactory {
 
     private func leaveLease() { leaseOperations -= 1 }
 
+    /// Requests in the lease, and those that wait for a stopped load. Until a load reaches its
+    /// model, nothing else shows that it is on its way (AD-348). Internal for tests.
+    var pendingRequests: (inLease: Int, waiting: Int) { (leaseOperations, retirementWaiters.values.reduce(0, +)) }
+
     private func prepareExclusive(_ config: ASRConfig, forMedia: Bool = false, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
         try Task.checkCancellation()
         guard retiringLoads[config.engineID] == nil else {

@@ -86,6 +86,22 @@ final class ModelSequenceTests: XCTestCase {
         }
     }
 
+    /// On a busy Mac a load shows nothing for a while, whoever asked for it. A wait that ended then
+    /// once stopped a release: the model was still "not loaded" (AD-348).
+    func testALoadThatDoesNotShowYetIsWaitedFor() async {
+        for step: ModelStep in [.load, .loadFromCommand(.cohere), .choose(.cohere), .dictate] {
+            await inWorld { world in
+                for step: ModelStep in [.download(.cohere), .loadAnswers(works: true), .download(.turbo), .loadAnswers(works: true), .unload] {
+                    try await world.run(step)
+                }
+                world.delay(.cohere, by: .milliseconds(20))
+                try await world.run(step)
+                XCTAssertEqual(world.loads.count, 1, "\(step) is still on its way")
+                try await world.finish()
+            }
+        }
+    }
+
     func testAResetWaitsForASpeakerModelDownload() async {
         await inWorld { try await $0.assertResetWaitsForTheSpeakerModel() }
     }
