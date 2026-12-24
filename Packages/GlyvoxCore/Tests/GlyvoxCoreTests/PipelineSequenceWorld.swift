@@ -20,6 +20,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     case room(silent: Bool), cutsOut(Double), interrupt, microphone(works: Bool)
     // Apps: 0 and 1 show their caret, 2 draws its own text, 3 has no text field.
     case leave, arrive(Int), type, pastes(arrive: Bool), userCopies
+    // The Mac sleeps or shows another user, locked, until it wakes to the person.
+    case sleeps, wakes
     // Services. `stubborn` engines ignore cancellation.
     case unload, load(Load), speech(Speech), refinement(Refinement), stubborn(Bool)
     // Settings.
@@ -46,6 +48,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .type: ".type"
         case .pastes(let arrive): ".pastes(arrive: \(arrive))"
         case .userCopies: ".userCopies"
+        case .sleeps: ".sleeps"
+        case .wakes: ".wakes"
         case .unload: ".unload"
         case .load(let answer): ".load(.\(answer))"
         case .speech(let answer): ".speech(.\(answer))"
@@ -72,7 +76,7 @@ enum SequenceStep: Equatable, CustomStringConvertible {
 extension SequenceStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
-        case press, release, toggle, cancel, shift, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies
+        case press, release, toggle, cancel, shift, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, sleeps, wakes
         case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, refinementWords, refinementFails, refinementTimesOut, stubborn
         case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
         case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
@@ -95,6 +99,8 @@ extension SequenceStep {
         case .type: .type
         case .pastes: .pastes
         case .userCopies: .userCopies
+        case .sleeps: .sleeps
+        case .wakes: .wakes
         case .unload: .unload
         case .load(.ready): .loadReady
         case .load(.fails): .loadFails
@@ -137,7 +143,10 @@ struct SequenceViolation: Error, Equatable {
         case wordsSurvive
         /// One recording reaches a destination at most once, and only the one it was made for.
         case deliveredOnce, rightDestination
-        /// The microphone is open only while recording or finding the destination.
+        /// Nothing is pasted or sent behind the lock screen.
+        case nothingWhileAway
+        /// The microphone is open only while recording or finding the destination, and closes
+        /// when the person leaves.
         case microphoneCloses
         /// Work ends: nothing stays busy, and an idle pipeline holds nothing of a session.
         case workEnds, leavesNothingBehind
@@ -149,7 +158,7 @@ struct SequenceViolation: Error, Equatable {
         case messagesCanBeRead
         /// Where a message says the text is, that very text is.
         case guidanceIsTrue
-        /// Only the person, the limit, the time or the microphone ends a recording.
+        /// Only the person, the limit, the time, sleep or the microphone ends a recording.
         case recordingContinues
         /// History has one row per recording, and it tells the truth about the delivery.
         case historyIsTrue
@@ -381,6 +390,9 @@ final class SequenceDesktop {
                   Place(603, "dev.zed.Zed", showsCaret: false), Place(604, "test.sequence.viewer", showsCaret: false)]
     var front: Int? = 0
     var pastesArrive = true
+    var isAway = false
+    /// Keys posted while the lock screen was in front.
+    private(set) var postedAway = 0
     let clipboard = NSPasteboard.withUniqueName()
     private(set) var userCopy = "Copied before 0"
     private(set) var pasted: [(place: Int, text: String)] = []
@@ -428,6 +440,7 @@ final class SequenceDesktop {
             default: return (.attributeUnsupported, nil)
             }
         }, enableWebAccessibility: { _ in false }, postPaste: {
+            if self.isAway { self.postedAway += 1 }
             guard let front = self.front, let text = self.clipboard.string(forType: .string) else { return true }
             self.posted.append((front, text))
             guard self.pastesArrive else { return true }
@@ -437,9 +450,10 @@ final class SequenceDesktop {
             self.places[front].caret += (text as NSString).length
             return true
         }, pasteboard: clipboard, postReturn: {
+            if self.isAway { self.postedAway += 1 }
             if let front = self.front { self.returns.append(front) }
             return true
-        })
+        }, isAway: { self.isAway })
         let inserter = TextInserter(environment: environment)
         inserter.confirmationTimeout = .milliseconds(20)
         // Only the person ends a switch between apps here.
@@ -462,6 +476,7 @@ final class PipelineSequenceWorld {
         case keptForRetry, keptThree, retried, reviewed, savedAfterRemoval
         case unsaved, savedLater, recordedWhileSaving, waitedForClipboard
         case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
+        case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway
         case quitIdle, quitStarting, quitRecording, quitRecognizing, quitRefining, quitDelivering
     }
     private(set) var reached: Set<Situation> = []
@@ -477,7 +492,10 @@ final class PipelineSequenceWorld {
         var released = false
         /// Released while its destination was being found: audio after this is dropped.
         var keepsSeconds = Double.infinity
+        /// At its limit, or because the person left.
         var stoppedAtLimit = false
+        /// The person left before it was sent.
+        var isLeft = false
         var isReview = false
         var isRetry = false
         /// Why its words may be gone.
@@ -611,7 +629,8 @@ final class PipelineSequenceWorld {
     func run(_ step: SequenceStep) async throws {
         guard !hasQuit else { return }
         let before = active
-        let wasRecording = pipeline.isRecording
+        // Once asked to stop, it ends by itself after the short grace period.
+        let wasRecording = pipeline.isRecording && !pipeline.stopping
         let messagesBefore = messages.count
         let recordingsBefore = recorder.number
         let wasBusy = pipeline.isBusy
@@ -649,6 +668,8 @@ final class PipelineSequenceWorld {
         case .arrive(let place): desktop.front != place
         case .type: desktop.front.map { desktop.places[$0].showsCaret } == true
         case .pastes(let arrive): arrive != desktop.pastesArrive
+        case .sleeps: !desktop.isAway
+        case .wakes: desktop.isAway
         case .unload: !pipeline.isBusy && speech.ready.value
         case .load: speech.loads.count > 0
         case .speech: speech.decodes.count > 0
@@ -681,14 +702,14 @@ final class PipelineSequenceWorld {
 
     private static func mayEndRecording(_ step: SequenceStep) -> Bool {
         switch step {
-        case .release, .toggle, .cancel, .wait, .cutsOut, .interrupt, .quit: true
+        case .release, .toggle, .cancel, .wait, .cutsOut, .interrupt, .sleeps, .quit: true
         default: false
         }
     }
 
     private static func happensByItself(_ step: SequenceStep) -> Bool {
         switch step {
-        case .wait, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .microphone, .room, .stubborn: true
+        case .wait, .sleeps, .wakes, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .microphone, .room, .stubborn: true
         default: false
         }
     }
@@ -746,6 +767,23 @@ final class PipelineSequenceWorld {
         case .type: desktop.type()
         case .pastes(let arrive): desktop.pastesArrive = arrive
         case .userCopies: desktop.copy()
+        case .sleeps:
+            desktop.isAway = true
+            if pipeline.isSendPending { reached.insert(.leftSending) }
+            if pipeline.isBusy, pipeline.state != .inserting || pipeline.isSendPending {
+                switch pipeline.state {
+                case .recording: reached.insert(.leftRecording)
+                case .transcribing, .refining: reached.insert(.leftProcessing)
+                default: if pipeline.recordingRequest != nil { reached.insert(.leftStarting) }
+                }
+                noteRelease()
+                if let active { recordings[active]?.isLeft = true }
+            }
+            pipeline.personLeft()
+            if pipeline.isRecording || (pipeline.startingCapture != nil && pipeline.pendingStartupStop == nil) {
+                throw SequenceViolation(rule: .microphoneCloses, detail: "Still recording after the person left")
+            }
+        case .wakes: desktop.isAway = false
         case .unload: if !pipeline.isBusy { speech.ready.value = false }
         case .load(.ready): speech.loads.answer(.success(()))
         case .load(.fails):
@@ -957,6 +995,8 @@ final class PipelineSequenceWorld {
         try require(recorder.isRecording == (pipeline.isRecording || pipeline.startingCapture != nil), .microphoneCloses,
                     "Microphone open: \(recorder.isRecording), state \(pipeline.state)")
 
+        try require(desktop.postedAway == 0, .nothingWhileAway, "\(desktop.postedAway) keys posted behind the lock screen")
+
         let dictations = kept.filter { !$0.info.isReview }
         let keptSeconds = dictations.reduce(0) { $0 + $1.info.seconds }
         try require(dictations.count <= DictationPipeline.maximumPendingRecordings && keptSeconds <= Self.budget + 0.01 && kept.count - dictations.count <= 1,
@@ -1009,8 +1049,9 @@ final class PipelineSequenceWorld {
         try require(desktop.returns.count <= pastedTotal, .sendsSafely, "\(desktop.returns.count) returns after \(pastedTotal) pastes")
         for row in try history.recent(limit: 500) where row.submitted == true {
             for number in numbers(in: row.rawTranscript) {
-                try require(recordings[number]?.stoppedAtLimit == false && !hasGap(number) && recordings[number]?.isRetry == false, .sendsSafely,
-                            "Recording \(number) misses words or is a retry, and was sent")
+                try require(recordings[number]?.stoppedAtLimit == false && !hasGap(number) && recordings[number]?.isRetry == false
+                                && recordings[number]?.isLeft == false, .sendsSafely,
+                            "Recording \(number) misses words, is a retry or was left behind, and was sent")
             }
         }
 
@@ -1054,6 +1095,7 @@ final class PipelineSequenceWorld {
         note(.pastedUnconfirmed, rows.contains { $0.deliveryStatus == .sentUnverified })
         note(.pastedWithoutField, desktop.pasted.contains { $0.place == 3 })
         note(.copied, !numbers(in: clipboard).isEmpty)
+        note(.copiedAway, desktop.isAway && !numbers(in: clipboard).isEmpty)
         note(.ranScript, !scripts.value.isEmpty)
         note(.wroteFile, !files.value.isEmpty)
         note(.outputFailed, !outputsWork.value && rows.contains { $0.outputSucceeded == false && $0.outputDestination != nil && $0.outputDestination != "cursor" })
@@ -1088,7 +1130,8 @@ final class PipelineSequenceWorld {
         let isShort = recording.reachedRecording && seconds < 3 && !recording.isRetry && !recording.isReview
         let hasNoWords = recorder.silent.contains(number) || recording.givenUp == "a short recording without words" || seconds < 0.3
         if delivered, !misses { return }
-        if isShort, hasNoWords, !misses { return }
+        // Nothing was lost by stopping it early either; only a gap may have held words.
+        if isShort, hasNoWords, !hasGap(number) { return }
         // Remove History takes the result with it.
         if recording.givenUp == "History was removed" { return }
         let said = messages.count > recording.firstMessage || (recording.isReview && (pipeline.reviewOutcome != nil || pipeline.lastIssue != nil))
@@ -1195,6 +1238,7 @@ final class PipelineSequenceWorld {
         try await run(.history(works: true))
         try await run(.historySlow(false))
         try await run(.stubborn(false))
+        if desktop.isAway { try await run(.wakes) }
         if desktop.front == nil { try await run(.arrive(0)) }
         for _ in 0..<40 where pipeline.isBusy || speech.decodes.count + speech.loads.count > 0 {
             if speech.loads.count > 0 { try await run(.load(.ready)) }

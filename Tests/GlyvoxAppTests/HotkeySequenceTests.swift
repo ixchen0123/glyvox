@@ -80,6 +80,34 @@ final class HotkeySequenceTests: XCTestCase {
                      .down(.control), .down(.option), .down(.e), .wait(ms: 700), .letGo])
     }
 
+    /// Settings warns about exactly the shortcuts that cannot start (AD-330): pressing their keys
+    /// in the order they are printed starts the shorter one, and only a trigger delay changes that.
+    func testSettingsExplainsAShortcutThatAnotherOneStartsFirst() throws {
+        var warned = 0
+        for main in HotkeyStep.Shortcut.allCases {
+            for extra in HotkeyStep.Shortcut.allCases where extra != main {
+                for (pressed, other) in [(extra, main), (main, extra)] {
+                    for delay in [0, 200] {
+                        let world = HotkeySequenceWorld()
+                        defer { world.close() }
+                        for step in [.shortcut(main), .extras([extra]), .delay(ms: delay)] + pressed.keys.map(HotkeyStep.down) + [.wait(ms: 700)] {
+                            try world.run(step)
+                        }
+                        let explained = world.overlap(for: pressed)
+                        XCTAssertEqual(world.began.first, explained == nil ? pressed : other, "\(pressed) beside \(other), delay \(delay)")
+                        if delay > 0 { XCTAssertNil(explained) }
+                        guard let explained else { continue }
+                        warned += 1
+                        XCTAssertTrue(explained.contains(other.hotkey.localizedDisplayString), explained)
+                        XCTAssertEqual(explained.contains("Dictation"), other == main, explained)
+                    }
+                }
+            }
+        }
+        // ⌃⌥ inside ⌃⌥⇧ and ⌃⌥E, each as the dictation shortcut and as another one.
+        XCTAssertEqual(warned, 4)
+    }
+
     func testTheTriggerDelayStartsNothingOnceItsMonitorStopped() {
         assertHolds([.shortcut(.rightOption), .delay(ms: 500), .down(.rightOption), .wait(ms: 199), .tapsDie, .letGo, .down(.rightOption)])
         assertHolds([.shortcut(.optionSpace), .delay(ms: 500), .down(.option), .down(.space), .secureInput(true), .repeats])

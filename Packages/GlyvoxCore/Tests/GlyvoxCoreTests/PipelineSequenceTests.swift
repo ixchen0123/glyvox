@@ -29,7 +29,7 @@ final class PipelineSequenceTests: XCTestCase {
             // The short run cannot do everything, but it always reaches these brief moments.
             let isLong = seeds.count >= 1_000
             let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
-                : [.cancelledSend, .cancelledWaiting, .cancelledRefining, .quitRecognizing, .quitRefining, .quitDelivering]
+                : [.cancelledSend, .cancelledWaiting, .cancelledRefining, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
             let missing = situations.filter { reached[$0] == nil }.map(\.rawValue)
                 + (isLong ? SequenceStep.Kind.allCases.filter { acted[$0] == nil }.map(\.rawValue) : [])
             XCTAssertTrue(missing.isEmpty, "Never happened: \(missing.joined(separator: ", "))")
@@ -285,6 +285,81 @@ final class PipelineSequenceTests: XCTestCase {
         }
     }
 
+    // MARK: - Leaving the Mac (AD-330)
+
+    /// Sleep and another user end a recording however it began. The shortcut lets go for the
+    /// same reason, just before or after.
+    func testLeavingEndsARecordingOnce() async throws {
+        for start in [SequenceStep.press, .toggle] {
+            for leaving: [SequenceStep] in [[.sleeps], [.release, .sleeps], [.sleeps, .release], [.release, .wait(0.2), .sleeps], [.sleeps, .sleeps]] {
+                let steps = [start, .wait(2)] + leaving + [.wakes, .wait(1), .speech(.words)]
+                await assertHolds(steps)
+                await assertWorld(after: steps, line: #line) { world in
+                    XCTAssertEqual(world.desktop.pasted.map(\.place), [0], "\(steps)")
+                    XCTAssertEqual(world.recorder.captured[1] ?? 0, leaving.contains(.wait(0.2)) ? 2.2 : 2, accuracy: 0.01, "The microphone closes at once: \(steps)")
+                    XCTAssertEqual(world.messages, [DictationPipeline.leftNotice], "\(steps)")
+                }
+            }
+        }
+    }
+
+    /// Nothing reaches the lock screen, and the words wait on the clipboard and in History.
+    func testWordsReadyWhileAwayAreOnlyCopied() async {
+        let steps: [SequenceStep] = [.toggle, .wait(2), .sleeps, .speech(.words)]
+        await assertHolds(steps)
+        await assertWorld(after: steps, line: #line) { world in
+            XCTAssertTrue(world.desktop.posted.isEmpty)
+            XCTAssertTrue(world.desktop.clipboard.string(forType: .string)?.contains(SequenceWords.marker(1)) == true)
+            XCTAssertEqual(try? world.history.recent(limit: 10).map(\.outputSucceeded), [false])
+            XCTAssertTrue(world.messages.last?.contains(DictationPipeline.leftNotice) == true, "\(world.messages)")
+        }
+    }
+
+    /// What sleep cut off is kept, and can be tried again.
+    func testARecordingSleepCutOffIsKeptForRetry() async {
+        let steps: [SequenceStep] = [.toggle, .wait(4), .sleeps, .speech(.fails), .wakes]
+        await assertHolds(steps + [.retry(.newest), .speech(.words)])
+        await assertWorld(after: steps, line: #line) { XCTAssertEqual($0.pipeline.pendingRecordings.count, 1) }
+    }
+
+    /// A short recording without words stays quiet, as when a key was only held (AD-266). A longer one says why.
+    func testLeavingSaysNothingAboutAShortRecordingWithoutWords() async {
+        for (seconds, count) in [(2.0, 0), (4, 1)] {
+            let steps: [SequenceStep] = [.press, .wait(seconds), .sleeps, .speech(.nothing), .wakes]
+            await assertHolds(steps)
+            await assertMessages(count, after: steps)
+        }
+    }
+
+    /// Before the destination is known: speech is kept, a tap or a loading model is cancelled.
+    func testLeavingWhileARecordingStarts() async {
+        let starting: [SequenceStep] = [.leave, .toggle, .wait(1), .sleeps, .wakes, .arrive(1), .wait(0.4), .speech(.words)]
+        await assertPastes(1, after: starting, into: 1)
+        await assertMessages(1, after: starting)
+        await assertPastes(0, after: [.leave, .toggle, .wait(0.1), .sleeps, .wakes, .arrive(1), .wait(1), .speech(.words)])
+        let loading: [SequenceStep] = [.unload, .toggle, .sleeps, .wakes, .load(.ready), .wait(1)]
+        await assertHolds(loading)
+        await assertWorld(after: loading, line: #line) { XCTAssertEqual($0.recorder.number, 0) }
+        // The reason of a recording that was cancelled must not be said about the next one.
+        await assertMessages(0, after: [.leave, .toggle, .wait(1), .sleeps, .cancel, .wakes, .arrive(0), .press, .wait(2), .release, .wait(0.4), .speech(.words)])
+    }
+
+    /// Return is never pressed for someone who has left, before or after the paste.
+    func testNothingIsSentAfterLeaving() async {
+        let shifted: [SequenceStep] = [.sendsWithShift(true), .press, .wait(1), .shift]
+        for steps in [shifted + [.sleeps, .wakes, .speech(.words)], shifted + [.release, .wait(0.4), .sleeps, .wakes, .speech(.words)], Self.waitingToSend + [.sleeps, .wakes]] {
+            await assertHolds(steps)
+            await assertWorld(after: steps + [.wait(5)], line: #line) { world in
+                XCTAssertEqual(world.desktop.pasted.count, 1, "\(steps)")
+                XCTAssertTrue(world.desktop.returns.isEmpty, "\(steps)")
+            }
+        }
+        // The next dictation sends again.
+        await assertWorld(after: Self.waitingToSend + [.sleeps, .wakes, .wait(6)] + Self.waitingToSend + [.wait(5)], line: #line) {
+            XCTAssertEqual($0.desktop.returns.count, 1)
+        }
+    }
+
     // MARK: - Quitting
 
     /// Whatever had been understood when quitting was approved is in History when the process ends.
@@ -478,7 +553,7 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func scene() -> [SequenceStep] {
-        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9)]) {
+        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10)]) {
         case 0: return dictation()
         case 1: return [.retry(pick([(3, .newest), (1, .oldest)]))] + results()
         case 2: return [setting(), setting()]
@@ -495,6 +570,20 @@ struct SequenceGenerator: RandomNumberGenerator {
             let isRefining = next() % 2 == 0
             return [.output(.cursor), .refines(isRefining), .sendsWithShift(true), .arrive(pick([(1, 0), (1, 1)])), .press, .wait(1), .shift,
                     .release, .wait(0.4), .speech(.words), .quit]
+        case 10: // Leaves in the middle and comes back to the same app or another one, before or after the words are known.
+            let words: [SequenceStep] = [.speech(.words), .refinement(.words)]
+            let start: [SequenceStep] = [.sendsWithShift(next() % 2 == 0)] + (next() % 3 == 0 ? [.leave] : []) + [pick([(1, .press), (1, .toggle)]), .wait(1)]
+            // The shortcut lets go for the same reason, before or after. Or the person left during processing.
+            var leaving: [SequenceStep] = [.shift]
+            switch next() % 7 {
+            case 0: leaving += [.release, .sleeps]
+            case 1: leaving += [.sleeps, .release]
+            case 2: leaving += [.release, .wait(0.4), .sleeps]
+            case 3: leaving += [.release, .wait(0.4)] + words + [.sleeps]
+            default: leaving += [.sleeps]
+            }
+            let back: [SequenceStep] = [.wakes] + (next() % 2 == 0 ? [.arrive(place())] : [])
+            return start + leaving + (next() % 2 == 0 ? words + back : back + words)
         case 8: // Esc while an app that cannot confirm a paste still reads the clipboard.
             return [.output(.cursor), .arrive(2), .press, .wait(1), .release, .wait(0.4), .speech(.words), .refinement(.words),
                     .press, .wait(0.5), .release, .wait(0.4), .speech(.words), .refinement(.words), .cancel]
@@ -546,7 +635,7 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func interruption() -> SequenceStep {
-        switch pick([(4, 0), (4, 1), (4, 2), (4, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (3, 12), (1, 13), (2, 14), (1, 15), (1, 16), (2, 17), (1, 18), (1, 19), (1, 20)]) {
+        switch pick([(4, 0), (4, 1), (4, 2), (4, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (3, 12), (1, 13), (2, 14), (1, 15), (1, 16), (2, 17), (1, 18), (1, 19), (1, 20), (2, 21), (2, 22)]) {
         case 0: .cancel
         case 1: .press
         case 2: .release
@@ -567,6 +656,8 @@ struct SequenceGenerator: RandomNumberGenerator {
         case 17: pick([(2, .room(silent: next() % 2 == 0)), (1, .stubborn(next() % 2 == 0)), (1, .microphone(works: next() % 3 != 0)), (2, .shift)])
         case 18: .copyLast
         case 20: .quit
+        case 21: .sleeps
+        case 22: .wakes
         default: .wait(pick([(1, 0.1), (2, 2), (1, 6)]))
         }
     }

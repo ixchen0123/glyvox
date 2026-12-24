@@ -15,11 +15,12 @@ final class IsolatedContainer {
     let defaults: UserDefaults
 
     /// `seed` fills the data directory and `preferences` the settings file before the
-    /// container opens them.
+    /// container opens them. Only a fake `recorder` lets it record.
     init(microphoneAllowed: Bool = true, accessibility: AccessibilityAccess = .full,
          seed: (URL) throws -> Void = { _ in }, preferences: (UserDefaults) -> Void = { _ in },
          remoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
          transcriber: @escaping @Sendable (ASRConfig) -> any Transcriber = { _ in preconditionFailure("App tests never transcribe") },
+         recorder: (any AudioRecording)? = nil,
          downloads: ModelDownloadStore? = nil, modelDownloader: ModelDownloader? = nil,
          makeFactory: (@MainActor (EngineStatus) -> EngineFactory)? = nil, resetActions: ResetActions? = nil) {
         root = TestScratch.directory
@@ -40,10 +41,10 @@ final class IsolatedContainer {
                                            checkMicrophone: { microphoneAllowed ? .authorized : .denied },
                                            promptAccessibility: { XCTFail("App tests never prompt for Accessibility") }),
             resetActions: resetActions,
-            dictationBoundary: .init(recorder: AudioRecorder(),
+            dictationBoundary: .init(recorder: recorder ?? AudioRecorder(),
                                      transcriberBuilder: transcriber,
-                                     recordingPreflight: { _, _, _, _, _ in throw CancellationError() },
-                                     requestMicrophoneAccess: { false }, makeFactory: makeFactory, downloads: downloads,
+                                     recordingPreflight: { [canRecord = recorder != nil] _, _, _, _, _ in if !canRecord { throw CancellationError() } },
+                                     requestMicrophoneAccess: { [canRecord = recorder != nil] in canRecord }, makeFactory: makeFactory, downloads: downloads,
                                      modelDownloader: modelDownloader))
         container.microphones.useRenderDevices([
             Microphone(id: 100, uid: "fixture-main", name: "Fixture Main", inputChannelCount: 2),

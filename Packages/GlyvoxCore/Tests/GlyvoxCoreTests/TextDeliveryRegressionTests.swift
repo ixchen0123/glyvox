@@ -1089,6 +1089,37 @@ final class TextDeliveryRegressionTests: XCTestCase {
         let untrusted = try await outcome({ _ in }, afterCapture: { $0.trusted = false })
         XCTAssertEqual(untrusted.0.failure, .accessibilityOff)
         XCTAssertEqual(untrusted.0.notice, TextInserter.copiedNotice)
+        // The lock screen, before or after the destination app has to come forward again.
+        for isInFront in [true, false] {
+            let editor = Editor()
+            defer { editor.close() }
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            editor.away = true
+            if !isInFront { editor.frontmostPID = 999 }
+            let away = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(away.failure, .away)
+            XCTAssertEqual(away.notice, TextInserter.copiedNotice)
+            XCTAssertEqual(editor.posts, 0)
+            XCTAssertEqual(editor.activations, 0, "No app comes forward behind the lock screen")
+            XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
+            let returned = await inserter.pressReturn(target: target)
+            XCTAssertFalse(returned)
+            XCTAssertEqual(editor.returns, 0)
+        }
+        // The screen locks between the first check and the paste.
+        let locking = Editor()
+        defer { locking.close() }
+        let lockingInserter = locking.inserter()
+        let lockingTarget = await lockingInserter.captureTarget()
+        locking.onSystemFocusRead = { locking.away = true }
+        let locked = await lockingInserter.insert(Editor.dictation, target: lockingTarget)
+        XCTAssertEqual(locked.failure, .away)
+        XCTAssertEqual(locking.posts, 0)
+        locking.onSystemFocusRead = nil
+        locking.away = false
+        let returned = await lockingInserter.pressReturn(target: lockingTarget)
+        XCTAssertTrue(returned, "Return works again once the person is back")
         let editor = Editor()
         defer { editor.close() }
         let missing = await editor.inserter().insert(Editor.dictation, target: nil)
@@ -2032,7 +2063,9 @@ private final class Editor {
     var pasteDelay: Duration?
     var rejectPost = false
     var dropPaste = false
+    var away = false
     var posts = 0
+    var returns = 0
     var pasted: [String] = []
     var onSystemFocusRead: (() -> Void)?
     var onFocusRead: (() -> Void)?
@@ -2117,7 +2150,10 @@ private final class Editor {
             guard !self.unreadableTextRange, range.location <= source.length,
                   range.length <= source.length - range.location else { return nil }
             return source.substring(with: NSRange(location: range.location, length: range.length))
-        }, mayControl: { _ in self.allowed })
+        }, postReturn: {
+            self.returns += 1
+            return true
+        }, mayControl: { _ in self.allowed }, isAway: { self.away })
         let inserter = TextInserter(environment: environment)
         inserter.restoreDelay = 0
         inserter.unverifiedRestoreDelay = 0

@@ -176,6 +176,8 @@ final class HotkeySequenceWorld {
     // Glyvox, wired as in `AppContainer.registerHotkeys`.
     private enum Dictation { case idle, recording, processing }
     private var dictation = Dictation.idle
+    /// The shortcuts that began a recording, in order.
+    private(set) var began: [Shortcut] = []
     private var startedBy: Shortcut?, startedByToggle = false
     private var main = Shortcut.controlOption, extras: [Shortcut] = []
     private var delay = 0, toggles = false, otherWork = false, quitting = false
@@ -241,6 +243,11 @@ final class HotkeySequenceWorld {
 
     /// Every call comes from this thread; the system's closures only cannot say so in their types.
     private nonisolated static func here<T: Sendable>(_ body: @MainActor @Sendable () -> T) -> T { MainActor.assumeIsolated(body) }
+
+    /// What Settings says about shortcuts that share keys (AD-330).
+    func overlap(for shortcut: Shortcut) -> String? {
+        service.overlap(for: shortcut == main ? nil : actions[shortcut])
+    }
 
     func close() {
         service.suspended = true
@@ -526,6 +533,7 @@ final class HotkeySequenceWorld {
             if otherWork { reached.insert(.refused); changed(); return }
             dictation = .recording
             startedBy = shortcut
+            began.append(shortcut)
             startedByToggle = toggle
             changed()
         case .recording:
