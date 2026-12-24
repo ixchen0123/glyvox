@@ -161,9 +161,10 @@ const voiceRows = [
         De forma predeterminada, Glyvox pega una vez y tú pulsas Return. Puedes
         activar el envío con Shift. El envío automático en chats y agentes de IA
         compatibles exige confirmar el pegado. En terminales sin esa
-        confirmación, enviar con Shift requiere otro permiso en los ajustes. Un
-        dictado que se detuvo al llegar al límite de grabación nunca se envía
-        por ti.
+        confirmación, enviar con Shift requiere otro permiso en los ajustes.
+        Glyvox nunca envía un dictado que puede estar incompleto, como uno que
+        se detuvo al llegar al límite de grabación o al entrar el Mac en reposo,
+        o uno al que le falta parte del audio.
       </li>
       <li>
         Terminal e iTerm2 exponen su cursor y su texto, así que Glyvox lee el
@@ -257,11 +258,12 @@ const voiceRows = [
   <GuideSection id="prompt-style" title="Que los prompts sigan siendo prompts">
     <p>
       Con «Leer el contexto de la app» activado en Ajustes → Comportamiento,
-      Glyvox trata Terminal, iTerm2, Warp, Ghostty y kitty como terminales: lo
-      que dices queda como prosa sin Markdown, y las opciones y rutas se
-      conservan tal cual solo cuando dictas un comando. En editores de código
-      como VS Code, Cursor, Xcode, los IDE de JetBrains y Zed, recupera la
-      grafía de los nombres técnicos y conserva identificadores y rutas.
+      Glyvox trata Terminal, iTerm2, Warp, Ghostty, kitty, Alacritty y WezTerm
+      como terminales: lo que dices queda como prosa sin Markdown, y las
+      opciones y rutas se conservan tal cual solo cuando dictas un comando. En
+      editores de código como VS Code, Cursor, Xcode, los IDE de JetBrains y
+      Zed, recupera la grafía de los nombres técnicos y conserva identificadores
+      y rutas.
     </p>
     <p>
       «Leer el contexto de la app» está desactivado por defecto; en ese caso
@@ -303,10 +305,11 @@ const voiceRows = [
               «Leer el contexto de la app» activado, también el nombre de la
               app, el título de la ventana, el texto seleccionado, el texto
               cercano al cursor y términos de dictados recientes en la misma
-              app. La configuración guiada y «Probar», en Modelos, envían una
-              frase de ejemplo en lugar de tus palabras, con las instrucciones
-              de Glyvox y del perfil, pero sin contexto de la app ni
-              vocabulario. La CLI se ejecuta en tu Mac; su modelo no.
+              app. El atajo «Editar» siempre envía el texto que seleccionaste.
+              La configuración guiada y «Probar», en Modelos, envían una frase
+              de ejemplo en lugar de tus palabras, con las instrucciones de
+              Glyvox y del perfil, pero sin contexto de la app ni vocabulario.
+              La CLI se ejecuta en tu Mac; su modelo no.
             </td>
           </tr>
           <tr>

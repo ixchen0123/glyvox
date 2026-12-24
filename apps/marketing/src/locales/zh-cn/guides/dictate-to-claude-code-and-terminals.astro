@@ -157,7 +157,8 @@ const voiceRows = [
         默认只粘贴一次，由你决定是否按 Return。可另行开启按 Shift 发送。受支持的
         AI
         聊天和编程助手必须确认粘贴成功才能自动发送。在无法确认粘贴的终端中，需要额外允许才能用
-        Shift 发送。因为到了录音上限而停止的听写，一律不会替你发送。
+        Shift 发送。可能不完整的听写一律不会替你发送，例如到了录音上限、Mac
+        进入睡眠而停止，或中间缺了一段声音。
       </li>
       <li>
         Terminal 和 iTerm2 会提供光标和文字，Glyvox
@@ -236,7 +237,7 @@ const voiceRows = [
   <GuideSection id="prompt-style" title="让提示词保持提示词的样子">
     <p>
       在“设置”的“行为”中开启“读取 App 上下文”后，Glyvox 会把
-      Terminal、iTerm2、Warp、Ghostty 和 kitty
+      Terminal、iTerm2、Warp、Ghostty、kitty、Alacritty 和 WezTerm
       视为终端：口述内容保持普通文句、不加
       Markdown，只有在你口述命令时，才原样保留参数和路径。在 VS
       Code、Cursor、Xcode、JetBrains IDE 和 Zed
@@ -278,7 +279,7 @@ const voiceRows = [
               转录文本、模式指令和词汇，通过你的 CLI 账户发送给 Anthropic 或
               OpenAI；开启“读取 App 上下文”时，还包括 App
               名称、窗口标题、选中的文字、光标附近的文字，以及同一 App
-              中最近几次听写里的术语。设置向导和“模型”中的“测试”发送的是一句示例，不是你说的话；一起发送的有
+              中最近几次听写里的术语。使用编辑快捷键时，一定会发送你选中的文字。设置向导和“模型”中的“测试”发送的是一句示例，不是你说的话；一起发送的有
               Glyvox 和模式的指令，不含 App 上下文和词汇。CLI 在你的 Mac
               上运行，模型却不在本机。
             </td>

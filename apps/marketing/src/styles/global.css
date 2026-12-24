@@ -846,6 +846,9 @@
     padding: 0 40px 26px 0;
     color: var(--muted);
   }
+  .details-body > p + p {
+    margin-block-start: var(--space-4);
+  }
   .details-body a {
     color: var(--ink);
   }

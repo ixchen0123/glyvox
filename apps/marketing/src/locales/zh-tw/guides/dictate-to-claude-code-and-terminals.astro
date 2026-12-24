@@ -157,7 +157,8 @@ const voiceRows = [
         預設只貼上一次，是否按 Return 由你決定。你可以另行開啟按 Shift
         送出。支援的 AI
         聊天與程式助理必須確認貼上成功，才能自動送出。無法確認貼上的終端機，需額外允許才能用
-        Shift 送出。因為到了錄音上限而停止的聽寫，一律不會替你送出。
+        Shift 送出。可能不完整的聽寫一律不會替你送出，例如到了錄音上限、Mac
+        進入睡眠而停止，或中間缺了一段聲音。
       </li>
       <li>
         Terminal 與 iTerm2 會提供游標與文字，Glyvox
@@ -236,7 +237,7 @@ const voiceRows = [
   <GuideSection id="prompt-style" title="讓提示詞保持原樣">
     <p>
       在「設定」的「行為」開啟「讀取 App 情境」後，Glyvox 會把
-      Terminal、iTerm2、Warp、Ghostty 與 kitty
+      Terminal、iTerm2、Warp、Ghostty、kitty、Alacritty 與 WezTerm
       視為終端機：口述內容維持一般文句、不加
       Markdown，只有在你明確念出指令時，才原樣保留旗標與路徑。在 VS
       Code、Cursor、Xcode、JetBrains IDE 與 Zed
@@ -278,7 +279,7 @@ const voiceRows = [
               逐字稿、模式指示與詞彙，透過你的 CLI 帳號送到 Anthropic 或
               OpenAI；開啟「讀取 App 情境」時，還包括 App
               名稱、視窗標題、選取的文字、游標附近的文字，以及同一個 App
-              最近聽寫的詞。設定導覽和「模型」的「測試」送出的是一句範例，不是你說的話；一起送出的有
+              最近聽寫的詞。使用編輯快速鍵時，一定會送出你選取的文字。設定導覽和「模型」的「測試」送出的是一句範例，不是你說的話；一起送出的有
               Glyvox 與模式的指示，不含 App 情境和詞彙。CLI 在你的 Mac
               上執行，模型卻不在本機。
             </td>

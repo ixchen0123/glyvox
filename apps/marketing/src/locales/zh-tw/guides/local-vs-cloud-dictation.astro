@@ -72,9 +72,10 @@ const guide = guidesFor(locale).find(
       App 中最近幾次聽寫的詞語。
     </p>
     <p>
-      在「設定」關閉「讀取 App 情境」，就不會帶入這些情境。以 Claude Code 或
-      Codex 潤稿時也會用到外部服務：CLI 在你的 Mac 上執行，但它的模型不在 Mac
-      上。
+      在「設定」關閉「讀取 App
+      情境」，就不會帶入這些情境。編輯快速鍵仍會帶入你選取的文字，因為要改的就是那段文字。以
+      Claude Code 或 Codex 潤稿時也會用到外部服務：CLI 在你的 Mac
+      上執行，但它的模型不在 Mac 上。
     </p>
   </GuideSection>
 
@@ -124,6 +125,11 @@ const guide = guidesFor(locale).find(
     </p>
     <p>
       雲端供應商適用它們自己的資料政策與計費方式。「記錄」中的本機副本，無法撤回已經送到供應商的請求。
+    </p>
+    <p>
+      Soniox、AssemblyAI、Speechmatics 與 Gemini
+      會把聽寫時收到的內容保留一段時間。Glyvox
+      在每次聽寫後要求它們刪除，沒成功會再試。有些副本仍可能留到供應商自己的期限。
     </p>
     <div class="guide-actions">
       <Button href={href("/#get-glyvox", locale)} icon="right">

@@ -23,7 +23,7 @@ const locale: Locale = "zh-cn";
         可以。在“终端”运行{" "}
         <code>brew install --cask ixchen0123/tap/glyvox</code>
         ，安装的是同一个已签名并通过公证的 App，glyvox 命令也会一并装好。之后
-        Glyvox 仍会自行更新。
+        Glyvox 仍会自己检查更新。
       </p>
     </Disclosure>
     <Disclosure summary="打开 Glyvox 前 macOS 会询问">
@@ -108,7 +108,9 @@ const locale: Locale = "zh-cn";
     </Disclosure>
     <Disclosure summary="什么都没录到">
       <p>
-        macOS 询问时请允许使用麦克风。可以在边栏的麦克风按钮、菜单栏或“设置” ▸
+        macOS 询问时请允许使用麦克风。如果之前点过不允许，请到“系统设置” ▸
+        “隐私与安全”（旧版 macOS 中为“隐私与安全性”）▸ “麦克风”中开启
+        Glyvox。可以在边栏的麦克风按钮、菜单栏或“设置” ▸
         “麦克风”中选择输入设备。
       </p>
     </Disclosure>
@@ -116,6 +118,13 @@ const locale: Locale = "zh-cn";
       <p>
         在“系统设置” ▸ “键盘”中，把“按下 🌐
         键时”设为“不执行任何操作”。只用单个修饰键的快捷键，也需要插入文字用的那项权限。
+      </p>
+    </Disclosure>
+    <Disclosure summary="按下快捷键，先启动的是另一个">
+      <p>
+        “触发延迟”为 0 时，⌃⌥ 一按齐就会开始听写，所以包含这两个键的快捷键（例如
+        ⌃⌥E）不会启动。“设置” ▸
+        “键盘快捷键”会在那个快捷键下方说明。请换一组按键，或设置“触发延迟”。
       </p>
     </Disclosure>
   </div>
@@ -130,6 +139,7 @@ const locale: Locale = "zh-cn";
         ⌘V 粘贴即可。App 无法确认是否粘贴成功时，先看看文字有没有出现，没有再按
         ⌘V。
       </p>
+      <p>屏幕锁定或显示其他用户时，Glyvox 只会复制文字，不会粘贴。</p>
       <p>“历史记录”会写明每条听写没有插入的原因。</p>
     </Disclosure>
     <Disclosure summary="听写失败了">
@@ -138,19 +148,55 @@ const locale: Locale = "zh-cn";
         会保留录音。三秒以上、有声音却没有识别出文字的录音也会保留。请在“主页”选择“重试”或“丢弃录音”，或在菜单栏选择“恢复上一次听写”。
       </p>
       <p>
+        这些录音不会存到磁盘，退出 Glyvox
+        就没有了，退出前会先提醒你。最多保留三段；满了以后，要先重试或丢弃一段，才能再听写。
+      </p>
+      <p>
         在润色途中取消，文字会留在“历史记录”，不会粘贴；更早取消，则会丢弃这次听写。
       </p>
     </Disclosure>
     <Disclosure summary="录音自己停止了">
       <p>
         一次听写最长 10 分钟。如果“设置” ▸ “行为” ▸
-        “最长录音时间”设得更短，或“主页”还有较长的录音等待处理，就会提前停止。录音窗口会先倒计时，停止后粘贴已录到的内容，但不会替你发送。要录更久，请用“转录”中的“录制音频”。
+        “最长录音时间”设得更短，或“主页”还有较长的录音等待处理，就会提前停止。录音窗口会先倒计时，停止后粘贴已录到的内容，但不会替你发送。要录更久，请用“转录”中的“录制音频”，它有
+        <a
+          href={
+            href("/guides/private-meeting-transcription/", locale) + "#limits"
+          }
+        >
+          自己的限制
+        </a>
+        。
+      </p>
+      <p>
+        Mac 进入睡眠或切换用户时，听写也会停止。Glyvox
+        仍会把你说过的话转成文字，但不会替你发送。
       </p>
     </Disclosure>
     <Disclosure summary="第一次听写要等一分钟">
       <p>
         使用 Neural Engine 的模型（例如 Whisper Large v3
         Turbo）第一次运行时要先编译。准备好之前，录音胶囊会显示“加载中”。
+      </p>
+    </Disclosure>
+    <Disclosure summary="怎么删除 Glyvox 保存的内容？">
+      <p>
+        请到“设置” ▸
+        “数据与重置”。你可以移除历史记录和转录文本、移除音频文件，或两者都移除，设置和模型会保留。“重置
+        App…”还会删除设置、模式、词汇、服务商密钥和下载的模型。
+      </p>
+      <p>
+        移除后无法恢复，你导出的文件会留着。清理没有完成时，Glyvox
+        会列出还剩下什么。选“重试”接着做，或选“停止清理”，剩下的以后再移除。
+      </p>
+      <p>
+        云端服务商那边的副本，请看
+        <a
+          href={href("/guides/local-vs-cloud-dictation/", locale) + "#storage"}
+        >
+          历史记录保存在哪里
+        </a>
+        。
       </p>
     </Disclosure>
   </div>
@@ -230,8 +276,9 @@ const locale: Locale = "zh-cn";
   <div class="question-list">
     <Disclosure summary="Glyvox 没有更新">
       <p>
-        下载的 App 每天检查一次更新，并在你退出 App
-        时安装。想立即检查，请在“设置” ▸ “更新”中点按“检查更新…”。
+        下载的 App 每天检查一次更新，有新版本时会先问你要不要安装。想改成退出
+        App 时自动安装，请在“设置” ▸
+        “更新”中开启“自动下载更新”。想立即检查，请在同一页点按“检查更新…”。
       </p>
     </Disclosure>
     <Disclosure summary="我用的是哪个版本？">

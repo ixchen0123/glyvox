@@ -13,7 +13,7 @@ export function productFacts(): string {
     "",
     "- Platform: macOS 15 or later on Apple silicon Macs.",
     `- Price: free and open source under GPL-3.0-only (${license?.url ?? siteLinks.source}), with no paid edition, account or license key.`,
-    `- Download: a signed DMG of the latest release, notarized by Apple (${siteLinks.download}) that updates itself from Settings > Updates.`,
+    `- Download: a signed DMG of the latest release, notarized by Apple (${siteLinks.download}). It checks for updates once a day and asks before installing; installing them on quit is optional (Settings > Updates).`,
     `- Homebrew: brew install --cask ixchen0123/tap/glyvox installs the same signed app and links the glyvox command (https://github.com/ixchen0123/homebrew-tap).`,
     "- Building from source needs Xcode and gives the same app with every feature; a copy you build does not update itself.",
     `- Latest release: ${version ? `${version.version}, ${version.date}` : "see the changelog"}.`,

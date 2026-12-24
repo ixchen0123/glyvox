@@ -22,7 +22,8 @@ const locale: Locale = "es";
       <p>
         Sí. Ejecuta <code>brew install --cask ixchen0123/tap/glyvox</code> en
         Terminal. Instala la misma app firmada y certificada por Apple, y enlaza
-        el comando <code>glyvox</code>. Glyvox se sigue actualizando sola.
+        el comando <code>glyvox</code>. Glyvox sigue buscando sus propias
+        actualizaciones.
       </p>
     </Disclosure>
     <Disclosure summary="macOS pregunta antes de abrir Glyvox">
@@ -127,9 +128,10 @@ const locale: Locale = "es";
     </Disclosure>
     <Disclosure summary="No se graba nada">
       <p>
-        Permite el micrófono cuando macOS lo pida. Elige la entrada con el botón
-        del micrófono de la barra lateral, en la barra de menús o en Ajustes ▸
-        Micrófono.
+        Permite el micrófono cuando macOS lo pida. Si antes no lo permitiste,
+        activa Glyvox en Ajustes del Sistema ▸ Privacidad y seguridad ▸
+        Micrófono. Elige la entrada con el botón del micrófono de la barra
+        lateral, en la barra de menús o en Ajustes ▸ Micrófono.
       </p>
     </Disclosure>
     <Disclosure summary="La tecla fn no funciona como atajo">
@@ -137,6 +139,14 @@ const locale: Locale = "es";
         En Ajustes del Sistema ▸ Teclado, ajusta «Acción al pulsar la tecla 🌐»
         en «No hacer nada». Los atajos de una sola tecla modificadora también
         necesitan el permiso que deja a Glyvox insertar texto.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Se inicia antes otro atajo">
+      <p>
+        Cuando «Retardo de activación» es 0, ⌃⌥ inicia el dictado en cuanto
+        pulsas las dos teclas. Un atajo que las incluye, como ⌃⌥E, no llega a
+        iniciarse, y Ajustes ▸ Atajos de teclado lo indica debajo de ese atajo.
+        Elige otras teclas o ajusta «Retardo de activación».
       </p>
     </Disclosure>
   </div>
@@ -151,6 +161,10 @@ const locale: Locale = "es";
         cambió, pulsa ⌘V para pegarlo. Si la app no pudo confirmar el pegado,
         mira primero si el texto está ahí y pulsa ⌘V solo si falta.
       </p>
+      <p>
+        Mientras la pantalla está bloqueada o muestra a otro usuario, Glyvox
+        solo copia el texto.
+      </p>
       <p>El Historial muestra por qué no se insertó.</p>
     </Disclosure>
     <Disclosure summary="Un dictado falló">
@@ -159,6 +173,11 @@ const locale: Locale = "es";
         También guarda una grabación de tres segundos o más si hay sonido pero
         no reconoce ninguna palabra. Elige «Reintentar» o «Descartar grabación»
         en Inicio, o «Recuperar último dictado» en la barra de menús.
+      </p>
+      <p>
+        Estas grabaciones no se guardan en el disco y se pierden al salir de
+        Glyvox, que te avisa antes. Conserva hasta tres; después, reintenta o
+        descarta una antes de volver a dictar.
       </p>
       <p>
         Si cancelas mientras se refina el texto, tus palabras quedan en el
@@ -171,7 +190,21 @@ const locale: Locale = "es";
         «Grabación máxima» en Ajustes ▸ Comportamiento o si en Inicio quedan
         grabaciones largas pendientes. La ventana de grabación muestra antes una
         cuenta atrás; después Glyvox pega lo que dijiste hasta ese momento, sin
-        enviarlo. Para grabar más tiempo, usa «Grabar audio» en Transcribir.
+        enviarlo. Para grabar más tiempo, usa «Grabar audio» en Transcribir, que
+        tiene{" "}
+        <a
+          href={
+            href("/guides/private-meeting-transcription/", locale) + "#limits"
+          }
+        >
+          sus propios límites
+        </a>
+        .
+      </p>
+      <p>
+        Un dictado también se detiene cuando el Mac entra en reposo o cambia de
+        usuario. Glyvox transcribe lo que dijiste hasta entonces, pero no lo
+        envía por ti.
       </p>
     </Disclosure>
     <Disclosure summary="El primer dictado tarda un minuto">
@@ -179,6 +212,29 @@ const locale: Locale = "es";
         Los modelos que usan el Neural Engine, como Whisper Large v3 Turbo, se
         compilan la primera vez que los usas. La ventana de grabación muestra
         «Cargando» hasta que el modelo está listo.
+      </p>
+    </Disclosure>
+    <Disclosure summary="¿Cómo elimino lo que guardó Glyvox?">
+      <p>
+        Abre Ajustes ▸ Datos y restablecimiento. Puedes eliminar el historial y
+        las transcripciones, los archivos de audio o ambas cosas. Tus ajustes y
+        modelos se conservan. «Restablecer la app…» elimina también tus ajustes,
+        perfiles, vocabulario, claves de proveedor y modelos descargados.
+      </p>
+      <p>
+        No se puede deshacer. Los archivos que exportaste se conservan. Si una
+        limpieza no termina, Glyvox muestra lo que queda. Elige «Reintentar»
+        para seguir, o «Detener limpieza» para conservar el resto y eliminarlo
+        más tarde.
+      </p>
+      <p>
+        Sobre las copias en los proveedores en la nube, mira{" "}
+        <a
+          href={href("/guides/local-vs-cloud-dictation/", locale) + "#storage"}
+        >
+          dónde se guarda el historial
+        </a>
+        .
       </p>
     </Disclosure>
   </div>
@@ -268,9 +324,10 @@ const locale: Locale = "es";
   <div class="question-list">
     <Disclosure summary="Glyvox no se actualiza">
       <p>
-        La app descargada busca actualizaciones una vez al día y las instala al
-        salir. Para buscar ahora, abre Ajustes ▸ Actualizaciones y elige «Buscar
-        actualizaciones…».
+        La app descargada busca actualizaciones una vez al día y pregunta antes
+        de instalarlas. Para que se instalen al salir, activa «Descargar
+        actualizaciones automáticamente» en Ajustes ▸ Actualizaciones. Para
+        buscar ahora, elige ahí «Buscar actualizaciones…».
       </p>
     </Disclosure>
     <Disclosure summary="¿Qué versión tengo?">

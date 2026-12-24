@@ -82,9 +82,10 @@ const guide = guidesFor(locale).find(
       text near the cursor and terms from recent dictations in the same app.
     </p>
     <p>
-      Turn off Read app context in Settings to leave that context out. Claude
-      Code and Codex refinement also use an external service: the CLI runs on
-      your Mac, its model does not.
+      Turn off Read app context in Settings to leave that context out. The Edit
+      shortcut still includes the text you selected, because that is the text it
+      edits. Claude Code and Codex refinement also use an external service: the
+      CLI runs on your Mac, its model does not.
     </p>
   </GuideSection>
 
@@ -138,6 +139,12 @@ const guide = guidesFor(locale).find(
     <p>
       Cloud providers apply their own data policies and billing. A local copy in
       History does not undo a request already sent to a provider.
+    </p>
+    <p>
+      Soniox, AssemblyAI, Speechmatics and Gemini keep what a dictation sends
+      them for a while. Glyvox asks them to delete it after each dictation and
+      tries again if that fails. Some copies can still stay until the provider’s
+      own limit.
     </p>
     <div class="guide-actions">
       <Button href="/#get-glyvox" icon="right">

@@ -72,8 +72,10 @@ const guide = guidesFor(locale).find(
       App 中最近几次听写里的术语。
     </p>
     <p>
-      在设置中关闭“读取 App 上下文”，就不会带上这些上下文。用 Claude Code 和
-      Codex 润色同样要经过外部服务：CLI 在你的 Mac 上运行，模型却不在本机。
+      在设置中关闭“读取 App
+      上下文”，就不会带上这些上下文。编辑快捷键仍会带上你选中的文字，因为要改的就是那段文字。用
+      Claude Code 和 Codex 润色同样要经过外部服务：CLI 在你的 Mac
+      上运行，模型却不在本机。
     </p>
   </GuideSection>
 
@@ -124,6 +126,11 @@ const guide = guidesFor(locale).find(
     </p>
     <p>
       云端服务商各自适用其数据政策和计费方式。历史记录里的本机副本无法撤回已经发送给服务商的请求。
+    </p>
+    <p>
+      Soniox、AssemblyAI、Speechmatics 和 Gemini
+      会把听写时收到的内容保留一段时间。Glyvox
+      在每次听写后要求它们删除，没成功会再试。有些副本仍可能留到服务商自己的期限。
     </p>
     <div class="guide-actions">
       <Button href={`${localizedPath("/", locale)}#get-glyvox`} icon="right">

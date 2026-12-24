@@ -165,7 +165,7 @@ export const es: PageCopy = {
       title: "Descarga Glyvox o compílala desde el código",
       metaTitle: "Dictado por voz de código abierto para Mac: Glyvox gratis",
       description:
-        "Glyvox es gratis y de código abierto. Compara la descarga firmada, que se actualiza sola, con compilarla en Xcode para cambiar el código o contribuir.",
+        "Glyvox es gratis y de código abierto. Compara la descarga firmada, que busca actualizaciones, con compilarla en Xcode para cambiar el código o contribuir.",
       summary:
         "Las dos son gratis. Compara instalación, primera apertura, actualizaciones y lo que puedes cambiar.",
     },

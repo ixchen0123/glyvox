@@ -152,7 +152,7 @@ export const zhTw: PageCopy = {
       title: "下載 Glyvox 還是自行編譯？",
       metaTitle: "免費開源的 Mac 語音輸入：下載 Glyvox 或自行編譯",
       description:
-        "Glyvox 免費且開放原始碼。比較已簽署、會自動更新的下載版，以及用 Xcode 自行編譯、可以修改程式碼或參與開發的版本。",
+        "Glyvox 免費且開放原始碼。比較已簽署、會檢查更新的下載版，以及用 Xcode 自行編譯、可以修改程式碼或參與開發的版本。",
       summary: "兩種都免費。比較安裝、第一次打開、更新與能修改的範圍。",
     },
     "private-meeting-transcription": {

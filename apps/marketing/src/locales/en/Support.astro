@@ -22,7 +22,7 @@ const locale: Locale = "en";
       <p>
         Yes. Run <code>brew install --cask ixchen0123/tap/glyvox</code> in
         Terminal. It installs the same signed and notarized app and links the{" "}
-        <code>glyvox</code> command. Glyvox keeps updating itself.
+        <code>glyvox</code> command. Glyvox still checks for updates itself.
       </p>
     </Disclosure>
     <Disclosure summary="macOS asks before opening Glyvox">
@@ -122,8 +122,10 @@ const locale: Locale = "en";
     </Disclosure>
     <Disclosure summary="Nothing is recorded">
       <p>
-        Allow Microphone when macOS asks. Choose the input from the microphone
-        button in the sidebar, the menu bar, or Settings ▸ Microphone.
+        Allow Microphone when macOS asks. If you refused it before, turn on
+        Glyvox in System Settings ▸ Privacy & Security ▸ Microphone. Choose the
+        input from the microphone button in the sidebar, the menu bar, or
+        Settings ▸ Microphone.
       </p>
     </Disclosure>
     <Disclosure summary="The fn key doesn’t work as a shortcut">
@@ -131,6 +133,14 @@ const locale: Locale = "en";
         Set System Settings ▸ Keyboard ▸ “Press 🌐 key to” to “Do Nothing”.
         Shortcuts made of a single modifier key also need the permission that
         lets Glyvox insert text.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Another shortcut starts first">
+      <p>
+        When Trigger Delay is 0, ⌃⌥ starts dictation as soon as both keys are
+        down. A shortcut that contains them, such as ⌃⌥E, never gets its turn,
+        and Settings ▸ Keyboard shortcuts says so below it. Choose other keys or
+        set Trigger Delay.
       </p>
     </Disclosure>
   </div>
@@ -145,6 +155,10 @@ const locale: Locale = "en";
         field changed, press ⌘V to paste it. If the app couldn’t confirm the
         paste, look for the text first, and press ⌘V only if it isn’t there.
       </p>
+      <p>
+        While the screen is locked or shows another user, Glyvox only copies the
+        text.
+      </p>
       <p>History shows why each dictation wasn’t inserted.</p>
     </Disclosure>
     <Disclosure summary="A dictation failed">
@@ -153,6 +167,11 @@ const locale: Locale = "en";
         a recording of three seconds or more if it hears sound but recognizes no
         words. Choose Retry or Discard Recording on Home, or Recover Last
         Dictation in the menu bar.
+      </p>
+      <p>
+        These recordings aren’t saved to disk. They are lost when you quit
+        Glyvox, which warns you first. Glyvox keeps up to three. After that,
+        retry or discard one before you dictate again.
       </p>
       <p>
         If you cancel while your words are being refined, they stay in History
@@ -165,7 +184,20 @@ const locale: Locale = "en";
         recording in Settings ▸ Behavior is set lower, or if long recordings are
         still waiting on Home. The recording window counts down first, then
         Glyvox pastes what you said until that point without sending it. For a
-        longer recording, use Record Audio in Transcribe.
+        longer recording, use Record Audio in Transcribe, which has{" "}
+        <a
+          href={
+            href("/guides/private-meeting-transcription/", locale) + "#limits"
+          }
+        >
+          its own limits
+        </a>
+        .
+      </p>
+      <p>
+        A dictation also stops when your Mac goes to sleep or switches users.
+        Glyvox still transcribes what you said until then, but doesn’t send it
+        for you.
       </p>
     </Disclosure>
     <Disclosure summary="The first dictation takes a minute">
@@ -173,6 +205,28 @@ const locale: Locale = "en";
         Models that run on the Neural Engine, such as Whisper Large v3 Turbo,
         are compiled the first time you use them. The recording pill shows
         “Loading” until it’s ready.
+      </p>
+    </Disclosure>
+    <Disclosure summary="How do I delete what Glyvox saved?">
+      <p>
+        Open Settings ▸ Data & reset. You can remove your history and
+        transcripts, the audio files, or both. Your settings and models stay.
+        Reset App… also deletes your settings, profiles, vocabulary, provider
+        keys and downloaded models.
+      </p>
+      <p>
+        You can’t undo this. Files you exported stay. If a cleanup can’t finish,
+        Glyvox lists what is left. Choose Retry to continue, or Stop Cleanup to
+        keep the rest and remove it later.
+      </p>
+      <p>
+        For copies at cloud providers, see{" "}
+        <a
+          href={href("/guides/local-vs-cloud-dictation/", locale) + "#storage"}
+        >
+          where history is stored
+        </a>
+        .
       </p>
     </Disclosure>
   </div>
@@ -259,8 +313,10 @@ const locale: Locale = "en";
   <div class="question-list">
     <Disclosure summary="Glyvox doesn’t update">
       <p>
-        The downloaded app checks once a day and installs updates when you quit.
-        To check now, open Settings ▸ Updates and choose Check for Updates….
+        The downloaded app checks once a day and asks before it installs an
+        update. To install updates when you quit instead, turn on Download
+        updates automatically in Settings ▸ Updates. To check now, choose Check
+        for Updates… there.
       </p>
     </Disclosure>
     <Disclosure summary="Which version do I have?">

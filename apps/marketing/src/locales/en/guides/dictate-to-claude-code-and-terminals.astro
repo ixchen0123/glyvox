@@ -158,8 +158,9 @@ const voiceRows = [
         By default Glyvox pastes once and leaves Return to you. Shift to send is
         optional. Automatic sending for supported AI chats and agents needs a
         confirmed paste. In terminals that cannot confirm insertion, Shift to
-        send requires a separate opt-in. A dictation that stopped at the
-        recording limit is never sent for you.
+        send requires a separate opt-in. Glyvox never sends a dictation that may
+        be incomplete, such as one that stopped at the recording limit, ended
+        when your Mac went to sleep or has a gap in its audio.
       </li>
       <li>
         Terminal and iTerm2 expose their cursor and text, so Glyvox reads the
@@ -250,11 +251,11 @@ const voiceRows = [
   <GuideSection id="prompt-style" title="Keep prompts as prompts">
     <p>
       With Read app context on in Settings → Behavior, Glyvox treats Terminal,
-      iTerm2, Warp, Ghostty and kitty as terminals: your speech stays prose
-      without Markdown, and flags and paths are kept exactly only when you
-      dictate a command. In code editors such as VS Code, Cursor, Xcode,
-      JetBrains IDEs and Zed, it restores technical-name spelling and keeps
-      identifiers and paths.
+      iTerm2, Warp, Ghostty, kitty, Alacritty and WezTerm as terminals: your
+      speech stays prose without Markdown, and flags and paths are kept exactly
+      only when you dictate a command. In code editors such as VS Code, Cursor,
+      Xcode, JetBrains IDEs and Zed, it restores technical-name spelling and
+      keeps identifiers and paths.
     </p>
     <p>
       Read app context is off by default; then Glyvox does not know the
@@ -295,10 +296,10 @@ const voiceRows = [
               Anthropic or OpenAI through your CLI account. With Read app
               context on, so do the app name, window title, selected text, text
               near the cursor and terms from recent dictations in the same app.
-              Guided setup and Test in Models send a sample sentence instead of
-              your words, with Glyvox’s and your profile’s instructions but no
-              app context or vocabulary. The CLI runs on your Mac; its model
-              does not.
+              The Edit shortcut always sends the text you selected. Guided setup
+              and Test in Models send a sample sentence instead of your words,
+              with Glyvox’s and your profile’s instructions but no app context
+              or vocabulary. The CLI runs on your Mac; its model does not.
             </td>
           </tr>
           <tr>

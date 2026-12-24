@@ -163,7 +163,7 @@ export const en: PageCopy = {
       title: "Download Glyvox or build it from source",
       metaTitle: "Open source dictation for Mac: download or build Glyvox",
       description:
-        "Glyvox is free and open source. Compare the signed download, which updates itself, with building it in Xcode to change the code or contribute.",
+        "Glyvox is free and open source. Compare the signed download, which checks for updates, with building it in Xcode to change the code or contribute.",
       summary:
         "Both are free. Compare setup, first launch, updates and what you can change.",
     },
