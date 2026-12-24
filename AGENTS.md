@@ -2065,6 +2065,12 @@ scripts and docs cite.
   Audio that goes missing after the first buffer is added up (`CaptureGap`, AD-298). From
   1 s in total the notice after delivery says for how long, in one notice with a stop at
   the limit; such a dictation is never sent and never replaces selected text.
+  A restart opens the same microphone again, never what System Default means by then, and works
+  out the first-buffer limit from the new unit's format (AD-334). The recorder reaches Core Audio,
+  its timers and the clock only through `CaptureSurroundings`; tests never open an input. A change to
+  `AudioRecorder`, `CaptureStallPolicy`, `CaptureGap` or `MeetingCaptureSession` runs
+  `MicrophoneSequenceTests` and `MeetingMicrophoneSequenceTests` with `GLYVOX_LONG_TESTS=1`; keep the
+  shortest sequence of each fault as a fixed test.
 - Source builds sign ad-hoc through `Config/Signing.xcconfig` unless the git-ignored
   `Config/Local.xcconfig` names a team (`Config/Local.xcconfig.example`).
   `scripts/generate-project.py` creates it for the pinned team when that certificate
