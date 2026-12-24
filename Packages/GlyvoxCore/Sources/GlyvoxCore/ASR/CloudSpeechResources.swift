@@ -21,6 +21,14 @@ enum CloudSpeechResources {
         value.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil
     }
 
+    /// Ends a transcription's use of its copies, whether it has the text, failed or was cancelled.
+    /// `copies` deletes them in the background (AD-325). Without a list on disk this waits.
+    static func release(_ list: [CloudCopy], key: String, http: TranscriptionHTTP, copies: CloudCopies?) async {
+        guard !list.isEmpty else { return }
+        if let copies, await copies.release(list) { return }
+        await delete(list, key: key, http: http, copies: copies)
+    }
+
     /// Tries once to delete copies at their provider, with two seconds for each, and tells
     /// `copies` how that went. `CloudCopies` tries the others again later.
     static func delete(_ list: [CloudCopy], key: String, http: TranscriptionHTTP, copies: CloudCopies?) async {

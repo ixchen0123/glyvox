@@ -100,7 +100,7 @@ public struct AssemblyAITranscriber: Transcriber {
                 engine = "assemblyAI:\(used)"
                 Self.log.notice("AssemblyAI replaced \(model, privacy: .public) with \(used, privacy: .public)")
             }
-            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
             made = []
             try Task.checkCancellation()
             var transcript = Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), language: job.language_code ?? hints.isoLanguage,
@@ -112,7 +112,7 @@ public struct AssemblyAITranscriber: Transcriber {
             }), engine: engine)
             return transcript
         } catch {
-            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
             throw error
         }
     }

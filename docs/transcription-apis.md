@@ -269,12 +269,15 @@ cancellation.
 ### Deleting copies at providers
 
 Soniox, AssemblyAI, Speechmatics and Gemini keep what a dictation sends them until it is
-deleted. Each dictation tries that once before its text is delivered, with two seconds
-for each copy, and a failed deletion never discards a transcript. `CloudCopies` (AD-324)
-finishes the rest. It lists a job or file as soon as the provider returns its ID, and
-removes it once the provider confirms the deletion or answers 404 or 410. A crash, a lost
-connection or a job that still runs (Soniox answers 409) therefore only delays the
-deletion.
+deleted. `CloudCopies` (AD-324) lists a job or file as soon as the provider returns its ID,
+and removes it once the provider confirms the deletion or answers 404 or 410. A crash, a
+lost connection or a job that still runs (Soniox answers 409) therefore only delays the
+deletion, and a failed deletion never discards a transcript.
+
+A dictation that has its text, fails or is cancelled hands its copies to the list and ends
+at once (AD-325). One background task then deletes what is due, one copy after another with
+two seconds for each, so neither the text, the speech timings nor the next dictation waits.
+Quitting does not wait either: the copies are already listed as due for the next launch.
 
 - `cloud-copies.json` in the data folder holds the kind and ID of each copy, its date, the
   number of refusals and the next try: no text, audio, address or key. The kind decides the
@@ -286,9 +289,13 @@ deletion.
 - The key saved now is used. After a change to another account's key, that account answers
   that it has no such copy, or refuses; the provider's limit then applies.
 - Remove History and Remove Audio Files try the whole list at once and keep what is left.
-  Reset tries once more before it removes the keys, and its last screen names each provider
-  that may still hold a copy.
-- Only the copy of the app that owns the data folder reads or writes the list. Custom
+  Reset tries once more before it removes the keys, including copies whose background
+  deletion has no answer yet, and its last screen names each provider that may still hold a
+  copy.
+- Only the copy of the app that owns the data folder reads or writes the list. Without a
+  list on disk (another copy of the app, a list that could not be saved, or after Reset) a
+  dictation deletes its copies before it returns, since nobody would know their IDs after a
+  crash. Custom
   servers and the other providers return no ID for what they receive, so nothing is listed.
 
 | Provider | Deleted by itself (checked 2026-12-24) | What Glyvox deletes |

@@ -87,11 +87,10 @@ public struct SonioxTranscriber: Transcriber {
                 guard let text = token.text, let start = token.start_ms, let end = token.end_ms else { return nil }
                 return .init(text: text, start: start / 1000, end: end / 1000, probability: token.confidence)
             }), engine: id)
-            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
-            transcript.latencyMs = Int(Date().timeIntervalSince(started) * 1000)
+            await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
             return transcript
         } catch {
-            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
             throw error
         }
     }

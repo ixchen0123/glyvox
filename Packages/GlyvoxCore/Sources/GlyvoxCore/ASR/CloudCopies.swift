@@ -104,9 +104,13 @@ public actor CloudCopies {
     private var unknown: [RawJSON] = []
     /// A transcription or a try is using these.
     private var inUse: Set<CloudCopy> = []
+    /// Whether the file holds the list as it is now.
+    private var isSaved = false
     private var isLoaded = false
     private var isClosed = false
     private var timer: Task<Void, Never>?
+    /// The one task that deletes what is due, however many dictations end meanwhile (AD-325).
+    private(set) var worker: Task<Void, Never>?
 
     /// `file` is nil for a copy of the app that does not own the data folder.
     /// `credentialReader` must never ask the person for access.
@@ -121,7 +125,7 @@ public actor CloudCopies {
     /// Goes on with what an earlier run left. Call once the data folder may be used.
     public func start() { load(); schedule() }
 
-    /// Lists a copy a transcription has just made. That transcription deletes it itself.
+    /// Lists a copy a transcription has just made. That transcription says when it is done with it.
     func add(_ copy: CloudCopy) {
         guard !isClosed, copy.url != nil else { return }
         load()
@@ -129,6 +133,19 @@ public actor CloudCopies {
         guard !entries.contains(where: { $0.copy == copy }) else { return }
         entries.append(Entry(copy: copy, since: clock.now(), next: clock.now()))
         save()
+    }
+
+    /// Takes over the copies of a transcription that is done with them, so its text does not wait
+    /// for their deletion (AD-325). False when they are not all in the file: after a crash nobody
+    /// would know their IDs, so the transcription must delete them before it ends.
+    func release(_ copies: [CloudCopy]) -> Bool {
+        guard !isClosed, isSaved, copies.allSatisfy({ copy in entries.contains { $0.copy == copy } }) else { return false }
+        for index in entries.indices where copies.contains(entries[index].copy) {
+            inUse.remove(entries[index].copy)
+            entries[index].next = clock.now()
+        }
+        deleteDue()
+        return true
     }
 
     func tried(_ copy: CloudCopy, _ outcome: Outcome) {
@@ -158,10 +175,12 @@ public actor CloudCopies {
     /// again. Returns what to tell the person about each provider that may still hold a copy.
     public func finishForReset() async -> [String] {
         load()
-        // Everything at once: each try ends within two seconds.
+        // Everything at once: each try ends within two seconds. That includes a copy another try or
+        // a cancelled dictation still holds. Deleting it twice does no harm, and skipping it would
+        // leave its deletion to a key that is about to go.
         await withTaskGroup(of: Void.self) { group in
             for kinds in Dictionary(grouping: entries.map(\.copy), by: \.provider).values {
-                group.addTask { await self.run(kinds, until: Date().addingTimeInterval(10)) }
+                group.addTask { await self.run(kinds, until: Date().addingTimeInterval(10), takesOver: true) }
             }
         }
         isClosed = true
@@ -179,7 +198,8 @@ public actor CloudCopies {
 
     private func schedule() {
         timer?.cancel(); timer = nil
-        guard !isClosed, let next = entries.filter({ !inUse.contains($0.copy) }).map(\.next).min() else { return }
+        // The worker comes back here when it is done.
+        guard !isClosed, worker == nil, let next = entries.filter({ !inUse.contains($0.copy) }).map(\.next).min() else { return }
         // A clock that was set back must not put a try off for longer than any delay.
         let wait = min(max(0, next.timeIntervalSince(clock.now())), Self.maximumDelay)
         let sleep = clock.sleep
@@ -190,21 +210,36 @@ public actor CloudCopies {
         }
     }
 
-    private func timerFired() async {
-        // Detached from the timer, which `schedule()` cancels.
+    private func timerFired() {
         timer = nil
-        await Task { await self.runDue() }.value
+        deleteDue()
     }
 
-    func runDue() async {
+    private func deleteDue() {
+        guard worker == nil, !isClosed else { return }
+        // Its own task: neither the timer nor a cancelled dictation may cancel it.
+        worker = Task {
+            // Every try moves its copy to a later time or off the list, so this ends.
+            while !isClosed, !due.isEmpty { await runDue() }
+            worker = nil
+            schedule()
+        }
+    }
+
+    private var due: [CloudCopy] {
         let limit = clock.now()
-        await run(entries.filter { $0.next <= limit || $0.next.timeIntervalSince(limit) > Self.maximumDelay }.map(\.copy))
+        return entries.filter {
+            !inUse.contains($0.copy) && ($0.next <= limit || $0.next.timeIntervalSince(limit) > Self.maximumDelay)
+        }.map(\.copy)
     }
 
-    private func run(_ copies: [CloudCopy], until end: Date = .distantFuture) async {
+    func runDue() async { await run(due) }
+
+    private func run(_ copies: [CloudCopy], until end: Date = .distantFuture, takesOver: Bool = false) async {
         // A job goes before the file it reads.
         for copy in copies.sorted(by: { $0.kind == .sonioxJob && $1.kind != .sonioxJob }) {
-            guard !isClosed, Date() < end, !inUse.contains(copy), let index = entries.firstIndex(where: { $0.copy == copy }) else { continue }
+            guard !isClosed, Date() < end, takesOver || !inUse.contains(copy),
+                  let index = entries.firstIndex(where: { $0.copy == copy }) else { continue }
             guard clock.now() < entries[index].since.addingTimeInterval(Double(copy.daysKept) * 86400) else {
                 entries.remove(at: index); save(); continue
             }
@@ -240,12 +275,14 @@ public actor CloudCopies {
     private func save() {
         guard let file, !isClosed else { return }
         do {
+            isSaved = false
             if entries.isEmpty, unknown.isEmpty {
                 if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
                 return
             }
             let known = try JSONDecoder().decode([RawJSON].self, from: JSONEncoder().encode(entries))
             try JSONEncoder().encode(Saved(copies: known + unknown)).write(to: file, options: .atomic)
+            isSaved = true
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
         } catch {
             // Still in memory, and written with the next change.

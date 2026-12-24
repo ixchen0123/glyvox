@@ -90,12 +90,12 @@ public struct GeminiTranscriber: Transcriber {
                 throw TranscriberError.invalidResponse
             }
             let text = content.compactMap(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
-            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
             made = []
             try Task.checkCancellation()
             return Transcript(text: text, language: hints.isoLanguage, engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
         } catch {
-            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
             throw error
         }
     }

@@ -62,13 +62,13 @@ public struct SpeechmaticsTranscriber: Transcriber {
             var components = URLComponents(url: Self.base.appendingPathComponent("jobs/\(created.id)/transcript"), resolvingAgainstBaseURL: false)!
             components.queryItems = [URLQueryItem(name: "format", value: "txt")]
             guard let text = String(data: try await reader.data(components.url!), encoding: .utf8) else { throw TranscriberError.invalidResponse }
-            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
             made = []
             try Task.checkCancellation()
             return Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), language: hints.isoLanguage,
                               engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
         } catch {
-            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
             throw error
         }
     }
