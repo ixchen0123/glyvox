@@ -40,6 +40,39 @@ final class PhoneFailureTests: XCTestCase {
                        "Recording stopped because the audio could not be written. What you recorded until then is saved. (\(system.localizedDescription))")
     }
 
+    /// AD-262: a recording that waits for a retry is only in memory. Every page that asks to close
+    /// Glyvox looks for one when it is shown, not when the failure happened at launch.
+    @MainActor func testNothingAsksToCloseGlyvoxWhileARecordingWaits() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-Waiting-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        // Folders in place of the files, so none of them opens.
+        for name in ["history.sqlite", "profiles.json", "dictionary.json"] {
+            try FileManager.default.createDirectory(at: folder.appendingPathComponent(name), withIntermediateDirectories: true)
+        }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let container = MobileContainer(defaults: defaults, directory: folder)
+        XCTAssertNil(container.history)
+        XCTAssertTrue(container.profiles.unreadableOriginal)
+        XCTAssertTrue(container.dictionary.unreadableOriginal)
+        func shown() throws -> [String] {
+            let keeps = container.dictation.kept != nil
+            return [try XCTUnwrap(container.historyError), try XCTUnwrap(container.transcribe.issue),
+                    PhoneFailure.profilesUnreadable.text(keepsRecording: keeps), PhoneFailure.vocabularyUnreadable.text(keepsRecording: keeps)]
+        }
+        let usual = try shown()
+        XCTAssertTrue(usual[0].hasPrefix("History could not be opened, so new dictations aren’t saved. Close Glyvox and open it again. ("), usual[0])
+        XCTAssertEqual(usual[1], "Files and recordings can’t be transcribed because History could not be opened. Close Glyvox and open it again.")
+        for text in usual { XCTAssertTrue(text.contains(". Close Glyvox and open it again."), text) }
+
+        container.dictation.showPreviewKept(seconds: 83, reason: "Offline")
+        for text in try shown() {
+            XCTAssertTrue(text.contains(". Retry or discard the recording waiting on Home first. Then close Glyvox and open it again."), text)
+            XCTAssertFalse(text.contains(". Close Glyvox"), text)
+        }
+        container.dictation.discardKept()
+        XCTAssertEqual(try shown(), usual)
+    }
+
     func testModelListNamesTheFieldsBesideIt() {
         XCTAssertEqual(PhoneFailure.modelList(RefinerError.http(status: 403, body: "")),
                        "The provider rejected this API key. Check it, then load the models again.")

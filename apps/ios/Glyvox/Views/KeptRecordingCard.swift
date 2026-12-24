@@ -49,7 +49,7 @@ struct KeptRecordingCard: View {
             SoftButtonPair { actions }
             VStack(alignment: .leading, spacing: 4) {
                 Text("If the next one fails too, it replaces this one.")
-                Text("This recording is also lost if iOS closes Glyvox.")
+                Text("This recording isn’t saved. It’s lost if Glyvox closes.")
                     .foregroundStyle(.secondary)
             }
             .font(.footnote)

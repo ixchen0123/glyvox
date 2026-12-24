@@ -12,9 +12,13 @@ import SwiftUI
 /// AD-352: `no-speech` empties the sample transcript, and `own-server` and `own-server-here` choose a
 /// server of one's own without an address and with this iPhone's. `-GlyvoxScroll <0…1>`
 /// opens pages that far down, for the parts below the first screenful.
+/// `history-closed-kept` adds a recording that waits for a retry, and `files-unreadable` opens profiles
+/// and vocabulary where neither can be read.
 enum DebugFailure: String {
     case start, key, unsaved, refinement, models
     case historyClosed = "history-closed"
+    case historyClosedKept = "history-closed-kept"
+    case filesUnreadable = "files-unreadable"
     case historyRead = "history-read"
     case recording, recovered, file, keyboard
     case retiring, switching
@@ -73,7 +77,17 @@ enum DebugFailure: String {
     }
 
     static func directory(_ usual: URL) -> URL {
-        current == .historyClosed ? URL(fileURLWithPath: "/dev/null/glyvox") : usual
+        [.historyClosed, .historyClosedKept].contains(current) ? URL(fileURLWithPath: "/dev/null/glyvox") : usual
+    }
+
+    /// Folders stand where the files belong, so nothing can be read there.
+    static func stores(_ usual: URL) -> URL {
+        guard current == .filesUnreadable else { return usual }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-unreadable")
+        for name in ["profiles.json", "dictionary.json"] {
+            try? FileManager.default.createDirectory(at: folder.appendingPathComponent(name), withIntermediateDirectories: true)
+        }
+        return folder
     }
 
     @MainActor
@@ -125,7 +139,9 @@ enum DebugFailure: String {
         case .ownServerHere:
             container.settings.llm.selectOnPhone(.openAICompatible)
             container.settings.llm.baseURL = LLMProviderKind.openAICompatible.defaultBaseURL
-        case .key, .historyClosed, .historyRead, .gaps, .transcriptFailed, .noSpeech: break
+        case .historyClosedKept:
+            container.dictation.showPreviewKept(seconds: 83, reason: FailureText.reason(URLError(.notConnectedToInternet)))
+        case .key, .historyClosed, .filesUnreadable, .historyRead, .gaps, .transcriptFailed, .noSpeech: break
         }
     }
 }

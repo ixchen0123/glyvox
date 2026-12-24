@@ -486,7 +486,7 @@ public final class MobileDictation {
     }
 
     private static var notSaved: String {
-        String(localized: "This dictation isn’t saved in History. Copy the text before you dictate again.", bundle: .module)
+        String(localized: "This dictation isn’t saved in History. Copy the text before you dictate again or close Glyvox.", bundle: .module)
     }
 
     #if DEBUG

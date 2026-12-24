@@ -26,7 +26,16 @@ final class TranscribeController {
     private(set) var recordingStartedAt: Date? {
         didSet { activity.showRecording(since: recordingStartedAt) }
     }
-    private(set) var issue: String?
+    private(set) var issue: String? {
+        get { untilReopened?.text(keepsRecording: keepsRecording()) ?? endingIssue }
+        set {
+            untilReopened = nil
+            endingIssue = newValue
+        }
+    }
+    private var endingIssue: String?
+    /// Shown instead, in words that depend on what waits for a retry at that moment.
+    private var untilReopened: PhoneFailure.UntilReopened?
     /// iOS asks for the microphone only once; after a no, only its Settings app can allow it.
     private(set) var microphoneDenied = false
     /// A recording is being opened or saved, so no other one can start.
@@ -44,6 +53,8 @@ final class TranscribeController {
     var isRecording: Bool { recordingStartedAt != nil }
     /// Set by the container: dictation and its keyboard session hold the microphone.
     @ObservationIgnored var dictationHoldsMicrophone: () -> Bool = { false }
+    /// Set by the container: a dictation without text waits on Home, only in memory.
+    @ObservationIgnored var keepsRecording: () -> Bool = { false }
     /// Set by the container: stops the given recording if it plays, or without one whatever plays.
     @ObservationIgnored var stopPlayback: (_ recordingID: String?) -> Void = { _ in }
 
@@ -112,10 +123,7 @@ final class TranscribeController {
         recorder.interruptionHandler = { [weak self] error in
             Task { @MainActor in self?.endRecording(because: error) }
         }
-        if history == nil {
-            // Import and Record cannot do anything until History opens.
-            issue = String(localized: "Files and recordings can’t be transcribed because History could not be opened. Close Glyvox and open it again.")
-        }
+        if history == nil { untilReopened = PhoneFailure.transcribeClosed }
     }
 
     /// Long recordings go to disk while they run, never into memory.
@@ -153,7 +161,7 @@ final class TranscribeController {
             #endif
             unreadableTranscripts = page.unreadable
         } catch {
-            issue = PhoneFailure.transcripts(error)
+            untilReopened = PhoneFailure.transcripts(error)
         }
     }
 

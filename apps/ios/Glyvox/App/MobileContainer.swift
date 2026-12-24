@@ -13,7 +13,8 @@ final class MobileContainer {
     let profiles: ProfileStore
     let dictionary: DictionaryStore
     let history: HistoryStore?
-    let historyError: String?
+    private let historyClosed: PhoneFailure.UntilReopened?
+    var historyError: String? { historyClosed?.text(keepsRecording: dictation.kept != nil) }
     /// Which speech engines are loading or in memory.
     let engineStatus = EngineStatus()
     let factory: EngineFactory
@@ -41,18 +42,23 @@ final class MobileContainer {
             settings.llm.select(.none)
         }
         mobile = MobileSettings(defaults: defaults)
-        profiles = ProfileStore(directory: directory)
-        dictionary = DictionaryStore(directory: directory)
+        #if DEBUG
+        let stores = DebugFailure.stores(directory)
+        #else
+        let stores = directory
+        #endif
+        profiles = ProfileStore(directory: stores)
+        dictionary = DictionaryStore(directory: stores)
         do {
             #if DEBUG
             history = try HistoryStore(directory: DebugFailure.directory(directory))
             #else
             history = try HistoryStore(directory: directory)
             #endif
-            historyError = nil
+            historyClosed = nil
         } catch {
             history = nil
-            historyError = PhoneFailure.historyClosed(error)
+            historyClosed = PhoneFailure.historyClosed(error)
             Self.log.error("history unavailable: \(error.localizedDescription, privacy: .public)")
         }
         // Goes on deleting dictation copies that a cloud speech provider still has (AD-324).
@@ -77,6 +83,7 @@ final class MobileContainer {
         transcribe.dictationHoldsMicrophone = { [weak controller, weak dictation] in
             controller?.isSessionActive == true || (dictation.map { $0.phase != .idle } ?? false)
         }
+        transcribe.keepsRecording = { [weak dictation] in dictation?.kept != nil }
         controller.otherCaptureActive = { [weak transcribe] in transcribe?.isRecording == true }
         // Playing gives way to all of them.
         let player = self.player

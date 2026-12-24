@@ -29,7 +29,8 @@ public final class ProfileStore {
     /// The saved file could not be read and is kept under another name. Saving again does not
     /// hide this: it stays until the person dismisses it (AD-326).
     public private(set) var setAsideNotice: String?
-    private var unreadableOriginal = false
+    /// The saved file could not be opened, so nothing is saved over it until the next launch.
+    public private(set) var unreadableOriginal = false
     private let fileURL: URL
 
     private struct Persisted: Codable {

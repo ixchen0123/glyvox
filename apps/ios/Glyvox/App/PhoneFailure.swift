@@ -12,17 +12,46 @@ enum PhoneFailure {
         FailureText.because(String(localized: "The keyboard session didn’t start."), error)
     }
 
+    /// A failure that lasts until Glyvox opens again. What to do about it is decided whenever it
+    /// is shown: a recording that waits for a retry is only in memory, so closing Glyvox would
+    /// lose it (AD-262).
+    struct UntilReopened {
+        let what: String
+        var cause: (any Error)?
+
+        func text(keepsRecording: Bool) -> String {
+            let next = keepsRecording
+                ? String(localized: "Retry or discard the recording waiting on Home first. Then close Glyvox and open it again.")
+                : String(localized: "Close Glyvox and open it again.")
+            let text = FailureText.sentences(what, next)
+            return cause.map { FailureText.because(text, $0) } ?? text
+        }
+    }
+
     /// History could not be opened at launch, so nothing is read or saved until the next one.
-    static func historyClosed(_ error: any Error) -> String {
-        FailureText.because(String(localized: "History could not be opened, so new dictations aren’t saved. Close Glyvox and open it again."), error)
+    static func historyClosed(_ error: any Error) -> UntilReopened {
+        UntilReopened(what: String(localized: "History could not be opened, so new dictations aren’t saved."), cause: error)
+    }
+
+    /// Import and Record cannot do anything until History opens.
+    static var transcribeClosed: UntilReopened {
+        UntilReopened(what: String(localized: "Files and recordings can’t be transcribed because History could not be opened."))
+    }
+
+    static var profilesUnreadable: UntilReopened {
+        UntilReopened(what: String(localized: "Your profiles could not be read, so changes aren’t saved. The saved file is unchanged."))
+    }
+
+    static var vocabularyUnreadable: UntilReopened {
+        UntilReopened(what: String(localized: "Your vocabulary could not be read, so changes aren’t saved. The saved file is unchanged."))
     }
 
     static func historyRead(_ error: any Error) -> String {
         FailureText.because(String(localized: "History could not be read."), error)
     }
 
-    static func transcripts(_ error: any Error) -> String {
-        FailureText.because(String(localized: "Your transcripts could not be loaded. Close Glyvox and open it again."), error)
+    static func transcripts(_ error: any Error) -> UntilReopened {
+        UntilReopened(what: String(localized: "Your transcripts could not be loaded."), cause: error)
     }
 
     static func fileImport(_ error: any Error) -> String {

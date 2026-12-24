@@ -55,7 +55,7 @@ final class MobileDictationFailureTests: XCTestCase {
         XCTAssertNil(setup.dictation.record(lost, delivery: .copied))
         let unsaved = try XCTUnwrap(setup.dictation.unsaved)
         XCTAssertEqual(unsaved.id, lost.id)
-        let words = "This dictation isn’t saved in History. Copy the text before you dictate again."
+        let words = "This dictation isn’t saved in History. Copy the text before you dictate again or close Glyvox."
         XCTAssertTrue(unsaved.reason.hasPrefix(words + " ("), unsaved.reason)
 
         // A History that never opened saves nothing either.

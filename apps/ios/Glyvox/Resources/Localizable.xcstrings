@@ -845,30 +845,30 @@
         }
       }
     },
-    "Files and recordings can’t be transcribed because History could not be opened. Close Glyvox and open it again." : {
+    "Files and recordings can’t be transcribed because History could not be opened." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pueden transcribir archivos ni grabaciones porque no se pudo abrir el historial. Cierra Glyvox y vuelve a abrirlo."
+            "value" : "No se pueden transcribir archivos ni grabaciones porque no se pudo abrir el historial."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "履歴を開けなかったため、ファイルや録音を文字起こしできません。Glyvox を終了して、もう一度開いてください。"
+            "value" : "履歴を開けなかったため、ファイルや録音を文字起こしできません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法打开历史记录，所以不能转录文件或录音。请关闭 Glyvox，然后重新打开。"
+            "value" : "无法打开历史记录，所以不能转录文件或录音。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法打開記錄，所以不能轉錄檔案或錄音。請關閉 Glyvox，再重新打開。"
+            "value" : "無法打開記錄，所以不能轉錄檔案或錄音。"
           }
         }
       }
@@ -2133,30 +2133,142 @@
         }
       }
     },
-    "History could not be opened, so new dictations aren’t saved. Close Glyvox and open it again." : {
+    "History could not be opened, so new dictations aren’t saved." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo abrir el historial, así que los dictados nuevos no se guardan. Cierra Glyvox y vuelve a abrirlo."
+            "value" : "No se pudo abrir el historial, así que los dictados nuevos no se guardan."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "履歴を開けなかったため、新しい音声入力は保存されません。Glyvox を終了して、もう一度開いてください。"
+            "value" : "履歴を開けなかったため、新しい音声入力は保存されません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法打开历史记录，所以新的听写不会保存。请关闭 Glyvox，然后重新打开。"
+            "value" : "无法打开历史记录，所以新的听写不会保存。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法打開記錄，所以新的聽寫不會儲存。請關閉 Glyvox，再重新打開。"
+            "value" : "無法打開記錄，所以新的聽寫不會儲存。"
+          }
+        }
+      }
+    },
+    "Close Glyvox and open it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra Glyvox y vuelve a abrirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox を終了して、もう一度開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请关闭 Glyvox，然后重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請關閉 Glyvox，再重新打開。"
+          }
+        }
+      }
+    },
+    "Retry or discard the recording waiting on Home first. Then close Glyvox and open it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero reintenta o descarta la grabación pendiente en Inicio. Luego cierra Glyvox y vuelve a abrirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に「ホーム」で未処理の録音を再試行するか破棄してください。そのあと Glyvox を終了して、もう一度開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先在“主页”重试或丢弃等待重试的录音，再关闭并重新打开 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先到「首頁」重試或捨棄等待重試的錄音，再關閉並重新打開 Glyvox。"
+          }
+        }
+      }
+    },
+    "Your profiles could not be read, so changes aren’t saved. The saved file is unchanged." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los perfiles, así que los cambios no se guardan. El archivo guardado sigue igual."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モードを読み込めなかったため、変更は保存されません。保存済みのファイルはそのままです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取模式，所以更改不会保存。已保存的文件没有变动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取模式，所以變更不會儲存。已儲存的檔案沒有更動。"
+          }
+        }
+      }
+    },
+    "Your vocabulary could not be read, so changes aren’t saved. The saved file is unchanged." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el vocabulario, así que los cambios no se guardan. El archivo guardado sigue igual."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語彙を読み込めなかったため、変更は保存されません。保存済みのファイルはそのままです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取词汇，所以更改不会保存。已保存的文件没有变动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取詞彙，所以變更不會儲存。已儲存的檔案沒有更動。"
           }
         }
       }
@@ -5942,30 +6054,30 @@
         }
       }
     },
-    "This recording is also lost if iOS closes Glyvox." : {
+    "This recording isn’t saved. It’s lost if Glyvox closes." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También se pierde si iOS cierra Glyvox."
+            "value" : "Esta grabación no está guardada. Se pierde si Glyvox se cierra."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS が Glyvox を終了した場合も、この録音は失われます。"
+            "value" : "この録音は保存されていません。Glyvox が終了すると失われます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS 关闭 Glyvox 时，这段录音也会消失。"
+            "value" : "这段录音没有保存，Glyvox 关闭后就会丢失。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS 關閉 Glyvox 時，這段錄音也會消失。"
+            "value" : "這段錄音沒有儲存，Glyvox 一關閉就會不見。"
           }
         }
       }
@@ -6614,30 +6726,30 @@
         }
       }
     },
-    "Your transcripts could not be loaded. Close Glyvox and open it again." : {
+    "Your transcripts could not be loaded." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron cargar tus transcripciones. Cierra Glyvox y vuelve a abrirlo."
+            "value" : "No se pudieron cargar tus transcripciones."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こしを読み込めませんでした。Glyvox を終了して、もう一度開いてください。"
+            "value" : "文字起こしを読み込めませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法加载转录文本。请关闭 Glyvox，然后重新打开。"
+            "value" : "无法加载转录文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法載入逐字稿。請關閉 Glyvox，再重新打開。"
+            "value" : "無法載入逐字稿。"
           }
         }
       }

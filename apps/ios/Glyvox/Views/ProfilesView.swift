@@ -6,6 +6,7 @@ import SwiftUI
 struct ProfilesView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(AppSettings.self) private var settings
+    @Environment(MobileDictation.self) private var dictation
 
     var body: some View {
         SoftPage {
@@ -19,7 +20,9 @@ struct ProfilesView: View {
                     }
                 }
             }
-            if let error = profiles.persistenceError {
+            if profiles.unreadableOriginal {
+                SoftCard { StorageNotice(message: PhoneFailure.profilesUnreadable.text(keepsRecording: dictation.kept != nil)) }
+            } else if let error = profiles.persistenceError {
                 SoftCard { StorageNotice(message: error, retry: profiles.retrySave) }
             }
             if let notice = profiles.setAsideNotice {
@@ -61,12 +64,15 @@ struct ProfilesView: View {
 /// applied last, after refinement, as on the Mac.
 struct VocabularyView: View {
     @Environment(DictionaryStore.self) private var dictionary
+    @Environment(MobileDictation.self) private var dictation
     @State private var editing: DictionaryEntry?
     @State private var adding = false
 
     var body: some View {
         List {
-            if let error = dictionary.persistenceError {
+            if dictionary.unreadableOriginal {
+                Section { StorageNotice(message: PhoneFailure.vocabularyUnreadable.text(keepsRecording: dictation.kept != nil)) }
+            } else if let error = dictionary.persistenceError {
                 Section { StorageNotice(message: error, retry: dictionary.retrySave) }
             }
             if let notice = dictionary.setAsideNotice {
@@ -128,12 +134,13 @@ struct VocabularyView: View {
 private struct StorageNotice: View {
     let message: String
     var action: LocalizedStringKey = "Retry Saving"
-    let retry: () -> Void
+    /// Nil when nothing on this page can change it.
+    var retry: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(message).font(.footnote).foregroundStyle(.secondary)
-            Button(action, action: retry).frame(minHeight: MobileTheme.touchTarget)
+            if let retry { Button(action, action: retry).frame(minHeight: MobileTheme.touchTarget) }
         }
     }
 }
