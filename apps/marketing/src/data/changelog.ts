@@ -53,7 +53,6 @@ export const changelog: ChangelogEntry[] = [
     date: "2026-12-24",
     title: "Saved recordings and transcripts are better protected",
     changes: [
-      // Draft: true only once dictation cleanup uses savedAudioCutoff().
       {
         title: "Losing your settings no longer deletes recordings",
         description:
