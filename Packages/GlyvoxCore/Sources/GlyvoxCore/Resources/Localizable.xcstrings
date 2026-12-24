@@ -1356,34 +1356,6 @@
         }
       }
     },
-    "13 languages, with optional language hints." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "13 idiomas, con sugerencias de idioma opcionales."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "13 言語。言語のヒントは任意で指定できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "13 种语言，可选提供语言提示。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "13 種語言，可選擇提供語言提示。"
-          }
-        }
-      }
-    },
     "18 languages" : {
       "localizations" : {
         "es" : {
@@ -1492,34 +1464,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "30 天"
-          }
-        }
-      }
-    },
-    "60+ languages, including switches between them in one sentence." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más de 60 idiomas, incluidos cambios entre ellos en una misma frase."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "60 以上の言語。1 つの文の中での言語の切り替えにも対応。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "60 多种语言，同一句中切换语言也没问题。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "60 多種語言，同一句中切換語言也沒問題。"
           }
         }
       }
@@ -4768,34 +4712,6 @@
         }
       }
     },
-    "Broad language coverage; select a speech language before recording." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amplia cobertura de idiomas; selecciona un idioma de voz antes de grabar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "幅広い言語に対応。録音する前に音声の言語を選択してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语言范围广；录音前请先选择语音语言。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語言範圍廣泛；錄音前請先選擇語音語言。"
-          }
-        }
-      }
-    },
     "Broad language support" : {
       "localizations" : {
         "es" : {
@@ -6378,34 +6294,6 @@
         }
       }
     },
-    "Dedicated transcription in verbatim mode, with automatic language detection." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcripción dedicada en modo literal, con detección automática del idioma."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "逐語モードの専用文字起こし。言語は自動検出されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以逐字模式专门转录，并自动检测语言。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以逐字模式專門轉錄，並自動偵測語言。"
-          }
-        }
-      }
-    },
     "Deepgram states its non-Whisper models return results faster than its Whisper models. No comparable latency is published." : {
       "localizations" : {
         "es" : {
@@ -6902,34 +6790,6 @@
         }
       }
     },
-    "Enhanced recognition. Automatic detection chooses one predominant language." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconocimiento mejorado. La detección automática elige un idioma predominante."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "強化された認識。自動検出では主要な言語が 1 つ選ばれます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "增强识别。自动检测会选择一种主要语言。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "強化辨識。自動偵測會選擇一種主要語言。"
-          }
-        }
-      }
-    },
     "Enter an API key before testing." : {
       "localizations" : {
         "es" : {
@@ -7038,34 +6898,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "失敗：%@"
-          }
-        }
-      }
-    },
-    "Fast inference for short dictation; trades some accuracy for speed." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inferencia rápida para dictados cortos; sacrifica algo de precisión a cambio de velocidad."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "短い音声入力向けの高速な推論。精度を少し犠牲にして速度を優先します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适合短听写的快速推理；牺牲部分准确率换取速度。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "適合短聽寫的快速推論；犧牲部分準確度換取速度。"
           }
         }
       }
@@ -9472,34 +9304,6 @@
         }
       }
     },
-    "Native transcription with automatic language detection and dictionary hints." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcripción nativa con detección automática del idioma y sugerencias de tu vocabulario."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ネイティブの文字起こし。言語の自動検出と語彙のヒントに対応しています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原生转录，支持自动语言检测和词汇提示。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原生轉錄，支援自動語言偵測與詞彙提示。"
-          }
-        }
-      }
-    },
     "Needs %@ free. You’re %@ short." : {
       "comment" : "Free disk space a model download needs",
       "localizations" : {
@@ -10943,34 +10747,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "純淨波形"
-          }
-        }
-      }
-    },
-    "Quality-focused transcription across 90+ languages and varied accents." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcripción centrada en la calidad en más de 90 idiomas y diversos acentos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "品質重視の文字起こし。90 以上の言語とさまざまなアクセントに対応しています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注重质量的转录，支持 90 多种语言和各种口音。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注重品質的轉錄，支援 90 多種語言與各種口音。"
           }
         }
       }
@@ -12915,34 +12691,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小"
-          }
-        }
-      }
-    },
-    "Smart punctuation, dates and numbers. Auto-detects the dominant language." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puntuación, fechas y números inteligentes. Detecta automáticamente el idioma dominante."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "句読点、日付、数字を自動で整えます。主要な言語を自動検出します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "智能标点、日期和数字。自动检测主要语言。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "智慧標點、日期與數字。自動偵測主要語言。"
           }
         }
       }
@@ -17580,34 +17328,6 @@
         }
       }
     },
-    "Transcribes audio through OpenRouter's speech endpoint with a separate speech model choice." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcribe el audio mediante el endpoint de voz de OpenRouter con una elección de modelo de voz aparte."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenRouter の音声エンドポイントで音声を文字起こしします。音声モデルは別に選択できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 OpenRouter 的语音端点转录音频，并可单独选择语音模型。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "透過 OpenRouter 的語音端點轉錄音訊，並可另外選擇語音模型。"
-          }
-        }
-      }
-    },
     "Transcribing" : {
       "localizations" : {
         "es" : {
@@ -17870,34 +17590,6 @@
         }
       }
     },
-    "Universal-3.5 Pro and Universal-3.6 Pro batch preview." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Universal-3.5 Pro y versión preliminar por lotes de Universal-3.6 Pro."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Universal-3.5 Pro と Universal-3.6 Pro のバッチのプレビュー版。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Universal-3.5 Pro 和 Universal-3.6 Pro 批量预览版。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Universal-3.5 Pro 與 Universal-3.6 Pro 批次預覽版。"
-          }
-        }
-      }
-    },
     "Unknown speaker" : {
       "localizations" : {
         "es" : {
@@ -18118,34 +17810,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用所選的 Apple Speech 語言與地區；無法自動偵測。"
-          }
-        }
-      }
-    },
-    "Uses your dictionary as keyword hints with the current transcription model." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa tu vocabulario como sugerencias de palabras clave con el modelo de transcripción actual."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在の文字起こしモデルで、語彙をキーワードのヒントとして使用します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用当前转录模型，将你的词汇作为关键词提示。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以目前的轉錄模型，將你的詞彙作為關鍵字提示。"
           }
         }
       }
