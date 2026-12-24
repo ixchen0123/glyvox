@@ -7,7 +7,7 @@ import Observation
 struct ResetActions: Sendable {
     var removeCaches: @Sendable () throws -> Void
     var removeKeys: @Sendable () throws -> Void
-    var resetPreferences: @Sendable () throws -> Void
+    var resetPreferences: @MainActor @Sendable () async throws -> Void
     var resetPermissions: @Sendable () async throws -> Void
     /// Another build of the app that shares the data and may not take the lease.
     var otherCopyIsRunning: @MainActor @Sendable () -> Bool
@@ -16,7 +16,7 @@ struct ResetActions: Sendable {
     static let system = ResetActions(
         removeCaches: { try AppResetAdapters.removeAppCaches() },
         removeKeys: { try AppResetAdapters.removeProviderCredentials() },
-        resetPreferences: { try PreferenceReset().run(AppResetAdapters.preferenceDomains) },
+        resetPreferences: { try await PreferenceReset().run(AppResetAdapters.preferenceDomains) },
         resetPermissions: { try await AppResetAdapters.resetPermissions(bundleID: Bundle.main.bundleIdentifier ?? "") },
         otherCopyIsRunning: {
             NSWorkspace.shared.runningApplications.contains {
@@ -173,7 +173,7 @@ extension AppContainer {
                     try await Task.detached { try actions.removeKeys() }.value
                 },
                 .init("settings", title: String(localized: "Resetting preferences")) {
-                    try actions.resetPreferences()
+                    try await actions.resetPreferences()
                 },
                 .init("loginItem", title: String(localized: "Removing login item")) {
                     try self.loginItem.remove()

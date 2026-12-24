@@ -87,8 +87,8 @@ final class CleanupMac: Sendable {
         var settingsStay = 0
         /// How often settings were cleared again because the test kept them.
         var expectedRepeats = 0
-        /// Settings that were still there although nothing in the test kept them.
-        var unexplainedRepeat: String?
+        /// Settings that were still there right after clearing although nothing in the test kept them.
+        var unexplainedLeftover: String?
         var keychainWorks = true, permissionsWork = true, providerWorks = true
         var otherCopyRuns = false
         /// Files a provider still holds.
@@ -116,13 +116,14 @@ final class CleanupMac: Sendable {
                     }) else { return }
                     clear(domain)
                 }
-                // Repaired by the app or not, a repeat nobody asked for is a finding (AD-346).
+                if isKept { reset.pause = { _ in } }
+                // Gone late, cleared again or not cleared: when nothing here kept them, it is a finding (AD-346).
                 do {
-                    let repeats = try reset.run([TestScratch.domain(suite)])
-                    guard !repeats.isEmpty else { return }
-                    self.state.withLock { if isKept { $0.expectedRepeats += 1 } else { $0.unexplainedRepeat = "\(repeats.map { "\($0.left) left, \($0.leftOnSecondLook) on a second look" })" } }
+                    let found = try await reset.run([TestScratch.domain(suite)])
+                    guard !found.isEmpty else { return }
+                    self.state.withLock { if isKept { $0.expectedRepeats += 1 } else { $0.unexplainedLeftover = "\(found.map { "\($0.atOnce) at once, \($0.afterWaiting) after waiting" })" } }
                 } catch {
-                    if !isKept { self.state.withLock { $0.unexplainedRepeat = "\(error)" } }
+                    if !isKept { self.state.withLock { $0.unexplainedLeftover = "\(error)" } }
                     throw error
                 }
             },
@@ -692,8 +693,8 @@ final class CleanupSequenceWorld {
         }
         try checkProviders(contents)
         let outside = mac.state.withLock { $0 }
-        if let found = outside.unexplainedRepeat {
-            throw fail(.doneMeansGone, "Settings were still there after clearing, though nothing kept them: \(found)")
+        if let found = outside.unexplainedLeftover {
+            throw fail(.doneMeansGone, "Settings were still there right after clearing, though nothing kept them: \(found)")
         }
         if outside.expectedRepeats > 0 { reached.insert(.settingsRepeated) }
         if cleanup.error == CleanupError.settingsStay.localizedDescription {

@@ -4,17 +4,21 @@ import XCTest
 
 /// Reset looks whether what it deleted is gone (AD-346). Everything here is disposable: settings
 /// files in the test folder, never this Mac's preferences.
+@MainActor
 final class PreferenceResetTests: XCTestCase {
     private let marks = Set(AppResetAdapters.resetMarks.keys)
 
     /// A stand-in for macOS: what it answers and what the file holds.
+    @MainActor
     private final class Settings {
         var live: Set<String> = ["settings.asr", "settings.llm"], file: Set<String> = ["settings.asr", "settings.llm"]
         var clears = 0
         /// What each clearing does. More of them work as they should.
         var effects: [(Settings) -> Void] = []
-        var looks = 0
-        var onLook: (Settings, Int) -> Void = { _, _ in }
+        /// Every wait asked for. None of them takes time here.
+        var waits: [Duration] = []
+        /// What happens during a wait, by its number.
+        var onWait: (Settings, Int) -> Void = { _, _ in }
     }
 
     private func reset(_ settings: Settings) -> PreferenceReset {
@@ -24,25 +28,23 @@ final class PreferenceResetTests: XCTestCase {
             defer { settings.clears += 1 }
             if settings.clears < settings.effects.count { settings.effects[settings.clears](settings) } else { (settings.live, settings.file) = (marks, marks) }
         }
-        reset.names = { _ in
-            settings.looks += 1
-            settings.onLook(settings, settings.looks)
-            return (settings.live, settings.file)
-        }
+        reset.names = { _ in (settings.live, settings.file) }
+        reset.pause = { settings.waits.append($0); settings.onWait(settings, settings.waits.count) }
         return reset
     }
 
-    func testClearedSettingsAreClearedOnce() throws {
+    func testClearedSettingsAreClearedOnceWithoutWaiting() async throws {
         let settings = Settings()
-        XCTAssertEqual(try reset(settings).run(["fixture"]), [])
+        let found = try await reset(settings).run(["fixture"])
+        XCTAssertEqual(found, [])
         XCTAssertEqual(settings.clears, 1)
+        XCTAssertEqual(settings.waits, [])
     }
 
-    func testSettingsLeftAreClearedOnceMoreAndReported() throws {
-        let nothing: (Settings) -> Void = { _ in }
+    func testSettingsLeftAreClearedOnceMoreAndReported() async throws {
         let marks = marks
         let cases: [(name: String, effect: (Settings) -> Void, left: Int)] = [
-            ("no effect", nothing, 2 + marks.count),
+            ("no effect", { _ in }, 2 + marks.count),
             ("only the file stayed", { $0.live = marks }, 2),
             ("written back", { $0.live = marks.union(["settings.asr"]); $0.file = marks }, 1),
             ("the marks are missing", { $0.live = []; $0.file = [] }, marks.count),
@@ -50,43 +52,77 @@ final class PreferenceResetTests: XCTestCase {
         for (name, effect, left) in cases {
             let once = Settings()
             once.effects = [effect]
-            XCTAssertEqual(try reset(once).run(["fixture"]), [.init(domain: "fixture", left: left, leftOnSecondLook: left)], name)
+            let found = try await reset(once).run(["fixture"])
+            XCTAssertEqual(found, [.init(domain: "fixture", atOnce: left, afterWaiting: left)], name)
             XCTAssertEqual(once.clears, 2, name)
             XCTAssertEqual(once.live.union(once.file), marks, name)
 
             let twice = Settings()
             twice.effects = [effect, effect]
-            XCTAssertThrowsError(try reset(twice).run(["fixture"]), name) {
-                XCTAssertEqual($0.localizedDescription, CleanupError.settingsStay.localizedDescription)
-            }
+            do {
+                try await reset(twice).run(["fixture"])
+                XCTFail(name)
+            } catch { XCTAssertEqual(error.localizedDescription, CleanupError.settingsStay.localizedDescription, name) }
             XCTAssertEqual(twice.clears, 2, name)
+            XCTAssertEqual(twice.waits.reduce(.zero, +), .seconds(1), name)
             // Retry.
-            XCTAssertEqual(try reset(twice).run(["fixture"]), [], name)
+            let retried = try await reset(twice).run(["fixture"])
+            XCTAssertEqual(retried, [], name)
         }
     }
 
-    /// Tells a look that was too early from settings that stayed.
-    func testASecondLookIsReported() throws {
-        let settings = Settings()
+    /// A busy Mac writes the file a moment later: that worked, and nothing is cleared twice.
+    func testAFileWrittenLateIsNoFailure() async throws {
         let marks = marks
-        settings.effects = [{ _ in }]
-        settings.onLook = { settings, look in if look == 2 { (settings.live, settings.file) = (marks, marks) } }
-        XCTAssertEqual(try reset(settings).run(["fixture"]), [.init(domain: "fixture", left: 2 + marks.count, leftOnSecondLook: 0)])
+        for last in [1, PreferenceReset.waits.count] {
+            let settings = Settings()
+            settings.effects = [{ $0.live = marks }]
+            settings.onWait = { if $1 == last { $0.file = marks } }
+            let found = try await reset(settings).run(["fixture"])
+            XCTAssertEqual(found, [.init(domain: "fixture", atOnce: 2, afterWaiting: 0)])
+            XCTAssertEqual(settings.clears, 1)
+            XCTAssertEqual(settings.waits.count, last, "It goes on as soon as the file is clean")
+        }
     }
 
-    /// One domain that stays does not keep the others.
-    func testEveryDomainIsCleared() {
-        var cleared: [String] = []
+    /// AppKit saves the window's position while Glyvox stays open. It is not what Reset left behind.
+    func testWhatIsWrittenAfterTheOldSettingsAreGoneIsNoFailure() async throws {
+        let marks = marks, window = "NSWindow Frame main"
+        let settings = Settings()
+        settings.live.insert(window); settings.file.insert(window)
+        settings.effects = [{ $0.live = marks; $0.file = marks.union(["settings.asr"]) }]
+        settings.onWait = { settings, count in
+            settings.live = marks.union([window])
+            settings.file = count == 1 ? marks.union(["settings.asr", window]) : marks.union([window])
+        }
+        let found = try await reset(settings).run(["fixture"])
+        XCTAssertEqual(found, [.init(domain: "fixture", atOnce: 1, afterWaiting: 0)])
+        XCTAssertEqual(settings.clears, 1)
+        // Retry begins by clearing it as well.
+        settings.onWait = { _, _ in }
+        let again = try await reset(settings).run(["fixture"])
+        XCTAssertEqual(again, [])
+        XCTAssertEqual(settings.live.union(settings.file), marks)
+    }
+
+    /// One domain that stays keeps neither the others nor the person waiting longer.
+    func testEveryDomainIsClearedWithinTheSameSecond() async {
+        var cleared: [String] = [], waited = Duration.zero
         var reset = PreferenceReset()
         let marks = marks
         reset.clear = { cleared.append($0) }
-        reset.names = { $0 == "stays" ? (["settings.asr"], []) : (marks, marks) }
-        XCTAssertThrowsError(try reset.run(["stays", "goes"]))
-        XCTAssertEqual(cleared, ["stays", "stays", "goes"])
+        reset.names = { $0 == "goes" ? (marks, marks) : (["settings.asr"], []) }
+        reset.pause = { waited += $0 }
+        do {
+            try await reset.run(["stays", "goes", "stays too"])
+            XCTFail("Settings stayed")
+        } catch {}
+        XCTAssertEqual(cleared, ["stays", "goes", "stays too", "stays", "stays too"])
+        XCTAssertEqual(waited, .seconds(1))
     }
 
     /// With the real `UserDefaults`: macOS reports no failure in any of these.
-    func testAFileThatCannotBeWrittenIsNoticed() throws {
+    func testAFileThatCannotBeWrittenIsNoticed() async throws {
         enum Trouble: CaseIterable { case none, lockedFile, lockedFolder }
         for trouble in Trouble.allCases {
             let suite = "glyvox-preference-reset-\(UUID().uuidString)", domain = TestScratch.domain(suite)
@@ -106,13 +142,18 @@ final class PreferenceResetTests: XCTestCase {
             case .lockedFile: XCTAssertEqual(chflags(file, UInt32(UF_IMMUTABLE)), 0)
             case .lockedFolder: XCTAssertEqual(chmod(folder, 0o500), 0)
             }
-            if trouble == .none {
-                XCTAssertEqual(try PreferenceReset().run([domain]), [])
-            } else {
-                XCTAssertThrowsError(try PreferenceReset().run([domain]), "\(trouble)")
+            var reset = PreferenceReset()
+            if trouble != .none {
+                reset.pause = { _ in }
+                do {
+                    try await reset.run([domain])
+                    XCTFail("\(trouble)")
+                } catch { XCTAssertEqual(error.localizedDescription, CleanupError.settingsStay.localizedDescription) }
                 release()
-                XCTAssertNoThrow(try PreferenceReset().run([domain]), "Retry after \(trouble)")
+                reset = PreferenceReset()
             }
+            // At once, or as Retry.
+            try await reset.run([domain])
             XCTAssertEqual(PreferenceReset.namesInFile(of: domain), marks, "\(trouble)")
             XCTAssertNil(TestScratch.defaults(suite).string(forKey: "settings.asr"), "\(trouble)")
         }
