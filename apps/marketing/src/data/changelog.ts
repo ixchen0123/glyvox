@@ -47,6 +47,72 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-37-5",
+    version: "0.37.5",
+    date: "2026-12-24",
+    title: "What you typed, quitting and shortcuts are more dependable",
+    changes: [
+      {
+        title: "Unsaved text stays when you leave the page",
+        description:
+          "If you left Profiles or Vocabulary while typing, or closed the window, what you had not saved was gone. It is now there when you come back, and Glyvox asks before it quits. A profile name that is already taken stays in its field with the reason.",
+        kind: "fixed",
+      },
+      {
+        title: "Quitting says what would be lost",
+        description:
+          "The question before quitting named every kind of work at once. It now lists only what is unfinished, starting with what would be lost, and says whether the dictation in progress will be saved in History. If something else would be lost by the time you answer, it asks again.",
+        kind: "improved",
+      },
+      {
+        title: "Quitting ends a script that is still running",
+        description:
+          "If you send dictations to a script, one that was still running went on after Glyvox had quit, and its text could be missing from History. Glyvox now waits up to five seconds, ends the script and saves the text.",
+        kind: "fixed",
+      },
+      {
+        title: "Recording ends when you leave the Mac",
+        description:
+          "If the Mac went to sleep or switched to another user, a recording could go on. Every dictation now stops there, and what you said is still transcribed. While the screen is locked, the text is copied instead of pasted. A held shortcut also ends its recording when you change the shortcut or move into a password field.",
+        kind: "fixed",
+      },
+      {
+        title: "Shortcuts that share keys work side by side",
+        description:
+          "Shortcuts such as ⌃⌥ and ⌃⌥E could stop each other or start twice. Each press now runs one action, and letting go of a larger key combination no longer starts a dictation. Settings also says when one shortcut keeps another from starting.",
+        kind: "fixed",
+      },
+      {
+        title: "Vocabulary keeps one entry for each word",
+        description:
+          "The same word could be added twice, and Undo could bring back more than you had just removed. A word you already have now stays in its field with the reason, and Undo restores only the last removal.",
+        kind: "fixed",
+      },
+      {
+        title: "A refinement provider chosen during practice stays",
+        description:
+          "If you chose another refinement provider from the menu bar during practice, Glyvox went back to the earlier one afterwards. It now keeps your choice.",
+        kind: "fixed",
+      },
+      {
+        title: "Removing data no longer locks Glyvox",
+        description:
+          "If a cleanup could not start, for example on a full disk, or the History database was damaged, Glyvox could stay locked even after you opened it again. It now says what was deleted and what is left, and you can retry or stop the cleanup. Reset App also works with a damaged database.",
+        kind: "fixed",
+      },
+      {
+        title: "Commands and open editors no longer overwrite each other",
+        description:
+          "Saving a prompt or language note could replace what the glyvox command had changed meanwhile. Glyvox now tells you first and saves only what you edited.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-37-4",
     version: "0.37.4",
     date: "2026-12-24",

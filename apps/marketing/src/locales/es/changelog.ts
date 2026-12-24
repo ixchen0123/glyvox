@@ -3,6 +3,57 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-37-5": {
+    title: "Lo que escribes, salir y los atajos son más fiables",
+    changes: [
+      {
+        title: "El texto sin guardar se conserva al salir de la página",
+        description:
+          "Si salías de Perfiles o Vocabulario mientras escribías, o cerrabas la ventana, se perdía lo que no habías guardado. Ahora sigue ahí cuando vuelves, y Glyvox pregunta antes de cerrarse. Un nombre de perfil que ya existe se queda en su campo con el motivo.",
+      },
+      {
+        title: "Al salir se indica qué se perdería",
+        description:
+          "La pregunta antes de salir mencionaba todos los tipos de trabajo a la vez. Ahora solo muestra lo que está sin terminar, empezando por lo que se perdería, e indica si el dictado en curso se guardará en el Historial. Si al responder hay algo más que se perdería, vuelve a preguntar.",
+      },
+      {
+        title: "Al salir se detiene un script que sigue en marcha",
+        description:
+          "Si envías los dictados a un script, el que seguía en marcha continuaba después de salir de Glyvox y su texto podía faltar en el Historial. Ahora Glyvox espera hasta cinco segundos, detiene el script y guarda el texto.",
+      },
+      {
+        title: "La grabación termina cuando dejas el Mac",
+        description:
+          "Si el Mac entraba en reposo o cambiaba a otro usuario, una grabación podía continuar. Ahora todo dictado se detiene ahí y lo que dijiste se transcribe igualmente. Con la pantalla bloqueada, el texto se copia en lugar de pegarse. Si mantienes pulsado un atajo, la grabación también termina al cambiar el atajo o pasar a un campo de contraseña.",
+      },
+      {
+        title: "Los atajos que comparten teclas funcionan juntos",
+        description:
+          "Atajos como ⌃⌥ y ⌃⌥E podían interrumpirse entre sí o iniciarse dos veces. Ahora cada pulsación ejecuta una sola acción, y soltar una combinación más larga ya no inicia un dictado. Ajustes también avisa cuando un atajo impide que otro se inicie.",
+      },
+      {
+        title: "Vocabulario guarda una sola entrada por palabra",
+        description:
+          "Se podía añadir dos veces la misma palabra, y Deshacer podía recuperar más de lo que acababas de eliminar. Ahora una palabra que ya tienes se queda en su campo con el motivo, y Deshacer solo recupera lo último que eliminaste.",
+      },
+      {
+        title:
+          "El proveedor de refinamiento elegido en la práctica se mantiene",
+        description:
+          "Si elegías otro proveedor de refinamiento en la barra de menús durante la práctica, Glyvox volvía después al anterior. Ahora mantiene tu elección.",
+      },
+      {
+        title: "Eliminar datos ya no bloquea Glyvox",
+        description:
+          "Si una limpieza no podía empezar, por ejemplo con el disco lleno, o la base de datos del Historial estaba dañada, Glyvox podía quedarse bloqueado incluso después de volver a abrirlo. Ahora indica qué se eliminó y qué queda, y puedes reintentar o detener la limpieza. También puedes restablecer la app con la base de datos dañada.",
+      },
+      {
+        title: "Los comandos y los editores abiertos ya no se sobrescriben",
+        description:
+          "Al guardar un prompt o una nota de idioma se podía reemplazar lo que el comando glyvox había cambiado mientras tanto. Ahora Glyvox te avisa antes y guarda solo lo que editaste.",
+      },
+    ],
+  },
   "0-37-4": {
     title: "Salir, usar servicios en línea y cambiar de modelo es más fiable",
     changes: [
