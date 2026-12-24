@@ -87,10 +87,11 @@ final class LocalizationCatalogTests: XCTestCase {
     /// app never shows it: then its start is listed here.
     func testSentencesNamingMacPagesHaveAnIPhoneForm() throws {
         let macOnly = [
-            "Allow Accessibility", "Allow Microphone and Screen", "Apple Speech live preview", "Can’t read Codex",
-            "Check your refinement key or sign-in", "Claude Code or Codex", "Glyvox can control", "Install %@ in Models",
-            "Install Apple Speech for", "Live text", "Live transcript", "Microphone access denied", "Qwen3-ASR does not support",
-            "Refining the text on this Mac", "Selected text unchanged", "The app list", "The Edit shortcut",
+            "Allow Microphone and Screen", "Apple Speech does not support this preview", "Apple Speech live preview",
+            "Can’t read Codex", "Check your refinement key or sign-in", "Claude Code or Codex", "Glyvox can control",
+            "In System Settings, allow Glyvox to insert", "Install %@ in Models", "Install Apple Speech for", "Live text",
+            "Live transcript", "Microphone access denied", "Qwen3-ASR does not support", "Refining the text on this Mac",
+            "Selected text unchanged", "The app list", "The Edit shortcut",
         ]
         let macWords = try NSRegularExpression(pattern: #"\b(in|on|from|the|Open) Models\b|\b[Tt]his Mac\b|System Settings|Allow Access\b"#)
         func namesMac(_ text: String) -> Bool { macWords.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil }

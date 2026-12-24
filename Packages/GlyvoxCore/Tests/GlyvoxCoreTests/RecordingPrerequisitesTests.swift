@@ -12,7 +12,7 @@ final class RecordingPrerequisitesTests: XCTestCase {
     func testEachKnownPrerequisiteBlocksBeforeCaptureOrMicrophonePrompt() async throws {
         let failures: [(String, (inout RecordingPrerequisites.Environment) -> Void)] = [
             ("microphone", { $0.microphoneAuthorized = false }),
-            ("Accessibility", { $0.accessibilityAuthorized = false }),
+            ("insert text", { $0.accessibilityAuthorized = false }),
             ("unavailable", { $0.devices = [] }),
             ("API key", { $0.readCredential = { _ in nil } }),
             ("locked", { $0.readCredential = { _ in throw CocoaError(.fileReadNoPermission) } }),
