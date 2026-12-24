@@ -2205,7 +2205,8 @@ Snapshot the output destination, script path and insertion method when recording
 starts; keep that snapshot through speech recovery. Scripts receive only the
 final text after conversion and dictionary processing, as literal UTF-8 stdin
 through `CLIProcess`, without shell interpolation. Bound pipes and execution.
-Never retry uncertain delivery or fall back to pasting. Keep final text and
+Never retry uncertain delivery or fall back to pasting. Quitting ends a running script and what
+it started (`ScriptDelivery.stopForQuit`); what a finished script leaves running is never touched. Keep final text and
 accurate delivery status in history. Review-only transcription and disabled
 insertion must never execute scripts. See `docs/automation.md`.
 
@@ -2472,7 +2473,10 @@ every step that the words are kept, pasted at most once and explained when they 
 change to `DictationPipeline` or `TextInserter` runs it with `GLYVOX_LONG_TESTS=1`; keep the
 shortest sequence of each fault as a fixed test. Once quitting is approved,
 `DictationPipeline.beginQuitting` refuses new recordings and `AppContainer.finishShutdown` saves the
-words already recognized before anything else stops (AD-327). Random sequences count only steps
+words already recognized before anything else stops (AD-327). `QuitReview` lists only the
+work that is there, says what is lost and what is kept, and names Discard only when something is
+lost (AD-329). An answer still holds when the same dictation went on behind the question; another
+dictation, a failed save or new unsaved work asks again, with another title and what is new first. Random sequences count only steps
 that had an effect and fail the long run when a kind of step never happened. The first release while the destination is still
 being found ends the recording, whatever is pressed after it, except a cancel. A failure that saving
 explains after a newer dictation began waits in `unsaidNotices` until the newer one has said its own
