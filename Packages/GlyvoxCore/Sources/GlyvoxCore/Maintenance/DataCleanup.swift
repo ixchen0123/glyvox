@@ -68,7 +68,7 @@ public final class DataCleanupCoordinator {
         var version = 1
         var scope: DataCleanupScope
         var completed: [String] = []
-        /// Nil in records written before 0.38.
+        /// Nil in records written before AD-331.
         var notes: Notes?
     }
     /// What the person has to know at the end, also when Glyvox was opened again meanwhile.

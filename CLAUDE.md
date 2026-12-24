@@ -2389,7 +2389,12 @@ Reset closes writers before removing app-owned files, removes every Keychain acc
 of the app's services (provider keys and receipts left by licensed versions before
 0.26.0) without reading values, and targets only the current app's TCC
 identity. Never promise to remove old path-based Accessibility entries. Tests use
-disposable roots and fake credentials/permission steps. See `docs/data-cleanup.md`.
+disposable roots and fake credentials/permission steps. See `docs/data-cleanup.md`. A cleanup begins only once its record is on disk, and
+can always be ended: Retry, or Stop Cleanup, which keeps what is not removed yet (AD-331). After
+Reset, finished or stopped, `needsReopening` refuses all work. Everything Reset changes outside
+the data folder goes through `ResetActions`; tests pass stand-ins. A change to `DataCleanup.swift`
+or `AppDataCleanup.swift` runs `CleanupSequenceTests` with `GLYVOX_LONG_TESTS=1`; keep the shortest
+sequence of each fault as a fixed test.
 Retranscription uses a review-only pipeline policy, including explicit retries;
 it never inserts, runs delivery scripts, replaces the original entry or adds to
 history/statistics. Only the user's Copy action changes the clipboard.
