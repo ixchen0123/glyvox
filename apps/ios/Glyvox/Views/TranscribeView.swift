@@ -267,12 +267,14 @@ struct TranscriptDetailView: View {
                         .disabled(isDeleting)
                 }
                 let passages = document.passages
+                // Without its recording, a transcript is as long as its last words.
+                let length = recording?.duration ?? document.turns.last?.end ?? 0
                 if !passages.isEmpty {
                     SoftSection(title: "Transcript") {
                         ForEach(passages, id: \.self) { passage in
                             if passage != passages.first { RowDivider() }
                             switch passage {
-                            case .turn(let index): turn(document.turns[index], of: document)
+                            case .turn(let index): turn(document.turns[index], of: document, length: length)
                             case .gap(let gap):
                                 // The words that copied and shared text has in this place.
                                 Text(gap.mark)
@@ -316,13 +318,13 @@ struct TranscriptDetailView: View {
         }
     }
 
-    private func turn(_ turn: TranscriptTurn, of document: TranscriptDocument) -> some View {
+    private func turn(_ turn: TranscriptTurn, of document: TranscriptDocument, length: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(document.speakerName(turn.speaker))
                     .font(.footnote.weight(.semibold))
                 Spacer()
-                Text(Duration.seconds(turn.start), format: .time(pattern: .minuteSecond))
+                Text(RecordingClock.text(turn.start, of: length))
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -340,6 +342,14 @@ struct TranscriptDetailView: View {
 
     private func plainText(_ document: TranscriptDocument) -> String {
         (try? TranscriptExport.data(document, format: .txt)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
+}
+
+/// Places in a recording, written one way in the transcript and beside the player: all of them
+/// show hours once the recording lasts one.
+enum RecordingClock {
+    static func text(_ seconds: Double, of duration: Double) -> String {
+        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: duration >= 3_600 ? .hourMinuteSecond : .minuteSecond))
     }
 }
 
@@ -394,19 +404,15 @@ private struct PlaybackPosition: View {
                 .accessibilityLabel(Text("Playback position"))
                 .accessibilityValue(Text("\(Self.spoken(position)) of \(Self.spoken(duration))"))
             HStack {
-                Text(clock(position))
+                Text(RecordingClock.text(position, of: duration))
                 Spacer()
-                Text(clock(duration))
+                Text(RecordingClock.text(duration, of: duration))
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
             // The slider's value already says both.
             .accessibilityHidden(true)
         }
-    }
-
-    private func clock(_ seconds: Double) -> String {
-        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: duration >= 3_600 ? .hourMinuteSecond : .minuteSecond))
     }
 
     private static func spoken(_ seconds: Double) -> String {
