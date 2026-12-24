@@ -168,8 +168,9 @@ extension DictationPipeline {
                 report.inserted = result.didInsert
                 report.outputSucceeded = result.wasSent
                 report.notice = result.notice
-                // Copied for a reason, such as Glyvox itself being in front.
-                report.noticeRequiresAttention = result.noticeRequiresAttention || (!result.wasSent && result.failure != nil)
+                // Copied for a reason, such as Glyvox itself being in front. Practice happens in Glyvox.
+                report.noticeRequiresAttention = result.noticeRequiresAttention
+                    || (!result.wasSent && result.failure != nil && !settings.isOnboardingPractice)
                 if !result.wasSent, result.noticeRequiresAttention { report.deliveryError = result.detail ?? result.notice }
                 if delivery == .normal, let metrics {
                     let bundleID = target?.bundleID
