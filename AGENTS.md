@@ -2558,5 +2558,8 @@ in the recording window (`MeetingController.onUnexpectedStop`, AD-295) after
 `ScreenPresence` says someone can see it, and the menu keeps Recording Stopped… until
 Transcribe has been open. A normal stop and Quit say nothing. App audio that is only zeros
 is noted like app audio that never arrived, with no level threshold; with All Apps only
-when the microphone heard nothing either (AD-300). Use injected
+when the microphone heard nothing either (AD-300). Recovering a draft cut off before any audio
+arrived says so and removes it: `MeetingAudioStore.discardEmpty` is the only code that may
+remove a draft during use, and only when both track files exist without a single byte. Never
+promise audio to recover when every draft is empty (AD-313). Use injected
 capture sessions and direct PCM for tests. See `docs/meeting-recording.md`.
