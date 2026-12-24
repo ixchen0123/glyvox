@@ -262,6 +262,8 @@ public final class DictationPipeline {
     var saidHistoryIsUnsaved = false
     let historyDirectory: URL?
     public internal(set) var historyStore: HistoryStore?
+    /// Told at once when a History that was closed at launch opens after all (AD-345).
+    @ObservationIgnored public var onHistoryOpened: ((HistoryStore) -> Void)?
     public internal(set) var lastOutcome: DictationOutcome?
     var lastOutcomeGeneration: UUID?
     /// The saved row of `lastOutcome`; nil when it was not saved.

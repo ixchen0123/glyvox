@@ -67,6 +67,15 @@ Reset, finished or stopped, `needsReopening` keeps every entry point closed, com
 included: this copy still holds the old vocabulary, profiles and settings in memory, and
 saving any of them would bring all of it back.
 
+History that was closed at launch can open later: when a cleanup is counted, when a
+dictation is saved, or by any Retry (AD-345). `DictationPipeline.onHistoryOpened` then makes
+the media runner, the queue and the recording controller, once, so a cleanup in the same
+launch still ends the provider's copies and the queue. Work the app begins by itself
+(`AppContainer.startHistoryWork`: the queue, the count of older dictations) waits until the
+question is answered and the cleanup has ended. Expired audio goes with the next hourly pass.
+A cleanup, or the deletion of one transcript, that finds History open without the runner or
+the queue fails before it deletes anything.
+
 A transcription batch never refuses a cleanup. Preparation first lets a delivered
 dictation finish saving, then stops the queue at its last checkpoint
 (`TranscriptionQueue.beginDataMaintenance`), and only then checks for other work,

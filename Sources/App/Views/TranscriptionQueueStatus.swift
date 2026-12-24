@@ -132,6 +132,14 @@ extension AppContainer {
         guard let id = entry.asset?.id else { return false }
         return mediaQueue.jobs.contains { $0.items.contains { $0.recordingID == id && !$0.state.isFinished } }
     }
+    /// The provider's copy goes first, because only this transcript names it.
+    func deleteTranscript(_ document: TranscriptDocument) async throws {
+        guard !pipeline.isBusy, !queueOwns(document) else { throw MediaError.busy }
+        guard let media, let history else { throw CleanupError.storageUnavailable }
+        try await media.cleanRemote(documentID: document.id)
+        try history.deleteDocument(id: document.id)
+        NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
+    }
     /// Whether an unfinished file will be transcribed with a speech model `matches`
     /// selects, resolved the way the queue does when that file starts.
     func queueUses(_ matches: (ASRConfig) -> Bool) -> Bool {

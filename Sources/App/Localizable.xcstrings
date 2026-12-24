@@ -16143,34 +16143,6 @@
         }
       }
     },
-    "Recordings are available again. Reopen Glyvox to record or import." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya puedes usar las grabaciones. Vuelve a abrir Glyvox para grabar o importar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音をまた使用できます。録音や読み込みを行うには、Glyvox を開き直してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "录音已恢复可用。请重新打开 Glyvox 以录音或导入。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "錄音已可使用。請重新打開 Glyvox 以錄音或匯入。"
-          }
-        }
-      }
-    },
     "Recordings kept for retry are not saved. If you quit now, they will be lost." : {
       "localizations" : {
         "es" : {

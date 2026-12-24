@@ -227,6 +227,7 @@ enum TranscriptHandlers {
     private static func delete(_ context: ControlContext) async throws -> ControlResult {
         let history = try context.history
         let container = context.container
+        guard let media = container.media else { throw CommandFailure.noHistory }
         let audioOnly = context.arguments.flag("audio-only")
         let queries = context.arguments.strings("transcript")
         let version = context.arguments.string("version")
@@ -253,11 +254,11 @@ enum TranscriptHandlers {
             if !context.isDryRun {
                 for document in documents {
                     // A provider still holding the audio is told first; a failure keeps the transcript.
-                    try await container.media?.cleanRemote(documentID: document.id)
+                    try await media.cleanRemote(documentID: document.id)
                     try await context.offMain { try history.deleteDocument(id: document.id) }
                 }
                 for id in unreadable {
-                    if try await container.media?.deleteUnreadable(documentID: id) != true { remoteCopyMayRemain = true }
+                    if try await !media.deleteUnreadable(documentID: id) { remoteCopyMayRemain = true }
                 }
                 if let asset { try await context.offMain { try history.deleteRecording(id: asset.id) } }
             }

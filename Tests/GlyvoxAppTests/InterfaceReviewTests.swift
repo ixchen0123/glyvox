@@ -89,24 +89,6 @@ final class InterfaceReviewTests: XCTestCase {
         XCTAssertNotNil(container.history)
     }
 
-    /// Recording needs a new launch then, but only once nothing would be lost by it.
-    func testReopeningIsSuggestedOnlyOnceNothingWaitsInMemory() async throws {
-        let fixture = blockedHistory()
-        defer { fixture.tearDown() }
-        let container = fixture.container
-        XCTAssertFalse(container.needsReopeningToRecord, "Dictations would be lost")
-        try unblock(fixture)
-        await container.pipeline.retryHistorySave()
-        XCTAssertNil(container.meeting)
-        XCTAssertTrue(container.needsReopeningToRecord)
-        container.pipeline.historyStorageError = "History could not be saved."
-        XCTAssertFalse(container.needsReopeningToRecord)
-
-        let usual = IsolatedContainer()
-        defer { usual.tearDown() }
-        XCTAssertFalse(usual.container.needsReopeningToRecord)
-    }
-
     func testAModelThatIsStillStoppingAsksForNoRestart() throws {
         let message = try XCTUnwrap(TranscriberError.modelLoadStillStopping.errorDescription)
         XCTAssertFalse(asksToRestart(message), message)

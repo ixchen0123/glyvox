@@ -45,7 +45,11 @@ extension DictationPipeline {
             historySaveTask = nil
         }
         do {
-            if historyStore == nil, let historyDirectory { historyStore = try HistoryStore(directory: historyDirectory) }
+            if historyStore == nil, let historyDirectory {
+                let opened = try HistoryStore(directory: historyDirectory)
+                historyStore = opened
+                onHistoryOpened?(opened)
+            }
             guard let historyStore else { return }
             // A running retry replaces its recording's text, so that text waits (AD-316).
             // Quitting saves it all the same: the retry may never finish.

@@ -69,13 +69,6 @@ final class AppContainer {
             : profiles.selection(forApp: frontmostApp.current?.bundleID)
     }
     var history: HistoryStore? { pipeline.historyStore }
-    /// Recording and importing are set up at launch, with an open History. One that opened later
-    /// saves dictations, but these need a new launch. Not said while a dictation is only in memory,
-    /// which a new launch would lose (AD-345).
-    var needsReopeningToRecord: Bool {
-        history != nil && meeting == nil && pipeline.historyStorageError == nil
-            && !pipeline.hasUnsavedDictations && pipeline.latestPendingDictation == nil
-    }
     let engineStatus: EngineStatus
     let factory: EngineFactory
     /// Dictation copies still to delete at cloud speech providers (AD-324).
@@ -84,9 +77,12 @@ final class AppContainer {
     let cleanupRequest = DataCleanupRequest()
     let models: ModelLifecycle
     let pipeline: DictationPipeline
-    let media: MediaJobRunner?
-    let mediaQueue: TranscriptionQueue?
-    let meeting: MeetingController?
+    /// Recording, importing and the queue. All three are there as soon as History is open, at launch
+    /// or later (`setUpTranscription`); without it, none is.
+    private(set) var media: MediaJobRunner?
+    private(set) var mediaQueue: TranscriptionQueue?
+    private(set) var meeting: MeetingController?
+    private let mediaRemoteCleanup: MediaJobRunner.RemoteCleanup?
     let permissions: SystemPermissions
     @ObservationIgnored private(set) lazy var permissionGuide = PermissionGuide(
         presenter: PermissionGuidePanel(settings: settings),
@@ -130,6 +126,7 @@ final class AppContainer {
     private let escapeHotkey = CarbonHotkey()
     private var started = false
     @ObservationIgnored private var upkeepStarted = false
+    @ObservationIgnored private var watchesHistory = false
     @ObservationIgnored private var startupCompleted = false
     @ObservationIgnored private var shutdownStarted = false
     @ObservationIgnored private var appearanceUpdatesStarted = false
@@ -151,6 +148,7 @@ final class AppContainer {
          resetActions suppliedActions: ResetActions? = nil,
          dictationBoundary: DictationBoundary? = nil) {
         permissions = suppliedPermissions ?? SystemPermissions()
+        self.mediaRemoteCleanup = mediaRemoteCleanup
         #if DEBUG
         hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive, system: dictationBoundary?.hotkeys ?? .live)
         let inserter = dictationBoundary?.inserter
@@ -241,56 +239,13 @@ final class AppContainer {
         pipeline.practiceTarget = practiceEditor
         // AD-104 counters stay beside History in the data folder.
         pipeline.metrics = isolatedData && dataDirectory == nil ? nil : SpeedMetricsStore(directory: lease == nil ? nil : dir)
-        let mediaFactory = factory
-        let mediaIsolated = isolatedData
-        let mediaCredentialReader: @Sendable (String) async throws -> String? = { reference in
-            if mediaIsolated { return nil }
-            return try await mediaFactory.mediaCredential(for: reference)
-        }
-        if let history {
-            media = MediaJobRunner(history: history, directory: dir, factory: factory,
-                                  credentialReader: mediaCredentialReader,
-                                  remoteCleanup: mediaRemoteCleanup,
-                                  chineseScript: { [settings] in settings.asr.chineseScript })
-        } else { media = nil }
-        if let history {
-            let runner = MediaJobRunner(history: history, directory: dir, factory: factory,
-                                        credentialReader: mediaCredentialReader, remoteCleanup: mediaRemoteCleanup)
-            let pipeline = pipeline
-            mediaQueue = TranscriptionQueue(history: history, directory: dir, runner: runner,
-                resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia })
-            mediaQueue?.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
-        } else { mediaQueue = nil }
-        if let history {
-            let pipeline = pipeline
-            meeting = MeetingController(directory: dir, history: history,
-                canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
-        } else { meeting = nil }
         downloads.onInstalled = { [weak self] in
             self?.engineStatus.noteInstalled($0.engineID)
             // Setup may wait for a download that began in Models or by a command, with its window closed.
             self?.applyOnboardingSpeechIfReady()
         }
-        meeting?.livePreviewStarter = { [weak self] onText, onIssue in
-            guard let self else { return nil }
-            return await self.startMeetingLivePreview(onText: onText, onIssue: onIssue)
-        }
-        meeting?.onBusyChanged = { [weak self] busy in
-            self?.pipeline.isCapturingMeeting = busy
-            self?.refreshModelBusyState()
-        }
-        meeting?.onUnexpectedStop = { [weak self] notice in
-            self?.screenPresence?.whenPresent {
-                // A dictation begun meanwhile keeps its window; the menu still tells.
-                guard let self, !self.pipeline.state.isBusy else { return }
-                self.indicator?.present(notice)
-            }
-        }
-        media?.onBusyChanged = { [weak self] busy in
-            self?.pipeline.isProcessingMedia = busy
-            self?.refreshModelBusyState()
-        }
-        media?.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
+        if let history { setUpTranscription(with: history) }
+        pipeline.onHistoryOpened = { [weak self] in self?.setUpTranscription(with: $0) }
         // A copy without the data lease names that cause, not a cleanup in progress.
         if cleanup.blocksWork || dataLease == nil { try? pipeline.beginDataMaintenance(reason: dataAccessIssue) }
         // Wired here rather than in `start()` so fixtures exercise the same
@@ -300,6 +255,51 @@ final class AppContainer {
             if self?.pipeline.holdsRecordingWindow != true { self?.indicator?.deliveryCompleted() }
             self?.settings.onboarding.noteDelivery()
         }
+    }
+
+    /// Makes what Transcribe works with, once: at launch, or as soon as History opens later, whichever
+    /// way that happens (AD-345). It starts nothing; `startHistoryWork` does.
+    private func setUpTranscription(with history: HistoryStore) {
+        // Quitting may open History to save the last words, and nothing else begins then.
+        guard media == nil, !shutdownStarted else { return }
+        let pipeline = pipeline, factory = factory, isIsolated = isolatedData
+        let credentialReader: @Sendable (String) async throws -> String? = { reference in
+            if isIsolated { return nil }
+            return try await factory.mediaCredential(for: reference)
+        }
+        let media = MediaJobRunner(history: history, directory: dataDirectory, factory: factory,
+                                   credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup,
+                                   chineseScript: { [settings] in settings.asr.chineseScript })
+        media.onBusyChanged = { [weak self] busy in
+            self?.pipeline.isProcessingMedia = busy
+            self?.refreshModelBusyState()
+        }
+        media.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
+        let runner = MediaJobRunner(history: history, directory: dataDirectory, factory: factory,
+                                    credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup)
+        let queue = TranscriptionQueue(history: history, directory: dataDirectory, runner: runner,
+            resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia })
+        queue.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
+        let meeting = MeetingController(directory: dataDirectory, history: history,
+            canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
+        meeting.livePreviewStarter = { [weak self] onText, onIssue in
+            guard let self else { return nil }
+            return await self.startMeetingLivePreview(onText: onText, onIssue: onIssue)
+        }
+        meeting.onBusyChanged = { [weak self] busy in
+            self?.pipeline.isCapturingMeeting = busy
+            self?.refreshModelBusyState()
+        }
+        meeting.onUnexpectedStop = { [weak self] notice in
+            self?.screenPresence?.whenPresent {
+                // A dictation begun meanwhile keeps its window; the menu still tells.
+                guard let self, !self.pipeline.state.isBusy else { return }
+                self.indicator?.present(notice)
+            }
+        }
+        self.media = media
+        mediaQueue = queue
+        self.meeting = meeting
     }
 
     /// Call once from the app delegate.
@@ -349,9 +349,8 @@ final class AppContainer {
         }
         if !cleanup.blocksWork && dataLease != nil {
             models.start(preloadsSpeech: origin.preloadsModels)
-            mediaQueue?.start()
-            startDataUpkeep()
         }
+        startHistoryWork()
         startAudioCleanup()
         if cleanup.blocksWork || dataLease == nil {
             navigation.page = .configuration
@@ -370,13 +369,29 @@ final class AppContainer {
 
     var hasStarted: Bool { started }
 
-    /// Once per launch, as soon as no cleanup is pending.
+    /// What the app does by itself with saved data: the queue goes on, and older dictations are
+    /// counted. Called at launch, and again when History opens later (AD-345). It waits for a cleanup,
+    /// also while the person is still asked about one: the queue transcribes, and removes what expired.
+    func startHistoryWork() {
+        if !watchesHistory {
+            watchesHistory = true
+            observeChanges({ [weak self] in _ = (self?.history == nil, self?.cleanupRequest.isAsking) }) { [weak self] in
+                self?.startHistoryWork()
+            }
+        }
+        guard !shutdownStarted, dataLease != nil, !cleanup.blocksWork, !cleanupRequest.isAsking else { return }
+        mediaQueue?.start()
+        startDataUpkeep()
+    }
+
+    /// Each part once per launch, as soon as no cleanup is pending.
     func startDataUpkeep() {
-        guard !upkeepStarted else { return }
-        upkeepStarted = true
-        Task { [cloudCopies] in await cloudCopies.start() }
-        if !isolatedData { Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() } }
-        guard let history else { return }
+        if !upkeepStarted {
+            upkeepStarted = true
+            Task { [cloudCopies] in await cloudCopies.start() }
+            if !isolatedData { Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() } }
+        }
+        guard typedCharactersTask == nil, let history else { return }
         let log = Self.log
         typedCharactersTask = Task.detached(priority: .utility) {
             do { try await history.countTypedCharacters() } catch is CancellationError {} catch {

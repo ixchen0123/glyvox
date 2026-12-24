@@ -43,6 +43,8 @@ final class DataCleanupRequest {
     private(set) var isLoading = false
     private(set) var error: String?
     var isConfirming = false
+    /// Counting, or waiting for the answer. Unlike `isConfirming`, true until the answer has arrived.
+    var isAsking: Bool { isLoading || preview != nil }
     /// Tests make counting fail.
     @ObservationIgnored var loadPreview: @MainActor (AppContainer, DataCleanupScope) async throws -> CleanupPreview = {
         try await $0.cleanupPreview(allowUnavailable: $1 == .reset)
@@ -204,8 +206,10 @@ extension AppContainer {
             // not prepare remote resources. Retained IDs must be cleaned before
             // any remaining deletion. A closed reset store has no IDs to read.
             if self.history != nil {
-                try await self.media?.prepareCleanup(resuming: self.cleanup.pendingScope != nil, removesDatabase: scope == .reset)
-                if self.media?.remoteCopyMayRemain == true { self.cleanup.notes.sonioxMayKeepAudio = true }
+                // Without these two, the provider's copies and the queue's files would stay unsaid (AD-345).
+                guard let media = self.media, self.mediaQueue != nil else { throw CleanupError.storageUnavailable }
+                try await media.prepareCleanup(resuming: self.cleanup.pendingScope != nil, removesDatabase: scope == .reset)
+                if media.remoteCopyMayRemain { self.cleanup.notes.sonioxMayKeepAudio = true }
             } else if scope == .reset, HistoryStore.mayNameRemoteCopies(in: directory) { self.cleanup.notes.sonioxMayKeepAudio = true }
             try self.pipeline.beginDataMaintenance()
             self.hotkeys.suspended = true

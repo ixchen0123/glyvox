@@ -319,10 +319,8 @@ struct MediaDocumentEditor: View {
             Button("Delete Transcript", role: .destructive) {
                 Task {
                     do {
-                        guard !container.pipeline.isBusy, !container.queueOwns(document) else { throw MediaError.busy }
-                        try await container.media?.cleanRemote(documentID: document.id)
-                        try container.history?.deleteDocument(id: document.id)
-                        NotificationCenter.default.post(name: .historyEntriesChanged, object: nil); dismiss()
+                        try await container.deleteTranscript(document)
+                        dismiss()
                     } catch { issue = FailureText.sentences(String(localized: "The transcript could not be deleted."), FailureText.reason(error)) }
                 }
             }
