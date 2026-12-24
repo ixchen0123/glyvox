@@ -152,7 +152,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こし失敗。再試行できます。理由は Glyvox に。"
+            "value" : "文字起こしできませんでした。再試行するか、Glyvox で理由を確認できます。"
           }
         },
         "zh-Hans" : {
@@ -454,7 +454,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para dictar, abre Glyvox, toca Iniciar sesión de teclado y vuelve aquí."
+            "value" : "Para dictar, abre Glyvox, toca “Iniciar sesión de teclado” y vuelve aquí."
           }
         },
         "ja" : {

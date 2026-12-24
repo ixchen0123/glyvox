@@ -1550,25 +1550,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entrega"
+            "value" : "Salida"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "送信状況"
+            "value" : "出力"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "送达"
+            "value" : "输出"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "送達"
+            "value" : "輸出"
           }
         }
       }
@@ -3376,7 +3376,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こし失敗。再試行できます。理由は Glyvox に。"
+            "value" : "文字起こしできませんでした。再試行するか、Glyvox で理由を確認できます。"
           }
         },
         "zh-Hans" : {
@@ -4139,13 +4139,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "录音还没转成文字"
+            "value" : "录音没有转成文字"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "錄音還沒轉成文字"
+            "value" : "錄音沒有轉成文字"
           }
         }
       }
@@ -5891,7 +5891,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El proveedor no mostró ningún modelo."
+            "value" : "El proveedor no devolvió ningún modelo."
           }
         },
         "ja" : {
@@ -7345,7 +7345,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La grabación no se puede reproducir ahora. Si estás en una llamada, termínala e inténtalo de nuevo."
+            "value" : "La grabación no se puede reproducir ahora. Si estás en una llamada, termínala y vuelve a intentarlo."
           }
         },
         "ja" : {
@@ -7457,7 +7457,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para dictar, abre Glyvox, toca Iniciar sesión de teclado y vuelve aquí."
+            "value" : "Para dictar, abre Glyvox, toca “Iniciar sesión de teclado” y vuelve aquí."
           }
         },
         "ja" : {
@@ -7737,7 +7737,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Idiomas definidos en iOS"
+            "value" : "Idiomas de iOS"
           }
         },
         "ja" : {
@@ -7821,7 +7821,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox está usando modelos de voz. Inténtalo de nuevo cuando termine."
+            "value" : "Glyvox está usando modelos de voz. Vuelve a intentarlo cuando termine."
           }
         },
         "ja" : {
