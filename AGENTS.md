@@ -459,8 +459,8 @@ and Local releases below.
   to SwiftUI text; Default keeps the design sizes. At Larger, copy wraps rather
   than truncates in the 784-point window, and fixed text columns grow with the
   scale. AppKit draws native menu-picker titles at 13 points, so above Default
-  `SoftPicker` draws the selected choice's label at the scaled body size and grows
-  its width; the native picker stays underneath at 0.001 opacity (never 0, which
+  `SoftPicker` draws the selected choice's label at the scaled body size and widens only
+  as far as that title needs, at most with the scale; the native picker stays underneath at 0.001 opacity (never 0, which
   drops it from the accessibility tree) for VoiceOver and the keyboard. Every control has a VoiceOver name (not just a placeholder) and state;
   never emit `accessibilityHidden(false)` (use `accessibilityHidden(true,
   isEnabled:)`), never let an SF Symbol name a menu, and give labelled composites
@@ -1492,7 +1492,9 @@ use a keyed entry with `defaultValue` (`TextSizeDefault`, `HomeSummaryHeading`,
 `OnboardingStepShortcut`, `ModelTierVerified`/`ModelGroupVerified`,
 `OnboardingStep*`). Layouts stretch to their translations: `SoftSegmentedPicker`'s
 `width` is a minimum and segments share the widest label, `SoftPickerWidth.fitting`
-sizes menus with a bounded set of choices, model table columns measure their
+sizes menus with a bounded set of choices, text fields beside a title use
+`.fieldWidth()`, which yields room at Larger, a number and its unit never split
+(`.nonbreaking`, or `.unbroken` for a phrase that wraps as one piece), model table columns measure their
 localized headers and values, soft buttons stay on one line and grow, and the
 sidebar footer may take two lines; native menu titles still fit 190 points.
 Shortcut instructions come only from `ShortcutCopy`, one complete sentence per
