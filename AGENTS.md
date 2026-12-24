@@ -1037,7 +1037,10 @@ and Local releases below.
   Japanese follow the spacing the same recording already shows. Casing and final marks an
   engine needs are added once, after joining. Windows are cut only through
   `AudioChunker.quietestPoint`, which weighs 0.1 s on each side: the quietest 20 ms alone can
-  be the silence inside a word. Re-measure changes with `eval/chunk-joins`.
+  be the silence inside a word. Re-measure changes with `eval/chunk-joins`. On real speech
+  most errors in a cut recording are there without the cut, and longer searches, longer windows
+  and overlap did no better (AD-311): judge a new rule on whole recordings against the
+  reference, not on the words beside the seam.
 - On-device vocabulary biasing goes only through `TranscriptionHints.onDeviceVocabulary`,
   controlled by Settings > Behavior > Vocabulary in speech recognition (default on)
   and captured at recording start. It sends preferred spellings only, never misheard
