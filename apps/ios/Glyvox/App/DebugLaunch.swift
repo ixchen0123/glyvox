@@ -3,7 +3,7 @@ import GlyvoxCore
 import Foundation
 
 /// Debug-only launch arguments for simulator screenshots, which cannot tap:
-/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|settings|speech|refinement|keyboard-setup|onboarding|keyboard>`
+/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|speech|refinement|keyboard-setup|onboarding|keyboard>`
 /// opens that screen (`session` is Home with a keyboard session shown as on), `-GlyvoxConfirm`
 /// opens the question before its deletion, and
 /// `-GlyvoxSampleData` fills History, the last result and Transcribe with samples. Release builds contain none of this.
@@ -55,8 +55,9 @@ enum DebugLaunch {
             _ = try? history.updateDocument(document)
             // Left by transcripts deleted before AD-320.
             for _ in 0..<3 { _ = try? history.saveRecording(samples: [Float](repeating: 0, count: 60 * 16_000), source: .meeting) }
-            Task { await container.transcribe.reload() }
         }
+        // The transcript screens open without the list, which loads it otherwise.
+        Task { await container.transcribe.reload() }
     }
 
     /// Nine hours apart, so the times always include a morning and an afternoon.

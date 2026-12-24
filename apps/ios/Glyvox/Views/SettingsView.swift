@@ -9,8 +9,6 @@ struct SettingsView: View {
     @Environment(MobileContainer.self) private var container
 
     @State private var path: [Destination] = []
-    /// A shorter limit waits for a yes, since it deletes audio at once.
-    @State private var pendingRetention: AudioRetention?
 
     enum Destination: Hashable { case speech, refinement, keyboardSetup }
 
@@ -75,7 +73,7 @@ struct SettingsView: View {
                     }
                     RowDivider()
                     SettingPickerRow(title: "Keep recordings", detail: "Saved audio stays on this iPhone.") {
-                        Picker("Keep recordings", selection: Binding(get: { settings.audioRetention }, set: choose)) {
+                        Picker("Keep recordings", selection: Binding(get: { settings.audioRetention }, set: { container.chooseRetention($0) })) {
                             ForEach(AudioRetention.allCases) { retention in
                                 Text(retention.title).tag(retention)
                             }
@@ -98,9 +96,9 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .confirmationDialog("Remove older saved dictation audio?", isPresented: Binding(
-                get: { pendingRetention != nil }, set: { if !$0 { pendingRetention = nil } }),
-                titleVisibility: .visible, presenting: pendingRetention) { retention in
-                Button("Change Retention", role: .destructive) { settings.audioRetention = retention }
+                get: { container.pendingRetention != nil }, set: { if !$0 { container.pendingRetention = nil } }),
+                titleVisibility: .visible, presenting: container.pendingRetention) { retention in
+                Button("Change Retention", role: .destructive) { Task { await container.confirmRetention(retention) } }
             } message: { retention in
                 Text("Choosing \(retention.title) removes dictation audio outside that limit. Text and exported files stay. Deleted audio cannot be restored.")
             }
@@ -122,11 +120,6 @@ struct SettingsView: View {
             }
         }
         #endif
-    }
-
-    private func choose(_ retention: AudioRetention) {
-        let old = settings.audioRetention.cutoff() ?? .distantFuture, new = retention.cutoff() ?? .distantFuture
-        if new > old { pendingRetention = retention } else { settings.audioRetention = retention }
     }
 }
 

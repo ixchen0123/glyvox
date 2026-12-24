@@ -22,6 +22,9 @@ final class MobileContainer {
     let player: RecordingPlayer
     /// Why dictation audio older than Keep recordings allows is still here.
     private(set) var audioCleanupIssue: String?
+    /// A Keep recordings choice that would delete audio, until the person answers.
+    var pendingRetention: AudioRetention?
+    @ObservationIgnored private var retentionCheck: Task<Void, Never>?
 
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "container")
 
@@ -79,11 +82,33 @@ final class MobileContainer {
         Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }
     }
 
-    /// Deletes dictation audio older than Keep recordings allows; the text stays, and so do the
-    /// recordings of transcripts. Runs at launch, on return to the app and when the setting changes.
+    /// Asks first when the choice would delete audio kept until now. A later choice replaces one
+    /// still being checked.
+    @discardableResult
+    func chooseRetention(_ choice: AudioRetention) -> Task<Void, Never> {
+        retentionCheck?.cancel()
+        let check = Task {
+            let asks = await settings.asksBeforeChoosing(choice, history: history)
+            guard !Task.isCancelled else { return }
+            if asks { pendingRetention = choice } else { settings.audioRetention = choice }
+        }
+        retentionCheck = check
+        return check
+    }
+
+    /// After the person agreed. Off chosen again after the preferences were lost is no new value,
+    /// so the cleanup does not wait for one.
+    func confirmRetention(_ choice: AudioRetention) async {
+        settings.audioRetention = choice
+        await applyAudioRetention()
+    }
+
+    /// Deletes dictation audio older than the saved Keep recordings choice; without one, nothing
+    /// expires. The text stays, and so do the recordings of transcripts. Runs at launch, on return
+    /// to the app and when the setting changes.
     func applyAudioRetention() async {
         guard let history else { return }
-        let cutoff = settings.audioRetention.cutoff()
+        let cutoff = settings.savedAudioCutoff()
         do {
             _ = try await Task.detached(priority: .utility) { try history.pruneAudio(olderThan: cutoff) }.value
             audioCleanupIssue = nil

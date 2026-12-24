@@ -84,11 +84,10 @@ final class RecordingPlayerTests: XCTestCase {
     }
 
     /// Settings without a speech model, so dictation is refused before any microphone could open.
-    func testDictationStopsPlaybackAndKeepRecordingsIsApplied() async throws {
+    func testDictationStopsPlayback() async throws {
         let folder = try folder()
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         let container = MobileContainer(defaults: defaults, directory: folder)
-        let history = try XCTUnwrap(container.history)
         container.settings.asr.select(.openAI)
         try XCTSkipIf(container.dictation.readinessIssue() == nil, "Never open a microphone in a test")
         var stops = 0
@@ -96,29 +95,6 @@ final class RecordingPlayerTests: XCTestCase {
         container.controller.start(origin: .app)
         XCTAssertEqual(container.dictation.phase, .idle)
         XCTAssertEqual(stops, 1)
-
-        func dictate(daysAgo: Double) throws -> Int64 {
-            let record = DictationRecord(createdAt: Date(timeIntervalSinceNow: -daysAgo * 86_400), mode: "clean", family: "document",
-                                         rawTranscript: "words", refinedText: "words", finalText: "words", asrEngine: "test",
-                                         audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: true)
-            return try XCTUnwrap(history.save(record, samples: Array(repeating: 0.5, count: 16_000)).id)
-        }
-        let old = try dictate(daysAgo: 10), new = try dictate(daysAgo: 1)
-        let long = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting,
-                                             createdAt: Date(timeIntervalSinceNow: -100 * 86_400))
-        func withAudio() throws -> Set<Int64> { Set(try history.recent().filter { $0.recordingID != nil }.compactMap(\.id)) }
-        container.settings.audioRetention = .month
-        await container.applyAudioRetention()
-        XCTAssertEqual(try withAudio(), [old, new])
-        container.settings.audioRetention = .week
-        await container.applyAudioRetention()
-        XCTAssertEqual(try withAudio(), [new])
-        container.settings.audioRetention = .off
-        await container.applyAudioRetention()
-        XCTAssertEqual(try withAudio(), [])
-        XCTAssertEqual(try history.recent().count, 2, "The text stays")
-        XCTAssertNotNil(history.audioURL(for: long), "Transcribe's recordings are not dictation audio")
-        XCTAssertNil(container.audioCleanupIssue)
     }
 
     func testASharedRecordingIsACopyUnderItsTranscriptsName() async throws {

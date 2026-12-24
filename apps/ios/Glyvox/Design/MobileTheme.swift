@@ -222,6 +222,8 @@ struct SoftPage<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MobileTheme.sectionSpacing) { content }
+                // An empty page, such as one whose transcript was just deleted, is as wide.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, MobileTheme.pagePadding)
                 .padding(.vertical, 20)
         }

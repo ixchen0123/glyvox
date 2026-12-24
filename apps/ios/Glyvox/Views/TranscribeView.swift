@@ -265,10 +265,12 @@ struct TranscriptDetailView: View {
             }
         }
         .task(id: document?.recordingID) {
-            if let document { recording = await transcribe.recording(of: document) }
+            guard let document else { return }
+            recording = await transcribe.recording(of: document)
             #if DEBUG
             confirmsDelete = DebugLaunch.confirms
             if DebugLaunch.screen == "transcript-playing", let recording, let url = recording.url { player.toggle(id: recording.id, url: url) }
+            if DebugLaunch.screen == "transcript-deleting" { transcribe.debugShow(deleting: document) }
             #endif
         }
         .onDisappear { player.stop() }

@@ -125,6 +125,8 @@ final class TranscribeController {
     #if DEBUG
     /// A failure for simulator screenshots (`DebugFailure`).
     func debugShow(issue: String) { self.issue = issue }
+    /// A deletion that never ends; nothing is deleted.
+    func debugShow(deleting document: TranscriptDocument) { deleting.insert(document.id) }
     #endif
 
     func clearIssue() {
