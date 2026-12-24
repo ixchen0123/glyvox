@@ -11,9 +11,11 @@ struct AppIconVerification {
         let application = NSApplication.shared
         application.setActivationPolicy(.accessory)
         application.finishLaunching()
-        let suite = "glyvox.icon-verification.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        // An absolute name keeps the file out of ~/Library/Preferences, where it would stay.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-icon-verification-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = UserDefaults(suiteName: folder.appendingPathComponent("preferences").path)!
         var settings = AppSettings(defaults: defaults)
         application.appearance = NSAppearance(named: .aqua)
         var controller: AppIconController? = AppIconController(settings: settings, bundle: bundle)

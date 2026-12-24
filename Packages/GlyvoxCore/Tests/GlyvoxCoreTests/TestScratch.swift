@@ -19,6 +19,32 @@ enum TestScratch {
         return folder
     }()
 
+    /// One test's own settings, in a file of this process's scratch folder. Asking `UserDefaults`
+    /// for a plain name puts the file in ~/Library/Preferences, and removing that domain only
+    /// empties it: test runs once left more than 100,000 there (AD-302). The same `suite` opens
+    /// the same settings again.
+    static func defaults(_ suite: String) -> UserDefaults {
+        let file = URL(fileURLWithPath: domain(suite))
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return UserDefaults(suiteName: file.path)!
+    }
+
+    /// The name `suite` has as a preference domain: an absolute path, without `.plist`.
+    static func domain(_ suite: String) -> String {
+        settings.appendingPathComponent(suite, isDirectory: true).appendingPathComponent("preferences").path
+    }
+
+    static func removeDefaults(_ suite: String) {
+        UserDefaults.standard.removePersistentDomain(forName: domain(suite))
+        try? FileManager.default.removeItem(at: settings.appendingPathComponent(suite))
+    }
+
+    /// Goes with the process, so a test that forgets `removeDefaults` leaves nothing either.
+    private static let settings: URL = {
+        atexit { try? FileManager.default.removeItem(at: TestScratch.settings) }
+        return directory.appendingPathComponent("glyvox-test-settings-\(getpid())", isDirectory: true)
+    }()
+
     /// A new folder on the first anchor's volume that is not `standard`'s, or nil.
     static func folder(standard: URL, anchors: [URL], volume: (URL) -> String? = volume) -> URL? {
         guard let home = volume(standard),

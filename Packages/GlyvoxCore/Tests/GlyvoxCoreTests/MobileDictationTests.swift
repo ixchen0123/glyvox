@@ -62,8 +62,8 @@ final class MobileDictationTests: XCTestCase {
         let root = TestScratch.directory.appendingPathComponent("mobile-dictation-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let suite = "glyvox.mobile-dictation.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = TestScratch.defaults(suite)
+        defer { TestScratch.removeDefaults(suite) }
         let settings = AppSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .apple)
         settings.llm = LLMConfig(kind: .none)

@@ -72,8 +72,8 @@ final class PipelineModelPreviewTests: XCTestCase {
 
         do { // SourceSettingPersistsAndDefaultsToAppleSpeech
             let suite = "glyvox.model-preview-setting.\(UUID().uuidString)"
-            defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-            let defaults = UserDefaults(suiteName: suite)!
+            defer { TestScratch.removeDefaults(suite) }
+            let defaults = TestScratch.defaults(suite)
             XCTAssertEqual(AppSettings(defaults: defaults).livePreviewSource, .appleSpeech)
             AppSettings(defaults: defaults).livePreviewSource = .speechModel
             XCTAssertEqual(AppSettings(defaults: defaults).livePreviewSource, .speechModel)
@@ -270,7 +270,7 @@ final class PipelineModelPreviewTests: XCTestCase {
              availability: @escaping @Sendable (ASRConfig) -> String? = { _ in nil }) throws {
             suite = "glyvox.pipeline-model-preview.\(UUID().uuidString)"
             directory = TestScratch.directory.appendingPathComponent(suite)
-            settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm = LLMConfig(kind: .none)
             settings.useAppContext = false
@@ -310,7 +310,7 @@ final class PipelineModelPreviewTests: XCTestCase {
         func cleanUp() {
             pipeline.cancel()
             try? FileManager.default.removeItem(at: directory)
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
     }
 }

@@ -62,7 +62,7 @@ final class SilentRecordingTests: XCTestCase {
 
         init(destination: TextOutputDestination) throws {
             history = try HistoryStore(directory: directory)
-            let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            let settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm.select(.none)
             settings.useAppContext = false
@@ -85,7 +85,7 @@ final class SilentRecordingTests: XCTestCase {
 
         func cleanup() {
             pipeline.cancel()
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
             do {
                 try history.close()
                 try FileManager.default.removeItem(at: directory)

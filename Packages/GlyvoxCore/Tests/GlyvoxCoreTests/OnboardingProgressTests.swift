@@ -8,8 +8,8 @@ import XCTest
     func testPracticeOverridesEndOnExitOrRestartAndPreserveConfiguredSettings() {
         do { // PracticeProfileOverrideEndsOnExitAndDoesNotSurviveRestart
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let original = AppSettings(defaults: defaults)
             original.asr = ASRConfig(kind: .senseVoice)
             original.llm = LLMConfig(kind: .appleIntelligence)
@@ -42,8 +42,8 @@ import XCTest
         do { // ReplayInSameLaunchPreservesNewlyConfiguredSettings
             for completed in [false, true] {
                 let name = "OnboardingTests.\(UUID())"
-                let defaults = UserDefaults(suiteName: name)!
-                defer { defaults.removePersistentDomain(forName: name) }
+                let defaults = TestScratch.defaults(name)
+                defer { TestScratch.removeDefaults(name) }
                 let settings = AppSettings(defaults: defaults)
                 settings.onboarding.present()
                 if completed {
@@ -71,8 +71,8 @@ import XCTest
 
         do { // ReturningUsersPracticeRestoresSettingsAfterRestart
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let original = AppSettings(defaults: defaults)
             original.llm.select(.anthropic)
             original.outputDestination = .script
@@ -93,8 +93,8 @@ import XCTest
     func testRefinementChoiceSurvivesRestartAndReplayAndWaitsForPracticeToEnd() {
         do { // ReadyRefinementChoiceSurvivesRestartAndReplayPractice
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let settings = AppSettings(defaults: defaults)
             settings.onboarding.present()
             settings.onboarding.move(to: .practice)
@@ -130,8 +130,8 @@ import XCTest
         do { // RefinementChoiceDuringPracticeWaitsForPracticeToEnd
             for returning in [false, true] {
                 let name = "OnboardingTests.\(UUID())"
-                let defaults = UserDefaults(suiteName: name)!
-                defer { defaults.removePersistentDomain(forName: name) }
+                let defaults = TestScratch.defaults(name)
+                defer { TestScratch.removeDefaults(name) }
                 if returning {
                     let original = AppSettings(defaults: defaults)
                     original.llm.select(.anthropic)
@@ -163,7 +163,7 @@ import XCTest
     func testFirstSetupEndsWithFinishSkipOrReplay() {
         func defaults() -> (UserDefaults, String) {
             let name = "OnboardingTests.\(UUID())"
-            return (UserDefaults(suiteName: name)!, name)
+            return (TestScratch.defaults(name), name)
         }
         func atReady(_ defaults: UserDefaults) -> OnboardingProgress {
             let first = OnboardingProgress(defaults: defaults, existingSetup: false)
@@ -182,7 +182,7 @@ import XCTest
         let (finished, finishedName) = defaults(), (skipped, skippedName) = defaults(), (closed, closedName) = defaults()
         let (existing, existingName) = defaults(), (older, olderName) = defaults()
         defer { for name in [finishedName, skippedName, closedName, existingName, olderName] {
-            UserDefaults.standard.removePersistentDomain(forName: name)
+            TestScratch.removeDefaults(name)
         } }
         atReady(finished).finish()
         XCTAssertFalse(OnboardingProgress(defaults: finished, existingSetup: false).isFirstSetup)
@@ -208,8 +208,8 @@ import XCTest
     func testProgressResumesMigratesAndStaysDismissedWithoutClaimingSuccess() throws {
         do { // NewInstallResumesProgressButDoesNotClaimSuccess
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let first = OnboardingProgress(defaults: defaults, existingSetup: false)
             XCTAssertTrue(first.shouldPresentOnLaunch(missingEssentials: true))
             first.present()
@@ -227,8 +227,8 @@ import XCTest
 
         do { // ExistingUsersAndSkipStayDismissedWithoutLosingReplay
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let old = OnboardingProgress(defaults: defaults, existingSetup: true)
             XCTAssertFalse(old.shouldPresentOnLaunch(missingEssentials: false), "A working setup is never interrupted")
             old.present()
@@ -245,8 +245,8 @@ import XCTest
         do { // LegacyThreeStepProgressKeepsItsStepAndChoices
             for (legacy, step) in [(0, OnboardingProgress.Step.permissions), (1, .speech), (2, .practice)] {
                 let name = "OnboardingTests.\(UUID())"
-                let defaults = UserDefaults(suiteName: name)!
-                defer { defaults.removePersistentDomain(forName: name) }
+                let defaults = TestScratch.defaults(name)
+                defer { TestScratch.removeDefaults(name) }
                 let json = #"{"step":\#(legacy),"dismissed":true,"completed":false}"#
                 defaults.set(Data(json.utf8), forKey: "onboarding.progress")
                 let progress = OnboardingProgress(defaults: defaults, existingSetup: false)
@@ -259,8 +259,8 @@ import XCTest
 
         do { // ChosenSpeechSurvivesRestartUntilSkipped
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let progress = OnboardingProgress(defaults: defaults, existingSetup: false)
             var config = ASRConfig(kind: .senseVoice)
             config.language = "zh"
@@ -277,8 +277,8 @@ import XCTest
     func testStepsStartAtWelcomeCountPracticeDeliveriesAndPauseOnlyWhereNeeded() {
         do { // NewInstallStartsAtWelcomeAndReplayRestartsAfterSuccess
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let progress = OnboardingProgress(defaults: defaults, existingSetup: false)
             XCTAssertEqual(progress.step, .welcome)
             XCTAssertEqual(OnboardingProgress.Step.allCases.map(\.rawValue),
@@ -306,8 +306,8 @@ import XCTest
 
         do { // DeliveriesCountOnlyInPracticeAndResetWhenLeaving
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let progress = OnboardingProgress(defaults: defaults, existingSetup: false)
             progress.present()
             progress.move(to: .shortcut)
@@ -337,8 +337,8 @@ import XCTest
     /// its permissions opens setup there, and Set Up Later answers only what is missing now.
     func testLaunchReopensSetupWhenEssentialsGoMissingLater() {
         let name = "OnboardingTests.\(UUID())"
-        let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = TestScratch.defaults(name)
+        defer { TestScratch.removeDefaults(name) }
         func launch() -> OnboardingProgress { OnboardingProgress(defaults: defaults, existingSetup: true) }
         let first = OnboardingProgress(defaults: defaults, existingSetup: false)
         first.presentOnLaunch()
@@ -374,8 +374,8 @@ import XCTest
     func testLaunchOpensSetupForExistingSettingsOnlyWhileEssentialsAreMissing() {
         do { // MissingEssentialsOpenTheMissingStepUntilSkipped
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let progress = OnboardingProgress(defaults: defaults, existingSetup: true)
             XCTAssertTrue(progress.launchDependsOnEssentials)
             XCTAssertFalse(progress.shouldPresentOnLaunch(missingEssentials: false))
@@ -396,8 +396,8 @@ import XCTest
 
         do { // NewInstallQuitBeforeTheFirstStepIsNotMistakenForAnExistingSetup
             let name = "OnboardingTests.\(UUID())"
-            let defaults = UserDefaults(suiteName: name)!
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             let first = AppSettings(defaults: defaults)
             XCTAssertTrue(first.onboarding.shouldPresentOnLaunch(missingEssentials: false))
             first.onboarding.presentOnLaunch(at: .speech)

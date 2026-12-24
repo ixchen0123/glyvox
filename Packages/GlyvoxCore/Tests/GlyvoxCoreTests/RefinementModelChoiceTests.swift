@@ -67,8 +67,8 @@ final class RefinementModelChoiceTests: XCTestCase {
         #if os(macOS)
         // Reset All leaves marks behind that must not read as an earlier version's setup.
         let suite = "glyvox-model-choice-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = TestScratch.defaults(suite)
+        defer { TestScratch.removeDefaults(suite) }
         defaults.set(try JSONEncoder().encode(LLMConfig(kind: .openAI, model: "old")), forKey: "settings.llm")
         AppResetAdapters.resetPreferences(in: defaults, domains: [suite])
         XCTAssertTrue(AppIdentity.importedLegacyDefaults(defaults))
@@ -249,8 +249,8 @@ final class RefinementModelChoiceTests: XCTestCase {
 
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
         let name = "glyvox-model-choice-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = TestScratch.defaults(name)
+        defer { TestScratch.removeDefaults(name) }
         try body(defaults)
     }
 }

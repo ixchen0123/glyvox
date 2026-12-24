@@ -440,8 +440,8 @@ final class AppSettingsTests: XCTestCase {
     /// setup, and Reset All's preference reset removes them.
     func testPinnedSpeechModelsPersistWithoutCountingAsSetupAndResetClearsThem() throws {
         let name = "glyvox-settings-fixture-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = TestScratch.defaults(name)
+        defer { TestScratch.removeDefaults(name) }
         let settings = AppSettings(defaults: defaults)
         XCTAssertEqual(settings.pinnedSpeechModels, [])
         settings.setSpeechModel("sherpa:parakeet", pinned: true)
@@ -471,8 +471,8 @@ final class AppSettingsTests: XCTestCase {
 
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
         let name = "glyvox-settings-fixture-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = TestScratch.defaults(name)
+        defer { TestScratch.removeDefaults(name) }
         try body(defaults)
     }
 }

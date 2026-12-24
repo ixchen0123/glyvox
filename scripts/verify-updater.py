@@ -192,7 +192,11 @@ sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
         finally:
             server.shutdown()
             subprocess.run(["defaults", "delete", bundle_id], capture_output=True)
-            shutil.rmtree(pathlib.Path.home() / "Library/Caches" / bundle_id, ignore_errors=True)
+            library = pathlib.Path.home() / "Library"
+            # `defaults delete` only empties the file. The name is new each run, so remove what is left.
+            (library / "Preferences" / f"{bundle_id}.plist").unlink(missing_ok=True)
+            for folder in ("Caches", "HTTPStorages"):
+                shutil.rmtree(library / folder / bundle_id, ignore_errors=True)
 
 
 if __name__ == "__main__":

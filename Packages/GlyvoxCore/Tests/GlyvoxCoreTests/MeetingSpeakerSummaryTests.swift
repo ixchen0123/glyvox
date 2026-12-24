@@ -131,8 +131,8 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
     @MainActor func testTemplateChoicePersistsAndLegacyValuesFallBackOrDecode() throws {
         do { // TemplateChoicePersistsPerUserAndFallsBackForUnknownValues
             let name = "glyvox.tests.summary.\(UUID().uuidString)"
-            let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
             XCTAssertEqual(AppSettings(defaults: defaults).meetingSummaryTemplate, .brief)
             AppSettings(defaults: defaults).meetingSummaryTemplate = .minutes
             XCTAssertEqual(AppSettings(defaults: defaults).meetingSummaryTemplate, .minutes)

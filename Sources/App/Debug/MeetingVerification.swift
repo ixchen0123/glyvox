@@ -22,8 +22,8 @@ enum MeetingVerification {
         guard LocalE2E.isActive else { return false }
         let name = "glyvox.meeting-verification.\(UUID())"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: directory) }
+        let defaults = DebugScratch.defaults(name)
+        defer { DebugScratch.removeDefaults(name); try? FileManager.default.removeItem(at: directory) }
         do {
             let app = AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: directory)
             guard let meeting = app.meeting, let history = app.history else { return false }

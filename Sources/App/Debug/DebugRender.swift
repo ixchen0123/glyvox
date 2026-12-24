@@ -46,8 +46,8 @@ enum DebugRender {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         // Verify CLI settings without changing the user's persisted configuration.
         let suite = "glyvox.render.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = DebugScratch.defaults(suite)
+        defer { DebugScratch.removeDefaults(suite) }
         let container: AppContainer
         var usesSharedSettings = false
         let env = ProcessInfo.processInfo.environment

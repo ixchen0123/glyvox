@@ -12,7 +12,6 @@ SenseVoice; its files are cloned, never downloaded. Without it those commands ar
 reported as unverified.
 """
 import argparse
-import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -89,7 +88,7 @@ class Session:
         self.work = root / "work"
         for folder in (self.data, self.work):
             folder.mkdir()
-        self.suite = "glyvox.local-e2e." + hashlib.sha256(str(self.data).encode()).hexdigest()
+        self.suite = str(self.data / "preferences")
         self.env = {name: os.environ[name] for name in ("HOME", "PATH", "TMPDIR", "USER", "LOGNAME", "LANG") if name in os.environ}
         self.env["GLYVOX_CONTROL_DATA_DIRECTORY"] = str(self.data)
         self.commands = self.run("commands")["commands"]
@@ -566,7 +565,7 @@ def main():
         parser.error(f"{args.model_root} has no SenseVoice model.")
 
     started = time.monotonic()
-    # Foundation names this folder /var, not /private/var, and the settings suite is a digest of the name.
+    # Foundation names this folder /var, not /private/var, and the settings are found by that name.
     root = Path(tempfile.mkdtemp(prefix="glyvox-cli-"))
     root = Path(str(root.resolve()).removeprefix("/private"))
     server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
@@ -625,9 +624,6 @@ def main():
         if session:
             for pid in session.pids():
                 os.kill(pid, signal.SIGKILL)
-            subprocess.run(["/usr/bin/defaults", "delete", session.suite], capture_output=True)
-            own_suite = "glyvox.local-e2e." + hashlib.sha256(str(root / "own").encode()).hexdigest()
-            subprocess.run(["/usr/bin/defaults", "delete", own_suite], capture_output=True)
         shutil.rmtree(root, ignore_errors=True)
         if args.output:
             args.output.mkdir(parents=True, exist_ok=True)

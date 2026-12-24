@@ -255,7 +255,7 @@ final class PipelinePreviewTests: XCTestCase {
         init() throws {
             suite = "glyvox.pipeline-preview.\(UUID().uuidString)"
             directory = TestScratch.directory.appendingPathComponent(suite)
-            settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm = LLMConfig(kind: .none)
             settings.useAppContext = false
@@ -282,7 +282,7 @@ final class PipelinePreviewTests: XCTestCase {
         func cleanUp() {
             pipeline.cancel()
             try? FileManager.default.removeItem(at: directory)
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
     }
 }

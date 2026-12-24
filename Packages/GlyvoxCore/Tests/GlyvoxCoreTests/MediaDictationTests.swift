@@ -43,9 +43,9 @@ final class MediaDictationTests: XCTestCase {
         addTeardownBlock {
             try history.close()
             try FileManager.default.removeItem(at: directory)
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.useAppContext = true
         settings.asr = ASRConfig(kind: .parakeet, language: "en")
         settings.llm = LLMConfig(kind: .openAI, model: "fixture-model")

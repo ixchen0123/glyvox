@@ -115,10 +115,10 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
                 modify(&environment)
                 let snapshot = environment
                 let suite = "glyvox.local-prerequisites.\(UUID().uuidString)"
-                let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+                let defaults = TestScratch.defaults(suite)
                 let directory = TestScratch.directory.appendingPathComponent(suite)
                 defer {
-                    defaults.removePersistentDomain(forName: suite)
+                    TestScratch.removeDefaults(suite)
                     try? FileManager.default.removeItem(at: directory)
                 }
                 let settings = AppSettings(defaults: defaults)
@@ -222,7 +222,7 @@ private final class StartupFixture {
     var pipeline: DictationPipeline!
 
     init(ready: Bool = false) throws {
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults = TestScratch.defaults(suite)
         directory = TestScratch.directory.appendingPathComponent(suite)
         settings = AppSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .parakeet)
@@ -245,7 +245,7 @@ private final class StartupFixture {
 
     func cleanUp() {
         pipeline.cancel()
-        defaults.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
         try? FileManager.default.removeItem(at: directory)
     }
 }

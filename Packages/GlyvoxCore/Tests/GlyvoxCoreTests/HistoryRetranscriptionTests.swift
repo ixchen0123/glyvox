@@ -304,7 +304,7 @@ final class HistoryRetranscriptionTests: XCTestCase {
         init(speech: HistorySpeech) throws {
             suite = "glyvox.history-retranscription.\(UUID().uuidString)"
             directory = TestScratch.directory.appendingPathComponent(suite)
-            settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm = LLMConfig(kind: .none)
             settings.useAppContext = false
@@ -342,7 +342,7 @@ final class HistoryRetranscriptionTests: XCTestCase {
                 try history.close()
                 try FileManager.default.removeItem(at: directory)
             } catch { XCTFail("Fixture cleanup failed: \(error)") }
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
     }
 }

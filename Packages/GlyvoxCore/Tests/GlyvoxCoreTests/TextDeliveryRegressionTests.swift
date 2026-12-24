@@ -1673,7 +1673,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         if unreadable { editor.unreadableValue = true; editor.unreadableTextRange = true }
         let suite = "glyvox.delivery-regression.\(UUID().uuidString)"
         let directory = TestScratch.directory.appendingPathComponent(suite)
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm.select(refinementFails || refinementEnabled ? .appleIntelligence : .none)
         settings.useAppContext = false
@@ -1691,7 +1691,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             pipeline.cancel()
             try? history.close()
             try? FileManager.default.removeItem(at: directory)
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
         var delivered = 0
         pipeline.onOutputDelivered = { delivered += 1 }
@@ -1769,7 +1769,7 @@ private final class DeliveryPipelineFixture {
             editor.range = nil
         }
         directory = TestScratch.directory.appendingPathComponent(suite)
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm.select(.none)
         settings.useAppContext = false
@@ -1828,7 +1828,7 @@ private final class DeliveryPipelineFixture {
         try? history.close()
         editor.close()
         try? FileManager.default.removeItem(at: directory)
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
     }
 }
 
@@ -1849,7 +1849,7 @@ private final class RetryDeliveryFixture {
         editor.bundleID = bundleID
         if caretless { editor.focusAvailable = false }
         directory = TestScratch.directory.appendingPathComponent(suite)
-        settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm.select(.none)
         settings.useAppContext = false
@@ -1899,7 +1899,7 @@ private final class RetryDeliveryFixture {
         try? history.close()
         editor.close()
         try? FileManager.default.removeItem(at: directory)
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
     }
 }
 

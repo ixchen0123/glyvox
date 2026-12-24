@@ -25,8 +25,8 @@ enum ModelsPerformanceVerification {
         if laziness { setenv("GLYVOX_RENDER_SHOW_EXPERIMENTAL", "1", 1) }
         try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let suite = "glyvox.models-performance.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite); active = false }
+        let defaults = DebugScratch.defaults(suite)
+        defer { DebugScratch.removeDefaults(suite); active = false }
         let settings = AppSettings(defaults: defaults)
         settings.llm.select(.none)
         settings.showsAllLocalModels = laziness
@@ -170,8 +170,8 @@ enum ModelsPerformanceVerification {
 
         // The production page keeps the app default and a running download visible.
         let suite = "glyvox.models-kept.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = DebugScratch.defaults(suite)
+        defer { DebugScratch.removeDefaults(suite) }
         let settings = AppSettings(defaults: defaults)
         settings.llm.select(.none)
         selected.select(&settings.asr)

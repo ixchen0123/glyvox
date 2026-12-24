@@ -31,8 +31,8 @@ final class RetiredTelemetryDataTests: XCTestCase {
 
     func testSettingsDropTheRetiredConsentAnswer() throws {
         let suite = "glyvox-retired-consent-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = TestScratch.defaults(suite)
+        defer { TestScratch.removeDefaults(suite) }
         defaults.set("granted", forKey: "telemetry.consent")
         _ = AppSettings(defaults: defaults)
         XCTAssertNil(defaults.object(forKey: "telemetry.consent"))

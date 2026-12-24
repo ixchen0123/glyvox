@@ -1,8 +1,8 @@
 #if DEBUG
 import AppKit
-import GlyvoxCore
 import Foundation
-import CryptoKit
+import GlyvoxControl
+import GlyvoxCore
 
 /// Explicit, local-only automation. All durable app data belongs to the supplied
 /// test directory. This entry point and its argument handling never ship.
@@ -22,10 +22,9 @@ enum LocalE2E {
             let modelRoot = directory.appendingPathComponent("Models", isDirectory: true)
             setenv("GLYVOX_E2E_MODEL_ROOT", modelRoot.path, 1)
         }
-        let digest = SHA256.hash(data: Data(directory.standardizedFileURL.path.utf8))
-            .map { String(format: "%02x", $0) }.joined()
-        let suite = "glyvox.local-e2e." + digest
-        let defaults = UserDefaults(suiteName: suite)!
+        // Settings last as long as the directory, so a relaunch on it finds them again.
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let defaults = UserDefaults(suiteName: ControlTarget.isolatedPreferences(directory.path))!
         let settings = AppSettings(defaults: defaults)
         if defaults.data(forKey: "settings.asr") == nil {
             settings.asr = ASRConfig(kind: .apple, appleLocale: "en-US", language: "en")

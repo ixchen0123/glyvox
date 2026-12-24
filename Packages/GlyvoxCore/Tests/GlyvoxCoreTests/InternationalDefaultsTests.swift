@@ -23,8 +23,8 @@ final class InternationalDefaultsTests: XCTestCase {
         // A new setup on a Spanish Mac has no Chinese defaults.
         do {
             let suite = "InternationalDefaultsTests.\(UUID().uuidString)"
-            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-            defer { defaults.removePersistentDomain(forName: suite) }
+            let defaults = TestScratch.defaults(suite)
+            defer { TestScratch.removeDefaults(suite) }
             let settings = AppSettings(defaults: defaults, preferredLanguages: ["es-ES"])
             XCTAssertEqual(settings.asr.chineseScript, .auto)
             XCTAssertEqual(settings.asr.appleLocale, "es-ES")

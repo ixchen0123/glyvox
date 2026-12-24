@@ -123,8 +123,8 @@ final class LocalModelShortlistTests: XCTestCase {
         // The Show All Models choice is remembered without counting as an existing setup.
         do {
             let suite = "glyvox.shortlist.\(UUID().uuidString)"
-            let defaults = UserDefaults(suiteName: suite)!
-            defer { defaults.removePersistentDomain(forName: suite) }
+            let defaults = TestScratch.defaults(suite)
+            defer { TestScratch.removeDefaults(suite) }
             XCTAssertFalse(AppSettings(defaults: defaults).showsAllLocalModels)
             AppSettings(defaults: defaults).showsAllLocalModels = true
             let reopened = AppSettings(defaults: defaults)

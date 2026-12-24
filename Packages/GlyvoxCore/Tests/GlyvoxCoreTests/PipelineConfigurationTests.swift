@@ -189,7 +189,7 @@ private final class ConfigurationFixture {
         script = directory.appendingPathComponent("delivery-fixture")
         try Data("#!/bin/sh\nexit 1\n".utf8).write(to: script)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
-        settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")
         settings.llm = LLMConfig(kind: .claudeCode, model: "original-refiner", minWordsForLLM: 0)
         settings.livePreviewEnabled = false
@@ -220,7 +220,7 @@ private final class ConfigurationFixture {
     func close() {
         pipeline.cancel()
         try? history.close()
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
         try? FileManager.default.removeItem(at: directory)
     }
 }

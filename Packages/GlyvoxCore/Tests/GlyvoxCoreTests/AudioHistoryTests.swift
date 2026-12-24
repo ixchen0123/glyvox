@@ -313,8 +313,8 @@ final class AudioHistoryTests: XCTestCase {
         do {
             try useFreshDirectory()
             let suite = "glyvox.prune.\(UUID().uuidString)"
-            defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-            let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            defer { TestScratch.removeDefaults(suite) }
+            let settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.audioRetention = .day
             let store = try HistoryStore(directory: directory)
             try store.save(record(date: Date().addingTimeInterval(-3 * 86_400)), samples: [0.1, 0.2])

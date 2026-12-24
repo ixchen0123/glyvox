@@ -290,8 +290,8 @@ final class SpeechVocabularyPipelineTests: XCTestCase {
     func testSettingDefaultsOnPersistsAndRecordingCapturesSpellingsAtStart() async throws {
         do {
             let suite = "glyvox.speech-vocabulary.\(UUID().uuidString)"
-            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-            defer { defaults.removePersistentDomain(forName: suite) }
+            let defaults = TestScratch.defaults(suite)
+            defer { TestScratch.removeDefaults(suite) }
             XCTAssertTrue(AppSettings(defaults: defaults).vocabularyBiasesOnDeviceSpeech)
             AppSettings(defaults: defaults).vocabularyBiasesOnDeviceSpeech = false
             XCTAssertFalse(AppSettings(defaults: defaults).vocabularyBiasesOnDeviceSpeech)
@@ -338,7 +338,7 @@ private final class VocabularyPipelineFixture {
 
     init() throws {
         directory = TestScratch.directory.appendingPathComponent(suite)
-        settings = AppSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .qwen3, language: "en")
         settings.llm = LLMConfig(kind: .none)
         settings.useAppContext = false
@@ -366,7 +366,7 @@ private final class VocabularyPipelineFixture {
         pipeline.cancel()
         try? history.close()
         try? FileManager.default.removeItem(at: directory)
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
     }
 }
 

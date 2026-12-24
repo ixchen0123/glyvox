@@ -129,7 +129,7 @@ private final class PipelineFixture {
     init(samples: [Float]) throws {
         directory = TestScratch.directory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")
         settings.llm = LLMConfig(kind: .claudeCode, model: "fixture-refiner", minWordsForLLM: 0)
         settings.livePreviewEnabled = false
@@ -164,7 +164,7 @@ private final class PipelineFixture {
     func close() {
         pipeline.cancel()
         try? history.close()
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
         try? FileManager.default.removeItem(at: directory)
     }
 }

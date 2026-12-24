@@ -27,7 +27,7 @@ final class TranscriptionQueueTests: XCTestCase {
         init(root: URL, suite: String, factory: EngineFactory) throws {
             self.root = root; self.factory = factory
             history = try HistoryStore(directory: root)
-            settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .parakeet, language: "en")
             settings.llm = LLMConfig(kind: .none)
             dictionary = DictionaryStore(directory: root)
@@ -60,7 +60,7 @@ final class TranscriptionQueueTests: XCTestCase {
         addTeardownBlock {
             try history.close()
             try? FileManager.default.removeItem(at: root)
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
         return fixture
     }

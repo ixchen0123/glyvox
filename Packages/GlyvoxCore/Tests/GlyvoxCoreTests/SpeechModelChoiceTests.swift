@@ -178,8 +178,8 @@ final class SpeechModelChoiceTests: XCTestCase {
         }
         #if os(macOS)
         let suite = "glyvox-speech-choice-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = TestScratch.defaults(suite)
+        defer { TestScratch.removeDefaults(suite) }
         AppResetAdapters.resetPreferences(in: defaults, domains: [suite])
         XCTAssertTrue(defaults.bool(forKey: AppSettings.speechModelsKeptKey))
         #endif
@@ -193,8 +193,8 @@ final class SpeechModelChoiceTests: XCTestCase {
 
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
         let name = "glyvox-speech-choice-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = TestScratch.defaults(name)
+        defer { TestScratch.removeDefaults(name) }
         try body(defaults)
     }
 }

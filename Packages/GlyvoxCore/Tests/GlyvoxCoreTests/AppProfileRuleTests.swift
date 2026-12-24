@@ -413,7 +413,7 @@ private final class RuleFixture {
     init(failSpeechOnce: Bool = false, target: RuleTarget? = nil) throws {
         directory = TestScratch.directory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")
         settings.llm = LLMConfig(kind: .claudeCode, model: "rule-refiner", minWordsForLLM: 0)
         settings.livePreviewEnabled = false
@@ -454,7 +454,7 @@ private final class RuleFixture {
     func close() {
         pipeline.cancel()
         try? history.close()
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
         try? FileManager.default.removeItem(at: directory)
     }
 }

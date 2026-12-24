@@ -7,12 +7,12 @@ final class ExperimentalFeatureTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let suite = directory.appendingPathComponent("preferences").path
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let defaults = TestScratch.defaults(suite)
         let features = ExperimentalFeatures(defaults: defaults)
         for feature in ExperimentalFeature.allCases {
             XCTAssertFalse(features[feature])
             features[feature] = true
-            let restored = ExperimentalFeatures(defaults: UserDefaults(suiteName: suite))
+            let restored = ExperimentalFeatures(defaults: TestScratch.defaults(suite))
             for other in ExperimentalFeature.allCases { XCTAssertEqual(restored[other], feature == other) }
             XCTAssertFalse(ExperimentalFeatures(defaults: nil)[feature])
             features[feature] = false

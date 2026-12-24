@@ -403,8 +403,8 @@ final class ProfileOutputTests: XCTestCase {
 
         do {
             let suite = "speed-practice-\(UUID())"
-            defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-            let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            defer { TestScratch.removeDefaults(suite) }
+            let settings = AppSettings(defaults: TestScratch.defaults(suite))
             var profile = RefinementProfile(name: "AI", instructions: "")
             profile.output = .copy
             profile.sendsAutomatically = true
@@ -416,8 +416,8 @@ final class ProfileOutputTests: XCTestCase {
         }
 
         let suite = "speed-settings-\(UUID())"
-        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        defer { TestScratch.removeDefaults(suite) }
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         XCTAssertFalse(settings.sendWithShift)
         XCTAssertEqual(settings.flagHandling, .showAndWait)
         XCTAssertTrue(settings.identifiersHoldSend)
@@ -428,13 +428,13 @@ final class ProfileOutputTests: XCTestCase {
         settings.editHotkey = Hotkey(keyCode: 14, modifiers: Hotkey.maskControl | Hotkey.maskAlternate)
         settings.profileHotkeys = (0..<4).map { _ in ProfileHotkey(profileID: RefinementProfile.cleanID) }
         XCTAssertEqual(settings.profileHotkeys.count, ProfileHotkey.maximumCount)
-        let reloaded = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let reloaded = AppSettings(defaults: TestScratch.defaults(suite))
         XCTAssertTrue(reloaded.sendWithShift)
         XCTAssertEqual(reloaded.flagHandling, .pasteOnly)
         XCTAssertEqual(reloaded.editHotkey, settings.editHotkey)
         XCTAssertEqual(reloaded.profileHotkeys.count, ProfileHotkey.maximumCount)
         reloaded.editHotkey = nil
-        XCTAssertNil(AppSettings(defaults: UserDefaults(suiteName: suite)!).editHotkey)
+        XCTAssertNil(AppSettings(defaults: TestScratch.defaults(suite)).editHotkey)
     }
 }
 
@@ -542,7 +542,7 @@ final class SpeedPipelineTests: XCTestCase {
     func testReviewBelongsToTheResolvedProfileAndIsCapturedForThisRecording() throws {
         let f = try SpeedFixture(speech: "test")
         defer { f.cleanUp() }
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: f.suite))
+        let defaults = TestScratch.defaults(f.suite)
         defaults.set(Data("true".utf8), forKey: "settings.reviewBeforePasting")
         let clean = f.profiles.activeProfileID
         XCTAssertFalse(f.pipeline.recordingSnapshot().speed.reviewBeforePasting)
@@ -1633,7 +1633,7 @@ private struct SpeedFixture {
         suite = "glyvox.speed.\(UUID().uuidString)"
         directory = TestScratch.directory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm = LLMConfig(kind: refiner || refinement != nil ? .openAICompatible : .none, model: "fixture-model")
         settings.useAppContext = false
@@ -1724,7 +1724,7 @@ private struct SpeedFixture {
         clipboard.releaseGlobally()
         try? history.close()
         try? FileManager.default.removeItem(at: directory)
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
     }
 }
 

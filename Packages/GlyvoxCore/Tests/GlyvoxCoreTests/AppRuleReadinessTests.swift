@@ -11,7 +11,7 @@ final class AppRuleReadinessTests: XCTestCase {
     private var suites: [String] = []
 
     override func tearDown() {
-        for suite in suites { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        for suite in suites { TestScratch.removeDefaults(suite) }
         suites = []
         super.tearDown()
     }
@@ -21,7 +21,7 @@ final class AppRuleReadinessTests: XCTestCase {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let suite = "glyvox.rule-readiness.\(UUID().uuidString)"
         suites.append(suite)
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr.select(.senseVoice)
         settings.asr.language = "en"
         settings.llm.select(.none)

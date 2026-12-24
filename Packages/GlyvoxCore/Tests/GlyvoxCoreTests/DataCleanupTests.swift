@@ -103,13 +103,13 @@ final class DataCleanupTests: XCTestCase {
         // PreferenceResetUsesOnlyDisposableDomainAndBlocksLegacyReimport
         do {
             let suite = "glyvox.cleanup-test.\(UUID())"
-            let defaults = UserDefaults(suiteName: suite)!
-            defer { defaults.removePersistentDomain(forName: suite) }
+            let defaults = TestScratch.defaults(suite)
+            defer { TestScratch.removeDefaults(suite) }
             defaults.set("private settings", forKey: "settings.asr")
             defaults.set("window location", forKey: "NSWindow Frame Test")
-            AppResetAdapters.resetPreferences(in: defaults, domains: [suite])
+            AppResetAdapters.resetPreferences(in: defaults, domains: [TestScratch.domain(suite)])
             AppIdentity.importLegacyDefaults(into: defaults, legacy: ["settings.asr": "must not return"])
-            XCTAssertEqual(defaults.persistentDomain(forName: suite)?.keys.sorted(), ["glyvox.legacyDefaultsImported", "refinement.startsOff", "speech.modelsKept"])
+            XCTAssertEqual(defaults.persistentDomain(forName: TestScratch.domain(suite))?.keys.sorted(), ["glyvox.legacyDefaultsImported", "refinement.startsOff", "speech.modelsKept"])
         }
     }
 

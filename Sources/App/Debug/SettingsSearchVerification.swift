@@ -21,11 +21,8 @@ enum SettingsSearchVerification {
             catch { print("SETTINGS_SEARCH_FAIL output directory: \(error)"); return }
         }
         let suite = "glyvox.settings-search.\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suite) else {
-            print("\(failureTag) disposable preferences unavailable")
-            return
-        }
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = DebugScratch.defaults(suite)
+        defer { DebugScratch.removeDefaults(suite) }
         let container = AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: LocalE2E.directory)
         container.microphones.useRenderDevices([
             Microphone(id: 100, uid: "search-fixture", name: "Fixture Microphone")
@@ -38,7 +35,7 @@ enum SettingsSearchVerification {
             container.settings.hudStyle = .classic
             container.settings.hudDiscoEnabled = false
         }
-        let originalSettings = defaults.persistentDomain(forName: suite) ?? [:]
+        let originalSettings = defaults.persistentDomain(forName: DebugScratch.domain(suite)) ?? [:]
 
         for (name, appearance, height, reduced) in [
             ("light-minimum", NSAppearance.Name.aqua, CGFloat(600), false),
@@ -235,7 +232,7 @@ enum SettingsSearchVerification {
             window.orderOut(nil)
             print("SETTINGS_SEARCH_PASS \(name) title-section-description conditional-settings navigation debounce scroll-no-index-work")
         }
-        let finalSettings = defaults.persistentDomain(forName: suite) ?? [:]
+        let finalSettings = defaults.persistentDomain(forName: DebugScratch.domain(suite)) ?? [:]
         let changedKeys = Set(originalSettings.keys).union(finalSettings.keys).filter {
             !NSDictionary(dictionary: [$0: originalSettings[$0] ?? NSNull()])
                 .isEqual(to: [$0: finalSettings[$0] ?? NSNull()])

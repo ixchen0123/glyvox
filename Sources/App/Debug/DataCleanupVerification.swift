@@ -12,9 +12,9 @@ enum DataCleanupVerification {
             for scope in DataCleanupScope.allCases {
                 let name = "glyvox.cleanup-verification.\(UUID())"
                 let directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-                let defaults = UserDefaults(suiteName: name)!
+                let defaults = DebugScratch.defaults(name)
                 defer {
-                    defaults.removePersistentDomain(forName: name)
+                    DebugScratch.removeDefaults(name)
                     try? FileManager.default.removeItem(at: directory)
                 }
                 let settings = AppSettings(defaults: defaults)

@@ -32,8 +32,8 @@ enum MeetingControlsVerification {
         LegacyAccessibility.enableEnhancedUserInterface()
         try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let name = "glyvox.meeting-controls.\(UUID())"
-        let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = DebugScratch.defaults(name)
+        defer { DebugScratch.removeDefaults(name) }
         let container = AppContainer(settings: AppSettings(defaults: defaults),
                                      dataDirectory: LocalE2E.directory.appendingPathComponent("controls"))
         container.navigation.page = .meetings

@@ -498,7 +498,7 @@ final class PipelinePreparationTests: XCTestCase {
             let script = directory.appendingPathComponent("output.sh")
             try Data("#!/bin/sh\nexit 0\n".utf8).write(to: script)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
-            settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .parakeet, chineseScript: .traditional)
             settings.llm = Self.config
             settings.useAppContext = context != nil
@@ -531,7 +531,7 @@ final class PipelinePreparationTests: XCTestCase {
             pipeline.onOutputDelivered = nil
             do { try history.close(); try FileManager.default.removeItem(at: directory) }
             catch { XCTFail("Preparation fixture cleanup failed: \(error)") }
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
     }
 }

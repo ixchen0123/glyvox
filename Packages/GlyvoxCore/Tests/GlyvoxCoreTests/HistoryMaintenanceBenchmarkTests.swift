@@ -18,7 +18,7 @@ final class HistoryMaintenanceBenchmarkTests: XCTestCase {
         let directory = TestScratch.directory.appendingPathComponent(suite, isDirectory: true)
         defer {
             try? FileManager.default.removeItem(at: directory)
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
         let store = try HistoryStore(directory: directory)
         let samples = [Float](repeating: 0.01, count: 4_000)
@@ -28,7 +28,7 @@ final class HistoryMaintenanceBenchmarkTests: XCTestCase {
             _ = try store.save(record(text: text, date: now.addingTimeInterval(Double(index - count) * 60)), samples: samples)
         }
 
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.audioRetention = .month
         let pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory),
             profiles: ProfileStore(directory: directory), history: store, historyDirectory: directory,

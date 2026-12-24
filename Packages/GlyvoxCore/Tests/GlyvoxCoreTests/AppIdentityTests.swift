@@ -5,8 +5,8 @@ import XCTest
 final class AppIdentityTests: XCTestCase {
     func testDefaultsMigrationPreservesNewValuesAndRunsOnlyOnce() {
         let suite = "glyvox.identity-test.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = TestScratch.defaults(suite)
+        defer { TestScratch.removeDefaults(suite) }
         defaults.set("new", forKey: "alreadySet")
         AppIdentity.importLegacyDefaults(into: defaults, legacy: ["alreadySet": "old", "setting": "saved"])
         XCTAssertEqual(defaults.string(forKey: "alreadySet"), "new")

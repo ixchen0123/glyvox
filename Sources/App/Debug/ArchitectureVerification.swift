@@ -101,7 +101,7 @@ enum ArchitectureVerification {
         init(legacyScope: DataCleanupScope? = nil, legacyHistoryCompleted: Bool = false) throws {
             directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            defaults = UserDefaults(suiteName: name)!
+            defaults = DebugScratch.defaults(name)
             settings = AppSettings(defaults: defaults)
             // A cleanup completion starts ModelLifecycle. These choices make its
             // startup a no-op without any local model or server discovery.
@@ -137,7 +137,7 @@ enum ArchitectureVerification {
         }
         func close() {
             try? app.history?.close()
-            defaults.removePersistentDomain(forName: name)
+            DebugScratch.removeDefaults(name)
             try? FileManager.default.removeItem(at: directory)
         }
         func createMedia() throws -> TranscriptDocument {
@@ -396,8 +396,8 @@ enum ArchitectureVerification {
     private static func verifyBlockedCopy() async throws {
         let name = "glyvox.owner.\(UUID())"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: directory) }
+        let defaults = DebugScratch.defaults(name)
+        defer { DebugScratch.removeDefaults(name); try? FileManager.default.removeItem(at: directory) }
         let settings = AppSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe"); settings.llm = LLMConfig(kind: .none)
         var owner: AppContainer? = AppContainer(settings: settings, dataDirectory: directory)

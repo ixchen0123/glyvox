@@ -23,8 +23,8 @@ final class RecordingPrerequisitesTests: XCTestCase {
             let fixture = env
             let suite = "glyvox.preflight.\(UUID().uuidString)"
             let directory = TestScratch.directory.appendingPathComponent(suite)
-            defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
-            let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            defer { TestScratch.removeDefaults(suite); try? FileManager.default.removeItem(at: directory) }
+            let settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .groq, model: "whisper-large-v3")
             settings.llm = LLMConfig(kind: .none)
             let recorder = NeverStartRecorder()

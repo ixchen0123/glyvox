@@ -171,6 +171,8 @@ final class TargetTests: XCTestCase {
         let data = folder.appendingPathComponent("data")
         let target = ControlTarget(app: try app(), environment: ["GLYVOX_CONTROL_DATA_DIRECTORY": data.path])
         XCTAssertEqual(target.dataDirectory.path, data.path)
+        XCTAssertEqual(target.preferences, data.standardizedFileURL.path + "/preferences")
+        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: target.preferences))
         defer { defaults.removePersistentDomain(forName: target.preferences) }
         XCTAssertFalse(target.isEnabled)

@@ -69,8 +69,8 @@ final class MicrophoneTests: XCTestCase {
     /// without a channel decodes to the first input.
     @MainActor func testPreferencePersistsAndOldSettingsUseDefaults() throws {
         let suite = "glyvox.microphone-test.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = TestScratch.defaults(suite)
+        defer { TestScratch.removeDefaults(suite) }
         let settings = AppSettings(defaults: defaults)
         XCTAssertEqual(settings.microphone, .systemDefault)
         let preference = MicrophonePreference(uid: usb.uid, name: usb.name, channelIndex: 1)

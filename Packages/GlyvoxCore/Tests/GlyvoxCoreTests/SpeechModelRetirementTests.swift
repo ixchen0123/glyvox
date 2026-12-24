@@ -136,8 +136,8 @@ final class SpeechModelRetirementTests: XCTestCase {
         // Settings as earlier versions wrote them, read by the first launch since AD-289.
         func restored(_ json: String) throws -> ASRConfig {
             let suite = "glyvox-retirement-\(UUID().uuidString)"
-            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-            defer { defaults.removePersistentDomain(forName: suite) }
+            let defaults = TestScratch.defaults(suite)
+            defer { TestScratch.removeDefaults(suite) }
             defaults.set(Data(json.utf8), forKey: "settings.asr")
             return AppSettings(defaults: defaults, preferredLanguages: ["en-US"]).asr
         }
@@ -181,8 +181,8 @@ final class SpeechModelRetirementTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let suite = "glyvox.retirement.\(UUID().uuidString)"
-        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        defer { TestScratch.removeDefaults(suite) }
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         let profiles = ProfileStore(directory: directory)
         func notices() -> [SpeechModelRetirementNotice] { SpeechModelRetirementNotice.current(profiles: profiles, settings: settings) }
         func bind(_ id: UUID, _ kind: ASRProviderKind, _ model: String) throws -> String {

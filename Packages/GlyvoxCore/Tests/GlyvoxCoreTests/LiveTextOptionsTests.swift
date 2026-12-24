@@ -44,8 +44,8 @@ final class LiveTextOptionsTests: XCTestCase {
         // The setting persists.
         do {
             let suite = "glyvox.live-text-options.\(UUID().uuidString)"
-            let defaults = UserDefaults(suiteName: suite)!
-            defer { defaults.removePersistentDomain(forName: suite) }
+            let defaults = TestScratch.defaults(suite)
+            defer { TestScratch.removeDefaults(suite) }
             let settings = AppSettings(defaults: defaults)
             XCTAssertEqual(settings.liveText, LiveTextOptions())
             settings.liveText = LiveTextOptions(style: .subtitle, lines: 3, textSize: .small, reveal: .pop)

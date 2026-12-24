@@ -8,8 +8,8 @@ final class ControlOptionHotkeyTests: XCTestCase {
         // DefaultAndSavedShortcuts
         do {
             let suite = "glyvox.hotkey-test.\(UUID().uuidString)"
-            let defaults = UserDefaults(suiteName: suite)!
-            defer { defaults.removePersistentDomain(forName: suite) }
+            let defaults = TestScratch.defaults(suite)
+            defer { TestScratch.removeDefaults(suite) }
             let settings = AppSettings(defaults: defaults)
             XCTAssertEqual(settings.hotkey, .controlOption)
             XCTAssertEqual(settings.hotkeyBehavior, .hold)

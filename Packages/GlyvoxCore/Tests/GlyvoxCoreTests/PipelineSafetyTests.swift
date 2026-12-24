@@ -6,7 +6,7 @@ final class PipelineSafetyTests: XCTestCase {
     private func fixture(delay: Double = 0) -> (DictationPipeline, TestRecorder, URL, String) {
         let suite = "glyvox.safety.\(UUID().uuidString)"
         let directory = TestScratch.directory.appendingPathComponent(suite)
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm = LLMConfig(kind: .none)
         settings.useAppContext = false
@@ -25,7 +25,7 @@ final class PipelineSafetyTests: XCTestCase {
 
     private func cleanup(_ directory: URL, _ suite: String) {
         try? FileManager.default.removeItem(at: directory)
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
     }
 
     private func begin(_ pipeline: DictationPipeline) async throws {
@@ -82,7 +82,7 @@ final class PipelineSafetyTests: XCTestCase {
         let dir = TestScratch.directory.appendingPathComponent(suite)
         defer { cleanup(dir, suite) }
         let engine = RecoveringSpeech()
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm = LLMConfig(kind: .none)
         settings.useAppContext = false
@@ -252,7 +252,7 @@ private final class ProfilePipelineFixture {
 
     init() throws {
         directory = TestScratch.directory.appendingPathComponent(suite)
-        settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .parakeet)
         settings.llm = LLMConfig(kind: .none)
         settings.useAppContext = false
@@ -276,7 +276,7 @@ private final class ProfilePipelineFixture {
     }
 
     func cleanUp() {
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
         try? FileManager.default.removeItem(at: directory)
     }
 }

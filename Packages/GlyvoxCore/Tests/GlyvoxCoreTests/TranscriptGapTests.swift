@@ -195,8 +195,8 @@ final class TranscriptGapTests: XCTestCase {
         for text in ["We agreed on Friday.", ""] {
             let (root, history) = try fixture()
             let suite = "transcript-gaps-\(UUID())"
-            defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-            let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            defer { TestScratch.removeDefaults(suite) }
+            let settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .parakeet, language: "en")
             settings.llm = LLMConfig(kind: .none)
             let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail("Read a credential"); return nil },

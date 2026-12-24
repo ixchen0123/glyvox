@@ -41,9 +41,9 @@ final class TranscriptionProgressTests: XCTestCase {
         addTeardownBlock {
             try history.close()
             try FileManager.default.removeItem(at: root)
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
-        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .parakeet, language: "en")
         return (root, settings, history)
     }

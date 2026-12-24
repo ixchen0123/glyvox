@@ -169,7 +169,7 @@ final class LatencyFixture {
         script = directory.appendingPathComponent("deliver.sh")
         try "#!/bin/sh\ncat >/dev/null\n".write(to: script, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
-        settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = asr
         settings.llm = LLMConfig(kind: .none)
         settings.useAppContext = false
@@ -211,7 +211,7 @@ final class LatencyFixture {
         pipeline.cancel()
         desktop.close()
         try? FileManager.default.removeItem(at: directory)
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
     }
 }
 

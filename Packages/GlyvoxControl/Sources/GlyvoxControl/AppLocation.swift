@@ -1,4 +1,3 @@
-import CryptoKit
 import Darwin
 import Foundation
 
@@ -72,10 +71,10 @@ public struct ControlTarget: Sendable {
     }
 
     #if DEBUG
-    /// The suite `LocalE2E` gives the same directory.
+    /// The preference domain `LocalE2E` gives the same directory: a file inside it, so it goes
+    /// with the directory instead of staying in ~/Library/Preferences.
     public static func isolatedPreferences(_ path: String) -> String {
-        let standardized = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL.path
-        return "glyvox.local-e2e." + SHA256.hash(data: Data(standardized.utf8)).map { String(format: "%02x", $0) }.joined()
+        URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL.appendingPathComponent("preferences").path
     }
     #endif
 

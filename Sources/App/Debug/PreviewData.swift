@@ -11,7 +11,7 @@ enum PreviewData {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("glyvox-preview-\(UUID().uuidString)", isDirectory: true)
         if let store = try? HistoryStore(directory: dir) { seed(store) }
-        let defaults = UserDefaults(suiteName: "glyvox.preview.\(UUID().uuidString)")!
+        let defaults = DebugScratch.defaults("glyvox.preview.\(UUID().uuidString)")
         return AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: dir)
     }()
 

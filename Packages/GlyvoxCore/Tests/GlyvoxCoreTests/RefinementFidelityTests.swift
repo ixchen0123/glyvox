@@ -469,7 +469,7 @@ final class RefinementFidelityTests: XCTestCase {
         init(transcripts: [String], refined: String, historyAvailable: Bool = true, failure: (any Error)? = nil) throws {
             suite = "glyvox.refinement-fidelity.\(UUID().uuidString)"
             directory = TestScratch.directory.appendingPathComponent(suite)
-            let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+            let settings = AppSettings(defaults: TestScratch.defaults(suite))
             settings.asr = ASRConfig(kind: .parakeet)
             settings.llm = LLMConfig(kind: .appleIntelligence)
             settings.useAppContext = true
@@ -523,7 +523,7 @@ final class RefinementFidelityTests: XCTestCase {
                 try history.close()
                 try FileManager.default.removeItem(at: directory)
             } catch { XCTFail("Fixture cleanup failed: \(error)") }
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            TestScratch.removeDefaults(suite)
         }
     }
 }

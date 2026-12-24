@@ -11,10 +11,10 @@ enum IsolatedPipelineSelfTest {
         Task {
             let log = Logger(subsystem: AppIdentity.logSubsystem, category: "selftest")
             let suite = "glyvox.pipeline-selftest.\(UUID().uuidString)"
-            let defaults = UserDefaults(suiteName: suite)!
+            let defaults = DebugScratch.defaults(suite)
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
             defer {
-                defaults.removePersistentDomain(forName: suite)
+                DebugScratch.removeDefaults(suite)
                 try? FileManager.default.removeItem(at: directory)
             }
             do {

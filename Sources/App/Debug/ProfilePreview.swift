@@ -10,11 +10,9 @@ enum ProfilePreview {
     private static var window: NSWindow?
 
     private static func container(directory: URL) -> AppContainer {
-        let suite = "glyvox.profile-preview.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        let defaults = DebugScratch.defaults("glyvox.profile-preview.\(UUID().uuidString)")
         let settings = AppSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .apple, appleLocale: "en-US", language: "en")
-        defaults.removePersistentDomain(forName: suite)
         let container = AppContainer(settings: settings, dataDirectory: directory)
         container.navigation.page = .profiles
         return container

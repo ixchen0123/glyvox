@@ -6,9 +6,11 @@ import XCTest
 /// these cover what each side relies on, with a disposable defaults suite.
 final class KeyboardBridgeTests: XCTestCase {
     func testStoreRoundTripsStateRequestDeliveryAndReceipt() throws {
-        let suite = "glyvox.bridge.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        // An absolute name keeps the file here. Removing a named suite only empties its file.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-bridge-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         let store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
 
         do { // EmptyStoreReadsAsOff

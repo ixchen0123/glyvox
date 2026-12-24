@@ -56,8 +56,8 @@ enum NativeUIVerification {
         LegacyAccessibility.enableEnhancedUserInterface()
         try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let suite = "glyvox.native-ui.\(UUID())"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = DebugScratch.defaults(suite)
+        defer { DebugScratch.removeDefaults(suite) }
         let settings = AppSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")
         settings.llm.select(.none)
@@ -554,8 +554,8 @@ enum NativeUIVerification {
     private static func verifySetupLoginItem(directory: URL) {
         func setup(_ login: LoginStandIn, ready: Bool, check: (AppContainer, NSWindow) -> Void) {
             let suite = "glyvox.native-ui.login.\(UUID())"
-            let defaults = UserDefaults(suiteName: suite)!
-            defer { defaults.removePersistentDomain(forName: suite) }
+            let defaults = DebugScratch.defaults(suite)
+            defer { DebugScratch.removeDefaults(suite) }
             let settings = AppSettings(defaults: defaults)
             let container = AppContainer(settings: settings,
                 dataDirectory: LocalE2E.directory.appendingPathComponent("native-ui-login-\(UUID())"),

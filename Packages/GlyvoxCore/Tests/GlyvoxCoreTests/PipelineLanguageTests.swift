@@ -169,7 +169,7 @@ private final class LanguagePipelineFixture {
 
     init(config: ASRConfig) throws {
         directory = TestScratch.directory.appendingPathComponent(suite)
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let defaults = TestScratch.defaults(suite)
         settings = AppSettings(defaults: defaults)
         settings.asr = config
         settings.llm = LLMConfig(kind: .none)
@@ -224,7 +224,7 @@ private final class LanguagePipelineFixture {
             try history.close()
             try FileManager.default.removeItem(at: directory)
         } catch { XCTFail("Fixture cleanup failed: \(error)") }
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        TestScratch.removeDefaults(suite)
     }
 }
 
