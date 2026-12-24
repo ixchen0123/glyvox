@@ -64,6 +64,20 @@ final class LocalizationCatalogTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, problems.sorted().joined(separator: "\n"))
     }
 
+    /// A model's details leave out a strength that only repeats its languages (AD-345). The strength
+    /// is Core's text and the languages the app's, so both must translate the count the same way.
+    func testBothCatalogsCountLanguagesTheSameWay() throws {
+        var forms: [NSDictionary] = []
+        for path in Self.catalogs where path.hasSuffix("/Localizable.xcstrings") {
+            let url = Self.repository.appendingPathComponent(path)
+            let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any], path)
+            let strings = try XCTUnwrap(catalog["strings"] as? [String: [String: Any]], path)
+            forms.append(try XCTUnwrap(strings["%lld languages"]?["localizations"] as? NSDictionary, path))
+        }
+        XCTAssertEqual(forms.count, 2)
+        XCTAssertEqual(forms.first, forms.last)
+    }
+
     /// A price, percentage or decimal typed into a sentence keeps one region's format in every
     /// region (AD-305). Pass the number in through `NumberText` instead.
     func testNumbersInCopyAreArguments() throws {

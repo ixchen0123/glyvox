@@ -538,49 +538,106 @@ extension EnvironmentValues {
     @Entry var modelCostColumn: ModelCostColumn = .storage
 }
 
+/// Where a model table opens: at the model in use (AD-345).
+struct ModelTableOpening {
+    struct Row: Equatable {
+        let id: String
+        /// nil while the model is not in the list, as before OpenRouter's list has loaded.
+        let position: Int?
+    }
+
+    /// Rows that load late can push the model away again, so the table may follow it this long.
+    static let settleSeconds: TimeInterval = 3
+
+    private var opened: (id: String?, at: Date)?
+    private var stays = false
+
+    /// The person is scrolling: from now on the table is theirs.
+    mutating func personScrolled() { stays = true }
+
+    /// The row to show now. Only the model in use when the table opened counts, so choosing
+    /// another one never moves the list.
+    mutating func target(_ inUse: Row?, now: Date = .now) -> (id: String, position: Int)? {
+        let opened = self.opened ?? (id: inUse?.id, at: now)
+        self.opened = opened
+        guard !stays, let inUse, inUse.id == opened.id, let position = inUse.position, position > 0,
+              (0...Self.settleSeconds).contains(now.timeIntervalSince(opened.at)) else { return nil }
+        return (inUse.id, position)
+    }
+}
+
 struct ModelTable<Rows: View>: View {
     let cost: ModelCostColumn
     let rowCount: Int
     var capped = true
+    /// The model in use, or nil to open at the top.
+    var inUse: ModelTableOpening.Row?
     @ViewBuilder var rows: Rows
     @State private var contentHeight = Theme.modelTableMaxHeight
+    @State private var opening = ModelTableOpening()
     private var maxHeight: CGFloat { capped ? Theme.modelTableMaxHeight : .infinity }
+    private var scrolls: Bool { capped || rowCount > 6 }
 
     var body: some View {
         Card(padding: 0) {
             ModelTableHeader(cost: cost)
                 .environment(\.modelCostColumn, cost)
             RowDivider()
-            Group {
-                if rowCount > 6 {
-                    // Native List virtualizes rows and owns accessibility
-                    // scrolling without traversing a lazy SwiftUI identity tree.
-                    List {
-                        rows
-                            .modelTableRow()
+            ScrollViewReader { proxy in
+                viewport
+                    .onScrollPhaseChange { _, phase in
+                        if phase == .interacting || phase == .tracking { opening.personScrolled() }
                     }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .contentMargins(0, for: .scrollContent)
-                    .environment(\.defaultMinListRowHeight, 60)
-                } else {
-                    ScrollView(.vertical) {
-                        VStack(spacing: 0) { rows }
-                            .onGeometryChange(for: CGFloat.self) { [maxHeight] in
-                                min($0.size.height, maxHeight)
-                            } action: { contentHeight = $0 }
+                    .onAppear { showModelInUse(proxy) }
+                    // Again once the rows are laid out, since their heights differ, and when
+                    // rows that loaded late moved it.
+                    .task(id: inUse) {
+                        try? await Task.sleep(for: .milliseconds(50))
+                        if !Task.isCancelled { showModelInUse(proxy) }
                     }
+            }
+        }
+    }
+
+    /// By row ID, so a row of any height lands in the middle. The second row is usually in view
+    /// already and then stays where it is. Never animated: see SettingsSearchScaffold.
+    private func showModelInUse(_ proxy: ScrollViewProxy) {
+        guard scrolls, let row = opening.target(inUse) else { return }
+        var jump = Transaction()
+        jump.disablesAnimations = true
+        withTransaction(jump) { proxy.scrollTo(row.id, anchor: row.position > 1 ? .center : nil) }
+    }
+
+    private var viewport: some View {
+        Group {
+            if rowCount > 6 {
+                // Native List virtualizes rows and owns accessibility
+                // scrolling without traversing a lazy SwiftUI identity tree.
+                List {
+                    rows
+                        .modelTableRow()
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .contentMargins(0, for: .scrollContent)
+                .environment(\.defaultMinListRowHeight, 60)
+            } else {
+                ScrollView(.vertical) {
+                    VStack(spacing: 0) { rows }
+                        .onGeometryChange(for: CGFloat.self) { [maxHeight] in
+                            min($0.size.height, maxHeight)
+                        } action: { contentHeight = $0 }
                 }
             }
-            .frame(height: rowCount > 6 ? Theme.modelTableMaxHeight : min(contentHeight, maxHeight))
-            .scrollBounceBehavior(.basedOnSize)
-            .environment(\.modelCostColumn, cost)
-            #if DEBUG
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                ModelsPerformanceVerification.noteViewport($0)
-            }
-            #endif
         }
+        .frame(height: rowCount > 6 ? Theme.modelTableMaxHeight : min(contentHeight, maxHeight))
+        .scrollBounceBehavior(.basedOnSize)
+        .environment(\.modelCostColumn, cost)
+        #if DEBUG
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+            ModelsPerformanceVerification.noteViewport($0)
+        }
+        #endif
     }
 }
 
@@ -662,7 +719,7 @@ struct CloudModelRow: View {
                         .foregroundStyle(selected ? Color.accentColor : .secondary)
                     ModelBrandIcon(brand: .speech(model, hostedBy: preset.kind))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(model.title).appFont(.body, weight: .medium)
+                        Text(verbatim: model.title.keepingHyphenatedWords).appFont(.body, weight: .medium)
                         Text(preset.name).supportingText()
                         ModelLanguageTag(info: languages)
                         if let retirement { ModelRetirementTag(retirement: retirement) }
@@ -847,6 +904,9 @@ struct LiveTextBadge: View {
         Text("\(Image(systemName: "text.bubble.fill")) Live text")
             .appFont(.supporting, weight: .semibold)
             .foregroundStyle(Color.accentColor)
+            // "Texto en directo" is 3 points too wide for a local row at Larger text.
+            .lineLimit(1)
+            .minimumScaleFactor(0.9)
             .help(help)
             .accessibilityHidden(true)
     }
@@ -918,7 +978,7 @@ struct ModelRow: View {
                                              : Color.secondary.opacity(contrast == .increased ? 1 : installed ? 0.6 : 0.3))
                         ModelBrandIcon(brand: entry.brand)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(entry.title).appFont(.body, weight: .medium)
+                            Text(verbatim: entry.title.keepingHyphenatedWords).appFont(.body, weight: .medium)
                             // One visible label: why the model is recommended, or
                             // its strength elsewhere in the table.
                             if let label = strengthLabel {

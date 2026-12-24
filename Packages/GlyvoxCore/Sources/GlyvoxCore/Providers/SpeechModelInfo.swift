@@ -86,17 +86,17 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
         case .openAI:
             return [
                 .init(id: "gpt-transcribe", title: "GPT-Transcribe", price: NumberText.dollarsPerHour(0.27),
-                      billing: String(localized: "\(NumberText.dollars(0.0045)) per audio minute.", bundle: .module), quality: String(localized: "High accuracy", bundle: .module),
+                      billing: String(localized: "\(NumberText.dollars(0.27)) per audio hour.", bundle: .module), quality: String(localized: "High accuracy", bundle: .module),
                       qualityDetail: String(localized: "Keyword hints from your dictionary and mixed-language recognition.", bundle: .module),
                       speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                       documentationURL: URL(string: "https://developers.openai.com/api/docs/models/gpt-transcribe")!),
                 .init(id: "gpt-4o-mini-transcribe", title: "GPT-4o Mini Transcribe", price: NumberText.dollarsPerHour(0.18, estimated: true),
-                      billing: String(localized: "Token-based estimate of \(NumberText.dollars(0.003)) per minute; actual cost varies with audio and output.", bundle: .module),
+                      billing: String(localized: "Token-based estimate of \(NumberText.dollars(0.18)) per hour; actual cost varies with audio and output.", bundle: .module),
                       quality: String(localized: "Improved vs Whisper", bundle: .module), qualityDetail: String(localized: "OpenAI reports improved word error rate and language recognition over original Whisper models, at a lower price than GPT-4o Transcribe.", bundle: .module),
                       speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                       documentationURL: URL(string: "https://developers.openai.com/api/docs/models/gpt-4o-mini-transcribe")!),
                 .init(id: "gpt-4o-transcribe", title: "GPT-4o Transcribe", price: NumberText.dollarsPerHour(0.36, estimated: true),
-                      billing: String(localized: "Token-based estimate of \(NumberText.dollars(0.006)) per minute; actual cost varies with audio and output.", bundle: .module),
+                      billing: String(localized: "Token-based estimate of \(NumberText.dollars(0.36)) per hour; actual cost varies with audio and output.", bundle: .module),
                       quality: String(localized: "Improved vs Whisper", bundle: .module), qualityDetail: String(localized: "Improved recognition over original Whisper; accepts dictionary context as a text prompt.", bundle: .module),
                       speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                       documentationURL: URL(string: "https://developers.openai.com/api/docs/models/gpt-4o-transcribe")!)
@@ -134,15 +134,15 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
             let speed = String(localized: "Deepgram states its non-Whisper models return results faster than its Whisper models. No comparable latency is published.", bundle: .module)
             return [
                 .init(id: "nova-3", title: "Nova-3 · Single language", price: NumberText.dollarsPerHour(0.258),
-                      billing: String(localized: "Pre-recorded pay-as-you-go: \(NumberText.dollars(0.0043)) per minute. Optional add-ons are off.", bundle: .module),
+                      billing: String(localized: "Pre-recorded pay-as-you-go: \(NumberText.dollars(0.258)) per hour. Optional add-ons are off.", bundle: .module),
                       quality: String(localized: "Noisy audio", bundle: .module), qualityDetail: String(localized: "Designed for noisy and far-field speech. Auto-detects one language.", bundle: .module),
                       speed: String(localized: "Faster than Whisper", bundle: .module), speedDetail: speed, documentationURL: docs),
                 .init(id: "nova-3-multilingual", title: "Nova-3 · Multilingual", price: NumberText.dollarsPerHour(0.312),
-                      billing: String(localized: "Pre-recorded pay-as-you-go: \(NumberText.dollars(0.0052)) per minute. This is Nova-3 with multilingual mode enabled.", bundle: .module),
+                      billing: String(localized: "Pre-recorded pay-as-you-go: \(NumberText.dollars(0.312)) per hour. This is Nova-3 with multilingual mode enabled.", bundle: .module),
                       quality: String(localized: "Mixed languages", bundle: .module), qualityDetail: String(localized: "Switches between \(SpeechLanguagePolicy.novaMultilingualLanguages.count) languages. The Language setting is ignored.", bundle: .module),
                       speed: String(localized: "Faster than Whisper", bundle: .module), speedDetail: speed, documentationURL: docs),
                 .init(id: "whisper-large", title: "Whisper Large", price: NumberText.dollarsPerHour(0.288),
-                      billing: String(localized: "Pre-recorded pay-as-you-go: \(NumberText.dollars(0.0048)) per minute. Deepgram hosts Whisper Large v2.", bundle: .module),
+                      billing: String(localized: "Pre-recorded pay-as-you-go: \(NumberText.dollars(0.288)) per hour. Deepgram hosts Whisper Large v2.", bundle: .module),
                       quality: String(localized: "Broad language support", bundle: .module), qualityDetail: String(localized: "An alternative recognition model to compare against Nova-3 for your recordings.", bundle: .module),
                       speed: String(localized: "Slower than Nova-3", bundle: .module), speedDetail: speed, documentationURL: docs)
             ]
@@ -197,7 +197,7 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
                           documentationURL: URL(string: "https://docs.grok.com/developers/model-capabilities/audio/speech-to-text")!)]
         case .mistral:
             return [.init(id: "voxtral-mini-transcribe-3-0", title: "Voxtral Mini Transcribe 3 (Preview)", price: NumberText.dollarsPerHour(0.21),
-                          billing: String(localized: "\(NumberText.dollars(0.0035)) per audio minute.", bundle: .module),
+                          billing: String(localized: "\(NumberText.dollars(0.21)) per audio hour.", bundle: .module),
                           quality: String(localized: "\(SpeechLanguagePolicy.voxtral3Languages.count) languages", bundle: .module),
                           qualityDetail: String(localized: "Mistral offers this model as a public preview.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.mistral.ai/models/voxtral-mini-transcribe-3-0")!, checkedOn: addedModelsChecked),
@@ -206,10 +206,10 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
                           qualityDetail: String(localized: "Voxtral Mini transcription with an optional language hint.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.mistral.ai/models/voxtral-mini-transcribe-26-02")!)]
         case .gemini:
-            return [("gemini-transcribe-1", "Gemini Transcribe 1", 0.19, 0.0032, addedModelsChecked),
-                    ("gemini-3.5-transcribe", "Gemini 3.5 Transcribe", 0.30, 0.005, lastChecked)].map { id, title, hour, minute, checked in
+            return [("gemini-transcribe-1", "Gemini Transcribe 1", 0.19, addedModelsChecked),
+                    ("gemini-3.5-transcribe", "Gemini 3.5 Transcribe", 0.30, lastChecked)].map { id, title, hour, checked in
                 .init(id: id, title: title, price: NumberText.dollarsPerHour(hour, estimated: true),
-                      billing: FailureText.sentences(String(localized: "Token-based estimate of \(NumberText.dollars(minute)) per minute; actual cost varies with audio and output.", bundle: .module),
+                      billing: FailureText.sentences(String(localized: "Token-based estimate of \(NumberText.dollars(hour)) per hour; actual cost varies with audio and output.", bundle: .module),
                                                      String(localized: "Uses a separate speech key. Interaction storage is off. Glyvox deletes the uploaded file after use, and tries again later if that fails.", bundle: .module)), quality: String(localized: "Verbatim & multilingual", bundle: .module),
                       qualityDetail: String(localized: "Preserves fillers and repetitions; supports native custom vocabulary. Refinement remains independent.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                       documentationURL: URL(string: "https://aistudio.google.com/docs/transcribe")!, checkedOn: checked)

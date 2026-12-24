@@ -150,6 +150,12 @@ struct ModelsPage: View {
         return models
     }
 
+    /// Where the table opens. Results of a search stay at the top.
+    private func rowInUse(_ ids: [String], id: String?) -> ModelTableOpening.Row? {
+        guard !isSearching, let id else { return nil }
+        return .init(id: id, position: ids.firstIndex(of: id))
+    }
+
     private func matches(_ values: [String]) -> Bool {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         return q.isEmpty || values.contains { $0.localizedCaseInsensitiveContains(q) }
@@ -181,7 +187,7 @@ struct ModelsPage: View {
             if container.profiles.activeProfile.speechModel != nil {
                 SettingsCard {
                     SettingRow(title: "\(container.profiles.activeProfile.displayName) uses its own speech model",
-                               subtitle: "Selections here change the app default.") {
+                               subtitle: "Selections here change the app default") {
                         Button("Profiles") { container.navigation.page = .profiles }
                             .buttonStyle(SoftButtonStyle())
                     }
@@ -297,7 +303,8 @@ struct ModelsPage: View {
         let items = localItems
         VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
             ModelTable(cost: .storage, rowCount: items.count,
-                       capped: showsFullLocalList || isSearching) {
+                       capped: showsFullLocalList || isSearching,
+                       inUse: rowInUse(items.map(\.id), id: ModelCatalogue.entries.first { $0.isSelected(settings.asr) }?.id)) {
                 if items.isEmpty {
                     EmptyNote("No local models match your search.")
                         .padding(Theme.cardPadding)
@@ -354,7 +361,9 @@ struct ModelsPage: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                ModelTable(cost: .pricing, rowCount: visible.count) {
+                let asr = container.settings.asr
+                ModelTable(cost: .pricing, rowCount: visible.count,
+                           inUse: rowInUse(visible.map(\.id), id: asr.kind.preset.map { "\($0.id)/\(asr.speechModelID)" })) {
                     if visible.isEmpty {
                         EmptyNote("No cloud models match your search.")
                             .padding(Theme.cardPadding)
@@ -422,10 +431,10 @@ struct ModelsPage: View {
                         APIKeyField(account: settings.asr.apiKeyRef).id(settings.asr.apiKeyRef)
                     }
                     RowDivider()
-                    SettingRow(title: "Endpoint") {
-                        TextField("Endpoint", text: $settings.asr.baseURL).softField()
+                    SettingRow(title: "Base URL") {
+                        TextField("Base URL", text: $settings.asr.baseURL).softField()
                             .labelsHidden().frame(width: Theme.fieldWidth)
-                            .accessibilityLabel("Endpoint")
+                            .accessibilityLabel("Base URL")
                     }
                     RowDivider()
                     ModelField(title: "Model", model: $settings.asr.model, baseURL: settings.asr.baseURL, apiKeyRef: settings.asr.apiKeyRef, speechOnly: true)

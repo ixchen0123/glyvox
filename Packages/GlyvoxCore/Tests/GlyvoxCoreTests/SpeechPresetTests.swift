@@ -2,6 +2,26 @@ import XCTest
 @testable import GlyvoxCore
 
 final class SpeechPresetTests: XCTestCase {
+    /// The Models table lists prices per hour, so the explanation must not switch to minutes (AD-345).
+    func testBillingExplainsTheHourlyPriceTheTableShows() throws {
+        for kind in ASRProviderKind.allCases {
+            for model in SpeechModelInfo.models(for: kind) {
+                XCTAssertFalse(model.billing.localizedCaseInsensitiveContains("minute"), "\(model.id): \(model.billing)")
+            }
+        }
+        let hourly: [(ASRProviderKind, String, Double)] = [
+            (.openAI, "gpt-transcribe", 0.27), (.openAI, "gpt-4o-mini-transcribe", 0.18), (.openAI, "gpt-4o-transcribe", 0.36),
+            (.gemini, "gemini-transcribe-1", 0.19), (.gemini, "gemini-3.5-transcribe", 0.30),
+            (.deepgram, "nova-3", 0.258), (.deepgram, "nova-3-multilingual", 0.312), (.deepgram, "whisper-large", 0.288),
+            (.mistral, "voxtral-mini-transcribe-3-0", 0.21),
+        ]
+        for (kind, id, price) in hourly {
+            let model = try XCTUnwrap(SpeechModelInfo.models(for: kind).first { $0.id == id }, id)
+            XCTAssertTrue(model.billing.contains(NumberText.dollars(price)), "\(id): \(model.billing)")
+            XCTAssertTrue(model.price.contains(NumberText.dollars(price)), "\(id): \(model.price)")
+        }
+    }
+
     /// Twelve providers with independent speech credentials (OpenRouter shares its key); the factory builds
     /// each native adapter with a matching identity.
     @MainActor

@@ -29,7 +29,7 @@ struct SpeechLanguageSettings: View {
     var body: some View {
         @Bindable var settings = container.settings
         if config.kind == .apple {
-            SettingRow(title: "Apple Speech locale", subtitle: "Uses this fixed language for recognition.") {
+            SettingRow(title: "Apple Speech locale", subtitle: "Uses this fixed language for recognition") {
                 SoftPicker("Apple Speech locale", selection: Binding(
                     get: { config.effectiveAppleLocale },
                     set: { locale in
@@ -47,7 +47,7 @@ struct SpeechLanguageSettings: View {
             .task { appleLocales = await AppleSpeechTranscriber.supportedLocaleIdentifiers() }
         } else {
             // Without a model there is no language support to describe yet.
-            SettingRow(title: "Language", detail: config.needsModel ? nil : capabilities.summary) {
+            SettingRow(title: "Language", detail: config.needsModel ? nil : capabilities.summary.withoutLoneStop) {
                 SoftPicker("Language", selection: Binding(
                     get: { selectedLanguage },
                     set: { settings.asr.language = $0 }

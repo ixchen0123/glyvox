@@ -137,7 +137,7 @@ struct MediaImportSheet: View {
                 } else {
                     SettingRow(title: "Process audio") {
                         SoftPicker("Process audio", selection: engine, width: 220) {
-                            Text("On This Mac").tag(MediaConfiguration.Engine.local)
+                            Text("On this Mac").tag(MediaConfiguration.Engine.local)
                             if !container.isolatedData || configuration.engine == .soniox { Text("Soniox · Cloud").tag(MediaConfiguration.Engine.soniox) }
                         }
                     }
@@ -161,7 +161,7 @@ struct MediaImportSheet: View {
                     }
                     if local && wantsSpeakers {
                         RowDivider()
-                        SettingRow(title: "Number of speakers") {
+                        SettingRow(title: "Number of speakers", detail: Self.speakerCountHint(configuration.localSpeakerCount)) {
                             SoftPicker("Number of speakers", selection: Binding(
                                 get: { configuration.localSpeakerCount ?? 0 },
                                 set: { configuration.expectedSpeakerCount = $0 == 0 ? nil : $0 }
@@ -178,22 +178,17 @@ struct MediaImportSheet: View {
             VStack(alignment: .leading, spacing: 5) {
                 if textOnly {
                     Text(MediaProcessingCopy.plainHint)
-                } else if allowSpeakers {
-                    Text(MediaProcessingCopy.extra)
+                    if local && speech.engineID == "transcribe-cpp:cohere-transcribe-2.0-nano" {
+                        Text(MediaProcessingCopy.nanoTime)
+                    } else if local && speech.kind == .whisperKit && speech.whisperModel == MediaConfiguration.supportedWhisperModel {
+                        Text(MediaProcessingCopy.whisperTime)
+                    }
+                    Text(MediaProcessingCopy.longFile)
+                    if refining {
+                        Text(container.settings.llm.runsOnThisMac ? MediaProcessingCopy.localRefine : MediaProcessingCopy.refineHint)
+                    }
                 } else {
-                    Text("To identify speakers, go to Settings → Experimental features.")
-                }
-                if local && speech.engineID == "transcribe-cpp:cohere-transcribe-2.0-nano" {
-                    Text(MediaProcessingCopy.nanoTime)
-                } else if local && speech.kind == .whisperKit && speech.whisperModel == MediaConfiguration.supportedWhisperModel {
-                    Text(MediaProcessingCopy.whisperTime)
-                }
-                if local && wantsSpeakers {
-                    Text("Count only people who spoke. Speaker labels may still be wrong.")
-                }
-                if textOnly { Text(MediaProcessingCopy.longFile) }
-                if refining {
-                    Text(container.settings.llm.runsOnThisMac ? MediaProcessingCopy.localRefine : MediaProcessingCopy.refineHint)
+                    ForEach(Self.timedNotes(for: configuration, speakers: allowSpeakers ? wantsSpeakers : nil), id: \.self) { Text($0) }
                 }
             }.supportingText().fixedSize(horizontal: false, vertical: true)
             if local {
@@ -208,11 +203,8 @@ struct MediaImportSheet: View {
                         }.buttonStyle(SoftButtonStyle()).disabled(validationIssue != nil || container.pipeline.isBusy && !installing)
                     }
                 }
-                if !textOnly { Text(configuration.usesSegmentTiming ? "Audio stays on this Mac. Timestamps mark speech segments." : "Audio stays on this Mac. Word timestamps are included.").supportingText() }
             } else if textOnly {
                 Text(MediaProcessingCopy.remote).supportingText()
-            } else {
-                Text("Uploads audio to Soniox using your saved API key. Provider charges apply.").supportingText()
             }
             if let issue = issue ?? validationIssue { Text(issue).supportingText().foregroundStyle(.red).textSelection(.enabled) }
             HStack {
@@ -241,6 +233,31 @@ struct MediaImportSheet: View {
         .interactiveDismissDisabled(installing)
         .task(id: speech.engineID) { await checkModels() }
         .onChange(of: textOnly) { _, _ in issue = nil }
+    }
+
+    /// What to know before a transcript with timestamps, in at most two lines. `speakers` is nil
+    /// while identifying them is turned off as an experiment.
+    static func timedNotes(for configuration: MediaConfiguration, speakers: Bool?) -> [String] {
+        let local = configuration.engine == .local
+        var notes: [String] = []
+        if let speakers {
+            if local { notes.append(MediaProcessingCopy.timedHint(speakers: speakers)) }
+        } else {
+            notes.append(String(localized: "To identify speakers, go to Settings → Experimental features."))
+        }
+        if !local {
+            notes.append(String(localized: "Uploads audio to Soniox using your saved API key. Provider charges apply."))
+        } else if configuration.usesSegmentTiming {
+            notes.append(String(localized: "Audio stays on this Mac. Timestamps mark speech segments."))
+        } else {
+            notes.append(String(localized: "Audio stays on this Mac. Word timestamps are included."))
+        }
+        return notes
+    }
+
+    /// Only a number someone chose can be wrong.
+    static func speakerCountHint(_ count: Int?) -> String? {
+        count == nil ? nil : String(localized: "Count only people who spoke")
     }
 
     @ViewBuilder private var languageRow: some View {

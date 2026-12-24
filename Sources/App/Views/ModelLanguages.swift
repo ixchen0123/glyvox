@@ -73,7 +73,7 @@ struct ModelLanguageTag: View {
     let info: ModelLanguageInfo
 
     var body: some View {
-        // One line where it fits; a long label ("Idiomas definidos en macOS" at
+        // One line where it fits; a long label ("Idiomas sin verificar" at
         // Larger text) wraps instead of widening the row past the window.
         Text("\(Image(systemName: info.symbol)) \(info.label)")
             .appFont(.supporting, weight: .medium)

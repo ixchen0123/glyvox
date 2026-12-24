@@ -10499,30 +10499,30 @@
         }
       }
     },
-    "Count only people who spoke. Speaker labels may still be wrong." : {
+    "Count only people who spoke" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuenta solo a quienes hablaron. Las etiquetas de hablante pueden ser incorrectas."
+            "value" : "Cuenta solo a quienes hablaron"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "実際に話した人数を指定してください。話者の割り当てが誤っている場合があります。"
+            "value" : "実際に話した人数を指定してください"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只计算实际发言的人数。发言人标注仍可能有误。"
+            "value" : "只计算实际发言的人数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只計入實際發言的人數。部分發言仍可能標錯講者。"
+            "value" : "只計入實際發言的人數"
           }
         }
       }
@@ -13503,34 +13503,6 @@
         }
       }
     },
-    "Endpoint" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Endpoint"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "エンドポイント"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "端点"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "端點"
-          }
-        }
-      }
-    },
     "Endpoint latency reported by OpenRouter over the last 30 minutes." : {
       "localizations" : {
         "es" : {
@@ -15162,30 +15134,30 @@
         }
       }
     },
-    "Install and sign in to Claude Code or Codex on this Mac, then come back here." : {
+    "Install and sign in to Claude Code or Codex on this Mac, then come back here" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instala Claude Code o Codex en este Mac, inicia sesión y vuelve aquí."
+            "value" : "Instala Claude Code o Codex en este Mac, inicia sesión y vuelve aquí"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この Mac に Claude Code または Codex をインストールしてログインしてから、ここに戻ってください。"
+            "value" : "この Mac に Claude Code または Codex をインストールしてログインしてから、ここに戻ってください"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在这台 Mac 上安装并登录 Claude Code 或 Codex，再回到这里。"
+            "value" : "先在这台 Mac 上安装并登录 Claude Code 或 Codex，再回到这里"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在這台 Mac 安裝並登入 Claude Code 或 Codex，再回到這裡。"
+            "value" : "先在這台 Mac 安裝並登入 Claude Code 或 Codex，再回到這裡"
           }
         }
       }
@@ -19649,7 +19621,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Idiomas definidos en macOS"
+            "value" : "Idiomas de macOS"
           }
         },
         "ja" : {
@@ -32455,30 +32427,30 @@
         }
       }
     },
-    "Selections here change the app default." : {
+    "Selections here change the app default" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que elijas aquí cambia el valor predeterminado de la app."
+            "value" : "Lo que elijas aquí cambia el valor predeterminado de la app"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここでの選択はアプリのデフォルトを変更します。"
+            "value" : "ここでの選択はアプリのデフォルトを変更します"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这里的选择会更改 App 默认设置。"
+            "value" : "这里的选择会更改 App 默认设置"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這裡的選擇會更改 App 預設值。"
+            "value" : "這裡的選擇會更改 App 預設值"
           }
         }
       }
@@ -38237,30 +38209,30 @@
         }
       }
     },
-    "Uses this fixed language for recognition." : {
+    "Uses this fixed language for recognition" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa este idioma fijo para el reconocimiento."
+            "value" : "Usa este idioma fijo para el reconocimiento"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この固定の言語で認識します。"
+            "value" : "この固定の言語で認識します"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用此固定语言进行识别。"
+            "value" : "使用此固定语言进行识别"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用此固定語言進行辨識。"
+            "value" : "使用此固定語言進行辨識"
           }
         }
       }
@@ -39168,30 +39140,30 @@
         }
       }
     },
-    "You choose anything doubtful before it pastes." : {
+    "You choose anything doubtful before it pastes" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tú decides lo dudoso antes de que se pegue."
+            "value" : "Tú decides lo dudoso antes de que se pegue"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "気になる箇所を選んでからペーストします。"
+            "value" : "気になる箇所を選んでからペーストします"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有疑问的地方会先让你选，再粘贴。"
+            "value" : "有疑问的地方会先让你选，再粘贴"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有疑問的地方會先讓你選，再貼上。"
+            "value" : "有疑問的地方會先讓你選，再貼上"
           }
         }
       }

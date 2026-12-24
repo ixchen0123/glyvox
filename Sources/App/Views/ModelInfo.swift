@@ -16,7 +16,9 @@ struct ModelInfo: Identifiable {
     /// Who makes or hosts the model, in one short line.
     let subtitle: String
     let facts: [Fact]
-    /// The longer explanation: strengths, rating sources, billing.
+    /// When the provider retires the model, as a paragraph of its own above the notes.
+    var retirement: String?
+    /// The longer explanation, one line per subject: strengths, rating sources, billing.
     let notes: [String]
     let languages: ModelLanguageInfo
     var documentationURL: URL?
@@ -53,28 +55,34 @@ extension ModelInfo {
                      ? String(localized: "Ratings are Glyvox's rough comparison of local models. Actual speed depends on your Mac.")
                      : String(localized: "Not benchmarked in Glyvox."))
         self.init(id: entry.id, title: entry.title, subtitle: String(localized: "Runs on this Mac"),
-                  facts: facts, notes: notes.filter { !$0.isEmpty }, languages: entry.languageInfo)
+                  facts: facts, notes: Self.lines(notes), languages: entry.languageInfo)
+    }
+
+    private static func lines(_ notes: [String]) -> [String] {
+        notes.map { $0.trimmingCharacters(in: .whitespaces).withoutLoneStop }.filter { !$0.isEmpty }
     }
 
     /// A model a cloud provider hosts.
     @MainActor init(preset: EndpointPreset.Speech, model: SpeechModelInfo, languages: ModelLanguageInfo) {
-        var facts = [Fact(label: String(localized: "Provider"), value: preset.name),
-                     Fact(label: String(localized: "Strength"), value: model.quality),
-                     Fact(label: String(localized: "Speed"),
-                          value: model.realtimeSpeedFactor.map { "\($0.formatted())×" } ?? model.speed)]
+        var facts = [Fact(label: String(localized: "Provider"), value: preset.name)]
+        // "18 languages" is already the Languages fact.
+        if model.quality != languages.label { facts.append(Fact(label: String(localized: "Strength"), value: model.quality)) }
+        facts.append(Fact(label: String(localized: "Speed"),
+                          value: model.realtimeSpeedFactor.map { "\($0.formatted())×" } ?? model.speed))
         if let wer = model.wordErrorRate {
             facts.append(Fact(label: String(localized: "Accuracy"), value: String(localized: "\(NumberText.percent(wer / 100)) WER")))
         }
         facts.append(Fact(label: String(localized: "Price"), value: model.price))
         facts.append(Fact(label: String(localized: "Languages"), value: languages.label))
         var notes = [model.qualityDetail, model.speedDetail, model.billing]
-        if let retirement = SpeechModelRetirement.of(preset.kind, model: model.id) {
-            notes.insert(ModelRetirementTag.label(retirement) + "\n" + ModelRetirementTag.detail(retirement), at: 0)
-        }
         if model.wordErrorRate != nil { notes.append(String(localized: "WER is word error rate; lower is better.")) }
         self.init(id: languages.id, title: model.title,
                   subtitle: String(localized: "Hosted by \(preset.name)"),
-                  facts: facts, notes: notes.filter { !$0.isEmpty }, languages: languages,
+                  facts: facts,
+                  retirement: SpeechModelRetirement.of(preset.kind, model: model.id).map {
+                      ModelRetirementTag.label($0) + "\n" + ModelRetirementTag.detail($0)
+                  },
+                  notes: Self.lines(notes), languages: languages,
                   documentationURL: model.documentationURL)
     }
 }
@@ -204,11 +212,15 @@ struct ModelInfoSheet: View {
                     }
                 }
             }
-            if !info.notes.isEmpty {
-                Text(verbatim: Self.joined(info.notes))
-                    .supportingText()
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Theme.sectionTitleLeadingInset)
+            if info.retirement != nil || !info.notes.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    if let retirement = info.retirement { Text(verbatim: retirement) }
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(info.notes, id: \.self) { Text(verbatim: $0) }
+                    }
+                }
+                .supportingText()
+                .padding(.horizontal, Theme.sectionTitleLeadingInset)
             }
         }
     }
@@ -235,14 +247,6 @@ struct ModelInfoSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-        }
-    }
-
-    /// Sentences joined with a space, except after full-width punctuation ("較弱。已在").
-    private static func joined(_ sentences: [String]) -> String {
-        sentences.map { $0.trimmingCharacters(in: .whitespaces) }.reduce(into: "") { text, sentence in
-            if let last = text.last, !"。！？）」".contains(last) { text += " " }
-            text += sentence
         }
     }
 

@@ -192,13 +192,20 @@ enum ModelsPerformanceVerification {
         precondition(rows.isSuperset(of: keep.union(shortlist.ids)) && rows.count < entries.count / 2,
                      "Compact Models must list the shortlist plus the selected and downloading models: \(rows.sorted())")
         // The full list is remembered and still keeps in-use Experimental models.
+        rows = []
+        active = true
         settings.showsAllLocalModels = true
         precondition(AppSettings(defaults: defaults).showsAllLocalModels, "Show All Models must be remembered")
         window.setContentSize(NSSize(width: 784, height: 600))
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         host.layoutSubtreeIfNeeded()
+        active = false
         let table = nativeTables(host).first { $0.numberOfRows > 6 }!
         precondition(table.numberOfRows < expanded.count, "Experimental models must start collapsed")
+        // AD-345: the list opens at the model in use, far below its first rows, and only the list moves.
+        precondition(rows.contains(selected.id) && table.visibleRect.minY > 0, "The full list must open at the model in use")
+        let page = table.enclosingScrollView?.enclosingScrollView?.contentView.bounds.minY
+        precondition(page.map { $0 <= 0.5 } == true, "Opening the list must not scroll the page: \(page ?? .nan)")
         rows = []
         active = true
         for row in 0..<table.numberOfRows {

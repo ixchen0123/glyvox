@@ -995,30 +995,30 @@
         }
       }
     },
-    "%@ per audio minute." : {
+    "%@ per audio hour." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ por minuto de audio."
+            "value" : "%@ por hora de audio."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声 1 分あたり %@。"
+            "value" : "音声 1 時間あたり %@。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每分钟音频 %@。"
+            "value" : "每小时音频 %@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每分鐘音訊 %@。"
+            "value" : "每小時音訊 %@。"
           }
         }
       }
@@ -8098,86 +8098,86 @@
         }
       }
     },
-    "Pre-recorded pay-as-you-go: %@ per minute. Deepgram hosts Whisper Large v2." : {
+    "Pre-recorded pay-as-you-go: %@ per hour. Deepgram hosts Whisper Large v2." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pago por uso, audio pregrabado: %@ por minuto. Deepgram aloja Whisper Large v2."
+            "value" : "Pago por uso, audio pregrabado: %@ por hora. Deepgram aloja Whisper Large v2."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "録音済み音声の従量課金：1 分あたり %@。Deepgram がホストする Whisper Large v2 です。"
+            "value" : "録音済み音声の従量課金：1 時間あたり %@。Deepgram がホストする Whisper Large v2 です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "预录按量付费：每分钟 %@。由 Deepgram 托管 Whisper Large v2。"
+            "value" : "预录按量付费：每小时 %@。由 Deepgram 托管 Whisper Large v2。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "預錄隨用隨付：每分鐘 %@。由 Deepgram 託管 Whisper Large v2。"
+            "value" : "預錄隨用隨付：每小時 %@。由 Deepgram 託管 Whisper Large v2。"
           }
         }
       }
     },
-    "Pre-recorded pay-as-you-go: %@ per minute. Optional add-ons are off." : {
+    "Pre-recorded pay-as-you-go: %@ per hour. Optional add-ons are off." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pago por uso, audio pregrabado: %@ por minuto. Los complementos opcionales están desactivados."
+            "value" : "Pago por uso, audio pregrabado: %@ por hora. Los complementos opcionales están desactivados."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "録音済み音声の従量課金：1 分あたり %@。オプションのアドオンはオフです。"
+            "value" : "録音済み音声の従量課金：1 時間あたり %@。オプションのアドオンはオフです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "预录按量付费：每分钟 %@。可选附加功能已关闭。"
+            "value" : "预录按量付费：每小时 %@。可选附加功能已关闭。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "預錄隨用隨付：每分鐘 %@。選用附加功能已關閉。"
+            "value" : "預錄隨用隨付：每小時 %@。選用附加功能已關閉。"
           }
         }
       }
     },
-    "Pre-recorded pay-as-you-go: %@ per minute. This is Nova-3 with multilingual mode enabled." : {
+    "Pre-recorded pay-as-you-go: %@ per hour. This is Nova-3 with multilingual mode enabled." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pago por uso, audio pregrabado: %@ por minuto. Es Nova-3 con el modo multilingüe activado."
+            "value" : "Pago por uso, audio pregrabado: %@ por hora. Es Nova-3 con el modo multilingüe activado."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "録音済み音声の従量課金：1 分あたり %@。多言語モードを有効にした Nova-3 です。"
+            "value" : "録音済み音声の従量課金：1 時間あたり %@。多言語モードを有効にした Nova-3 です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "预录按量付费：每分钟 %@。这是启用了多语言模式的 Nova-3。"
+            "value" : "预录按量付费：每小时 %@。这是启用了多语言模式的 Nova-3。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "預錄隨用隨付：每分鐘 %@。這是啟用多語模式的 Nova-3。"
+            "value" : "預錄隨用隨付：每小時 %@。這是啟用多語模式的 Nova-3。"
           }
         }
       }
@@ -17675,30 +17675,30 @@
         }
       }
     },
-    "Token-based estimate of %@ per minute; actual cost varies with audio and output." : {
+    "Token-based estimate of %@ per hour; actual cost varies with audio and output." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estimación por tokens de %@ por minuto; el coste real varía según el audio y la salida."
+            "value" : "Estimación por tokens de %@ por hora; el coste real varía según el audio y la salida."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トークンに基づく推定で 1 分あたり %@。実際の料金は音声と出力によって異なります。"
+            "value" : "トークンに基づく推定で 1 時間あたり %@。実際の料金は音声と出力によって異なります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 token 估算每分钟 %@；实际费用因音频和输出而异。"
+            "value" : "按 token 估算每小时 %@；实际费用因音频和输出而异。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依 token 估算每分鐘 %@；實際費用依音訊與輸出而異。"
+            "value" : "依 token 估算每小時 %@；實際費用依音訊與輸出而異。"
           }
         }
       }
@@ -18957,30 +18957,58 @@
         }
       }
     },
-    "Timestamps require additional processing. Identifying speakers adds another pass over the entire recording." : {
+    "Timestamps and speaker labels take extra time. Speaker labels may be wrong." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las marcas de tiempo requieren más procesamiento. Identificar a los hablantes añade otra pasada por toda la grabación."
+            "value" : "Marcar tiempos y hablantes lleva más tiempo. Las etiquetas de hablante pueden fallar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タイムスタンプには追加の処理が必要です。話者を識別する場合は録音全体をもう一度解析します。"
+            "value" : "タイムスタンプと話者の識別には時間がかかります。話者の割り当ては誤ることがあります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "生成时间戳需要额外处理。识别发言人还要再分析一遍整段录音。"
+            "value" : "时间戳和识别发言人需要额外时间。发言人标注可能有误。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "產生時間戳記需要額外處理。辨識講者還要再分析一次整段錄音。"
+            "value" : "時間戳記和辨識講者需要額外時間。部分發言可能標錯講者。"
+          }
+        }
+      }
+    },
+    "Timestamps take extra time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las marcas de tiempo llevan más tiempo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイムスタンプには追加の時間がかかります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间戳需要额外时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間戳記需要額外時間。"
           }
         }
       }

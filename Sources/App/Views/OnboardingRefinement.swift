@@ -405,7 +405,7 @@ struct OnboardingRefinementChoice: View {
             }
         case .subscription:
             SettingRow(title: "Claude or ChatGPT subscription",
-                       subtitle: "Install and sign in to Claude Code or Codex on this Mac, then come back here.") { EmptyView() }
+                       subtitle: "Install and sign in to Claude Code or Codex on this Mac, then come back here") { EmptyView() }
         case .key:
             SettingRow(title: "API key", subtitle: "Choose a service and add your key in Models. Your words are sent to that service.") {
                 openModelsButton

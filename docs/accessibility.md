@@ -300,7 +300,7 @@ Findings fixed in this audit:
 | `accessibilityHidden(activeOverlay != nil)` emitted `hidden(false)`, which re-exposed every self-hidden decorative surface below it (sidebar well, island, control faces) as unnamed `AXUnknown` elements | `accessibilityHidden(true, isEnabled:)` for conditional hiding |
 | Menus took an SF Symbol's description as their name; AppKit ignores SwiftUI's hidden flag on symbols inside a menu label | Page filters draw a plain template chevron; icon menus name the image itself |
 | Status dots, level meters, app shares, key caps, illustrations, model metrics and the single onboarding speech choice were labelled but role-less | Image, level-indicator (`ProgressView` representation) or static-text roles; the speech choice keeps its button role |
-| Vocabulary, Base URL, Endpoint, model ID and API key fields were named only by placeholders | Explicit labels |
+| Vocabulary, Base URL, model ID and API key fields were named only by placeholders | Explicit labels |
 | Playback sliders read a raw number of seconds; the visible time duplicated it | `SoftSlider(valueDescription:)` reads "0:12 of 1:05"; the duplicate text is hidden |
 | Segmented options exposed only the selected trait | Selected / Not selected values, like the theme tiles |
 | Section titles were plain text; History card actions (Copy, Details, Delete) had no context | Section titles are headings; each card is a group named by its time, app and status |

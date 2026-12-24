@@ -21,7 +21,7 @@ public enum NumberText {
             padMinuteToLength: 1, fractionalSecondsLength: 1, roundFractionalSeconds: .towardZero)).locale(locale))
     }
 
-    /// US dollars, with the extra decimals that small per-minute prices need.
+    /// US dollars, with the extra decimals that small prices need.
     public static func dollars(_ amount: Double, locale: Locale = .autoupdatingCurrent) -> String {
         amount.formatted(.currency(code: "USD").precision(.fractionLength(2...4)).locale(locale))
     }

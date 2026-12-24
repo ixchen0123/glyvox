@@ -1087,6 +1087,26 @@ extension String {
     /// The same words as one piece: a line may break before them, never inside, in any script.
     var unbroken: String { nonbreaking.map(String.init).joined(separator: "\u{2060}") }
 
+    /// "Qwen3-ASR" stays on one line instead of leaving "Qwen3-" behind. A word too long for the
+    /// narrowest model column still breaks after its hyphen, never between two letters.
+    var keepingHyphenatedWords: String {
+        split(separator: " ", omittingEmptySubsequences: false)
+            .map { $0.count > Self.longestJoinedWord ? String($0) : $0.replacingOccurrences(of: "-", with: "-\u{2060}") }
+            .joined(separator: " ")
+    }
+    /// 14 characters take at most 122 points at Larger text, where that column has 124.
+    static let longestJoinedWord = 14
+
+    /// A sentence alone under a title or on its own line ends without a full stop; several keep theirs.
+    /// For Glyvox's own descriptions, never for what a person said or wrote.
+    var withoutLoneStop: String {
+        guard let stop = last, stop == "." || stop == "。" else { return self }
+        let text = dropLast()
+        guard text.last != ".", !text.contains(where: { "。！？".contains($0) }),
+              text.firstMatch(of: /[.!?]\s/) == nil else { return self }
+        return String(text)
+    }
+
     /// Joined words are for the eye; VoiceOver reads the plain text.
     var spoken: String { replacingOccurrences(of: "\u{2060}", with: "") }
 }
