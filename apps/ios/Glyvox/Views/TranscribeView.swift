@@ -320,7 +320,7 @@ private struct RecordingSection: View {
                         .frame(minWidth: 20)
                 }
                 .buttonStyle(.softCompact)
-                .accessibilityLabel(isPlaying ? "Pause Recording" : "Play Recording")
+                .accessibilityLabel(isPlaying ? "Pause Playback" : "Play Recording")
                 PlaybackPosition(playback: player.playback, isActive: isActive, duration: recording.duration)
             }
             // Time runs left to right in every language.

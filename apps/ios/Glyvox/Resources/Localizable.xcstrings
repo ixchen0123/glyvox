@@ -6216,30 +6216,30 @@
         }
       }
     },
-    "Pause Recording" : {
+    "Pause Playback" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausar grabación"
+            "value" : "Pausar reproducción"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "録音を一時停止"
+            "value" : "再生を一時停止"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暂停录音"
+            "value" : "暂停播放"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暫停錄音"
+            "value" : "暫停播放"
           }
         }
       }

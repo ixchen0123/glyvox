@@ -372,8 +372,8 @@ struct MediaDocumentEditor: View {
                             .font(.system(size: 11)).frame(width: SoftControl.height, height: SoftControl.height)
                     }
                     .buttonStyle(SoftIconButtonStyle())
-                    .help(playback.isPlaying ? "Pause recording" : "Play recording")
-                    .accessibilityLabel(playback.isPlaying ? "Pause Recording" : "Play Recording")
+                    .help(playback.isPlaying ? "Pause playback" : "Play recording")
+                    .accessibilityLabel(playback.isPlaying ? "Pause Playback" : "Play Recording")
                     if playback.recordingID != nil { MediaEditorClock(playback: playback) }
                 }
                 SoftSegmentedPicker("Transcript version", selection: $showOriginal, options: [(false, String(localized: "Edited")), (true, String(localized: "Original"))])

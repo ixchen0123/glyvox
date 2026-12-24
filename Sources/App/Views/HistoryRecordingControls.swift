@@ -27,8 +27,8 @@ struct HistoryRecordingControls: View {
             HStack(spacing: 8) {
                 Button(action: play) { Image(systemName: playing ? "pause.fill" : "play.fill") }
                     .buttonStyle(SoftIconButtonStyle())
-                    .help(playing ? "Pause recording" : "Play recording")
-                    .accessibilityLabel(playing ? "Pause Recording" : "Play Recording")
+                    .help(playing ? "Pause playback" : "Play recording")
+                    .accessibilityLabel(playing ? "Pause Playback" : "Play Recording")
                     .accessibilityIdentifier("recording.play.\(asset.id)")
                     .disabled(busy)
                 if active {

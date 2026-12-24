@@ -534,8 +534,8 @@ private struct MeetingPlaybackRow: View {
                 Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 11)).frame(width: SoftControl.height, height: SoftControl.height)
             }
             .buttonStyle(SoftIconButtonStyle())
-            .help(playing ? "Pause recording" : "Play recording")
-            .accessibilityLabel(playing ? "Pause Recording" : "Play Recording")
+            .help(playing ? "Pause playback" : "Play recording")
+            .accessibilityLabel(playing ? "Pause Playback" : "Play Recording")
             .accessibilityIdentifier("recording.play.\(asset.id)")
             .disabled(busy)
             if active {
