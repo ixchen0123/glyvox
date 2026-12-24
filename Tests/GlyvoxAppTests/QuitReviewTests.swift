@@ -220,6 +220,89 @@ final class QuitReviewTests: XCTestCase {
         XCTAssertTrue(QuitReview(work: [.speech], wait: .initial).covers([.downloads]), "stopping a download loses nothing")
     }
 
+    /// Text on Profiles and Vocabulary that quitting cannot save is named, and text that turns up
+    /// after the first answer asks again (AD-326).
+    @MainActor func testTheQuestionCoversTextThatIsNotSaved() throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        let drafts = app.navigation.drafts
+        func pending() -> Set<QuitReview.Work> { QuitReview.pending(in: app) }
+        let changes = "Some text or changes in Profiles or Vocabulary are not saved. If you quit now, they will be lost."
+        let taken = try XCTUnwrap(app.profiles.profiles.first)
+        let renamed = try XCTUnwrap(app.profiles.profiles.last)
+
+        drafts.beginRename(renamed)
+        drafts.typeName(taken.displayName)
+        QuitReview.finishEditing(in: app)
+        XCTAssertNotNil(drafts.name?.problem)
+        XCTAssertEqual(pending(), [.unsavedChanges])
+        let question = QuitReview(work: pending(), wait: .initial)
+        XCTAssertTrue(question.shouldConfirm)
+        XCTAssertEqual(question.message, changes)
+        XCTAssertEqual(question.quitTitle, "Quit and Discard")
+        // A free name is saved instead of asked about.
+        drafts.typeName("Travel notes")
+        QuitReview.finishEditing(in: app)
+        XCTAssertEqual(pending(), [])
+        XCTAssertEqual(app.profiles.profiles.first { $0.id == renamed.id }?.name, "Travel notes")
+
+        app.pipeline.retain([Float](repeating: 0.1, count: 16_000), context: .empty, target: nil, issue: "No speech model.")
+        let first = QuitReview(work: pending(), wait: .initial)
+        XCTAssertEqual(first.work, [.keptRecordings])
+        let edits: [(String, () -> Void, () -> Void)] = [
+            ("word", { drafts.word = "Glyvoks" }, { drafts.word = "" }),
+            ("base prompt", { drafts.type("Only fix typos.", for: .base, in: app.profiles) }, { drafts.discard(.base) }),
+            ("language note", { drafts.type("Keep it short.", for: .note("en"), in: app.profiles) }, { drafts.discardNotes() }),
+        ]
+        for (name, type, remove) in edits {
+            type()
+            XCTAssertFalse(first.covers(pending()), name)
+            let second = QuitReview(work: pending(), wait: .initial, news: first.news(in: pending()))
+            XCTAssertTrue(second.shouldConfirm, name)
+            XCTAssertEqual(second.title, "There is more unfinished work now. Quit anyway?", name)
+            XCTAssertEqual(second.message, ["New since your answer:", changes, "Also unfinished:", first.message].joined(separator: "\n\n"), name)
+            XCTAssertEqual(second.quitTitle, "Quit and Discard", name)
+            XCTAssertTrue(second.covers(pending()), name)
+            remove()
+            XCTAssertTrue(first.covers(pending()), name)
+        }
+    }
+
+    /// After a reset, or while another copy owns the data, nothing typed is written or asked about.
+    @MainActor func testQuittingLeavesDataAloneThatIsNotItsOwn() async throws {
+        func type(in app: AppContainer) throws {
+            let drafts = app.navigation.drafts
+            drafts.beginRename(try XCTUnwrap(app.profiles.profiles.last))
+            drafts.typeName("Travel notes")
+            drafts.word = "Glyvoks"
+            drafts.type("Only fix typos.", for: .base, in: app.profiles)
+        }
+        func assertLeftAlone(_ isolated: IsolatedContainer, _ message: String) throws {
+            let app = isolated.container
+            try type(in: app)
+            XCTAssertTrue(app.navigation.drafts.hasUnsavedText(in: app.profiles), message)
+            let file = isolated.root.appendingPathComponent("data/profiles.json")
+            let before = try? Data(contentsOf: file)
+            QuitReview.finishEditing(in: app)
+            XCTAssertEqual(QuitReview.pending(in: app), [], message)
+            XCTAssertFalse(app.profiles.profiles.contains { $0.name == "Travel notes" }, message)
+            XCTAssertEqual(try? Data(contentsOf: file), before, message)
+        }
+        let reset = IsolatedContainer()
+        defer { reset.tearDown() }
+        await reset.container.performCleanup(.reset)
+        XCTAssertEqual(reset.container.cleanup.finishedScope, .reset)
+        try assertLeftAlone(reset, "after a reset")
+
+        var owner: DataDirectoryLease?
+        let blocked = IsolatedContainer(seed: { owner = try DataDirectoryLease(directory: $0) })
+        defer { blocked.tearDown() }
+        XCTAssertNotNil(owner)
+        XCTAssertNil(blocked.container.dataLease)
+        try assertLeftAlone(blocked, "without the data lock")
+    }
+
     /// Words that take longer get one more chance once everything else has stopped, and their loss is reported.
     @MainActor func testWordsThatTakeLongerAreSavedAfterEverythingStopped() async throws {
         func dictation(_ text: String) -> DictationPipeline.UnsavedDictation {
