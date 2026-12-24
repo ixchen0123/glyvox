@@ -2392,6 +2392,11 @@ disposable and what happens when that proof is missing, empty or from a wrong cl
 A saved transcript this version cannot read hides no other and never blocks a cleanup for good:
 only its provider IDs are read, a provider's refusal stops the cleanup so it can be retried, and
 when the IDs cannot be read the cleanup goes on and says that Soniox may keep the audio.
+The queue removes nothing before its saved list says that the file is finished, and a provider's
+copy goes before the only transcript that names it (AD-322). `TranscribeSequenceTests` runs random
+orders of recording, transcription, queue, cleanup and restart steps: a change to `MeetingController`,
+`MediaJobRunner` or `TranscriptionQueue` runs it with `GLYVOX_LONG_TESTS=1`; keep the shortest
+sequence of each fault as a fixed test.
 
 ## Recording and recovery invariants
 
