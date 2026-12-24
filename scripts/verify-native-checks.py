@@ -168,7 +168,9 @@ def main() -> int:
                     page, values = PAGES[name]
                     info = plistlib.loads((args.app / "Contents/Info.plist").read_bytes())
                     data = folder(name) / "data"
-                    data.mkdir(exist_ok=True)
+                    # Foundation drops /private only from a path that exists, so the model folder has to:
+                    # native-ui refuses one that does not resolve to a place inside the data folder.
+                    (data / "models").mkdir(parents=True, exist_ok=True)
                     command = [args.app / "Contents/MacOS" / info["CFBundleExecutable"], "--e2e-local", data,
                                "--render-window", page, folder(name) / "images",
                                "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

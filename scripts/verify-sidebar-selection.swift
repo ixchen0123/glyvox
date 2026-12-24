@@ -124,22 +124,36 @@ enum VerifySidebarSelection {
         }
         func center(ofRow row: Int) -> CGFloat { SelectionFixture.rowTops[row] + NavigationStyle.destinationHeight / 2 }
 
-        guard let start = wellCenter() else { preconditionFailure("No selection well was drawn") }
-        precondition(abs(start - center(ofRow: 0)) < 2, "The well must start on the selected row (\(start))")
-
-        selection.row = 3
-        var samples: [CGFloat] = []
-        for _ in 0..<16 {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.03))
-            if let y = wellCenter() { samples.append(y) }
+        let travel = center(ofRow: 3) - center(ofRow: 0)
+        var start: CGFloat = 0, samples: [CGFloat] = [], between: [CGFloat] = []
+        // The well glides for 0.36 s. On a busy Mac a capture can take that long, and then the samples
+        // say nothing about the motion: only samples close enough together are judged.
+        for attempt in 1... {
+            islandOnTarget = []
+            guard let first = wellCenter() else { preconditionFailure("No selection well was drawn") }
+            start = first
+            precondition(abs(start - center(ofRow: 0)) < 2, "The well must start on the selected row (\(start))")
+            selection.row = 3
+            samples = []
+            var times = [ProcessInfo.processInfo.systemUptime]
+            for _ in 0..<16 {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.03))
+                if let y = wellCenter() { samples.append(y) }
+                times.append(ProcessInfo.processInfo.systemUptime)
+            }
+            let end = center(ofRow: 3)
+            between = samples.filter { $0 > start + travel * 0.1 && $0 < end - travel * 0.1 }
+            let gliding = zip(times, times.dropFirst()).filter { $0.0 - times[0] < 0.4 }.map { $1 - $0 }
+            if between.count >= 4 || gliding.max()! < 0.045 { break }
+            precondition(attempt < 10, "This Mac is too busy to judge the motion (\(Int(gliding.max()! * 1_000)) ms between samples)")
+            selection.row = 0
+            RunLoop.main.run(until: Date().addingTimeInterval(2))
         }
         RunLoop.main.run(until: Date().addingTimeInterval(0.6))
         guard let end = wellCenter() else { preconditionFailure("The well disappeared after the change") }
         print("Well centre: start \(start), samples \(samples.map { Int($0.rounded()) }), end \(end)")
 
-        let travel = center(ofRow: 3) - center(ofRow: 0)
         precondition(abs(end - center(ofRow: 3)) < 2, "The well must settle on the new row (\(end))")
-        let between = samples.filter { $0 > start + travel * 0.1 && $0 < end - travel * 0.1 }
         precondition(between.count >= 2, "The well must pass through intermediate positions, not toggle")
         precondition(zip(samples, samples.dropFirst()).allSatisfy { $1 >= $0 - 0.5 }, "The well must move in one direction")
         // Ease-in-out S-curve: gentle first and last steps around a faster middle.
