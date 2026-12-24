@@ -140,7 +140,8 @@ extension AppContainer {
     /// Setup's Retry and Download buttons, and Continue: this model is the one to use once it is there.
     func downloadInSetup(_ config: ASRConfig) {
         settings.noteSpeechChoice(waitingInSetup: config)
-        downloads.start(config) { [weak self] in self?.applyOnboardingSpeechIfReady() }
+        // `downloads.onInstalled` applies it, also when the download began elsewhere.
+        downloads.start(config)
     }
 
     /// The speech setup Try It is about: the one chosen in setup, also while it still waits.

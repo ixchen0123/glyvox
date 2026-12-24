@@ -210,6 +210,15 @@ final class SetupSequenceTests: XCTestCase {
         await assertHolds(Self.downloading + [.step(.chooseInModels, .second), .step(.downloadArrives)], reaches: .overtaken)
     }
 
+    /// Setup did not start this download, so nothing of setup's waited for its end.
+    func testAModelAlreadyDownloadingIsUsedAlsoWithTheSetupWindowClosed() async {
+        await assertHolds(Self.downloading + [.step(.replay), .step(.advance), .step(.pickLocal, .third), .step(.advance), .step(.closeWindow),
+                                              .step(.downloadArrives)], reaches: .arrivedInSetup)
+        // Not once another model was chosen after it.
+        await assertHolds(Self.downloading + [.step(.replay), .step(.advance), .step(.pickLocal, .third), .step(.advance), .step(.closeWindow),
+                                              .step(.commandCloud), .step(.downloadArrives)], reaches: .overtaken)
+    }
+
     func testTheLastOfTwoDownloadsInModelsIsUsed() async {
         let both = Self.downloading + [.step(.downloadInModels, .first)]
         await assertHolds(both + [.step(.downloadArrives, .second), .step(.downloadArrives)], reaches: .waitedLonger)
@@ -350,7 +359,7 @@ struct SetupSequenceGenerator: RandomNumberGenerator {
         case 13:
             return [step(.menuRefinement), step(.commandOutput), step(.earlierPracticeCrash), one(.quit, .crash, .earlierPracticeCrash)]
         case 14: // Everything is erased.
-            return practice() + [step(.menuRefinement), step(.reset), one(.quit, .crash, .openAtLogin), step(.openApp), step(.advance)]
+            return practice() + [step(.menuRefinement), step(.reset), one(.quit, .crash), step(.openApp), step(.advance)]
         case 15:
             return speech() + [step(.downloadArrives), step(.cleanUpHistory), one(.quit, .openAtLogin), step(.openApp)]
         case 16: // A dictation outside setup.

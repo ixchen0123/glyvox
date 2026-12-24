@@ -1,4 +1,5 @@
 import GlyvoxCore
+import Synchronization
 import XCTest
 
 /// What the interface says about a model download, and what setup allows after it failed.
@@ -107,6 +108,41 @@ final class ModelDownloadStateTests: XCTestCase {
         finish { $0.kind = .parakeet }
         XCTAssertEqual(container.settings.asr.kind, .parakeet, "Another model chosen meanwhile stays")
         XCTAssertNil(container.languageBlockNotice(for: entry, installed: true), "The user knows why")
+    }
+
+    /// AD-347: a custom server's address and model are saved with every letter, and each letter is a
+    /// newer choice than the model on its way. That costs nothing one could notice and says nothing.
+    func testTypingACustomServerLeavesARunningDownloadAlone() async throws {
+        let arrived = Mutex(false)
+        let isolated = IsolatedContainer(downloads: ModelDownloadStore(download: { _, _ in
+            while !arrived.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(1)) }
+        }))
+        defer { isolated.container.downloads.cancelAll(); isolated.tearDown() }
+        let container = isolated.container
+        let entry = try XCTUnwrap(ModelCatalogue.entries.first { $0.id == "sherpa:senseVoiceMultilingual" })
+        container.settings.asr = ASRConfig(kind: .openAICompatible, baseURL: "", language: "en")
+        container.downloadAndUse(entry)
+        let id = entry.config(from: container.settings.asr).engineID
+        XCTAssertNotNil(container.downloads.jobs[id]?.progress)
+
+        let address = "https://speech.example.com/a/long/path/to/the/server/v1", model = "example-large-v3-turbo"
+        let duration = ContinuousClock().measure {
+            for count in 1...address.count { container.settings.asr.baseURL = String(address.prefix(count)) }
+            for count in 1...model.count { container.settings.asr.model = String(model.prefix(count)) }
+        }
+        let perLetter = duration / (address.count + model.count)
+        print("Typing: \(perLetter) a letter")
+        XCTAssertLessThan(perLetter, .milliseconds(8), "A frame at 120 Hz")
+        XCTAssertNotNil(container.downloads.jobs[id]?.progress, "The download goes on")
+        XCTAssertNil(container.downloads.jobs[id]?.error)
+
+        arrived.withLock { $0 = true }
+        let deadline = ContinuousClock.now + .seconds(15)
+        while container.downloads.jobs[id]?.progress != nil, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        XCTAssertNil(container.downloads.jobs[id]?.error)
+        XCTAssertEqual(container.settings.asr.baseURL, address)
+        XCTAssertEqual(container.settings.asr.model, model)
+        XCTAssertTrue(container.languageBlockedModels.isEmpty)
     }
 
     /// AD-252: another model is offered only for a source that cannot be reached, only where it

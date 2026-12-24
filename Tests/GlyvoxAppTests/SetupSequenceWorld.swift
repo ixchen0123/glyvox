@@ -369,8 +369,8 @@ final class SetupSequenceWorld {
     }
 
     private func perform(_ step: SetupStep) async throws -> Bool {
-        // After a reset only quitting is left.
-        if isReset, ![.quit, .crash, .openAtLogin].contains(step.kind) { return false }
+        // After a reset only quitting is left. Nothing opens Glyvox at login then: that went too.
+        if isReset, ![.quit, .crash].contains(step.kind) { return false }
         let busy = pipeline.isBusy
         switch step.kind {
         // MARK: The setup window
@@ -901,7 +901,7 @@ final class SetupSequenceWorld {
         }
         launches += 1
         let next = root.appendingPathComponent("launch-\(launches)", isDirectory: true)
-        try FileManager.default.copyItem(at: directory, to: next)
+        try copyData(to: next)
         // The old copy no longer exists. Nothing it still does may count.
         trial.reset()
         trialBegan = nil
@@ -913,6 +913,16 @@ final class SetupSequenceWorld {
         (windows, running, delivered, kept, isReset, directory) = ([], nil, false, 0, false, next)
         container = Self.open(next, suite: suite, mac: mac, others: others, app: app, access: access)
         try await launched(opensWindow: opensWindow)
+    }
+
+    /// The old copy still runs here, unlike after a crash. A file it is just saving goes under a
+    /// passing name, which may be gone before it is copied.
+    private func copyData(to next: URL) throws {
+        for attempt in 1... {
+            do { return try FileManager.default.copyItem(at: directory, to: next) } catch CocoaError.fileNoSuchFile where attempt < 5 {
+                try FileManager.default.removeItem(at: next)
+            }
+        }
     }
 
     private func launched(opensWindow: Bool) async throws {

@@ -170,6 +170,7 @@ public enum SettingsCatalog {
         "asr.model": "models use",
         "asr.modelByProvider": "models use",
         "asr.baseURL": "models use --base-url",
+        "newestSpeechChoice": "Which choice of a speech model came last, never saved.",
         "asr.apiKeyRef": "A Keychain account name, never a choice.",
         "llm.kind": "refinement set --provider",
         "llm.baseURL": "refinement set --base-url",

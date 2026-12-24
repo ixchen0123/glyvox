@@ -166,8 +166,11 @@ public final class AppSettings {
     public var asr: ASRConfig {
         didSet {
             persist("asr", asr)
-            // Another model is a choice, whoever wrote it. The language is a setting of its own.
-            if asr.speaking(like: oldValue) != oldValue { noteSpeechChoice() }
+            // Another model is a choice, whoever wrote it. The language is a setting of its own, and
+            // a model remembered for another provider is not the one in use.
+            var previous = oldValue
+            previous.modelByProvider = asr.modelByProvider
+            if asr.speaking(like: previous) != previous { noteSpeechChoice() }
         }
     }
     /// The one place that knows which choice of a speech model is the newest (AD-347). A model

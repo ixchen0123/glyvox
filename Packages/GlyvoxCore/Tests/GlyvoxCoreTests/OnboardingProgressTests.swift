@@ -440,6 +440,13 @@ import XCTest
         settings.asr.chineseScript = .simplified
         XCTAssertTrue(settings.isNewest(first), "The language is a setting of its own")
         XCTAssertEqual(first.language, "en")
+        settings.asr.modelByProvider["soniox"] = "stt-async-v5"
+        XCTAssertTrue(settings.isNewest(first), "Remembered for another provider, not used")
+        settings.asr = ASRConfig(kind: .soniox, model: "stt-async-v5", language: "en")
+        let soniox = settings.noteSpeechChoice()
+        settings.asr.selectModel("stt-async-v6")
+        XCTAssertFalse(settings.isNewest(soniox), "Another model of the provider in use")
+        settings.asr = used
 
         let second = settings.noteSpeechChoice()
         XCTAssertFalse(settings.isNewest(first))

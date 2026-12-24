@@ -188,7 +188,6 @@ final class AppContainer {
         modelDownloader = .shared
         factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies)
         #endif
-        downloads.onInstalled = { [engineStatus] in engineStatus.noteInstalled($0.engineID) }
         dictionary = DictionaryStore(directory: readableDirectory)
         profiles = ProfileStore(directory: readableDirectory)
         models = ModelLifecycle(settings: settings, factory: factory, engineStatus: engineStatus, profiles: profiles)
@@ -260,6 +259,11 @@ final class AppContainer {
             meeting = MeetingController(directory: dir, history: history,
                 canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
         } else { meeting = nil }
+        downloads.onInstalled = { [weak self] in
+            self?.engineStatus.noteInstalled($0.engineID)
+            // Setup may wait for a download that began in Models or by a command, with its window closed.
+            self?.applyOnboardingSpeechIfReady()
+        }
         meeting?.livePreviewStarter = { [weak self] onText, onIssue in
             guard let self else { return nil }
             return await self.startMeetingLivePreview(onText: onText, onIssue: onIssue)
