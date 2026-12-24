@@ -208,7 +208,7 @@ def verify_short_tests(short, long, selection):
         results.get(test) == "Passed" for test in chosen if test == name or test.startswith(name + "/"))]
     if unrun:
         raise RuntimeError(f"Short tests did not run: {', '.join(unrun)}")
-    unsuccessful = sorted(test for test in chosen if results.get(test) != "Passed"
+    unsuccessful = sorted(f"{test} ({results.get(test, 'not run')})" for test in chosen if results.get(test) != "Passed"
                           and not (results.get(test) == "Skipped" and before.get(test) == "Skipped"))
     if unsuccessful:
         raise RuntimeError(f"Short tests did not pass: {', '.join(unsuccessful)}")

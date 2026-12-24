@@ -226,8 +226,8 @@ class ReleaseTests(unittest.TestCase):
                          {'suites': ['A', 'B'], 'passed': 2, 'skipped': 1})
         for short, message in [
             (tree(A_testOne='Passed', A_testModel='Skipped'), 'did not run: B/testOne'),
-            (tree(A_testOne='Failed', A_testTwo='Passed', B_testOne='Passed'), 'did not pass: A/testModel, A/testOne'),
-            (tree(A_testOne='Skipped', A_testTwo='Passed', A_testModel='Skipped', B_testOne='Passed'), 'did not pass: A/testOne'),
+            (tree(A_testOne='Failed', A_testTwo='Passed', B_testOne='Passed'), r'did not pass: A/testModel \(not run\), A/testOne \(Failed\)'),
+            (tree(A_testOne='Skipped', A_testTwo='Passed', A_testModel='Skipped', B_testOne='Passed'), r'did not pass: A/testOne \(Skipped\)'),
         ]:
             with self.subTest(message=message), self.assertRaisesRegex(RuntimeError, message):
                 verify(short, long, chosen)
