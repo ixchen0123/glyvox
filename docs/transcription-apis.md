@@ -238,8 +238,8 @@ pre-recorded ID `universal-3-6-pro-preview` listed on AssemblyAI's
 `universal-3-6-pro` belongs to the WebSocket API and is not sent to the batch
 endpoint. The batch API reference still enumerates only 3.5 Pro and Universal-2;
 preview availability requires a real request with the user's account. Glyvox
-keeps 3.5 Pro as the provider default and preserves saved selections. It sends only
-the selected model, without a fallback to 3.5 Pro. The preview does not inherit
+preselects neither model: the first use asks for one, and a saved selection stays as it
+is (AD-289). It sends only the selected model, without a fallback to 3.5 Pro. The preview does not inherit
 3.5 Pro's 18-language Auto restriction or the streaming model's 32-language claim.
 The 120-second Sync API is not the adapter used here. AssemblyAI, Speechmatics and
 Gemini share one 180-second deadline per operation. Polling and cancellation are

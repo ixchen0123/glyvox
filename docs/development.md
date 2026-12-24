@@ -41,8 +41,9 @@ then delivery (cursor, clipboard, file or script), and finally history.
   one-time minimal-body retry after a provider rejects an optional field.
   `DictionaryPostProcessor.apply` runs last, after refinement.
 - **Local models never download by themselves.** They load only from the app's
-  model folders. Downloads go through `ModelDownloader` from the Models page or
-  onboarding, and every pinned file is checked by size and SHA-256 before it is
+  model folders. A download starts only when someone asks for it, on the Models page,
+  in setup, in Transcribe's options or with `glyvox models download`. It goes through
+  `ModelDownloader`, which checks every pinned file by size and SHA-256 before it is
   installed. Unpinned models are refused.
 - **Secrets stay in the Keychain** (service `com.ixchen.glyvox`), never in
   preferences, files or logs. Passive access never prompts: use
@@ -68,7 +69,7 @@ then delivery (cursor, clipboard, file or script), and finally history.
   failure is explained and that no message replaces another before it can be read
   or points to another text. A failure prints its seed and the shortest sequence as Swift
   steps: fix the cause and keep that sequence as a test of its own. The normal run
-  uses 40 fixed seeds and `GLYVOX_LONG_TESTS=1` uses 2,000; that long run
+  uses 160 fixed seeds and `GLYVOX_LONG_TESTS=1` uses 2,000; that long run
   also fails when a kind of step or situation never happened. Set
   `GLYVOX_SEQUENCE_SEEDS=<first>-<last>` for others, with the prefix `TEST_RUNNER_`
   when you start the tests with `xcodebuild`. A new step or outcome in the pipeline
@@ -81,6 +82,8 @@ then delivery (cursor, clipboard, file or script), and finally history.
   long one 1,000; a new step or outcome belongs in `TranscribeSequenceWorld`.
   `CleanupSequenceTests` does it for Remove Data and Reset App (`docs/data-cleanup.md`),
   also with 30 and 1,000 seeds; a new step or outcome belongs in `CleanupSequenceWorld`.
+  `HotkeySequenceTests` (300 and 20,000 seeds) does it for shortcuts, and
+  `ModelSequenceTests` (12 and 500) for downloading, loading and deleting speech models.
 - **What people wrote stays.** Text typed on Profiles and Vocabulary lives in
   `EditingDrafts`, which belongs to `Navigation`, until it is saved: leaving the page,
   closing the window or a command never drops it, quitting asks first, and an editor says

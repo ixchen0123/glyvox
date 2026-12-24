@@ -3,8 +3,9 @@
 // account). A free personal team works for local builds.
 //
 // python3 scripts/generate-project.py creates Config/Local.xcconfig for the
-// maintainer's pinned release team when that certificate is installed. Release
-// builds always use scripts/release-signing.json instead of this file.
+// team pinned in scripts/development-signing.json when its certificate is
+// installed. Release builds always use scripts/release-signing.json instead of
+// this file.
 //
 // Team-signed builds keep Hardened Runtime, which blocks code injection into a
 // process holding Microphone and Accessibility access. Team-less ad-hoc builds

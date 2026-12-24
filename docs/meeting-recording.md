@@ -128,17 +128,19 @@ of them holds some.
 
 ## Transcription and deletion
 
-Every saved recording has a Transcribe action that opens `MediaImportSheet`
-with that recording as an immutable payload; it never uses the most recent
-capture as an implicit source. The user chooses
-any supported local model or Soniox and speaker identification; cloud upload still requires
-Upload and Transcribe. Local ASR reads a bounded stereo-to-mono average; SpeakerKit
+Every saved recording has a Transcribe action for that recording, never for the
+most recent capture. It starts at once with Text only, dictation's speech model and
+profile, and no refinement (AD-288). `MediaImportSheet` opens instead, with the recording as an
+immutable payload, for an upload, a missing or unusable model or when With timestamps
+was chosen last; Transcription Options… always opens it. With timestamps takes any
+supported local model or Soniox. Telling speakers apart is an experimental feature
+there. A cloud upload still requires Upload and Transcribe. Local ASR reads a bounded stereo-to-mono average; SpeakerKit
 uses the same downmix for its separate whole-session stage and memory preflight.
 See [media transcription](media-transcription.md).
 
 The library includes untranscribed audio, all transcript versions and transcripts
 whose audio has been removed. Show in Finder opens the actual managed WAV;
-Save Audio exports a byte-preserving copy. Managed data uses the legacy
+Save Audio exports a byte-preserving copy. Managed data uses the
 `~/Library/Application Support/Glyvox/` root, with WAVs in `Recordings/` and
 interrupted sessions in `MeetingStaging/`.
 

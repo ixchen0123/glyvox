@@ -83,8 +83,9 @@ code. It never uses API keys or cloud services. The
 complete `GlyvoxCoreTests` suite (`xcodebuild ... test`) also contains
 credential and cloud-provider tests. Put core tests in
 `Packages/GlyvoxCore/Tests`, tests of App-only code in `Tests/GlyvoxAppTests` and
-command-line tests in `Packages/GlyvoxControl/Tests`. Add a new core test class
-to the allowlist in `scripts/test-local-e2e.py` when it needs no credentials.
+command-line tests in `Packages/GlyvoxControl/Tests`. CI runs only the core test
+classes named in `scripts/test-local-e2e.py`, so add a new one there. Classes that
+need credentials stay out of that run.
 
 Run the script tests that match your change:
 
@@ -204,11 +205,13 @@ debugging. It builds a separate SwiftPM tree in `Packages/GlyvoxCore/.build`
 ```sh
 cd Packages/GlyvoxCore && swift build --product glyvox-cli
 .build/debug/glyvox-cli prompt --mode summary --family email   # print the exact prompt
-.build/debug/glyvox-cli run clip.wav --sensevoice               # transcribe, then refine
+.build/debug/glyvox-cli run clip.wav --parakeet --llm-model MODEL   # transcribe, then refine
 ```
 
-Subcommands are `transcribe`, `refine`, `run` and `prompt`; see
-`Packages/GlyvoxCore/Sources/glyvox-cli` for their options.
+Subcommands are `download`, `transcribe`, `refine`, `run` and `prompt`; the top of
+`Packages/GlyvoxCore/Sources/glyvox-cli/main.swift` lists their options. Local
+engines use the models installed in the app. `refine` and `run` need `--llm-model`
+and use LM Studio's address on this Mac unless you pass `--llm-url`.
 
 MLX models (Qwen3-ASR, Cohere) need Xcode-built products; `swift build` does not
 compile the Metal library. Pass API keys through `GLYVOX_ASR_KEY` and

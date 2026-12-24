@@ -23,6 +23,7 @@ typography:
     fontSize: "11pt"
     fontWeight: 400
 rounded:
+  destination: "12pt"
   navigation: "7pt"
   editor: "8pt"
   card: "18pt"
@@ -39,7 +40,11 @@ components:
     typography: "{typography.section}"
     minHeight: "32pt"
     textLeadingInset: "4pt"
-  navigation-row:
+  sidebar-destination:
+    typography: "{typography.body}"
+    rounded: "{rounded.destination}"
+    height: "34pt"
+  overlay-row:
     typography: "{typography.body}"
     rounded: "{rounded.navigation}"
     height: "32pt"
@@ -80,10 +85,6 @@ on 2026-09-23. Other native pages inherit the shared spacing and components;
 their complete layouts were not redesigned. The marketing site has a separate
 [design system](../apps/marketing/DESIGN.md). Release verification remains a
 separate gate; these workspace captures do not establish a published release.
-
-Onboarding was refreshed from the working tree on 2026-09-29. Its readable
-design record is maintained in the Glyvox Obsidian vault:
-[onboarding design record](obsidian://open?vault=Glyvox&file=Product%2FDesign%20System%2FOnboarding%20and%20Licensing).
 
 **Key Characteristics:**
 
@@ -172,8 +173,9 @@ Expose it as one image named `Glyvox` to assistive technology. Its `height`
 parameter scales the mark and its shadow depth for other surfaces; the sidebar
 size is unchanged.
 
-The outlined `SidebarWordmark.imageset/wordmark.svg` remains the website and
-installer wordmark. Regenerate that asset with
+The outlined `SidebarWordmark.imageset/wordmark.svg` remains the installer
+wordmark, and `apps/marketing/scripts/render-brand.py` takes the website's
+lettering from it. Regenerate that asset with
 `swift scripts/render-sidebar-wordmark.swift`; sidebar branding no longer
 renders it.
 
@@ -187,19 +189,19 @@ sidebar and a fixed width of 784 points. Every main-window page renders
 inside one rounded content island (`.contentIsland()`), inset 10 points from the
 window's top, trailing and bottom edges. The gutter repeats the sidebar's content
 inset, which also forms the island's leading gutter, so the selected row sits
-centered between the window edge and the island. Window controls, the sidebar and
-its toggle stay on the chrome; the recording HUD is a separate panel. The collapsed sidebar remains an icon
+centered between the window edge and the island. Window controls and the sidebar
+stay on the chrome; the recording HUD is a separate panel. The collapsed sidebar remains an icon
 rail, sized from the unchanged brand width plus its 20-point inset on each side,
-about 91 points total. Destination and microphone icons are
+about 97 points total. Destination and microphone icons are
 centered horizontally and keep the same vertical positions, row heights and
 group spacing as the expanded sidebar. Text and the microphone chevrons disappear;
 tooltips, accessible names and selection remain. The footer keeps its
 30-point row with its text hidden, so the microphone stays in place. Height
 resizes from a 600-point minimum.
 Close and Minimize have 16-point top and leading insets within a 46-point
-titlebar, with the sidebar toggle aligned to their centers. The green zoom/full-screen button is
-hidden and full-screen/tiling is disabled. Navigation rows use
-the documented component height and a 2-point gap. The sidebar separates daily
+titlebar. The green zoom/full-screen button is
+hidden and full-screen/tiling is disabled. Destinations are 34 points high with a
+2-point gap; the microphone button is 38 points high. The sidebar separates daily
 destinations from Settings and Models with space rather than headings.
 
 `PageScaffold` applies `pagePadding` and `sectionSpacing` across the available
@@ -210,10 +212,8 @@ with the card's trailing 16-point inset. Editable numeric settings use
 the same header row: its destination name on the
 left and page controls on the right. Profiles keeps New Profile and its action
 menu together in that right-side control group. Comparable actions use the shared
-compact capsule treatment. The sidebar toggle sits at the
-window's top left, just after the macOS traffic lights. The compact rail is too
-narrow for both, so the toggle moves into the island's heading row, entirely
-outside the rail. Its symbol aligns with the page title's leading inset and its
+soft button. The sidebar toggle sits in the island's heading row, outside the
+sidebar, whether the sidebar is expanded or collapsed. Its symbol aligns with the page title's leading inset and its
 center with the heading row.
 The native window controls retain their 46-point titlebar. Page headings have
 a separate 32-point row with equal 16-point insets above and below.
@@ -243,8 +243,10 @@ The sidebar changes width with the existing 0.18-second
 ease-in-out animation.
 
 Speech and refinement providers use compact pickers in their section headings.
-Both speech pickers default to All and only filter their tables; selecting a row
-changes the active provider and model. `ModelTable` fixes its column header above
+Speech models has two: a location (On this Mac, the default, or Cloud) and that
+location's providers, defaulting to All. Both only filter; selecting a row
+changes the active provider and model. The local list opens with a short selection,
+and Show All Models reveals the rest. `ModelTable` fixes its column header above
 a scrollable body capped at `Theme.modelTableMaxHeight` (300 pt). Short results
 shrink to their measured height. Rows retain equal 16-point insets, with 13-point
 model names and 11-point secondary text. Local rows show language coverage;
@@ -465,7 +467,7 @@ buttons, text lists and sheets retain their existing presentation.
 The Auto theme thumbnail clips its dark half to its actual layout bounds so the
 diagonal split reaches the bottom and trailing edges without exposing the light base.
 
-Use the navigation, editor and card radii for their respective components.
+Use the destination, navigation, editor and card radii for their respective components.
 The content island uses `Theme.islandRadius` for 12-point continuous corners.
 With the window's 16-point corner and the 10-point gutter, a concentric corner
 would be 6 points; 12 keeps the island's corners visibly soft.
@@ -573,9 +575,12 @@ unavailable note in the player row.
 Import opens a native audio/video picker; dropping a file opens the same
 Transcribe Recording sheet. A recording's Transcribe action starts at once with what
 the sheet preselects; Transcription Options, or Transcribe… when something has to be
-asked first, carries that exact source into the sheet. Its source label sits above one `SettingsCard` containing
-Process audio, the local Model picker, Language and Identify speakers. Reuse
-`SoftPicker`, `.softSwitch` and `RowDivider`. The eight local model choices share
+asked first, carries that exact source into the sheet. Its source label sits above a segmented choice, Text only or With timestamps, and one
+`SettingsCard`. Text only shows the profile, language and speech model dictation uses,
+and Refine transcript when refinement is set up. With timestamps shows Process audio,
+the local Model picker and Language, and, while the speaker experiment is on, Identify
+speakers and Number of speakers. Reuse
+`SoftPicker`, `.softSwitch` and `RowDivider`. The local model choices share
 readiness checks and explicit speech/speaker downloads in this sheet, preserving
 the source and options. Show checking, progress, Cancel Download and actionable
 errors beside this setup. Keep transcription unavailable until setup is ready.
@@ -664,8 +669,8 @@ rows gain a recessed neutral well, with greater
 depth on the current result. The wells sit 4 pt inside the card edge with 14 pt
 continuous corners, concentric with the card's 18 pt corners. They extend behind
 the rows while content keeps its 16 pt card inset and control positions. The
-current result scrolls to the visible center, clear of the sticky header, over
-0.22 seconds; Reduce Motion is instant.
+current result jumps to the visible center, clear of the sticky header, without
+animation.
 
 Typing settles for 160 ms before matching. Row preferences update the in-memory
 index only when their copy changes; scrolling does neither indexing nor matching.
@@ -691,9 +696,10 @@ or downloading. A completed partial cleanup adds a short result inside the card.
 An active or interrupted cleanup opens `DataCleanupProgress`, a sheet that
 cannot be dismissed interactively. It shows the current step while running,
 then selectable errors and completed steps if interrupted. Its prominent Retry
-continues the same scope; Quit Glyvox becomes available when work stops. Reset
+continues the same scope; Stop Cleanup ends it and keeps what is not removed yet. Quit
+Glyvox becomes available when work stops. Reset
 completion explains that reopening starts setup. Preserve its Quit Glyvox action, manual Accessibility-removal guidance
-and Open Accessibility Settings button.
+and Open System Settings button.
 
 Keep recordings remains in Audio history. Shortening retention or choosing Off
 opens a native confirmation before the setting changes. Its message identifies
@@ -712,7 +718,8 @@ The pencil, Rename Profile and New Profile replace this row with a focused name
 field and Done. Return, Done or focus loss commits the edit. Escape cancels.
 Empty names keep the saved name and duplicate names show an explanation.
 
-The first card holds Refine transcript alone. Speech model stays visible with refinement off.
+The first card holds Refine transcript and, when the profile's text goes to the
+cursor, Review before pasting. Speech model stays visible with refinement off.
 Its 240-point `SoftPicker` offers Use App Default, local models, cloud models
 and saved selections outside the catalogue. Use App Default follows the choice
 in Models; an explicit selection binds that speech recognition model to the
@@ -729,7 +736,8 @@ Instructions follows Output when refinement is on. Its optional Task uses
 off hides both fields and adds the short vocabulary and script-conversion note
 under Refine transcript. The shared Base system prompt section comes last. It
 shows Default prompt or Custom prompt, and Edit warns about effects on all
-AI-refined profiles before opening the draft editor.
+AI-refined profiles before opening the draft editor. Language notes sits in the same
+section with its own editor.
 
 Use `PageSection`, `SettingsCard` and the shared style-aware controls throughout.
 Cards own their equal 16-point insets and 18-point continuous corners; do not add
@@ -773,10 +781,11 @@ settings on request or when the language is incompatible. Keep both permissions
 in one card with a live level for the selected microphone once allowed.
 Shortcut lights printed key caps during rehearsal and reveals customization on
 request. Try It pairs a sentence and inline keys with a recessed editor.
-Ready shows the shortcut, one instruction and an optional refinement choice.
+Ready shows the shortcut, one instruction, an optional refinement choice and Open at
+login.
 
 The 232-point permission panel sits 12 points from System Settings. Only the
-draggable app row is raised. Its arrow points toward System Settings. Click + before dragging into the file picker. On macOS 27.3 and later, the panel explains full Mac control, the confirmation prompts and how to restrict access to specific apps. Microphone
+draggable app row is raised. Its arrow points toward System Settings. Click + before dragging into the file picker. On macOS 27.3 and later, the panel says to choose Override System Protections, not Choose Apps, and explains the warning, the five confirmations and the login password. Microphone
 shows a switch instead. A check replaces the action for 1.4 seconds on success.
 Keep the close button available throughout.
 Set Up Later preserves progress; successful practice requires real pipeline

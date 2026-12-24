@@ -59,9 +59,9 @@ On the affected Mac:
 
 1. Quit all running copies of Glyvox, including development builds.
 2. Install the GitHub release in Applications and eject its DMG.
-3. In System Settings → Privacy & Security → Accessibility (System & App Protection
-   Override on macOS 27.3 or later), turn off the old Glyvox entries and remove
-   them using the minus button.
+3. In System Settings → Privacy & Security, open the page for this macOS version (see
+   Add the running copy), turn off the old Glyvox entries and remove them using the
+   minus button.
 4. Use the plus button to add the installed copy in Applications and enable it.
 5. Open that same app. Home should show Accessibility granted and the shortcut
    should become active. Hold the actual dictation key to verify capture and

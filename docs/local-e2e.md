@@ -338,9 +338,10 @@ runs the executable as a child process, whose permission belongs to the calling
 terminal. When the app or the evidence is on another volume, the script always runs
 it directly and refuses `--launch open`, which could make macOS ask for access. The script first runs `--e2e-action accessibility`. When that report
 says the Debug app is untrusted, or comes from another build, every case is
-UNVERIFIED and nothing is opened. Grant access once: System Settings > Privacy &
-Security > Accessibility, turn on Glyvox Debug (use + and choose the printed app
-path if it is missing), then rerun. The script never requests, grants or resets a
+UNVERIFIED and nothing is opened. Grant access once: in System Settings > Privacy &
+Security, open the page for this macOS version ([its three
+names](accessibility.md#add-the-running-copy)), turn on Glyvox Debug (use + and choose
+the printed app path if it is missing), then rerun. The script never requests, grants or resets a
 permission, and uses no AppleScript, System Events or synthetic input.
 
 Fields are prepared as follows; the operator then clicks into the field, and the

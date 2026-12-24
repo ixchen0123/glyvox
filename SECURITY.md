@@ -31,8 +31,9 @@ In scope:
   it was cancelled or stopped
 - Microphone or app-audio capture that starts without the user's action, or
   continues after recording ends
-- Misuse of Accessibility access, such as reading context when Read app context
-  is off, or reading password fields
+- Misuse of Accessibility access, such as reading password fields, or reading
+  context when Read app context is off. The Edit shortcut is the exception: it
+  always reads the selected text
 - Exposure of API keys, transcripts, recordings or history to
   logs, files, other processes or unintended network destinations
 - Provider requests that leak credentials across redirects or hosts
