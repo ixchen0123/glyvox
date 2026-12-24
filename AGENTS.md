@@ -2483,10 +2483,14 @@ shorter provider limits still apply. The lock, sleep and a switch to another use
 dictation recording at once, however it began (`DictationPipeline.personLeft`, AD-330, AD-335): its
 words are processed as usual and never sent. `ScreenPresence.onLeave` reports those three; a dark
 display alone ends nothing, and `keepsDisplaysOn` holds idle displays on while a dictation records, so
-the Mac does not lock itself in the middle of one. While `ScreenPresence.hasLeft`, App Intents and
-`glyvox dictate start` are refused (`RecordingPrerequisiteError.Kind.away`, `user_away`); it reads the
-lock live, since a missed unlock notification must not refuse every later start. Transcribe goes on
-behind the lock. While the screen is locked or shows another user (`TextInserter.Environment.isAway`),
+the Mac does not lock itself in the middle of one. While `ScreenPresence.hasLeft`, nothing opens
+the microphone (AD-339): `DictationPipeline.startRecording`, which every shortcut, menu item and
+command goes through, starts nothing and says nothing; App Intents, `glyvox dictate start` and
+`glyvox record start` are refused (`RecordingPrerequisiteError.Kind.away`, `user_away`); level meters
+close. Shortcuts depend on it, so whatever cannot be read counts as present: the lock and the user are
+read live, and a sleep whose end nobody reported ends with a lit display, an unlock or a return to this
+user, at the latest after a minute awake with a display on. A Transcribe recording goes on behind the
+lock; sleep and another user stop and save it. While the screen is locked or shows another user (`TextInserter.Environment.isAway`),
 nothing is pasted, sent or brought forward: the text is copied. Recording limits and the kept-audio checks use
 the recording snapshot's speech config. Imported audio keeps its provider input limits.
 
