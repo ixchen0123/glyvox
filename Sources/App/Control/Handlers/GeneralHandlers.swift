@@ -48,7 +48,7 @@ enum GeneralHandlers {
     private static func doctor(_ context: ControlContext) async throws -> ControlResult {
         let cleanup = context.container.cleanup
         // Saving during a cleanup, or after a reset, would bring back what it deletes.
-        if context.arguments.flag("retry"), !cleanup.isRunning, !cleanup.blocksWork, cleanup.finishedScope != .reset {
+        if context.arguments.flag("retry"), !cleanup.isRunning, !cleanup.blocksWork {
             let container = context.container
             if container.profiles.persistenceError != nil { container.profiles.retrySave() }
             if container.dictionary.persistenceError != nil { container.dictionary.retrySave() }

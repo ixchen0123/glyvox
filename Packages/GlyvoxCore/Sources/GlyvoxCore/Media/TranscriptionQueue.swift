@@ -178,7 +178,7 @@ public final class TranscriptionQueue {
             try remove(resultsDirectory)
             // Lists and jobs nobody could read name files too.
             try remove(retiredUnreadableFile)
-            UnreadableFile.removeCopies(of: file)
+            try UnreadableFile.removeCopies(of: file)
             if hasUnreadList { try remove(file); hasUnreadList = false }
             unknownJobs = []
             jobs.removeAll(where: \.isFinished)

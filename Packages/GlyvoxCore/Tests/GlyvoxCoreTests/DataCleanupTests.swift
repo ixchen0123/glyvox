@@ -30,7 +30,9 @@ final class DataCleanupTests: XCTestCase {
             XCTAssertEqual(dataCalls, 1)
             XCTAssertEqual(permissionCalls, 2)
             XCTAssertEqual(resumed.finishedScope, .reset)
-            XCTAssertFalse(resumed.blocksWork)
+            XCTAssertTrue(resumed.needsReopening, "This copy still holds in memory what was deleted")
+            XCTAssertTrue(resumed.blocksWork)
+            XCTAssertFalse(resumed.canStop)
             XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("cleanup.json").path))
         }
         // BusyPreparationNeverExecutesDeletionOrCreatesJournal

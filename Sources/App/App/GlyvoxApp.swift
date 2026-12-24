@@ -20,13 +20,13 @@ struct QuitReview {
     /// Quitting ends typing as leaving the field does; only a name that is taken still asks (AD-326).
     @MainActor static func finishEditing(in app: AppContainer) {
         // After a reset the stores still hold what was deleted; saving would bring it back.
-        guard app.dataLease != nil, app.cleanup.finishedScope != .reset else { return }
+        guard app.dataLease != nil, !app.cleanup.needsReopening else { return }
         app.navigation.drafts.commitName(in: app.profiles)
     }
 
     @MainActor static func pending(in app: AppContainer) -> Set<Work> {
         // A blocked copy or a completed reset has no open store to save.
-        guard app.dataLease != nil, app.cleanup.finishedScope != .reset else { return [] }
+        guard app.dataLease != nil, !app.cleanup.needsReopening else { return [] }
         let pipeline = app.pipeline
         var pending = Set<Work>()
         if pipeline.onKeepReviewDraft != nil { pending.insert(.review) }

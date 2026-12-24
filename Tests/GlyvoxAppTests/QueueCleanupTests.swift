@@ -152,10 +152,10 @@ final class QueueCleanupTests: XCTestCase {
         await container.performCleanup(.history)
         XCTAssertNil(container.cleanup.error)
         XCTAssertEqual(container.cleanup.finishedScope, .history)
-        XCTAssertEqual(container.media?.remoteCopyMayRemain, true)
+        XCTAssertEqual(container.cleanup.notes.sonioxMayKeepAudio, true)
         XCTAssertEqual(try history.transcripts().total, 1, "Only the recording is left")
         await container.performCleanup(.historyAndAudio)
-        XCTAssertEqual(container.media?.remoteCopyMayRemain, false)
+        XCTAssertEqual(container.cleanup.notes.sonioxMayKeepAudio, false)
     }
 
     /// AD-324: a dictation's copy that a provider still has outlives a cleanup, so it is still
@@ -174,8 +174,8 @@ final class QueueCleanupTests: XCTestCase {
         await container.performCleanup(.reset)
         XCTAssertEqual(container.cleanup.finishedScope, .reset, container.cleanup.error ?? "")
         XCTAssertFalse(exists("cloud-copies.json"))
-        XCTAssertEqual(container.cloudCopiesLeft.count, 1)
-        XCTAssertTrue(container.cloudCopiesLeft.first?.contains("Soniox") == true)
+        XCTAssertEqual(container.cleanup.notes.copiesLeft.count, 1)
+        XCTAssertTrue(container.cleanup.notes.copiesLeft.first?.contains("Soniox") == true)
     }
 
     func testAFailedStepHoldsTheBatchUntilTheRetrySucceeds() async throws {

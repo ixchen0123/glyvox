@@ -45,6 +45,9 @@ struct ReadinessChecks {
             return Check(id: "data", state: .problem, message: "Another copy of Glyvox holds the data folder, or the folder is unavailable.",
                          next: "Quit other copies, then reopen Glyvox")
         }
+        if container.cleanup.needsReopening {
+            return Check(id: "data", state: .problem, message: "Glyvox was reset and has to be opened again.", next: "Quit Glyvox, then open it")
+        }
         if container.cleanup.blocksWork {
             return Check(id: "data", state: .problem, message: "A data cleanup has not finished.", next: "Settings > Data & reset")
         }

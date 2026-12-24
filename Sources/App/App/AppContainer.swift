@@ -42,7 +42,7 @@ final class AppContainer {
         #endif
         return AppContainer()
     }()
-    private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "app")
+    nonisolated static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "app")
 
     let dataDirectory: URL
     let cleanup: DataCleanupCoordinator
@@ -70,8 +70,8 @@ final class AppContainer {
     let factory: EngineFactory
     /// Dictation copies still to delete at cloud speech providers (AD-324).
     let cloudCopies: CloudCopies
-    /// What Reset could not delete there, for its last screen.
-    var cloudCopiesLeft: [String] = []
+    let resetActions: ResetActions
+    let cleanupRequest = DataCleanupRequest()
     let models: ModelLifecycle
     let pipeline: DictationPipeline
     let media: MediaJobRunner?
@@ -119,6 +119,7 @@ final class AppContainer {
     let practiceEditor = PracticeEditorChannel()
     private let escapeHotkey = CarbonHotkey()
     private var started = false
+    @ObservationIgnored private var upkeepStarted = false
     @ObservationIgnored private var startupCompleted = false
     @ObservationIgnored private var shutdownStarted = false
     @ObservationIgnored private var appearanceUpdatesStarted = false
@@ -133,12 +134,14 @@ final class AppContainer {
          mediaRemoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
          permissions suppliedPermissions: SystemPermissions? = nil,
          loginService: LoginItem.Service? = nil,
+         resetActions suppliedActions: ResetActions? = nil,
          dictationBoundary: DictationBoundary? = nil) {
         permissions = suppliedPermissions ?? SystemPermissions()
         hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive)
         let dir = dataDirectory ?? AppSettings.supportDirectory
         self.dataDirectory = dir
         isolatedData = suppliedSettings != nil || dataDirectory != nil || RenderMode.isActive || RenderMode.excludesCredentials
+        resetActions = isolatedData ? suppliedActions ?? .none : .system
         let lease = try? DataDirectoryLease(directory: dir)
         dataLease = lease
         // A blocked copy cannot inspect or repair the owner's JSON, including
@@ -322,18 +325,7 @@ final class AppContainer {
         if !cleanup.blocksWork && dataLease != nil {
             models.start(preloadsSpeech: origin.preloadsModels)
             mediaQueue?.start()
-            Task { [cloudCopies] in await cloudCopies.start() }
-        }
-        if !cleanup.blocksWork && dataLease != nil && !isolatedData {
-            Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }
-        }
-        if !cleanup.blocksWork, dataLease != nil, let history {
-            let log = Self.log
-            typedCharactersTask = Task.detached(priority: .utility) {
-                do { try await history.countTypedCharacters() } catch is CancellationError {} catch {
-                    log.error("dictations not counted: \(error.localizedDescription, privacy: .public)")
-                }
-            }
+            startDataUpkeep()
         }
         startAudioCleanup()
         if cleanup.blocksWork || dataLease == nil {
@@ -349,6 +341,23 @@ final class AppContainer {
         controlServer.start()
         // The menu-bar label can appear before the origin is known.
         presentLaunchWindow()
+    }
+
+    var hasStarted: Bool { started }
+
+    /// Once per launch, as soon as no cleanup is pending.
+    func startDataUpkeep() {
+        guard !upkeepStarted else { return }
+        upkeepStarted = true
+        Task { [cloudCopies] in await cloudCopies.start() }
+        if !isolatedData { Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() } }
+        guard let history else { return }
+        let log = Self.log
+        typedCharactersTask = Task.detached(priority: .utility) {
+            do { try await history.countTypedCharacters() } catch is CancellationError {} catch {
+                log.error("dictations not counted: \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
 
     /// Models stay loaded and unchanged while dictation, a batch or a cleanup works.

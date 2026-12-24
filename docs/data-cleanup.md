@@ -26,9 +26,23 @@ user-owned source media are not filesystem deletion targets.
 
 `DataCleanupCoordinator` records a fixed scope and completed steps in `cleanup.json`.
 The file is private, atomically replaced and synchronized. Each step is idempotent;
-Retry skips completed steps, including after relaunch. Malformed journals fail
-closed. SQLite, files, Keychain and TCC are separate effects, not one rollbackable
-transaction. Errors name the remaining work and preserve the journal.
+Retry skips completed steps, including after relaunch. Nothing is deleted before the
+journal is on disk: when it cannot be written, as on a full disk, the cleanup never
+began, Settings says that nothing was deleted and Glyvox goes on working. The journal
+also holds what the person has to be told at the end (`Notes`: audio or copies a
+provider may keep), so it is still said when the app was opened again in between.
+SQLite, files, Keychain and TCC are separate effects, not one rollbackable
+transaction. Errors name what is removed and what is still to remove, and preserve the
+journal.
+
+A cleanup never locks Glyvox for good (AD-331). Stop Cleanup beside Retry deletes the
+journal and nothing else: what was removed stays removed, the rest stays, and Glyvox
+works again. It is also the way out of a journal that cannot be read. A database that
+does not open refuses the three smaller cleanups before they begin; Reset goes on past a
+damaged one, since its `files` step deletes the file and fails if anything stays. After
+Reset, finished or stopped, `needsReopening` keeps every entry point closed, commands
+included: this copy still holds the old vocabulary, profiles and settings in memory, and
+saving any of them would bring all of it back.
 
 A transcription batch never refuses a cleanup. Preparation first lets a delivered
 dictation finish saving, then stops the queue at its last checkpoint
@@ -79,7 +93,7 @@ isolated directories remain usable. Cleanup and reset never downgrade the lease.
 Known running sibling builds are also checked because
 older versions may not implement the lease. A blocked new copy does not open or
 repair shared JSON stores. The lock file survives reset so its inode remains the
-coordination point. Failed reset keeps new work fenced until retry or quit.
+coordination point. Failed reset keeps new work fenced until retry, or stop and quit.
 
 A copy that cannot open its data directory shows Data Unavailable, without implying
 that deletion is running. Quit on this sheet goes through normal model shutdown
@@ -105,7 +119,15 @@ use an in-memory login item, so no render, fixture or test changes the Mac's Log
 All destructive verification uses temporary data directories, isolated preferences,
 metadata/deletion doubles and fake permission steps. Render/E2E containers skip
 real Keychain, TCC, preferences and cache deletion. Playback tests use silent
-transports; this workflow must never produce system sound.
+transports; this workflow must never produce system sound. `ResetActions` holds
+everything Reset changes outside the data folder; isolated containers get `.none`.
+
+`CleanupSequenceTests` runs random orders of adding data, asking, confirming, cancelling,
+retrying, stopping, crashing at any step, quitting, locked files, damaged databases and
+refusing providers through the real container. After every step it reads the raw bytes of
+the folder: only what was confirmed is missing, and what a finished cleanup deleted is
+nowhere and never comes back. A change to `DataCleanup.swift` or `AppDataCleanup.swift`
+runs it with `GLYVOX_LONG_TESTS=1`; keep the shortest sequence of each fault as a fixed test.
 
 Sources: [Apple: reset protected resources](https://developer.apple.com/documentation/xcode/resetting-access-to-protected-resources-in-macos),
 [Apple: UserDefaults domains](https://developer.apple.com/documentation/foundation/userdefaults/persistentdomain(forname:)),

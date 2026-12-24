@@ -14280,34 +14280,6 @@
         }
       }
     },
-    "The cleanup record could not be read. Keep Glyvox closed and check its data folder before removing anything." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer el registro de limpieza. Mantén Glyvox cerrado y revisa su carpeta de datos antes de eliminar nada."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クリーンアップの記録を読み込めませんでした。何かを削除する前に、Glyvox を閉じたままデータフォルダを確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取清理记录。移除任何内容前，请保持 Glyvox 关闭并检查其数据文件夹。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法讀取清理記錄。移除任何內容前，請保持 Glyvox 關閉並檢查其資料夾。"
-          }
-        }
-      }
-    },
     "The connection timed out. Check your network and try again." : {
       "localizations" : {
         "es" : {
@@ -19429,6 +19401,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法確認是否已貼上。如果沒有看到文字，請到「記錄」拷貝。"
+          }
+        }
+      }
+    },
+    "The cleanup record could not be read, so that cleanup cannot be finished." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el registro de limpieza, así que esa limpieza no se puede terminar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリーンアップの記録を読み込めなかったため、そのクリーンアップを完了できません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取清理记录，因此无法完成该次清理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取清理記錄，因此無法完成那次清理。"
           }
         }
       }

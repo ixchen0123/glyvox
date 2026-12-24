@@ -24,13 +24,10 @@ extension AppContainer {
 struct DataCleanupSettings: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.settingsSearch) private var search
-    @State private var selection: DataCleanupScope?
-    @State private var preview: CleanupPreview?
-    @State private var loading = false
-    @State private var error: String?
-    @State private var confirming = false
+    private var request: DataCleanupRequest { container.cleanupRequest }
 
     var body: some View {
+        @Bindable var request = request
         PageSection("Data & reset") {
             SettingsCard {
                 ForEach(Array(DataCleanupScope.allCases.enumerated()), id: \.element.id) { index, scope in
@@ -38,26 +35,29 @@ struct DataCleanupSettings: View {
                     SettingRow(title: scope == .reset ? "Start fresh" : shortTitle(scope), subtitle: subtitle(scope)) {
                         Button(actionTitle(scope)) { prepare(scope) }
                             .buttonStyle(SoftButtonStyle())
-                            .disabled(loading || !container.canStartCleanup)
+                            .disabled(request.isLoading || !container.canStartCleanup)
                             .accessibilityIdentifier("cleanup.\(scope.rawValue)")
                     }
                 }
-                if loading {
+                if request.isLoading {
                     RowDivider()
                     ProgressView("Checking stored data…").controlSize(.small)
                 }
-                if let message = error ?? container.cleanup.error {
+                if let message = failure {
                     RowDivider()
                     NoticeRow(message) {
-                        Button("Retry") {
-                            if let selection { prepare(selection) }
-                        }.buttonStyle(SoftButtonStyle())
+                        if let scope = request.retryScope(in: container) {
+                            Button("Retry") { prepare(scope) }.buttonStyle(SoftButtonStyle())
+                        }
                     }
                 } else if let scope = container.cleanup.finishedScope, scope != .reset {
                     RowDivider()
                     Text("\(scope.title) completed.").supportingText()
+                } else if container.cleanup.stopped != nil {
+                    RowDivider()
+                    Text("Cleanup stopped. What was not removed yet is still there.").supportingText()
                 }
-                if container.media?.remoteCopyMayRemain == true, container.cleanup.finishedScope != nil {
+                if container.cleanup.notes.sonioxMayKeepAudio, container.cleanup.finishedScope != nil {
                     RowDivider()
                     RemoteCopyNotice()
                 }
@@ -71,16 +71,23 @@ struct DataCleanupSettings: View {
             search?.reveal(Self.sectionID)
             prepare(scope)
         }
-        .onChange(of: confirming) { _, confirming in
+        .onChange(of: request.isConfirming) { _, confirming in
             if !confirming { container.navigation.isConfirmingCleanup = false }
         }
-        .onDisappear { container.navigation.isConfirmingCleanup = false }
-        .alert(confirmationTitle, isPresented: $confirming) {
-            Button("Cancel", role: .cancel) { selection = nil }
-            Button(selection?.title ?? String(localized: "Remove"), role: .destructive) {
-                if let selection { Task { await container.performCleanup(selection) } }
+        .onDisappear { request.cancel(in: container) }
+        .alert(confirmationTitle, isPresented: $request.isConfirming) {
+            Button("Cancel", role: .cancel) { request.cancel(in: container) }
+            Button(request.scope?.title ?? String(localized: "Remove"), role: .destructive) {
+                Task { await request.confirm(in: container) }
             }
         } message: { Text(confirmationMessage) }
+    }
+
+    private var failure: String? {
+        if let error = request.error { return error }
+        guard let error = container.cleanup.error else { return nil }
+        return container.cleanup.refusedScope == nil ? error
+            : FailureText.sentences(error, String(localized: "Nothing on this Mac was deleted."))
     }
 
     /// Whole phrases, so each language supplies its own ellipsis and question mark.
@@ -93,7 +100,7 @@ struct DataCleanupSettings: View {
         }
     }
     private var confirmationTitle: String {
-        switch selection {
+        switch request.scope {
         case .history: String(localized: "Remove History?")
         case .audio: String(localized: "Remove Audio Files?")
         case .historyAndAudio: String(localized: "Remove History and Audio Files?")
@@ -118,7 +125,7 @@ struct DataCleanupSettings: View {
         }
     }
     private var confirmationMessage: String {
-        guard let selection, let preview else { return "" }
+        guard let selection = request.scope, let preview = request.preview else { return "" }
         let bytes = selection == .reset ? preview.managedBytes : preview.audioBytes
         let formatter = ByteCountFormatter()
         formatter.allowsNonnumericFormatting = false // "0 KB", not "Zero KB", in English
@@ -140,13 +147,7 @@ struct DataCleanupSettings: View {
     private static let sectionID = "settings.data-cleanup"
 
     private func prepare(_ scope: DataCleanupScope) {
-        selection = scope; loading = true; error = nil
-        container.navigation.isConfirmingCleanup = true
-        Task {
-            defer { loading = false }
-            do { preview = try await container.cleanupPreview(allowUnavailable: scope == .reset); confirming = true }
-            catch { self.error = error.localizedDescription; container.navigation.isConfirmingCleanup = false }
-        }
+        Task { await request.ask(scope, in: container) }
     }
 }
 
@@ -169,19 +170,27 @@ struct RemoteCopyNotice: View {
 struct DataCleanupProgress: View {
     @Environment(AppContainer.self) private var container
     @State private var showsProviderRepair = false
-    private var completedDescription: String {
+    private func names(_ steps: [String]) -> String {
         let labels = ["pending": String(localized: "recovery data"), "history": String(localized: "saved data"),
+                      "transcriptionQueue": String(localized: "queued files"), "meetingDrafts": String(localized: "interrupted recordings"),
+                      "cloudCopies": String(localized: "copies at speech providers"),
                       "models": String(localized: "model unload"), "files": String(localized: "app files"),
                       "caches": String(localized: "caches"), "keys": String(localized: "provider keys"),
                       "settings": String(localized: "preferences"), "loginItem": String(localized: "login item"),
                       "permissions": String(localized: "permissions")]
-        return container.cleanup.completedSteps.compactMap { labels[$0] }
+        return steps.compactMap { labels[$0] }
             .joined(separator: String(localized: "ListSeparator", defaultValue: ", ", comment: "Between items in a list"))
+    }
+    @ViewBuilder private func remaining(_ scope: DataCleanupScope, after completed: [String]) -> some View {
+        // Unloading models removes no data.
+        let steps = scope.stepIDs.filter { !completed.contains($0) && $0 != "models" }
+        if !steps.isEmpty { Text("Still to remove: \(names(steps)).").supportingText() }
     }
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.controlSpacing) {
             Text(container.dataAccessIssue != nil ? String(localized: "Data Unavailable") :
                  container.cleanup.finishedScope == .reset ? String(localized: "App Reset Complete")
+                 : container.cleanup.needsReopening ? String(localized: "App Reset Stopped")
                  : container.cleanup.pendingScope?.title ?? String(localized: "Removing Data"))
                 .appFont(.title)
             if let issue = container.dataAccessIssue {
@@ -192,12 +201,16 @@ struct DataCleanupProgress: View {
             } else if container.cleanup.finishedScope == .reset {
                 Text("App data and setup are cleared. Reopen Glyvox to start again.")
                 Text("macOS may keep old Glyvox entries. Remove them with the minus button in System Settings.").supportingText()
+            } else if container.cleanup.needsReopening {
+                Text("What was already removed stays removed. Quit Glyvox, then open it again.")
+                remaining(.reset, after: container.cleanup.stopped?.completedSteps ?? [])
             } else {
                 Text(container.cleanup.error ?? String(localized: "An interrupted cleanup needs to finish before new work can start."))
                     .textSelection(.enabled)
                 if !container.cleanup.completedSteps.isEmpty {
-                    Text("Completed: \(completedDescription). Retry continues the same cleanup.").supportingText()
+                    Text("Completed: \(names(container.cleanup.completedSteps)). Retry continues the same cleanup.").supportingText()
                 }
+                if let scope = container.cleanup.pendingScope { remaining(scope, after: container.cleanup.completedSteps) }
                 let references = container.cleanupRecoveryKeyReferences
                 if !references.isEmpty {
                     Button(showsProviderRepair ? "Hide Provider Access" : "Repair Provider Access") {
@@ -222,11 +235,18 @@ struct DataCleanupProgress: View {
                     }
                 }
             }
-            if container.dataAccessIssue == nil, !container.cleanup.isRunning, container.media?.remoteCopyMayRemain == true {
+            if container.dataAccessIssue == nil, !container.cleanup.isRunning, container.cleanup.notes.sonioxMayKeepAudio {
                 SettingsCard { RemoteCopyNotice() }
             }
-            if container.cleanup.finishedScope == .reset {
-                ForEach(container.cloudCopiesLeft, id: \.self) { Text($0).supportingText().textSelection(.enabled) }
+            if container.cleanup.needsReopening {
+                ForEach(container.cleanup.notes.copiesLeft, id: \.self) { Text($0).supportingText().textSelection(.enabled) }
+            }
+            if container.dataAccessIssue == nil, container.cleanup.canStop {
+                HStack(spacing: Theme.controlSpacing) {
+                    Text("Stop Cleanup keeps what is not removed yet. You can remove it later in Settings.").supportingText()
+                    Spacer(minLength: 0)
+                    Button("Stop Cleanup") { container.stopCleanup() }.buttonStyle(SoftButtonStyle())
+                }
             }
             HStack {
                 if container.cleanup.pendingScope == .reset || container.cleanup.finishedScope == .reset {

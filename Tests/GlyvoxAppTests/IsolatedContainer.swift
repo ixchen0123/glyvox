@@ -21,7 +21,7 @@ final class IsolatedContainer {
          remoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
          transcriber: @escaping @Sendable (ASRConfig) -> any Transcriber = { _ in preconditionFailure("App tests never transcribe") },
          downloads: ModelDownloadStore? = nil, modelDownloader: ModelDownloader? = nil,
-         makeFactory: (@MainActor (EngineStatus) -> EngineFactory)? = nil) {
+         makeFactory: (@MainActor (EngineStatus) -> EngineFactory)? = nil, resetActions: ResetActions? = nil) {
         root = TestScratch.directory
             .appendingPathComponent("glyvox-app-tests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -39,6 +39,7 @@ final class IsolatedContainer {
             permissions: SystemPermissions(checkAccessibility: { accessibility },
                                            checkMicrophone: { microphoneAllowed ? .authorized : .denied },
                                            promptAccessibility: { XCTFail("App tests never prompt for Accessibility") }),
+            resetActions: resetActions,
             dictationBoundary: .init(recorder: AudioRecorder(),
                                      transcriberBuilder: transcriber,
                                      recordingPreflight: { _, _, _, _, _ in throw CancellationError() },

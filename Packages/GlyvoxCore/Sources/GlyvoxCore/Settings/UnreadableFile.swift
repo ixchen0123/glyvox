@@ -12,8 +12,8 @@ enum UnreadableFile {
     }
 
     /// Deletes the copies set aside for `url`, when the data they hold is deleted.
-    static func removeCopies(of url: URL) {
-        for copy in copies(of: url) { try? FileManager.default.removeItem(at: copy) }
+    static func removeCopies(of url: URL) throws {
+        for copy in copies(of: url) { try FileManager.default.removeItem(at: copy) }
     }
 
     /// The copy set aside last; its name starts with the time.

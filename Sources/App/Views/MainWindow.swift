@@ -94,7 +94,7 @@ struct MainWindowView: View {
         .sheet(isPresented: Binding(get: { container.meeting?.isPresented == true }, set: { container.meeting?.isPresented = $0 })) {
             MeetingSheet().environment(container)
         }
-        .sheet(isPresented: Binding(get: { container.dataAccessIssue != nil || container.cleanup.blocksWork || container.cleanup.finishedScope == .reset }, set: { _ in })) {
+        .sheet(isPresented: Binding(get: { container.dataAccessIssue != nil || container.cleanup.blocksWork }, set: { _ in })) {
             DataCleanupProgress().environment(container).interactiveDismissDisabled()
         }
         // Outermost, so sheets presented from here inherit the text size too.

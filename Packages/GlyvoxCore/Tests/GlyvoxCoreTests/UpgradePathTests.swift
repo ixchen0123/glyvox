@@ -490,7 +490,7 @@ final class UpgradePathTests: XCTestCase {
         await store.noteAcceptedPress()
         let copy = try XCTUnwrap(FileManager.default.contentsOfDirectory(atPath: folder.path).first { $0.contains("unreadable") })
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent(copy)), damaged)
-        await store.clear()
+        try await store.clear()
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [], "Removing History removes the copy too")
     }
 

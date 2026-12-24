@@ -151,13 +151,13 @@ public actor SpeedMetricsStore {
 
     /// Removes the counts with History: deletes the file and starts again
     /// without writing until the next count.
-    public func clear() {
+    public func clear() throws {
+        if let url {
+            if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+            try UnreadableFile.removeCopies(of: url)
+        }
         cached = SpeedMetricsSnapshot()
         unreadableOriginal = false
-        if let url {
-            try? FileManager.default.removeItem(at: url)
-            UnreadableFile.removeCopies(of: url)
-        }
     }
 
     private func update(_ change: (inout SpeedMetricsSnapshot) -> Void) {

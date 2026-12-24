@@ -44,7 +44,7 @@ public enum CleanupError: LocalizedError {
         case .storageUnavailable: String(localized: "History storage is unavailable. Check available disk space and reopen Glyvox.", bundle: .module)
         case .busy: String(localized: "Stop recording and wait for current work to finish before removing data.", bundle: .module)
         case .differentScope: String(localized: "Finish the interrupted cleanup before starting another one.", bundle: .module)
-        case .invalidJournal: String(localized: "The cleanup record could not be read. Keep Glyvox closed and check its data folder before removing anything.", bundle: .module)
+        case .invalidJournal: String(localized: "The cleanup record could not be read, so that cleanup cannot be finished.", bundle: .module)
         case .otherInstance: String(localized: "Quit other Glyvox or Transcribar copies that share this data folder, then retry.", bundle: .module)
         case .unsafeRoot: String(localized: "The app data folder is not a regular local directory. Cleanup stopped without following its link.", bundle: .module)
         }
@@ -53,6 +53,7 @@ public enum CleanupError: LocalizedError {
 
 /// One durable, immutable deletion scope. Completed steps are never repeated by
 /// Retry. Each step must tolerate a crash after its effect but before checkpoint.
+/// `stop` gives up a cleanup that cannot be finished, so it never blocks Glyvox for good (AD-331).
 @MainActor @Observable
 public final class DataCleanupCoordinator {
     public struct Step {
@@ -67,6 +68,21 @@ public final class DataCleanupCoordinator {
         var version = 1
         var scope: DataCleanupScope
         var completed: [String] = []
+        /// Nil in records written before 0.38.
+        var notes: Notes?
+    }
+    /// What the person has to know at the end, also when Glyvox was opened again meanwhile.
+    public struct Notes: Codable, Equatable, Sendable {
+        /// A transcript's provider IDs could not be read (AD-319).
+        public var sonioxMayKeepAudio = false
+        /// Dictation copies at providers that Reset could not delete (AD-324).
+        public var copiesLeft: [String] = []
+        public init() {}
+    }
+    public struct Stopped: Equatable, Sendable {
+        /// Nil when the record could not be read.
+        public let scope: DataCleanupScope?
+        public let completedSteps: [String]
     }
     public private(set) var isRunning = false
     public private(set) var pendingScope: DataCleanupScope?
@@ -74,7 +90,19 @@ public final class DataCleanupCoordinator {
     public private(set) var currentStep: String?
     public private(set) var error: String?
     public private(set) var finishedScope: DataCleanupScope?
-    public var blocksWork: Bool { isRunning || pendingScope != nil || invalidJournal }
+    /// The scope that failed before anything was deleted. It can be asked for again.
+    public private(set) var refusedScope: DataCleanupScope?
+    public private(set) var stopped: Stopped?
+    /// Saved with the next step.
+    public var notes = Notes()
+    /// After Reset, finished or stopped, this copy still holds in memory what was deleted, so it
+    /// only quits: anything it saved would bring that back.
+    public var needsReopening: Bool { finishedScope == .reset || stopped?.scope == .reset }
+    public var blocksWork: Bool { isRunning || pendingScope != nil || invalidJournal || needsReopening }
+    public var canStop: Bool { !isRunning && (pendingScope != nil || invalidJournal) }
+    enum Moment { case starting, done, saved }
+    /// Tests end a cleanup here as a crash would.
+    @ObservationIgnored var onStep: (@MainActor (String, Moment) async throws -> Void)?
     private var invalidJournal = false
     private let journalURL: URL
 
@@ -87,7 +115,7 @@ public final class DataCleanupCoordinator {
                   (attributes[.referenceCount] as? NSNumber)?.intValue == 1 else { throw CleanupError.invalidJournal }
             let journal = try JSONDecoder().decode(Journal.self, from: Data(contentsOf: journalURL))
             guard journal.version == 1 else { throw CleanupError.invalidJournal }
-            pendingScope = journal.scope; completedSteps = journal.completed
+            pendingScope = journal.scope; completedSteps = journal.completed; notes = journal.notes ?? Notes()
         } catch {
             invalidJournal = true; self.error = CleanupError.invalidJournal.localizedDescription
         }
@@ -95,30 +123,59 @@ public final class DataCleanupCoordinator {
 
     public func execute(_ scope: DataCleanupScope, prepare: @MainActor () async throws -> Void,
                         steps: [Step], finish: @MainActor (Bool) -> Void = { _ in }) async {
-        guard !isRunning else { return }
+        guard !isRunning, !needsReopening else { return }
         guard !invalidJournal else { error = CleanupError.invalidJournal.localizedDescription; return }
         guard pendingScope == nil || pendingScope == scope else { error = CleanupError.differentScope.localizedDescription; return }
-        isRunning = true; error = nil; finishedScope = nil
+        isRunning = true; error = nil; finishedScope = nil; refusedScope = nil; stopped = nil
+        if pendingScope == nil { completedSteps = []; notes = Notes() }
         defer { isRunning = false; currentStep = nil; finish(finishedScope == scope) }
         do {
             // Preparation checks busy/sibling processes before any destructive step.
             try await prepare()
-            pendingScope = scope
-            try checkpoint(scope)
+            try begin(scope)
             for step in steps where !completedSteps.contains(step.id) {
                 currentStep = step.title
+                try await onStep?(step.id, .starting)
                 try await step.run()
+                try await onStep?(step.id, .done)
                 completedSteps.append(step.id)
                 try checkpoint(scope)
+                try await onStep?(step.id, .saved)
             }
             try FileManager.default.removeItem(at: journalURL)
             pendingScope = nil; completedSteps = []; finishedScope = scope
-        } catch { self.error = error.localizedDescription }
+        } catch {
+            self.error = error.localizedDescription
+            if pendingScope == nil { refusedScope = scope }
+        }
+    }
+
+    /// Nothing may be deleted before the record is on disk. Without one, as on a full disk, there
+    /// is nothing to finish either, so Glyvox goes on as before.
+    private func begin(_ scope: DataCleanupScope) throws {
+        do { try checkpoint(scope) } catch {
+            if pendingScope == nil {
+                try? FileManager.default.removeItem(at: journalURL)
+                if FileManager.default.fileExists(atPath: journalURL.path) { pendingScope = scope }
+            }
+            throw error
+        }
+        pendingScope = scope
+    }
+
+    /// Gives up an unfinished cleanup. Deletes nothing but its record: what was removed stays removed.
+    public func stop() {
+        guard canStop else { return }
+        do {
+            if FileManager.default.fileExists(atPath: journalURL.path) { try FileManager.default.removeItem(at: journalURL) }
+        } catch { self.error = error.localizedDescription; return }
+        stopped = Stopped(scope: pendingScope, completedSteps: completedSteps)
+        pendingScope = nil; invalidJournal = false; completedSteps = []; error = nil
     }
 
     private func checkpoint(_ scope: DataCleanupScope) throws {
         try FileManager.default.createDirectory(at: journalURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let data = try JSONEncoder().encode(Journal(scope: scope, completed: completedSteps))
+        let data = try JSONEncoder().encode(Journal(scope: scope, completed: completedSteps, notes: notes))
         try data.write(to: journalURL, options: [.atomic])
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: journalURL.path)
         let handle = try FileHandle(forWritingTo: journalURL)

@@ -45,7 +45,7 @@ enum AppRelaunch {
 }
 @MainActor final class CleanupFixture {
     var isRunning = false
-    var finishedScope: String?
+    var needsReopening = false
 }
 @MainActor final class PipelineFixture {
     var latestPendingDictation: Int?
@@ -161,7 +161,7 @@ enum LaunchOrigin {
             app.pipeline.hasUnsavedDictations = true
             app.pipeline.historyStorageError = "Pending draft"
         } else if CommandLine.arguments.contains("reset") {
-            app.cleanup.finishedScope = "reset"
+            app.cleanup.needsReopening = true
             app.pipeline.historyStorageError = "Database intentionally closed"
             app.navigation.drafts.isUnsaved = true
         }
@@ -221,7 +221,7 @@ enum LaunchOrigin {
             exit(1)
         }
         // Saving after a reset or without the data lease would write what is not this app's to write.
-        let keepsNames = app.dataLease != nil && app.cleanup.finishedScope == nil
+        let keepsNames = app.dataLease != nil && !app.cleanup.needsReopening
         guard (app.navigation.drafts.commits > 0) == keepsNames else {
             print("FAIL: Quit must finish a name being typed, but never write after a reset or without the data lease")
             exit(1)

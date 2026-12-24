@@ -518,21 +518,31 @@ public final class MediaJobRunner {
     }
     /// A provider that refuses stops the cleanup, which can be retried. IDs nobody can read
     /// never could be, so they only set `remoteCopyMayRemain`. `resuming` continues a cleanup
-    /// that may have removed such a transcript already.
-    public func prepareCleanup(resuming: Bool = false) async throws {
+    /// that may have removed such a transcript already. `removesDatabase` is Reset, which also has to
+    /// end when the database is damaged: it deletes the file itself (AD-331).
+    public func prepareCleanup(resuming: Bool = false, removesDatabase: Bool = false) async throws {
         guard !isBusy else { throw MediaError.busy }
         cleanupKeyReferences = []
         if !resuming { remoteCopyMayRemain = false }
         begin(); defer { end() }
-        for id in try history.remoteDocumentIDs() {
-            let unreadable = try history.unreadableRemote(documentID: id)
-            let holder = try unreadable == nil ? history.document(id: id) : unreadable?.held
+        func skips(_ error: any Error) -> Bool {
+            guard removesDatabase, HistoryStore.isDamage(error) else { return false }
+            remoteCopyMayRemain = remoteCopyMayRemain || HistoryStore.mayNameRemoteCopies(in: directory)
+            return true
+        }
+        var ids: [String] = []
+        do { ids = try history.remoteDocumentIDs() } catch { guard skips(error) else { throw error } }
+        for id in ids {
+            var holder: TranscriptDocument?
             do {
+                let unreadable = try history.unreadableRemote(documentID: id)
+                holder = try unreadable == nil ? history.document(id: id) : unreadable?.held
                 if let unreadable {
                     if unreadable.mayRemain { remoteCopyMayRemain = true }
                     try await cleanRemote(unreadable, unreadableID: id)
                 } else { try await cleanRemote(documentID: id) }
             } catch {
+                if skips(error) { continue }
                 if let holder, holder.remoteFileID != nil || holder.remoteJobID != nil {
                     // Soniox is the only remote media provider. Its saved
                     // configuration supplies the reference needed for repair.

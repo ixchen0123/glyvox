@@ -248,11 +248,12 @@ enum DebugRender {
             var ready = false
             Task { @MainActor in
                 await container.cleanup.execute(.reset, prepare: {}, steps: [
-                    .init("files", title: "Files") { container.cloudCopiesLeft = await container.cloudCopies.finishForReset() },
+                    .init("files", title: "Files") { container.cleanup.notes.copiesLeft = await container.cloudCopies.finishForReset() },
                     .init("permissions", title: "Permissions") {
-                        if state == "failed" { throw PermissionResetError(message: "macOS could not reset this app’s permissions. Unlock System Settings and retry.") }
+                        if state == "failed" || state == "stopped" { throw PermissionResetError(message: "macOS could not reset this app’s permissions. Unlock System Settings and retry.") }
                     }
                 ])
+                if state == "stopped" { container.stopCleanup() }
                 ready = true
             }
             while !ready { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }

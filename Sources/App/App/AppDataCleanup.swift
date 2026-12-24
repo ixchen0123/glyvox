@@ -1,5 +1,88 @@
 import AppKit
 import GlyvoxCore
+import Observation
+
+/// What Reset changes outside the data folder. Isolated containers do nothing here, and tests pass
+/// their own, so neither ever reaches this Mac's caches, Keychain, preferences or permissions.
+struct ResetActions: Sendable {
+    var removeCaches: @Sendable () throws -> Void
+    var removeKeys: @Sendable () throws -> Void
+    var resetPreferences: @Sendable () -> Void
+    var resetPermissions: @Sendable () async throws -> Void
+    /// Another build of the app that shares the data and may not take the lease.
+    var otherCopyIsRunning: @MainActor @Sendable () -> Bool
+
+    static let none = ResetActions(removeCaches: {}, removeKeys: {}, resetPreferences: {}, resetPermissions: {}, otherCopyIsRunning: { false })
+    static let system = ResetActions(
+        removeCaches: { try AppResetAdapters.removeAppCaches() },
+        removeKeys: { try AppResetAdapters.removeProviderCredentials() },
+        resetPreferences: { AppResetAdapters.resetPreferences(in: .standard, domains: AppResetAdapters.preferenceDomains) },
+        resetPermissions: { try await AppResetAdapters.resetPermissions(bundleID: Bundle.main.bundleIdentifier ?? "") },
+        otherCopyIsRunning: {
+            NSWorkspace.shared.runningApplications.contains {
+                $0.processIdentifier != ProcessInfo.processInfo.processIdentifier &&
+                AppResetAdapters.preferenceDomains.contains($0.bundleIdentifier ?? "")
+            }
+        })
+}
+
+extension DataCleanupScope {
+    /// The steps of `performCleanup`, in order.
+    var stepIDs: [String] {
+        ["pending", "history", "transcriptionQueue"] + (removesAudio ? ["meetingDrafts"] : [])
+            + (self == .reset ? ["cloudCopies", "models", "files", "caches", "keys", "settings", "loginItem", "permissions"] : [])
+    }
+}
+
+/// From choosing a cleanup in Settings to the answer: counts first, asks, and deletes only what was
+/// confirmed. It outlives the page, so Retry still knows what failed (AD-331).
+@MainActor @Observable
+final class DataCleanupRequest {
+    private(set) var scope: DataCleanupScope?
+    private(set) var preview: CleanupPreview?
+    private(set) var isLoading = false
+    private(set) var error: String?
+    var isConfirming = false
+    /// Tests make counting fail.
+    @ObservationIgnored var loadPreview: @MainActor (AppContainer, DataCleanupScope) async throws -> CleanupPreview = {
+        try await $0.cleanupPreview(allowUnavailable: $1 == .reset)
+    }
+
+    func ask(_ scope: DataCleanupScope, in app: AppContainer) async {
+        guard !isLoading, app.canStartCleanup else { return }
+        self.scope = scope; preview = nil; isLoading = true; error = nil
+        app.navigation.isConfirmingCleanup = true
+        defer { isLoading = false }
+        do {
+            let preview = try await loadPreview(app, scope)
+            // The page was left meanwhile.
+            guard self.scope == scope else { return }
+            self.preview = preview
+            isConfirming = true
+        } catch {
+            guard self.scope == scope else { return }
+            self.error = error.localizedDescription
+            app.navigation.isConfirmingCleanup = false
+        }
+    }
+
+    func cancel(in app: AppContainer) {
+        if error == nil { scope = nil }
+        preview = nil
+        isConfirming = false
+        app.navigation.isConfirmingCleanup = false
+    }
+
+    /// The alert has already closed itself, so `isConfirming` says nothing here.
+    func confirm(in app: AppContainer) async {
+        guard let scope, preview != nil else { return }
+        cancel(in: app)
+        await app.performCleanup(scope)
+    }
+
+    /// What Retry asks for again: the count that failed, or the cleanup that could not begin.
+    func retryScope(in app: AppContainer) -> DataCleanupScope? { error == nil ? app.cleanup.refusedScope : scope }
+}
 
 extension AppContainer {
     var cleanupRecoveryKeyReferences: [String] {
@@ -25,6 +108,15 @@ extension AppContainer {
     /// The app retains its exclusive data lease for its entire lifetime.
     func performCleanup(_ scope: DataCleanupScope) async {
         let directory = dataDirectory
+        let actions = resetActions
+        /// Reset deletes the whole folder in a later step, which fails if anything stays. What only
+        /// empties the same files first must not hold it up, or a damaged database could never go.
+        @Sendable func unlessReset(_ work: () throws -> Void) throws {
+            do { try work() } catch {
+                guard scope == .reset else { throw error }
+                AppContainer.log.error("left to the removal of the data folder: \(String(reflecting: type(of: error)), privacy: .public)")
+            }
+        }
         var steps: [DataCleanupCoordinator.Step] = [
             .init("pending", title: String(localized: "Clearing recovery data")) {
                 try await self.pipeline.prepareDataRemoval(scope)
@@ -37,23 +129,27 @@ extension AppContainer {
                     throw CleanupError.storageUnavailable
                 }
                 try await Task.detached {
-                    switch scope {
-                    case .history: try history.deleteHistoryKeepingAudio()
-                    case .audio: try history.deleteAllAudio()
-                    case .historyAndAudio, .reset: try history.deleteAll()
+                    try unlessReset {
+                        switch scope {
+                        case .history: try history.deleteHistoryKeepingAudio()
+                        case .audio: try history.deleteAllAudio()
+                        case .historyAndAudio, .reset: try history.deleteAll()
+                        }
                     }
                 }.value
                 // AD-104 counts name the apps dictated into; they go with History.
-                if scope != .audio { await self.pipeline.metrics?.clear() }
+                if scope != .audio, let metrics = self.pipeline.metrics {
+                    do { try await metrics.clear() } catch { try unlessReset { throw error } }
+                }
             },
             // After History, whose audio and transcripts waiting files point to.
             .init("transcriptionQueue", title: String(localized: "Clearing recovery data")) {
-                try self.mediaQueue?.removeContent(history: scope.removesHistory, audio: scope.removesAudio)
+                try unlessReset { try self.mediaQueue?.removeContent(history: scope.removesHistory, audio: scope.removesAudio) }
             }
         ]
         if scope != .history {
             steps.append(.init("meetingDrafts", title: String(localized: "Removing interrupted recording audio")) {
-                try await Task.detached { try MeetingAudioStore.removeDrafts(in: directory) }.value
+                try await Task.detached { try unlessReset { try MeetingAudioStore.removeDrafts(in: directory) } }.value
                 self.meeting?.refreshDrafts()
             })
         }
@@ -61,7 +157,7 @@ extension AppContainer {
             steps += [
                 // The last chance: the next steps remove this list and the keys it needs.
                 .init("cloudCopies", title: String(localized: "Clearing recovery data")) {
-                    self.cloudCopiesLeft = await self.cloudCopies.finishForReset()
+                    self.cleanup.notes.copiesLeft = await self.cloudCopies.finishForReset()
                 },
                 .init("models", title: String(localized: "Unloading models")) {
                     try await self.models.prepareForDataReset()
@@ -71,23 +167,19 @@ extension AppContainer {
                     try await Task.detached { try ManagedDataFiles.resetContents(in: directory) }.value
                 },
                 .init("caches", title: String(localized: "Removing app caches")) {
-                    guard !self.isolatedData else { return }
-                    try await Task.detached { try AppResetAdapters.removeAppCaches() }.value
+                    try await Task.detached { try actions.removeCaches() }.value
                 },
                 .init("keys", title: String(localized: "Removing provider keys")) {
-                    guard !self.isolatedData else { return }
-                    try await Task.detached { try AppResetAdapters.removeProviderCredentials() }.value
+                    try await Task.detached { try actions.removeKeys() }.value
                 },
                 .init("settings", title: String(localized: "Resetting preferences")) {
-                    guard !self.isolatedData else { return }
-                    AppResetAdapters.resetPreferences(in: .standard, domains: AppResetAdapters.preferenceDomains)
+                    actions.resetPreferences()
                 },
                 .init("loginItem", title: String(localized: "Removing login item")) {
                     try self.loginItem.remove()
                 },
                 .init("permissions", title: String(localized: "Resetting app permissions")) {
-                    guard !self.isolatedData else { return }
-                    try await AppResetAdapters.resetPermissions(bundleID: Bundle.main.bundleIdentifier ?? "")
+                    try await actions.resetPermissions()
                 }
             ]
         }
@@ -99,31 +191,35 @@ extension AppContainer {
             await self.mediaQueue?.beginDataMaintenance()
             let isDownloading = await self.modelDownloader.isBusy
             guard !isDownloading, !self.downloads.isBusy, (!self.pipeline.isBusy || self.pipeline.isMaintainingData), !self.pipeline.isSavingHistory, !self.pipeline.isFinishingDelivery else { throw CleanupError.busy }
-            if !self.isolatedData {
-                let siblings = NSWorkspace.shared.runningApplications.filter {
-                    $0.processIdentifier != ProcessInfo.processInfo.processIdentifier &&
-                    AppResetAdapters.preferenceDomains.contains($0.bundleIdentifier ?? "")
-                }
-                guard siblings.isEmpty else { throw CleanupError.otherInstance }
-            }
+            guard !actions.otherCopyIsRunning() else { throw CleanupError.otherInstance }
             guard self.dataLease?.holdsLease == true else { throw CleanupError.otherInstance }
             // Repeat this idempotent preparation on resume: older journals did
             // not prepare remote resources. Retained IDs must be cleaned before
             // any remaining deletion. A closed reset store has no IDs to read.
-            if self.history != nil { try await self.media?.prepareCleanup(resuming: self.cleanup.pendingScope != nil) }
+            if self.history != nil {
+                try await self.media?.prepareCleanup(resuming: self.cleanup.pendingScope != nil, removesDatabase: scope == .reset)
+                if self.media?.remoteCopyMayRemain == true { self.cleanup.notes.sonioxMayKeepAudio = true }
+            } else if scope == .reset, HistoryStore.mayNameRemoteCopies(in: directory) { self.cleanup.notes.sonioxMayKeepAudio = true }
             try self.pipeline.beginDataMaintenance()
             self.hotkeys.suspended = true
-        }, steps: steps, finish: { succeeded in
-            NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
-            if !self.cleanup.blocksWork && self.cleanup.finishedScope != .reset {
-                if self.dataLease?.holdsLease == true {
-                    self.pipeline.endDataMaintenance()
-                    self.hotkeys.suspended = false
-                    self.refreshModelBusyState()
-                    self.models.start()
-                    self.mediaQueue?.endDataMaintenance()
-                }
-            }
-        })
+        }, steps: steps, finish: { _ in self.resumeAfterCleanup() })
+    }
+
+    /// Gives up a cleanup that cannot be finished: what is still there stays, and Glyvox works again.
+    func stopCleanup() {
+        cleanup.stop()
+        resumeAfterCleanup()
+    }
+
+    private func resumeAfterCleanup() {
+        NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
+        guard !cleanup.blocksWork, dataLease?.holdsLease == true else { return }
+        pipeline.endDataMaintenance()
+        hotkeys.suspended = false
+        refreshModelBusyState()
+        models.start()
+        mediaQueue?.endDataMaintenance()
+        // Held back at launch by an interrupted cleanup.
+        if hasStarted { startDataUpkeep() }
     }
 }

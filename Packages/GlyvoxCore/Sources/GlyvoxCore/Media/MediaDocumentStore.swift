@@ -70,6 +70,19 @@ extension HistoryStore {
                 """)
         }
     }
+    /// The same question to the file itself, for a database that cannot be opened or read (AD-331).
+    /// Deleted transcripts are overwritten, so their IDs are not found again. True when the file
+    /// cannot be read either.
+    public static func mayNameRemoteCopies(in directory: URL) -> Bool {
+        let file = directory.appendingPathComponent("history.sqlite")
+        guard FileManager.default.fileExists(atPath: file.path) else { return false }
+        guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return true }
+        return remoteKeys.contains { data.range(of: Data("\"\($0.name)\"".utf8)) != nil }
+    }
+    /// Reading the database again gives the same error, unlike a full disk or a busy file.
+    static func isDamage(_ error: any Error) -> Bool {
+        [.SQLITE_CORRUPT, .SQLITE_NOTADB].contains((error as? DatabaseError)?.resultCode)
+    }
     /// What a provider may still hold of a transcript this version cannot read.
     struct UnreadableRemote: Sendable {
         /// Carries the IDs and the provider, enough to delete its copy; nil when there are none.
