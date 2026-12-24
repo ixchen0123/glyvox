@@ -101,6 +101,9 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   simulator with `xcrun simctl boot`, install, launch with the arguments, and
   capture with `xcrun simctl io <device> screenshot`. Check light and dark,
   each shipped language (`-AppleLanguages`) and a large content size.
+- Boot a simulator once per batch: run the tests and take every screenshot in the same
+  boot, then shut it down. Each boot writes about 0.5 GB or more to the internal drive
+  before the app starts (AD-315).
 - `-GlyvoxFailure <case>` (`DebugFailure`) shows one failure as people read it, and
   `-GlyvoxScroll <0…1>` opens a page that far down.
 - Unit tests use disposable defaults suites and never record audio.
