@@ -31,8 +31,11 @@ final class TranscribeController {
     private(set) var microphoneDenied = false
     /// A recording is being opened or saved, so no other one can start.
     private(set) var isPreparing = false
-    private(set) var speakerModelInstalled = LocalSpeakerDiarizer.isInstalled
-    private(set) var speakerDownload: Double?
+    private(set) var speakerModelInstalled: Bool
+    /// How far the speaker model's download is; nil when none runs.
+    private(set) var speakerDownload: ModelDownloader.Progress?
+    /// Why its last download failed. It stands beside its button, not with what happened to a recording.
+    private(set) var speakerIssue: String?
     var configuration: MediaConfiguration {
         didSet { save() }
     }
@@ -65,6 +68,19 @@ final class TranscribeController {
     /// Bluetooth can take seconds to open or to hand over to the iPhone's own microphone.
     static let longestSilence: TimeInterval = 10
 
+    /// The speaker model on this iPhone. Tests pass one that downloads nothing.
+    struct SpeakerModel {
+        var isInstalled: () -> Bool = { LocalSpeakerDiarizer.isInstalled }
+        var download: (@escaping ModelDownloader.ProgressHandler) async throws -> Void = Self.downloadPinned
+
+        private static func downloadPinned(_ progress: @escaping ModelDownloader.ProgressHandler) async throws {
+            try await ModelDownloader.shared.downloadSpeakerModel(progress: progress)
+        }
+    }
+
+    @ObservationIgnored private let speakerModel: SpeakerModel
+    @ObservationIgnored private(set) var speakerDownloadTask: Task<Void, Never>?
+
     typealias RecordingFactory = (URL, @escaping @Sendable (String, any Error) -> Void) throws -> MicrophoneRecording
 
     /// Tests pass a recorder that plays samples, a disk that fails and an online service that answers
@@ -73,13 +89,15 @@ final class TranscribeController {
          defaults: UserDefaults = .standard, runner: MediaJobRunner? = nil, recorder: any AudioRecording = TranscribeController.microphone(),
          requestMicrophone: @escaping () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() },
          makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) },
-         activity: LiveActivityController = .shared) {
+         activity: LiveActivityController = .shared, speakerModel: SpeakerModel = SpeakerModel()) {
         self.history = history
         self.defaults = defaults
         self.recorder = recorder
         self.requestMicrophone = requestMicrophone
         self.makeRecording = makeRecording
         self.activity = activity
+        self.speakerModel = speakerModel
+        speakerModelInstalled = speakerModel.isInstalled()
         MediaJobRunner.removeLeftovers(in: directory)
         try? FileManager.default.removeItem(at: Self.imports)
         draftsDirectory = directory.appendingPathComponent("MeetingDrafts", isDirectory: true)
@@ -464,20 +482,27 @@ final class TranscribeController {
     }
 
     func downloadSpeakerModel() {
-        guard speakerDownload == nil else { return }
-        speakerDownload = 0
-        Task { [weak self] in
+        guard speakerDownloadTask == nil else { return }
+        speakerDownload = ModelDownloader.Progress(fraction: nil, currentFile: "")
+        speakerIssue = nil
+        speakerDownloadTask = Task { [weak self, speakerModel] in
+            var failure: (any Error)?
             do {
-                try await ModelDownloader.shared.downloadSpeakerModel { progress in
-                    Task { @MainActor in self?.speakerDownload = progress.fraction ?? 0 }
+                try await speakerModel.download { progress in
+                    // One that arrives after the end must not show a download again.
+                    Task { @MainActor in if self?.speakerDownload != nil { self?.speakerDownload = progress } }
                 }
-                self?.speakerModelInstalled = LocalSpeakerDiarizer.isInstalled
-            } catch {
-                self?.issue = PhoneFailure.speakerModel(error)
-            }
-            self?.speakerDownload = nil
+            } catch { failure = error }
+            guard let self else { return }
+            speakerDownload = nil
+            speakerDownloadTask = nil
+            speakerModelInstalled = speakerModel.isInstalled()
+            // Cancel is no failure; what arrived so far stays for the next time.
+            if let failure, !speakerModelInstalled, !Task.isCancelled { speakerIssue = PhoneFailure.speakerModel(failure) }
         }
     }
+
+    func cancelSpeakerDownload() { speakerDownloadTask?.cancel() }
 }
 
 /// What a transcript says about itself below its status.

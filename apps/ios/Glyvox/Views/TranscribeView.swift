@@ -103,10 +103,11 @@ private struct JobProgress: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(runner.activity).font(.subheadline)
+            // Named after the step above it, which VoiceOver reads by itself too.
             if let progress = runner.progress {
-                ProgressView(value: progress)
+                ProgressView(value: progress).accessibilityLabel(Text(runner.activity))
             } else {
-                ProgressView().frame(maxWidth: .infinity, alignment: .leading)
+                ProgressView().frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(Text(runner.activity))
             }
             Button("Cancel") { runner.cancel() }
                 .buttonStyle(.softCompact)
@@ -116,52 +117,75 @@ private struct JobProgress: View {
 
 private struct TranscribeOptions: View {
     @Environment(TranscribeController.self) private var transcribe
+    @Environment(ModelDownloadStore.self) private var downloads
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var models = TranscribeModels()
 
     var body: some View {
         @Bindable var transcribe = transcribe
         SoftSection(title: "Options") {
-            SettingPickerRow(title: "Speech model", detail: nil) {
+            SettingPickerRow(title: "Speech model", detail: nil, value: transcribe.configuration.selectedModelTitle) {
                 Picker("Speech model", selection: Binding(
                     get: { transcribe.configuration.selectedModelID },
-                    set: { id in
-                        transcribe.configuration.engine = .local
-                        transcribe.configuration.selectModelChoice(id)
-                    })) {
-                    ForEach(Self.choices(for: transcribe.configuration), id: \.id) { choice in
+                    set: { transcribe.configuration = TranscribeModels.choosing($0, in: transcribe.configuration) })) {
+                    ForEach(models.choices(for: transcribe.configuration)) { choice in
                         Text(verbatim: choice.title).tag(choice.id)
                     }
                 }
             }
+            switch models.missing(for: transcribe.configuration) {
+            case .download: IssueNote(text: Text("In use, but not downloaded"))
+            case .key: IssueNote(text: Text("In use, but its API key is missing"))
+            case nil: EmptyView()
+            }
+            NavigationLink { SpeechModelsView() } label: {
+                SettingLink(title: "Get more on the Speech Model page", value: "")
+            }
+            .buttonStyle(.plain)
             RowDivider()
             Toggle(isOn: $transcribe.configuration.identifySpeakers) {
-                SettingLabel(title: "Identify speakers", detail: "Labels who spoke when, on this iPhone.")
+                SettingLabel(title: "Identify speakers", detail: speakersDetail)
             }
             .frame(minHeight: MobileTheme.touchTarget)
-            .disabled(!transcribe.speakerModelInstalled)
-            if !transcribe.speakerModelInstalled {
+            // One left on from an online model can still be turned off.
+            .disabled(needsSpeakerModel && !transcribe.configuration.identifySpeakers)
+            if needsSpeakerModel {
                 if let progress = transcribe.speakerDownload {
-                    ProgressView(value: progress)
+                    DownloadProgress(progress: progress, name: String(localized: "Speaker model"))
+                    Button("Cancel") { transcribe.cancelSpeakerDownload() }
+                        .buttonStyle(.softCompact)
+                        .spokenName("Cancel", of: String(localized: "Speaker model"))
                 } else {
+                    if let issue = transcribe.speakerIssue {
+                        IssueNote(text: Text(issue)).fixedSize(horizontal: false, vertical: true)
+                    }
                     Button("Download Speaker Model") { transcribe.downloadSpeakerModel() }
                         .buttonStyle(.softCompact)
                 }
             }
         }
+        // On the options themselves, so coming back from the Speech Model page checks again.
+        .task(id: MeasureKey(downloads: downloads.jobs.filter { $0.value.progress != nil }.keys.sorted(), scene: scenePhase)) {
+            let configuration = transcribe.configuration
+            let measured = await Task.detached(priority: .userInitiated) { TranscribeModels(measuring: configuration) }.value
+            if !Task.isCancelled { models = measured }
+        }
     }
 
-    /// Media models that suit an iPhone, plus Soniox with your own key.
-    static func choices(for configuration: MediaConfiguration) -> [(id: String, title: String)] {
-        var choices: [(String, String)] = [(MediaConfiguration.LocalModel.apple.rawValue, "Apple Speech")]
-        for id in ["parakeet-v3-int4", "parakeet-v3", "parakeet-v2", "parakeet-ja"] {
-            if let model = CoreMLSpeechModelCatalog.model(id) { choices.append(("coreml:\(id)", model.title)) }
+    private struct MeasureKey: Equatable {
+        /// Downloads that run: one that ends may have brought a model.
+        let downloads: [String]
+        let scene: ScenePhase
+    }
+
+    /// Soniox tells speakers apart itself.
+    private var needsSpeakerModel: Bool { transcribe.configuration.engine == .local && !transcribe.speakerModelInstalled }
+
+    private var speakersDetail: LocalizedStringKey {
+        if needsSpeakerModel {
+            return "Needs the speaker model (\(ByteCountFormatter.string(fromByteCount: LocalSpeakerDiarizer.downloadBytes, countStyle: .file)))."
         }
-        choices.append((MediaConfiguration.LocalModel.whisperTurboCompressed.rawValue,
-                        MediaConfiguration.LocalModel.whisperTurboCompressed.title))
-        for id in ["sensevoice-small", "whisper-small", "whisper-base"] {
-            if let model = GGUFModelCatalog.model(id) { choices.append(("gguf:\(id)", model.title)) }
-        }
-        choices += configuration.sonioxChoices.map { ($0.id, $0.title) }
-        return choices.map { (id: $0.0, title: $0.1) }
+        return transcribe.configuration.engine == .local ? "Labels who spoke when, on this iPhone." : "Labels who spoke when."
     }
 }
 
