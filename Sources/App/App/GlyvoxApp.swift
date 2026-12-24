@@ -125,16 +125,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     return .terminateCancel
                 }
                 app.media?.cancel()
-                app.pipeline.cancel()
                 app.downloads.cancelAll()
             }
             shutdownStarted = true
             app.beginShutdown()
             Task { @MainActor [weak self] in
-                // Stops at a checkpoint; the next launch goes on from there.
-                await AppContainer.shared.mediaQueue?.suspendWork()
-                await AppContainer.shared.meeting?.prepareForQuit()
-                await AppContainer.shared.models.shutdown()
+                await AppContainer.shared.finishShutdown()
                 self?.shutdownFinished = true
                 NSApp.terminate(nil)
             }

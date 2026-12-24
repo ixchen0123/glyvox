@@ -116,9 +116,20 @@ extension DictationPipeline {
     /// Failed writes can remain in memory after the delivery task has ended.
     public var hasUnsavedDictations: Bool { !unsavedHistory.isEmpty }
 
+    /// Called once quitting is approved. Ends the current session as Esc does and refuses new
+    /// ones; `finishDeliveryForQuit` then waits for the words that were already known (AD-327).
+    public func beginQuitting() {
+        guard !isQuitting else { return }
+        isQuitting = true
+        // It reaches History only after its paste, script, wait or review has ended.
+        if state == .inserting || onKeepReviewDraft != nil { deliveryAtQuit = processingTask }
+        cancel()
+    }
+
     /// The caller bounds this wait. Retry once if the first write failed.
     /// Concurrent saves share the same queue and remove only committed entries.
     public func finishDeliveryForQuit() async {
+        await deliveryAtQuit?.value
         await finishPendingDelivery(flushClipboard: true)
         if !Task.isCancelled, hasUnsavedDictations { await saveHistory(quitting: true) }
     }

@@ -113,6 +113,10 @@ public final class DictationPipeline {
     var historySaveTask: Task<Void, Never>?
     public internal(set) var isMaintainingData = false
     var maintenanceReason: String?
+    /// Quitting was approved: the process ends soon, so no recording may begin (AD-327).
+    public internal(set) var isQuitting = false
+    /// The dictation that was being delivered at that moment.
+    var deliveryAtQuit: Task<Void, Never>?
     public var isProcessingMedia = false
     public var isCapturingMeeting = false
     public internal(set) var previewText = ""
@@ -541,6 +545,7 @@ public final class DictationPipeline {
     public var isRecording: Bool { state == .recording }
     /// Work outside dictation that excludes a new recording.
     var exclusiveWorkReason: String? {
+        if isQuitting { return String(localized: "Glyvox is quitting. Open it again to dictate.", bundle: .module) }
         if isMaintainingData {
             return maintenanceReason ?? String(localized: "Recording is unavailable while Glyvox manages its data.", bundle: .module)
         }

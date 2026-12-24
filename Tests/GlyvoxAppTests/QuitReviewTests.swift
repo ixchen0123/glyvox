@@ -1,6 +1,7 @@
+@testable import GlyvoxCore
 import XCTest
 
-/// Only the quit decision and localized copy. No app, alert or device is needed.
+/// The quit decision, its localized copy and what an approved quit waits for. No alert or device is needed.
 final class QuitReviewTests: XCTestCase {
     func testUnsavedTextAloneGetsOneWaitPerQuitAndSuccessNeedsNoAlert() {
         let first = QuitReview(work: [.unsavedDictations], wait: .initial)
@@ -53,6 +54,25 @@ final class QuitReviewTests: XCTestCase {
         XCTAssertTrue(recording.covers([]))
         XCTAssertFalse(recording.covers([.other, .activePipeline]))
         XCTAssertTrue(QuitReview(work: [.activePipeline], wait: .finished).shouldConfirm)
+    }
+
+    /// Text that is still on its way to History when quitting is approved arrives there (AD-327).
+    @MainActor func testAnApprovedQuitWaitsForHistoryAndRefusesNewRecordings() async throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        app.pipeline.saveToHistory = { store, record, samples in
+            try await Task.sleep(for: .milliseconds(200))
+            return try store.save(record, samples: samples)
+        }
+        app.pipeline.unsavedHistory.append(.init(DictationRecord(
+            mode: "Clean", family: "other", rawTranscript: "kept", refinedText: "kept", finalText: "Kept.", asrEngine: "fixture", audioSeconds: 1, asrMs: 0, llmMs: 0, inserted: false), samples: nil))
+        app.beginShutdown()
+        await app.finishShutdown()
+        XCTAssertEqual(try app.pipeline.history?.recent(limit: 5).map(\.finalText), ["Kept."])
+
+        app.pipeline.startRecording()
+        XCTAssertTrue(app.pipeline.lastIssue?.hasPrefix("Glyvox is quitting.") == true)
     }
 
     func testUnrelatedWorkKeepsTheOrdinaryConfirmation() {

@@ -416,11 +416,22 @@ final class AppContainer {
     /// Called only after quitting has been approved, before asynchronous cleanup.
     func beginShutdown() {
         shutdownStarted = true
+        pipeline.beginQuitting()
         // Before its tool is stopped: a failed check would start the tool again to ask about the login.
         refinementTrial?.cancel()
         audioCleanupTask?.cancel()
         typedCharactersTask?.cancel()
         controlServer.stop()
+    }
+
+    /// What quitting waits for after `beginShutdown`.
+    func finishShutdown() async {
+        // Words that are already known reach History before anything they need is stopped (AD-327).
+        try? await OperationDeadline.run(seconds: 5) { @MainActor [pipeline] in await pipeline.finishDeliveryForQuit() }
+        // Stops at a checkpoint; the next launch goes on from there.
+        await mediaQueue?.suspendWork()
+        await meeting?.prepareForQuit()
+        await models.shutdown()
     }
 
     /// Who opened this copy, once `start()` knows. After a command or a login only the launch

@@ -3599,6 +3599,34 @@
         }
       }
     },
+    "Glyvox is quitting. Open it again to dictate." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox se está cerrando. Vuelve a abrirlo para dictar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox を終了しています。音声入力するには、もう一度開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在退出。请重新打开后再听写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在結束。請重新打開後再聽寫。"
+          }
+        }
+      }
+    },
     "Glyvox isn’t allowed in this app." : {
       "localizations" : {
         "es" : {
