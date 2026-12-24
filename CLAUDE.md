@@ -1602,6 +1602,12 @@ the chord or setup, focus changes and monitor interruptions cancel pending holds
 Never start model loading, microphone capture or the HUD before the threshold.
 Keep repeat, release, cancellation and persistence regressions in the core suite.
 Profile and Edit shortcuts (AD-104) use the same delay and Hold/Toggle behavior.
+One hold runs one action (`HotkeyService.holder`, AD-328), and whatever hides a release (sleep,
+another user, a changed shortcut, a stopped monitor, a password field) must end the hold.
+Letting go of a larger combination starts nothing. Ask macOS only through `HotkeySystem`: tests
+never create a tap, register a shortcut or post a key. A change to `Sources/App/Hotkeys`,
+`HotkeyPressState` or `HotkeyTriggerState` runs `HotkeySequenceTests` with `GLYVOX_LONG_TESTS=1`;
+keep the shortest sequence of each fault as a fixed test.
 
 ## First-run setup
 
