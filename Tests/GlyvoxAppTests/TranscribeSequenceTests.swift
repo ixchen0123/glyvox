@@ -42,6 +42,15 @@ final class TranscribeSequenceTests: XCTestCase {
         }
     }
 
+    /// The same promises with one shared thread left. A Mac with many cores hides work that waits on such
+    /// a thread for another one; on GitHub's small machines every import stopped (AD-332).
+    func testSequencesEndWithFewSharedThreads() async {
+        let failures = await FewThreads.leave(1, atMost: 60) { await Self.failures(seeds: Array(1...16)) }
+        for failure in failures {
+            XCTFail("\(failure.violation.rule.rawValue). Seed \(failure.seed): \(failure.steps)\n \(failure.violation.detail)")
+        }
+    }
+
     /// Neighbouring seeds once shared all but one of their numbers, so many seeds tried little.
     func testSeedsShareNoNumbers() {
         let numbers = (1...2_000 as ClosedRange<UInt64>).flatMap { seed in

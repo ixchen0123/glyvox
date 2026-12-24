@@ -53,6 +53,10 @@ then delivery (cursor, clipboard, file or script), and finally history.
   are compile errors. Keep `@MainActor` on UI-facing classes and `Sendable` on protocol types, and prefer actors, `Mutex`
   and `sending` to locks. Every `@unchecked Sendable` or `nonisolated(unsafe)`
   names the lock or queue that confines its state.
+  Tasks share about as many threads as the Mac has cores, and AVFoundation and
+  `DispatchQueue.global()` need them too. Code that waits on such a thread for other work can
+  stop for good (AD-332): give it a queue of its own through `BlockingWorkQueue`. Tests take
+  the shared threads away with `FewThreads`, since a Mac with many cores hides the fault.
 - **Sessions own their work.** Each dictation captures its profile, speech
   model, refinement and output settings when recording starts and uses that
   snapshot throughout. Stale asynchronous work must never change a newer session
