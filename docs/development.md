@@ -60,8 +60,9 @@ then delivery (cursor, clipboard, file or script), and finally history.
 - **Any order of events keeps the words.** `PipelineSequenceTests` runs the real
   pipeline through random sequences (presses, cancels, app switches, failures, retries,
   cleanup, quitting) against fakes and checks after every step that the words survive,
-  are pasted at most once and in the right place, that the microphone closes and that a
-  failure is explained. A failure prints its seed and the shortest sequence as Swift
+  are pasted at most once and in the right place, that the microphone closes, that a
+  failure is explained and that no message replaces another before it can be read
+  or points to another text. A failure prints its seed and the shortest sequence as Swift
   steps: fix the cause and keep that sequence as a test of its own. The normal run
   uses 40 fixed seeds and `GLYVOX_LONG_TESTS=1` uses 2,000. Set
   `GLYVOX_SEQUENCE_SEEDS=<first>-<last>` for others, with the prefix `TEST_RUNNER_`

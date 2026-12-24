@@ -84,6 +84,10 @@ struct SequenceViolation: Error, Equatable {
         case keptAudioIsBounded
         /// A recording that did not do what was asked says why.
         case failureIsExplained
+        /// A message stays for its five seconds unless the person does something.
+        case messagesCanBeRead
+        /// Where a message says the text is, that very text is.
+        case guidanceIsTrue
         /// Only the person, the limit, the time or the microphone ends a recording.
         case recordingContinues
         /// History has one row per recording, and it tells the truth about the delivery.
@@ -448,6 +452,11 @@ final class PipelineSequenceWorld {
     private var unexplained: [Int] = []
     private(set) var messages: [String] = []
     private(set) var messageTimes: [TimeInterval] = []
+    /// The message on screen, until the person's next action.
+    private var unread: (text: String, since: TimeInterval)?
+    private var replaced: String?
+    /// Messages of this step, with the records that existed when each appeared.
+    private var unchecked: [(text: String, records: [(record: DictationRecord, isSaved: Bool)])] = []
     private var hasQuit = false
     private var shiftIsDown = false
     private var reviews = 0
@@ -483,7 +492,8 @@ final class PipelineSequenceWorld {
                 guard outputsWork.value else { throw FileAppendDelivery.Failure.write("refused by the test") }
                 files.withLock { $0.append(text) }
             }, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
-        pipeline.clock = .init(uptime: { clock.now }, date: { Date(timeIntervalSinceReferenceDate: clock.now) }, sleep: { await clock.sleep($0) })
+        let began = Date()
+        pipeline.clock = .init(uptime: { clock.now }, date: { began.addingTimeInterval(clock.now) }, sleep: { await clock.sleep($0) })
         pipeline.recordingLimitSeconds = { _, _ in Self.limit }
         pipeline.keptAudioBudgetSeconds = Self.budget
         pipeline.accessibilityAccess = { .full }
@@ -499,11 +509,21 @@ final class PipelineSequenceWorld {
             switch state {
             case .recording: self?.noteRecording()
             case .failed(let text), .notice(let text, _):
-                self?.messages.append(text)
-                self?.messageTimes.append(clock.now)
+                self?.noteMessage(text)
             default: break
             }
         }
+    }
+
+    private func noteMessage(_ text: String) {
+        // A longer version of the same message replaces it.
+        if let unread, clock.now - unread.since < 5, !text.contains(unread.text) {
+            replaced = "“\(unread.text)” was replaced after \(clock.now - unread.since) s by “\(text)”"
+        }
+        unread = (text, clock.now)
+        unchecked.append((text, savedOrWaiting()))
+        messages.append(text)
+        messageTimes.append(clock.now)
     }
 
     func close() {
@@ -527,8 +547,12 @@ final class PipelineSequenceWorld {
         let messagesBefore = messages.count
         let recordingsBefore = recorder.number
         let wasBusy = pipeline.isBusy
+        if !Self.happensByItself(step) { unread = nil }
         try await perform(step)
         try await settle()
+        if let replaced { throw SequenceViolation(rule: .messagesCanBeRead, detail: replaced) }
+        defer { unchecked = [] }
+        for message in unchecked { try checkGuidance(message.text, message.records) }
         do { try check() } catch {
             // Give a slow machine one more chance before calling anything lost.
             try await Task.sleep(for: .milliseconds(80))
@@ -546,6 +570,13 @@ final class PipelineSequenceWorld {
     private static func mayEndRecording(_ step: SequenceStep) -> Bool {
         switch step {
         case .release, .toggle, .cancel, .wait, .cutsOut, .interrupt, .quit: true
+        default: false
+        }
+    }
+
+    private static func happensByItself(_ step: SequenceStep) -> Bool {
+        switch step {
+        case .wait, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .microphone, .room, .stubborn: true
         default: false
         }
     }
@@ -929,6 +960,31 @@ final class PipelineSequenceWorld {
         let said = messages.count > recording.firstMessage || (recording.isReview && (pipeline.reviewOutcome != nil || pipeline.lastIssue != nil))
         if !said {
             throw SequenceViolation(rule: .failureIsExplained, detail: "Recording \(number) (\(seconds) s) ended without a word: delivered \(delivered), misses a part \(misses)")
+        }
+    }
+
+    private func savedOrWaiting() -> [(record: DictationRecord, isSaved: Bool)] {
+        ((try? history.recent(limit: 500)) ?? []).map { ($0, true) } + pipeline.unsavedHistory.map { ($0.record, false) }
+    }
+
+    /// A message without a time is about the newest dictation; one with a time about the
+    /// dictation History lists at that time.
+    private func checkGuidance(_ message: String, _ records: [(record: DictationRecord, isSaved: Bool)]) throws {
+        var time: (hour: Int, minute: Int)?
+        for line in message.components(separatedBy: "\n") {
+            if let named = line.firstMatch(of: #/^Earlier dictation \((\d+):(\d+)\): /#) { time = Int(named.1).flatMap { hour in Int(named.2).map { (hour, $0) } } }
+            let isKept = line.contains("kept in History"), isCopied = line.contains("Copy it from Home"), isRetried = line.contains("Choose Retry Saving on Home")
+            guard isKept || isCopied || isRetried else { continue }
+            let meant = records.filter { item in
+                if let time {
+                    let parts = Calendar.current.dateComponents([.hour, .minute], from: item.record.createdAt)
+                    return parts.hour == time.hour && parts.minute == time.minute
+                }
+                return item.record.rawTranscript == pipeline.lastOutcome?.raw
+            }
+            // Copy Last Dictation on Home is always the newest text, Retry Saving any that waits.
+            let isTrue = meant.contains { $0.record.outputSucceeded == false && $0.isSaved == isKept } && (!isCopied || time == nil)
+            if !isTrue { throw SequenceViolation(rule: .guidanceIsTrue, detail: "“\(line)” does not fit \(meant.count) dictations") }
         }
     }
 

@@ -126,7 +126,12 @@ final class PipelineSequenceTests: XCTestCase {
     }
 
     func testAMicrophoneThatStopsAlmostAtOnceIsExplainedAfterRelease() async {
-        await assertHolds([.press, .wait(0.1), .cutsOut(5), .release, .cutsOut(0.4)])
+        let steps: [SequenceStep] = [.press, .wait(0.1), .cutsOut(5), .release, .cutsOut(0.4)]
+        await assertHolds(steps)
+        // Nothing was sent, so it asks for another recording.
+        await assertWorld(after: steps, line: #line) {
+            XCTAssertTrue($0.messages.count == 1 && $0.messages[0].hasPrefix("No audio arrived from"), "\($0.messages)")
+        }
         // An ordinary tap stays quiet, also in a silent room.
         await assertMessages(0, after: [.press, .wait(0.1), .release, .wait(1)])
         await assertMessages(0, after: [.room(silent: true), .press, .wait(0.25), .release, .wait(1), .speech(.nothing)])
@@ -143,7 +148,75 @@ final class PipelineSequenceTests: XCTestCase {
             for step in first + next { try await world.run(step) }
             XCTAssertEqual(world.messages.count, 1)
             XCTAssertTrue(world.messages.last?.contains("refused by the test") == true, "\(world.messages)")
+            // It names the dictation it is about, on Home too.
+            XCTAssertTrue(world.messages.last?.hasPrefix("Earlier dictation (") == true, "\(world.messages)")
+            XCTAssertEqual(world.pipeline.lastIssue, world.messages.last)
         }
+    }
+
+    /// A recording whose file failed while History was still saving, then the next one, up to its release.
+    private static let failedFileThenRecording: [SequenceStep] = [
+        .output(.file), .outputs(work: false), .historySlow(true), .press, .wait(2), .release, .wait(0.4), .speech(.words),
+        .wait(70), .output(.script), .press, .wait(2)]
+
+    /// Both explanations stay for five seconds when the newer dictation fails as well.
+    func testTwoFailedDictationsAreExplainedOneAfterTheOther() async {
+        let steps = Self.failedFileThenRecording + [.historySlow(false), .release, .wait(0.4), .speech(.words)]
+        await assertHolds(steps)
+        await assertWorld(after: steps + [.wait(20)], line: #line) { world in
+            XCTAssertEqual(world.messages.count, 2, "\(world.messages)")
+            guard world.messages.count == 2 else { return }
+            XCTAssertFalse(world.messages[0].hasPrefix("Earlier dictation ("), "\(world.messages)")
+            XCTAssertTrue(world.messages[1].hasPrefix("Earlier dictation ("), "\(world.messages)")
+            XCTAssertGreaterThanOrEqual(world.messageTimes[1] - world.messageTimes[0], 5)
+        }
+    }
+
+    /// The same when the newer recording ends because its microphone changed.
+    func testAnInterruptedRecordingAndAnEarlierFailureAreBothExplained() async {
+        let steps = Self.failedFileThenRecording + [.historySlow(false), .interrupt]
+        await assertHolds(steps)
+        await assertWorld(after: steps + [.wait(20)], line: #line) { world in
+            XCTAssertEqual(world.messages.count, 2, "\(world.messages)")
+            XCTAssertTrue(world.messages.last?.hasPrefix("Earlier dictation (") == true, "\(world.messages)")
+        }
+    }
+
+    /// Copy Last Dictation on Home holds the newer text, so it cannot save the earlier one.
+    func testAnEarlierTextThatIsNotSavedPointsToRetrySaving() async {
+        let steps = Self.failedFileThenRecording + [.outputs(work: true), .history(works: false), .historySlow(false),
+                                                    .release, .wait(0.4), .speech(.words), .wait(20)]
+        await assertWorld(after: steps, line: #line) { world in
+            let earlier = world.messages.filter { $0.hasPrefix("Earlier dictation (") }
+            XCTAssertEqual(earlier.count, 1, "\(world.messages)")
+            XCTAssertTrue(earlier.first?.contains("Choose Retry Saving on Home") == true, "\(world.messages)")
+            XCTAssertFalse(earlier.first?.contains("Copy it from Home") == true, "\(world.messages)")
+        }
+    }
+
+    /// A command reports its own dictation, never an earlier one explained meanwhile.
+    func testACommandNeverReportsAnEarlierFailure() async throws {
+        do {
+            let world = try PipelineSequenceWorld()
+            defer { world.close() }
+            for step in Self.failedFileThenRecording.dropLast() + [.wait(0.1), .historySlow(false)] { try await world.run(step) }
+            let command = Task { try await world.pipeline.finishFromAutomation() }
+            try await world.settle()
+            try await world.run(.cutsOut(0.4))
+            try await world.advance(1)
+            do { _ = try await command.value; XCTFail("Nothing was recorded") }
+            catch { XCTAssertEqual(error as? DictationCommandError, .noSpeech(kept: false), "\(error)") }
+            XCTAssertTrue(world.messages.contains { $0.contains("refused by the test") }, "\(world.messages)")
+        }
+        // The text of this kept recording is being saved right now.
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        for step: SequenceStep in [.press, .wait(2), .release, .wait(0.4), .speech(.fails), .remove(.history)] { try await world.run(step) }
+        let id = try XCTUnwrap(world.pipeline.pendingRecordings.last?.id)
+        for step: SequenceStep in [.historySlow(true), .retry(.newest), .speech(.words)] { try await world.run(step) }
+        XCTAssertTrue(world.pipeline.isSavingHistory)
+        do { _ = try await world.pipeline.retryFromAutomation(id); XCTFail("Already being saved") }
+        catch { XCTAssertEqual(error as? DictationCommandError, .busy, "\(error)") }
     }
 
     func testAFailedRetryAfterRemovalStaysPrivate() async {
@@ -327,7 +400,13 @@ struct SequenceGenerator: RandomNumberGenerator {
             return next() % 2 == 0 ? retry : retry + [.retry(.newest), .history(works: true), .saveAgain] + results()
         case 4: return [.review] + results() + [.closeReview]
         case 6: return [.remove(scope()), .wait(pick([(1, 0), (1, 5)]))]
-        default: return [.historySlow(true)] + dictation() + dictation() + [.historySlow(false)]
+        default:
+            // The first text is saved at any moment of the next dictation. Often its output fails.
+            var next = dictation()
+            next.insert(.historySlow(false), at: Int(self.next() % UInt64(next.count + 1)))
+            let failing: [SequenceStep] = self.next() % 2 == 0 ? [] : [.output(pick([(1, .script), (1, .file)])), .outputs(work: false)]
+            let changed: [SequenceStep] = self.next() % 2 == 0 ? [] : [setting()]
+            return failing + [.historySlow(true)] + dictation() + changed + next
         }
     }
 
