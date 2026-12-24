@@ -195,6 +195,14 @@ public final class HistoryStore: Sendable {
     }
 
     private func migrate() throws {
+        try migrator().migrate(dbQueue)
+        // Rows an older version inserted after the migration have no count yet.
+        try dbQueue.write { db in try Self.backfillWordCounts(db) }
+    }
+
+    /// Every schema change ever shipped. Never edit one after release: add another, and with it
+    /// the rows of the version before to `UpgradePathTests`, which fails without them.
+    func migrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in
             try db.create(table: DictationRecord.databaseTableName) { t in
@@ -244,15 +252,17 @@ public final class HistoryStore: Sendable {
             }
             // Adopt existing sidecars in place. Invalid or missing paths never
             // become assets; the text remains available with no audio attached.
-            for record in try DictationRecord.fetchAll(db) where record.audioFilename != nil {
-                if let url = try existingAudioURL(named: record.audioFilename) {
-                    let asset = RecordingAsset(filename: url.lastPathComponent, createdAt: record.createdAt,
-                                               duration: record.audioSeconds)
+            // Reads only columns this version of the table has, never today's record type.
+            for record in try Row.fetchAll(db, sql: "SELECT id, createdAt, audioFilename, audioSeconds FROM dictation WHERE audioFilename IS NOT NULL") {
+                let id: Int64 = record["id"]
+                if let url = try existingAudioURL(named: record["audioFilename"]) {
+                    let asset = RecordingAsset(filename: url.lastPathComponent, createdAt: record["createdAt"],
+                                               duration: record["audioSeconds"])
                     try db.execute(sql: "INSERT OR IGNORE INTO recordingAsset (id, createdAt, filename, duration, source) VALUES (?, ?, ?, ?, ?)",
                                arguments: [asset.id, asset.createdAt, asset.filename, asset.duration, asset.source.rawValue])
-                    try db.execute(sql: "UPDATE dictation SET recordingID = ? WHERE id = ?", arguments: [asset.id, record.id])
+                    try db.execute(sql: "UPDATE dictation SET recordingID = ? WHERE id = ?", arguments: [asset.id, id])
                 } else {
-                    try db.execute(sql: "UPDATE dictation SET audioFilename = NULL WHERE id = ?", arguments: [record.id])
+                    try db.execute(sql: "UPDATE dictation SET audioFilename = NULL WHERE id = ?", arguments: [id])
                 }
             }
         }
@@ -316,9 +326,7 @@ public final class HistoryStore: Sendable {
             }
             try db.execute(sql: "CREATE INDEX dictation_untyped ON dictation(id) WHERE chineseCharacters IS NULL")
         }
-        try migrator.migrate(dbQueue)
-        // Rows an older version inserted after the migration have no count yet.
-        try dbQueue.write { db in try Self.backfillWordCounts(db) }
+        return migrator
     }
 
     /// AD-104 measurements, counted in SQL without reading any text.

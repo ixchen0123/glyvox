@@ -7,8 +7,14 @@ public struct ProfileSpeechModel: Codable, Sendable, Equatable, Hashable {
     public let model: String
     public let baseURL: String?
     public let apiKeyRef: String?
+    /// The binding of an engine only a newer version has. It reads as an unavailable model, so
+    /// dictation asks for another one, and is written back as it was until the user picks it.
+    private let newerBinding: RawJSON?
+
+    private enum CodingKeys: String, CodingKey { case kind, model, baseURL, apiKeyRef }
 
     public init(config: ASRConfig) {
+        newerBinding = nil
         kind = config.kind
         switch kind {
         case .qwen3: model = config.qwen3Model
@@ -23,13 +29,32 @@ public struct ProfileSpeechModel: Codable, Sendable, Equatable, Hashable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        kind = try c.decode(ASRProviderKind.self, forKey: .kind)
+        let savedKind = try c.decode(String.self, forKey: .kind)
+        guard let known = ASRProviderKind(rawValue: savedKind) else {
+            newerBinding = try RawJSON(from: decoder)
+            kind = .transcribeCpp
+            model = savedKind
+            baseURL = nil
+            apiKeyRef = nil
+            return
+        }
+        newerBinding = nil
+        kind = known
         let saved = try c.decode(String.self, forKey: .model)
         // Only versions before AD-289 bound OpenRouter without naming a model; they ran this one.
         let isBlank = saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         model = kind == .openRouter && isBlank ? "openai/whisper-1" : saved
         baseURL = try c.decodeIfPresent(String.self, forKey: .baseURL)
         apiKeyRef = try c.decodeIfPresent(String.self, forKey: .apiKeyRef)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        if let newerBinding { return try newerBinding.encode(to: encoder) }
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(model, forKey: .model)
+        try c.encodeIfPresent(baseURL, forKey: .baseURL)
+        try c.encodeIfPresent(apiKeyRef, forKey: .apiKeyRef)
     }
 
     public func applying(to appDefault: ASRConfig) -> ASRConfig {

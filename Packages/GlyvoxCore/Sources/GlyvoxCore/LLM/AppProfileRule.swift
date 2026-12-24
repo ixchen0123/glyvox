@@ -126,7 +126,7 @@ struct LossyAppProfileRules: Codable {
 
 /// Any JSON value, decoded and re-encoded without interpretation. Numbers keep
 /// their integer or floating-point form; object keys keep their values.
-enum RawJSON: Codable, Equatable, Sendable {
+enum RawJSON: Codable, Hashable, Sendable {
     case null
     case bool(Bool)
     case integer(Int64)

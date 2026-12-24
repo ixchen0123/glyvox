@@ -9,6 +9,7 @@ public final class DictionaryStore {
     public private(set) var entries: [DictionaryEntry] = []
     public private(set) var persistenceError: String?
     private var unreadableOriginal = false
+    private var newerFields = NewerFields()
     private let fileURL: URL
 
     public init(directory: URL) {
@@ -49,9 +50,13 @@ public final class DictionaryStore {
 
     private func load() {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        do { entries = try JSONDecoder().decode([DictionaryEntry].self, from: Data(contentsOf: fileURL)) }
-        catch {
-            if let backup = UnreadableFile.setAside(fileURL) {
+        let data = try? Data(contentsOf: fileURL)
+        if let data, let saved = try? JSONDecoder().decode([DictionaryEntry].self, from: data) {
+            entries = saved
+            if let understood = try? JSONEncoder().encode(saved) { newerFields = NewerFields(saved: data, understood: understood) }
+        } else {
+            // A file that could not be opened may be intact, so it stays where it is.
+            if data != nil, let backup = UnreadableFile.setAside(fileURL) {
                 persistenceError = String(localized: "Vocabulary could not be read. The original is preserved as \(backup.lastPathComponent) in the data folder. Recover that file before replacing it with an empty vocabulary.", bundle: .module)
             } else {
                 unreadableOriginal = true
@@ -68,7 +73,7 @@ public final class DictionaryStore {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         do {
-            let data = try encoder.encode(entries)
+            let data = try newerFields.adding(to: encoder.encode(entries))
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: fileURL, options: .atomic)
             persistenceError = nil

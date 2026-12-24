@@ -101,6 +101,8 @@ public actor SpeedMetricsStore {
     public static let filename = "speed-metrics.json"
     private let url: URL?
     private var cached: SpeedMetricsSnapshot?
+    /// The saved counts could not be read or set aside, so nothing may replace them.
+    private var unreadableOriginal = false
 
     /// Nil writes nothing (tests and fixtures without a data folder).
     public init(directory: URL?) {
@@ -109,8 +111,12 @@ public actor SpeedMetricsStore {
 
     public func snapshot() -> SpeedMetricsSnapshot {
         if let cached { return cached }
-        let loaded = url.flatMap { try? Data(contentsOf: $0) }.flatMap { try? Self.decoder.decode(SpeedMetricsSnapshot.self, from: $0) }
-        let value = loaded ?? SpeedMetricsSnapshot()
+        var value = SpeedMetricsSnapshot()
+        if let url, FileManager.default.fileExists(atPath: url.path) {
+            let data = try? Data(contentsOf: url)
+            if let saved = data.flatMap({ try? Self.decoder.decode(SpeedMetricsSnapshot.self, from: $0) }) { value = saved }
+            else { unreadableOriginal = data == nil || UnreadableFile.setAside(url) == nil }
+        }
         cached = value
         return value
     }
@@ -147,7 +153,11 @@ public actor SpeedMetricsStore {
     /// without writing until the next count.
     public func clear() {
         cached = SpeedMetricsSnapshot()
-        if let url { try? FileManager.default.removeItem(at: url) }
+        unreadableOriginal = false
+        if let url {
+            try? FileManager.default.removeItem(at: url)
+            UnreadableFile.removeCopies(of: url)
+        }
     }
 
     private func update(_ change: (inout SpeedMetricsSnapshot) -> Void) {
@@ -159,7 +169,7 @@ public actor SpeedMetricsStore {
     }
 
     private func write() {
-        guard let url, let cached, let data = try? Self.encoder.encode(cached) else { return }
+        guard !unreadableOriginal, let url, let cached, let data = try? Self.encoder.encode(cached) else { return }
         try? data.write(to: url, options: [.atomic])
     }
 

@@ -1,0 +1,49 @@
+# Upgrades and saved data
+
+People update from any earlier version straight to the newest one, and some go back
+and forward again. An update never loses their text, audio or choices (AD-318).
+`UpgradePathTests` opens data written the way earlier tagged versions wrote it.
+
+The first release under the current name is 0.28.0, with database changes v1 to v10.
+Older databases are tested too, because data from before the rename was carried over.
+
+## What is saved, and who guards it
+
+| Data | Changes since 0.28.0 | When it cannot be read |
+|---|---|---|
+| `history.sqlite`, `Recordings/` | v11 recording titles, v12 typed characters | History reports the error; the file is untouched. A change that fails is rolled back and runs again at the next launch |
+| `settings.*` preferences | New keys; two one-time conversions (`refinement.startsOff`, `speech.modelsKept`) | The default applies; the saved value stays until the user changes that setting, then moves to `unreadable.settings.<key>`. An unreadable recording retention keeps all recordings |
+| `profiles.json` | Optional fields | Damaged: renamed to `profiles.unreadable-…`. Not openable: left alone, and saving is blocked |
+| `dictionary.json` | None | The same as profiles |
+| `speed-metrics.json` | None | Damaged: set aside, counting starts again. Not openable: counted in memory only |
+
+What a newer version wrote also survives being saved by an older one, from the first
+release that contains AD-318:
+
+- Unknown fields of the profiles file, a profile, an app rule or a vocabulary entry are
+  kept and written back (`NewerFields`). A field set here meanwhile wins; resetting or
+  deleting a profile drops its fields, and Reset All drops them all.
+- A profile bound to an unknown speech engine shows an unavailable model and asks for
+  another one. The binding is written back unchanged until the user picks a model.
+- Unknown columns, tables and migrations in the database are ignored and kept.
+
+## Changing something that is saved
+
+- **Database**: add a migration, never edit a released one. A migration reads only the
+  columns that exist at that point, with SQL, not today's record types. New columns are
+  nullable or have a default, so an older version can still insert rows. Add what the new
+  version saves to `UpgradePathTests.history`; the test fails while an entry is missing.
+- **JSON**: new fields are optional when decoding. Never reuse a name for another meaning.
+- **A default**: nothing is saved for a setting the user never changed, so a new default
+  changes it for everyone. If people rely on the old one, write it down once at the first
+  launch (AD-284, AD-289). `testDefaultsPeopleRelyOnWithoutSavingThemStayTheSame` lists
+  the defaults this covers.
+- **A one-time conversion**: save the converted data first and its flag last, so a launch
+  that ends halfway converts again. Converting twice must give the same result.
+
+## Going back to an older version
+
+An older version is not promised to work with newer data, but it does not damage History.
+Two limits cannot be fixed in versions already released: before AD-318 they drop fields
+they do not know when they save profiles or vocabulary, and a one-time conversion that has
+already run does not run again after returning.

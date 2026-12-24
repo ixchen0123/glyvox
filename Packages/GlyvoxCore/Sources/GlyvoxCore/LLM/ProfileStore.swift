@@ -22,6 +22,7 @@ public final class ProfileStore {
     /// Rules a newer version wrote that this one cannot read, kept unchanged so
     /// saving here never deletes them. Deleting their profile or Reset All drops them.
     private var unreadableAppRules: [RawJSON] = []
+    private var newerFields = NewerFields()
 
     public private(set) var persistenceError: String?
     private var unreadableOriginal = false
@@ -216,6 +217,7 @@ public final class ProfileStore {
         // A rule never falls back to another profile silently; it is removed.
         appRules.removeAll { $0.profileID == id }
         unreadableAppRules.removeAll { $0.ruleProfileID == id }
+        newerFields.forget(id)
         save()
     }
 
@@ -223,6 +225,7 @@ public final class ProfileStore {
         guard let d = RefinementProfile.defaultProfile(id: id),
               let idx = profiles.firstIndex(where: { $0.id == id }) else { return }
         profiles[idx] = d
+        newerFields.forget(id)
         save()
     }
 
@@ -258,6 +261,7 @@ public final class ProfileStore {
         choosesProfileByApp = false
         appRules = []
         unreadableAppRules = []
+        newerFields = NewerFields()
         save()
     }
 
@@ -265,10 +269,10 @@ public final class ProfileStore {
 
     private func load() {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        let p: Persisted
-        do { p = try JSONDecoder().decode(Persisted.self, from: Data(contentsOf: fileURL)) }
-        catch {
-            if let backup = UnreadableFile.setAside(fileURL) {
+        let data = try? Data(contentsOf: fileURL)
+        guard let data, let p = try? JSONDecoder().decode(Persisted.self, from: data) else {
+            // A file that could not be opened may be intact, so it stays where it is.
+            if data != nil, let backup = UnreadableFile.setAside(fileURL) {
                 persistenceError = String(localized: "Profiles could not be read. The original is preserved as \(backup.lastPathComponent) in the data folder. Defaults are shown until you restore your file.", bundle: .module)
             } else {
                 unreadableOriginal = true
@@ -276,6 +280,7 @@ public final class ProfileStore {
             }
             return
         }
+        if let understood = try? JSONEncoder().encode(p) { newerFields = NewerFields(saved: data, understood: understood) }
         var loaded = p.profiles
         // Built-ins added in later versions appear even in older files.
         for d in RefinementProfile.defaults where !loaded.contains(where: { $0.id == d.id }) {
@@ -310,7 +315,7 @@ public final class ProfileStore {
                           choosesProfileByApp: choosesProfileByApp, appRules: LossyAppProfileRules(appRules, unreadable: unreadableAppRules),
                           languageNotes: languageNotes.isEmpty ? nil : languageNotes)
         do {
-            let data = try encoder.encode(p)
+            let data = try newerFields.adding(to: encoder.encode(p))
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: fileURL, options: .atomic)
             persistenceError = nil

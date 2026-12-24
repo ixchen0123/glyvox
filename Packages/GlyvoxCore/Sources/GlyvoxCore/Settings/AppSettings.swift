@@ -352,7 +352,9 @@ public final class AppSettings {
         livePreviewLocale = Self.load("livePreviewLocale", from: defaults) ?? systemSpeech.appleLocale
         livePreviewSource = Self.load("livePreviewSource", from: defaults) ?? .appleSpeech
         liveText = Self.load("liveText", from: defaults) ?? LiveTextOptions()
-        audioRetention = Self.load("audioRetention", from: defaults) ?? .off
+        // A choice this version cannot read keeps recordings: read as Off, it deleted them all at launch.
+        audioRetention = Self.load("audioRetention", from: defaults)
+            ?? (defaults.object(forKey: "settings.audioRetention") == nil ? .off : .forever)
         commandLineEnabled = Self.load("commandLineEnabled", from: defaults) ?? false
         commandLineRecordingEnabled = Self.load("commandLineRecordingEnabled", from: defaults) ?? false
         microphone = Self.load("microphone", from: defaults) ?? .systemDefault
@@ -362,7 +364,7 @@ public final class AppSettings {
         pinnedSpeechModels = Set(defaults.stringArray(forKey: Self.pinnedSpeechModelsKey) ?? [])
         defaults.removeObject(forKey: Self.retiredTelemetryConsentKey)
         if savedHUDStyle == "mini" {
-            persist("hudStyle", hudStyle)
+            Self.store(hudStyle, "settings.hudStyle", in: defaults)
         }
         if maxRecordingSeconds != savedRecordingSeconds {
             persist("maxRecordingSeconds", maxRecordingSeconds)
@@ -390,7 +392,8 @@ public final class AppSettings {
     /// so once, at the first launch of a version that starts off, that choice is written down.
     private static func loadRefinement(from defaults: UserDefaults, usedBefore: Bool) -> LLMConfig {
         let isFirstLaunch = !defaults.bool(forKey: refinementStartsOffKey)
-        defaults.set(true, forKey: refinementStartsOffKey)
+        // Marked last: a launch that ends halfway converts again instead of never.
+        defer { if isFirstLaunch { defaults.set(true, forKey: refinementStartsOffKey) } }
         guard let data = defaults.data(forKey: "settings.llm") else {
             guard isFirstLaunch, usedBefore else { return LLMConfig() }
             store(LLMConfig.beforeModelChoice, "settings.llm", in: defaults)
@@ -416,7 +419,7 @@ public final class AppSettings {
     /// version was using, once; from then on nothing fills in or replaces a model.
     private static func loadSpeech(from defaults: UserDefaults) -> ASRConfig? {
         let isFirstLaunch = !defaults.bool(forKey: speechModelsKeptKey)
-        defaults.set(true, forKey: speechModelsKeptKey)
+        defer { if isFirstLaunch { defaults.set(true, forKey: speechModelsKeptKey) } }
         guard var saved: ASRConfig = load("asr", from: defaults), isFirstLaunch else { return load("asr", from: defaults) }
         let before = saved
         saved.keepModelsBeforeChoice()
@@ -492,7 +495,15 @@ public final class AppSettings {
         return base.appendingPathComponent("Glyvox", isDirectory: true)
     }
 
-    private func persist<T: Encodable>(_ key: String, _ value: T) { Self.store(value, "settings.\(key)", in: defaults) }
+    /// A value this version cannot read, such as a newer version's choice, is copied to
+    /// `unreadable.settings.<key>` before the user's new choice replaces it.
+    private func persist<T: Codable>(_ key: String, _ value: T) {
+        let name = "settings.\(key)"
+        if let saved = defaults.data(forKey: name), (try? JSONDecoder().decode(T.self, from: saved)) == nil {
+            defaults.set(saved, forKey: "unreadable.\(name)")
+        }
+        Self.store(value, name, in: defaults)
+    }
 
     private static func store<T: Encodable>(_ value: T, _ key: String, in defaults: UserDefaults) {
         guard let data = try? JSONEncoder().encode(value) else { return }

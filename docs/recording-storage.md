@@ -69,6 +69,7 @@ References: [GRDB migrations](https://swiftpackageindex.com/groue/GRDB.swift/doc
 [SQLite foreign keys](https://www.sqlite.org/foreignkeys.html).
 
 Settings cleanup and reset coordination are defined in `data-cleanup.md`.
+Opening data from another version is defined in `upgrades.md`.
 
 ## Word totals
 
