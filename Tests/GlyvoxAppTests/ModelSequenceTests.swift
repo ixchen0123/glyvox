@@ -1,0 +1,245 @@
+import Foundation
+@testable import GlyvoxCore
+import XCTest
+
+/// Random orders of what people, the network, models and macOS do to the speech models, through
+/// the app's own downloads, files, settings and engine factory (AD-323). `ModelViolation.Rule`
+/// lists what must hold after every step. Nothing is downloaded and no real model is loaded.
+///
+/// A failure prints its seed and the shortest order that still breaks the rule. Paste that order
+/// into a test below to keep it. `GLYVOX_LONG_TESTS=1` runs many more seeds;
+/// `GLYVOX_SEQUENCE_SEEDS=12-40` runs some again.
+@MainActor
+final class ModelSequenceTests: XCTestCase {
+    func testRandomOrdersKeepEveryModelUsable() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        let isLong = environment["GLYVOX_LONG_TESTS"] == "1"
+        var seeds: ClosedRange<UInt64> = 1...(isLong ? 500 : 12)
+        if let range = environment["GLYVOX_SEQUENCE_SEEDS"]?.split(separator: "-").compactMap({ UInt64($0) }), let first = range.first,
+           let last = range.last, first <= last { seeds = first...last }
+
+        var failures: [(seed: UInt64, steps: [ModelStep], violation: ModelViolation)] = []
+        var reached: [String: Int] = [:]
+        for seed in seeds {
+            let steps = ModelSequenceGenerator.steps(seed: seed)
+            if let result = await Self.violation(in: steps, reached: &reached) {
+                failures.append((seed, Array(steps.prefix(result.count)), result.violation))
+            }
+        }
+        // Situations count sequences, steps count each time one did something.
+        let expected = ModelSequenceWorld.Situation.allCases.map(\.rawValue) + ModelStep.names.map { "." + $0 }
+        let report = expected.map { "\($0) \(reached[$0] ?? 0)" }.joined(separator: ", ")
+        XCTContext.runActivity(named: "\(seeds.count) sequences reached: \(report)") { _ in }
+        if seeds.count >= 500 {
+            let missing = expected.filter { reached[$0] == nil }
+            XCTAssertTrue(missing.isEmpty, "The steps never reach \(missing), so these rules prove nothing there")
+        }
+        // One report per rule: the same fault breaks many seeds.
+        for rule in ModelViolation.Rule.allCases {
+            let found = failures.filter { $0.violation.rule == rule }
+            guard let shortest = found.min(by: { $0.steps.count < $1.steps.count }) else { continue }
+            let short = await Self.shorten(shortest.steps, rule: rule) ?? (shortest.steps, shortest.violation)
+            XCTFail("""
+            \(rule.rawValue): \(found.count) of \(seeds.count) seeds, such as \(found.prefix(8).map { String($0.seed) }.joined(separator: ", "))
+            \(short.violation.detail)
+            [\(short.steps.map(\.description).joined(separator: ", "))]
+            """)
+        }
+    }
+
+    // MARK: - Orders that once broke a rule
+
+    func testChoosingAModelAgainWhileItsStoppedLoadEnds() async {
+        await assertHolds([.download(.cohere), .loadAnswers(works: true), .download(.whisper), .stubborn(true), .loadAnswers(works: true),
+                           .choose(.cohere), .choose(.whisper), .choose(.cohere), .loadAnswers(works: true), .loadAnswers(works: true)])
+    }
+
+    func testAStoppedLoadThatNeverEndsSaysSoOnlyUntilItEnds() async {
+        await assertHolds([.stubborn(true), .download(.cohere), .wait(minutes: 3), .load, .wait(minutes: 3), .loadAnswers(works: true)])
+    }
+
+    func testAModelThatArrivesDuringOtherWorkLoadsAfterwards() async {
+        await assertHolds([.download(.cohere), .loadAnswers(works: true), .bindProfile(.cohere), .network(.waits), .download(.qwen),
+                           .dictate, .network(.works), .speechAnswers, .bindProfile(nil)])
+    }
+
+    func testDeletingALoadedModelFreesItsMemory() async {
+        await assertHolds([.download(.cohere), .loadAnswers(works: true), .download(.whisper), .loadAnswers(works: true),
+                           .loadFromCommand(.cohere), .loadAnswers(works: true), .delete(.cohere)])
+    }
+
+    func testTheLastWhisperModelTakesTheTokenizerWithIt() async {
+        await assertHolds([.download(.whisper), .loadAnswers(works: true), .download(.cohere), .loadAnswers(works: true), .delete(.whisper)])
+    }
+
+    func testAStoppedDownloadContinuesAfterARelaunch() async {
+        await assertHolds([.network(.drops), .download(.whisper), .relaunch, .network(.waits), .download(.whisper), .relaunch,
+                           .network(.works), .download(.whisper)])
+    }
+
+    /// A second request for a finished model, such as one from the command line, must not leave
+    /// it marked unfinished when it is cancelled.
+    func testASecondDownloadOfAnInstalledModelKeepsIt() async {
+        await inWorld { world in
+            try await world.run(.download(.cohere))
+            try await world.cancelASecondDownload(.cohere)
+        }
+    }
+
+    func testAResetWaitsForASpeakerModelDownload() async {
+        await inWorld { try await $0.assertResetWaitsForTheSpeakerModel() }
+    }
+
+    /// The marker of an unfinished download counts for every engine, not only for the page.
+    func testEnginesRefuseUnfinishedFiles() async {
+        await inWorld { world in
+            for model in [ModelStep.Model.qwen, .cohere] {
+                try await world.run(.download(model))
+                try await world.assertRealEngineRefusesUnfinishedFiles(model)
+            }
+        }
+    }
+
+    /// Reports a violation before the world closes: XCTest would name an error of the closing instead.
+    private func inWorld(file: StaticString = #filePath, line: UInt = #line, _ work: (ModelSequenceWorld) async throws -> Void) async {
+        let world = ModelSequenceWorld()
+        defer { world.close() }
+        do { try await work(world) } catch { XCTFail("\(error)", file: file, line: line) }
+    }
+
+    private func assertHolds(_ steps: [ModelStep], file: StaticString = #filePath, line: UInt = #line) async {
+        var reached: [String: Int] = [:]
+        guard let result = await Self.violation(in: steps, reached: &reached) else { return }
+        XCTFail("\(result.violation.rule.rawValue): \(result.violation.detail), after step \(result.count)", file: file, line: line)
+    }
+
+    // MARK: - Running
+
+    /// Runs `steps`, then lets everything finish. Nil when every rule held.
+    private static func violation(in steps: [ModelStep], reached: inout [String: Int]) async -> (violation: ModelViolation, count: Int)? {
+        let world = ModelSequenceWorld()
+        defer {
+            for situation in world.reached { reached[situation.rawValue, default: 0] += 1 }
+            for (step, count) in world.acted { reached["." + step, default: 0] += count }
+            world.close()
+        }
+        var done = 0
+        do {
+            for step in steps {
+                done += 1
+                try await world.run(step)
+            }
+            try await world.finish()
+            return nil
+        } catch let violation as ModelViolation {
+            return (violation, done)
+        } catch {
+            return (ModelViolation(rule: .workEnds, detail: "The test itself failed: \(error)"), done)
+        }
+    }
+
+    /// Removes steps, large runs first, while the same rule still breaks.
+    private static func shorten(_ failing: [ModelStep], rule: ModelViolation.Rule) async -> (steps: [ModelStep], violation: ModelViolation)? {
+        var steps = failing, ignored: [String: Int] = [:]
+        var last: ModelViolation?
+        let started = ContinuousClock.now
+        var size = max(1, steps.count / 2)
+        while true {
+            var start = 0, removedAny = false
+            while start < steps.count {
+                // A fault that hangs takes seconds per try; a longer order is still useful.
+                if ContinuousClock.now - started > .seconds(40) { return last.map { (steps, $0) } }
+                var fewer = steps
+                fewer.removeSubrange(start..<min(start + size, steps.count))
+                if let result = await violation(in: fewer, reached: &ignored), result.violation.rule == rule {
+                    (steps, last, removedAny) = (Array(fewer.prefix(result.count)), result.violation, true)
+                } else { start += size }
+            }
+            if size > 1 { size /= 2 } else if !removedAny { break }
+        }
+        return last.map { (steps, $0) }
+    }
+}
+
+/// The same seed always gives the same steps, on every Mac.
+struct ModelSequenceGenerator {
+    private var state: UInt64
+
+    private mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+
+    private mutating func pick<T>(_ choices: [(Int, T)]) -> T {
+        var left = Int(next() % UInt64(choices.reduce(0) { $0 + $1.0 }))
+        for (weight, value) in choices {
+            if left < weight { return value }
+            left -= weight
+        }
+        return choices[choices.count - 1].1
+    }
+
+    private mutating func model() -> ModelStep.Model { ModelStep.Model.allCases[Int(next() % 4)] }
+
+    /// Steps come in short scenes, since a purely random order rarely gets a model installed.
+    static func steps(seed: UInt64) -> [ModelStep] {
+        // Never a multiple of the step above: seeds would then share one stream, each a value later.
+        var random = ModelSequenceGenerator(state: seed)
+        let interruptions = random.pick([(1, UInt64(0)), (3, 15), (2, 35)])
+        // Most orders begin with something installed.
+        var steps: [ModelStep] = random.next() % 4 == 0 ? [] : [.download(random.model()), .loadAnswers(works: true), .download(random.model()), .loadAnswers(works: true)]
+        for _ in 0..<(2 + random.next() % 5) {
+            for step in random.scene() {
+                if random.next() % 100 < interruptions { steps.append(random.interruption()) }
+                steps.append(step)
+            }
+        }
+        return steps
+    }
+
+    private mutating func scene() -> [ModelStep] {
+        let a = model(), b = model()
+        switch pick([(4, 0), (3, 1), (4, 2), (3, 3), (3, 4), (2, 5), (2, 6), (2, 7)]) {
+        case 0:
+            // A download that waits, stops or fails, and one that continues it.
+            return [.network(pick([(3, .waits), (1, .offline), (3, .drops)])), next() % 3 == 0 ? .downloadChosen : .download(a),
+                    pick([(2, .cancel(a)), (1, .relaunch), (1, .choose(b)), (1, .download(b)), (1, .delete(a))]),
+                    .network(.works), .download(a), .loadAnswers(works: true)]
+        case 1: return [.download(a), answer(), .choose(b), answer(), .choose(a), answer()]
+        case 2: return [.stubborn(true), .choose(a), .choose(b), .choose(a), .stubborn(false), answer(), answer(), answer()]
+        case 3: return [next() % 2 == 0 ? .dictate : .transcribe(a), answer(), interruption(), .speechAnswers]
+        case 4: return [.loadFromCommand(a), answer(), .delete(a), .download(a), answer()]
+        case 5: return [.wait(minutes: pick([(1, 1), (2, 31)])), next() % 2 == 0 ? .idleCheck : .memoryPressure]
+        case 6: return [.bindProfile(a), answer(), .download(b), .switchProfile, answer(), .switchProfile]
+        default: return [.load, .wait(minutes: 3), .load, answer(), answer()]
+        }
+    }
+
+    private mutating func answer() -> ModelStep { .loadAnswers(works: next() % 6 != 0) }
+
+    private mutating func interruption() -> ModelStep {
+        switch next() % 18 {
+        case 0: .choose(model())
+        case 1: .bindProfile(next() % 2 == 0 ? nil : model())
+        case 2: .switchProfile
+        case 3: .download(model())
+        case 4: .cancel(model())
+        case 5: .delete(model())
+        case 6: .network(pick([(3, .works), (1, .waits), (1, .offline), (1, .drops)]))
+        case 7: .load
+        case 8: .unload
+        case 9: .loadFromCommand(model())
+        case 10: answer()
+        case 11: .stubborn(next() % 2 == 0)
+        case 12: next() % 2 == 0 ? .dictate : .transcribe(model())
+        case 13: .speechAnswers
+        case 14: .wait(minutes: pick([(1, 1), (1, 3), (1, 31)]))
+        case 15: .idleCheck
+        case 16: .memoryPressure
+        default: next() % 3 == 0 ? .resetData : .relaunch
+        }
+    }
+}

@@ -93,6 +93,22 @@ final class ModelPreviewLeaseTests: XCTestCase {
         }
     }
 
+    /// The idle check runs every 30 seconds, also while live text is being decoded (AD-323).
+    func testIdleCheckLeavesLiveTextAlone() async throws {
+        let engine = LeaseTestSpeech(ready: true)
+        let factory = makeFactory(engine)
+        _ = await factory.transcriber(for: config)
+        await engine.holdNextDecode()
+        let preview = Task { try await factory.transcribePreview([0.1, 0.1], hints: self.hints, config: self.config) }
+        try await waitUntil { await engine.isHolding }
+        let check = Task { await factory.unloadIdle() }
+        try await Task.sleep(for: .milliseconds(50))
+        await engine.releaseHeld()
+        await check.value
+        let text = try await preview.value
+        XCTAssertEqual(text, "heard 2")
+    }
+
     func testFinalResultIsIdenticalWithAndWithoutPreviewTraffic() async throws {
         let full = (0..<64_000).map { Float(sin(Double($0) * 0.01)) * 0.3 }
         let quiet = LeaseTestSpeech(ready: true)

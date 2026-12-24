@@ -247,15 +247,14 @@ final class EngineFactoryLeaseTests: XCTestCase {
             XCTAssertTrue(idleEvents.contains(.unload))
             XCTAssertEqual(idleStatus.state(for: config.engineID), .notLoaded)
 
-            // The busy factory's idle pass queues behind the inference lease.
+            // An idle pass during inference does nothing: queueing would cancel live text.
             let busyCheck = Task { await busyFactory.unloadIdle() }
             try await Task.sleep(for: .milliseconds(50))
             let beforeRelease = await busySpeech.snapshot()
             XCTAssertEqual(beforeRelease, [.prepare, .transcribeStarted])
             XCTAssertEqual(busyStatus.state(for: config.engineID), .ready)
 
-            // Completed inference refreshes the use timestamp, so the queued pass
-            // leaves this engine resident.
+            // Completed inference refreshes the use timestamp, so the engine stays resident.
             await busySpeech.release()
             _ = try await transcription.value
             await busyCheck.value
