@@ -89,6 +89,10 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   (root First-run setup's evidence rule applies).
 - Downloads start only from an explicit action. Model files are excluded from
   iCloud backup.
+- Retiring cloud models follow the Mac's rules (AD-349): dates come only from
+  Core's `SpeechModelRetirement.all` and `RefinementModelRetirement.all`, Home
+  mentions only a model in use that stops working, and nothing is blocked,
+  hidden or replaced. `-GlyvoxFailure retiring|switching` shows both kinds.
 
 ## Verification
 

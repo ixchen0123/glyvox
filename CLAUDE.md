@@ -482,7 +482,14 @@ and Local releases below.
   recording errors go through `MeetingError`'s `notStarted`, `ended`, `notProcessed`,
   `notSaved` and `notListed`, since only the step knows whether audio exists.
   Copy names buttons, pages and fields as the interface does.
-  Read errors offer reload/retry-read, not Retry Saving. Separate every Home readiness row
+  Read errors offer reload/retry-read, not Retry Saving. While History is not open there is one
+  notice, and its button opens it (`HistoryProblem`); `historyStorageError` is set whenever the
+  store is closed, except after Reset. Never ask to restart, reopen or quit while words or audio
+  wait in memory (AD-345). Setup buttons are Open Models, Get Model or Add API Key; a permission
+  that is on reads Allowed. "Saved on this Mac" says where something is kept, never that it is not
+  uploaded. Claude Code and Codex get at least 60 seconds: show `LLMConfig.shownTimeout`, never the
+  saved number. A lone sentence under a setting title has no full stop; Core sentences that are also
+  joined drop theirs through `withoutLoneStop`. Separate every Home readiness row
   with `RowDivider`, including rows without a trailing action. `RowDivider` is the
   only separator inside cards: a single hairline in Flat; in Neumorphism an engraved
   groove, a shade line with a highlight line just below it from the same top-left
@@ -516,7 +523,9 @@ and Local releases below.
   from the control. Keep concise text when it changes a decision or explains an
   actionable error, unavailable state, permission, or cost. Put related heading
   actions immediately beside their selector rather than separating them with a
-  fixed-width invisible frame. Provider selection uses one compact picker, not
+  fixed-width invisible frame. A scrolling model table opens at the model in use
+  (`ModelTableOpening`): by row ID, never animated, and never again once the person scrolls or
+  chooses another model. Cloud speech prices are per hour everywhere. Provider selection uses one compact picker, not
   a grid of decorative provider cards. Models lists speech in one Speech models
   section (AD-108): its heading holds a location picker (On this Mac or Cloud,
   opening on this Mac, with no page-level filter) and, right of it, that location's
@@ -851,6 +860,10 @@ and Local releases below.
   Sliders use `SoftSlider` with shared focus, arrow-key and accessibility adjustment.
   Set its keyboard step independently where seeking needs coarser steps; do not
   add a second per-consumer move handler. Steppers use raised minus and plus buttons beside the typed value.
+  Every page, sheet and panel names its backdrop with `PageSurface()`, never a system window color.
+  In dark Neumorphism switch and slider knobs (`SoftThumb`) are white level 0.8, 3:1 against the
+  blue track. Search fields are recessed and share `SearchFieldFrame`. Bitmap renders draw a
+  field's text twice, so judge the color of prompts and typed text from a window capture.
   Buttons, menu buttons, pickers, segmented tracks, search fields and text inputs
   share one shape, `SoftControl.shape` (8-point continuous corners); never
   capsules or circles. Segmented thumbs stay concentric inside their track; only
@@ -1169,7 +1182,10 @@ and Local releases below.
   is sent exactly as saved and marked as not in the model list; never add a default,
   preselect the first model or replace a saved one. `ASRConfig.keepModelsBeforeChoice`
   reads setups saved before this once (`speech.modelsKept`): never add a newer model to
-  it. Local recommendations stay measured and unchanged.
+  it. A provider that gains a second model first names the older one in blank setups, once
+  (`ASRConfig.modelsBeforeChoice`, `speech.soleModelsNamed`); never put the newer one there.
+  Transcribe saves its Soniox model, and a transcript or queued file without one is v5 (AD-344).
+  Local recommendations stay measured and unchanged.
 - Cloud speech jobs read status and results only through `CloudSpeechReader` (AD-290): it
   repeats 408, 429, 5xx and lost connections within the operation's deadline, honours
   `Retry-After` and keeps checks under 60 a minute. Never repeat an upload or job creation.
@@ -1913,9 +1929,10 @@ it is that folder unless the test bundle or its checkout is on another volume, w
 is a per-process folder on that volume, removed at exit. Only three kinds of test
 use the system folder: Unix sockets (paths hold 103 bytes), installers (they refuse an
 app below `/Volumes`) and checks of what the app itself leaves there.
-Tests never use this Mac's own speech models (AD-350): App tests start with an empty model folder,
-which `TestBundleSetup` checks after each test; a Core test that asks what is installed, downloads
-or deletes calls `TestScratch.useModels(in:)` first.
+Tests never use this Mac's own speech models (AD-350): App and Core tests start without a model
+folder (`TestModels`, `TestModelFolder`), and a test that does not put it back fails. A test that
+asks what is installed, downloads or deletes calls `TestScratch.useModels(in:)` first; one that needs
+a real model reads only `TestModelFolder.chosen`.
 Tests open settings only through `TestScratch.defaults(_:)` and Debug tools through
 `DebugScratch.defaults(_:)`, never `UserDefaults(suiteName:)`: a named suite leaves a file in
 `~/Library/Preferences` for good, since removing its domain only empties it (AD-302).
@@ -2124,15 +2141,19 @@ scripts and docs cite.
 - speech-swift has no releases and is pinned to a revision in `Packages/GlyvoxCore/Package.swift`.
   Move the pin deliberately and re-run the Qwen3 and Cohere self-tests.
 - Speech engines kept on purpose: Parakeet TDT 0.6B v3 INT8, Qwen3-ASR 1.7B/0.6B, FireRedASR2-AED, Cohere Transcribe 2B,
-  Haas-ja v1.0 (Japanese), SenseVoice-small (original) and SenseVoice Cantonese (retired), Whisper Large v3, standard and compressed Turbo, Apple SpeechAnalyzer. Cloud APIs are Soniox v5, Groq Turbo,
-  ElevenLabs Scribe v2, OpenAI GPT-Transcribe, Deepgram Nova-3, AssemblyAI Universal-3.5 Pro
-  and Universal-3.6 Pro batch preview (`universal-3-6-pro-preview`),
+  Haas-ja v1.0 (Japanese), SenseVoice-small (original) and SenseVoice Cantonese (retired), Whisper Large v3, standard and compressed Turbo, Apple SpeechAnalyzer. Cloud APIs are Soniox v6 and v5, Groq Turbo,
+  ElevenLabs Scribe v3 and v2, OpenAI GPT-Transcribe, Deepgram Nova-3, AssemblyAI-STT-3.7 and
+  Universal-3.5 Pro (Universal-3.6 Pro preview, `universal-3-6-pro-preview`, only where it is in use),
   Cartesia Ink-Whisper, Speechmatics Enhanced, xAI Grok Voice Transcribe 2.0,
-  Mistral Voxtral Mini Transcribe and Gemini 3.5 Transcribe, plus OpenRouter
+  Mistral Voxtral Mini Transcribe 3 (preview) and Voxtral Mini Transcribe,
+  Gemini Transcribe 1 and Gemini 3.5 Transcribe, plus OpenRouter
   (see `docs/transcription-apis.md`). Each direct provider uses its native speech API.
   Cartesia file transcription requires an explicit language. AssemblyAI requests
   include only the selected batch model; never send the 3.6 streaming ID to the
-  batch endpoint or silently replace it with 3.5 Pro. Batch jobs/files are
+  batch endpoint or silently replace it with 3.5 Pro. AssemblyAI-STT-3.7 has its own
+  fields: `language_detection` alone for Auto, otherwise `language_codes` with the language and
+  English. It charges for vocabulary, so `keyterms_prompt` is left out without terms or with
+  Vocabulary in speech recognition off (AD-344). Batch jobs/files are
   deleted on success, failure and cancellation when reachable; never send Gemini
   speech through a chat prompt or enable its smart mode as implicit refinement.
   Glyvox only announces a cloud model's retirement (AD-269); it never blocks or hides the model
@@ -2323,7 +2344,8 @@ model, with either source in that model's own locale
 plus volatile reporting, never `fastResults`; the capture supplies audio still in
 flight and the analyzer finalizes through the end); and cloud providers whose
 real-time model is the batch model with the same options
-(`StreamingSpeechProvider.matchesBatchModel`). Apple Speech preview with another
+(Soniox only between the same versions: v6 with v6, v5 with v5;
+`StreamingSpeechProvider.matchesBatchModel`). Apple Speech preview with another
 recording model stays display only, analyzing on macOS 26+ in its own language
 (independent of the selected final ASR provider; Models shows its language section
 only while it is the source) with `.progressiveTranscription`. Install assets
@@ -2410,6 +2432,10 @@ Show in Finder selects the managed file. Recording-only deletion preserves text.
 Settings exposes four independent cleanup scopes through the shared
 `DataCleanupCoordinator`. Preview errors retry the preview and must still reach
 confirmation; only an already confirmed interrupted cleanup can resume directly.
+`AppContainer.setUpTranscription` alone makes `media`, `mediaQueue` and `meeting`, once, when History
+opens, at launch or later (AD-345). Work the app begins by itself goes in `startHistoryWork`, which
+waits while a cleanup is counted, asked about or running. A deletion that finds History open without
+them fails; never skip it with `media?`.
 A blocked data-directory copy shows Data Unavailable and can quit without an
 unfinished-history warning for a database it never opened. Recovery and completed
 reset sheets must permit AppKit termination; only actively running cleanup blocks
