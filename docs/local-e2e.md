@@ -180,7 +180,8 @@ fake microphone monitors: busy-state fencing, model/language readiness, practice
 restoration, the six-step onboarding walk (real key events lighting the
 shortcut caps, typed text rejected, a practice dictation through the real pipeline
 with fake capture and speech completing setup, Ready and replay),
-notice actions and the failed-cleanup repair disclosure. Credential
+renaming a profile and adding words with real keys (a name or word that is taken keeps its
+field, the focus and the reason; `GLYVOX_RENDER_PROFILE_ONLY=1` runs only this part), notice actions and the failed-cleanup repair disclosure. Credential
 controls remain disabled and no credential operations run. Its absolute
 `GLYVOX_E2E_MODEL_ROOT` must be a fresh child of the supplied `--e2e-local` directory.
 The fixture creates model presence markers there without loading a model.
@@ -202,6 +203,8 @@ English copy: on a Mac set to another language, add
 and a cleanup scope (`history`, `audio`, `historyAndAudio`, `reset`) with
 `configuration`. It needs `--e2e-local` or sample data, shows the window briefly
 and answers nothing.
+`GLYVOX_RENDER_UNSAVED=1` with `--e2e-local` leaves text that cannot be saved as it is on
+`profiles`, `base-prompt`, `language-notes` or `vocabulary`, with the reason beside it.
 
 `GLYVOX_RENDER_SETTINGS_SPACER=<points>` with `settings-search` lengthens the
 Settings page above Updates, to check result jumps near its end.

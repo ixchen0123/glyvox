@@ -9,15 +9,15 @@ struct ProfileEditor: View {
     @Binding var nameFocusRequest: UUID?
     let select: (UUID) -> Void
     @State private var hoveringName = false
-    @State private var isRenaming = false
-    @State private var nameDraft = ""
-    @State private var nameError: String?
     @State private var showTask = false
     @FocusState private var nameFocused: Bool
 
     private var current: RefinementProfile {
         container.profiles.profiles.first { $0.id == profile.id } ?? profile
     }
+
+    private var drafts: EditingDrafts { container.navigation.drafts }
+    private var renaming: EditingDrafts.Name? { drafts.name?.profileID == current.id ? drafts.name : nil }
 
     private var isActive: Bool { current.id == container.profiles.activeProfileID }
 
@@ -32,8 +32,8 @@ struct ProfileEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
             HStack(spacing: Theme.controlSpacing) {
-                if isRenaming {
-                    nameEditor
+                if let renaming {
+                    nameEditor(renaming)
                 } else {
                     profilePicker
                     if isActive {
@@ -52,7 +52,7 @@ struct ProfileEditor: View {
                             .primaryButtonStyle()
                             .accessibilityIdentifier("profiles.activate")
                     }
-                    Button(action: beginRename) {
+                    Button { drafts.beginRename(current) } label: {
                         Image(systemName: "pencil")
                             .font(.system(size: 15, weight: .medium))
                             .frame(width: SoftControl.height, height: SoftControl.height)
@@ -64,8 +64,8 @@ struct ProfileEditor: View {
                 }
             }
             .frame(minHeight: Theme.sectionTitleMinHeight)
-            if let nameError {
-                Text(nameError).supportingText()
+            if let problem = renaming?.problem {
+                Text(problem).supportingText()
             }
             SettingsCard {
                 SettingRow(
@@ -91,9 +91,9 @@ struct ProfileEditor: View {
             showTask = !current.task.isEmpty
             focusNameIfRequested()
         }
-        .onDisappear(perform: commitName)
+        .onDisappear(perform: leaveName)
         .onChange(of: nameFocused) { _, focused in
-            if !focused { commitName() }
+            if !focused { leaveName() }
         }
         .onChange(of: current.task) { _, task in
             if !task.isEmpty { showTask = true }
@@ -162,44 +162,47 @@ struct ProfileEditor: View {
         .accessibilityIdentifier("profiles.picker")
     }
 
-    @ViewBuilder private var nameEditor: some View {
-        TextField("Profile name", text: $nameDraft)
+    @ViewBuilder private func nameEditor(_ draft: EditingDrafts.Name) -> some View {
+        TextField("Profile name", text: Binding(get: { draft.text }, set: { drafts.typeName($0) }))
             .appFont(.statistic, weight: .semibold)
             .focused($nameFocused)
             .softField(focused: nameFocused)
             .labelsHidden()
             .accessibilityLabel("Profile name")
             .accessibilityIdentifier("profiles.name")
-            .onSubmit(commitName)
-            .onExitCommand { isRenaming = false }
+            .onSubmit(finishRename)
+            .onExitCommand { drafts.cancelRename() }
             .task {
                 await Task.yield()
                 nameFocused = true
             }
-        Button("Done", action: commitName)
+        if draft.problem != nil {
+            Button("Cancel") { drafts.cancelRename() }
+                .buttonStyle(SoftButtonStyle())
+        }
+        Button("Done", action: finishRename)
             .buttonStyle(SoftButtonStyle())
     }
 
     private func focusNameIfRequested() {
         guard nameFocusRequest == profile.id else { return }
         nameFocusRequest = nil
-        beginRename()
+        drafts.beginRename(current)
     }
 
-    private func beginRename() {
-        nameError = nil
-        nameDraft = current.displayName
-        isRenaming = true
+    /// Only this editor's name: the one that replaces it may have begun another already.
+    private func leaveName() {
+        if renaming != nil { drafts.commitName(in: container.profiles) }
     }
 
-    /// An empty draft restores the saved name rather than leaving the profile untitled.
-    /// An unedited built-in name stays stored in English and shown localized; a typed
-    /// name is shown as typed. A name another profile uses is refused with a reason.
-    private func commitName() {
-        guard isRenaming else { return }
-        isRenaming = false
-        if case .duplicate(let other) = container.profiles.rename(id: current.id, to: nameDraft) {
-            nameError = String(localized: "“\(other)” is already used by another profile.")
+    /// Return and Done stay in the field when the name is taken.
+    private func finishRename() {
+        guard !drafts.commitName(in: container.profiles) else { return }
+        // Return ends editing while the focus state still says focused, so ask for it again.
+        nameFocused = false
+        Task {
+            await Task.yield()
+            nameFocused = true
         }
     }
 }

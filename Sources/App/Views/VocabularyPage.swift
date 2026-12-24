@@ -5,9 +5,7 @@ import SwiftUI
 /// it with. The list reads like "super whisper → Superwhisper".
 struct VocabularyPage: View {
     @Environment(AppContainer.self) private var container
-    @State private var removedEntry: DictionaryEntry?
-    @State private var word = ""
-    @State private var replacement = ""
+    @State private var removal: DictionaryStore.Removal?
     @State private var query = ""
     @FocusState private var focusWord: Bool
 
@@ -16,30 +14,37 @@ struct VocabularyPage: View {
             if let error = container.dictionary.persistenceError {
                 StorageNotice(message: error) { container.dictionary.retrySave() }
             }
-            if let entry = removedEntry {
+            if let notice = container.dictionary.setAsideNotice {
+                SetAsideNotice(message: notice) { container.dictionary.dismissSetAsideNotice() }
+            }
+            if let removal {
                 HStack {
                     Text("Vocabulary removed").appFont(.control, weight: .regular).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Undo") { container.dictionary.restore(entry); removedEntry = nil }.buttonStyle(SoftButtonStyle())
+                    Button("Undo") { container.dictionary.undo(removal); self.removal = nil }.buttonStyle(SoftButtonStyle())
                 }
             }
+            @Bindable var drafts = drafts
             Card {
-            HStack(spacing: 10) {
-                TextField("Word or misheard phrase", text: $word)
-                    .accessibilityLabel("Word or misheard phrase")
-                    .focused($focusWord)
-                    .softField(focused: focusWord)
-                    .onSubmit(add)
-                TextField("Replace with…", text: $replacement)
-                    .accessibilityLabel("Replace with")
-                    .softField()
-                    .fieldWidth(220, yielding: 44)
-                    .onSubmit(add)
-                Button("Add", action: add)
-                    .buttonStyle(SoftButtonStyle())
-                    .disabled(word.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .help("Add (Return)")
-            }
+                VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
+                    HStack(spacing: 10) {
+                        TextField("Word or misheard phrase", text: $drafts.word)
+                            .accessibilityLabel("Word or misheard phrase")
+                            .focused($focusWord)
+                            .softField(focused: focusWord)
+                            .onSubmit(add)
+                        TextField("Replace with…", text: $drafts.replacement)
+                            .accessibilityLabel("Replace with")
+                            .softField()
+                            .fieldWidth(220, yielding: 44)
+                            .onSubmit(add)
+                        Button("Add", action: add)
+                            .buttonStyle(SoftButtonStyle())
+                            .disabled(drafts.word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .help("Add (Return)")
+                    }
+                    if let problem = drafts.wordProblem { Text(problem).supportingText() }
+                }
             }
 
             if container.dictionary.entries.isEmpty {
@@ -51,8 +56,7 @@ struct VocabularyPage: View {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         if index > 0 { RowDivider() }
                         VocabularyLine(row: row) {
-                            removedEntry = container.dictionary.entries.first { $0.id == row.entryID }
-                            if let alias = row.alias { container.dictionary.removeAlias(alias, from: row.entryID) }
+                            removal = if let alias = row.alias { container.dictionary.removeAlias(alias, from: row.entryID) }
                             else { container.dictionary.remove(id: row.entryID) }
                         }
                     }
@@ -88,22 +92,16 @@ struct VocabularyPage: View {
         return out.filter { $0.term.lowercased().contains(q) || ($0.alias?.lowercased().contains(q) ?? false) }
     }
 
+    private var drafts: EditingDrafts { container.navigation.drafts }
+
     private func add() {
-        let w = word.trimmingCharacters(in: .whitespaces)
-        let r = replacement.trimmingCharacters(in: .whitespaces)
-        guard !w.isEmpty else { return }
-        if r.isEmpty {
-            container.dictionary.add(DictionaryEntry(term: w))
-        } else if let existing = container.dictionary.entries.first(where: { $0.term == r }) {
-            var e = existing
-            if !e.aliases.contains(w) { e.aliases.append(w) }
-            container.dictionary.update(e)
-        } else {
-            container.dictionary.add(DictionaryEntry(term: r, aliases: [w]))
+        drafts.addWord(to: container.dictionary)
+        // Return ends editing while the focus state still says focused, so ask for it again.
+        focusWord = false
+        Task {
+            await Task.yield()
+            focusWord = true
         }
-        word = ""
-        replacement = ""
-        focusWord = true
     }
 }
 

@@ -188,6 +188,9 @@ enum DebugRender {
         if let pins = env["GLYVOX_RENDER_PINNED_MODELS"], !usesSharedSettings || LocalE2E.isActive {
             container.settings.pinnedSpeechModels = Set(pins.split(separator: ",").map(String.init))
         }
+        // Text that is not saved yet, with the reason beside it (AD-326): profiles, base-prompt,
+        // language-notes and vocabulary.
+        if LocalE2E.isActive, env["GLYVOX_RENDER_UNSAVED"] == "1" { PreviewData.leaveUnsaved(on: pageName, in: container) }
         container.navigation.sidebarCollapsed = env["GLYVOX_RENDER_SIDEBAR_COLLAPSED"] == "1"
         if let position = env["GLYVOX_RENDER_HUD_TIMER"].flatMap(HUDTimerOptions.Position.init(rawValue:)) {
             container.settings.hudTimer = HUDTimerOptions(isEnabled: true, position: position)

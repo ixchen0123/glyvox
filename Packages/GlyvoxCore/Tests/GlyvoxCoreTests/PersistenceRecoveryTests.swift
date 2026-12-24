@@ -37,9 +37,9 @@ final class PersistenceRecoveryTests: XCTestCase {
         let store = DictionaryStore(directory: folder)
         let entry = DictionaryEntry(term: "Glyvox", aliases: ["gly vox", "glee vox"])
         store.add(entry)
-        store.removeAlias("gly vox", from: entry.id)
+        let removal = try XCTUnwrap(store.removeAlias("gly vox", from: entry.id))
         XCTAssertEqual(DictionaryStore(directory: folder).entries.first?.aliases, ["glee vox"])
-        store.restore(entry)
+        store.undo(removal)
         XCTAssertEqual(store.entries.first?.aliases, entry.aliases)
     }
 

@@ -4,33 +4,56 @@ import SwiftUI
 struct BaseSystemPromptEditor: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
-    @State private var draft = ""
+
+    private var store: ProfileStore { container.profiles }
+    private var drafts: EditingDrafts { container.navigation.drafts }
+    private var draft: Binding<String> {
+        Binding(get: { drafts.text(.base, in: store) }, set: { drafts.type($0, for: .base, in: store) })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
             Text("Base system prompt").appFont(.sheetTitle)
             Text("Shared across AI profiles; profile instructions are added automatically.")
                 .supportingText()
-            ProfileTextEditor(title: String(localized: "Base system prompt"), text: $draft, height: 320, showsTitle: false)
+            ProfileTextEditor(title: String(localized: "Base system prompt"), text: draft, height: 320, showsTitle: false)
+            if drafts.changedElsewhere(.base, in: store) {
+                ChangedElsewhereNotice(name: String(localized: "Base system prompt")) { drafts.discard(.base) }
+            }
             HStack {
-                Button("Restore Defaults") { draft = PromptBuilder.defaultBaseRules }
-                    .disabled(draft == PromptBuilder.defaultBaseRules)
+                Button("Restore Defaults") { draft.wrappedValue = PromptBuilder.defaultBaseRules }
+                    .disabled(draft.wrappedValue == PromptBuilder.defaultBaseRules)
                 Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancel") {
+                    drafts.discard(.base)
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    container.profiles.setBaseRules(draft)
+                    drafts.saveBase(to: store)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
                 .primaryButtonStyle()
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .buttonStyle(SoftButtonStyle())
         }
         .padding(Theme.pagePadding)
         .frame(width: 620)
         .background { PageSurface() }
-        .onAppear { draft = container.profiles.baseRules }
+    }
+}
+
+/// Another window or the `glyvox` command saved a different text meanwhile.
+private struct ChangedElsewhereNotice: View {
+    let name: String
+    let load: () -> Void
+
+    var body: some View {
+        NoticeRow("The saved version of “\(name)” changed while you were editing. Saving replaces it.") {
+            Button("Load Saved Version", action: load)
+        }
     }
 }
 
@@ -39,8 +62,10 @@ struct BaseSystemPromptEditor: View {
 struct LanguageNotesEditor: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
-    @State private var drafts: [String: String] = [:]
     @State private var selection = "en"
+
+    private var store: ProfileStore { container.profiles }
+    private var drafts: EditingDrafts { container.navigation.drafts }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
@@ -64,18 +89,25 @@ struct LanguageNotesEditor: View {
             ProfileTextEditor(title: String(localized: "Language note"), text: draft, height: 300, showsTitle: false,
                               placeholder: String(localized: "No note is sent for this language."))
                 .accessibilityIdentifier("languageNotes.editor")
+            if let changed = drafts.noteChangedElsewhere(shown: selection, in: store) {
+                ChangedElsewhereNotice(name: name(changed)) { drafts.discard(.note(changed)) }
+            }
             HStack {
-                Button("Restore Default") { drafts[selection] = PromptBuilder.defaultLanguageNote(selection) ?? "" }
-                    .disabled(drafts[selection] == PromptBuilder.defaultLanguageNote(selection))
+                Button("Restore Default") { draft.wrappedValue = PromptBuilder.defaultLanguageNote(selection) ?? "" }
+                    .disabled(draft.wrappedValue == PromptBuilder.defaultLanguageNote(selection))
                 Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancel") {
+                    drafts.discardNotes()
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    container.profiles.setLanguageNotes(drafts)
+                    drafts.saveNotes(to: store)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
                 .primaryButtonStyle()
-                .disabled(!hasChanges)
+                .disabled(!drafts.editsNotes(in: store))
             }
             .buttonStyle(SoftButtonStyle())
         }
@@ -83,13 +115,13 @@ struct LanguageNotesEditor: View {
         .frame(width: 620)
         .background { PageSurface() }
         .onAppear {
-            drafts = Dictionary(uniqueKeysWithValues: PromptBuilder.languageNoteIDs.map { ($0, container.profiles.languageNote($0)) })
-            selection = inUse.first ?? "en"
+            // Unsaved text opens first when the editor comes back.
+            selection = noteIDs.first { drafts.isEdited(.note($0), in: store) } ?? inUse.first ?? "en"
         }
     }
 
     private var draft: Binding<String> {
-        Binding(get: { drafts[selection] ?? "" }, set: { drafts[selection] = $0 })
+        Binding(get: { drafts.text(.note(selection), in: store) }, set: { drafts.type($0, for: .note(selection), in: store) })
     }
 
     /// Notes the next dictation adds, in the order the prompt adds them.
@@ -107,21 +139,15 @@ struct LanguageNotesEditor: View {
             .sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending }
     }
 
-    private var hasChanges: Bool {
-        PromptBuilder.languageNoteIDs.contains { id in
-            (drafts[id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) != container.profiles.languageNote(id)
-        }
-    }
-
     /// The Chinese note covers Mandarin and Cantonese, so it is named for the language.
     private func name(_ id: String) -> String {
         id == "zh" ? String(localized: "Chinese", comment: "Language notes: the note for Mandarin and Cantonese") : SpeechLanguagePolicy.languageLabel(id)
     }
 
     private func choiceLabel(_ id: String) -> String {
-        let text = drafts[id].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        if text == "" { return String(localized: "\(name(id)) (off)", comment: "Language notes: a language whose note was emptied") }
-        if let text, text != PromptBuilder.defaultLanguageNote(id) {
+        let text = drafts.text(.note(id), in: store).trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return String(localized: "\(name(id)) (off)", comment: "Language notes: a language whose note was emptied") }
+        if text != PromptBuilder.defaultLanguageNote(id) {
             return String(localized: "\(name(id)) (edited)", comment: "Language notes: a language whose note differs from the default")
         }
         return name(id)

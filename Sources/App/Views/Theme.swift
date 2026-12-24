@@ -308,6 +308,28 @@ extension View {
     }
 }
 
+/// What a number field shows while it differs from the saved value (AD-326).
+struct NumberDraft: Equatable {
+    private(set) var text: String
+
+    init(_ value: Int) { text = String(value) }
+
+    mutating func type(_ typed: String) { text = typed }
+
+    /// A field nobody typed in follows a change made elsewhere, so leaving it cannot undo that change.
+    mutating func follow(from old: Int, to new: Int, isEditing: Bool) {
+        if !isEditing || text == String(old) { text = String(new) }
+    }
+
+    /// The number to save. Nil when nothing readable was typed or it is saved already, so a
+    /// default stays a default.
+    mutating func commit(over saved: Int, in range: ClosedRange<Int>) -> Int? {
+        let typed = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)).map { min(max($0, range.lowerBound), range.upperBound) }
+        text = String(typed ?? saved)
+        return typed == saved ? nil : typed
+    }
+}
+
 /// An editable numeric setting with the native stepper available for small changes.
 struct SettingsNumberStepper: View {
     @Environment(\.textScale) private var textScale
@@ -317,7 +339,7 @@ struct SettingsNumberStepper: View {
     let step: Int
     let unit: String
 
-    @State private var draft: String
+    @State private var draft: NumberDraft
     @FocusState private var isEditing: Bool
 
     init(title: LocalizedStringResource, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1,
@@ -327,12 +349,12 @@ struct SettingsNumberStepper: View {
         self.range = range
         self.step = step
         self.unit = String(localized: unit)
-        self._draft = State(initialValue: String(value.wrappedValue))
+        self._draft = State(initialValue: NumberDraft(value.wrappedValue))
     }
 
     var body: some View {
         HStack(spacing: 6) {
-            TextField(title, text: $draft)
+            TextField(title, text: Binding(get: { draft.text }, set: { draft.type($0) }))
                 .multilineTextAlignment(.trailing)
                 .focused($isEditing)
                 .softField(focused: isEditing)
@@ -346,12 +368,14 @@ struct SettingsNumberStepper: View {
                 stepButton("plus", label: String(localized: "Increase \(title)"), by: step)
             }
         }
-        .onChange(of: value) { _, newValue in
-            if !isEditing { draft = String(newValue) }
+        .onChange(of: value) { oldValue, newValue in
+            draft.follow(from: oldValue, to: newValue, isEditing: isEditing)
         }
         .onChange(of: isEditing) { _, editing in
             if !editing { commit() }
         }
+        // Leaving the page removes the field before it loses focus.
+        .onDisappear(perform: commit)
     }
 
     /// Raised square buttons replace the native stepper arrows.
@@ -370,16 +394,11 @@ struct SettingsNumberStepper: View {
 
     private func set(_ newValue: Int) {
         value = min(max(newValue, range.lowerBound), range.upperBound)
-        draft = String(value)
+        draft = NumberDraft(value)
     }
 
     private func commit() {
-        guard let entered = Int(draft.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-            draft = String(value)
-            return
-        }
-        value = min(max(entered, range.lowerBound), range.upperBound)
-        draft = String(value)
+        if let entered = draft.commit(over: value, in: range) { value = entered }
     }
 }
 

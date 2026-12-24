@@ -15,6 +15,29 @@ enum PreviewData {
         return AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: dir)
     }()
 
+    /// Leaves text that cannot be saved as it is on one page or editor, for its render.
+    static func leaveUnsaved(on page: String, in container: AppContainer) {
+        let drafts = container.navigation.drafts, store = container.profiles
+        switch page {
+        case "profiles":
+            drafts.beginRename(store.activeProfile)
+            drafts.typeName(store.profiles.first { $0.id != store.activeProfileID }?.displayName ?? "")
+            drafts.commitName(in: store)
+        case "base-prompt":
+            drafts.type(store.baseRules + "\nKeep every product name in English.", for: .base, in: store)
+            store.setBaseRules(store.baseRules + "\nWrite dates as 2026-01-31.")
+        case "language-notes":
+            let language = container.speechConfig.refinementLanguages().lazy.compactMap(PromptBuilder.languageNoteID).first ?? "en"
+            drafts.type(store.languageNote(language) + "\n- Keep short sentences.", for: .note(language), in: store)
+            store.setLanguageNotes([language: store.languageNote(language) + "\n- Keep lists."])
+        case "vocabulary":
+            if container.dictionary.entries.isEmpty { container.dictionary.add(spelling: "Glyvox", misheardAs: ["gly vox"]) }
+            drafts.word = container.dictionary.entries.first?.term.lowercased() ?? ""
+            drafts.addWord(to: container.dictionary)
+        default: break
+        }
+    }
+
     /// The Home overview for sample history, computed by the real query.
     static func overview(days: Int? = nil) -> HistoryStore.Overview {
         guard let store = try? HistoryStore(inMemory: true) else { return .empty }

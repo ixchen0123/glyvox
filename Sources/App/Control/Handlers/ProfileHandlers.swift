@@ -98,6 +98,7 @@ enum ProfileHandlers {
         case .renamed, .unchanged: break
         case .empty: throw ControlError.invalid("A profile needs a name.")
         case .duplicate(let other): throw taken(other)
+        case .missing: throw ControlError.notFound("profile", profile.displayName)
         }
         try checkSaved(context)
         return try result(find(profile.id.uuidString, in: context.container), context)
@@ -130,10 +131,9 @@ enum ProfileHandlers {
         let profile = try find(name, in: context.container)
         guard profile.isBuiltIn else { throw ControlError.invalid("Only a built-in profile has an original to restore.") }
         let changed = !store.isDefault(profile)
-        if changed, !context.isDryRun {
-            store.resetProfile(id: profile.id)
-            try checkSaved(context)
-        }
+        if changed, !context.isDryRun { store.resetProfile(id: profile.id) }
+        // Also when nothing is left to change: an earlier reset may still not be on disk.
+        if !context.isDryRun { try checkSaved(context) }
         var outcome = try result(find(profile.id.uuidString, in: context.container), context)
         outcome.data["changed"] = .bool(changed)
         return outcome

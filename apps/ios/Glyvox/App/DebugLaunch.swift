@@ -3,7 +3,7 @@ import GlyvoxCore
 import Foundation
 
 /// Debug-only launch arguments for simulator screenshots, which cannot tap:
-/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|speech|refinement|keyboard-setup|onboarding|keyboard>`
+/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|profiles|vocabulary|vocabulary-exists|speech|refinement|keyboard-setup|onboarding|keyboard>`
 /// opens that screen (`session` is Home with a keyboard session shown as on), `-GlyvoxConfirm`
 /// opens the question before its deletion, and
 /// `-GlyvoxSampleData` fills History, the last result and Transcribe with samples. Release builds contain none of this.

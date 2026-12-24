@@ -86,6 +86,7 @@ enum NativeUIVerification {
         }
         if RenderMode.value("PROFILE_ONLY") == "1" {
             verifyProfileHeading(container, directory: directory)
+            verifyVocabularyEntry(container)
             return
         }
         verifyMicrophones(container, gate: gate, directory: directory)
@@ -107,6 +108,41 @@ enum NativeUIVerification {
         print("NATIVE_UI_PASS populated-vocabulary collapsed-shell light-dark")
     }
 
+    /// Replaces the focused field's text and presses a key, as a person would.
+    private static func type(_ text: String, key: String, code: UInt16, in window: NSWindow) {
+        guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor else {
+            preconditionFailure("The field for “\(text)” must have the keyboard focus")
+        }
+        editor.insertText(text, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+        pump()
+        window.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: window.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
+            isARepeat: false, keyCode: code)!)
+        pump()
+    }
+
+    /// Return adds a word and keeps the field, also when the word exists already.
+    private static func verifyVocabularyEntry(_ container: AppContainer) {
+        let words = container.dictionary, drafts = container.navigation.drafts
+        container.navigation.page = .vocabulary
+        let window = show(MainWindowView().environment(container), width: Theme.windowWidth, height: 640)
+        defer { close(window) }
+        func textFields(in view: NSView) -> [NSTextField] { [view as? NSTextField].compactMap(\.self) + view.subviews.flatMap(textFields) }
+        guard let field = window.contentView.map(textFields)?.first(where: { $0.placeholderString == String(localized: "Word or misheard phrase") }) else {
+            preconditionFailure("Vocabulary has no field for a word")
+        }
+        window.makeFirstResponder(field)
+        pump()
+        type("Swiftly", key: "\r", code: 36, in: window)
+        precondition(words.entries.map(\.term) == ["Swiftly"] && drafts.word.isEmpty, "Return must add the word")
+        type("swiftly", key: "\r", code: 36, in: window)
+        precondition(words.entries.map(\.term) == ["Swiftly"] && drafts.word == "swiftly" && drafts.wordProblem != nil,
+                     "A word that exists must stay in its field with the reason")
+        type("Swiftlet", key: "\r", code: 36, in: window)
+        precondition(words.entries.map(\.term) == ["Swiftly", "Swiftlet"] && drafts.word.isEmpty && drafts.wordProblem == nil)
+        print("NATIVE_UI_PASS vocabulary-return duplicate-stays")
+    }
+
     private static func verifyProfileHeading(_ container: AppContainer, directory: URL) {
         let profiles = container.profiles
         let active = profiles.activeProfileID
@@ -115,17 +151,7 @@ enum NativeUIVerification {
         let window = show(MainWindowView(profileSelection: other.id).environment(container),
                           appearance: .darkAqua, width: Theme.windowWidth, height: 640)
         defer { close(window) }
-        func edit(_ text: String, key: String, code: UInt16) {
-            guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor else {
-                preconditionFailure("The profile name must receive keyboard focus")
-            }
-            editor.insertText(text, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
-            pump()
-            window.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
-                windowNumber: window.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
-                isARepeat: false, keyCode: code)!)
-            pump()
-        }
+        func edit(_ text: String, key: String, code: UInt16) { type(text, key: key, code: code, in: window) }
         precondition(profiles.activeProfileID == active)
         precondition(press(id: "profiles.reviewBeforePasting", in: window))
         precondition(profiles.profiles.first { $0.id == other.id }?.reviewBeforePasting == true)
@@ -144,7 +170,9 @@ enum NativeUIVerification {
         precondition(press(id: "profiles.rename", in: window))
         edit(profiles.activeProfile.displayName, key: "\r", code: 36)
         precondition(profiles.profiles.first { $0.id == other.id }?.name == other.name)
-        precondition(press(id: "profiles.rename", in: window))
+        // A name another profile has stays in the field with the reason, ready to be changed.
+        precondition(container.navigation.drafts.name?.problem != nil, "The reason must stay beside a name that is taken")
+        capture(window, to: directory.appendingPathComponent("profile-name-taken.png"))
         edit("Review notes", key: "\r", code: 36)
         precondition(profiles.activeProfileID == active)
         precondition(press(id: "profiles.activate", in: window))

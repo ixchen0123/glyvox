@@ -131,7 +131,8 @@ enum DictionaryHandlers {
     // MARK: - Rules
 
     private static func find(_ query: String, in store: DictionaryStore) throws -> DictionaryEntry {
-        try ControlMatch.one(query, in: store.entries, kind: "dictionary entry", next: "glyvox dictionary list", id: \.id.uuidString,
+        if let exact = store.entries.first(where: { $0.term == query }) { return exact }
+        return try ControlMatch.one(query, in: store.entries, kind: "dictionary entry", next: "glyvox dictionary list", id: \.id.uuidString,
                              names: { [$0.term] }, describe: describe)
     }
 
@@ -146,8 +147,8 @@ enum DictionaryHandlers {
         return try values.map { try line($0, "misheard spelling") }.filter { seen.insert($0).inserted }
     }
 
-    /// Terms are the same whatever their case, as `dictionary edit <term>` finds them.
-    private static func same(_ first: String, _ second: String) -> Bool { ControlMatch.key(first) == ControlMatch.key(second) }
+    /// An accent makes another word: año is not ano.
+    private static func same(_ first: String, _ second: String) -> Bool { DictionaryStore.isSameSpelling(first, second) }
 
     private static func checkSaved(_ store: DictionaryStore) throws {
         guard store.persistenceError != nil else { return }

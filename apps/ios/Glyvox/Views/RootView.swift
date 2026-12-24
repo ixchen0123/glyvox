@@ -21,6 +21,10 @@ struct RootView: View {
             NavigationStack { HistoryDetailView(record: DebugLaunch.sampleRecords[1]) { nil } }
         } else if DebugLaunch.screen?.hasPrefix("transcript") == true {
             NavigationStack { TranscriptDetailView(documentID: transcribe.documents.first?.id ?? "") }
+        } else if DebugLaunch.screen?.hasPrefix("vocabulary") == true {
+            NavigationStack { VocabularyView() }
+        } else if DebugLaunch.screen == "profiles" {
+            NavigationStack { ProfilesView() }
         } else {
             tabs
         }

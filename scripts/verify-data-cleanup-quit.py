@@ -63,6 +63,13 @@ enum OperationDeadline {
         operation: @escaping @Sendable () async throws -> Value) async throws -> Value { try await operation() }
 }
 @MainActor final class StoreFixture { var persistenceError: String? }
+// Text typed on Profiles and Vocabulary; none is unsaved in these scenarios.
+@MainActor final class DraftsFixture {
+    var commits = 0
+    func commitName(in store: StoreFixture) { commits += 1 }
+    func hasUnsavedText(in store: StoreFixture) -> Bool { false }
+}
+@MainActor final class NavigationFixture { let drafts = DraftsFixture() }
 @MainActor final class DownloadsFixture {
     var isBusy = false
     func cancelAll() {}
@@ -93,6 +100,7 @@ enum LaunchOrigin {
     let pipeline = PipelineFixture()
     let dictionary = StoreFixture()
     let profiles = StoreFixture()
+    let navigation = NavigationFixture()
     let downloads = DownloadsFixture()
     let models = ModelsFixture()
     var media: MediaFixture? = nil
@@ -183,6 +191,12 @@ enum LaunchOrigin {
               app.shutdownCalls == 1, app.models.shutdownCalls == 1,
               app.mediaQueue?.suspensions == 1, app.meeting?.shutdownCalls == 1 else {
             print("FAIL: Quit must suspend the transcription queue and finish model and meeting shutdown exactly once")
+            exit(1)
+        }
+        // Saving after a reset or without the data lease would write what is not this app's to write.
+        let keepsNames = app.dataLease != nil && app.cleanup.finishedScope == nil
+        guard (app.navigation.drafts.commits > 0) == keepsNames else {
+            print("FAIL: Quit must finish a name being typed, but never write after a reset or without the data lease")
             exit(1)
         }
         print("PASS: \(CommandLine.arguments.last!) modal Quit; active cleanup fenced; shutdown completed")

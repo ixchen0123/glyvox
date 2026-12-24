@@ -63,6 +63,18 @@ struct StorageNotice: View {
     }
 }
 
+/// Shown until the person has read it: the saved file was replaced by a new one.
+struct SetAsideNotice: View {
+    let message: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        InlineNotice(message) {
+            Button("Dismiss", action: dismiss)
+        }
+    }
+}
+
 struct DictationRecovery: View {
     @Environment(AppContainer.self) private var container
     /// Try It hides Retry: practice never delivers to a kept recording's destination.

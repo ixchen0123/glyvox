@@ -125,7 +125,7 @@ struct ProfileAppRules: View {
                 }
             }
             let running = InstalledApplications.running().filter { app in
-                !store.appRules.contains { $0.match == .app(bundleID: app.bundleID) }
+                !store.appRules.contains { $0.match.covers(.app(bundleID: app.bundleID)) }
             }
             if !running.isEmpty {
                 Section("Open Apps") {

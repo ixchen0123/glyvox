@@ -196,7 +196,12 @@ written to a temporary sibling and renamed; an existing file is refused unless
   `speech-retirement` warning. The model still works, so `ok` and `ready` do not
   change. When the provider replaces the model by itself, the same check has state `ok`.
 - `status` reports anything that could not be saved and `doctor --retry` tries
-  again. A setting that applies at the next launch says `restartRequired`.
+  again. `doctor` also names a profiles or vocabulary file that could not be read
+  and was kept under another name. After Reset App every other command answers
+  `busy` until Glyvox is opened again. A setting that applies at the next launch
+  says `restartRequired`.
+- `dictionary add`, `edit` and `import` treat spellings that differ only in case or
+  width as one entry. An accent makes another word.
 - `behavior.open-at-login` reads and changes the macOS login item. Turning it on returns
   `setup_required` when the app is outside an Applications folder or when Login
   Items in System Settings does not allow it.

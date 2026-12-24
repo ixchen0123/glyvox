@@ -8,6 +8,12 @@ struct ProfilesView: View {
 
     var body: some View {
         SoftPage {
+            if let error = profiles.persistenceError {
+                SoftCard { StorageNotice(message: error, retry: profiles.retrySave) }
+            }
+            if let notice = profiles.setAsideNotice {
+                SoftCard { StorageNotice(message: notice, action: "OK", retry: profiles.dismissSetAsideNotice) }
+            }
             SoftSection(title: "Profile") {
                 ForEach(Array(profiles.profiles.enumerated()), id: \.element.id) { index, profile in
                     if index > 0 { RowDivider() }
@@ -49,6 +55,12 @@ struct VocabularyView: View {
 
     var body: some View {
         List {
+            if let error = dictionary.persistenceError {
+                Section { StorageNotice(message: error, retry: dictionary.retrySave) }
+            }
+            if let notice = dictionary.setAsideNotice {
+                Section { StorageNotice(message: notice, action: "OK", retry: dictionary.dismissSetAsideNotice) }
+            }
             Section {
                 ForEach(dictionary.entries) { entry in
                     Button { editing = entry } label: {
@@ -83,22 +95,45 @@ struct VocabularyView: View {
         .toolbar {
             Button { adding = true } label: { Label("Add Term", systemImage: "plus") }
         }
+        #if DEBUG
+        .onAppear {
+            guard DebugLaunch.screen == "vocabulary-exists" else { return }
+            dictionary.add(spelling: "Glyvox", misheardAs: ["gly vox"])
+            adding = true
+        }
+        #endif
         .sheet(isPresented: $adding) {
-            TermEditor(entry: nil) { dictionary.add($0) }
+            TermEditor(entry: nil) { dictionary.add(spelling: $0, misheardAs: $1) }
         }
         .sheet(item: $editing) { entry in
-            TermEditor(entry: entry) { dictionary.update($0) }
+            TermEditor(entry: entry) { dictionary.edit(id: entry.id, spelling: $0, misheardAs: $1) }
+        }
+    }
+}
+
+/// What could not be saved or read, with the one thing to do about it.
+private struct StorageNotice: View {
+    let message: String
+    var action: LocalizedStringKey = "Retry Saving"
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(message).font(.footnote).foregroundStyle(.secondary)
+            Button(action, action: retry).frame(minHeight: MobileTheme.touchTarget)
         }
     }
 }
 
 private struct TermEditor: View {
     let entry: DictionaryEntry?
-    let save: (DictionaryEntry) -> Void
+    /// The spelling and the misheard forms.
+    let save: (String, [String]) -> DictionaryStore.Outcome
 
     @Environment(\.dismiss) private var dismiss
     @State private var term = ""
     @State private var aliases = ""
+    @State private var problem: String?
 
     var body: some View {
         NavigationStack {
@@ -107,7 +142,11 @@ private struct TermEditor: View {
                     TextField("Spelling", text: $term)
                         .autocorrectionDisabled()
                 } footer: {
-                    Text("How the word should appear.")
+                    if let problem {
+                        Text(problem).foregroundStyle(.primary)
+                    } else {
+                        Text("How the word should appear.")
+                    }
                 }
                 Section {
                     TextField("Misheard as", text: $aliases)
@@ -121,21 +160,37 @@ private struct TermEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        let list = aliases.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                        var saved = entry ?? DictionaryEntry(term: "")
-                        saved.term = term.trimmingCharacters(in: .whitespaces)
-                        saved.aliases = list
-                        save(saved)
-                        dismiss()
-                    }
-                    .disabled(term.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Save", action: finish)
+                        .disabled(term.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }
+        .onChange(of: term) { problem = nil }
+        // Swiping the sheet away would lose what was typed without a word; Cancel says so.
+        .interactiveDismissDisabled(term != savedTerm || aliases != savedAliases)
         .onAppear {
-            term = entry?.term ?? ""
-            aliases = entry?.aliases.joined(separator: ", ") ?? ""
+            term = savedTerm
+            aliases = savedAliases
+        }
+        #if DEBUG
+        .task {
+            guard DebugLaunch.screen == "vocabulary-exists" else { return }
+            term = "glyvox"
+            await Task.yield()
+            finish()
+        }
+        #endif
+    }
+
+    private var savedTerm: String { entry?.term ?? "" }
+    private var savedAliases: String { entry?.aliases.joined(separator: ", ") ?? "" }
+
+    /// A refused term stays in the field with the reason.
+    private func finish() {
+        if case .exists(let other) = save(term, aliases.split(separator: ",").map(String.init)) {
+            problem = String(localized: "“\(other)” is already in Vocabulary.")
+        } else {
+            dismiss()
         }
     }
 }

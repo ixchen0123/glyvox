@@ -475,7 +475,13 @@ public final class AppSettings {
         defaults.removeObject(forKey: Self.practiceRestoreKey)
     }
 
-    /// Setup's one-click refinement choice is the user's own saved setting. Practice
+    /// The refinement provider the user chose, which practice switches off for a while.
+    public var chosenRefinement: LLMProviderKind {
+        access(keyPath: \.llm)
+        return (practiceRestore?.llm ?? llm).kind
+    }
+
+    /// A refinement choice made in setup or the menu is the user's own saved setting. Practice
     /// keeps its raw transcript, so a choice made while it runs is applied when
     /// practice ends, including after a restart, instead of being overwritten.
     public func chooseRefinement(_ kind: LLMProviderKind) {
@@ -485,7 +491,8 @@ public final class AppSettings {
         }
         var saved = practiceRestore ?? PracticeSettings(llm: llm, output: outputDestination)
         saved.llm.select(kind)
-        if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: Self.practiceRestoreKey) }
+        guard let data = try? JSONEncoder().encode(saved) else { return }
+        withMutation(keyPath: \.llm) { defaults.set(data, forKey: Self.practiceRestoreKey) }
     }
 
     /// Practice uses its explicitly chosen speech setup without changing the

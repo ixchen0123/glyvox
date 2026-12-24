@@ -74,6 +74,18 @@ then delivery (cursor, clipboard, file or script), and finally history.
   runs twice, every failure says why, unfinished work can be finished after a crash, and
   no provider keeps audio that no transcript names. Its normal run uses 30 seeds and the
   long one 1,000; a new step or outcome belongs in `TranscribeSequenceWorld`.
+- **What people wrote stays.** Text typed on Profiles and Vocabulary lives in
+  `EditingDrafts`, which belongs to `Navigation`, until it is saved: leaving the page,
+  closing the window or a command never drops it, quitting asks first, and an editor says
+  when the saved text changed meanwhile. `ProfileSequenceTests` runs random orders of
+  editing, commands, full disks, damaged and newer files, cleanup, Reset, dictation,
+  quitting and crashes through the production stores, drafts and command router. After
+  every step the page, the file and an independent record of what was asked for agree, a
+  failed save says so, deleted things stay deleted, rules name existing profiles and
+  fields of a newer version stay. It counts the steps that really ran and fails when one
+  kind never did, and every step has a deadline. The normal run uses 80 seeds and the long
+  one 1,000; a new edit, command or outcome belongs in `ProfileSequenceWorld`.
+  Drafts are not written to disk, so a crash loses what was not saved.
 - **Insertion pastes once and verifies.** Both insertion settings paste exactly
   once into the captured field and confirm by reading the text back; never retry
   a posted paste or probe an editor with an Accessibility text write. A receiver

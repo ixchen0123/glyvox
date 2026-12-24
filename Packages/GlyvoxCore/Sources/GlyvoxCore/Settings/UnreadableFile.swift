@@ -13,10 +13,18 @@ enum UnreadableFile {
 
     /// Deletes the copies set aside for `url`, when the data they hold is deleted.
     static func removeCopies(of url: URL) {
+        for copy in copies(of: url) { try? FileManager.default.removeItem(at: copy) }
+    }
+
+    /// The copy set aside last; its name starts with the time.
+    static func newestCopy(of url: URL) -> URL? {
+        copies(of: url).max { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    private static func copies(of url: URL) -> [URL] {
         let prefix = url.deletingPathExtension().lastPathComponent + ".unreadable-"
         let folder = url.deletingLastPathComponent()
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix(prefix) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
-        }
+        return ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { $0.hasPrefix(prefix) }.map { folder.appendingPathComponent($0) }
     }
 }

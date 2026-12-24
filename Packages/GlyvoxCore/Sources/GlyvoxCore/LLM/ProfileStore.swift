@@ -24,7 +24,11 @@ public final class ProfileStore {
     private var unreadableAppRules: [RawJSON] = []
     private var newerFields = NewerFields()
 
+    /// What is shown here is not on disk.
     public private(set) var persistenceError: String?
+    /// The saved file could not be read and is kept under another name. Saving again does not
+    /// hide this: it stays until the person dismisses it (AD-326).
+    public private(set) var setAsideNotice: String?
     private var unreadableOriginal = false
     private let fileURL: URL
 
@@ -98,7 +102,7 @@ public final class ProfileStore {
     public func addAppRule(_ match: AppProfileRule.Match, profileID: UUID, appName: String? = nil) -> AppProfileRule? {
         guard profiles.contains(where: { $0.id == profileID }) else { return nil }
         if case .family(.general) = match { return nil }
-        if let index = appRules.firstIndex(where: { $0.match == match }) {
+        if let index = appRules.firstIndex(where: { $0.match.covers(match) }) {
             appRules[index].profileID = profileID
             if let appName { appRules[index].appName = appName }
             save()
@@ -173,6 +177,8 @@ public final class ProfileStore {
         case renamed, unchanged, empty
         /// Another profile already shows or stores this name (its display name).
         case duplicate(String)
+        /// The profile was deleted meanwhile.
+        case missing
     }
 
     /// Renames to what the user typed, shown as typed from now on (AD-079). A name
@@ -185,7 +191,7 @@ public final class ProfileStore {
 
     func rename(id: UUID, to typed: String, localizingBuiltIn localize: (UUID) -> String?) -> RenameResult {
         let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let index = profiles.firstIndex(where: { $0.id == id }) else { return .unchanged }
+        guard let index = profiles.firstIndex(where: { $0.id == id }) else { return .missing }
         guard !name.isEmpty else { return .empty }
         guard name != profiles[index].displayName(localizingBuiltIn: localize) else { return .unchanged }
         if let other = profile(named: name, except: id, localizingBuiltIn: localize) {
@@ -222,8 +228,13 @@ public final class ProfileStore {
     }
 
     public func resetProfile(id: UUID) {
-        guard let d = RefinementProfile.defaultProfile(id: id),
+        guard var d = RefinementProfile.defaultProfile(id: id),
               let idx = profiles.firstIndex(where: { $0.id == id }) else { return }
+        // Another profile may have taken its name meanwhile. Two profiles never look the same.
+        if profile(named: d.name, except: id) != nil || profile(named: d.displayName, except: id) != nil {
+            d.name = profiles[idx].name
+            d.nameIsCustom = true
+        }
         profiles[idx] = d
         newerFields.forget(id)
         save()
@@ -267,13 +278,23 @@ public final class ProfileStore {
 
     // MARK: - Persistence
 
+    public func dismissSetAsideNotice() { setAsideNotice = nil }
+
+    private static func setAsideText(_ copy: URL) -> String {
+        String(localized: "Profiles could not be read. The original is preserved as \(copy.lastPathComponent) in the data folder. Defaults are shown until you restore your file.", bundle: .module)
+    }
+
     private func load() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            // Nothing was saved since the file was set aside, so the defaults still need an explanation.
+            setAsideNotice = UnreadableFile.newestCopy(of: fileURL).map(Self.setAsideText)
+            return
+        }
         let data = try? Data(contentsOf: fileURL)
         guard let data, let p = try? JSONDecoder().decode(Persisted.self, from: data) else {
             // A file that could not be opened may be intact, so it stays where it is.
             if data != nil, let backup = UnreadableFile.setAside(fileURL) {
-                persistenceError = String(localized: "Profiles could not be read. The original is preserved as \(backup.lastPathComponent) in the data folder. Defaults are shown until you restore your file.", bundle: .module)
+                setAsideNotice = Self.setAsideText(backup)
             } else {
                 unreadableOriginal = true
                 persistenceError = String(localized: "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions and reopen Glyvox.", bundle: .module)
@@ -293,10 +314,12 @@ public final class ProfileStore {
         activeProfileID = loaded.contains(where: { $0.id == p.activeProfileID }) ? p.activeProfileID : RefinementProfile.cleanID
         choosesProfileByApp = p.choosesProfileByApp ?? false
         // Keep one rule per app or family, each naming a profile that exists.
-        var seen = Set<AppProfileRule.Match>()
+        var seen: [AppProfileRule.Match] = []
         appRules = (p.appRules?.rules ?? []).filter { rule in
             guard loaded.contains(where: { $0.id == rule.profileID }), rule.match != .family(.general) else { return false }
-            return seen.insert(rule.match).inserted
+            guard !seen.contains(where: { $0.covers(rule.match) }) else { return false }
+            seen.append(rule.match)
+            return true
         }
         // Unreadable rules naming a profile that no longer exists are dropped too.
         unreadableAppRules = (p.appRules?.unreadable ?? []).filter { raw in

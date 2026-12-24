@@ -86,8 +86,9 @@ enum PromptHandlers {
             var notes = currentNotes(store)
             for id in ids where id != base { notes[id] = PromptBuilder.defaultLanguageNote(id) ?? "" }
             store.setLanguageNotes(notes)
-            try ProfileHandlers.checkSaved(context)
         }
+        // Also when nothing is left to change: an earlier reset may still not be on disk.
+        if !context.isDryRun { try ProfileHandlers.checkSaved(context) }
         return ControlResult(["prompts": .array(zip(ids, changed).map { ["id": .string($0), "changed": .bool($1)] })])
     }
 

@@ -10,6 +10,13 @@ struct QuitReview {
     let work: Set<Work>
     let wait: Wait
 
+    /// Quitting ends typing as leaving the field does; only a name that is taken still asks (AD-326).
+    @MainActor static func finishEditing(in app: AppContainer) {
+        // After a reset the stores still hold what was deleted; saving would bring it back.
+        guard app.dataLease != nil, app.cleanup.finishedScope != .reset else { return }
+        app.navigation.drafts.commitName(in: app.profiles)
+    }
+
     @MainActor static func pending(in app: AppContainer) -> Set<Work> {
         // A blocked copy or a completed reset has no open store to save.
         guard app.dataLease != nil, app.cleanup.finishedScope != .reset else { return [] }
@@ -24,7 +31,8 @@ struct QuitReview {
             pending.insert(.activePipeline)
         }
         if pipeline.hasRecoverableRecording || pipeline.historyStorageError != nil ||
-            app.dictionary.persistenceError != nil || app.profiles.persistenceError != nil || app.downloads.isBusy {
+            app.dictionary.persistenceError != nil || app.profiles.persistenceError != nil || app.downloads.isBusy ||
+            app.navigation.drafts.hasUnsavedText(in: app.profiles) {
             pending.insert(.other)
         }
         return pending
@@ -88,6 +96,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             // Repeated quit requests join the wait already running.
             if deliveryWait != nil || confirmingQuit { return .terminateCancel }
+            // Number fields save when they lose the keyboard.
+            NSApp.keyWindow?.makeFirstResponder(nil)
+            QuitReview.finishEditing(in: app)
             let review = QuitReview(work: QuitReview.pending(in: app), wait: wait)
             if review.shouldWait {
                 let draft = app.pipeline.keepPendingReview()

@@ -53,6 +53,12 @@ struct ReadinessChecks {
             return Check(id: "data", state: .problem, message: "Not saved to disk: \(unsaved.joined(separator: ", ")). Check free space and folder access.",
                          next: "glyvox doctor --retry")
         }
+        let setAside = [container.profiles.setAsideNotice.map { _ in "profiles" }, container.dictionary.setAsideNotice.map { _ in "vocabulary" }]
+            .compactMap(\.self)
+        if !setAside.isEmpty {
+            return Check(id: "data", state: .warning,
+                         message: "Could not be read and was kept under another name in the data folder: \(setAside.joined(separator: ", ")).")
+        }
         return Check(id: "data", state: .ok, message: "Local data is available.")
     }
 

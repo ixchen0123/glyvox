@@ -18,11 +18,12 @@ struct ProfilesPage: View {
             if let error = container.profiles.persistenceError {
                 StorageNotice(message: error) { container.profiles.retrySave() }
             }
-            if let profile = selectedProfile {
-                ProfileEditor(profile: profile, nameFocusRequest: $nameFocusRequest) { selection = $0 }
-                    .id(profile.id)
+            if let notice = container.profiles.setAsideNotice {
+                SetAsideNotice(message: notice) { container.profiles.dismissSetAsideNotice() }
             }
-            ProfileAppRules(selectedProfileID: selectedProfile?.id ?? container.profiles.activeProfileID)
+            ProfileEditor(profile: selectedProfile, nameFocusRequest: $nameFocusRequest) { selection = $0 }
+                .id(selectedProfile.id)
+            ProfileAppRules(selectedProfileID: selectedProfile.id)
             PageSection("Base system prompt") {
                 SettingsCard {
                     SettingRow(
@@ -51,6 +52,8 @@ struct ProfilesPage: View {
         } accessory: {
             HStack(spacing: Theme.sectionTitleSpacing) {
                 Button {
+                    // A name that is taken stays open with its reason first.
+                    guard drafts.commitName(in: container.profiles) else { return }
                     let newProfile = container.profiles.addNew()
                     selection = newProfile.id
                     nameFocusRequest = newProfile.id
@@ -60,10 +63,8 @@ struct ProfilesPage: View {
                 .primaryButtonStyle()
                 .accessibilityIdentifier("profiles.new")
                 Menu {
-                    if let profile = selectedProfile {
-                        profileActions(for: profile)
-                        Divider()
-                    }
+                    profileActions(for: selectedProfile)
+                    Divider()
                     Button("Reset All Profiles…", role: .destructive) { confirmation = .resetAll }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -78,7 +79,10 @@ struct ProfilesPage: View {
             }
         }
         .onAppear {
-            if selectedProfile == nil { selection = container.profiles.activeProfileID }
+            // Back to what was still being typed when the page went away.
+            if let renamed = drafts.name?.profileID { selection = renamed }
+            if selection == nil { selection = container.profiles.activeProfileID }
+            if presentedSheet == nil { presentedSheet = drafts.reopenEditor(in: container.profiles) }
             if let name = RenderMode.value("CONFIRM") { confirmation = .rendered(name, in: container.profiles) }
         }
         .sheet(item: $presentedSheet) { sheet in
@@ -120,6 +124,7 @@ struct ProfilesPage: View {
     private func profileActions(for profile: RefinementProfile) -> some View {
         Button("Rename Profile") { nameFocusRequest = profile.id }
         Button("Duplicate Profile") {
+            guard drafts.commitName(in: container.profiles) else { return }
             selection = container.profiles.duplicate(id: profile.id)?.id
         }
         Button("Preview Prompt…") { presentedSheet = .prompt(profile) }
@@ -132,11 +137,17 @@ struct ProfilesPage: View {
         }
     }
 
-    private var selectedProfile: RefinementProfile? {
-        container.profiles.profiles.first { $0.id == selection }
+    private var drafts: EditingDrafts { container.navigation.drafts }
+
+    private var selectedProfile: RefinementProfile { Self.shown(selection, in: container.profiles) }
+
+    /// The profile in use when the chosen one was deleted, here or by a command.
+    static func shown(_ selection: UUID?, in store: ProfileStore) -> RefinementProfile {
+        store.profiles.first { $0.id == selection } ?? store.activeProfile
     }
 
     private func perform(_ action: ProfileConfirmation) {
+        drafts.cancelRename()
         switch action {
         case .reset(let profile):
             container.profiles.resetProfile(id: profile.id)
@@ -151,7 +162,7 @@ struct ProfilesPage: View {
     }
 }
 
-private enum ProfileSheet: Identifiable, Equatable {
+enum ProfileSheet: Identifiable, Equatable {
     case basePrompt
     case languageNotes
     case prompt(RefinementProfile)

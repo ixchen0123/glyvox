@@ -8,6 +8,15 @@ public struct AppProfileRule: Codable, Sendable, Equatable, Hashable, Identifiab
     public enum Match: Codable, Sendable, Equatable, Hashable {
         case app(bundleID: String)
         case family(AppFamily)
+
+        /// Names the same app or family. macOS ignores case in bundle identifiers.
+        public func covers(_ other: Match) -> Bool {
+            switch (self, other) {
+            case (.app(let mine), .app(let others)): mine.caseInsensitiveCompare(others) == .orderedSame
+            case (.family(let mine), .family(let others)): mine == others
+            default: false
+            }
+        }
     }
 
     public var id: UUID
@@ -30,10 +39,7 @@ public struct AppProfileRule: Codable, Sendable, Equatable, Hashable, Identifiab
     /// The rule for `bundleID`: an app's own rule wins over its family's.
     public static func rule(for bundleID: String?, in rules: [AppProfileRule]) -> AppProfileRule? {
         guard let bundleID, !bundleID.isEmpty else { return nil }
-        if let own = rules.first(where: {
-            if case .app(let id) = $0.match { return id.caseInsensitiveCompare(bundleID) == .orderedSame }
-            return false
-        }) { return own }
+        if let own = rules.first(where: { $0.match.covers(.app(bundleID: bundleID)) }) { return own }
         let family = AppFamily.classify(bundleID: bundleID)
         guard family != .general else { return nil }
         return rules.first { $0.match == .family(family) }

@@ -63,6 +63,10 @@ struct ControlRouter {
             throw ControlError(.unsupported, "“\(spec.id)” is not available in this version of Glyvox.")
         }
         var values = try CommandValidator.validate(request.args, for: spec)
+        if container.cleanup.finishedScope == .reset, !Self.availableDuringMaintenance.contains(spec.id) {
+            // The stores still hold what was deleted, and saving would bring it back.
+            throw ControlError(.busy, "Glyvox was reset. Quit it and open it again first.")
+        }
         if container.cleanup.blocksWork || container.cleanup.isRunning, !Self.availableDuringMaintenance.contains(spec.id) {
             throw ControlError(.busy, "Glyvox is cleaning up its data. Finish it in the Glyvox window, then try again.",
                                next: "Settings")

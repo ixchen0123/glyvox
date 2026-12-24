@@ -15218,6 +15218,34 @@
         }
       }
     },
+    "Load Saved Version" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargar versión guardada"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存済みの内容を読み込む"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "载入已保存的版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "載入已儲存的版本"
+          }
+        }
+      }
+    },
     "login item" : {
       "localizations" : {
         "es" : {
@@ -16448,6 +16476,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音已儲存在「轉錄」中，但無法儲存名稱。"
+          }
+        }
+      }
+    },
+    "The saved version of “%@” changed while you were editing. Saving replaces it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión guardada de “%@” cambió mientras editabas. Si guardas, la reemplazarás."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の保存済みの内容が編集中に変わりました。保存すると、その内容は置き換えられます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你编辑期间，已保存的“%@”有了改动。保存会覆盖这些改动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你編輯期間，已儲存的「%@」有了改動。儲存會蓋過這些改動。"
           }
         }
       }
@@ -39838,6 +39894,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」"
+          }
+        }
+      }
+    },
+    "“%@” is already in Vocabulary." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ya está en Vocabulario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はすでに語彙にあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已在词汇中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已在詞彙中。"
           }
         }
       }

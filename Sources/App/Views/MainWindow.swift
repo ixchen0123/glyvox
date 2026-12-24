@@ -52,6 +52,8 @@ final class Navigation {
     /// A cleanup confirmation is being prepared or is on screen. Its scope must not
     /// change under the person reading it.
     var isConfirmingCleanup = false
+    /// What was typed and is not saved yet outlives the page it was typed on.
+    let drafts = EditingDrafts()
 
     func openRefinement() {
         page = .models
