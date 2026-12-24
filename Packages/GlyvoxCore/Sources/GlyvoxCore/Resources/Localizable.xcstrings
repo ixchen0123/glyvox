@@ -1664,30 +1664,30 @@
         }
       }
     },
-    "Allow Accessibility access in System Settings to insert text." : {
+    "In System Settings, allow Glyvox to insert text." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite el acceso de Accesibilidad en Ajustes del Sistema para insertar texto."
+            "value" : "En Ajustes del Sistema, permite que Glyvox inserte texto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "テキストを挿入するには、システム設定で「アクセシビリティ」を許可してください。"
+            "value" : "システム設定で、Glyvox にテキストの挿入を許可してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“系统设置”中允许“辅助功能”，才能插入文本。"
+            "value" : "请在“系统设置”中允许 Glyvox 插入文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「系統設定」中允許「輔助使用」，才能插入文字。"
+            "value" : "請在「系統設定」中允許 Glyvox 插入文字。"
           }
         }
       }

@@ -82,7 +82,7 @@ public enum RecordingPrerequisites {
             try reject(microphoneNotAllowed, .permission); return
         }
         guard !insertionEnabled || environment.accessibilityAuthorized else {
-            try reject(String(localized: "Allow Accessibility access in System Settings to insert text.", bundle: .module), .permission); return
+            try reject(String(localized: "In System Settings, allow Glyvox to insert text.", bundle: .module), .permission); return
         }
         guard let device = microphone.resolve(in: environment.devices, systemDefaultID: environment.defaultDeviceID) else {
             try reject(String(localized: "Microphone unavailable. Choose an input in Settings.", bundle: .module), .microphone); return
