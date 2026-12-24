@@ -67,6 +67,7 @@ final class TranscribeControllerTests: XCTestCase {
         var fail: ((any Error) -> Void)?
         var allowsMicrophone = true
         let clock = Clock()
+        let activities = FixtureActivities()
 
         init(_ folder: URL, history: HistoryStore? = nil, service: Service? = nil) throws {
             let history = try history ?? HistoryStore(directory: folder)
@@ -86,7 +87,7 @@ final class TranscribeControllerTests: XCTestCase {
                     let recording = try MicrophoneRecording(directory: directory, disk: RecordingDisk(), now: { clock.seconds.withLock { $0 } }, onFailure: onFailure)
                     launch?.fail = { onFailure(recording.id, $0) }
                     return recording
-                })
+                }, activity: LiveActivityController(system: activities))
             controller.configuration.selectModelChoice("gguf:whisper-base")
             launch = self
         }
@@ -122,11 +123,14 @@ final class TranscribeControllerTests: XCTestCase {
             let folder = try folder(), launch = try Launch(folder)
             await launch.controller.startRecording()
             XCTAssertTrue(launch.controller.isRecording, launch.controller.issue ?? "")
+            XCTAssertEqual(launch.activities.shown?.situation(isStale: false), .recording)
+            XCTAssertEqual(launch.activities.shown?.recordingStartedAt, launch.controller.recordingStartedAt)
             launch.recorder.play(seconds: 3)
             if let cause = cause as? AudioRecorderError { launch.recorder.interruptionHandler?(cause) } else { launch.fail?(cause) }
             try await launch.settle()
             XCTAssertFalse(launch.controller.isRecording)
             XCTAssertFalse(launch.recorder.isRecording, "The microphone closes at once")
+            XCTAssertTrue(launch.activities.open.isEmpty, "The Live Activity never outlives the microphone (AD-352)")
             XCTAssertEqual(launch.controller.issue, sentence + " What you recorded until then is saved.")
             let document = try XCTUnwrap(launch.controller.documents.first)
             let asset = try XCTUnwrap(launch.history.recording(id: XCTUnwrap(document.recordingID)))
@@ -153,6 +157,7 @@ final class TranscribeControllerTests: XCTestCase {
         await launch.controller.startRecording()
         XCTAssertFalse(launch.controller.microphoneDenied)
         XCTAssertFalse(launch.controller.isRecording)
+        XCTAssertEqual(launch.activities.requests, 0, "Nothing recorded, nothing to show")
         XCTAssertEqual(try drafts(in: folder), 0)
         // Open without sound for longer than a headset needs to connect.
         launch.recorder.refuses = false

@@ -390,7 +390,7 @@ final class DictationController {
                                          recordingLimit: dictation.recordingLimit)
         store?.state = state
         KeyboardBridge.post(.state)
-        activity.show(state)
+        activity.show(state, inApp: origin == .app)
     }
 
     /// The keyboard and Home count down by themselves; the Live Activity needs this one update.
@@ -433,7 +433,7 @@ final class DictationController {
 
     /// The Live Activity of a session with a recording waiting for a retry.
     func debugShowKeptActivity(endingAt date: Date) {
-        activity.show(KeyboardBridge.State(phase: .ready, endsAt: date, updatedAt: Date(), keepsRecording: true))
+        activity.show(KeyboardBridge.State(phase: .ready, endsAt: date, updatedAt: Date(), keepsRecording: true), inApp: false)
     }
     #endif
 

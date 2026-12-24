@@ -22,7 +22,10 @@ final class TranscribeController {
     private var started: (id: String, issue: String?)?
     /// Why a transcript could not be deleted. It shows even after its page was left.
     var failedDeletion: FailedDeletion?
-    private(set) var recordingStartedAt: Date?
+    /// The Live Activity follows it, so no way of ending a recording leaves one behind.
+    private(set) var recordingStartedAt: Date? {
+        didSet { activity.showRecording(since: recordingStartedAt) }
+    }
     private(set) var issue: String?
     /// iOS asks for the microphone only once; after a no, only its Settings app can allow it.
     private(set) var microphoneDenied = false
@@ -47,6 +50,7 @@ final class TranscribeController {
     @ObservationIgnored private let recorder: any AudioRecording
     @ObservationIgnored private let requestMicrophone: () async -> Bool
     @ObservationIgnored private let makeRecording: RecordingFactory
+    @ObservationIgnored private let activity: LiveActivityController
     @ObservationIgnored private var recording: MicrophoneRecording?
     @ObservationIgnored private var audioWatch: Task<Void, Never>?
     /// The last recording being saved, and interrupted ones being recovered.
@@ -68,12 +72,14 @@ final class TranscribeController {
     init(history: HistoryStore?, factory: EngineFactory, directory: URL, speech: ASRConfig,
          defaults: UserDefaults = .standard, runner: MediaJobRunner? = nil, recorder: any AudioRecording = TranscribeController.microphone(),
          requestMicrophone: @escaping () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() },
-         makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) }) {
+         makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) },
+         activity: LiveActivityController = LiveActivityController()) {
         self.history = history
         self.defaults = defaults
         self.recorder = recorder
         self.requestMicrophone = requestMicrophone
         self.makeRecording = makeRecording
+        self.activity = activity
         MediaJobRunner.removeLeftovers(in: directory)
         try? FileManager.default.removeItem(at: Self.imports)
         draftsDirectory = directory.appendingPathComponent("MeetingDrafts", isDirectory: true)
