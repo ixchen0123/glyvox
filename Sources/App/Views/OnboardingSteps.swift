@@ -472,7 +472,7 @@ struct OnboardingPracticeStep: View {
     private var gesture: HotkeyGesture {
         container.settings.hotkeyBehavior.gesture(triggerDelayMilliseconds: container.settings.triggerDelayMilliseconds)
     }
-    private var chosen: ASRConfig { container.settings.pendingOnboardingSpeech ?? container.settings.asr }
+    private var chosen: ASRConfig { container.onboardingSpeech }
     private var pendingDownload: ModelDownloadState? {
         guard chosen.kind.isLocal, !LocalModels.isInstalled(chosen) else { return nil }
         return ModelDownloadState(container.downloads.jobs[chosen.engineID], saved: nil)
@@ -576,7 +576,7 @@ struct OnboardingPracticeStep: View {
 
     @ViewBuilder private var status: some View {
         let download = pendingDownload
-        if let issue = languageIssue {
+        if let issue = container.onboardingLanguageIssue {
             NoticeRow(issue) {
                 Button("Change Language") { changeStep(.speech) }
                     .disabled(busy)
@@ -633,11 +633,6 @@ struct OnboardingPracticeStep: View {
             }
         }
         .accessibilityIdentifier("onboarding.model-readiness")
-    }
-
-    private var languageIssue: String? {
-        do { _ = try SpeechLanguagePolicy.resolve(container.speechConfig); return nil }
-        catch { return error.localizedDescription }
     }
 }
 

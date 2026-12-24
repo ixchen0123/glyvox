@@ -80,7 +80,7 @@ import XCTest
             settings.beginOnboardingPractice()
             settings.beginOnboardingPractice()
             XCTAssertEqual(settings.recordingRefinement.kind, .none)
-            XCTAssertEqual(settings.recordingDestination, .cursor)
+            XCTAssertEqual(settings.effectiveProfile(RefinementProfile.defaults[0]).output, .cursor)
             let restored = AppSettings(defaults: defaults)
             XCTAssertEqual(restored.llm.kind, .anthropic)
             XCTAssertEqual(restored.outputDestination, .script)
@@ -142,7 +142,7 @@ import XCTest
                 settings.llm.select(.appleIntelligence)
                 XCTAssertTrue(settings.isOnboardingPractice)
                 XCTAssertEqual(settings.recordingRefinement.kind, .none, "Practice keeps delivering the raw transcript")
-                XCTAssertEqual(settings.recordingDestination, .cursor)
+                XCTAssertEqual(settings.effectiveProfile(RefinementProfile.defaults[0]).output, .cursor)
                 XCTAssertEqual(AppSettings(defaults: defaults).llm.kind, .appleIntelligence,
                                "A restart during practice keeps the choice")
                 XCTAssertEqual(AppSettings(defaults: defaults).outputDestination, returning ? .script : .cursor)

@@ -174,7 +174,7 @@ struct MenuView: View {
                 }
             }
             .pickerStyle(.inline)
-            if profile.deliversToCursor(appDefault: container.settings.outputDestination) {
+            if container.settings.effectiveProfile(profile).deliversToCursor(appDefault: container.settings.outputDestination) {
                 Divider()
                 // Bind the ID displayed when this menu opened, including automatic app rules.
                 Toggle(isOn: Binding(get: {

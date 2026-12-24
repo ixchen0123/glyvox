@@ -410,7 +410,8 @@ final class ProfileOutputTests: XCTestCase {
             profile.sendsAutomatically = true
             settings.beginOnboardingPractice()
             let practice = settings.effectiveProfile(profile)
-            XCTAssertNil(practice.output)
+            settings.outputDestination = .script
+            XCTAssertTrue(practice.deliversToCursor(appDefault: settings.outputDestination))
             XCTAssertFalse(practice.sendsAutomatically)
             settings.endOnboardingPractice()
         }

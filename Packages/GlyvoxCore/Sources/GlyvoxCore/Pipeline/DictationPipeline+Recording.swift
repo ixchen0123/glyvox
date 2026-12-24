@@ -102,7 +102,7 @@ extension DictationPipeline {
 
     /// `profile`'s own destination applies over the app's Output setting (AD-104).
     func selectedOutput(profile: RefinementProfile? = nil) -> OutputSnapshot {
-        OutputSnapshot(destination: settings.recordingDestination, scriptPath: settings.outputScriptPath,
+        OutputSnapshot(destination: settings.outputDestination, scriptPath: settings.outputScriptPath,
                        insertionMethod: settings.insertionMethod, profileOutput: profile?.output)
     }
 

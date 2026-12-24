@@ -180,6 +180,15 @@ final class SetupSequenceTests: XCTestCase {
         await assertHolds([.step(.advance), .step(.pickLocal, .second), .step(.advance), .step(.setLanguage, .second), .step(.downloadArrives)], reaches: .wrongLanguage)
     }
 
+    /// Try It once asked to download the default model, which nobody had chosen.
+    func testAModelWaitsForALanguageItUnderstands() async {
+        let waiting: [SetupStep] = [.step(.advance), .step(.pickLocal, .second), .step(.advance), .step(.setLanguage, .second), .step(.downloadArrives)]
+        let toTryIt = waiting + [.step(.grantAccess), .step(.advance), .step(.advance)]
+        await assertHolds(toTryIt + [.step(.setLanguage, .first)] + Self.practise + [.step(.advance)], reaches: .languageFits)
+        await assertHolds(toTryIt + [.step(.crash), .step(.jumpBack, .second), .step(.setLanguage, .first), .step(.advance)], reaches: .languageFits)
+        await assertHolds(waiting + [.step(.setUpLater), .step(.setLanguage, .first)], reaches: .wrongLanguage)
+    }
+
     func testAModelThatArrivesAfterSetUpLaterChangesNothing() async {
         await assertHolds([.step(.advance), .step(.pickLocal, .second), .step(.advance), .step(.setUpLater), .step(.downloadArrives)], reaches: .arrivedAfterwards)
     }
@@ -221,7 +230,7 @@ struct SetupSequenceGenerator: RandomNumberGenerator {
     /// In the first scene of a seed: how often that scene has come round. Its choices follow it,
     /// so few seeds already reach them all.
     private var round: Int?
-    private static let scenes = 18
+    private static let scenes = 19
 
     /// Never a multiple of the step below: seed 6 would then be seed 5 without its first number.
     init(seed: UInt64) { state = seed }
@@ -306,6 +315,9 @@ struct SetupSequenceGenerator: RandomNumberGenerator {
             return speech() + [step(.downloadArrives), step(.cleanUpHistory), one(.quit, .openAtLogin), step(.openApp)]
         case 16: // A dictation outside setup.
             return speech() + [step(.downloadArrives), step(.grantAccess), step(.setUpLater), step(.menuRefinement), one(.switchProfile, .bindSpeech, .sendToCopy), step(.startDictation), step(.replay), step(.finishDictation)]
+        case 17: // A language the model lacks, and then one it understands.
+            return [step(.advance), .step(.pickLocal, .second), step(.advance), .step(.setLanguage, .second)] + steps(.downloadArrives, .grantAccess, .advance, .advance)
+                + [.step(one(.setLanguage, .setUpLater, .crash).kind, .first), .step(.setLanguage, .first), step(.focusEditor), step(.startDictation), step(.finishDictation), step(.advance)]
         default: // Back and forth.
             return practice() + [step(.back), step(.advance), step(.jumpBack), step(.advance), step(.advance), one(.openAtLogin, .closeWindow), step(.openApp)]
         }

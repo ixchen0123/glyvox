@@ -99,6 +99,12 @@ final class OnboardingFlow {
         container?.downloads.markFailuresSeen()
     }
 
+    /// The model or language changed, perhaps to one that the waiting model understands.
+    func speechChanged() {
+        container?.applyOnboardingSpeechIfReady()
+        updateDictationPause()
+    }
+
     /// Dictation pauses while practicing the keys, and in Try It until the chosen model
     /// has finished downloading, so a press can never start the wrong engine.
     func updateDictationPause() {
@@ -109,32 +115,40 @@ final class OnboardingFlow {
 
 extension AppContainer {
     /// Set Up Later, or any page opened instead. Practice ends first, because it hides what the
-    /// chosen profile needs.
+    /// chosen profile needs. Models then explains a model that waited for another language.
     func putOffSetup() {
         settings.endOnboardingPractice()
+        if let chosen = settings.pendingOnboardingSpeech, onboardingLanguageIssue != nil {
+            languageBlockedModels.insert(chosen.engineID)
+        }
         settings.onboarding.dismiss(missingEssentials: missingSetupStep != nil)
     }
 
     /// Onboarding's speech choice becomes the app default once it can be used. A choice
-    /// left behind by Set Up Later never overrides a later selection, and a model that does not
-    /// support a language chosen meanwhile is explained in Models instead (AD-280).
+    /// left behind by Set Up Later never overrides a later selection. A model that does not
+    /// support a language chosen meanwhile stays chosen, and Try It asks for another language:
+    /// dropping it offered to download the default model instead (AD-347).
     func applyOnboardingSpeechIfReady() {
         let progress = settings.onboarding
         guard progress.isPresented, let chosen = settings.pendingOnboardingSpeech,
-              !chosen.kind.isLocal || LocalModels.isInstalled(chosen) else { return }
+              !chosen.kind.isLocal || LocalModels.isInstalled(chosen), onboardingLanguageIssue == nil else { return }
         progress.chooseSpeech(nil)
         guard settings.asr != chosen else { return }
-        guard (try? SpeechLanguagePolicy.resolve(chosen)) != nil else {
-            languageBlockedModels.insert(chosen.engineID)
-            return
-        }
         settings.asr = chosen
         if progress.step == .practice && !RenderMode.isActive { models.loadSpeechModel() }
     }
 
+    /// The speech setup Try It is about: the one chosen in setup, also while it still waits.
+    var onboardingSpeech: ASRConfig { settings.pendingOnboardingSpeech ?? settings.asr }
+
+    var onboardingLanguageIssue: String? {
+        do { _ = try SpeechLanguagePolicy.resolve(onboardingSpeech); return nil }
+        catch { return error.localizedDescription }
+    }
+
     /// Whether Try It can use the engine chosen in setup right now.
     var onboardingSpeechReady: Bool {
-        (settings.pendingOnboardingSpeech ?? settings.asr) == settings.asr
+        settings.pendingOnboardingSpeech == nil
             && (!settings.asr.kind.isLocal || LocalModels.isInstalled(settings.asr))
     }
 }

@@ -42,6 +42,7 @@ struct SetupViolation: Error {
         case wordsStay = "No words are lost"
         case oneWindow = "Guided setup or the main window, never both"
         case opensWhenNeeded = "Setup opens at launch while it is unfinished or something new is missing, and only then"
+        case saysWhy = "Try It names a language that the chosen model lacks, and Models does after Set Up Later"
         case shortcutsPause = "Shortcuts pause only for key practice and until the chosen model is ready"
         case nothingAfterReset = "Nothing is saved after a reset"
         case stepsEnd = "Every step ends"
@@ -188,6 +189,7 @@ final class SetupSequenceWorld {
         case crashedInPractice = "crash in practice", changedInPractice = "own choice changed in practice"
         case arrivedInSetup = "chosen model arrived in setup", arrivedAfterwards = "model arrived after Set Up Later"
         case overtaken = "model arrived after a newer choice", wrongLanguage = "model arrived for a language it lacks"
+        case languageFits = "waiting model used after the language changed"
         case toolSaved = "tool answered and saved", toolOvertaken = "tool answered after a newer choice"
         case refused = "dictation refused", openedForMissing = "setup opened for something missing", resetDone = "reset done", cleanupRefused = "cleanup refused"
     }
@@ -233,6 +235,8 @@ final class SetupSequenceWorld {
     /// A dictation reached its destination during this visit to Try It.
     private var delivered = false
     private var kept = 0, number = 0, launches = 0
+    /// The speech setup the window last saw.
+    private var seenSpeech: ASRConfig?
     private var isReset = false
 
     init() async throws {
@@ -396,7 +400,7 @@ final class SetupSequenceWorld {
             flow.changeStep(steps[step.item.rawValue])
         case .setUpLater:
             guard showsSetup, !busy, progress.step != .done else { return false }
-            putOff { container.putOffSetup() }
+            try putOff { container.putOffSetup() }
         case .closeWindow:
             guard let window = windows.first else { return false }
             if window == WindowID.setup, running != nil { reach(.leftWhileRecording) }
@@ -412,7 +416,7 @@ final class SetupSequenceWorld {
         case .openPage:
             let wasShown = progress.isPresented
             if wasShown, running != nil { reach(.leftWhileRecording) }
-            if wasShown { putOff { container.selectPage(.models) } } else { container.selectPage(.models) }
+            if wasShown { try putOff { container.selectPage(.models) } } else { container.selectPage(.models) }
             showWindow()
         case .toggleLogin:
             guard showsRefinement else { return false }
@@ -585,7 +589,7 @@ final class SetupSequenceWorld {
         case .cleanUpHistory, .reset:
             guard running == nil, !busy, step.kind == .reset || kept == 0 else { return false }
             // Both live on the Settings page, which replaces guided setup.
-            if progress.isPresented { putOff { container.selectPage(.configuration) } } else { container.selectPage(.configuration) }
+            if progress.isPresented { try putOff { container.selectPage(.configuration) } } else { container.selectPage(.configuration) }
             showWindow()
             try await clean(step.kind == .reset ? .reset : .history)
         case .quit, .openAtLogin:
@@ -639,9 +643,9 @@ final class SetupSequenceWorld {
 
     /// Setup's choice becomes the default as soon as it can be used, while setup is open.
     private func applyPending() {
-        guard progress.isPresented, let chosen = expected.pending?.speaking(like: expected.asr), isReady(chosen) else { return }
+        guard progress.isPresented, let chosen = expected.pending?.speaking(like: expected.asr), isReady(chosen), understands(chosen) else { return }
         expected.pending = nil
-        if understands(chosen) { expected.asr = chosen }
+        expected.asr = chosen
     }
 
     /// The speech setup of a dictation outside practice.
@@ -654,10 +658,14 @@ final class SetupSequenceWorld {
         (!isReady(speech) && !isReady(expected.asr)) || !access.isGranted
     }
 
-    private func putOff(_ action: () -> Void) {
+    private func putOff(_ action: () -> Void) throws {
+        let waiting = expected.pending?.speaking(like: expected.asr)
         expected.pending = nil
         expected.answer = .answered(skippedMissing: isMissingSomething)
         action()
+        if let waiting, !understands(waiting), !container.languageBlockedModels.contains(waiting.engineID) {
+            throw fail(.saysWhy, "Models does not explain \(waiting.engineID)")
+        }
     }
 
     private func command(_ id: String, _ arguments: [String: JSONValue]) async throws -> Bool {
@@ -791,7 +799,16 @@ final class SetupSequenceWorld {
     /// What SwiftUI does by itself once something changed.
     private func follow() async throws {
         if showsSetup, !container.showsSetupWindow { showWindow() }
-        if showsSetup { flow.updateDictationPause() }
+        if showsSetup {
+            if seenSpeech != settings.asr {
+                seenSpeech = settings.asr
+                flow.speechChanged()
+                let waited = expected.pending != nil
+                applyPending()
+                if waited, expected.pending == nil { reach(.languageFits) }
+            }
+            flow.updateDictationPause()
+        }
         if !practises { isFocused = false }
         container.practiceEditor.isAppActive = { true }
         container.practiceEditor.isFocused = isFocused
@@ -911,6 +928,9 @@ final class SetupSequenceWorld {
         if practises, !delivered, flow.canContinue(in: container) { throw fail(.onlyPracticeCompletes, "Try It is done without a dictation") }
         if pipeline.pendingRecordings.count != kept { throw fail(.wordsStay, "\(pipeline.pendingRecordings.count) recordings are kept, not \(kept)") }
 
+        if practises, (container.onboardingLanguageIssue == nil) != understands((expected.pending ?? expected.asr).speaking(like: expected.asr)) {
+            throw fail(.saysWhy, "Try It says “\(container.onboardingLanguageIssue ?? "nothing")”")
+        }
         let waits = expected.pending != nil || !isReady(expected.asr)
         let pauses = showsSetup && (progress.step == .shortcut || progress.step == .practice && waits)
         if container.hotkeys.rehearsing != pauses { throw fail(.shortcutsPause, "Shortcuts are \(pauses ? "on" : "paused")") }

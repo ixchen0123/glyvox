@@ -83,7 +83,7 @@ struct OnboardingView: View {
         }
         .onChange(of: container.downloads.jobs) { _, _ in flow.downloadsChanged() }
         .onChange(of: step) { _, _ in flow.updateDictationPause() }
-        .onChange(of: container.settings.asr) { _, _ in flow.updateDictationPause() }
+        .onChange(of: container.settings.asr) { _, _ in flow.speechChanged() }
     }
 
     private var progressHeader: some View {

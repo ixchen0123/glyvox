@@ -22,7 +22,7 @@ final class ModelLifecycle {
     private let settings: AppSettings
     private let profiles: ProfileStore?
     var speechConfig: ASRConfig { profiles.map { settings.speechConfig(for: $0.activeProfile) } ?? settings.asr }
-    private let lmStudio = LMStudioControl()
+    private let lmStudio: LMStudioControl
     private var lastLLM: LLMConfig?
     private var lastASR: ASRConfig?
     private(set) var speechLoadTask: Task<Void, Never>?
@@ -58,11 +58,13 @@ final class ModelLifecycle {
         if !busy && !llmStopping { memoryPressure?.resumeDeferred() }
     }
 
-    init(settings: AppSettings, factory: EngineFactory, engineStatus: EngineStatus, profiles: ProfileStore? = nil) {
+    init(settings: AppSettings, factory: EngineFactory, engineStatus: EngineStatus, profiles: ProfileStore? = nil,
+         lmStudio: LMStudioControl = LMStudioControl()) {
         self.settings = settings
         self.factory = factory
         self.engineStatus = engineStatus
         self.profiles = profiles
+        self.lmStudio = lmStudio
     }
 
     /// `preloadsSpeech` is off when macOS opened Glyvox at login: the first dictation loads the model.

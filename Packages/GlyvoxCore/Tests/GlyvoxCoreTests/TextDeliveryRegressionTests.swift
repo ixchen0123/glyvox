@@ -1350,7 +1350,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             fixture.settings.outputScriptPath = "/nonexistent/never-run.sh"
             fixture.settings.llm.select(.appleIntelligence)
             fixture.settings.beginOnboardingPractice()
-            XCTAssertEqual(fixture.settings.recordingDestination, .cursor, "Practice uses cursor insertion")
+            XCTAssertEqual(fixture.pipeline.recordingSnapshot().output.target, .cursor, "Practice uses cursor insertion")
             if shape == "editor gone" { practice.present = false }
             try await fixture.record()
             try await fixture.waitUntilFinished()

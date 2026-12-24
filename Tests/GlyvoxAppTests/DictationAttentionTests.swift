@@ -44,6 +44,24 @@ final class DictationAttentionTests: XCTestCase {
         XCTAssertEqual(unstarted.container.readiness.attention, .shortcut)
     }
 
+    /// Practice pastes into Try It whatever Output says, so a broken script is no reason to warn
+    /// then, and missing access is (AD-347).
+    func testPracticeIsJudgedByWhereItReallyDelivers() {
+        for accessibility in [AccessibilityAccess.full, .none] {
+            withContainer(accessibility: accessibility) { container in
+                container.settings.outputDestination = .script
+                container.settings.outputScriptPath = "/tmp/glyvox-app-tests/deliver.sh"
+                measured(container) { $0.scriptIssue = "The script is missing" }
+                XCTAssertEqual(container.readiness.attention, .script)
+                container.settings.beginOnboardingPractice()
+                measured(container) { $0.scriptIssue = "The script is missing" }
+                XCTAssertEqual(container.readiness.attention, accessibility == .none ? .accessibility : nil)
+                container.settings.endOnboardingPractice()
+                XCTAssertEqual(container.readiness.attention, .script)
+            }
+        }
+    }
+
     func testFactsStillBeingCheckedNeverWarn() {
         withContainer { container in
             // Another provider's key has not been looked for yet.

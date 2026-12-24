@@ -85,8 +85,8 @@ then delivery (cursor, clipboard, file or script), and finally history.
   `HotkeySequenceTests` (300 and 20,000 seeds) does it for shortcuts, and
   `ModelSequenceTests` (12 and 500) for downloading, loading and deleting speech models.
 - **Setup and practice change only what the user chose.** Practice never writes a setting:
-  `AppSettings.recordingRefinement`, `recordingDestination` and `effectiveProfile` answer
-  differently while it runs. `OnboardingFlow` holds what the setup window's buttons do, and
+  `AppSettings.recordingRefinement` and `effectiveProfile`, which also says where words go,
+  answer differently while it runs. `OnboardingFlow` holds what the setup window's buttons do, and
   `SetupSequenceTests` (80 and 1,000 seeds) presses them in random orders with downloads,
   dictations, commands, cleanup, quitting and crashes in between. After every step the
   refinement, output, profile and speech model are the user's own, in memory and on disk,

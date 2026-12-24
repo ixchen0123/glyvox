@@ -458,8 +458,7 @@ public final class AppSettings {
     public func beginOnboardingPractice() { isOnboardingPractice = true }
     public func endOnboardingPractice() { isOnboardingPractice = false }
 
-    /// Where a recording started now delivers, and what refines it.
-    var recordingDestination: TextOutputDestination { isOnboardingPractice ? .cursor : outputDestination }
+    /// What refines a recording started now. `effectiveProfile` says where it goes.
     var recordingRefinement: LLMConfig {
         guard isOnboardingPractice else { return llm }
         var off = llm
@@ -495,8 +494,8 @@ public final class AppSettings {
         var practice = profile
         practice.speechModel = nil
         practice.usesLLM = false
-        // Practice pastes into Try It and never sends or writes elsewhere.
-        practice.output = nil
+        // Practice pastes into Try It and never sends or writes elsewhere, whatever Output says.
+        practice.output = .cursor
         practice.sendsAutomatically = false
         practice.reviewBeforePasting = false
         return practice
