@@ -167,6 +167,9 @@ final class LoginItemTests: XCTestCase {
         // that only waits for approval never opens Glyvox and does not hold Reset up.
         (system.state, system.afterUnregister, system.error) = (.on, nil, refused)
         XCTAssertThrowsError(try item.remove())
+        // Also when macOS reports no error (AD-346).
+        system.error = nil
+        XCTAssertThrowsError(try item.remove()) { XCTAssertTrue($0 is LoginItem.StillOpens) }
         system.state = .needsApproval
         XCTAssertNoThrow(try item.remove())
     }

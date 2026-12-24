@@ -81,6 +81,12 @@ final class LoginItem {
             if isOn { throw error }
         }
         refresh()
+        // macOS may report no error and still open Glyvox at login (AD-346).
+        if isOn { throw StillOpens() }
+    }
+
+    struct StillOpens: LocalizedError {
+        var errorDescription: String? { String(localized: "macOS still opens Glyvox at login. Choose Retry, or remove Glyvox under Login Items in System Settings.") }
     }
 
     func openSettings() { service.openSettings() }

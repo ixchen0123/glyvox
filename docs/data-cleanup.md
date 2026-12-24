@@ -21,7 +21,8 @@ Glyvox, Debug and legacy Transcribar and marks legacy import complete, so old
 preferences cannot return. Credential removal enumerates attributes only and
 deletes every account under the current and legacy services without reading secret
 values. Keychain interaction is disabled; refusal
-is a partial failure with Retry, never a success claim. External model services and
+is a partial failure with Retry, never a success claim. The step lists each service again
+after deleting and is done only when nothing is listed. External model services and
 user-owned source media are not filesystem deletion targets.
 
 `DataCleanupCoordinator` records a fixed scope and completed steps in `cleanup.json`.
@@ -34,6 +35,20 @@ provider may keep), so it is still said when the app was opened again in between
 SQLite, files, Keychain and TCC are separate effects, not one rollbackable
 transaction. Errors name what is removed and what is still to remove, and preserve the
 journal.
+
+Reset looks whether what it deleted is gone (AD-346), because macOS does not always say so.
+`UserDefaults` reports no failure: a locked settings file keeps every setting, and where the
+folder cannot be written macOS answers that the settings are gone while the file, which the
+next launch reads, still holds them. `PreferenceReset` therefore compares both macOS's answer
+and the file with the marks Reset leaves (`AppResetAdapters.resetMarks`). Settings that are
+left are cleared once more; if some still stay, the step fails with Retry. It looks at names
+only and logs the domain and how many are left, never a name or a value. macOS
+writes only what it takes for a change, so a setting left in the file alone is set to nothing
+before it is removed; without that, Retry could never succeed. A second clearing
+is always logged, and `CleanupSequenceTests` fails on one that the test did not cause. The
+data folder gets the same second round, and the login item step fails while macOS still opens
+Glyvox at login, even without an error. Two effects cannot be looked at afterwards: `tccutil`
+reports its own failure, and macOS may create the cache folder again at once.
 
 A cleanup never locks Glyvox for good (AD-331). Stop Cleanup beside Retry deletes the
 journal and nothing else: what was removed stays removed, the rest stays, and Glyvox

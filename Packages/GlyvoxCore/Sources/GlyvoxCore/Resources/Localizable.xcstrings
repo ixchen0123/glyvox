@@ -12958,6 +12958,62 @@
         }
       }
     },
+    "Some app files are still on this Mac. Choose Retry to remove them again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos archivos de la app siguen en este Mac. Elige Reintentar para eliminarlos de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App のファイルの一部がまだこの Mac に残っています。「再試行」を選ぶと、もう一度削除します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分 App 文件仍在这台 Mac 上。请选择“重试”再次移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分 App 檔案仍在這台 Mac 上。請選擇「重試」再次移除。"
+          }
+        }
+      }
+    },
+    "Some of Glyvox’s settings are still saved on this Mac. Choose Retry to remove them again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos ajustes de Glyvox siguen guardados en este Mac. Elige Reintentar para eliminarlos de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox の設定の一部がまだこの Mac に残っています。「再試行」を選ぶと、もう一度削除します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 的部分设置仍保存在这台 Mac 上。请选择“重试”再次移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 的部分設定仍儲存在這台 Mac 上。請選擇「重試」再次移除。"
+          }
+        }
+      }
+    },
     "Some parts couldn’t be transcribed. The transcript shows where." : {
       "localizations" : {
         "es" : {
@@ -13010,6 +13066,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音中有些片段無法轉錄，因此這份摘要可能不完整。"
+          }
+        }
+      }
+    },
+    "Some provider keys are still in the Keychain. Choose Retry to remove them again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas claves de proveedores siguen en el Llavero. Elige Reintentar para eliminarlas de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のプロバイダのキーがまだキーチェーンに残っています。「再試行」を選ぶと、もう一度削除します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分提供商密钥仍在钥匙串中。请选择“重试”再次移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分供應商金鑰仍在鑰匙圈中。請選擇「重試」再次移除。"
           }
         }
       }

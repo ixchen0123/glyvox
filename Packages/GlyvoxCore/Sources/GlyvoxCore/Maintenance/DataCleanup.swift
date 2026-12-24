@@ -38,7 +38,7 @@ public struct CleanupPreview: Sendable {
 }
 
 public enum CleanupError: LocalizedError {
-    case busy, differentScope, invalidJournal, otherInstance, unsafeRoot, storageUnavailable
+    case busy, differentScope, invalidJournal, otherInstance, unsafeRoot, storageUnavailable, settingsStay, filesStay
     public var errorDescription: String? {
         switch self {
         case .storageUnavailable: String(localized: "History storage is unavailable. Check available disk space and reopen Glyvox.", bundle: .module)
@@ -47,6 +47,8 @@ public enum CleanupError: LocalizedError {
         case .invalidJournal: String(localized: "The cleanup record could not be read, so that cleanup cannot be finished.", bundle: .module)
         case .otherInstance: String(localized: "Quit other Glyvox or Transcribar copies that share this data folder, then retry.", bundle: .module)
         case .unsafeRoot: String(localized: "The app data folder is not a regular local directory. Cleanup stopped without following its link.", bundle: .module)
+        case .settingsStay: String(localized: "Some of Glyvox’s settings are still saved on this Mac. Choose Retry to remove them again.", bundle: .module)
+        case .filesStay: String(localized: "Some app files are still on this Mac. Choose Retry to remove them again.", bundle: .module)
         }
     }
 }
@@ -229,10 +231,21 @@ public enum ManagedDataFiles {
     /// The entire designated app-data root belongs to the app. Never follows
     /// symlink children; deleting a link leaves its external target untouched.
     public static func resetContents(in directory: URL) throws {
+        try resetContents(in: directory) { try FileManager.default.removeItem(at: $0) }
+    }
+    /// Looks again after deleting: a file written meanwhile goes in a second round, and Reset is not
+    /// done while anything stays (AD-346).
+    static func resetContents(in directory: URL, remove: (URL) throws -> Void) throws {
         try validateRoot(directory)
-        for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
-            guard !["cleanup.json", ".glyvox-data.lock"].contains(url.lastPathComponent) else { continue }
-            try FileManager.default.removeItem(at: url)
+        func contents() throws -> [URL] {
+            try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+                .filter { !["cleanup.json", ".glyvox-data.lock"].contains($0.lastPathComponent) }
         }
+        for _ in 1...2 {
+            let found = try contents()
+            if found.isEmpty { return }
+            for url in found { try remove(url) }
+        }
+        guard try contents().isEmpty else { throw CleanupError.filesStay }
     }
 }

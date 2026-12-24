@@ -15414,6 +15414,34 @@
         }
       }
     },
+    "macOS still opens Glyvox at login. Choose Retry, or remove Glyvox under Login Items in System Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS sigue abriendo Glyvox al iniciar sesión. Elige Reintentar o elimina Glyvox en los ítems de inicio de Ajustes del Sistema."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS はまだログイン時に Glyvox を開きます。「再試行」を選ぶか、システム設定のログイン項目から Glyvox を削除してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 仍会在登录时打开 Glyvox。请选择“重试”，或在“系统设置”的登录项中移除 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 仍會在登入時打開 Glyvox。請選擇「重試」，或在「系統設定」的登入項目中移除 Glyvox。"
+          }
+        }
+      }
+    },
     "macOS will show a strong warning, ask you to confirm five items, then ask for your Mac login password. This is normal." : {
       "localizations" : {
         "es" : {

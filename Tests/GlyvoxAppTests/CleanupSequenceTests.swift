@@ -104,6 +104,17 @@ final class CleanupSequenceTests: XCTestCase {
         await assertHolds([.add(.counts), .lock(.counts, true), .ask(.history, counts: true), .confirm, .lock(.counts, false), .retry])
     }
 
+    /// Reset never looked whether the settings were gone, and macOS reports nothing (AD-346).
+    func testSettingsThatStayAreClearedAgainOrNotCalledGone() async {
+        Self.reached = [:]
+        for count in 1...2 {
+            await assertHolds([.add(.profile), .settingsStay(count), .ask(.reset, counts: true), .confirm, .retry, .quit])
+        }
+        await assertHolds([.settingsStay(4), .ask(.reset, counts: true), .confirm, .retry, .stop, .command, .quit])
+        XCTAssertGreaterThanOrEqual(Self.reached[.settingsRepeated] ?? 0, 1)
+        XCTAssertGreaterThanOrEqual(Self.reached[.settingsStayed] ?? 0, 2)
+    }
+
     /// Retry in Settings had no cleanup to repeat.
     func testRetryAsksAgain() async {
         await assertHolds([.add(.dictation), .ask(.audio, counts: false), .retry, .confirm])
@@ -210,7 +221,7 @@ struct CleanupSequenceGenerator: RandomNumberGenerator {
     private mutating func trouble() -> CleanupStep {
         let on = next() % 3 != 0
         return pick([(5, .lock(any(CleanupStep.Place.allCases), on)), (2, .damage(any(CleanupStep.Damage.allCases))), (3, .provider(works: !on)),
-                     (2, .keychain(works: !on)), (2, .permissions(works: !on)), (1, .otherCopy(on)),
+                     (2, .keychain(works: !on)), (2, .permissions(works: !on)), (1, .otherCopy(on)), (2, .settingsStay(any([1, 2]))),
                      (3, .dictate(after: any([0, 1, 5, 20, 80, 300]))), (2, .quit), (1, .retry), (1, .stop), (1, .command)])
     }
 }

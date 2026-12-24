@@ -26,12 +26,14 @@ enum CleanupStep: Equatable, Sendable, CustomStringConvertible {
     case quit
     case lock(Place, Bool), damage(Damage)
     case provider(works: Bool), keychain(works: Bool), permissions(works: Bool), otherCopy(Bool)
+    /// Clearing the settings has no effect this many times.
+    case settingsStay(Int)
     /// Words that arrive while the next step runs.
     case dictate(after: Int)
     case saveAgain, command
 
     enum Kind: String, CaseIterable, Sendable {
-        case add, ask, confirm, cancel, retry, stop, crash, quit, lock, damage, provider, keychain, permissions, otherCopy, dictate, saveAgain, command
+        case add, ask, confirm, cancel, retry, stop, crash, quit, lock, damage, provider, keychain, permissions, otherCopy, settingsStay, dictate, saveAgain, command
     }
     var kind: Kind { Kind(rawValue: String(description.dropFirst().prefix { $0 != "(" }))! }
 
@@ -51,6 +53,7 @@ enum CleanupStep: Equatable, Sendable, CustomStringConvertible {
         case .keychain(let works): ".keychain(works: \(works))"
         case .permissions(let works): ".permissions(works: \(works))"
         case .otherCopy(let on): ".otherCopy(\(on))"
+        case .settingsStay(let count): ".settingsStay(\(count))"
         case .dictate(let after): ".dictate(after: \(after))"
         case .saveAgain: ".saveAgain"
         case .command: ".command"
@@ -80,6 +83,12 @@ final class CleanupMac: Sendable {
         var loginItem = true
         var permissionResets = 0
         var preferenceResets = 0
+        /// How many times clearing the settings will do nothing.
+        var settingsStay = 0
+        /// How often settings were cleared again because the test kept them.
+        var expectedRepeats = 0
+        /// Settings that were still there although nothing in the test kept them.
+        var unexplainedRepeat: String?
         var keychainWorks = true, permissionsWork = true, providerWorks = true
         var otherCopyRuns = false
         /// Files a provider still holds.
@@ -95,8 +104,27 @@ final class CleanupMac: Sendable {
             removeCaches: { self.state.withLock { $0.hasCaches = false } },
             removeKeys: { try self.state.withLock { guard $0.keychainWorks else { throw Refusal() }; $0.keys = [] } },
             resetPreferences: {
-                AppResetAdapters.resetPreferences(in: .standard, domains: [TestScratch.domain(suite)])
                 self.state.withLock { $0.preferenceResets += 1 }
+                let isKept = self.state.withLock { $0.settingsStay > 0 }
+                var reset = PreferenceReset()
+                let clear = reset.clear
+                reset.clear = { domain in
+                    guard self.state.withLock({ state in
+                        guard state.settingsStay > 0 else { return true }
+                        state.settingsStay -= 1
+                        return false
+                    }) else { return }
+                    clear(domain)
+                }
+                // Repaired by the app or not, a repeat nobody asked for is a finding (AD-346).
+                do {
+                    let repeats = try reset.run([TestScratch.domain(suite)])
+                    guard !repeats.isEmpty else { return }
+                    self.state.withLock { if isKept { $0.expectedRepeats += 1 } else { $0.unexplainedRepeat = "\(repeats.map { "\($0.left) left, \($0.leftOnSecondLook) on a second look" })" } }
+                } catch {
+                    if !isKept { self.state.withLock { $0.unexplainedRepeat = "\(error)" } }
+                    throw error
+                }
             },
             resetPermissions: { try self.state.withLock { guard $0.permissionsWork else { throw Refusal() }; $0.permissionResets += 1 } },
             otherCopyIsRunning: { self.state.withLock { $0.otherCopyRuns } })
@@ -121,6 +149,7 @@ final class CleanupSequenceWorld {
         case crashed, previewFailed = "count failed", recordUnreadable = "record unreadable", historyUnavailable = "history unavailable"
         case busy = "words arrived in between", told = "told about a copy at a provider", commandRefused = "command refused"
         case damagedReset = "reset with a damaged database", textCameBack = "saved again after a cleanup"
+        case settingsRepeated = "settings cleared twice", settingsStayed = "settings that could not be cleared"
     }
     /// A piece of data that can be recognized by its bytes or by its place in memory.
     private struct Item {
@@ -282,6 +311,7 @@ final class CleanupSequenceWorld {
         case .provider(let works): return change(\.providerWorks, works)
         case .keychain(let works): return change(\.keychainWorks, works)
         case .permissions(let works): return change(\.permissionsWork, works)
+        case .settingsStay(let count): mac.state.withLock { $0.settingsStay = count }
         case .otherCopy(let on): return change(\.otherCopyRuns, on)
         case .dictate(let after): return dictate(after: after)
         case .saveAgain:
@@ -662,6 +692,16 @@ final class CleanupSequenceWorld {
         }
         try checkProviders(contents)
         let outside = mac.state.withLock { $0 }
+        if let found = outside.unexplainedRepeat {
+            throw fail(.doneMeansGone, "Settings were still there after clearing, though nothing kept them: \(found)")
+        }
+        if outside.expectedRepeats > 0 { reached.insert(.settingsRepeated) }
+        if cleanup.error == CleanupError.settingsStay.localizedDescription {
+            reached.insert(.settingsStayed)
+            guard cleanup.pendingScope == .reset, cleanup.finishedScope == nil, !cleanup.completedSteps.contains("settings") else {
+                throw fail(.doneMeansGone, "Settings stayed, and Reset went on")
+            }
+        }
         let settings = TestScratch.defaults(suite)
         let choice = settings.bool(forKey: Self.settingsKey)
         if cleanup.finishedScope == .reset {
@@ -709,7 +749,7 @@ final class CleanupSequenceWorld {
     func finish() async throws {
         isFinishing = true
         crash = nil
-        mac.state.withLock { $0.keychainWorks = true; $0.permissionsWork = true; $0.providerWorks = true; $0.otherCopyRuns = false; $0.speechWaits = false }
+        mac.state.withLock { $0.keychainWorks = true; $0.permissionsWork = true; $0.providerWorks = true; $0.otherCopyRuns = false; $0.settingsStay = 0; $0.speechWaits = false }
         setLocks(on: false); locked = []
         releaseAfter = nil
         try await settle()
