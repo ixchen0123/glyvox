@@ -15919,6 +15919,34 @@
         }
       }
     },
+    "Recording stopped because disk space is low." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo por falta de espacio en disco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスクの空き容量が不足しているため録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于磁盘空间不足，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "因磁碟空間不足，錄音已停止。"
+          }
+        }
+      }
+    },
     "Recordings are unavailable. Check available disk space, then restart Glyvox." : {
       "localizations" : {
         "es" : {
@@ -16392,6 +16420,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "供應商無法列出模型；請輸入模型 ID。"
+          }
+        }
+      }
+    },
+    "The recording is saved in Transcribe, but its name could not be saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación está guardada en Transcribir, pero no se pudo guardar su nombre."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音は「文字起こし」に保存されましたが、名前を保存できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已保存在“转录”中，但无法保存名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已儲存在「轉錄」中，但無法儲存名稱。"
           }
         }
       }

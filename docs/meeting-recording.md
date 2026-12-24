@@ -81,6 +81,9 @@ The header actions share the 28-point control height.
 - A microphone that delivered nothing but zeros is noted the same way, unless Include
   Microphone was off. When both are missing, one sentence says so. A system error that
   ends a recording is told as a sentence, with the system's own text last.
+- A recording that low disk space ended usually still fits as a finished file, so it says
+  only why it stopped and that it is saved. Only a save that fails too asks to recover it.
+  When just the name cannot be saved, the message says that the recording is there.
 
 Sleep or capture failure cancels an unfinished start; during capture it stops
 and saves. Normal Quit cancels an unfinished start, stops recording

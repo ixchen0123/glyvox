@@ -18,8 +18,8 @@ final class MeetingController {
     /// The name the recording is saved under; empty uses the library's default.
     private(set) var title = ""
     private(set) var startedAt: Date?
-    @ObservationIgnored private var lastStatusAt = Date()
-    @ObservationIgnored private var lastAudioAt = Date()
+    @ObservationIgnored private var lastStatusAt = Date.distantPast
+    @ObservationIgnored private var lastAudioAt = Date.distantPast
     private(set) var saved: RecordingAsset?
     private(set) var drafts: [MeetingDraft] = []
     var issue: String?
@@ -60,6 +60,18 @@ final class MeetingController {
     /// Reads the permission without asking for it. Listing or capturing apps
     /// without it makes macOS ask, which a command must never cause.
     @ObservationIgnored var mayCaptureApps: () -> Bool = { CGPreflightScreenCaptureAccess() }
+    /// The clock and the disk. Tests replace them, so no recording waits for hours or fills a disk.
+    struct Surroundings {
+        var now: @MainActor () -> Date = { Date() }
+        var sleep: @MainActor (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+        var freeSpace: @MainActor (URL) throws -> Int64? = {
+            try $0.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
+        }
+        var recover: @Sendable (MeetingDraft, URL, HistoryStore, Bool) throws -> RecordingAsset = {
+            try MeetingAudioStore.recover($0, directory: $1, history: $2, interrupted: $3)
+        }
+    }
+    @ObservationIgnored var surroundings = Surroundings()
     /// Two raw tracks, final stereo WAV and its adopted copy can coexist during finalization.
     private static let spaceToStart: Int64 = 2_000_000_000
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -88,17 +100,16 @@ final class MeetingController {
         self.title = title.trimmingCharacters(in: .whitespacesAndNewlines); startedAt = nil
         state = .starting; onBusyChanged?(true); saved = nil; issue = nil; elapsed = 0
         microphoneReceived = false; systemReceived = false; microphoneLevel = 0; systemLevel = 0
-        microphoneEnabled = microphone; self.sourceName = sourceName; lastStatusAt = Date(); lastAudioAt = Date()
+        microphoneEnabled = microphone; self.sourceName = sourceName; lastStatusAt = surroundings.now(); lastAudioAt = lastStatusAt
         generation = UUID(); let token = generation
         task = Task { [self] in
             do {
-                let free = try directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
-                if let free, free < Self.spaceToStart { throw MeetingError.diskSpaceToStart(Self.spaceToStart) }
+                if let free = try surroundings.freeSpace(directory), free < Self.spaceToStart { throw MeetingError.diskSpaceToStart(Self.spaceToStart) }
                 let capture = try captureFactory(directory, microphone, { [weak self] status in
                     Task { @MainActor in
                         guard let self, self.generation == token, self.state == .recording else { return }
-                        self.lastStatusAt = Date()
-                        if status.microphoneReceived || status.systemReceived { self.lastAudioAt = Date() }
+                        self.lastStatusAt = self.surroundings.now()
+                        if status.microphoneReceived || status.systemReceived { self.lastAudioAt = self.lastStatusAt }
                         self.microphoneLevel = status.microphoneLevel; self.systemLevel = status.systemLevel
                         self.microphoneReceived = status.microphoneReceived; self.systemReceived = status.systemReceived
                     }
@@ -109,21 +120,23 @@ final class MeetingController {
                 try Task.checkCancellation()
                 try await capture.start(applicationID: applicationID, microphoneID: microphoneID, includeMicrophone: microphone, microphoneChannel: microphoneChannel)
                 try Task.checkCancellation()
-                state = .recording; lastAudioAt = Date(); lastStatusAt = Date()
+                state = .recording; lastAudioAt = surroundings.now(); lastStatusAt = lastAudioAt
                 startLiveTranscript(capture: capture, token: token)
                 activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Recording audio for transcription")
-                let started = Date()
+                let surroundings = surroundings
+                let started = surroundings.now()
                 startedAt = started
                 timer = Task { [weak self] in
                     while !Task.isCancelled {
-                        do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                        do { try await surroundings.sleep(1) } catch { return }
                         guard let self, self.state == .recording else { return }
-                        self.elapsed = Date().timeIntervalSince(started)
-                        if Date().timeIntervalSince(self.lastStatusAt) > 3 {
+                        let now = surroundings.now()
+                        self.elapsed = now.timeIntervalSince(started)
+                        if now.timeIntervalSince(self.lastStatusAt) > 3 {
                             self.microphoneReceived = false; self.systemReceived = false
                             self.microphoneLevel = 0; self.systemLevel = 0
                         }
-                        if Date().timeIntervalSince(self.lastAudioAt) >= 15 {
+                        if now.timeIntervalSince(self.lastAudioAt) >= 15 {
                             await self.end(.unexpected(String(localized: "Recording stopped because no audio was received for 15 seconds."))); return
                         }
                         if self.elapsed >= MediaConfiguration.maximumDuration { await self.end(.unexpected(String(localized: "Recording stopped at the two-hour limit."))); return }
@@ -210,17 +223,24 @@ final class MeetingController {
     func stop() async { await end(.user) }
     private func end(_ ending: Ending) async {
         guard state == .recording, let capture = session else { return }
-        let reason = ending.reason
+        // Little space usually still holds the finished file. Only a save that fails too asks to recover it (AD-322).
+        let reason = ending.reason == MeetingError.diskSpace.localizedDescription
+            ? String(localized: "Recording stopped because disk space is low.") : ending.reason
         var notice: String?
         state = .finishing; timer?.cancel(); timer = nil
         // Free the speech engine before saving; the saved transcript never uses this text.
         stopLiveTranscript()
         do {
             let draft = try await capture.stop(reason: reason)
-            let directory = directory; let history = history
-            saved = try await Task.detached { try MeetingAudioStore.recover(draft, directory: directory, history: history, interrupted: reason != nil) }.value
-            if !title.isEmpty, let id = saved?.id { saved = try history.renameRecording(id: id, title: title) }
-            issue = reason ?? saved?.captureIssue
+            let directory = directory; let history = history; let recover = surroundings.recover
+            saved = try await Task.detached { try recover(draft, directory, history, reason != nil) }.value
+            var notes = [reason ?? saved?.captureIssue].compactMap { $0 }
+            if !title.isEmpty, let id = saved?.id {
+                do { saved = try history.renameRecording(id: id, title: title) } catch {
+                    notes.append(String(localized: "The recording is saved in Transcribe, but its name could not be saved."))
+                }
+            }
+            issue = notes.isEmpty ? nil : FailureText.sentences(notes)
             notice = reason.map { Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: $0) }
         } catch MeetingError.noAudio {
             _ = try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
@@ -260,8 +280,8 @@ final class MeetingController {
         task = Task {
             defer { finish(); refreshDrafts(); NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
             do {
-                let history = history; let directory = directory
-                saved = try await Task.detached { try MeetingAudioStore.recover(draft, directory: directory, history: history, interrupted: true) }.value
+                let history = history; let directory = directory; let recover = surroundings.recover
+                saved = try await Task.detached { try recover(draft, directory, history, true) }.value
                 issue = saved?.captureIssue
             } catch MeetingError.noAudio where (try? MeetingAudioStore.discardEmpty(id: draft.id, directory: directory)) == true {
                 issue = String(localized: "Nothing was recorded, so this empty recording was removed.")
