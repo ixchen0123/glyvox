@@ -30,6 +30,8 @@ extension DictationPipeline {
             // Another waiter may already have started the follow-up save.
             if historySaveTask == nil { break }
         }
+        // The one guard for every way to retry. Opening makes a database where there is none, so it
+        // must not happen after Reset, during an unfinished cleanup, or without the data folder (AD-345).
         guard !isMaintainingData else { return }
         isSavingHistory = true
         let task = Task { @MainActor in await self.saveUnsavedHistory(quitting: quitting) }
