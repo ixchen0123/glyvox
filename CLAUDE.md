@@ -2581,7 +2581,8 @@ Transcribe has been open. A normal stop and Quit say nothing. App audio that is 
 is noted like app audio that never arrived, with no level threshold; with All Apps only
 when the microphone heard nothing either (AD-300). Recovering a draft cut off before any audio
 arrived says so and removes it: `MeetingAudioStore.discardEmpty` is the only code that may
-remove a draft during use, and only when both track files exist without a single byte. Never
+remove a draft during use, and only when both track files exist without a single byte; the one
+exception is `removeDraft`, when a person deletes that recording's transcript on iPhone (AD-320). Never
 promise audio to recover when every draft is empty (AD-313). While writing, keep room for the finished
 WAV beside the 256 MiB reserve, check it again before recovery writes, and remove a
 half-written WAV (AD-317). `MeetingAudioStore.explained` is the one place that turns the

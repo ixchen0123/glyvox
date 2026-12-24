@@ -96,8 +96,8 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   a macOS permission prompt. Recording, keyboard insertion on a device and
   memory use stay unverified until checked on an iPhone.
 - Debug-only launch arguments render screens without tapping:
-  `-GlyvoxScreen home|session|history|history-detail|transcribe|settings|speech|refinement|keyboard-setup|onboarding|keyboard`,
-  `-GlyvoxSampleData` and `-GlyvoxKeyboardPhase ready|recording|off`. Boot a
+  `-GlyvoxScreen home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|speech|refinement|keyboard-setup|onboarding|keyboard`,
+  `-GlyvoxConfirm` (the question before a deletion), `-GlyvoxSampleData` and `-GlyvoxKeyboardPhase ready|recording|off`. Boot a
   simulator with `xcrun simctl boot`, install, launch with the arguments, and
   capture with `xcrun simctl io <device> screenshot`. Check light and dark,
   each shipped language (`-AppleLanguages`) and a large content size.
@@ -112,6 +112,13 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   and on return to the foreground; it never starts a transcription and never deletes a draft
   that holds a byte or cannot be read. Tests inject the recorder, the permission answer and
   `RecordingDisk`; never fill a real disk.
+- Deleting a transcript deletes its recording through `deleteDocumentAndRecording` (AD-320):
+  both go or both stay, a recording something else uses stays, and the confirmation says
+  which. What an online service holds goes first. While `isDeleting`, nothing may resume,
+  transcribe again or play. Recordings without a transcript are listed in Settings and only
+  a person deletes them. Keep recordings follows `savedAudioCutoff()`.
+- `RecordingPlayer` never plays while the microphone is in use, and whatever opens the
+  microphone stops it first. Tests and renders use a silent transport.
 - `-GlyvoxFailure <case>` (`DebugFailure`) shows one failure as people read it, and
   `-GlyvoxScroll <0…1>` opens a page that far down.
 - Unit tests use disposable defaults suites and never record audio.
