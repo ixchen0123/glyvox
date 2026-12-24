@@ -127,7 +127,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
         var stopIssue = reason
         if let stream {
             do { try await stream.stopCapture() }
-            catch { stopIssue = reason ?? String(localized: "System capture stopped unexpectedly. The saved tail may be incomplete.", bundle: .module) }
+            catch { stopIssue = reason ?? String(localized: "Audio capture stopped unexpectedly. The end of the recording may be missing.", bundle: .module) }
         }
         stream = nil
         let finalIssue = stopIssue
@@ -143,7 +143,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
         }
     }
     public func stream(_ stream: SCStream, didStopWithError error: Error) {
-        queue.async { self.report(FailureText.system(error, as: String(localized: "Recording stopped because macOS ended the audio capture.", bundle: .module))) }
+        queue.async { self.report(MeetingError.ended(error)) }
     }
     public func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard accepting, !failed, sampleBuffer.isValid, CMSampleBufferDataIsReady(sampleBuffer), type == .audio || type == .microphone else { return }
@@ -179,9 +179,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
                 onStatus(MeetingCaptureStatus(duration: writer.duration, microphoneLevel: microphoneFresh ? levels[.microphone] ?? 0 : 0,
                     systemLevel: systemFresh ? levels[.system] ?? 0 : 0, microphoneReceived: microphoneFresh, systemReceived: systemFresh))
             }
-        } catch {
-            report(FailureText.system(error, as: String(localized: "Recording stopped because the audio couldn’t be processed.", bundle: .module)))
-        }
+        } catch { report(MeetingError.notProcessed(error)) }
     }
     func finishConversion(_ track: MeetingTrack) throws -> [Float] {
         guard let converter = converters[track] else { return [] }

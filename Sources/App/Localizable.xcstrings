@@ -15805,6 +15805,34 @@
         }
       }
     },
+    "Recordings are unavailable. Check available disk space, then restart Glyvox." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las grabaciones no están disponibles. Comprueba el espacio disponible en el disco y reinicia Glyvox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を使用できません。ディスクの空き容量を確認してから、Glyvox を再起動してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用录音。请检查磁盘可用空间，然后重新启动 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用錄音。請檢查磁碟可用空間，然後重新啟動 Glyvox。"
+          }
+        }
+      }
+    },
     "Removing login item" : {
       "localizations" : {
         "es" : {
@@ -16502,6 +16530,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在「系統設定」中開啟 Apple Intelligence，然後回到這裡。"
+          }
+        }
+      }
+    },
+    "Unfinished recordings could not be checked. Your saved recordings are not affected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron comprobar las grabaciones sin terminar. Tus grabaciones guardadas no se ven afectadas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未完了の録音を確認できませんでした。保存済みの録音には影響ありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法检查未完成的录音。已保存的录音不受影响。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法檢查未完成的錄音。已儲存的錄音不受影響。"
           }
         }
       }

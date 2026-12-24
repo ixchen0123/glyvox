@@ -22,8 +22,8 @@ final class MeetingControllerTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func controller(canStart: Bool = true, failure: MeetingError? = nil, waits: Bool = false,
-                            silent: Bool = false, level: Float = 0.2, stopFailure: MeetingError? = nil) -> MeetingController {
+    private func controller(canStart: Bool = true, failure: (any Error)? = nil, waits: Bool = false,
+                            silent: Bool = false, level: Float = 0.2, stopFailure: (any Error)? = nil) -> MeetingController {
         let controller = MeetingController(directory: root, history: history, canStart: { canStart })
         controller.captureFactory = { [weak self] directory, microphone, _, onFailure in
             self?.failCapture = onFailure
@@ -73,10 +73,17 @@ final class MeetingControllerTests: XCTestCase {
         do { try await blocked.started(); XCTFail("A refused start reported recording") }
         catch { XCTAssertEqual(error.localizedDescription, MediaError.busy.localizedDescription) }
 
-        let failing = controller(failure: .permission)
+        let failing = controller(failure: MeetingError.permission)
         failing.start(applicationID: nil, microphoneID: nil, microphone: true)
         do { try await failing.started(); XCTFail("A failed start reported recording") }
         catch { XCTAssertEqual(error.localizedDescription, MeetingError.permission.localizedDescription) }
+
+        // The system's own words come last (AD-310).
+        let unavailable = NSError(domain: "x", code: 1, userInfo: [NSLocalizedDescriptionKey: "Stream failed"])
+        let broken = controller(failure: unavailable)
+        broken.start(applicationID: nil, microphoneID: nil, microphone: true)
+        do { try await broken.started(); XCTFail("A failed start reported recording") } catch {}
+        XCTAssertEqual(broken.issue, "Recording couldn’t start. Try again. (Stream failed)")
 
         let abandoned = controller(waits: true)
         abandoned.start(applicationID: nil, microphoneID: nil, microphone: true)
@@ -151,13 +158,26 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertEqual(silent.issue, MeetingError.noAudio.localizedDescription)
         XCTAssertTrue(silent.drafts.isEmpty)
 
-        let failing = controller(stopFailure: .storage)
+        // A reason that promises audio in Transcribe gives way when none arrived (AD-310).
+        told = []
+        try await record(with: silent)
+        failCapture?(MeetingError.invalidClock.localizedDescription)
+        try await waitUntilIdle(silent)
+        XCTAssertEqual(told, [MeetingError.noAudio.localizedDescription])
+        told = ["Nothing was recorded."]
+
+        let failing = controller(stopFailure: MeetingError.storage)
         try await record(with: failing)
         await failing.stop()
         XCTAssertEqual(told.count, 2)
         XCTAssertEqual(told.last, failing.issue)
         XCTAssertEqual(failing.issue, MeetingError.storage.localizedDescription, "It already says where the audio is")
         XCTAssertEqual(failing.drafts.count, 1, "The audio waits for recovery")
+
+        let full = controller(stopFailure: CocoaError(.fileWriteOutOfSpace))
+        try await record(with: full)
+        await full.stop()
+        XCTAssertEqual(full.issue?.hasPrefix(MeetingError.storage.localizedDescription + " ("), true, full.issue ?? "")
     }
 
     /// A recording cut off by a crash or restart waits in the menu without a message.
@@ -183,13 +203,13 @@ final class MeetingControllerTests: XCTestCase {
 private actor SyntheticCapture: MeetingCapturing {
     nonisolated let id: String
     private let writer: MeetingAudioWriter
-    private let failure: MeetingError?
+    private let failure: (any Error)?
     private let waits: Bool
     private let silent: Bool
     private let level: Float
-    private let stopFailure: MeetingError?
+    private let stopFailure: (any Error)?
 
-    init(directory: URL, microphone: Bool, failure: MeetingError?, waits: Bool, silent: Bool, level: Float, stopFailure: MeetingError?) throws {
+    init(directory: URL, microphone: Bool, failure: (any Error)?, waits: Bool, silent: Bool, level: Float, stopFailure: (any Error)?) throws {
         writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
         id = writer.id
         self.failure = failure

@@ -28,8 +28,13 @@ enum RenderMode {
     }
     /// `GLYVOX_RENDER_TEXT_SIZE=standard|large|larger` renders without changing saved settings.
     static var textSize: TextSizePreference? { value("TEXT_SIZE").flatMap(TextSizePreference.init(rawValue:)) }
+    /// `GLYVOX_RENDER_HISTORY_ERROR=<message>`: History, Home and Transcribe cannot read their data.
+    static var historyError: (any Error)? {
+        value("HISTORY_ERROR").map { NSError(domain: "GlyvoxRender", code: 1, userInfo: [NSLocalizedDescriptionKey: $0]) }
+    }
     #else
     static let isActive = false
+    static var historyError: (any Error)? { nil }
     static var textSize: TextSizePreference? { nil }
     static func value(_ key: String) -> String? { nil }
     #endif

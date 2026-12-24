@@ -1470,6 +1470,34 @@
         }
       }
     },
+    "Audio capture stopped unexpectedly. The end of the recording may be missing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La captura de audio se detuvo inesperadamente. Puede que falte el final de la grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声の取り込みが予期せず停止しました。録音の最後の部分が欠けている可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频采集意外停止。录音的结尾可能缺失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音訊擷取意外停止。錄音的結尾可能缺漏。"
+          }
+        }
+      }
+    },
     "Can’t reach the refinement service" : {
       "localizations" : {
         "es" : {
@@ -1942,6 +1970,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音後你移除了記錄，因此沒有貼上。"
+          }
+        }
+      }
+    },
+    "Recording couldn’t start. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo iniciar la grabación. Vuelve a intentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を開始できませんでした。もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法开始录音。请再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法開始錄音。請再試一次。"
+          }
+        }
+      }
+    },
+    "Recording didn’t start because disk space is low. Free up space until %@ is available, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación no empezó porque queda poco espacio en el disco. Libera espacio hasta tener %@ disponibles y vuelve a intentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスクの空き容量が不足しているため、録音を開始できませんでした。%@ 以上の空き容量を確保してから、もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘空间不足，录音没有开始。请释放空间，留出至少 %@，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁碟空間不足，錄音沒有開始。請釋放空間，留出至少 %@，然後再試一次。"
+          }
+        }
+      }
+    },
+    "Recording stopped at the two-hour limit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo al alcanzar el límite de dos horas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 時間の上限に達したため録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已达两小时上限并停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已達兩小時上限並停止。"
           }
         }
       }
@@ -6698,6 +6810,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預錄隨用隨付：每分鐘 %@。這是啟用多語模式的 Nova-3。"
+          }
+        }
+      }
+    },
+    "Recording was stopped from the macOS menu bar." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo desde la barra de menús de macOS."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS のメニューバーから録音が停止されました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已从 macOS 菜单栏停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已從 macOS 選單列停止。"
           }
         }
       }
@@ -11775,34 +11915,6 @@
         }
       }
     },
-    "System capture stopped unexpectedly. The saved tail may be incomplete." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La captura del sistema se detuvo inesperadamente. Puede que el final guardado esté incompleto."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システムの取り込みが予期せず停止しました。最後に保存された部分が欠けている可能性があります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统采集意外停止。最后保存的部分可能不完整。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系統擷取意外停止。最後儲存的部分可能不完整。"
-          }
-        }
-      }
-    },
     "Terminals" : {
       "comment" : "App family name for profile rules",
       "localizations" : {
@@ -11912,6 +12024,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API 金鑰遭拒。請在供應商主控台檢查金鑰及其權限。"
+          }
+        }
+      }
+    },
+    "The app list could not be loaded. Allow Screen & System Audio Recording in System Settings, then click Refresh." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar la lista de apps. Permite “Grabación de pantalla y del audio del sistema” en Ajustes del Sistema y haz clic en Actualizar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリのリストを読み込めませんでした。システム設定で「画面収録とシステムオーディオ録音」を許可してから、「更新」をクリックしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载 App 列表。请在“系统设置”中允许“录屏与系统录音”，然后点按“刷新”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入 App 清單。請在「系統設定」中允許「螢幕與系統錄音」，然後按一下「重新整理」。"
           }
         }
       }
@@ -15304,6 +15444,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在這台 Mac 上潤稿需要額外時間。"
+          }
+        }
+      }
+    },
+    "What was recorded is saved in Transcribe." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo grabado está guardado en Transcribir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "それまでの録音は「文字起こし」に保存されています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已录下的部分保存在“转录”中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已錄下的部分保存在「轉錄」中。"
           }
         }
       }

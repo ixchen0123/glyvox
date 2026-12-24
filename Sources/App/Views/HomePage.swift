@@ -371,9 +371,8 @@ struct HomePage: View {
     private func reload() async {
         // Renders can show the first-run state without touching the user's history.
         if RenderMode.isActive {
-            // `HISTORY_ERROR=<message>` shows an unreadable History.
-            if let message = RenderMode.value("HISTORY_ERROR") {
-                historyReadError = FailureText.sentences(String(localized: "History could not be read."), message)
+            if let error = RenderMode.historyError {
+                historyReadError = FailureText.because(String(localized: "History could not be read."), error)
                 historyAvailable = false
                 hasLoadedOverview = true
                 return
@@ -407,7 +406,7 @@ struct HomePage: View {
             historyReadError = nil
             historyAvailable = true
         case .failure(let error):
-            historyReadError = FailureText.sentences(String(localized: "History could not be read."), error.localizedDescription)
+            historyReadError = FailureText.because(String(localized: "History could not be read."), error)
             historyAvailable = false
             hasLoadedOverview = true
             return

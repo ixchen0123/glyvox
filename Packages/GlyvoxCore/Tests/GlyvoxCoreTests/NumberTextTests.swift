@@ -37,6 +37,16 @@ final class NumberTextTests: XCTestCase {
         }
     }
 
+    /// The recording window's time shows tenths and never rounds up to a second that has not passed.
+    func testTimerFollowsTheRegion() {
+        for (region, separator) in [("en_US", "."), ("es_ES", ","), ("ja_JP", "."), ("zh_CN", "."), ("zh_TW", ".")] {
+            let locale = Locale(identifier: region)
+            for (seconds, value) in [(-1, "0:00.0"), (0, "0:00.0"), (7.49, "0:07.4"), (59.99, "0:59.9"), (67.25, "1:07.2"), (600, "10:00.0"), (3_665.5, "61:05.5")] {
+                XCTAssertEqual(NumberText.timer(seconds, locale: locale), value.replacingOccurrences(of: ".", with: separator), region)
+            }
+        }
+    }
+
     /// A whole share needs no decimals, and an unfinished download never reads as complete.
     func testRoundingKeepsItsMeaning() {
         for region in ["en_US", "es_ES", "ja_JP", "zh_CN", "zh_TW"] {

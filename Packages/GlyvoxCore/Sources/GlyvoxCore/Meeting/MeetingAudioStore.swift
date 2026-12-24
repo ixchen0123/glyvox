@@ -12,6 +12,8 @@ public struct MeetingDraft: Codable, Identifiable, Sendable {
 }
 public enum MeetingError: LocalizedError {
     case storage, invalidClock, permission, noDisplay, sourceGone, diskSpace, noAudio
+    /// Too little space to begin, so nothing was recorded.
+    case diskSpaceToStart(Int64)
     public var errorDescription: String? {
         switch self {
         case .storage: return String(localized: "The recording could not be saved. Check disk access, then recover it from Transcribe.", bundle: .module)
@@ -21,6 +23,8 @@ public enum MeetingError: LocalizedError {
         case .sourceGone: return String(localized: "The selected app is no longer running. Choose it again.", bundle: .module)
         case .diskSpace: return String(localized: "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe.", bundle: .module)
         case .noAudio: return String(localized: "No audio was received. Check the selected app, microphone and permissions.", bundle: .module)
+        case .diskSpaceToStart(let bytes):
+            return String(localized: "Recording didn’t start because disk space is low. Free up space until \(bytes.formatted(.byteCount(style: .file))) is available, then try again.", bundle: .module)
         }
     }
 }
@@ -213,7 +217,7 @@ public enum MeetingAudioStore {
             notes.append(noMicrophoneAudio)
         }
         let asset = try history.importRecording(from: output, source: .meeting, recordingID: draft.id,
-            captureIssue: notes.isEmpty ? nil : Array(Set(notes)).sorted().joined(separator: " "), createdAt: draft.createdAt)
+            captureIssue: notes.isEmpty ? nil : FailureText.sentences(Array(Set(notes)).sorted()), createdAt: draft.createdAt)
         try FileManager.default.removeItem(at: folder)
         return asset
     }

@@ -87,6 +87,13 @@ unreadable session metadata, preserving corrupt files while listing other valid
 drafts. A separate recovery issue offers Retry to rescan. Recovery saves the
 available audio without creating a transcript.
 
+`MeetingFailure.swift` words each failure by the step it happened in: before a
+recording nothing exists, during one everything until then is kept, and after a
+failed save the audio waits in Transcribe. The system's own text goes last, and
+`MediaError`, which speaks about a chosen file, never shows for a recording.
+Dismiss clears such a message. When the list cannot be read, Transcribe says so
+with Retry instead of showing an empty list.
+
 A recording that ends without the user stopping it (sleep, a capture failure,
 fifteen seconds without buffers or the two-hour limit) is told once in the
 recording window, for five seconds and by VoiceOver: why it stopped, and that

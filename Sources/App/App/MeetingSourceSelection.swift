@@ -29,7 +29,7 @@ final class MeetingSourceSelection {
             sources = found; loaded = true
         } catch {
             guard generation == token, !(error is CancellationError) else { return }
-            issue = error.localizedDescription
+            issue = MeetingError.notListed(error)
         }
     }
 }

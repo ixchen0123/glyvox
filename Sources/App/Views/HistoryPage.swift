@@ -112,9 +112,8 @@ struct HistoryPage: View {
     }
 
     private func reload(append: Bool = false) async {
-        // Renders: `HISTORY_ERROR=<message>` shows an unreadable History, as on Home.
-        if RenderMode.isActive, let message = RenderMode.value("HISTORY_ERROR") {
-            errorMessage = FailureText.sentences(String(localized: "History could not be read."), message)
+        if let error = RenderMode.historyError {
+            errorMessage = FailureText.because(String(localized: "History could not be read."), error)
             loadFailed = true
             return
         }
@@ -166,7 +165,7 @@ struct HistoryPage: View {
             }
         } catch {
             guard loadID == token else { return }
-            errorMessage = FailureText.sentences(String(localized: "History could not be read."), error.localizedDescription)
+            errorMessage = FailureText.because(String(localized: "History could not be read."), error)
             loadFailed = true
         }
     }
@@ -518,7 +517,7 @@ private struct HistoryRecordRow: View {
             guard let asset = entry.asset, let url = history.audioURL(for: asset) else { throw CocoaError(.fileNoSuchFile) }
             try playback.toggle(id: asset.id, url: url)
         }
-        catch { errorMessage = FailureText.sentences(String(localized: "Recording could not be played."), error.localizedDescription) }
+        catch { errorMessage = FailureText.because(String(localized: "Recording could not be played."), error) }
     }
 
     @ViewBuilder private func recordingControls(accessibilityOnly: Bool = false) -> some View {
@@ -551,7 +550,7 @@ private struct HistoryRecordRow: View {
                 do {
                     // NSSavePanel obtains explicit replacement confirmation.
                     try await Task.detached { try history.exportRecording(id: asset.id, to: destination, replacing: true) }.value
-                } catch { errorMessage = FailureText.sentences(String(localized: "Audio could not be saved."), error.localizedDescription) }
+                } catch { errorMessage = FailureText.because(String(localized: "Audio could not be saved."), error) }
             }
         }
         if let window = NSApp.keyWindow { panel.beginSheetModal(for: window, completionHandler: completion) }
@@ -574,7 +573,7 @@ private struct HistoryRecordRow: View {
             do {
                 try await Task.detached { try history.deleteRecording(id: asset.id) }.value
                 NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
-            } catch { errorMessage = FailureText.sentences(String(localized: "Recording could not be deleted."), error.localizedDescription) }
+            } catch { errorMessage = FailureText.because(String(localized: "Recording could not be deleted."), error) }
         }
     }
 
@@ -600,7 +599,7 @@ private struct HistoryRecordRow: View {
                 try await Task.detached { try history.delete(id: id) }.value
                 container.pipeline.didDeleteDictation(id)
                 NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
-            } catch { errorMessage = FailureText.sentences(String(localized: "History could not be deleted."), error.localizedDescription) }
+            } catch { errorMessage = FailureText.because(String(localized: "History could not be deleted."), error) }
         }
     }
 }

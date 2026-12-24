@@ -20,6 +20,13 @@ public enum FailureText {
         }
     }
 
+    /// What went wrong, then why. A reason of Glyvox's own is another sentence; the words of
+    /// the system or a framework close in parentheses.
+    public static func because(_ what: String, _ error: any Error) -> String {
+        if isOwn(error) || error is URLError || error is DecodingError { return sentences(what, reason(error)) }
+        return adding(detail(error), to: what)
+    }
+
     /// The status, with the provider's own message when it sent one.
     static func http(_ status: Int, body: String) -> String {
         "HTTP \(status)" + (ProviderErrorBody.summary(body).map { ": \($0)" } ?? "")
@@ -41,8 +48,7 @@ public enum FailureText {
         case is DecodingError:
             return SpeechConnectionError.invalidResponse.localizedDescription
         case _ where isUnexplained(error):
-            let code = error as NSError
-            return adding("\(code.domain) \(code.code)", to: String(localized: "Something went wrong. Try again.", bundle: .module))
+            return adding(detail(error), to: String(localized: "Something went wrong. Try again.", bundle: .module))
         default:
             return error.localizedDescription
         }
@@ -58,8 +64,13 @@ public enum FailureText {
     /// `sentence` for an error of the system or a framework, whose own text goes last. Glyvox's own errors stay as they are.
     static func system(_ error: any Error, as sentence: String) -> String {
         guard !isOwn(error) else { return error.localizedDescription }
+        return adding(detail(error), to: sentence)
+    }
+
+    /// The words of the system or a framework, or its code when it has none.
+    static func detail(_ error: any Error) -> String {
         let code = error as NSError
-        return adding(isUnexplained(error) ? "\(code.domain) \(code.code)" : error.localizedDescription, to: sentence)
+        return isUnexplained(error) ? "\(code.domain) \(code.code)" : error.localizedDescription
     }
 
     private static func isOwn(_ error: any Error) -> Bool {

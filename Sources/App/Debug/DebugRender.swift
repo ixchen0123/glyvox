@@ -294,6 +294,8 @@ enum DebugRender {
             if pageName == "meetings" { try? MediaPreview.seedMeetings(history) }
             else { try? MediaPreview.seed(history) }
         }
+        // `GLYVOX_RENDER_NOTICE=<message>` on Transcribe shows why a recording ended.
+        if pageName == "meetings", let notice = RenderMode.value("NOTICE") { container.meeting?.issue = notice }
         // `GLYVOX_RENDER_LANGUAGE_NOTES=edited` edits Chinese and empties English (AD-164),
         // only in isolated render data.
         if RenderMode.value("LANGUAGE_NOTES") == "edited", container.isolatedData {

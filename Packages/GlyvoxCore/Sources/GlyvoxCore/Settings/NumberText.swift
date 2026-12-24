@@ -15,6 +15,12 @@ public enum NumberText {
             .rounded(rule: roundedDown ? .down : .toNearestOrEven).locale(locale))
     }
 
+    /// A running time to the tenth of a second: "1:07.4", "1:07,4" in Spain.
+    public static func timer(_ seconds: Double, locale: Locale = .autoupdatingCurrent) -> String {
+        Duration.seconds(max(0, seconds)).formatted(.time(pattern: .minuteSecond(
+            padMinuteToLength: 1, fractionalSecondsLength: 1, roundFractionalSeconds: .towardZero)).locale(locale))
+    }
+
     /// US dollars, with the extra decimals that small per-minute prices need.
     public static func dollars(_ amount: Double, locale: Locale = .autoupdatingCurrent) -> String {
         amount.formatted(.currency(code: "USD").precision(.fractionLength(2...4)).locale(locale))

@@ -57,6 +57,8 @@ final class MeetingController {
     /// Reads the permission without asking for it. Listing or capturing apps
     /// without it makes macOS ask, which a command must never cause.
     @ObservationIgnored var mayCaptureApps: () -> Bool = { CGPreflightScreenCaptureAccess() }
+    /// Two raw tracks, final stereo WAV and its adopted copy can coexist during finalization.
+    private static let spaceToStart: Int64 = 2_000_000_000
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var generation = UUID()
@@ -75,7 +77,7 @@ final class MeetingController {
             let scan = try MeetingAudioStore.scanDrafts(in: directory)
             drafts = scan.drafts
             recoveryIssue = scan.unreadable > 0 ? String(localized: "\(scan.unreadable) unfinished recordings could not be read. Check folder access. Other recordings can still be recovered. Remove Audio Files in Settings clears the unreadable ones, but it also deletes all your saved audio.") : nil
-        } catch { recoveryIssue = error.localizedDescription }
+        } catch { recoveryIssue = FailureText.because(String(localized: "Unfinished recordings could not be checked. Your saved recordings are not affected."), error) }
     }
     func start(applicationID: Int32?, microphoneID: String?, microphone: Bool, microphoneChannel: Int? = nil, sourceName: String = String(localized: "All Apps"), title: String = "") {
         guard !isBusy, canStart() else { return }
@@ -87,8 +89,7 @@ final class MeetingController {
         task = Task { [self] in
             do {
                 let free = try directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
-                // Two raw tracks, final stereo WAV and its adopted copy can coexist during finalization.
-                if let free, free < 2_000_000_000 { throw MeetingError.diskSpace }
+                if let free, free < Self.spaceToStart { throw MeetingError.diskSpaceToStart(Self.spaceToStart) }
                 let capture = try captureFactory(directory, microphone, { [weak self] status in
                     Task { @MainActor in
                         guard let self, self.generation == token, self.state == .recording else { return }
@@ -125,7 +126,7 @@ final class MeetingController {
                     }
                 }
             } catch {
-                issue = error is CancellationError ? issue ?? String(localized: "Recording start cancelled.") : error.localizedDescription
+                issue = error is CancellationError ? issue ?? String(localized: "Recording start cancelled.") : MeetingError.notStarted(error)
                 if let capture = session {
                     _ = try? await capture.stop(reason: issue)
                     try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
@@ -220,10 +221,12 @@ final class MeetingController {
         } catch MeetingError.noAudio {
             // Nothing arrived, so nothing waits for recovery.
             issue = MeetingError.noAudio.localizedDescription
-            notice = [reason, String(localized: "Nothing was recorded.")].compactMap { $0 }.joined(separator: " ")
+            // A reason that says where the audio is does not hold here.
+            notice = reason.map(Self.namesPage) == true ? issue
+                : FailureText.sentences(reason ?? "", String(localized: "Nothing was recorded."))
             try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
         } catch {
-            issue = Self.adding(String(localized: "Any captured audio remains available for recovery in Transcribe."), to: error.localizedDescription)
+            issue = Self.adding(String(localized: "Any captured audio remains available for recovery in Transcribe."), to: MeetingError.notSaved(error))
             // A failed save is told even when the user stopped the recording.
             notice = issue
             try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
@@ -237,8 +240,9 @@ final class MeetingController {
     }
     /// Says where the audio is once: some reasons already name the page.
     private static func adding(_ whereabouts: String, to reason: String) -> String {
-        reason.contains(Page.meetings.title) ? reason : reason + " " + whereabouts
+        namesPage(reason) ? reason : FailureText.sentences(reason, whereabouts)
     }
+    private static func namesPage(_ reason: String) -> Bool { reason.contains(Page.meetings.title) }
     /// Returns once a started recovery has saved its recording or failed.
     func recovered() async { await task?.value }
     func recover(_ draft: MeetingDraft) {
@@ -250,7 +254,7 @@ final class MeetingController {
                 let history = history; let directory = directory
                 saved = try await Task.detached { try MeetingAudioStore.recover(draft, directory: directory, history: history, interrupted: true) }.value
                 issue = saved?.captureIssue
-            } catch { issue = error.localizedDescription }
+            } catch { issue = MeetingError.notSaved(error) }
         }
     }
     private func finish() {

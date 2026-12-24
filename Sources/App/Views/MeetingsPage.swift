@@ -11,6 +11,8 @@ struct MeetingsPage: View {
     @State private var loading = false
     @State private var hasMore = false
     @State private var issue: String?
+    /// The list could not be read; it is not empty.
+    @State private var loadIssue: String?
     @State private var dismissedQueueIssue: String?
     @State private var loadID = UUID()
     @State private var presentation: Presentation?
@@ -57,7 +59,12 @@ struct MeetingsPage: View {
             PageSection("Recordings") {
                 SearchField(text: $query, placeholder: "Search recordings")
             } content: {
-                if entries.isEmpty {
+                if let loadIssue {
+                    InlineNotice(loadIssue) {
+                        if container.history != nil { Button("Retry") { Task { await reload() } } }
+                    }
+                }
+                if entries.isEmpty, loading || loadIssue == nil {
                     Card {
                         if loading { ProgressView("Loading Recordings…").controlSize(.small) }
                         else {
@@ -167,14 +174,16 @@ struct MeetingsPage: View {
     }
     private func attempt(_ action: (TranscriptionQueue) throws -> Void) {
         guard let queue = container.mediaQueue, !container.pipeline.isMaintainingData else { return }
-        do { try action(queue) } catch { issue = error.localizedDescription }
+        do { try action(queue) } catch { issue = FailureText.reason(error) }
     }
 
     @ViewBuilder private func recovery(_ meeting: MeetingController) -> some View {
-        if let message = meeting.issue ?? meeting.recoveryIssue {
+        if let message = meeting.issue {
             InlineNotice(message) {
-                Button("Retry") { meeting.issue = nil; meeting.refreshDrafts() }
+                Button("Dismiss") { meeting.issue = nil; meeting.refreshDrafts() }
             }
+        } else if let message = meeting.recoveryIssue {
+            InlineNotice(message) { Button("Retry") { meeting.refreshDrafts() } }
         }
         if !meeting.drafts.isEmpty {
             PageSection("Interrupted recordings") {
@@ -201,7 +210,14 @@ struct MeetingsPage: View {
         }
     }
     private func reload(append: Bool = false) async {
-        guard let history = container.history else { return }
+        if let error = RenderMode.historyError {
+            loadIssue = FailureText.because(String(localized: "Recordings could not be loaded."), error)
+            return
+        }
+        guard let history = container.history else {
+            loadIssue = String(localized: "Recordings are unavailable. Check available disk space, then restart Glyvox.")
+            return
+        }
         let token = UUID(); loadID = token; loading = true
         defer { if loadID == token { loading = false } }
         let offset = append ? entries.count : 0
@@ -211,10 +227,10 @@ struct MeetingsPage: View {
             if RenderMode.isActive { found = try history.meetings(limit: count, offset: offset, query: query) }
             else { found = try await Task.detached { try history.meetings(limit: count, offset: offset, query: query) }.value }
             guard !Task.isCancelled, token == loadID else { return }
-            entries = (append ? entries : []) + Array(found.prefix(pageSize))
+            entries = (append ? entries : []) + Array(found.prefix(pageSize)); loadIssue = nil
             hasMore = found.count > pageSize
             if let id = playback.recordingID, !entries.contains(where: { $0.asset?.id == id }) { playback.stop() }
-        } catch { if token == loadID { issue = String(localized: "Recordings could not be loaded.") + " " + error.localizedDescription } }
+        } catch { if token == loadID { loadIssue = FailureText.because(String(localized: "Recordings could not be loaded."), error) } }
     }
 }
 
@@ -316,7 +332,7 @@ private struct MeetingLibraryCard: View {
                     do {
                         try await Task.detached { try history.deleteRecording(id: asset.id) }.value
                         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
-                    } catch { report(error.localizedDescription) }
+                    } catch { report(FailureText.because(String(localized: "Recording could not be deleted."), error)) }
                 }
             }
         } message: { Text("All transcript versions are kept. Deleting the audio cannot be undone.") }
@@ -418,7 +434,7 @@ private struct MeetingLibraryCard: View {
                 }
                 if document.transcriptionComplete && document.remoteFileID == nil {
                     Button("Keep Transcript as Is") {
-                        do { try container.media?.keepTranscript(id: document.id) } catch { report(error.localizedDescription) }
+                        do { try container.media?.keepTranscript(id: document.id) } catch { report(FailureText.reason(error)) }
                     }.disabled(busy)
                 }
                 Divider()
@@ -457,7 +473,7 @@ private struct MeetingLibraryCard: View {
     }
     private func play(_ asset: RecordingAsset) {
         guard !container.pipeline.isBusy, let url = container.history?.audioURL(for: asset) else { return }
-        do { try playback.toggle(id: asset.id, url: url) } catch { report(error.localizedDescription) }
+        do { try playback.toggle(id: asset.id, url: url) } catch { report(FailureText.because(String(localized: "Recording could not be played."), error)) }
     }
     private func save(_ asset: RecordingAsset) {
         guard !exporting, let history = container.history else { return }
@@ -470,7 +486,7 @@ private struct MeetingLibraryCard: View {
             Task {
                 defer { exporting = false }
                 do { try await Task.detached { try history.exportRecording(id: asset.id, to: destination, replacing: true) }.value }
-                catch { report(error.localizedDescription) }
+                catch { report(FailureText.because(String(localized: "Audio could not be saved."), error)) }
             }
         }
     }

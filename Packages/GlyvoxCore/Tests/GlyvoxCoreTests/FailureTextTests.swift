@@ -59,6 +59,39 @@ final class FailureTextTests: XCTestCase {
         XCTAssertEqual(FailureText.system(MeetingError.diskSpace, as: lead), MeetingError.diskSpace.localizedDescription)
     }
 
+    /// AD-310: the same error reads differently before, during and after a recording.
+    func testRecordingFailuresSayWhatHappenedToTheAudio() {
+        let system = NSError(domain: "com.example.audio", code: 7, userInfo: [NSLocalizedDescriptionKey: "Device lost"])
+        let stream = "com.apple.ScreenCaptureKit.SCStreamErrorDomain"
+        XCTAssertEqual(MeetingError.notStarted(system), "Recording couldn’t start. Try again. (Device lost)")
+        XCTAssertEqual(MeetingError.notStarted(NSError(domain: stream, code: -3801)), MeetingError.permission.localizedDescription)
+        XCTAssertEqual(MeetingError.notStarted(MeetingError.sourceGone), MeetingError.sourceGone.localizedDescription)
+        let space = MeetingError.notStarted(MeetingError.diskSpaceToStart(2_000_000_000))
+        XCTAssertEqual(space, "Recording didn’t start because disk space is low. Free up space until 2 GB is available, then try again.")
+
+        XCTAssertEqual(MeetingError.ended(system), "Recording stopped because macOS ended the audio capture. What was recorded is saved in Transcribe. (Device lost)")
+        XCTAssertEqual(MeetingError.ended(NSError(domain: stream, code: -3817)), "Recording was stopped from the macOS menu bar.")
+
+        XCTAssertEqual(MeetingError.notProcessed(MediaError.tooLong), "Recording stopped at the two-hour limit.")
+        XCTAssertEqual(MeetingError.notProcessed(CocoaError(.fileWriteOutOfSpace)), MeetingError.diskSpace.localizedDescription)
+        // The words for a chosen file would name one the person never picked.
+        XCTAssertEqual(MeetingError.notProcessed(MediaError.invalidAudio), "Recording stopped because the audio couldn’t be processed. What was recorded is saved in Transcribe.")
+        XCTAssertEqual(MeetingError.notSaved(MediaError.invalidAudio), MeetingError.storage.localizedDescription)
+        XCTAssertEqual(MeetingError.notSaved(system), MeetingError.storage.localizedDescription + " (Device lost)")
+        XCTAssertEqual(MeetingError.notSaved(MeetingError.noAudio), MeetingError.noAudio.localizedDescription)
+
+        let list = "The app list could not be loaded. Allow Screen & System Audio Recording in System Settings, then click Refresh."
+        XCTAssertEqual(MeetingError.notListed(NSError(domain: stream, code: -3801)), list)
+        XCTAssertEqual(MeetingError.notListed(system), list + " (Device lost)")
+    }
+
+    func testAReasonFollowsWhatFailed() {
+        let what = "Recording could not be deleted."
+        XCTAssertEqual(FailureText.because(what, MediaError.busy), what + " " + MediaError.busy.localizedDescription)
+        XCTAssertEqual(FailureText.because(what, NSError(domain: "x", code: 1, userInfo: [NSLocalizedDescriptionKey: "disk I/O error"])), what + " (disk I/O error)")
+        XCTAssertEqual(FailureText.because(what, NSError(domain: "x", code: 1)), what + " (x 1)")
+    }
+
     /// Each reason ends in the words that say where the raw text is.
     func testEveryRefinementFailureNamesItsReason() {
         XCTAssertEqual(RefinementFailure.timeout.reason, "Refinement took too long")

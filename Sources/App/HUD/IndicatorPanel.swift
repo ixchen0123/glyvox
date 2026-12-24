@@ -1181,11 +1181,7 @@ struct ElapsedTime: View {
     }
 
     private func format(_ t: TimeInterval) -> String {
-        let total = max(0, t)
-        let minutes = Int(total) / 60
-        let seconds = Int(total) % 60
-        let tenths = Int((total - floor(total)) * 10)
-        return String(format: "%d:%02d.%d", minutes, seconds, tenths)
+        NumberText.timer(t)
     }
 
 }
