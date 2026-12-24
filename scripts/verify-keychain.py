@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import uuid
 
+from release_signing import release_keychain
+
 ROOT = Path(__file__).resolve().parents[1]
 SWIFT = r'''
 import Foundation
@@ -98,7 +100,8 @@ with tempfile.TemporaryDirectory(prefix="glyvox-keychain-test-") as directory:
             "CFBundleVersion": "2" if role == "successor" else "1",
             "CFBundleExecutable": "fixture", "CFBundlePackageType": "APPL",
         }))
-        run("codesign", "--force", "--sign", identity, app, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        with release_keychain():
+            run("codesign", "--force", "--sign", identity, app, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         apps.append(executable)
     prefix = str(uuid.uuid4())
     try:
