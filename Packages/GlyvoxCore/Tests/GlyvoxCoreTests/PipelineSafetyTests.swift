@@ -109,16 +109,32 @@ final class PipelineSafetyTests: XCTestCase {
     /// and incomplete completion reasons fail closed.
     func testDeadlineCancelledCLIAndIncompleteCompletionsFailClosed() async throws {
         do {
-            let start = Date()
+            // The time is up once the work has begun, and only this test can end that work.
+            let work = Locked<CheckedContinuation<String, Never>?>(nil)
+            let endWork: @Sendable () -> Bool = {
+                let waiting = work.withLock { waiting in
+                    defer { waiting = nil }
+                    return waiting
+                }
+                waiting?.resume(returning: "late")
+                return waiting != nil
+            }
+            // A deadline that waits for the work fails below instead of hanging.
+            let rescue = Task {
+                try await Task.sleep(for: .seconds(20))
+                _ = endWork()
+            }
+            defer { rescue.cancel() }
             do {
-                let _: String = try await OperationDeadline.run(seconds: 0.04) {
-                    await withCheckedContinuation { continuation in
-                        DispatchQueue.global().asyncAfter(deadline: .now() + 0.4) { continuation.resume(returning: "late") }
-                    }
+                let _: String = try await OperationDeadline.run(seconds: 0.04, sleep: { seconds in
+                    XCTAssertEqual(seconds, 0.04)
+                    while work.withLock({ $0 == nil }) { try await Task.sleep(for: .milliseconds(1)) }
+                }) {
+                    await withCheckedContinuation { continuation in work.withLock { $0 = continuation } }
                 }
                 XCTFail("Expected deadline")
             } catch RefinerError.timeout {}
-            XCTAssertLessThan(Date().timeIntervalSince(start), 0.3)
+            XCTAssertTrue(endWork(), "The deadline returned while the work was still going on")
         }
         do {
             let marker = TestScratch.directory.appendingPathComponent(UUID().uuidString)

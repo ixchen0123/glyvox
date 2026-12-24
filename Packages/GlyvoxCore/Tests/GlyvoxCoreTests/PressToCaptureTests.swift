@@ -13,6 +13,36 @@ final class PressToCaptureTests: XCTestCase {
     /// caretless settle time before accepting the app-level target.
     enum Destination: String, CaseIterable { case nativeField, caretlessEditor, script }
 
+    /// Capture never waits for destination capture. The destination cannot be known here until the
+    /// first audio has arrived, so a recording that waited for it would get no audio.
+    func testAudioArrivesBeforeTheDestinationIsKnown() async throws {
+        for destination in [Destination.nativeField, .caretlessEditor] {
+            let fixture = try LatencyFixture(destination: destination)
+            defer { fixture.close() }
+            fixture.pipeline.inserter.captureTimeout = .seconds(120)
+            fixture.desktop.frontmost = false
+            fixture.pipeline.startRecording()
+            let token = fixture.pipeline.generation
+            try await until("\(destination): audio arrives") { fixture.pipeline.pressToCaptureMs(for: token) != nil }
+            XCTAssertTrue(fixture.recorder.isRecording)
+            XCTAssertFalse(fixture.pipeline.isRecording, "\(destination): still looking for the destination")
+            XCTAssertNil(fixture.pipeline.insertionTargetAtStart)
+            fixture.desktop.frontmost = true
+            try await until("\(destination): the destination is found") { fixture.pipeline.isRecording }
+            XCTAssertNotNil(fixture.pipeline.insertionTargetAtStart)
+            XCTAssertEqual(fixture.recorder.starts, 1)
+        }
+    }
+
+    private func until(_ what: String, _ isTrue: () -> Bool) async throws {
+        let end = ContinuousClock.now + .seconds(20)
+        while !isTrue() {
+            guard ContinuousClock.now < end else { return XCTFail("Never: \(what)") }
+            try await Task.sleep(for: .milliseconds(2))
+        }
+    }
+
+    /// Reports the durations; they depend on the Mac, so none is a limit.
     func testCaptureLatencyByDestination() async throws {
         var report: [String: Any] = [:]
         for destination in Destination.allCases {
@@ -37,12 +67,6 @@ final class PressToCaptureTests: XCTestCase {
         if let output = ProcessInfo.processInfo.environment["GLYVOX_PRESS_TO_CAPTURE_OUTPUT"] {
             try json.write(to: URL(fileURLWithPath: output))
         }
-        // Capture no longer waits for destination capture: a caretless editor's
-        // 250 ms settle happens while audio is already being recorded.
-        let caretless = try XCTUnwrap(report[Destination.caretlessEditor.rawValue] as? [String: Int])
-        XCTAssertLessThan(caretless["pressToCaptureMedianMs"] ?? .max,
-                          Int(TextInserter.caretlessSettleTime.components.seconds * 1000)
-                            + Int(TextInserter.caretlessSettleTime.components.attoseconds / 1_000_000_000_000_000))
     }
 
     private static func median(_ values: [Int]) -> Int { values.sorted()[values.count / 2] }

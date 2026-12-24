@@ -247,21 +247,19 @@ final class TextInsertionTests: XCTestCase {
             let pasteboard = NSPasteboard.withUniqueName()
             defer { pasteboard.releaseGlobally() }
             pasteboard.setString("User clipboard", forType: .string)
-            let inserter = TextInserter()
-            inserter.restoreDelay = 5
-            inserter.unverifiedRestoreDelay = 5
+            let inserter = TextInserter(), time = StoppedTime()
+            inserter.clock = time.clock
             _ = await inserter.insertViaPaste("First dictation", pasteboard: pasteboard, postPaste: { true },
                                               confirmation: replacedByUser ? nil : { true }, unverifiable: replacedByUser)
             if replacedByUser {
                 pasteboard.clearContents()
                 pasteboard.setString("Copied by the user", forType: .string)
             }
-            let started = ContinuousClock.now
             let second = await inserter.insertViaPaste("Second dictation", pasteboard: pasteboard,
                                                        postPaste: { true }, confirmation: { true })
             XCTAssertTrue(second.didInsert)
-            XCTAssertLessThan(started.duration(to: .now), .milliseconds(500), "replaced=\(replacedByUser)")
             await inserter.finishClipboardRestoration(immediately: true)
+            XCTAssertFalse(time.hadToGoOn, "replaced=\(replacedByUser): nothing waited for a delay to pass")
             XCTAssertEqual(pasteboard.string(forType: .string), replacedByUser ? "Copied by the user" : "User clipboard")
         }
     }
@@ -312,13 +310,12 @@ final class TextInsertionTests: XCTestCase {
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("User clipboard", forType: .string)
-        let inserter = TextInserter()
-        inserter.restoreDelay = 30
+        let inserter = TextInserter(), time = StoppedTime()
+        inserter.clock = time.clock
         _ = await inserter.insertViaPaste("Dictation", pasteboard: pasteboard,
                                           postPaste: { true }, confirmation: { true })
-        let started = ContinuousClock.now
         await inserter.finishClipboardRestoration(immediately: true)
-        XCTAssertLessThan(started.duration(to: .now), .seconds(1))
+        XCTAssertFalse(time.hadToGoOn, "Quitting did not wait for the delay to pass")
         XCTAssertFalse(inserter.hasPendingClipboardRestoration)
         XCTAssertEqual(pasteboard.string(forType: .string), "User clipboard")
     }
@@ -419,5 +416,22 @@ final class TextInsertionTests: XCTestCase {
         XCTAssertFalse(result.didInsert)
         XCTAssertEqual(posts, 1)
         XCTAssertEqual(pasteboard.string(forType: .string), "Dictation")
+    }
+}
+
+/// Time that stands still, so a delay ends only when it is cancelled. Whoever waits for one anyway
+/// goes on after 20 real seconds, and the test fails instead of hanging.
+@MainActor
+private final class StoppedTime {
+    private let start = ContinuousClock.now
+    private(set) var hadToGoOn = false
+    var clock: TextInserter.Clock {
+        .init(now: { self.start }, sleep: { _ in
+            let end = ContinuousClock.now + .seconds(20)
+            while !Task.isCancelled {
+                guard ContinuousClock.now < end else { self.hadToGoOn = true; return }
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+        })
     }
 }

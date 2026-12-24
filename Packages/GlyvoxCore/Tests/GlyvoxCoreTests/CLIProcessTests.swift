@@ -71,15 +71,19 @@ final class CLIProcessTests: XCTestCase {
         }
         // ParentExitDoesNotDisableDeadlineForInheritedPipes
         do {
-            // The selected shell exits immediately; a short-lived child retains its output pipes.
-            let process = makeProcess("/bin/sh", ["-c", "(/bin/sleep 2) & exit 0"])
-            let started = Date()
+            // The selected shell exits immediately; its child retains the output pipes.
+            let file = TestScratch.directory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let process = makeProcess("/bin/sh", ["-c", "/bin/sleep 30 & echo $! > \"$1\"; exit 0", "sh", file.path])
             do {
-                _ = try await CLIProcess.run(process, input: "", timeout: 0.25)
+                _ = try await CLIProcess.run(process, input: "", timeout: 1)
                 XCTFail("Expected inherited-pipe timeout")
             } catch RefinerError.timeout {}
             XCTAssertFalse(process.isRunning)
-            XCTAssertLessThan(Date().timeIntervalSince(started), 1.5)
+            let written = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+            let child = try XCTUnwrap(pid_t(written))
+            XCTAssertEqual(kill(child, 0), 0, "The deadline did not wait for the child to close the pipes")
+            kill(child, SIGKILL)
         }
         // CancellationStopsProcessWithBlockedStdin
         do {

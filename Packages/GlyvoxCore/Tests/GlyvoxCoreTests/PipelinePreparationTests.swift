@@ -205,22 +205,25 @@ final class PipelinePreparationTests: XCTestCase {
         }
 
         do { // TimedOutPromptPrefixDoesNotConsumeTheFinalRequestBudgetOrDeliverLateOutput
-            let gate = PreparationGate()
-            let fixture = try Fixture(refineDelay: .milliseconds(10), prefixWork: { _ in await gate.enter() })
+            // Both limits are this one second, so the prefix must use up all of its own before the
+            // stop: a final request that shared it would have nothing left.
+            let gate = PreparationGate(), events = PreparationEvents()
+            let fixture = try Fixture(prefixWork: { _ in
+                await withTaskCancellationHandler { await gate.enter() } onCancel: { events.add("prefix timed out") }
+            })
             defer { fixture.cleanUp(); Task { await gate.release() } }
-            fixture.settings.llm.timeoutSeconds = 0.08
+            fixture.settings.llm.timeoutSeconds = 1
             fixture.pipeline.prepareRefinement = { _ in .lmStudio }
             try await fixture.pipeline.startFromAutomation()
             try await waitUntil("Prompt prefix starts") { await gate.callCount == 1 }
-            try await Task.sleep(for: .milliseconds(100))
+            try await waitUntil("Prompt prefix times out while recording") { events.all == ["prefix timed out"] }
+            XCTAssertTrue(fixture.recorder.isRecording)
             try fixture.pipeline.stopFromAutomation()
             try await finished(fixture)
 
             let outcome = try XCTUnwrap(fixture.pipeline.lastOutcome)
-            XCTAssertGreaterThanOrEqual(outcome.timings.promptPrefixMs, 70)
-            XCTAssertLessThan(outcome.timings.preparationWaitMs, 70)
-            XCTAssertLessThan(outcome.llmMs, 80)
-            XCTAssertNil(outcome.llmSkippedReason)
+            XCTAssertGreaterThanOrEqual(outcome.timings.promptPrefixMs, 900)
+            XCTAssertNil(outcome.llmSkippedReason, "The final request has its whole second")
             XCTAssertNil(fixture.pipeline.lastIssue)
             XCTAssertEqual(fixture.probe.requests.count, 1)
             XCTAssertEqual(fixture.probe.deliveries, ["Final words"])
@@ -280,23 +283,28 @@ final class PipelinePreparationTests: XCTestCase {
         }
 
         do { // RecordingPreparationCanOutlastFinalRequestBudgetWithoutAnEarlyTimeout
-            let fixture = try Fixture(refineDelay: .milliseconds(10))
-            defer { fixture.cleanUp() }
-            fixture.settings.llm.timeoutSeconds = 0.08
-            fixture.pipeline.prepareRefinement = { _ in try await Task.sleep(for: .milliseconds(250)); return .unmanaged }
+            let gate = PreparationGate(), events = PreparationEvents()
+            let fixture = try Fixture()
+            defer { fixture.cleanUp(); Task { await gate.release() } }
+            fixture.settings.llm.timeoutSeconds = 1
+            fixture.pipeline.prepareRefinement = { _ in await gate.enter(); events.add("prepared"); return .unmanaged }
             try await fixture.pipeline.startFromAutomation()
-            try await Task.sleep(for: .milliseconds(300))
+            try await waitUntil("Loader starts") { await gate.callCount == 1 }
+            // Longer than the final request may take. A shorter limit would leave a busy Mac no room for that request.
+            try await Task.sleep(for: .milliseconds(1_100))
+            XCTAssertEqual(events.all, [])
+            await gate.release()
+            try await waitUntil("Loader ends while recording") { events.all == ["prepared"] }
+            XCTAssertTrue(fixture.recorder.isRecording)
             try fixture.pipeline.stopFromAutomation()
             try await finished(fixture)
 
             XCTAssertEqual(fixture.probe.requests.count, 1)
             XCTAssertEqual(fixture.probe.deliveries, ["Final words"])
             XCTAssertNil(fixture.pipeline.lastIssue)
-            XCTAssertNil(fixture.pipeline.lastOutcome?.llmSkippedReason)
             let outcome = try XCTUnwrap(fixture.pipeline.lastOutcome)
-            XCTAssertGreaterThanOrEqual(outcome.timings.modelPreparationMs, 240)
-            XCTAssertLessThan(outcome.llmMs, 80,
-                              "Work completed while recording must not consume the final request budget")
+            XCTAssertNil(outcome.llmSkippedReason, "Work completed while recording must not consume the final request budget")
+            XCTAssertGreaterThanOrEqual(outcome.timings.modelPreparationMs, 1_000)
         }
     }
 
