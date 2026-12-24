@@ -5,8 +5,9 @@
 
 Runs the app's executable on throwaway data with `--e2e-quiet` (Sources/App/Debug/IdleResources.swift):
 its windows are transparent, click-through and never take focus, and recording and speech
-recognition are fakes. Prints processor time as a share of one core, wake-ups per second and
-memory. A Debug build is slower than a release, so compare numbers only with each other.
+recognition are fakes. Prints processor time as a share of one core, instructions and wake-ups
+per second, and memory. Compare versions by their instructions: processor time also moves with
+the kind of core and its clock. A Debug build is slower than a release, so compare numbers only with each other.
 Numbers with windows count as shown on screen, but leave out what macOS spends drawing them.
 """
 import argparse
@@ -33,7 +34,8 @@ def usage(pid):
     if LIBPROC.proc_pid_rusage(pid, 4, ctypes.byref(data)):
         raise SystemExit("Glyvox ended during the measurement")
     seconds = (data[2] + data[3]) * TICKS[0] / TICKS[1] / 1e9
-    return {"at": time.monotonic(), "cpu": seconds, "wakeups": data[4] + data[5], "megabytes": data[9] / 1048576}
+    return {"at": time.monotonic(), "cpu": seconds, "wakeups": data[4] + data[5], "megabytes": data[9] / 1048576,
+            "instructions": data[31] / 1e6}
 
 
 class Glyvox:
@@ -78,9 +80,10 @@ class Glyvox:
         last = usage(self.process.pid)
         spent = last["at"] - first["at"]
         result = {"state": label, "cpuPercent": round(100 * (last["cpu"] - first["cpu"]) / spent, 2),
+                  "millionInstructionsPerSecond": round((last["instructions"] - first["instructions"]) / spent, 1),
                   "wakeupsPerSecond": round((last["wakeups"] - first["wakeups"]) / spent, 1),
                   "megabytes": round(last["megabytes"], 1)}
-        print(f"{label:<42}{result['cpuPercent']:>7.2f}% {result['wakeupsPerSecond']:>8.1f}/s {result['megabytes']:>8.1f} MB", flush=True)
+        print(f"{label:<42}{result['cpuPercent']:>7.2f}% {result['millionInstructionsPerSecond']:>8.1f} M/s {result['wakeupsPerSecond']:>8.1f}/s {result['megabytes']:>8.1f} MB", flush=True)
         return result
 
     def stop(self):
