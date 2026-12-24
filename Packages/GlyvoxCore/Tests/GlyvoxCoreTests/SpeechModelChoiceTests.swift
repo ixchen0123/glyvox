@@ -171,6 +171,37 @@ final class SpeechModelChoiceTests: XCTestCase {
         }
     }
 
+    /// AD-344: three providers had a single model, which ran without being named. The stored JSON is
+    /// what 0.36 and 0.37 wrote, whose own conversion is behind them.
+    func testABlankSoleModelIsNamedOnceAsTheOneThatRan() throws {
+        for (kind, model) in [(ASRProviderKind.soniox, "stt-async-v5"), (.mistral, "voxtral-mini-latest"), (.gemini, "gemini-3.5-transcribe")] {
+            for blank in [["kind": kind.rawValue], ["kind": kind.rawValue, "model": ""], ["kind": kind.rawValue, "model": "  "]] {
+                try withDefaults { defaults in
+                    defaults.set(true, forKey: AppSettings.speechModelsKeptKey)
+                    defaults.set(try JSONSerialization.data(withJSONObject: blank), forKey: "settings.asr")
+                    XCTAssertEqual(settings(defaults).asr.model, model)
+                    let saved = try XCTUnwrap(defaults.data(forKey: "settings.asr"))
+                    XCTAssertEqual(try JSONDecoder().decode(ASRConfig.self, from: saved).model, model, "It is written down, not only read so")
+                    XCTAssertTrue(defaults.bool(forKey: AppSettings.soleSpeechModelsNamedKey))
+                    XCTAssertEqual(settings(defaults).asr.model, model)
+                }
+            }
+        }
+        try withDefaults { defaults in
+            defaults.set(true, forKey: AppSettings.speechModelsKeptKey)
+            let saved: [String: Any] = ["kind": "groq", "model": "",
+                                        "modelByProvider": ["soniox": "", "mistral": "voxtral-own", "deepgram": "", "assemblyAI": "universal-3-6-pro-preview"]]
+            defaults.set(try JSONSerialization.data(withJSONObject: saved), forKey: "settings.asr")
+            var asr = settings(defaults).asr
+            XCTAssertTrue(asr.needsModel, "A provider with several models was already waiting for a choice")
+            for (kind, model) in [(ASRProviderKind.soniox, "stt-async-v5"), (.mistral, "voxtral-own"), (.assemblyAI, "universal-3-6-pro-preview"),
+                                  (.deepgram, "")] {
+                asr.select(kind)
+                XCTAssertEqual(asr.speechModelID, model, "\(kind)")
+            }
+        }
+    }
+
     func testANewInstallationWritesNoSpeechChoiceAndResetAllLeavesNoOldReading() throws {
         try withDefaults { defaults in
             XCTAssertTrue(settings(defaults).asr.kind.isLocal)
@@ -182,6 +213,7 @@ final class SpeechModelChoiceTests: XCTestCase {
         defer { TestScratch.removeDefaults(suite) }
         AppResetAdapters.resetPreferences(in: defaults, domains: [TestScratch.domain(suite)])
         XCTAssertTrue(defaults.bool(forKey: AppSettings.speechModelsKeptKey))
+        XCTAssertTrue(defaults.bool(forKey: AppSettings.soleSpeechModelsNamedKey))
         #endif
     }
 

@@ -41,9 +41,10 @@ public struct ProfileSpeechModel: Codable, Sendable, Equatable, Hashable {
         newerBinding = nil
         kind = known
         let saved = try c.decode(String.self, forKey: .model)
-        // Only versions before AD-289 bound OpenRouter without naming a model; they ran this one.
+        // Only versions before AD-289 bound OpenRouter without naming a model, and versions before
+        // AD-344 a provider with a single one; they ran these. A binding made now always names its model.
         let isBlank = saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        model = kind == .openRouter && isBlank ? "openai/whisper-1" : saved
+        model = (isBlank ? ASRConfig.soleModelsBefore[kind] ?? (kind == .openRouter ? "openai/whisper-1" : nil) : nil) ?? saved
         baseURL = try c.decodeIfPresent(String.self, forKey: .baseURL)
         apiKeyRef = try c.decodeIfPresent(String.self, forKey: .apiKeyRef)
     }

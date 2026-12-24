@@ -444,6 +444,24 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         if !sharesModel, !isCloudURL, !model.isEmpty { modelByProvider[ASRProviderKind.openAICompatible.rawValue] = model }
     }
 
+    /// The one model each of these providers had from AD-289 until AD-344. It ran without being
+    /// named, so a blank setup means it. Never add a newer model.
+    static let soleModelsBefore: [ASRProviderKind: String] = [
+        .soniox: "stt-async-v5", .mistral: "voxtral-mini-latest", .gemini: "gemini-3.5-transcribe",
+    ]
+
+    /// Names the model a setup has been using, now that its provider has more than one. Applied
+    /// once to settings saved before AD-344 (`AppSettings.loadSpeech`).
+    mutating func nameSoleModels() {
+        func used(_ kind: ASRProviderKind, _ id: String) -> String {
+            id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Self.soleModelsBefore[kind] ?? id : id
+        }
+        model = used(kind, model)
+        for (provider, id) in modelByProvider {
+            if let kind = ASRProviderKind(rawValue: provider) { modelByProvider[provider] = used(kind, id) }
+        }
+    }
+
     /// The Chinese script that conversion, speech hints and refinement apply: the
     /// saved script for Mandarin, Cantonese and Auto, and Auto for every other
     /// selected speech language. Japanese kanji and Korean hanja must never become

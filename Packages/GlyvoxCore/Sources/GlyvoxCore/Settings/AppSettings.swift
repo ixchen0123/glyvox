@@ -474,14 +474,24 @@ public final class AppSettings {
     /// Outside `settings.`, like `refinementStartsOffKey`: it never counts as an existing setup.
     nonisolated static let speechModelsKeptKey = "speech.modelsKept"
 
-    /// The saved speech setup. The first launch since AD-289 writes down the model an older
-    /// version was using, once; from then on nothing fills in or replaces a model.
+    /// The same, for the providers that had a single model until AD-344.
+    nonisolated static let soleSpeechModelsNamedKey = "speech.soleModelsNamed"
+
+    /// The saved speech setup. The first launch since AD-289, and the first since AD-344, writes
+    /// down the model an older version was using, once each; from then on nothing fills in or
+    /// replaces a model.
     private static func loadSpeech(from defaults: UserDefaults) -> ASRConfig? {
-        let isFirstLaunch = !defaults.bool(forKey: speechModelsKeptKey)
-        defer { if isFirstLaunch { defaults.set(true, forKey: speechModelsKeptKey) } }
-        guard var saved: ASRConfig = load("asr", from: defaults), isFirstLaunch else { return load("asr", from: defaults) }
+        let keepsModels = !defaults.bool(forKey: speechModelsKeptKey)
+        let namesSoleModels = !defaults.bool(forKey: soleSpeechModelsNamedKey)
+        // Marked last: a launch that ends halfway converts again instead of never.
+        defer {
+            if keepsModels { defaults.set(true, forKey: speechModelsKeptKey) }
+            if namesSoleModels { defaults.set(true, forKey: soleSpeechModelsNamedKey) }
+        }
+        guard var saved: ASRConfig = load("asr", from: defaults), keepsModels || namesSoleModels else { return load("asr", from: defaults) }
         let before = saved
-        saved.keepModelsBeforeChoice()
+        if keepsModels { saved.keepModelsBeforeChoice() }
+        if namesSoleModels { saved.nameSoleModels() }
         if saved != before { store(saved, "settings.asr", in: defaults) }
         return saved
     }

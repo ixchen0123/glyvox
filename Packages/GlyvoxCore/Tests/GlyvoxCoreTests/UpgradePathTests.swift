@@ -384,6 +384,22 @@ final class UpgradePathTests: XCTestCase {
         XCTAssertEqual((try savedProfiles()["appRules"] as? [Any])?.count, 2, "The rule a newer version wrote stays")
     }
 
+    /// AD-344: a binding to a provider that had one model could leave it unnamed. The file is what
+    /// 0.37 wrote.
+    func testAProfileBoundToAnUnnamedSoleModelKeepsWhatItUsed() throws {
+        for (kind, model) in [("soniox", "stt-async-v5"), ("mistral", "voxtral-mini-latest"), ("gemini", "gemini-3.5-transcribe"), ("groq", "")] {
+            try profiles(speech: #"{"kind":"\#(kind)","model":""}"#).write(to: profilesFile)
+            let store = ProfileStore(directory: folder)
+            let binding = try XCTUnwrap(store.activeProfile.speechModel)
+            XCTAssertEqual(binding.kind.rawValue, kind)
+            XCTAssertEqual(binding.applying(to: ASRConfig()).speechModelID, model, kind)
+            store.retrySave()
+            XCTAssertEqual((try savedProfile(Self.custom)["speechModel"] as? [String: Any])?["model"] as? String, model, kind)
+        }
+        try profiles(speech: #"{"kind":"soniox","model":"stt-async-v5"}"#).write(to: profilesFile)
+        XCTAssertEqual(ProfileStore(directory: folder).activeProfile.speechModel?.model, "stt-async-v5")
+    }
+
     func testWhatANewerVersionAddedToProfilesSurvivesSavingHere() throws {
         try profiles(root: #""later":{"a":[1,true,2.5]},"#, profile: #""tone":"warm","#,
                      speech: #"{"kind":"futureEngine","model":"future","tuning":3}"#,

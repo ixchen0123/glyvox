@@ -12,7 +12,7 @@ Older databases are tested too, because data from before the rename was carried 
 | Data | Changes since 0.28.0 | When it cannot be read |
 |---|---|---|
 | `history.sqlite`, `Recordings/` | v11 recording titles, v12 typed characters | History reports the error; the file is untouched. A change that fails is rolled back and runs again at the next launch |
-| `settings.*` preferences | New keys; two one-time conversions (`refinement.startsOff`, `speech.modelsKept`) | The default applies; the saved value stays until the user changes that setting, then moves to `unreadable.settings.<key>`. An unreadable recording retention keeps all recordings |
+| `settings.*` preferences | New keys; three one-time conversions (`refinement.startsOff`, `speech.modelsKept`, `speech.soleModelsNamed`) | The default applies; the saved value stays until the user changes that setting, then moves to `unreadable.settings.<key>`. An unreadable recording retention keeps all recordings |
 | `profiles.json` | Optional fields | Damaged: renamed to `profiles.unreadable-…`, which the page explains until the user dismisses it, also after a relaunch while no new file was saved. Not openable: left alone, and saving is blocked |
 | `dictionary.json` | None | The same as profiles |
 | `speed-metrics.json` | None | Damaged: set aside, counting starts again. Not openable: counted in memory only |
