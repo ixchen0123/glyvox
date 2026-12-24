@@ -170,3 +170,16 @@ path with saved audio and the word total. Debug build, Apple silicon,
 The full reconciliation itself still takes about 0.1 ms per asset (209 ms at
 2,000 assets, 1,096 ms at 10,000); it now runs off the dictation path.
 
+## Counting older dictations for the time saved (AD-293)
+
+Migration `v12-typed-characters` only adds two columns, and older rows are counted
+in small batches after launch (`recording-storage.md`). The same benchmark class
+measures this with 50,000 dictations of 160 Chinese characters that a version
+before the migration left behind. Debug build, Apple silicon, 2026-12-24, one run:
+
+| Step | Time |
+|---|---|
+| First open, with the migration | 46 ms |
+| Later open | 0.5 ms |
+| Counting every older row in the background | 3.1 s |
+| Slowest of 15 saves made while it counted | 1.4 ms |
