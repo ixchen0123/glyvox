@@ -156,6 +156,10 @@ where releases are made. Keep it on `main`; it is the only checkout of `main`.
   metadata makes no difference. Rebuilding in the same build tree costs nothing, so
   keep build trees, never run `lsregister -u` on a Debug app, and give fixture apps
   one fixed identifier.
+- macOS compiles a Core ML speech model the first time each newly built app loads it and
+  keeps the result under `~/Library/Caches/<bundle ID>` (measured on 2026-12-24: 1.75 GB for
+  Whisper Large v3 Turbo, 465 MB for Parakeet v3, nothing on the second load). Finish the
+  code first, then measure Core ML models in one build; use GGUF or MLX models while iterating.
 - A new kind of bulky output (a new model format, build product or cache
   directory) is added to `prune_artifacts.py`'s lists and to
   `scripts/test-prune-artifacts.py` in the same change.
