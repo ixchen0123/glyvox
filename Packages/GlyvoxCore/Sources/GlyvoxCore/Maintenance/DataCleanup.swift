@@ -43,7 +43,7 @@ public enum CleanupError: LocalizedError {
         switch self {
         case .storageUnavailable: String(localized: "History storage is unavailable. Check available disk space and reopen Glyvox.", bundle: .module)
         case .busy: String(localized: "Stop recording and wait for current work to finish before removing data.", bundle: .module)
-        case .differentScope: String(localized: "Finish the interrupted cleanup before starting another one.", bundle: .module)
+        case .differentScope: String(localized: "Finish or stop the interrupted cleanup before starting another one.", bundle: .module)
         case .invalidJournal: String(localized: "The cleanup record could not be read, so that cleanup cannot be finished.", bundle: .module)
         case .otherInstance: String(localized: "Quit other Glyvox or Transcribar copies that share this data folder, then retry.", bundle: .module)
         case .unsafeRoot: String(localized: "The app data folder is not a regular local directory. Cleanup stopped without following its link.", bundle: .module)

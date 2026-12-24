@@ -146,7 +146,7 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
         do {
             guard SpeechTranscriber.isAvailable,
                   let supported = await AppleSpeechTranscriber.resolvedLocale(for: locale) else {
-                throw PreviewIssue(String(localized: "Apple Speech does not support this preview language. Choose another language in Settings.", bundle: .module))
+                throw PreviewIssue(String(localized: "Apple Speech does not support this preview language. Choose another language in Models.", bundle: .module))
             }
             // Final transcription's options (AppleSpeechTranscriber uses `.transcription`),
             // reporting volatile results as well; never `fastResults`.

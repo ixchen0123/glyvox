@@ -1046,8 +1046,8 @@ struct ModelRow: View {
                     Text("In use").appFont(.annotation).foregroundStyle(.secondary)
                 }
                 .help(container.settings.idleUnloadMinutes == 0
-                    ? "Loaded in RAM. Stays loaded until you unload it, switch models, or quit the app."
-                    : "Loaded in RAM. Unloads after \(container.settings.idleUnloadMinutes) idle minutes, when you switch models, or when the app quits.")
+                    ? "Loaded in RAM. Stays loaded until you unload it, switch models or quit the app, or until memory runs low."
+                    : "Loaded in RAM. Unloads after \(container.settings.idleUnloadMinutes) idle minutes, when you switch models, when memory runs low, or when the app quits.")
             case .loading:
                 HStack(spacing: 5) {
                     ProgressView().controlSize(.mini)

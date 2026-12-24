@@ -35,7 +35,7 @@ struct StopDictationIntent: AudioRecordingIntent {
 
 struct CancelDictationIntent: AudioRecordingIntent {
     static let title: LocalizedStringResource = "Cancel Dictation"
-    static let description = IntentDescription("Cancel the current dictation and discard its unsaved audio. Text delivery cannot be cancelled once it begins.")
+    static let description = IntentDescription("Cancel the current dictation and discard its unsaved audio. Words already recognized stay in History. Text delivery cannot be cancelled once it begins.")
     static let openAppWhenRun = false
     @available(macOS 26, *)
     static var supportedModes: IntentModes { .background }

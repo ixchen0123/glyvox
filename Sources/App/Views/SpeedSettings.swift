@@ -17,7 +17,7 @@ struct ExtraShortcutRows: View {
         RowDivider()
         SettingRow(title: "Edit selection",
                    detail: container.hotkeys.extraIssues[.edit] ?? container.hotkeys.overlap(for: .edit)
-                    ?? String(localized: "Select text, hold and say what to change. Sends the selection to your refinement provider.")) {
+                    ?? String(localized: "Select text, then say what to change. Sends the selection to your refinement provider.")) {
             HotkeyRecorderView(shortcut: Binding(get: { settings.editHotkey }, set: { settings.editHotkey = $0 }),
                                accessibilityName: String(localized: "Edit selection shortcut"))
         }

@@ -44,7 +44,7 @@ public enum SpeechPreview {
             throw PreviewIssue(String(localized: "Apple Speech live preview is unavailable on this Mac. Turn off Live Preview in Settings.", bundle: .module))
         }
         guard let supported = await AppleSpeechTranscriber.resolvedLocale(for: locale) else {
-            throw PreviewIssue(String(localized: "Apple Speech does not support this preview language. Choose another language in Settings.", bundle: .module))
+            throw PreviewIssue(String(localized: "Apple Speech does not support this preview language. Choose another language in Models.", bundle: .module))
         }
         try Task.checkCancellation()
         let transcriber = SpeechTranscriber(locale: supported, preset: .progressiveTranscription)

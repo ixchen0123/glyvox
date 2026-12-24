@@ -145,7 +145,7 @@ struct ConfigurationPage: View {
                     }
                     RowDivider()
                     SettingRow(title: "Vocabulary in speech recognition",
-                               subtitle: "Supported on-device models favor your spellings. Online services always receive them.") {
+                               subtitle: "Supported on-device models favor your spellings. Some online services always receive them.") {
                         Toggle("Vocabulary in speech recognition", isOn: $settings.vocabularyBiasesOnDeviceSpeech)
                             .labelsHidden().toggleStyle(.softSwitch)
                     }

@@ -4067,30 +4067,30 @@
         }
       }
     },
-    "Apple Speech does not support this preview language. Choose another language in Settings." : {
+    "Apple Speech does not support this preview language. Choose another language in Models." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech no admite este idioma de vista previa. Elige otro idioma en Ajustes."
+            "value" : "Apple Speech no admite este idioma de vista previa. Elige otro idioma en Modelos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech はこのプレビューの言語に対応していません。「設定」で別の言語を選択してください。"
+            "value" : "Apple Speech はこのプレビューの言語に対応していません。「モデル」で別の言語を選択してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech 不支持此预览语言。请在“设置”中选择其他语言。"
+            "value" : "Apple Speech 不支持此预览语言。请在“模型”中选择其他语言。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech 不支援此預覽語言。請在「設定」中選擇其他語言。"
+            "value" : "Apple Speech 不支援此預覽語言。請在「模型」中選擇其他語言。"
           }
         }
       }
@@ -7154,30 +7154,30 @@
         }
       }
     },
-    "Finish the interrupted cleanup before starting another one." : {
+    "Finish or stop the interrupted cleanup before starting another one." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Termina la limpieza interrumpida antes de iniciar otra."
+            "value" : "Termina o detén la limpieza interrumpida antes de iniciar otra."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "別のクリーンアップを始める前に、中断されたクリーンアップを完了してください。"
+            "value" : "別のクリーンアップを始める前に、中断されたクリーンアップを完了するか中止してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先完成中断的清理操作，再开始新的清理。"
+            "value" : "请先完成或停止中断的清理操作，再开始新的清理。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請先完成中斷的清理作業，再開始另一個。"
+            "value" : "請先完成或停止中斷的清理作業，再開始另一個。"
           }
         }
       }

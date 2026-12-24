@@ -5878,30 +5878,30 @@
         }
       }
     },
-    "An interrupted cleanup needs to finish before new work can start." : {
+    "Finish or stop the interrupted cleanup before starting new work." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una limpieza interrumpida debe terminar antes de empezar un trabajo nuevo."
+            "value" : "Termina o detén la limpieza interrumpida antes de empezar un trabajo nuevo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しい作業を始める前に、中断されたクリーンアップを完了する必要があります。"
+            "value" : "新しい作業を始める前に、中断されたクリーンアップを完了するか中止してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "必须先完成中断的清理操作，才能开始新的工作。"
+            "value" : "请先完成或停止中断的清理操作，再开始新的工作。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "必須先完成中斷的清理作業，才能開始新的工作。"
+            "value" : "請先完成或停止中斷的清理作業，再開始新的工作。"
           }
         }
       }
@@ -7866,30 +7866,30 @@
         }
       }
     },
-    "Cancel the current dictation and discard its unsaved audio. Text delivery cannot be cancelled once it begins." : {
+    "Cancel the current dictation and discard its unsaved audio. Words already recognized stay in History. Text delivery cannot be cancelled once it begins." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cancela el dictado actual y descarta su audio sin guardar. Una vez que el texto empieza a insertarse, ya no se puede cancelar."
+            "value" : "Cancela el dictado actual y descarta su audio sin guardar. Las palabras ya reconocidas quedan en Historial. Una vez que el texto empieza a insertarse, ya no se puede cancelar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在の音声入力をキャンセルし、保存されていない音声を破棄します。テキストの入力が始まった後はキャンセルできません。"
+            "value" : "現在の音声入力をキャンセルし、保存されていない音声を破棄します。認識済みのテキストは履歴に残ります。テキストの入力が始まった後はキャンセルできません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消当前听写并丢弃未保存的音频。文字开始输出后就无法取消。"
+            "value" : "取消当前听写并丢弃未保存的音频。已识别的文字会留在历史记录。文字开始输出后就无法取消。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消目前的聽寫並捨棄未儲存的音訊。文字一旦開始送出便無法取消。"
+            "value" : "取消目前的聽寫並捨棄未儲存的音訊。已辨識的文字會留在「記錄」。文字一旦開始送出便無法取消。"
           }
         }
       }
@@ -20501,58 +20501,58 @@
         }
       }
     },
-    "Loaded in RAM. Stays loaded until you unload it, switch models, or quit the app." : {
+    "Loaded in RAM. Stays loaded until you unload it, switch models or quit the app, or until memory runs low." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cargado en la RAM. Sigue cargado hasta que lo quites de la memoria, cambies de modelo o salgas de la app."
+            "value" : "Cargado en la RAM. Sigue cargado hasta que lo quites de la memoria, cambies de modelo, salgas de la app o falte memoria."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RAM に読み込まれています。手動で解放するか、モデルを切り替えるか、アプリを終了するまで読み込まれたままです。"
+            "value" : "RAM に読み込まれています。手動で解放するか、モデルを切り替えるか、アプリを終了するか、メモリが不足するまで読み込まれたままです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已加载到内存。除非你手动释放、切换模型或退出 App，否则会一直保留。"
+            "value" : "已加载到内存。除非你手动释放、切换模型、退出 App，或者内存不足，否则会一直保留。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已載入記憶體。除非你手動釋放、切換模型或結束 App，否則會一直保留。"
+            "value" : "已載入記憶體。除非你手動釋放、切換模型、結束 App，或記憶體不足，否則會一直保留。"
           }
         }
       }
     },
-    "Loaded in RAM. Unloads after %lld idle minutes, when you switch models, or when the app quits." : {
+    "Loaded in RAM. Unloads after %lld idle minutes, when you switch models, when memory runs low, or when the app quits." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cargado en la RAM. Se quita de la memoria tras %lld minutos de inactividad, al cambiar de modelo o al salir de la app."
+            "value" : "Cargado en la RAM. Se quita de la memoria tras %lld minutos de inactividad, al cambiar de modelo, si falta memoria o al salir de la app."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RAM に読み込まれています。%lld 分間使用しないとき、モデルを切り替えたとき、アプリを終了したときにメモリから解放されます。"
+            "value" : "RAM に読み込まれています。%lld 分間使用しないとき、モデルを切り替えたとき、メモリが不足したとき、アプリを終了したときにメモリから解放されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已加载到内存。闲置 %lld 分钟、切换模型或退出 App 时会自动释放。"
+            "value" : "已加载到内存。闲置 %lld 分钟、切换模型、内存不足或退出 App 时会自动释放。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已載入記憶體。閒置 %lld 分鐘、切換模型或結束 App 時會自動釋放。"
+            "value" : "已載入記憶體。閒置 %lld 分鐘、切換模型、記憶體不足或結束 App 時會自動釋放。"
           }
         }
       }
@@ -32259,30 +32259,30 @@
         }
       }
     },
-    "Select text, hold and say what to change. Sends the selection to your refinement provider." : {
+    "Select text, then say what to change. Sends the selection to your refinement provider." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecciona texto, mantén pulsado y di qué cambiar. La selección se envía a tu proveedor de refinamiento."
+            "value" : "Selecciona texto y di qué cambiar. La selección se envía a tu proveedor de refinamiento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "テキストを選択し、押したまま変更内容を話します。選択範囲は整形のプロバイダに送信されます。"
+            "value" : "テキストを選択してから、変更内容を話します。選択範囲は整形のプロバイダに送信されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中文本，按住并说出要改什么。所选内容会发送给你的润色提供商。"
+            "value" : "先选中文本，再说出要改什么。所选内容会发送给你的润色提供商。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取文字，按住並說出要改什麼。所選內容會傳送給你的潤稿供應商。"
+            "value" : "先選取文字，再說出要改什麼。所選內容會傳送給你的潤稿供應商。"
           }
         }
       }
@@ -35135,30 +35135,30 @@
         }
       }
     },
-    "Supported on-device models favor your spellings. Online services always receive them." : {
+    "Supported on-device models favor your spellings. Some online services always receive them." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los modelos compatibles en el dispositivo priorizan tus grafías. Los servicios en línea siempre las reciben."
+            "value" : "Los modelos compatibles en el dispositivo priorizan tus grafías. Algunos servicios en línea siempre las reciben."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "対応しているデバイス上のモデルでは、登録した表記が優先されます。オンラインサービスには常に送信されます。"
+            "value" : "対応しているデバイス上のモデルでは、登録した表記が優先されます。一部のオンラインサービスには常に送信されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "支持的设备端模型会优先采用你的写法。在线服务始终会收到这些词汇。"
+            "value" : "支持的设备端模型会优先采用你的写法。部分在线服务始终会收到这些词汇。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "支援的裝置端模型會優先採用你的拼寫。線上服務一律會收到這些詞彙。"
+            "value" : "支援的裝置端模型會優先採用你的拼寫。部分線上服務一律會收到這些詞彙。"
           }
         }
       }

@@ -205,7 +205,7 @@ struct DataCleanupProgress: View {
                 Text("What was already removed stays removed. Quit Glyvox, then open it again.")
                 remaining(.reset, after: container.cleanup.stopped?.completedSteps ?? [])
             } else {
-                Text(container.cleanup.error ?? String(localized: "An interrupted cleanup needs to finish before new work can start."))
+                Text(container.cleanup.error ?? String(localized: "Finish or stop the interrupted cleanup before starting new work."))
                     .textSelection(.enabled)
                 if !container.cleanup.completedSteps.isEmpty {
                     Text("Completed: \(names(container.cleanup.completedSteps)). Retry continues the same cleanup.").supportingText()
