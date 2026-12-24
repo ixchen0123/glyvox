@@ -2385,7 +2385,8 @@ Nothing the app does by itself deletes or replaces data it cannot account for (A
 Audio expires only under a saved choice: automatic cleanup takes its cutoff from
 `AppSettings.savedAudioCutoff()`, and a retention control asks through `asksBeforeChoosing`.
 `HistoryStore.pruneAudio` keeps links while the Recordings folder is missing and keeps files no
-asset names when there are several. The transcription queue sets a damaged list aside under a new
+asset names unless they carry the mark of an interrupted save (`HistoryStore.unsavedMark`): every
+writer publishes through `publishAudio` and clears the mark after the commit. The transcription queue sets a damaged list aside under a new
 name and writes back jobs it does not know. A new automatic cleanup states what proves a file is
 disposable and what happens when that proof is missing, empty or from a wrong clock.
 A saved transcript this version cannot read hides no other and never blocks a cleanup for good:
