@@ -57,6 +57,9 @@ private struct SelectionFixture: View {
 @main
 enum VerifySidebarSelection {
     @MainActor static func main() {
+        #if STANDALONE_FIXTURE
+        OffscreenWindows.start()
+        #endif
         _ = NSApplication.shared
         let output = CommandLine.arguments.dropFirst().first
         let leftToRight = verify(rightToLeft: false, output: output.map { $0 + "/ltr" })

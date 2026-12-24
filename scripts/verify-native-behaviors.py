@@ -16,6 +16,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from standalone_sources import compile_fixture
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -678,8 +679,8 @@ def run_suite(directory: Path, name: str, sources: dict[str, str], fixture: str,
         path.write_text(content)
         paths.append(str(path))
     binary = suite / name
-    subprocess.run(["xcrun", "swiftc", "-parse-as-library", *paths, "-o", str(binary)],
-                   check=True, cwd=REPO, timeout=60)
+    if not compile_fixture(*paths, binary=binary, cwd=REPO, timeout=60):
+        return
     result = subprocess.run([str(binary), *arguments], capture_output=True, text=True, timeout=timeout)
     (suite / "result.txt").write_text(result.stdout + result.stderr)
     if result.returncode:

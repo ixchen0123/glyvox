@@ -11,6 +11,7 @@ enum DebugRender {
     /// Renders the main window for one page in dark and light appearance.
     static func renderWindow(pageName: String, toDirectory dir: URL, height: CGFloat = 660) {
         guard !pageName.contains("/") else { return }
+        if RenderMode.value("OFFSCREEN") == "1" { OffscreenWindows.start() }
         if pageName == "models-performance" {
             ModelsPerformanceVerification.run(to: dir)
             return

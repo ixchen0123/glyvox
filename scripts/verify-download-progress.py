@@ -15,7 +15,7 @@ parser.add_argument('--output', type=Path, required=True)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'scripts'))
-from standalone_sources import BUNDLE_MODULE_SHIM, typography  # noqa: E402
+from standalone_sources import BUNDLE_MODULE_SHIM, OFFSCREEN_WINDOWS, compile_fixture, typography  # noqa: E402
 output = args.output.resolve()
 output.mkdir(parents=True, exist_ok=True)
 
@@ -56,6 +56,7 @@ private struct Fixture: View {
 
 @main enum Verify {
     @MainActor static func main() throws {
+        OffscreenWindows.start()
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
         let output = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -137,7 +138,8 @@ private struct Fixture: View {
 '''
     (scratch / 'Fixture.swift').write_text(fixture)
     binary = scratch / 'verify-progress'
-    subprocess.run(['xcrun', 'swiftc', '-parse-as-library', str(scratch / 'Progress.swift'),
-                    str(root / 'Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/NumberText.swift'),
-                    str(scratch / 'View.swift'), str(scratch / 'Typography.swift'), str(scratch / 'Fixture.swift'), '-o', str(binary)], check=True)
+    if not compile_fixture(*OFFSCREEN_WINDOWS, scratch / 'Progress.swift',
+                           root / 'Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/NumberText.swift',
+                           scratch / 'View.swift', scratch / 'Typography.swift', scratch / 'Fixture.swift', binary=binary):
+        raise SystemExit(0)
     subprocess.run([str(binary), str(output)], check=True, timeout=40)

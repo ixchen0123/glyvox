@@ -141,6 +141,9 @@ extension NSView {
 @main
 enum VerifyProgressiveHeader {
     @MainActor static func main() {
+        #if STANDALONE_FIXTURE
+        OffscreenWindows.start()
+        #endif
         let app = NSApplication.shared
         let mask = ProgressiveHeaderBlurView.radiusMask
         let data = mask.dataProvider!.data! as Data

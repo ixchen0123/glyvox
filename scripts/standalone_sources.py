@@ -5,10 +5,25 @@ production definitions they depend on instead of hand-written stand-ins, so a
 fixture keeps exercising the real type scale.
 """
 from pathlib import Path
+import os
 import re
+import subprocess
+
+REPO = Path(__file__).resolve().parents[1]
+# Keeps a fixture's windows off the screen; the fixture calls `OffscreenWindows.start()` first.
+OFFSCREEN_WINDOWS = ("-D", "STANDALONE_FIXTURE", REPO / "Sources/App/Debug/OffscreenWindows.swift")
 
 # GlyvoxCore resolves its catalog through SwiftPM's generated accessor.
 BUNDLE_MODULE_SHIM = "import Foundation\nextension Bundle { static let module = Bundle.main }\n"
+
+
+def compile_fixture(*arguments, binary: Path, **options) -> bool:
+    """Compiles a fixture to `binary`. False when there is nothing to run:
+    `verify-native-checks.py --typecheck` only asks whether its sources still fit together."""
+    typecheck = os.environ.get("GLYVOX_TYPECHECK_ONLY") == "1"
+    result = ["-typecheck"] if typecheck else ["-o", binary]
+    subprocess.run([str(part) for part in ("xcrun", "swiftc", "-parse-as-library", *arguments, *result)], check=True, **options)
+    return not typecheck
 
 
 def typography(repo: Path) -> str:

@@ -17,7 +17,7 @@ import tempfile
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
-from standalone_sources import typography  # noqa: E402
+from standalone_sources import OFFSCREEN_WINDOWS, compile_fixture, typography  # noqa: E402
 
 FIXTURE = r'''
 import AppKit
@@ -73,6 +73,7 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
 @main @MainActor struct VerifySliders {
     static func main() throws {
         setbuf(stdout, nil)
+        OffscreenWindows.start()
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
         NSApp.finishLaunching()
@@ -243,15 +244,11 @@ def main() -> None:
         type_scale = directory / "Typography.swift"
         type_scale.write_text(typography(REPO))
         binary = directory / "verify-controls"
-        subprocess.run([
-            "swiftc", "-parse-as-library",
-            str(REPO / "Sources/App/Views/SoftControls.swift"),
-            str(REPO / "Sources/App/Views/SurfaceShadows.swift"),
-            str(REPO / "Sources/App/Views/WritingDirection.swift"),
-            str(REPO / "Sources/App/Views/NavigationStyle.swift"),
-            str(REPO / "Sources/App/Views/NeumorphicSurface.swift"),
-            str(type_scale), str(fixture), "-o", str(binary),
-        ], check=True)
+        views = REPO / "Sources/App/Views"
+        if not compile_fixture(*OFFSCREEN_WINDOWS, views / "SoftControls.swift", views / "SurfaceShadows.swift",
+                               views / "WritingDirection.swift", views / "NavigationStyle.swift",
+                               views / "NeumorphicSurface.swift", type_scale, fixture, binary=binary):
+            return
         subprocess.run([str(binary), str(args.output.resolve())], check=True)
 
 

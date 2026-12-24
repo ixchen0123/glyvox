@@ -11,6 +11,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from standalone_sources import compile_fixture
+
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -215,7 +217,8 @@ def main():
         source = root / "QuitCheck.swift"
         binary = root / "QuitCheck"
         source.write_text(policy + "\n" + delegate + "\n" + FIXTURE)
-        subprocess.run(["xcrun", "swiftc", "-parse-as-library", str(source), "-o", str(binary)], check=True)
+        if not compile_fixture(source, binary=binary):
+            return
         for scenario in ("unavailable", "interrupted", "reset", "draft"):
             result = subprocess.run([str(binary), scenario], text=True, capture_output=True, timeout=10)
             print(result.stdout.strip())

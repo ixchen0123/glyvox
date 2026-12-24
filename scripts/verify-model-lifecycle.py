@@ -5,6 +5,8 @@ import argparse
 import subprocess
 import tempfile
 
+from standalone_sources import compile_fixture
+
 parser = argparse.ArgumentParser()
 repository = Path(__file__).resolve().parent.parent
 parser.add_argument('--source', type=Path, default=repository / 'Sources/App/App/ModelLifecycle.swift')
@@ -771,6 +773,8 @@ func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
 }
 '''.replace('__NOTE_CALL__', call).replace('__LOAD_CALL__', load_call)
 (root/'Verification.swift').write_text(stubs)
-subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-parse-as-library', str(root/'ModelLifecycle.swift'), str(root/'OperationDeadline.swift'), str(root/'Verification.swift'), '-o', str(root/'verify')], check=True, timeout=60)
+if not compile_fixture('-swift-version', '5', root/'ModelLifecycle.swift', root/'OperationDeadline.swift', root/'Verification.swift',
+                       binary=root/'verify', timeout=60):
+    raise SystemExit(0)
 result = subprocess.run([str(root/'verify')], timeout=30)
 raise SystemExit(result.returncode)
