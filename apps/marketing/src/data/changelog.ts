@@ -49,7 +49,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-37-6",
     version: "0.37.6",
-    date: "2026-12-25",
+    date: "2026-12-24",
     title: "Recordings keep their microphone and your words",
     changes: [
       {
