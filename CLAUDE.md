@@ -473,8 +473,13 @@ and Local releases below.
   disclosures. Error notices keep the message and action in one horizontal row;
   long diagnostics may wrap beside the action. Reuse `NoticeRow` inside an existing
   card and `InlineNotice` for a standalone card; never nest cards or repeat their
-  outer padding. Read errors offer reload/retry-read, not Retry Saving. Separate
-  every Home readiness row
+  outer padding.
+  A failure says what happened, whether the words or audio are safe, and the next
+  step or the button beside it; status codes, provider text and framework errors come
+  last in parentheses. Show errors through Core's `FailureText.reason` (or `.speech`
+  for speech models), never a bare `localizedDescription`, and join sentences with
+  `FailureText.sentences`. Copy names buttons, pages and fields as the interface does.
+  Read errors offer reload/retry-read, not Retry Saving. Separate every Home readiness row
   with `RowDivider`, including rows without a trailing action. `RowDivider` is the
   only separator inside cards: a single hairline in Flat; in Neumorphism an engraved
   groove, a shade line with a highlight line just below it from the same top-left
@@ -1505,8 +1510,11 @@ gesture (Hold, Press, and Hold with a trigger delay), with key caps as a `%@`
 marker rendered by `KeyCapsSentenceView`; never compose a verb with fragments or
 call `lowercased()`/`capitalized` on translated text. Numbers in user-facing copy
 are arguments (`%lld`, plural variations where needed; memory through
-`MemoryAmount`), never digits inside a string. Language names use `languageName`
-inside sentences and `languageLabel` as standalone labels. `LocalizationCatalogTests` fails on missing,
+`MemoryAmount`), never digits inside a string. Decimals, percentages and prices go through
+Core's `NumberText`, which follows the region (0,27 US$ in Spain); never use
+`String(format:)` for them or type a price or percentage into a string. Command
+output, subtitles, logs, requests and saved values keep their fixed format.
+Language names use `languageName` inside sentences and `languageLabel` as standalone labels. `LocalizationCatalogTests` fails on missing,
 stale or placeholder-mismatched entries in any shipped language and when the
 bundle localizations differ from the list. Verify UI changes with the
 `-AppleLanguages '(<code>)' -AppleLocale <locale>` renders of every shipped
