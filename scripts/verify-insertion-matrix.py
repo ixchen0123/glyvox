@@ -36,9 +36,10 @@ import re
 import select
 import subprocess
 import sys
-import tempfile
 import time
 import uuid
+
+from startup_disk import on_startup_disk
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = Path(__file__).resolve()
@@ -242,14 +243,6 @@ def run_action(app, data, arguments, launcher, timeout):
         return json.loads(result.read_text())
     except (OSError, ValueError):
         return None
-
-
-def on_startup_disk(path):
-    """Whether the path, or its nearest existing parent, is on the volume of the temporary folder."""
-    path = path.resolve()
-    while not path.exists():
-        path = path.parent
-    return path.stat().st_dev == os.stat(tempfile.gettempdir()).st_dev
 
 
 def frontmost_bundle():

@@ -133,12 +133,27 @@ public struct ControlTarget: Sendable {
         }
     }
 
+    #if DEBUG
+    static func isOnStartupDisk(_ url: URL) -> Bool {
+        var item = stat(), startup = stat()
+        return stat(url.path, &item) == 0 && stat(NSTemporaryDirectory(), &startup) == 0 && item.st_dev == startup.st_dev
+    }
+    #endif
+
     private static let notStarted = ControlError(.appUnavailable, "Glyvox could not be started. Open it, then try again. If this shell runs in a sandbox, run the command outside it.",
                                                  next: "Open Glyvox")
 
     /// Launch Services starts the app, so macOS attributes its permissions to Glyvox and not
     /// to the terminal or agent that ran this tool.
     public func launch() throws(ControlError) {
+        #if DEBUG
+        // Launch Services makes the app answer for its own file access, so macOS would ask the
+        // person at the Mac to let a build on another disk read that disk.
+        guard Self.isOnStartupDisk(app.bundle) else {
+            throw ControlError(.appUnavailable, "This Debug build is not on the startup disk, so it is not started for you. Run its executable, then try again.",
+                               next: app.executable.path)
+        }
+        #endif
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         process.arguments = ["-g", "-a", app.bundle.path, "--args", Self.backgroundArgument] + launchArguments

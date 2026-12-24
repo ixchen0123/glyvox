@@ -221,6 +221,25 @@ class InsertionMatrixTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     self.run_matrix(root / 'refused', '--launch', 'open', probe=probe)
 
+    def testCommandLineCheckStartsNothingFromAnotherVolume(self):
+        spec = importlib.util.spec_from_file_location('cli_check', Path(__file__).with_name('verify-cli.py'))
+        check = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(check)
+        with tempfile.TemporaryDirectory() as temporary:
+            app = Path(temporary) / 'Glyvox Debug.app'
+            fake_app(app, 'com.ixchen.glyvox.debug')
+            with patch.object(check, 'on_startup_disk', return_value=False) as asked, \
+                    patch.object(check.sys, 'argv', ['verify-cli.py', '--app', str(app)]), \
+                    patch.object(check, 'Session') as session, patch.object(check.subprocess, 'run') as run, \
+                    patch.object(check.subprocess, 'Popen') as popen, \
+                    contextlib.redirect_stderr(io.StringIO()) as errors, self.assertRaises(SystemExit) as stopped:
+                check.main()
+            asked.assert_called_once_with(app.resolve())
+            self.assertEqual(stopped.exception.code, 2)
+            self.assertIn('startup disk', errors.getvalue())
+            for started in (session, run, popen):
+                started.assert_not_called()
+
     def testRunningAppMatchesItsLoadedFilesOnAnotherVolume(self):
         spec = importlib.util.spec_from_file_location('running_app', Path(__file__).with_name('verify-running-app.py'))
         running = importlib.util.module_from_spec(spec)

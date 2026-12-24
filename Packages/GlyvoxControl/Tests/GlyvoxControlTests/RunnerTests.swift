@@ -167,6 +167,20 @@ final class TargetTests: XCTestCase {
         }
     }
 
+    /// `open` would make macOS ask the person at the Mac for access to the other disk.
+    func testADebugBuildOnAnotherDiskIsNeverStarted() throws {
+        XCTAssertTrue(ControlTarget.isOnStartupDisk(FileManager.default.temporaryDirectory))
+        // The device files are a volume of their own on every Mac.
+        XCTAssertFalse(ControlTarget.isOnStartupDisk(URL(fileURLWithPath: "/dev")))
+        XCTAssertFalse(ControlTarget.isOnStartupDisk(folder.appendingPathComponent("missing")))
+        var location = try app()
+        location.bundle = URL(fileURLWithPath: "/dev")
+        XCTAssertThrowsError(try ControlTarget(app: location, environment: [:]).launch()) {
+            XCTAssertEqual(($0 as? ControlError)?.code, .appUnavailable)
+            XCTAssertEqual(($0 as? ControlError)?.message.contains("startup disk"), true)
+        }
+    }
+
     func testTheAppStartsOnlyWithTheSwitchOnAndOnce() throws {
         let data = folder.appendingPathComponent("data")
         let target = ControlTarget(app: try app(), environment: ["GLYVOX_CONTROL_DATA_DIRECTORY": data.path])

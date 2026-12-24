@@ -28,6 +28,8 @@ import threading
 import time
 import wave
 
+from startup_disk import on_startup_disk
+
 
 SPEECH_FOLDER = "sherpa-onnx/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
 SPEECH_MODEL = "sherpa:senseVoiceMultilingual"
@@ -561,7 +563,7 @@ def main():
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     if not str(info.get("CFBundleIdentifier", "")).startswith("com.ixchen.glyvox.debug"):
         parser.error("Use a Debug build, which can keep its data apart.")
-    if app.is_relative_to("/Volumes"):
+    if not on_startup_disk(app):
         parser.error("Use a build on the startup disk: the command starts the app with `open`, and macOS then asks for access to the other disk.")
     if args.model_root and not (args.model_root / SPEECH_FOLDER).is_dir():
         parser.error(f"{args.model_root} has no SenseVoice model.")
