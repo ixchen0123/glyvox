@@ -113,7 +113,7 @@ public actor ModelDownloader {
         public var errorDescription: String? {
             switch self {
             case .download where !retryCanHelp: return Self.refused
-            case .download(let f, let s): return String(localized: "Download of \(f) failed (HTTP \(s)).", bundle: .module)
+            case .download(let f, let s): return FailureText.adding("\(f), HTTP \(s)", to: String(localized: "The download didn’t finish. Retry to continue.", bundle: .module))
             case .alreadyInProgress: return String(localized: "This model is already downloading.", bundle: .module)
             case .incomplete: return String(localized: "The model download is incomplete. Retry to finish the missing files.", bundle: .module)
             case .checksumMismatch: return Self.refused

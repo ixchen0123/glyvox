@@ -744,7 +744,7 @@ public final class HistoryStore: Sendable {
             case .unsafeLocation: return String(localized: "The recording location is not a regular file or private folder.", bundle: .module)
             case .invalidSamples: return String(localized: "The recording contains invalid audio samples.", bundle: .module)
             case let .cleanupFailed(original, cleanup):
-                return String(localized: "\(original.localizedDescription) Audio cleanup also failed: \(cleanup.localizedDescription). Retry clearing saved audio.", bundle: .module)
+                return FailureText.sentences(FailureText.reason(original), FailureText.reason(cleanup))
             }
         }
     }

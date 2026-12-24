@@ -800,7 +800,7 @@ final class PipelineAutomationTests: XCTestCase {
                 XCTAssertEqual(unsaved.outcome.final, words)
                 XCTAssertNil(unsaved.record, "Never the row of an earlier dictation")
                 XCTAssertEqual(Set(fixture.pipeline.pendingRecordings.map(\.id)), Set(kept.dropFirst()))
-                XCTAssertEqual(notices.last?.text, reason + " History could not be saved. Your unsaved dictations remain in memory.")
+                XCTAssertEqual(notices.last?.text, reason + " History could not be saved. Unsaved dictations are kept only until you quit Glyvox.")
             }
             try fixture.history.refuseDictations(false)
             await fixture.pipeline.retryHistorySave()
@@ -919,7 +919,7 @@ final class PipelineAutomationTests: XCTestCase {
             guard case .failed(let message) = fixture.pipeline.state else {
                 return XCTFail("The speech failure must be visible")
             }
-            XCTAssertTrue(message.hasPrefix("Transcription failed:"), message)
+            XCTAssertTrue(message.hasPrefix("Transcription failed. Captured audio is kept for retry."), message)
             XCTAssertTrue(message.contains("Recording stopped after 0:01"), "The early stop must be explained: \(message)")
             XCTAssertEqual(fixture.pipeline.pendingRecordings.count, 2)
             XCTAssertTrue(try XCTUnwrap(fixture.pipeline.pendingRecordings.last).issue.contains("Recording stopped after 0:01"))

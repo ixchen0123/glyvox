@@ -410,7 +410,7 @@ public final class TranscriptionQueue {
         let notices = [document.issue, document.gapNotice].compactMap { $0 }
         edit(job.id, item.id) {
             $0.state = .done; $0.finishedAt = now(); $0.input = nil; $0.documentID = document.id
-            $0.holdsResult = keep == .none; $0.notice = notices.isEmpty ? nil : notices.joined(separator: " ")
+            $0.holdsResult = keep == .none; $0.notice = notices.isEmpty ? nil : FailureText.sentences(notices)
         }
         // The result is safe before anything is removed; launch repeats a removal
         // that a crash interrupted.
@@ -428,7 +428,9 @@ public final class TranscriptionQueue {
                 edit(jobID, itemID) { $0.documentID = nil }
             }
             if let recording = document.recordingID { try history.deleteRecording(id: recording) }
-        } catch { issue = error.localizedDescription }
+        } catch {
+            issue = FailureText.sentences(String(localized: "A finished file’s saved copy could not be removed. You can delete it in Transcribe.", bundle: .module), FailureText.reason(error))
+        }
         onChange?()
     }
 
@@ -467,7 +469,7 @@ public final class TranscriptionQueue {
             // Keep the unreadable file for inspection; transcripts are in History.
             try? FileManager.default.removeItem(at: unreadableFile)
             try? FileManager.default.moveItem(at: file, to: unreadableFile)
-            issue = error.localizedDescription
+            issue = FailureText.sentences(String(localized: "The list of queued files could not be read. Add unfinished files again. Transcripts in Transcribe are unaffected.", bundle: .module), FailureText.reason(error))
             return
         }
         // The previous process ended while this file ran: it continues.
@@ -487,7 +489,7 @@ public final class TranscriptionQueue {
     private func persist() {
         do { try save() } catch {
             Self.log.error("queue save failed: \(error.localizedDescription, privacy: .public)")
-            issue = error.localizedDescription
+            issue = FailureText.sentences(String(localized: "The list of queued files could not be saved. Keep Glyvox open until they finish.", bundle: .module), FailureText.reason(error))
         }
     }
     private func write(_ data: Data, to url: URL) throws {

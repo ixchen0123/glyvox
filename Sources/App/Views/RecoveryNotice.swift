@@ -91,8 +91,8 @@ struct DictationRecovery: View {
     private func message(for card: RecoveryCard) -> String {
         switch card.others {
         case ..<1: return card.issue
-        case 1: return card.issue + " " + String(localized: "Another recording is also waiting for retry.")
-        default: return card.issue + " " + String(localized: "\(card.others) other recordings are also waiting for retry.")
+        case 1: return FailureText.sentences(card.issue, String(localized: "Another recording is also waiting for retry."))
+        default: return FailureText.sentences(card.issue, String(localized: "\(card.others) other recordings are also waiting for retry."))
         }
     }
 
@@ -107,7 +107,7 @@ struct DictationRecovery: View {
                             .help("Retry transcription")
                     }
                     SoftMenuButton(title: "Recording recovery options") {
-                        Button("Change Provider") { container.navigation.page = .models }
+                        Button("Open Models") { container.navigation.page = .models }
                         Button("Discard Recording", role: .destructive) { container.pipeline.discardRecording(card.id) }
                     } label: {
                         Image(systemName: "ellipsis")

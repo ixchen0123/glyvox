@@ -163,7 +163,7 @@ final class ModelLifecycle {
         do { snapshot = try await lmStudio.modelSnapshot(baseURL: url, modelKey: config.model) }
         catch {
             guard config == settings.llm, !Task.isCancelled, !llmStopping else { return }
-            llmStatus.set(.failed(error.localizedDescription))
+            llmStatus.set(.failed(FailureText.reason(error)))
             return
         }
         guard config == settings.llm, !Task.isCancelled, !llmStopping else { return }
@@ -279,7 +279,7 @@ final class ModelLifecycle {
         } catch {
             if preparationIsNeeded(config, token: token), sameManagedModel(config, settings.llm),
                !(error is CancellationError), llmStatus.state != .unreachable {
-                llmStatus.set(.failed(error.localizedDescription))
+                llmStatus.set(.failed(FailureText.reason(error)))
             }
             throw error
         }
@@ -402,7 +402,7 @@ final class ModelLifecycle {
             return true
         } catch {
             if canUnload(config, onlyUsedByApp: onlyUsedByApp, generation: generation), settings.llm == config {
-                llmStatus.set(.failed(error.localizedDescription))
+                llmStatus.set(.failed(FailureText.reason(error)))
             }
             Self.log.error("LLM unload failed; retaining instance for cleanup retry")
             return false

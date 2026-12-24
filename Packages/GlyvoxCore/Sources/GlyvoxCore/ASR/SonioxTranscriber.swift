@@ -59,7 +59,7 @@ public struct SonioxTranscriber: Transcriber {
             let jobURL = Self.base.appendingPathComponent("transcriptions/\(created.id)")
             _ = try await reader.poll(Job.self, jobURL, first: created) { job in
                 guard job.id == created.id else { throw TranscriberError.invalidResponse }
-                if job.status == "error" { throw TranscriberError.providerFailure("Soniox", job.error_message ?? "Transcription failed.") }
+                if job.status == "error" { throw TranscriberError.jobFailed("Soniox", job.error_message) }
                 guard ["queued", "processing", "completed"].contains(job.status) else { throw TranscriberError.invalidResponse }
                 return job.status == "completed"
             }

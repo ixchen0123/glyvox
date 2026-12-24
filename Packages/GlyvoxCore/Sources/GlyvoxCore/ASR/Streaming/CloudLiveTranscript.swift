@@ -231,7 +231,7 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
         let task = callbackLock.withLock { () -> Task<Transcript?, Never>? in
             guard !stopped else { return nil }
             stopped = true
-            onIssue(String(localized: "Live text stopped: \(error.localizedDescription) Your recording continues.", bundle: .module))
+            onIssue(String(localized: "Live text stopped. Your recording is unaffected. \(FailureText.reason(error))", bundle: .module))
             defer { worker = nil }
             return worker
         }

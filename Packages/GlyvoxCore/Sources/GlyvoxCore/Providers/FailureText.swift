@@ -1,0 +1,70 @@
+import Foundation
+
+/// What a failure means to the person who reads it (AD-306). Glyvox's own errors already say
+/// what happened and what to do. Errors of the system, a network or a framework describe
+/// code, so they get a plain sentence and keep their technical text at the end.
+public enum FailureText {
+    /// `sentence`, with the technical text last. A detail that is missing adds nothing.
+    static func adding(_ detail: String?, to sentence: String) -> String {
+        guard let detail = detail?.trimmingCharacters(in: .whitespacesAndNewlines), !detail.isEmpty else { return sentence }
+        return String(localized: "\(sentence) (\(detail))", bundle: .module,
+                      comment: "A sentence, then technical text such as HTTP 503 or a provider's own message")
+    }
+
+    /// Sentences in reading order. Chinese and Japanese full stops already carry their space.
+    public static func sentences(_ parts: String...) -> String { sentences(parts) }
+    public static func sentences(_ parts: [String]) -> String {
+        parts.reduce("") { text, next in
+            guard let last = text.last, !next.isEmpty else { return text + next }
+            return text + ("。！？：）」".contains(last) ? "" : " ") + next
+        }
+    }
+
+    /// The status, with the provider's own message when it sent one.
+    static func http(_ status: Int, body: String) -> String {
+        "HTTP \(status)" + (ProviderErrorBody.summary(body).map { ": \($0)" } ?? "")
+    }
+
+    public static func reason(_ error: any Error) -> String {
+        switch error {
+        case let error as URLError:
+            switch error.code {
+            case .notConnectedToInternet, .dataNotAllowed, .networkConnectionLost:
+                return SpeechConnectionError.network.localizedDescription
+            case .timedOut:
+                return SpeechConnectionError.timedOut.localizedDescription
+            case .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .secureConnectionFailed:
+                return String(localized: "Can’t reach the server. Check your connection, or the server address in Models.", bundle: .module)
+            default:
+                return error.localizedDescription
+            }
+        case is DecodingError:
+            return SpeechConnectionError.invalidResponse.localizedDescription
+        case _ where isUnexplained(error):
+            let code = error as NSError
+            return adding("\(code.domain) \(code.code)", to: String(localized: "Something went wrong. Try again.", bundle: .module))
+        default:
+            return error.localizedDescription
+        }
+    }
+
+    /// A speech model that failed to load or run. Engines on this Mac pass on whatever their
+    /// frameworks report, which never says what to do.
+    static func speech(_ error: any Error, isLocal: Bool) -> String {
+        guard isLocal, !isOwn(error) else { return reason(error) }
+        let code = error as NSError
+        let detail = isUnexplained(error) ? "\(code.domain) \(code.code)" : error.localizedDescription
+        return adding(detail, to: String(localized: "The model couldn’t run. Try again or choose another model in Models.", bundle: .module))
+    }
+
+    private static func isOwn(_ error: any Error) -> Bool {
+        error is any LocalizedError && String(reflecting: type(of: error)).hasPrefix("GlyvoxCore.")
+    }
+
+    /// Foundation can only say that the operation couldn’t be completed.
+    private static func isUnexplained(_ error: any Error) -> Bool {
+        let code = error as NSError
+        return !(error is any LocalizedError) && code.userInfo[NSLocalizedDescriptionKey] == nil
+            && code.localizedFailureReason == nil && ![NSCocoaErrorDomain, NSPOSIXErrorDomain].contains(code.domain)
+    }
+}

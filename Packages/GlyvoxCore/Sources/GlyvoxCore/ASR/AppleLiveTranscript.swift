@@ -60,7 +60,7 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
         case .accepted: state.withLock { $0.appended += samples.count }
         case .stopped: break
         case .overflow, .invalid:
-            fail(String(localized: "Live preview received invalid audio. Check the selected microphone and start another recording.", bundle: .module))
+            fail(String(localized: "Live preview received invalid audio. Your recording is unaffected. If this happens again, check the selected microphone.", bundle: .module))
         }
     }
 
@@ -155,10 +155,10 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
                                                 reportingOptions: preset.reportingOptions.union([.volatileResults]),
                                                 attributeOptions: preset.attributeOptions)
             guard await AssetInventory.status(forModules: [transcriber]) == .installed else {
-                throw PreviewIssue(String(localized: "Install Apple Speech for \(supported.identifier) from Models, then start another recording.", bundle: .module))
+                throw PreviewIssue(String(localized: "Install Apple Speech for \(SpeechLanguagePolicy.localeName(supported.identifier)) from Models, then start another recording.", bundle: .module))
             }
             guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-                throw PreviewIssue(String(localized: "Apple Speech has no available audio format. Start another recording to retry.", bundle: .module))
+                throw PreviewIssue.audio
             }
             try Task.checkCancellation()
             let converter = try SpeechPreviewConverter(targetFormat: format)
@@ -192,7 +192,7 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
                               engine: "apple-speech:\(locale)", latencyMs: 0, adjustments: isCut ? [.repetitionTrimmed] : [])
         } catch {
             if !Task.isCancelled, !(error is CancellationError) {
-                fail(String(localized: "Live preview stopped: \(error.localizedDescription) Start another recording to retry.", bundle: .module))
+                fail(PreviewIssue.stopped(error))
             }
             return nil
         }

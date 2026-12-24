@@ -33,8 +33,7 @@ public enum AudioRecorderError: Error, LocalizedError {
             let code = AudioErrorCode.text(code)
             return String(localized: "The microphone could not start (audio error \(code)). Try again.", bundle: .module)
         case .deviceSetupFailed(let name, let code):
-            let code = AudioErrorCode.text(code)
-            return String(localized: "macOS could not open \(name) (audio error \(code)). Try System default or reconnect the microphone.", bundle: .module)
+            return FailureText.adding(AudioErrorCode.text(code), to: String(localized: "macOS could not open \(name). Try System Default or reconnect the microphone.", bundle: .module))
         }
     }
 }

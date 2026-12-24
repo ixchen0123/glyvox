@@ -104,7 +104,7 @@ extension DictationPipeline {
                               context: .empty, target: nil, token: token, snapshot: snapshot, reviewOnly: true)
             } catch {
                 guard isCurrent(token) else { return }
-                fail(String(localized: "Recording could not be opened.", bundle: .module) + " " + error.localizedDescription)
+                fail(FailureText.sentences(String(localized: "Recording could not be opened.", bundle: .module), FailureText.reason(error)))
             }
         }
     }

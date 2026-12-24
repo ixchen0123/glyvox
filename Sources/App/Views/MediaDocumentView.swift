@@ -117,7 +117,7 @@ struct MediaDocumentActions: View {
             if document.transcriptionComplete && document.stage != .completed && !active && !queued && document.remoteFileID == nil {
                 Button("Keep Transcript") {
                     do { try container.media?.keepTranscript(id: document.id) }
-                    catch { actionIssue = error.localizedDescription }
+                    catch { actionIssue = FailureText.sentences(String(localized: "Changes could not be saved."), FailureText.reason(error)) }
                 }.buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy)
             }
             if queued, !showsOpen { MediaDocumentStatus(document: document) }
@@ -323,7 +323,7 @@ struct MediaDocumentEditor: View {
                         try await container.media?.cleanRemote(documentID: document.id)
                         try container.history?.deleteDocument(id: document.id)
                         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil); dismiss()
-                    } catch { issue = error.localizedDescription }
+                    } catch { issue = FailureText.sentences(String(localized: "The transcript could not be deleted."), FailureText.reason(error)) }
                 }
             }
         } message: { Text("The recording stays in Transcribe.") }
@@ -619,7 +619,7 @@ struct MediaDocumentEditor: View {
 
     private func togglePlayback() {
         guard let audioURL, let id = document.recordingID else { return }
-        do { try playback.toggle(id: id, url: audioURL) } catch { issue = error.localizedDescription }
+        do { try playback.toggle(id: id, url: audioURL) } catch { issue = Self.playbackFailure(error) }
     }
     private func save() {
         do {
@@ -628,10 +628,10 @@ struct MediaDocumentEditor: View {
             reassignment = nil
             otherChanges = false
             NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
-        } catch { issue = error.localizedDescription; return }
+        } catch { issue = FailureText.sentences(String(localized: "Changes could not be saved. Your edits stay here until you close this transcript."), FailureText.reason(error)); return }
         // Suggestions are secondary: the transcript is already saved.
         do { try container.history?.rememberSpeakerNames(document.rememberableSpeakerNames) }
-        catch { issue = String(localized: "Changes were saved, but speaker names could not be remembered:") + " " + error.localizedDescription }
+        catch { issue = FailureText.sentences(String(localized: "Changes were saved, but speaker names could not be remembered:"), FailureText.reason(error)) }
         loadRecentSpeakerNames()
     }
     private func loadRecentSpeakerNames() {
@@ -639,7 +639,7 @@ struct MediaDocumentEditor: View {
     }
     private func forgetRecentSpeakerNames() {
         do { try container.history?.forgetSpeakerNames(); recentSpeakerNames = [] }
-        catch { issue = error.localizedDescription }
+        catch { issue = FailureText.sentences(String(localized: "Recent names could not be removed."), FailureText.reason(error)) }
     }
     /// Whole phrases, so each language supplies its own ellipsis.
     private static func menuTitle(_ template: MeetingSummaryTemplate) -> String {
@@ -663,7 +663,10 @@ struct MediaDocumentEditor: View {
         do {
             if playback.recordingID != id || !playback.isPlaying { try playback.toggle(id: id, url: audioURL) }
             playback.seek(to: time)
-        } catch { issue = error.localizedDescription }
+        } catch { issue = Self.playbackFailure(error) }
+    }
+    private static func playbackFailure(_ error: any Error) -> String {
+        FailureText.sentences(String(localized: "Recording could not be played."), FailureText.reason(error))
     }
     private func copy() {
         NSPasteboard.general.clearContents()
@@ -680,7 +683,7 @@ struct MediaDocumentEditor: View {
                 let target = url.standardizedFileURL.resolvingSymlinksInPath().path
                 guard target != managed, !target.hasPrefix(managed + "/") else { throw CocoaError(.fileWriteNoPermission) }
                 try TranscriptExport.data(document, format: format, original: showOriginal).write(to: url, options: .atomic)
-            } catch { issue = error.localizedDescription }
+            } catch { issue = FailureText.sentences(String(localized: "The transcript could not be exported."), FailureText.reason(error)) }
         }
     }
 }

@@ -430,7 +430,7 @@ public actor EngineFactory {
             local[engine.id] = nil
             await MainActor.run {
                 status.setRetiring(engine.id, true)
-                status.set(engine.id, cancelled ? .notLoaded : .failed(failure.localizedDescription))
+                status.set(engine.id, cancelled ? .notLoaded : .failed(FailureText.speech(failure, isLocal: config.kind.isLocal)))
             }
             retiringLoads[engine.id] = Task { [weak self] in
                 _ = await preparation.result

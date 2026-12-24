@@ -307,6 +307,11 @@ public enum SpeechLanguagePolicy {
         }
     }
 
+    /// A language with its region in words, such as "Chinese (Taiwan)" for zh_TW.
+    static func localeName(_ identifier: String) -> String {
+        interfaceLocale.localizedString(forIdentifier: identifier) ?? identifier
+    }
+
     /// A language's name as a standalone label, such as a picker choice: its first
     /// letter capitalized the way the interface language does it ("Anglais").
     public static func languageLabel(_ code: String) -> String {

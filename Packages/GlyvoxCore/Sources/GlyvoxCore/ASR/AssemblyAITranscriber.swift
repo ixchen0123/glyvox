@@ -26,7 +26,7 @@ public struct AssemblyAITranscriber: Transcriber {
     func payload(audioURL: String, hints: TranscriptionHints) throws -> [String: Any] {
         // The one ID known to belong to the WebSocket API only; any other saved model is sent as it is.
         guard model != "universal-3-6-pro" else {
-            throw TranscriberError.providerFailure("AssemblyAI", String(localized: "Unsupported batch model: \(model). Choose a model on Models.", bundle: .module))
+            throw TranscriberError.providerFailure("AssemblyAI", String(localized: "\(model) can’t transcribe recordings. Choose another model in Models.", bundle: .module))
         }
         let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .assemblyAI, model: model, language: hints.languageCode ?? "auto")).language
         var options: [String: Any] = ["code_switching": true]
@@ -78,7 +78,7 @@ public struct AssemblyAITranscriber: Transcriber {
             let reader = CloudSpeechReader(http: http, key: key, prefix: "", deadline: deadline, pollInterval: pollInterval, clock: clock)
             let job = try await reader.poll(Job.self, Self.base.appendingPathComponent("transcript/\(created.id)"), first: created) { job in
                 guard job.id == created.id else { throw TranscriberError.invalidResponse }
-                if job.status == "error" { throw TranscriberError.providerFailure("AssemblyAI", job.error ?? "Transcription failed.") }
+                if job.status == "error" { throw TranscriberError.jobFailed("AssemblyAI", job.error) }
                 guard ["queued", "processing", "completed"].contains(job.status) else { throw TranscriberError.invalidResponse }
                 return job.status == "completed"
             }

@@ -3237,6 +3237,62 @@
         }
       }
     },
+    "Changes could not be saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron guardar los cambios."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を保存できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存變更。"
+          }
+        }
+      }
+    },
+    "Changes could not be saved. Your edits stay here until you close this transcript." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron guardar los cambios. Tus ediciones se conservan aquí hasta que cierres esta transcripción."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を保存できませんでした。編集内容は、この文字起こしを閉じるまで残ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存更改。在你关闭此转录文本之前，你的编辑会保留在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存變更。在你關閉這份逐字稿之前，你的編輯會保留在這裡。"
+          }
+        }
+      }
+    },
     "Choose a Model" : {
       "localizations" : {
         "es" : {
@@ -3625,6 +3681,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按 Glyvox 旁邊的 ⓘ，打開「控制整部 Mac 和所有 App」。"
+          }
+        }
+      }
+    },
+    "Could not reach the provider; enter a model ID." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con el proveedor; escribe el ID del modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダに接続できませんでした。モデル ID を入力してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到提供商；请输入模型 ID。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到供應商；請輸入模型 ID。"
           }
         }
       }
@@ -7864,34 +7948,6 @@
         }
       }
     },
-    "Change Provider" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar proveedor"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロバイダを変更"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更改提供商"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更改供應商"
-          }
-        }
-      }
-    },
     "Change Retention" : {
       "localizations" : {
         "es" : {
@@ -10269,34 +10325,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法載入供應商資料。請重新整理再試一次。你的路由偏好設定已保留。"
-          }
-        }
-      }
-    },
-    "Could not reach the provider; type the model id." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo conectar con el proveedor; escribe el ID del modelo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロバイダに接続できませんでした。モデル ID を入力してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接到提供商；请输入模型 ID。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法連線到供應商；請輸入模型 ID。"
           }
         }
       }
@@ -15721,6 +15749,34 @@
         }
       }
     },
+    "Recent names could not be removed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron olvidar los nombres recientes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の名前を消去できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法忘记最近使用的名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法忘記最近使用的名稱。"
+          }
+        }
+      }
+    },
     "Reconnecting…" : {
       "localizations" : {
         "es" : {
@@ -16114,6 +16170,118 @@
         }
       }
     },
+    "The provider couldn’t list its models (HTTP %lld); enter a model ID." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor no pudo mostrar sus modelos (HTTP %lld); introduce un ID de modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダのモデル一覧を取得できませんでした（HTTP %lld）。モデル ID を入力してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商无法列出模型（HTTP %lld）；请输入模型 ID。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商無法列出模型（HTTP %lld）；請輸入模型 ID。"
+          }
+        }
+      }
+    },
+    "The provider couldn’t list its models; enter a model ID." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor no pudo mostrar sus modelos; introduce un ID de modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダのモデル一覧を取得できませんでした。モデル ID を入力してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商无法列出模型；请输入模型 ID。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商無法列出模型；請輸入模型 ID。"
+          }
+        }
+      }
+    },
+    "The transcript could not be deleted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo eliminar la transcripción."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを削除できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法删除转录文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法刪除逐字稿。"
+          }
+        }
+      }
+    },
+    "The transcript could not be exported." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo exportar la transcripción."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを書き出せませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导出转录文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法匯出逐字稿。"
+          }
+        }
+      }
+    },
     "The warning lists everything the permission makes possible, for any app. Only macOS asks for your password; Glyvox never does." : {
       "localizations" : {
         "es" : {
@@ -16194,6 +16362,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這台 Mac 無法執行 Apple Intelligence，可以用下面的方式。"
+          }
+        }
+      }
+    },
+    "This recording is no longer available. Reload History to update the list." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta grabación ya no está disponible. Vuelve a cargar el historial para actualizar la lista."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音は利用できなくなりました。「履歴を再読み込み」でリストを更新してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此录音已不可用。请重新加载历史记录以更新列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段錄音已無法使用。請重新載入記錄以更新列表。"
           }
         }
       }
@@ -26638,34 +26834,6 @@
         }
       }
     },
-    "Provider returned HTTP %lld; type the model id." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor devolvió HTTP %lld; escribe el ID del modelo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロバイダが HTTP %lld を返しました。モデル ID を入力してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提供商返回 HTTP %lld；请输入模型 ID。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "供應商回傳 HTTP %lld；請輸入模型 ID。"
-          }
-        }
-      }
-    },
     "Push to talk or toggle" : {
       "localizations" : {
         "es" : {
@@ -35339,34 +35507,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個模式不整理文字。若要整理文字，請在「模型」中設定潤稿，並使用會潤稿的模式。"
-          }
-        }
-      }
-    },
-    "This recording is no longer available. Refresh History to update the list." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta grabación ya no está disponible. Actualiza el Historial para refrescar la lista."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この録音は使用できなくなりました。「履歴」を更新して一覧を最新にしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此录音已不可用。请刷新“历史记录”以更新列表。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此錄音已無法使用。請重新整理「記錄」以更新列表。"
           }
         }
       }

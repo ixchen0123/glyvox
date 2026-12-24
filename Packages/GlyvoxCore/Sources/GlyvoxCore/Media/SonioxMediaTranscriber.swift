@@ -68,7 +68,7 @@ public struct SonioxMediaTranscriber: Sendable {
         let jobURL = Self.base.appendingPathComponent("transcriptions/\(jobID)")
         _ = try await reader.poll(Job.self, jobURL) { job in
             guard job.id == jobID else { throw TranscriberError.invalidResponse }
-            if job.status == "error" { throw TranscriberError.providerFailure("Soniox", job.error_message ?? "Transcription failed.") }
+            if job.status == "error" { throw TranscriberError.jobFailed("Soniox", job.error_message) }
             guard ["queued", "processing", "completed"].contains(job.status) else { throw TranscriberError.invalidResponse }
             return job.status == "completed"
         }

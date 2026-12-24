@@ -41,7 +41,7 @@ extension DictationPipeline {
 
         mutating func fail(_ summary: String, _ error: any Error) {
             failure = (summary, error.localizedDescription)
-            deliveryError = summary + " " + error.localizedDescription
+            deliveryError = FailureText.sentences(summary, error.localizedDescription)
         }
 
         /// Says where the text is, so it is shown only once saving has finished.
@@ -54,14 +54,14 @@ extension DictationPipeline {
         /// The notice of a delivery that waited for its save.
         @MainActor func notice(isSaved: Bool) -> String? {
             let kept = String(localized: "Your text is kept in History.", bundle: .module)
-            if let savedOnly { return savedOnly + " " + (isSaved ? kept : DictationPipeline.unsavedHistoryNotice) }
-            if let failure { return [failure.summary, isSaved ? kept : DictationPipeline.unsavedTextNotice, failure.reason].joined(separator: " ") }
+            if let savedOnly { return FailureText.sentences(savedOnly, isSaved ? kept : DictationPipeline.unsavedHistoryNotice) }
+            if let failure { return FailureText.sentences(failure.summary, isSaved ? kept : DictationPipeline.unsavedTextNotice, failure.reason) }
             return isSaved ? notice : DictationPipeline.unsavedHistoryNotice
         }
     }
 
     static var unsavedHistoryNotice: String {
-        String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module)
+        String(localized: "History could not be saved. Unsaved dictations are kept only until you quit Glyvox.", bundle: .module)
     }
     /// For text that is nowhere else: neither delivered nor on the clipboard.
     static var unsavedTextNotice: String {
@@ -270,6 +270,7 @@ extension DictationPipeline {
         case .unreachable: String(localized: "Selected text unchanged. Can’t reach the refinement service.", bundle: .module)
         case .timeout: String(localized: "Selected text unchanged. Refinement took too long.", bundle: .module)
         case .limit: String(localized: "Selected text unchanged. The refinement service reached its usage limit.", bundle: .module)
+        case .key: String(localized: "Selected text unchanged. Check your refinement key or sign-in in Models.", bundle: .module)
         case .model: String(localized: "Selected text unchanged. Choose another refinement model in Models.", bundle: .module)
         case .codexDefault: String(localized: "Selected text unchanged. Can’t read Codex’s default model. Choose a model in Models.", bundle: .module)
         case .unusable: String(localized: "Selected text unchanged. The refined text wasn’t usable.", bundle: .module)
@@ -355,10 +356,7 @@ extension DictationPipeline {
         defer { clearRecordingNotice(for: token) }
         if refinement.llmError != nil, notice == nil, !report.waitsForSave {
             let reason = refinement.llmRejected ? String(localized: "Refinement didn't match your speech", bundle: .module)
-                : refinement.failure == .offline ? String(localized: "You’re offline", bundle: .module)
-                : refinement.failure == .model ? String(localized: "Refinement model unavailable", bundle: .module)
-                : refinement.failure == .codexDefault ? String(localized: "Can’t read Codex’s default model. Choose a model in Models", bundle: .module)
-                : String(localized: "Refinement unavailable", bundle: .module)
+                : (refinement.failure ?? .other).reason
             notice = report.outputSucceeded
                 ? (output.target == .script ? String(localized: "\(reason); raw text sent to script.", bundle: .module)
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)

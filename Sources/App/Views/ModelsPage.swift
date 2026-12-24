@@ -556,7 +556,7 @@ struct SpeechKeyRows: View {
                 message = result.message
             } catch {
                 guard generation == token, !Task.isCancelled else { return }
-                message = error.localizedDescription
+                message = FailureText.reason(error)
             }
         }
     }

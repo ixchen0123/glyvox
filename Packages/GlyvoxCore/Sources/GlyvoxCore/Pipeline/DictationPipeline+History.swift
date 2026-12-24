@@ -16,7 +16,7 @@ extension DictationPipeline {
             let changed = try await Task.detached { try history.pruneAudio(olderThan: cutoff) }.value
             if changed > 0 || audioStorageError != nil { audioRevision += 1 }
             audioStorageError = nil
-        } catch { audioStorageError = String(localized: "Saved audio could not be removed.", bundle: .module) + " " + error.localizedDescription }
+        } catch { audioStorageError = FailureText.sentences(String(localized: "Saved audio could not be removed.", bundle: .module), error.localizedDescription) }
     }
 
     /// Saves pending dictations. Calls are serialized: a caller that arrives
@@ -55,7 +55,7 @@ extension DictationPipeline {
             historyStorageError = nil
             saidHistoryIsUnsaved = false
         } catch {
-            historyStorageError = String(localized: "History could not be saved. Your unsaved dictations remain in memory.", bundle: .module) + " " + error.localizedDescription
+            historyStorageError = FailureText.sentences(Self.unsavedHistoryNotice, error.localizedDescription)
         }
     }
 

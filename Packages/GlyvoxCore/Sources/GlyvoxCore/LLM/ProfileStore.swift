@@ -316,7 +316,7 @@ public final class ProfileStore {
             persistenceError = nil
             return true
         } catch {
-            persistenceError = String(localized: "Changes are not saved. Keep Glyvox open and retry after checking storage.", bundle: .module) + " " + error.localizedDescription
+            persistenceError = FailureText.sentences(String(localized: "Changes are not saved. Keep Glyvox open and retry after checking storage.", bundle: .module), error.localizedDescription)
             return false
         }
     }

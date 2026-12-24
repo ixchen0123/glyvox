@@ -9,7 +9,7 @@ final class HardeningTests: XCTestCase {
         XCTAssertNil(ProviderErrorBody.summary("<html><body>502</body></html>"))
         XCTAssertNil(ProviderErrorBody.summary(#"{"id":42}"#))
         XCTAssertEqual(RefinerError.http(status: 401, body: #"{"error":"bad key"}"#).localizedDescription,
-                       "Refinement provider returned HTTP 401: bad key")
+                       "The refinement provider rejected your key or sign-in. Check it in Models. (HTTP 401: bad key)")
     }
 
     @MainActor

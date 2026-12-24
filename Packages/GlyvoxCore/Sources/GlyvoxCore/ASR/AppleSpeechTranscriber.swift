@@ -215,7 +215,7 @@ public actor AppleSpeechTranscriber: Transcriber {
     @available(macOS 26, *)
     private func supportedLocale() async throws -> Locale {
         guard let locale = await Self.resolvedLocale(for: localeIdentifier) else {
-            throw TranscriberError.providerFailure("Apple Speech", String(localized: "\(localeIdentifier) is unavailable on this Mac. Choose a supported locale in Models.", bundle: .module))
+            throw TranscriberError.providerFailure("Apple Speech", String(localized: "\(SpeechLanguagePolicy.localeName(localeIdentifier)) is unavailable on this Mac. Choose a supported locale in Models.", bundle: .module))
         }
         return locale
     }

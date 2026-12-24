@@ -373,7 +373,7 @@ struct HomePage: View {
         if RenderMode.isActive {
             // `HISTORY_ERROR=<message>` shows an unreadable History.
             if let message = RenderMode.value("HISTORY_ERROR") {
-                historyReadError = String(localized: "History could not be read.") + " " + message
+                historyReadError = FailureText.sentences(String(localized: "History could not be read."), message)
                 historyAvailable = false
                 hasLoadedOverview = true
                 return
@@ -407,7 +407,7 @@ struct HomePage: View {
             historyReadError = nil
             historyAvailable = true
         case .failure(let error):
-            historyReadError = String(localized: "History could not be read.") + " " + error.localizedDescription
+            historyReadError = FailureText.sentences(String(localized: "History could not be read."), error.localizedDescription)
             historyAvailable = false
             hasLoadedOverview = true
             return

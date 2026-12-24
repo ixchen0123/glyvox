@@ -117,7 +117,7 @@ public final class ModelDownloadStore {
         } else if case ModelDownloader.DownloadError.offline = error, (jobs[id]?.progress?.receivedBytes ?? 0) == 0 {
             // Nothing arrived, so there is no progress to keep.
             String(localized: "You’re offline.", bundle: .module)
-        } else { error.localizedDescription }
+        } else { FailureText.reason(error is URLError ? ModelDownloader.DownloadError.incomplete : error) }
         let isUnreachable = if case ModelDownloader.DownloadError.unreachable = error { !cancelled } else { false }
         jobs[id] = Job(progress: nil, error: message, canRetry: (error as? ModelDownloader.DownloadError)?.retryCanHelp ?? true,
                        isSourceUnreachable: isUnreachable, isCancelled: cancelled, token: token)

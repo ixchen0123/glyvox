@@ -108,21 +108,29 @@ public enum RefinerError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .http(let status, let body):
-            let detail = ProviderErrorBody.summary(body).map { ": \($0)" } ?? "."
-            return String(localized: "Refinement provider returned HTTP \(status)\(detail)", bundle: .module)
+        case .http(let status, let body): return FailureText.adding(FailureText.http(status, body: body), to: Self.meaning(of: status))
         case .toolFailed(let name, let message):
             let detail = ProviderErrorBody.summary(message).map { ": \($0)" } ?? "."
             return String(localized: "\(name) reported an error\(detail)", bundle: .module)
-        case .invalidResponse: return String(localized: "The refinement provider returned an unexpected response.", bundle: .module)
+        case .invalidResponse: return String(localized: "The refinement provider returned an unexpected response. Try again or choose another model in Models.", bundle: .module)
         case .incompleteOutput: return String(localized: "The refinement response was incomplete. The raw text was kept.", bundle: .module)
-        case .emptyOutput: return String(localized: "The refinement provider returned empty text.", bundle: .module)
-        case .timeout: return String(localized: "Refinement timed out.", bundle: .module)
+        case .emptyOutput: return String(localized: "The refinement provider returned empty text. Try again or choose another model in Models.", bundle: .module)
+        case .timeout: return String(localized: "Refinement took too long. Try again or choose a faster model in Models.", bundle: .module)
         case .offline: return String(localized: "You’re offline.", bundle: .module)
         case .modelNotChosen: return RecordingPrerequisites.missingRefinementModel
         case .codexDefaultUnknown: return String(localized: "Can’t read Codex’s default model. Choose a model in Models.", bundle: .module)
         case .modelUnavailable(let model):
             return String(localized: "The provider doesn’t offer the model \(model). Choose another refinement model in Models.", bundle: .module)
+        }
+    }
+
+    /// A subscription CLI signs in instead of using a key, so both are named.
+    private static func meaning(of status: Int) -> String {
+        switch status {
+        case 401, 403: String(localized: "The refinement provider rejected your key or sign-in. Check it in Models.", bundle: .module)
+        case 402, 429: String(localized: "The provider's rate or quota limit was reached. Check your account and try again later.", bundle: .module)
+        case 408, 500...: String(localized: "The refinement provider isn’t available right now. Try again later, or choose another model in Models.", bundle: .module)
+        default: String(localized: "The refinement provider rejected the request. Choose another refinement model in Models.", bundle: .module)
         }
     }
 }

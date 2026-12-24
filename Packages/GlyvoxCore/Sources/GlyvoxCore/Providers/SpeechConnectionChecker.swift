@@ -25,7 +25,7 @@ public enum SpeechConnectionError: LocalizedError, Equatable {
         case .network: return String(localized: "Could not reach the provider. Check your internet connection and try again.", bundle: .module)
         case .modelUnavailable: return String(localized: "The key connected, but the selected model was not listed. Check model access or choose another model.", bundle: .module)
         case .openRouterModelUnlisted: return String(localized: "The OpenRouter key is valid, but this model is not in the current public speech catalog. Refresh the catalog or choose another model.", bundle: .module)
-        case .server(let status): return String(localized: "The provider returned HTTP \(status). Try again later.", bundle: .module)
+        case .server(let status): return FailureText.adding("HTTP \(status)", to: String(localized: "The provider isn’t available right now. Try again later.", bundle: .module))
         }
     }
 }

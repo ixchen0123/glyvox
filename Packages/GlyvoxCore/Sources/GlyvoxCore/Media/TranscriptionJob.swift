@@ -42,7 +42,7 @@ public struct TranscriptionItemError: Codable, Sendable, Equatable {
     public init(code: Code, message: String) { self.code = code; self.message = message; media = nil }
 
     init(_ error: any Error) {
-        message = error.localizedDescription
+        message = FailureText.reason(error)
         media = error as? MediaError
         switch error {
         case TranscriptionQueueError.profileDeleted, MediaError.unavailable: code = .notFound
@@ -113,7 +113,7 @@ public enum TranscriptionQueueError: LocalizedError, Equatable {
     case profileDeleted, timingUnavailable, invalidInput, notFound, unfinished, unavailable
     public var errorDescription: String? {
         switch self {
-        case .profileDeleted: String(localized: "This job's profile was deleted.", bundle: .module)
+        case .profileDeleted: String(localized: "This job's profile was deleted. Add the file again with another profile.", bundle: .module)
         case .timingUnavailable: String(localized: "Timestamps need a model on this Mac or Soniox.", bundle: .module)
         case .invalidInput, .notFound, .unavailable: MediaError.unavailable.localizedDescription
         case .unfinished: MediaError.busy.localizedDescription

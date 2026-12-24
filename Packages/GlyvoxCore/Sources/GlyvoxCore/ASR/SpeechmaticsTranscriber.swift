@@ -51,7 +51,7 @@ public struct SpeechmaticsTranscriber: Transcriber {
                 let job = details.job
                 guard job.id == created.id else { throw TranscriberError.invalidResponse }
                 if ["rejected", "deleted", "expired"].contains(job.status) {
-                    throw TranscriberError.providerFailure("Speechmatics", String(localized: "The transcription job was \(job.status).", bundle: .module))
+                    throw TranscriberError.jobFailed("Speechmatics", job.status)
                 }
                 guard ["running", "queued", "done"].contains(job.status) else { throw TranscriberError.invalidResponse }
                 return job.status == "done"

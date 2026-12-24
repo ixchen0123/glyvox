@@ -210,7 +210,7 @@ extension DictationPipeline {
             reviewOutcome = DictationOutcome(raw: transcript.text, refined: refinement.refined, final: final,
                 asrMs: transcript.latencyMs, llmMs: refinement.llmMs, llmSkippedReason: refinement.skipReason, timings: timings)
             resolveRecovery(for: token)
-            lastIssue = refinement.llmError.map { String(localized: "Refinement failed; the raw text is shown.", bundle: .module) + " " + $0 }
+            lastIssue = refinement.llmError.map { FailureText.sentences(String(localized: "Refinement failed; the raw text is shown.", bundle: .module), $0) }
             set(.idle)
             return
         }
@@ -393,10 +393,17 @@ extension DictationPipeline {
             }
         } catch {
             guard isCurrent(token) else { return nil }
-            keepForRetry(samples, issue: String(localized: "Transcription failed: \(error.localizedDescription) Captured audio is kept for retry.", bundle: .module),
+            keepForRetry(samples, issue: Self.transcriptionFailure(error, isLocal: asrConfig.kind.isLocal),
                          context: context, target: target, token: token, snapshot: snapshot, reviewOnly: reviewOnly)
             return nil
         }
+    }
+
+    /// The recording is safe, and that comes before why it has no text.
+    static func transcriptionFailure(_ error: any Error, isLocal: Bool) -> String {
+        FailureText.sentences(String(localized: "Transcription failed.", bundle: .module),
+                              String(localized: "Captured audio is kept for retry.", bundle: .module),
+                              FailureText.speech(error, isLocal: isLocal))
     }
 
     /// Keeps audio that produced no transcript and says why. A retry keeps its own entry.
@@ -435,7 +442,7 @@ extension DictationPipeline {
         let keeps = retrying || (!silent && !reviewOnly && delivery != .practice && isLong)
         wordlessSession = (token, keeps)
         if keeps {
-            keepForRetry(samples, issue: reason + " " + String(localized: "Captured audio is kept for retry.", bundle: .module),
+            keepForRetry(samples, issue: FailureText.sentences(reason, String(localized: "Captured audio is kept for retry.", bundle: .module)),
                          context: context, target: target, token: token, snapshot: snapshot, reviewOnly: reviewOnly)
         } else if reviewOnly {
             // The recording itself stays in History.
@@ -524,7 +531,7 @@ extension DictationPipeline {
                 stage.promptVersion = result.promptVersion
             }
         } catch {
-            stage.llmError = error.localizedDescription
+            stage.llmError = FailureText.reason(error)
             stage.failure = RefinementFailure(error)
             stage.skipReason = "LLM failed, using raw transcript"
         }

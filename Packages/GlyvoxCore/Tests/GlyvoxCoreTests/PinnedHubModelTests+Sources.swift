@@ -126,12 +126,13 @@ extension PinnedHubModelTests {
         XCTAssertTrue(ModelDownloader.DownloadError.download(file: "encoder", status: 503).retryCanHelp)
 
         let config = ASRConfig(kind: .parakeet)
-        for (failure, canRetry) in [(ModelDownloader.DownloadError.checksumMismatch as Error, false),
-                                    (URLError(.networkConnectionLost), true)] {
+        let incomplete = ModelDownloader.DownloadError.incomplete.localizedDescription
+        for (failure, canRetry, text) in [(ModelDownloader.DownloadError.checksumMismatch as Error, false, message),
+                                          (URLError(.networkConnectionLost), true, incomplete)] {
             let store = ModelDownloadStore(download: { _, _ in throw failure }, installed: { _ in false })
             store.start(config)
             for _ in 0..<2_000 where store.isBusy { await Task.yield(); try await Task.sleep(for: .milliseconds(1)) }
-            XCTAssertEqual(store.jobs[config.engineID]?.error, failure.localizedDescription)
+            XCTAssertEqual(store.jobs[config.engineID]?.error, text)
             XCTAssertEqual(store.jobs[config.engineID]?.canRetry, canRetry)
         }
     }

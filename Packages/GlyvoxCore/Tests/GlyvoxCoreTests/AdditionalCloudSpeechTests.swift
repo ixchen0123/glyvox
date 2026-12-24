@@ -201,7 +201,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                     XCTFail("Expected preview error")
                 } catch TranscriberError.providerFailure(let provider, let message) {
                     XCTAssertEqual(provider, "AssemblyAI")
-                    XCTAssertTrue(message == "Preview unavailable" || message.contains("AssemblyAI used universal-3-5-pro"))
+                    XCTAssertTrue(message == "The speech provider couldn’t process the recording. Try again or choose another model in Models. (Preview unavailable)" || message.contains("AssemblyAI used universal-3-5-pro"))
                 } catch { XCTFail("\(error)") }
                 XCTAssertEqual(submittedModels.value, [["universal-3-6-pro-preview"]])
                 await fulfillment(of: [deleted], timeout: 1)

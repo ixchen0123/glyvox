@@ -12,13 +12,15 @@ enum RefinementFailure: Equatable, CaseIterable {
     case timeout
     /// Too many requests, or a plan or balance that is used up.
     case limit
+    /// A key or sign-in that is missing or refused.
+    case key
     /// The provider does not serve the chosen model, or none is chosen.
     case model
     /// Codex did not report its default model, so nothing was sent.
     case codexDefault
     /// It answered, but not with text that can stand for the speech.
     case unusable
-    /// A refused key, a server error, a command that failed: only its own message explains it.
+    /// A server error or a command that failed: only its own message explains it.
     case other
 
     init(_ error: any Error) {
@@ -26,6 +28,8 @@ enum RefinementFailure: Equatable, CaseIterable {
         case RefinerError.timeout: self = .timeout
         case RefinerError.offline: self = .offline
         case RefinerError.http(let status, _) where status == 429 || status == 402: self = .limit
+        case RefinerError.http(let status, _) where status == 401 || status == 403: self = .key
+        case let error as RecordingPrerequisiteError where error.kind == .credential: self = .key
         case RefinerError.modelUnavailable, RefinerError.modelNotChosen: self = .model
         case RefinerError.codexDefaultUnknown: self = .codexDefault
         case RefinerError.invalidResponse, RefinerError.incompleteOutput, RefinerError.emptyOutput: self = .unusable
@@ -38,6 +42,20 @@ enum RefinementFailure: Equatable, CaseIterable {
             default: self = .other
             }
         default: self = .other
+        }
+    }
+
+    /// The first half of a notice whose second half says where the raw text is.
+    var reason: String {
+        switch self {
+        case .offline: String(localized: "You’re offline", bundle: .module)
+        case .unreachable: String(localized: "Can’t reach the refinement service", bundle: .module)
+        case .timeout: String(localized: "Refinement took too long", bundle: .module)
+        case .limit: String(localized: "The refinement service reached its usage limit", bundle: .module)
+        case .key: String(localized: "Check your refinement key or sign-in in Models", bundle: .module)
+        case .model: String(localized: "Refinement model unavailable", bundle: .module)
+        case .codexDefault: String(localized: "Can’t read Codex’s default model. Choose a model in Models", bundle: .module)
+        case .unusable, .other: String(localized: "Refinement unavailable", bundle: .module)
         }
     }
 }

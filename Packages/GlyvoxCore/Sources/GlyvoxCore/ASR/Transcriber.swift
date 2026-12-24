@@ -141,12 +141,10 @@ public enum TranscriberError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .emptyAudio: return String(localized: "No audio was captured.", bundle: .module)
-        case .http(429, _):
+        case .http(429, _), .http(402, _):
             return String(localized: "The provider's rate or quota limit was reached. Check your account and try again later.", bundle: .module)
-        case .http(let status, let body):
-            let detail = ProviderErrorBody.summary(body).map { ": \($0)" } ?? "."
-            return String(localized: "Speech provider returned HTTP \(status)\(detail)", bundle: .module)
-        case .invalidResponse: return String(localized: "The speech provider returned an unexpected response.", bundle: .module)
+        case .http(let status, let body): return FailureText.adding(FailureText.http(status, body: body), to: Self.meaning(of: status))
+        case .invalidResponse: return String(localized: "The speech provider returned an unexpected response. Try again or choose another model in Models.", bundle: .module)
         case .modelRetired(let model): return String(localized: "\(model) may have been retired. Choose another model.", bundle: .module)
         case .modelNotDownloaded: return String(localized: "Speech model is not downloaded. Download it on the Models page.", bundle: .module)
         case .modelLoadTimedOut: return String(localized: "Speech model loading took too long. Try again or choose another model in Models.", bundle: .module)
@@ -157,5 +155,24 @@ public enum TranscriberError: Error, LocalizedError {
         case .modelNotChosen: return RecordingPrerequisites.missingSpeechModel
         case .providerFailure(let provider, let message): return "\(provider): \(message.prefix(300))"
         }
+    }
+
+    /// The provider took the recording and then gave up on it. Its own words come last.
+    static func jobFailed(_ provider: String, _ detail: String?) -> TranscriberError {
+        .providerFailure(provider, FailureText.adding(detail, to: unprocessedRecording))
+    }
+
+    private static func meaning(of status: Int) -> String {
+        switch status {
+        case 401: String(localized: "The speech provider rejected the API key. Check it in Models.", bundle: .module)
+        case 403: String(localized: "The speech provider refused access. Check the API key’s permissions, or choose another model in Models.", bundle: .module)
+        case 413: String(localized: "The recording is too large for this speech provider. Choose another model in Models.", bundle: .module)
+        case 408, 500...: String(localized: "The speech provider isn’t available right now. Try again later, or choose another model in Models.", bundle: .module)
+        default: unprocessedRecording
+        }
+    }
+
+    private static var unprocessedRecording: String {
+        String(localized: "The speech provider couldn’t process the recording. Try again or choose another model in Models.", bundle: .module)
     }
 }

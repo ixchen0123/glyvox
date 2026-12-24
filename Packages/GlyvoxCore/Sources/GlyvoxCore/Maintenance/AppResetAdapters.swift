@@ -42,7 +42,7 @@ public enum AppResetAdapters {
         process.arguments = ["reset", "All", bundleID]
         let output = try await CLIProcess.run(process, input: "", timeout: 10)
         guard output.status == 0 else {
-            throw PermissionResetError(message: String(localized: "macOS could not reset this app’s permissions.", bundle: .module) + " " + output.stderr.trimmingCharacters(in: .whitespacesAndNewlines))
+            throw PermissionResetError(message: FailureText.sentences(String(localized: "macOS could not reset this app’s permissions.", bundle: .module), output.stderr.trimmingCharacters(in: .whitespacesAndNewlines)))
         }
     }
 }

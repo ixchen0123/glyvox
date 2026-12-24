@@ -1722,7 +1722,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(500))
             XCTAssertEqual(pipeline.state, .idle, "The notice timer must reset after three (scaled) seconds")
         } else if refinementFails {
-            let notice = unverified ? "Refinement unavailable; raw text pasted." : "Refinement unavailable; raw text inserted."
+            let notice = unverified ? "Refinement took too long; raw text pasted." : "Refinement took too long; raw text inserted."
             XCTAssertEqual(pipeline.state, .notice(notice, requiresAttention: true))
             XCTAssertEqual(editor.posts, 1)
             await pipeline.finishPendingDelivery()

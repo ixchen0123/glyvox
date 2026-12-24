@@ -147,11 +147,11 @@ extension DictationPipeline {
                 throw RecordingPrerequisiteError(String(localized: "This shortcut's profile was deleted. Choose another profile in Settings → Keyboard shortcuts.", bundle: .module), kind: .setup)
             }
             if insertionEnabled, output.target == .script, let reason = ScriptDelivery.unavailableReason(path: output.scriptPath) {
-                throw RecordingPrerequisiteError(String(localized: "Recording did not start.", bundle: .module) + " " + reason)
+                throw RecordingPrerequisiteError(FailureText.sentences(String(localized: "Recording did not start.", bundle: .module), reason))
             }
             if insertionEnabled, case .file(let path) = output.target,
                let reason = FileAppendDelivery.unavailableReason(template: path) {
-                throw RecordingPrerequisiteError(String(localized: "Recording did not start.", bundle: .module) + " " + reason, kind: .setup)
+                throw RecordingPrerequisiteError(FailureText.sentences(String(localized: "Recording did not start.", bundle: .module), reason), kind: .setup)
             }
             if request.intent == .editSelection, llm.kind == .none {
                 throw RecordingPrerequisiteError(String(localized: "The Edit shortcut needs refinement. Choose a refinement provider in Models.", bundle: .module), kind: .setup)
@@ -196,7 +196,7 @@ extension DictationPipeline {
             }
         } catch {
             guard isCurrent(token) else { return }
-            fail(error.localizedDescription)
+            fail(FailureText.speech(error, isLocal: asr.kind.isLocal))
             onRecordingBlocked?()
             return
         }
@@ -239,7 +239,7 @@ extension DictationPipeline {
             try recorder.start(microphone: microphone)
         } catch {
             stopPreview()
-            fail(String(localized: "Could not start recording: \(error.localizedDescription)", bundle: .module))
+            fail(String(localized: "Could not start recording: \(FailureText.reason(error))", bundle: .module))
             onRecordingBlocked?()
             return
         }
@@ -500,7 +500,7 @@ extension DictationPipeline {
                     // The input failed while the destination was being captured.
                     // Less than the capture deadline was recorded; nothing is kept.
                     self.cancel()
-                    self.fail(String(localized: "Could not start recording: \(reason.localizedDescription)", bundle: .module))
+                    self.fail(String(localized: "Could not start recording: \(FailureText.reason(reason))", bundle: .module))
                     self.onRecordingBlocked?()
                     return
                 }

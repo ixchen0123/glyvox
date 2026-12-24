@@ -538,8 +538,8 @@ struct SetupReadiness {
         }
         switch issues.count {
         case 1: return detail
-        case 2: return detail + " " + String(localized: "1 more app rule needs setup.")
-        default: return detail + " " + String(localized: "\(issues.count - 1) more app rules need setup.")
+        case 2: return FailureText.sentences(detail, String(localized: "1 more app rule needs setup."))
+        default: return FailureText.sentences(detail, String(localized: "\(issues.count - 1) more app rules need setup."))
         }
     }
 

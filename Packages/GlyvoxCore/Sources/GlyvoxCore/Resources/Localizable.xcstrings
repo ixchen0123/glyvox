@@ -29,36 +29,31 @@
         }
       }
     },
-    "%@ Audio cleanup also failed: %@. Retry clearing saved audio." : {
+    "%@ (%@)" : {
+      "comment" : "A sentence, then technical text such as HTTP 503 or a provider's own message",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ Audio cleanup also failed: %2$@. Retry clearing saved audio."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ La limpieza de audio también falló: %2$@. Vuelve a intentar borrar el audio guardado."
+            "value" : "%1$@ (%2$@)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 音声のクリーンアップにも失敗しました：%2$@。保存された音声の消去を再試行してください。"
+            "value" : "%1$@（%2$@）"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 音频清理也失败了：%2$@。请重试清除已保存的音频。"
+            "value" : "%1$@（%2$@）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 音訊清理也失敗：%2$@。請重試清除已儲存的音訊。"
+            "value" : "%1$@（%2$@）"
           }
         }
       }
@@ -93,6 +88,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@，另有 %2$lld 個"
+          }
+        }
+      }
+    },
+    "%@ can’t transcribe recordings. Choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no puede transcribir grabaciones. Elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ では録音を文字起こしできません。「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 无法转录录音。请在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 無法轉錄錄音。請在「模型」中選擇其他模型。"
           }
         }
       }
@@ -1251,6 +1274,34 @@
         }
       }
     },
+    "A finished file’s saved copy could not be removed. You can delete it in Transcribe." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo eliminar la copia guardada de un archivo terminado. Puedes eliminarla en Transcribir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了したファイルの保存済みコピーを削除できませんでした。「文字起こし」で削除できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移除已完成文件的保存副本。你可以在“转录”中删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法移除已完成檔案的儲存副本。你可以在「轉錄」中刪除。"
+          }
+        }
+      }
+    },
     "A hosted GPT-Transcribe option for comparing recognition on your own audio." : {
       "localizations" : {
         "es" : {
@@ -1335,6 +1386,34 @@
         }
       }
     },
+    "Allow Accessibility access in System Settings to insert text." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el acceso de Accesibilidad en Ajustes del Sistema para insertar texto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストを挿入するには、システム設定で「アクセシビリティ」を許可してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“系统设置”中允许“辅助功能”，才能插入文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「系統設定」中允許「輔助使用」，才能插入文字。"
+          }
+        }
+      }
+    },
     "API key removed." : {
       "localizations" : {
         "es" : {
@@ -1387,6 +1466,398 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已儲存 API 金鑰。"
+          }
+        }
+      }
+    },
+    "Can’t reach the refinement service" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con el servicio de refinamiento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形サービスに接続できませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接润色服务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連不上潤稿服務"
+          }
+        }
+      }
+    },
+    "Can’t reach the server. Check your connection, or the server address in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con el servidor. Revisa tu conexión o la dirección del servidor en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバに接続できませんでした。接続、または「モデル」のサーバのアドレスを確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接服务器。请检查网络连接，或“模型”中的服务器地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到伺服器。請檢查網路連線，或「模型」中的伺服器位址。"
+          }
+        }
+      }
+    },
+    "Check the refinement base URL in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa la URL base del refinamiento en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「モデル」で整形のベース URL を確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“模型”中检查润色的基础 URL。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「模型」中檢查潤稿的基礎 URL。"
+          }
+        }
+      }
+    },
+    "Check your refinement key or sign-in in Models" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa tu clave o inicio de sesión de refinamiento en Modelos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「モデル」で整形用のキーまたはログインを確認してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“模型”中检查润色密钥或登录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「模型」中檢查潤稿金鑰或登入"
+          }
+        }
+      }
+    },
+    "Claude Code or Codex wasn’t found. Set it up in Models, or turn refinement Off." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró Claude Code o Codex. Configúralo en Modelos o desactiva el refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code または Codex が見つかりません。「モデル」で設定するか、整形をオフにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 Claude Code 或 Codex。请在“模型”中设置，或关闭润色。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 Claude Code 或 Codex。請在「模型」中設定，或關閉潤稿。"
+          }
+        }
+      }
+    },
+    "Could not access Keychain. Your saved key has not been removed. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo acceder al Llavero. Tu clave guardada no se ha eliminado. Vuelve a intentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーチェーンにアクセスできませんでした。保存したキーは削除されていません。もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问钥匙串。你已保存的密钥未被移除。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法存取鑰匙圈。你已儲存的金鑰並未移除。請再試一次。"
+          }
+        }
+      }
+    },
+    "History could not be saved. Unsaved dictations are kept only until you quit Glyvox." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el historial. Los dictados sin guardar solo se conservan hasta que salgas de Glyvox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴を保存できませんでした。保存していない音声入力は、Glyvox を終了するまでしか残りません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存历史记录。未保存的听写只会保留到你退出 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存記錄。未儲存的聽寫只會保留到你結束 Glyvox。"
+          }
+        }
+      }
+    },
+    "History is unavailable. Dictations are kept only until you quit Glyvox. Check available disk space, then retry saving." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El historial no está disponible. Los dictados solo se conservan hasta que salgas de Glyvox. Comprueba el espacio disponible en el disco y vuelve a guardar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴を使用できません。音声入力は、Glyvox を終了するまでしか残りません。ディスクの空き容量を確認してから、保存を再試行してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用历史记录。听写只会保留到你退出 Glyvox。请检查磁盘可用空间，然后重试保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用記錄。聽寫只會保留到你結束 Glyvox。請檢查磁碟可用空間，然後重新儲存。"
+          }
+        }
+      }
+    },
+    "Live preview received invalid audio. Your recording is unaffected. If this happens again, check the selected microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vista previa en directo recibió audio no válido. La grabación no se ve afectada. Si vuelve a ocurrir, revisa el micrófono seleccionado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブプレビューが無効な音声を受信しました。録音には影響しません。繰り返し起こる場合は、選択したマイクを確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时预览收到无效的音频。录音不受影响。如果再次发生，请检查所选的麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時預覽收到無效的音訊。錄音不受影響。如果再次發生，請檢查所選的麥克風。"
+          }
+        }
+      }
+    },
+    "Live preview stopped for this recording. The recording itself is unaffected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vista previa en directo se detuvo en esta grabación. La grabación no se ve afectada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音のライブプレビューを停止しました。録音自体には影響しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次录音的实时预览已停止。录音本身不受影响。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次錄音的即時預覽已停止。錄音本身不受影響。"
+          }
+        }
+      }
+    },
+    "Live preview stopped. Your recording is unaffected. %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vista previa en directo se detuvo. La grabación no se ve afectada. %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブプレビューが停止しました。録音には影響しません。%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时预览已停止。录音不受影响。%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時預覽已停止。錄音不受影響。%@"
+          }
+        }
+      }
+    },
+    "Live text stopped. Your recording is unaffected. %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto en directo se detuvo. La grabación no se ve afectada. %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブテキストが停止しました。録音には影響しません。%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时文字已停止。录音不受影响。%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時文字已停止。錄音不受影響。%@"
+          }
+        }
+      }
+    },
+    "Live transcript unavailable. Your recording is unaffected. %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcripción en directo no disponible. La grabación no se ve afectada. %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ文字起こしを使用できません。録音には影響しません。%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用实时转录。录音不受影响。%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用即時轉錄。錄音不受影響。%@"
+          }
+        }
+      }
+    },
+    "macOS could not open %@. Try System Default or reconnect the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no pudo abrir %@. Prueba “Predeterminado del sistema” o vuelve a conectar el micrófono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS で %@ を開けませんでした。「システムのデフォルト」を試すか、マイクを再接続してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 无法打开“%@”。请改用“系统默认”，或重新连接麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 無法打開「%@」。請改用「系統預設」，或重新連接麥克風。"
           }
         }
       }
@@ -2036,34 +2507,6 @@
         }
       }
     },
-    "Allow text insertion in System Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite la inserción de texto en Ajustes del Sistema."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム設定でテキストの挿入を許可してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“系统设置”中允许插入文字。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「系統設定」中允許插入文字。"
-          }
-        }
-      }
-    },
     "Allow Microphone and Screen & System Audio Recording in System Settings, then try again." : {
       "localizations" : {
         "es" : {
@@ -2176,34 +2619,6 @@
         }
       }
     },
-    "Anthropic API key is missing. Add it under Models → Refinement." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falta la clave de API de Anthropic. Añádela en Modelos → Refinamiento."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anthropic の API キーがありません。「モデル」→「整形」で追加してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缺少 Anthropic API 密钥。请在“模型”→“润色”中添加。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缺少 Anthropic API 金鑰。請在「模型」→「潤稿」中加入。"
-          }
-        }
-      }
-    },
     "App audio" : {
       "localizations" : {
         "es" : {
@@ -2312,34 +2727,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Speech 不支援此預覽語言。請在「設定」中選擇其他語言。"
-          }
-        }
-      }
-    },
-    "Apple Speech has no available audio format. Start another recording to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Speech no tiene un formato de audio disponible. Inicia otra grabación para reintentar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Speech で使用できる音声形式がありません。新しい録音を開始して再試行してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Speech 没有可用的音频格式。请开始新的录音以重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Speech 沒有可用的音訊格式。請開始新的錄音以重試。"
           }
         }
       }
@@ -3353,34 +3740,6 @@
         }
       }
     },
-    "Check the refinement endpoint in Models." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa el endpoint de refinamiento en Modelos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で整形のエンドポイントを確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中检查润色端点。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中檢查潤稿端點。"
-          }
-        }
-      }
-    },
     "Check the speech endpoint in Models." : {
       "localizations" : {
         "es" : {
@@ -3996,34 +4355,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Core ML 語音模型"
-          }
-        }
-      }
-    },
-    "Could not access Keychain (%d). Your saved key has not been removed." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo acceder al Llavero (%d). Tu clave guardada no se ha eliminado."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーチェーンにアクセスできませんでした（%d）。保存したキーは削除されていません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法访问钥匙串（%d）。你已保存的密钥未被移除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法存取鑰匙圈（%d）。你已儲存的金鑰並未移除。"
           }
         }
       }
@@ -4830,40 +5161,6 @@
         }
       }
     },
-    "Download of %@ failed (HTTP %lld)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Download of %1$@ failed (HTTP %2$lld)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error al descargar %1$@ (HTTP %2$lld)."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ のダウンロードに失敗しました（HTTP %2$lld）。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载“%1$@”失败（HTTP %2$lld）。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下載「%1$@」失敗（HTTP %2$lld）。"
-          }
-        }
-      }
-    },
     "Download the speaker model before identifying speakers." : {
       "localizations" : {
         "es" : {
@@ -5397,34 +5694,6 @@
         }
       }
     },
-    "Gemini API key is missing. Add it under Models → Refinement." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falta la clave de API de Gemini. Añádela en Modelos → Refinamiento."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini の API キーがありません。「モデル」→「整形」で追加してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缺少 Gemini API 密钥。请在“模型”→“润色”中添加。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缺少 Gemini API 金鑰。請在「模型」→「潤稿」中加入。"
-          }
-        }
-      }
-    },
     "General speech" : {
       "localizations" : {
         "es" : {
@@ -5677,34 +5946,6 @@
         }
       }
     },
-    "History could not be saved. Your unsaved dictations remain in memory." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar el historial. Tus dictados sin guardar siguen en memoria."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "履歴を保存できませんでした。保存していない音声入力はメモリに残っています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存历史记录。未保存的听写仍保留在内存中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法儲存記錄。未儲存的聽寫仍保留在記憶體中。"
-          }
-        }
-      }
-    },
     "History could not save this dictation: %@" : {
       "localizations" : {
         "es" : {
@@ -5729,34 +5970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "記錄無法儲存這次聽寫：%@"
-          }
-        }
-      }
-    },
-    "History is unavailable. Dictations stay in memory until saved. Retry saving or check the data folder." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El historial no está disponible. Los dictados permanecen en memoria hasta guardarse. Reintenta guardar o revisa la carpeta de datos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "履歴を使用できません。音声入力は保存されるまでメモリに残ります。保存を再試行するか、データフォルダを確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "历史记录不可用。听写会保留在内存中直到保存。请重新保存或检查数据文件夹。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法使用記錄。聽寫會保留在記憶體中直到儲存。請重新儲存，或檢查 Glyvox 的資料夾。"
           }
         }
       }
@@ -6405,6 +6618,62 @@
         }
       }
     },
+    "Refinement took too long" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El refinamiento tardó demasiado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形に時間がかかりすぎました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色时间过长"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿時間過長"
+          }
+        }
+      }
+    },
+    "Refinement took too long. Try again or choose a faster model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El refinamiento tardó demasiado. Vuelve a intentarlo o elige un modelo más rápido en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形に時間がかかりすぎました。もう一度試すか、「モデル」でより速いモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色时间过长。请重试，或在“模型”中选择更快的模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿時間過長。請再試一次，或在「模型」中選擇更快的模型。"
+          }
+        }
+      }
+    },
     "Selected text unchanged. Can’t read Codex’s default model. Choose a model in Models." : {
       "localizations" : {
         "es" : {
@@ -6686,90 +6955,6 @@
         }
       }
     },
-    "Live preview audio conversion failed. Start another recording to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error en la conversión de audio de la vista previa en directo. Inicia otra grabación para reintentar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューの音声変換に失敗しました。新しい録音を開始して再試行してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览的音频转换失败。请开始新的录音以重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽的音訊轉換失敗。請開始新的錄音以重試。"
-          }
-        }
-      }
-    },
-    "Live preview could not allocate an audio buffer. Start another recording to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo no pudo reservar un búfer de audio. Inicia otra grabación para reintentar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューで音声バッファを確保できませんでした。新しい録音を開始して再試行してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览无法分配音频缓冲区。请开始新的录音以重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽無法配置音訊緩衝區。請開始新的錄音以重試。"
-          }
-        }
-      }
-    },
-    "Live preview could not convert audio. Start another recording to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo no pudo convertir el audio. Inicia otra grabación para reintentar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューで音声を変換できませんでした。新しい録音を開始して再試行してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览无法转换音频。请开始新的录音以重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽無法轉換音訊。請開始新的錄音以重試。"
-          }
-        }
-      }
-    },
     "Live preview could not keep up. Start another recording to retry, or turn off Live Preview. Final transcription is unaffected." : {
       "localizations" : {
         "es" : {
@@ -6794,62 +6979,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "即時預覽跟不上。請開始新的錄音以重試，或關閉即時預覽。最終轉錄不受影響。"
-          }
-        }
-      }
-    },
-    "Live preview could not prepare audio. Start another recording to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo no pudo preparar el audio. Inicia otra grabación para reintentar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューで音声を準備できませんでした。新しい録音を開始して再試行してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览无法准备音频。请开始新的录音以重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽無法準備音訊。請開始新的錄音以重試。"
-          }
-        }
-      }
-    },
-    "Live preview received invalid audio. Check the selected microphone and start another recording." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo recibió audio no válido. Revisa el micrófono seleccionado e inicia otra grabación."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューに無効な音声が届きました。選択したマイクを確認して、新しい録音を開始してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览收到无效的音频。请检查所选麦克风并开始新的录音。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽收到無效的音訊。請檢查所選麥克風並開始新的錄音。"
           }
         }
       }
@@ -6910,90 +7039,6 @@
         }
       }
     },
-    "Live preview stopped. Start another recording to retry; final transcription is still available." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo se detuvo. Inicia otra grabación para reintentar; la transcripción final sigue disponible."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューが停止しました。新しい録音を開始して再試行してください。最終的な文字起こしは引き続き利用できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览已停止。请开始新的录音以重试；最终转录仍可使用。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽已停止。請開始新的錄音以重試；最終轉錄仍可使用。"
-          }
-        }
-      }
-    },
-    "Live preview stopped: %@ Final transcription is unaffected." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo se detuvo: %@ La transcripción final no se ve afectada."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューが停止しました：%@ 最終的な文字起こしには影響しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览已停止：%@ 最终转录不受影响。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽已停止：%@ 最終轉錄不受影響。"
-          }
-        }
-      }
-    },
-    "Live preview stopped: %@ Start another recording to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo se detuvo: %@ Inicia otra grabación para reintentar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューが停止しました：%@ 新しい録音を開始して再試行してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览已停止：%@ 请开始新的录音以重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽已停止：%@ 請開始新的錄音以重試。"
-          }
-        }
-      }
-    },
     "Live text is unavailable for %@. Use Apple Speech for preview, or a model marked Live text in Models." : {
       "localizations" : {
         "es" : {
@@ -7050,34 +7095,6 @@
         }
       }
     },
-    "Live text stopped: %@ Your recording continues." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El texto en directo se detuvo: %@ La grabación continúa."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブテキストが停止しました：%@ 録音は続いています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时文字已停止：%@ 录音会继续。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時文字已停止：%@ 錄音會繼續。"
-          }
-        }
-      }
-    },
     "Live transcript in Transcribe uses on-device models. Choose one in Models, or Apple Speech as the preview source." : {
       "localizations" : {
         "es" : {
@@ -7102,34 +7119,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「轉錄」的即時逐字稿使用裝置上的模型。請在「模型」中選擇一個，或將預覽來源設為 Apple Speech。"
-          }
-        }
-      }
-    },
-    "Live transcript unavailable: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcripción en directo no disponible: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブ文字起こしを使用できません：%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法显示实时转录文本：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法顯示即時逐字稿：%@"
           }
         }
       }
@@ -9978,40 +9967,6 @@
         }
       }
     },
-    "Refinement provider returned HTTP %lld%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Refinement provider returned HTTP %1$lld%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de refinamiento devolvió HTTP %1$lld%2$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形プロバイダが HTTP %1$lld%2$@ を返しました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色提供商返回 HTTP %1$lld%2$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿供應商回傳 HTTP %1$lld%2$@"
-          }
-        }
-      }
-    },
     "Refinement repeated an earlier dictation instead of this one." : {
       "localizations" : {
         "es" : {
@@ -10036,34 +9991,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "潤稿重複了先前的聽寫，而不是這一次的內容。"
-          }
-        }
-      }
-    },
-    "Refinement timed out." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se agotó el tiempo del refinamiento."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形がタイムアウトしました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色超时。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿逾時。"
           }
         }
       }
@@ -10754,6 +10681,34 @@
         }
       }
     },
+    "Selected text unchanged. Check your refinement key or sign-in in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. Revisa tu clave o inicio de sesión de refinamiento en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。「モデル」で整形用のキーまたはログインを確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，请在“模型”中检查润色密钥或登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，請在「模型」中檢查潤稿金鑰或登入。"
+          }
+        }
+      }
+    },
     "Selected text unchanged. Choose a refinement provider in Models first." : {
       "localizations" : {
         "es" : {
@@ -11002,34 +10957,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "伺服器未執行"
-          }
-        }
-      }
-    },
-    "Set up the refinement CLI in Models, or turn refinement off." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configura el CLI de refinamiento en Modelos o desactiva el refinamiento."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で整形用の CLI を設定するか、整形をオフにしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中设置润色 CLI，或关闭润色。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中設定潤稿 CLI，或關閉潤稿。"
           }
         }
       }
@@ -11286,6 +11213,34 @@
         }
       }
     },
+    "Something went wrong. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo salió mal. Vuelve a intentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "問題が発生しました。もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出了点问题。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "發生問題。請再試一次。"
+          }
+        }
+      }
+    },
     "Sonic" : {
       "localizations" : {
         "es" : {
@@ -11482,40 +11437,6 @@
         }
       }
     },
-    "Speech provider returned HTTP %lld%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Speech provider returned HTTP %1$lld%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de voz devolvió HTTP %1$lld%2$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声認識プロバイダが HTTP %1$lld%2$@ を返しました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音提供商返回 HTTP %1$lld%2$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音供應商回傳 HTTP %1$lld%2$@"
-          }
-        }
-      }
-    },
     "Stop recording and wait for current work to finish before removing data." : {
       "localizations" : {
         "es" : {
@@ -11685,30 +11606,30 @@
         }
       }
     },
-    "Summary failed:" : {
+    "Summary failed. The transcript is unchanged." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Error al resumir:"
+            "value" : "Error al resumir. La transcripción no cambió."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要約に失敗しました："
+            "value" : "要約に失敗しました。文字起こしは変更されていません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "摘要失败："
+            "value" : "摘要失败。转录文本未更改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "摘要失敗："
+            "value" : "摘要失敗。逐字稿未變更。"
           }
         }
       }
@@ -11935,6 +11856,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API 金鑰遭拒。請在供應商主控台檢查金鑰及其權限。"
+          }
+        }
+      }
+    },
+    "The download didn’t finish. Retry to continue." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La descarga no se completó. Reintenta para continuar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードが完了しませんでした。再試行すると続きから再開します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载未完成。重试即可继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載未完成。重試即可繼續。"
           }
         }
       }
@@ -12333,6 +12282,62 @@
         }
       }
     },
+    "The list of queued files could not be read. Add unfinished files again. Transcripts in Transcribe are unaffected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer la lista de archivos en cola. Vuelve a añadir los archivos sin terminar. Las transcripciones de Transcribir no se ven afectadas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待機中のファイルのリストを読み込めませんでした。未完了のファイルをもう一度追加してください。「文字起こし」にある文字起こしには影響しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取排队文件的列表。请重新添加未完成的文件。“转录”中的转录文本不受影响。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取排隊檔案的清單。請重新加入未完成的檔案。「轉錄」中的逐字稿不受影響。"
+          }
+        }
+      }
+    },
+    "The list of queued files could not be saved. Keep Glyvox open until they finish." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la lista de archivos en cola. Mantén Glyvox abierto hasta que terminen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待機中のファイルのリストを保存できませんでした。完了するまで Glyvox を開いたままにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存排队文件的列表。请保持 Glyvox 打开，直到文件处理完成。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存排隊檔案的清單。請保持 Glyvox 開啟，直到檔案處理完成。"
+          }
+        }
+      }
+    },
     "The live text connection closed early." : {
       "localizations" : {
         "es" : {
@@ -12641,30 +12646,30 @@
         }
       }
     },
-    "The provider returned HTTP %lld. Try again later." : {
+    "The provider isn’t available right now. Try again later." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El proveedor devolvió HTTP %lld. Vuelve a intentarlo más tarde."
+            "value" : "El proveedor no está disponible en este momento. Vuelve a intentarlo más tarde."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロバイダが HTTP %lld を返しました。しばらくしてからもう一度試してください。"
+            "value" : "プロバイダを現在利用できません。しばらくしてからもう一度試してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提供商返回 HTTP %lld。请稍后再试。"
+            "value" : "提供商目前无法使用。请稍后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "供應商回傳 HTTP %lld。請稍後再試。"
+            "value" : "供應商目前無法使用。請稍後再試。"
           }
         }
       }
@@ -12753,6 +12758,34 @@
         }
       }
     },
+    "The recording is too large for this speech provider. Choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación es demasiado grande para este proveedor de voz. Elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この音声認識プロバイダには録音が大きすぎます。「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音太大，这个语音提供商无法接收。请在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音太大，這個語音供應商無法接收。請在「模型」中選擇其他模型。"
+          }
+        }
+      }
+    },
     "The recording location is not a regular file or private folder." : {
       "localizations" : {
         "es" : {
@@ -12809,6 +12842,90 @@
         }
       }
     },
+    "The refinement provider isn’t available right now. Try again later, or choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de refinamiento no está disponible en este momento. Vuelve a intentarlo más tarde o elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形プロバイダを現在利用できません。しばらくしてからもう一度試すか、「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色提供商目前无法使用。请稍后重试，或在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿供應商目前無法使用。請稍後再試，或在「模型」中選擇其他模型。"
+          }
+        }
+      }
+    },
+    "The refinement provider rejected the request. Choose another refinement model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de refinamiento rechazó la solicitud. Elige otro modelo de refinamiento en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形プロバイダがリクエストを拒否しました。「モデル」で別の整形モデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色提供商拒绝了请求。请在“模型”中选择其他润色模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿供應商拒絕了要求。請在「模型」中選擇其他潤稿模型。"
+          }
+        }
+      }
+    },
+    "The refinement provider rejected your key or sign-in. Check it in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de refinamiento rechazó tu clave o tu inicio de sesión. Revísalo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形プロバイダがキーまたはログインを拒否しました。「モデル」で確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色提供商拒绝了你的密钥或登录。请在“模型”中检查。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿供應商拒絕了你的金鑰或登入。請在「模型」中檢查。"
+          }
+        }
+      }
+    },
     "The refinement provider returned an empty summary. Try again or choose another template." : {
       "localizations" : {
         "es" : {
@@ -12837,58 +12954,58 @@
         }
       }
     },
-    "The refinement provider returned an unexpected response." : {
+    "The refinement provider returned an unexpected response. Try again or choose another model in Models." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El proveedor de refinamiento devolvió una respuesta inesperada."
+            "value" : "El proveedor de refinamiento devolvió una respuesta inesperada. Vuelve a intentarlo o elige otro modelo en Modelos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形プロバイダが予期しない応答を返しました。"
+            "value" : "整形プロバイダが予期しない応答を返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色提供商返回了意外的响应。"
+            "value" : "润色提供商返回了意外的响应。请重试，或在“模型”中选择其他模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潤稿供應商回傳了非預期的回應。"
+            "value" : "潤稿供應商回傳了非預期的回應。請再試一次，或在「模型」中選擇其他模型。"
           }
         }
       }
     },
-    "The refinement provider returned empty text." : {
+    "The refinement provider returned empty text. Try again or choose another model in Models." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El proveedor de refinamiento devolvió un texto vacío."
+            "value" : "El proveedor de refinamiento devolvió un texto vacío. Vuelve a intentarlo o elige otro modelo en Modelos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形プロバイダが空のテキストを返しました。"
+            "value" : "整形プロバイダが空のテキストを返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色提供商返回了空白文本。"
+            "value" : "润色提供商返回了空白文本。请重试，或在“模型”中选择其他模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潤稿供應商回傳了空白文字。"
+            "value" : "潤稿供應商回傳了空白文字。請再試一次，或在「模型」中選擇其他模型。"
           }
         }
       }
@@ -12917,6 +13034,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "潤稿回應不完整。已保留原始文字。"
+          }
+        }
+      }
+    },
+    "The refinement service reached its usage limit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio de refinamiento alcanzó su límite de uso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形サービスの利用上限に達しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色服务已达用量上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿服務已達用量上限"
           }
         }
       }
@@ -13061,30 +13206,142 @@
         }
       }
     },
-    "The speech provider returned an unexpected response." : {
+    "The speech provider couldn’t process the recording. Try again or choose another model in Models." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El proveedor de voz devolvió una respuesta inesperada."
+            "value" : "El proveedor de voz no pudo procesar la grabación. Vuelve a intentarlo o elige otro modelo en Modelos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声認識プロバイダが予期しない応答を返しました。"
+            "value" : "音声認識プロバイダが録音を処理できませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "语音提供商返回了意外的响应。"
+            "value" : "语音提供商无法处理这段录音。请重试，或在“模型”中选择其他模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語音供應商回傳了非預期的回應。"
+            "value" : "語音供應商無法處理這段錄音。請再試一次，或在「模型」中選擇其他模型。"
+          }
+        }
+      }
+    },
+    "The speech provider isn’t available right now. Try again later, or choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de voz no está disponible en este momento. Vuelve a intentarlo más tarde o elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声認識プロバイダを現在利用できません。しばらくしてからもう一度試すか、「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音提供商目前无法使用。请稍后重试，或在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音供應商目前無法使用。請稍後再試，或在「模型」中選擇其他模型。"
+          }
+        }
+      }
+    },
+    "The speech provider refused access. Check the API key’s permissions, or choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de voz denegó el acceso. Revisa los permisos de la clave de API o elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声認識プロバイダがアクセスを拒否しました。API キーの権限を確認するか、「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音提供商拒绝访问。请检查 API 密钥的权限，或在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音供應商拒絕存取。請檢查 API 金鑰的權限，或在「模型」中選擇其他模型。"
+          }
+        }
+      }
+    },
+    "The speech provider rejected the API key. Check it in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de voz rechazó la clave de API. Revísala en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声認識プロバイダが API キーを拒否しました。「モデル」で確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音提供商拒绝了 API 密钥。请在“模型”中检查。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音供應商拒絕了 API 金鑰。請在「模型」中檢查。"
+          }
+        }
+      }
+    },
+    "The speech provider returned an unexpected response. Try again or choose another model in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor de voz devolvió una respuesta inesperada. Vuelve a intentarlo o elige otro modelo en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声認識プロバイダが予期しない応答を返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音提供商返回了意外的响应。请重试，或在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音供應商回傳了非預期的回應。請再試一次，或在「模型」中選擇其他模型。"
           }
         }
       }
@@ -13169,34 +13426,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法將文字加入檔案。"
-          }
-        }
-      }
-    },
-    "The transcription job was %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estado de la tarea de transcripción: %@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字起こしジョブの状態：%@。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "转录任务状态：%@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轉錄工作狀態：%@。"
           }
         }
       }
@@ -13337,6 +13566,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此檔案沒有可解碼的音訊。請試試 WAV、M4A、MP3、MP4 或 MOV 檔案。"
+          }
+        }
+      }
+    },
+    "This job's profile was deleted. Add the file again with another profile." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminó el perfil de esta tarea. Vuelve a añadir el archivo con otro perfil."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この処理のモードは削除されました。別のモードでファイルをもう一度追加してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此任务的模式已被删除。请用其他模式重新添加文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作的模式已刪除。請用其他模式重新加入檔案。"
           }
         }
       }
@@ -13789,30 +14046,30 @@
         }
       }
     },
-    "Transcription failed: %@ Captured audio is kept for retry." : {
+    "Transcription failed." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Error en la transcripción: %@ El audio capturado se conserva para reintentar."
+            "value" : "Error en la transcripción."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こしに失敗しました：%@ 録音した音声は再試行のために保持されます。"
+            "value" : "文字起こしに失敗しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "转录失败：%@ 已录制的音频会保留以供重试。"
+            "value" : "转录失败。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轉錄失敗：%@ 已錄製的音訊會保留以供重試。"
+            "value" : "轉錄失敗。"
           }
         }
       }
@@ -14037,34 +14294,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在解壓縮⋯"
-          }
-        }
-      }
-    },
-    "Unsupported batch model: %@. Choose a model on Models." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modelo por lotes no compatible: %@. Elige un modelo en Modelos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "非対応のバッチモデルです：%@。「モデル」でモデルを選択してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支持的批量模型：%@。请在“模型”中选择模型。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支援的批次模型：%@。請在「模型」中選擇模型。"
           }
         }
       }
@@ -14547,34 +14776,6 @@
         }
       }
     },
-    "Your saved API key needs access approval. Open Models and choose Allow access for this provider." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace falta tu permiso para usar la clave de API guardada. Abre Modelos y elige “Permitir acceso” en este proveedor."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存した API キーにはアクセスの許可が必要です。「モデル」を開き、このプロバイダで「アクセスを許可」を選択してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用已保存的 API 密钥需要你允许访问。请打开“模型”，为此提供商选择“允许访问”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用已儲存的 API 金鑰需要你允許存取。請打開「模型」，為這個供應商選擇「允許存取」。"
-          }
-        }
-      }
-    },
     "Your saved key needs access approval." : {
       "localizations" : {
         "es" : {
@@ -14627,40 +14828,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設模型"
-          }
-        }
-      }
-    },
-    "macOS could not open %@ (audio error %@). Try System default or reconnect the microphone." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "macOS could not open %1$@ (audio error %2$@). Try System default or reconnect the microphone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS no pudo abrir %1$@ (error de audio %2$@). Prueba “Predeterminado del sistema” o vuelve a conectar el micrófono."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS で %1$@ を開けませんでした（オーディオエラー %2$@）。「システムのデフォルト」を試すか、マイクを再接続してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 无法打开“%1$@”（音频错误 %2$@）。请改用“系统默认”，或重新连接麦克风。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 無法打開「%1$@」（音訊錯誤 %2$@）。請改用「系統預設」，或重新連接麥克風。"
           }
         }
       }
@@ -14917,34 +15084,6 @@
         }
       }
     },
-    "This job's profile was deleted." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se eliminó el perfil de esta tarea."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このジョブのモードは削除されました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此任务的模式已删除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這個工作的模式已刪除。"
-          }
-        }
-      }
-    },
     "Timestamps need a model on this Mac or Soniox." : {
       "localizations" : {
         "es" : {
@@ -15109,6 +15248,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在這台 Mac 上潤稿需要額外時間。"
+          }
+        }
+      }
+    },
+    "Your saved API key needs access approval. Open Models and choose Allow Access for this provider." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace falta tu permiso para usar la clave de API guardada. Abre Modelos y elige “Permitir acceso” en este proveedor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存した API キーにはアクセスの許可が必要です。「モデル」を開き、このプロバイダで「アクセスを許可」を選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用已保存的 API 密钥需要你允许访问。请打开“模型”，为此提供商选择“允许访问”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用已儲存的 API 金鑰需要你允許存取。請打開「模型」，為這個供應商選擇「允許存取」。"
           }
         }
       }

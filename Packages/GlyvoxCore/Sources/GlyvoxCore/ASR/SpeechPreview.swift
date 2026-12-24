@@ -49,7 +49,7 @@ public enum SpeechPreview {
         try Task.checkCancellation()
         let transcriber = SpeechTranscriber(locale: supported, preset: .progressiveTranscription)
         guard await AssetInventory.status(forModules: [transcriber]) == .installed else {
-            throw PreviewIssue(String(localized: "Install Apple Speech for \(supported.identifier) from Models, then start another recording.", bundle: .module))
+            throw PreviewIssue(String(localized: "Install Apple Speech for \(SpeechLanguagePolicy.localeName(supported.identifier)) from Models, then start another recording.", bundle: .module))
         }
         try Task.checkCancellation()
         return transcriber
@@ -61,7 +61,7 @@ public enum SpeechPreview {
         do {
             let transcriber = try await installedTranscriber(locale: locale)
             guard let targetFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-                throw PreviewIssue(String(localized: "Apple Speech has no available audio format. Start another recording to retry.", bundle: .module))
+                throw PreviewIssue.audio
             }
             try Task.checkCancellation()
             let converter = try SpeechPreviewConverter(targetFormat: targetFormat)
@@ -78,17 +78,17 @@ public enum SpeechPreview {
                             control.publish(String(result.text.characters), startTime: result.range.start.seconds)
                         }
                         if !Task.isCancelled, control.isActive {
-                            control.fail(String(localized: "Live preview stopped. Start another recording to retry; final transcription is still available.", bundle: .module))
+                            control.fail(PreviewIssue.audio.message)
                         }
                     } catch {
-                        if !Task.isCancelled { control.fail(String(localized: "Live preview stopped: \(error.localizedDescription) Start another recording to retry.", bundle: .module)) }
+                        if !Task.isCancelled { control.fail(PreviewIssue.stopped(error)) }
                     }
                 }
                 group.addTask {
                     do {
                         _ = try await analyzer.analyzeSequence(input)
                     } catch {
-                        if !Task.isCancelled { control.fail(String(localized: "Live preview stopped: \(error.localizedDescription) Start another recording to retry.", bundle: .module)) }
+                        if !Task.isCancelled { control.fail(PreviewIssue.stopped(error)) }
                     }
                     // Finishing the input stream alone does not finish a SpeechAnalyzer.
                     // This cleanup stays off the caller's recording/final-transcription path.
@@ -97,7 +97,7 @@ public enum SpeechPreview {
                 await group.waitForAll()
             }
         } catch {
-            if !Task.isCancelled { control.fail(error.localizedDescription) }
+            if !Task.isCancelled { control.fail(PreviewIssue.stopped(error)) }
         }
     }
 }
@@ -106,6 +106,17 @@ struct PreviewIssue: LocalizedError {
     let message: String
     init(_ message: String) { self.message = message }
     var errorDescription: String? { message }
+
+    /// The audio could not be converted for preview. How it failed helps nobody.
+    static var audio: PreviewIssue {
+        .init(String(localized: "Live preview stopped for this recording. The recording itself is unaffected.", bundle: .module))
+    }
+
+    /// Glyvox's own reasons are complete sentences. Any other error follows what it did not touch.
+    static func stopped(_ error: any Error) -> String {
+        (error as? PreviewIssue)?.message
+            ?? String(localized: "Live preview stopped. Your recording is unaffected. \(FailureText.reason(error))", bundle: .module)
+    }
 }
 
 private final class PreviewSession: SpeechPreviewSession, Sendable {
@@ -170,7 +181,7 @@ final class SpeechPreviewControl: Sendable {
         case .overflow:
             fail(String(localized: "Live preview could not keep up. Start another recording to retry, or turn off Live Preview. Final transcription is unaffected.", bundle: .module))
         case .invalid:
-            fail(String(localized: "Live preview received invalid audio. Check the selected microphone and start another recording.", bundle: .module))
+            fail(String(localized: "Live preview received invalid audio. Your recording is unaffected. If this happens again, check the selected microphone.", bundle: .module))
         }
     }
 
@@ -307,13 +318,13 @@ actor SpeechPreviewConverter {
     init(targetFormat: AVAudioFormat) throws {
         guard let source = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000,
                                          channels: 1, interleaved: false) else {
-            throw PreviewIssue(String(localized: "Live preview could not prepare audio. Start another recording to retry.", bundle: .module))
+            throw PreviewIssue.audio
         }
         sourceFormat = source
         self.targetFormat = targetFormat
         converter = source == targetFormat ? nil : AVAudioConverter(from: source, to: targetFormat)
         if source != targetFormat, converter == nil {
-            throw PreviewIssue(String(localized: "Live preview could not convert audio. Start another recording to retry.", bundle: .module))
+            throw PreviewIssue.audio
         }
     }
 
@@ -322,7 +333,7 @@ actor SpeechPreviewConverter {
             try Task.checkCancellation()
             guard let source = AVAudioPCMBuffer(pcmFormat: sourceFormat, frameCapacity: AVAudioFrameCount(samples.count)),
                   let channel = source.floatChannelData?[0] else {
-                throw PreviewIssue(String(localized: "Live preview could not allocate an audio buffer. Start another recording to retry.", bundle: .module))
+                throw PreviewIssue.audio
             }
             source.frameLength = AVAudioFrameCount(samples.count)
             samples.withUnsafeBufferPointer { values in channel.update(from: values.baseAddress!, count: samples.count) }
@@ -330,7 +341,7 @@ actor SpeechPreviewConverter {
             let ratio = targetFormat.sampleRate / sourceFormat.sampleRate
             let capacity = AVAudioFrameCount(ceil(Double(samples.count) * ratio)) + 32
             guard let output = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: capacity) else {
-                throw PreviewIssue(String(localized: "Live preview could not allocate an audio buffer. Start another recording to retry.", bundle: .module))
+                throw PreviewIssue.audio
             }
             var consumed = false
             var error: NSError?
@@ -344,7 +355,7 @@ actor SpeechPreviewConverter {
                 return source
             }
             if let error { throw error }
-            guard status != .error else { throw PreviewIssue(String(localized: "Live preview audio conversion failed. Start another recording to retry.", bundle: .module)) }
+            guard status != .error else { throw PreviewIssue.audio }
             if output.frameLength > 0 { return AnalyzerInput(buffer: output) }
         }
         return nil

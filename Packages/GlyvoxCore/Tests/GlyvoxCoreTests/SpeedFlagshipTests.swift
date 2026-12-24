@@ -806,7 +806,7 @@ final class SpeedPipelineTests: XCTestCase {
         try await f.dictate()
         XCTAssertTrue(f.pipeline.hasUnsavedDictations)
         XCTAssertNotNil(f.pipeline.historyStorageError)
-        XCTAssertEqual(notices, ["History could not be saved. Your unsaved dictations remain in memory."])
+        XCTAssertEqual(notices, ["History could not be saved. Unsaved dictations are kept only until you quit Glyvox."])
         XCTAssertEqual(f.pipeline.lastOutcome?.final, "My edited draft")
         await f.pipeline.finishDeliveryForQuit()
         XCTAssertTrue(f.pipeline.hasUnsavedDictations)
@@ -836,7 +836,7 @@ final class SpeedPipelineTests: XCTestCase {
             notices.append(text)
             XCTAssertEqual(pipeline?.reopensRecordingWindow, true, "The window already closed after the paste")
         }
-        let unsaved = "History could not be saved. Your unsaved dictations remain in memory."
+        let unsaved = "History could not be saved. Unsaved dictations are kept only until you quit Glyvox."
         try f.history.refuseDictations(true)
         for _ in 0..<3 { try await f.dictate() }
         XCTAssertEqual(notices, [unsaved])
@@ -1262,7 +1262,8 @@ final class SpeedPipelineTests: XCTestCase {
         let expected: [(any Error, RefinementFailure)] = [
             (RefinerError.timeout, .timeout), (URLError(.timedOut), .timeout),
             (RefinerError.http(status: 429, body: ""), .limit), (RefinerError.http(status: 402, body: ""), .limit),
-            (RefinerError.http(status: 401, body: ""), .other), (RefinerError.http(status: 0, body: ""), .other),
+            (RefinerError.http(status: 401, body: ""), .key), (RefinerError.http(status: 403, body: ""), .key),
+            (EngineSetupIssue.refinementKeyMissing.error, .key), (RefinerError.http(status: 0, body: ""), .other),
             (RefinerError.invalidResponse, .unusable), (RefinerError.incompleteOutput, .unusable), (RefinerError.emptyOutput, .unusable),
             (RefinerError.offline, .offline), (URLError(.notConnectedToInternet), .offline),
             (URLError(.cannotFindHost), .unreachable), (URLError(.cannotConnectToHost), .unreachable),

@@ -169,7 +169,7 @@ public final class MediaJobRunner {
                 try await persist { $0.summary = MeetingSummaryPrompt.combine(parts, for: saved); $0.summaryTemplate = template; $0.issue = nil }
             } catch {
                 outcome = error is CancellationError || Task.isCancelled ? .cancelled : .failed(error)
-                issue = error is CancellationError ? String(localized: "Summary cancelled. The transcript is unchanged.", bundle: .module) : String(localized: "Summary failed:", bundle: .module) + " " + error.localizedDescription
+                issue = error is CancellationError ? String(localized: "Summary cancelled. The transcript is unchanged.", bundle: .module) : FailureText.sentences(String(localized: "Summary failed. The transcript is unchanged.", bundle: .module), FailureText.reason(error))
             }
         }
     }
@@ -456,13 +456,13 @@ public final class MediaJobRunner {
         outcome = cancelled ? .cancelled : .failed(error)
         // Cancelling preparation has no saved job to pause or resume.
         guard document != nil else {
-            issue = cancelled ? nil : error.localizedDescription
+            issue = cancelled ? nil : FailureText.reason(error)
             return
         }
-        let message = cancelled ? String(localized: "Paused. Resume to continue from the last saved stage.", bundle: .module) : error.localizedDescription
+        let message = cancelled ? String(localized: "Paused. Resume to continue from the last saved stage.", bundle: .module) : FailureText.reason(error)
         issue = message
         do { try await persist { $0.stage = cancelled ? .paused : .failed; $0.issue = message } }
-        catch { issue = message + " " + String(localized: "Changes could not be saved:", bundle: .module) + " " + error.localizedDescription }
+        catch { issue = FailureText.sentences(message, String(localized: "Changes could not be saved:", bundle: .module), FailureText.reason(error)) }
     }
     /// Called before removing any document with provider-owned resources. Failures remain retryable.
     public func cleanRemote(documentID: String) async throws {

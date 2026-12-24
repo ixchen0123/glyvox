@@ -235,7 +235,7 @@ struct RefinementSettings: View {
             testResult = String(localized: "OK in \(r.latencyMs) ms\(host): \(answer.text.prefix(60))")
         } catch {
             guard testID == token, !Task.isCancelled else { return }
-            testResult = String(localized: "Failed. \(error.localizedDescription)")
+            testResult = String(localized: "Failed. \(FailureText.reason(error))")
         }
     }
 }
@@ -496,10 +496,10 @@ struct RefinementModelRow: View {
             case 401, 403: return String(localized: "Add a valid API key to list models.")
             case 404: return String(localized: "Endpoint not found; check the base URL.")
             case 429: return String(localized: "Rate limited by the provider; try again shortly.")
-            default: return String(localized: "Provider returned HTTP \(status); type the model id.")
+            default: return String(localized: "The provider couldn’t list its models (HTTP \(status)); enter a model ID.")
             }
         }
-        if error is RefinerError { return error.localizedDescription }
-        return String(localized: "Could not reach the provider; type the model id.")
+        if error is RefinerError { return String(localized: "The provider couldn’t list its models; enter a model ID.") }
+        return String(localized: "Could not reach the provider; enter a model ID.")
     }
 }

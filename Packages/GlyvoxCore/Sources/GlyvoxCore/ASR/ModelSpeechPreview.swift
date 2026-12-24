@@ -203,7 +203,7 @@ public enum ModelSpeechPreview {
             try await factory.prepare(asr)
         } catch {
             if !(error is CancellationError) {
-                onIssue(String(localized: "Live transcript unavailable: \(error.localizedDescription)", bundle: .module))
+                onIssue(String(localized: "Live transcript unavailable. Your recording is unaffected. \(FailureText.speech(error, isLocal: true))", bundle: .module))
             }
             return nil
         }
@@ -337,7 +337,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
     public func append(_ samples: [Float]) {
         guard !samples.isEmpty else { return }
         guard samples.allSatisfy(\.isFinite) else {
-            fail(String(localized: "Live preview received invalid audio. Check the selected microphone and start another recording.", bundle: .module))
+            fail(String(localized: "Live preview received invalid audio. Your recording is unaffected. If this happens again, check the selected microphone.", bundle: .module))
             return
         }
         let limit = Int(policy.bufferSeconds * 16_000)
@@ -473,7 +473,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
                 continue
             } catch {
                 guard !Task.isCancelled, isActive else { return }
-                fail(String(localized: "Live preview stopped: \(error.localizedDescription) Final transcription is unaffected.", bundle: .module))
+                fail(String(localized: "Live preview stopped. Your recording is unaffected. \(FailureText.speech(error, isLocal: true))", bundle: .module))
                 return
             }
             let finished = now()

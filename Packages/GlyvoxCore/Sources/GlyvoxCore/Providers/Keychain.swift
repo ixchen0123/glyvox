@@ -15,9 +15,9 @@ public enum Keychain {
         public var errorDescription: String? {
             switch self {
             case .authorizationRequired:
-                return String(localized: "Your saved API key needs access approval. Open Models and choose Allow access for this provider.", bundle: .module)
+                return String(localized: "Your saved API key needs access approval. Open Models and choose Allow Access for this provider.", bundle: .module)
             case .failure(let status):
-                return String(localized: "Could not access Keychain (\(status)). Your saved key has not been removed.", bundle: .module)
+                return FailureText.adding("Keychain \(status)", to: String(localized: "Could not access Keychain. Your saved key has not been removed. Try again.", bundle: .module))
             }
         }
     }
