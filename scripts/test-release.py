@@ -973,6 +973,16 @@ class DisposableSettingsTests(unittest.TestCase):
         self.assertEqual(found, {name: {argument} for name, argument in self.ALLOWED.items()},
                          'Use TestScratch.defaults or DebugScratch.defaults')
 
+    def test_tests_reset_and_read_settings_under_the_name_they_opened(self):
+        # The short name is another domain, in ~/Library/Preferences: resetting it writes a file there.
+        wrong = []
+        for folder in ('Packages/GlyvoxCore/Tests', 'Packages/GlyvoxControl/Tests', 'Tests', 'Sources/App/Debug', 'apps/ios/Tests'):
+            for path in (self.ROOT / folder).rglob('*.swift'):
+                for argument in re.findall(r'(?:domains: *\[|ersistentDomain\([^\n]*?forName: *)([^\n]*)', path.read_text()):
+                    if not re.match(r'(?:TestScratch\.|DebugScratch\.)?domain\(|target\.preferences', argument):
+                        wrong.append(f'{path.relative_to(self.ROOT)}: {argument}')
+        self.assertEqual(wrong, [], 'Use TestScratch.domain or DebugScratch.domain')
+
     def test_cleanup_lists_by_default_and_deletes_only_known_test_names(self):
         tool = runpy.run_path(str(self.ROOT / 'scripts/clean-test-settings.py'))
         random, digest = '0F9B1C2D-1111-4222-8333-ABCDEF012345', 'ab' * 32

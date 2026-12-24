@@ -455,7 +455,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(reopened.hadExistingSetup, "Pins are a view preference, not a setup")
         XCTAssertFalse(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("settings.") })
 
-        AppResetAdapters.resetPreferences(in: defaults, domains: [name])
+        AppResetAdapters.resetPreferences(in: defaults, domains: [TestScratch.domain(name)])
         XCTAssertEqual(AppSettings(defaults: defaults).pinnedSpeechModels, [])
     }
 

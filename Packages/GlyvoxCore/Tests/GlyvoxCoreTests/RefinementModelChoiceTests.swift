@@ -70,7 +70,7 @@ final class RefinementModelChoiceTests: XCTestCase {
         let defaults = TestScratch.defaults(suite)
         defer { TestScratch.removeDefaults(suite) }
         defaults.set(try JSONEncoder().encode(LLMConfig(kind: .openAI, model: "old")), forKey: "settings.llm")
-        AppResetAdapters.resetPreferences(in: defaults, domains: [suite])
+        AppResetAdapters.resetPreferences(in: defaults, domains: [TestScratch.domain(suite)])
         XCTAssertTrue(AppIdentity.importedLegacyDefaults(defaults))
         XCTAssertEqual(settings(defaults, launchedBefore: true).llm, LLMConfig())
         #endif
