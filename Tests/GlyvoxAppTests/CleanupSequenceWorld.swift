@@ -621,6 +621,20 @@ final class CleanupSequenceWorld {
         return all
     }
 
+    /// Once in 1,000 orders the settings were still there right after Reset. This tells a reader that was
+    /// too early from settings that Reset really left: read again, then later and from the file itself.
+    private func lookAgain(_ settings: UserDefaults) -> String {
+        func read(_ settings: UserDefaults) -> String {
+            "choice \(settings.bool(forKey: Self.settingsKey)), reset mark \(settings.bool(forKey: "glyvox.legacyDefaultsImported"))"
+        }
+        func file() -> String {
+            NSDictionary(contentsOfFile: TestScratch.domain(suite) + ".plist").map { "\($0.allKeys)" } ?? "none"
+        }
+        let again = read(settings), before = file()
+        Thread.sleep(forTimeInterval: 0.2)
+        return "; read again: \(again), file \(before); 0.2 s later: \(read(TestScratch.defaults(suite))), file \(file())"
+    }
+
     private func check() throws {
         let contents = try contents()
         let unsaved = pipeline.unsavedHistory.map(\.record.finalText)
@@ -648,7 +662,8 @@ final class CleanupSequenceWorld {
         }
         try checkProviders(contents)
         let outside = mac.state.withLock { $0 }
-        let choice = TestScratch.defaults(suite).bool(forKey: Self.settingsKey)
+        let settings = TestScratch.defaults(suite)
+        let choice = settings.bool(forKey: Self.settingsKey)
         if cleanup.finishedScope == .reset {
             resetBegan = true
             // Opened again after the files went, Glyvox has made itself a new, empty database.
@@ -656,7 +671,7 @@ final class CleanupSequenceWorld {
                 .filter { $0 != ".glyvox-data.lock" && !(openedEmpty && $0.hasPrefix("history.sqlite")) }
             guard left.isEmpty else { throw fail(.doneMeansGone, "Reset left \(left)") }
             guard outside.keys.isEmpty, !outside.hasCaches, !outside.loginItem, outside.permissionResets > 0, !choice else {
-                throw fail(.doneMeansGone, "Reset left \(outside.keys), caches \(outside.hasCaches), login \(outside.loginItem), choice \(choice)")
+                throw fail(.doneMeansGone, "Reset left \(outside.keys), caches \(outside.hasCaches), login \(outside.loginItem), choice \(choice)\(choice ? lookAgain(settings) : "")")
             }
         } else if begun != .reset, !resetBegan {
             guard outside.keys.count == 2, outside.hasCaches, outside.loginItem, outside.permissionResets == 0, choice else {
