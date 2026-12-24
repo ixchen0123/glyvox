@@ -63,6 +63,15 @@ final class ModelSequenceTests: XCTestCase {
                            .dictate, .network(.works), .speechAnswers, .bindProfile(nil)])
     }
 
+    /// AD-347: the first download to end was used, and the one asked for last never was.
+    func testTheDownloadAskedForLastIsUsedWhicheverEndsFirst() async {
+        let both: [ModelStep] = [.download(.qwen), .loadAnswers(works: true), .network(.waits), .download(.cohere), .download(.whisper)]
+        await assertHolds(both + [.arrive(.cohere), .arrive(.whisper), .loadAnswers(works: true)], reaches: .earlierDownloadFirst)
+        await assertHolds(both + [.arrive(.whisper), .loadAnswers(works: true), .arrive(.cohere)], reaches: .newerChoiceKept)
+        await assertHolds(both + [.cancel(.whisper), .arrive(.cohere)], reaches: .newerChoiceKept)
+        await assertHolds(both + [.choose(.qwen), .arrive(.cohere), .arrive(.whisper)], reaches: .newerChoiceKept)
+    }
+
     func testDeletingALoadedModelFreesItsMemory() async {
         await assertHolds([.download(.cohere), .loadAnswers(works: true), .download(.whisper), .loadAnswers(works: true),
                            .loadFromCommand(.cohere), .loadAnswers(works: true), .delete(.cohere)])
@@ -123,9 +132,13 @@ final class ModelSequenceTests: XCTestCase {
         do { try await work(world) } catch { XCTFail("\(error)", file: file, line: line) }
     }
 
-    private func assertHolds(_ steps: [ModelStep], file: StaticString = #filePath, line: UInt = #line) async {
+    private func assertHolds(_ steps: [ModelStep], reaches situation: ModelSequenceWorld.Situation? = nil,
+                             file: StaticString = #filePath, line: UInt = #line) async {
         var reached: [String: Int] = [:]
-        guard let result = await Self.violation(in: steps, reached: &reached) else { return }
+        guard let result = await Self.violation(in: steps, reached: &reached) else {
+            if let situation { XCTAssertNotNil(reached[situation.rawValue], "Never reached: \(situation.rawValue)", file: file, line: line) }
+            return
+        }
         XCTFail("\(result.violation.rule.rawValue): \(result.violation.detail), after step \(result.count)", file: file, line: line)
     }
 
@@ -218,7 +231,7 @@ struct ModelSequenceGenerator {
 
     private mutating func scene() -> [ModelStep] {
         let a = model(), b = model()
-        switch pick([(4, 0), (3, 1), (4, 2), (3, 3), (3, 4), (2, 5), (2, 6), (2, 7)]) {
+        switch pick([(4, 0), (3, 1), (4, 2), (3, 3), (3, 4), (2, 5), (2, 6), (2, 7), (3, 8)]) {
         case 0:
             // A download that waits, stops or fails, and one that continues it.
             return [.network(pick([(3, .waits), (1, .offline), (3, .drops)])), next() % 3 == 0 ? .downloadChosen : .download(a),
@@ -229,6 +242,10 @@ struct ModelSequenceGenerator {
         case 3: return [next() % 2 == 0 ? .dictate : .transcribe(a), answer(), interruption(), .speechAnswers]
         case 4: return [.loadFromCommand(a), answer(), .delete(a), .download(a), answer()]
         case 5: return [.wait(minutes: pick([(1, 1), (2, 31)])), next() % 2 == 0 ? .idleCheck : .memoryPressure]
+        case 8:
+            // Two downloads at once: the one asked for last counts, whichever ends first.
+            return [.network(.waits), .download(a), .download(b), pick([(3, .arrive(a)), (1, .arrive(b)), (1, .cancel(b)), (1, .choose(model()))]),
+                    answer(), .arrive(b), .arrive(a), .network(.works), answer()]
         case 6: return [.bindProfile(a), answer(), .download(b), .switchProfile, answer(), .switchProfile]
         default: return [.load, .wait(minutes: 3), .load, answer(), answer()]
         }
@@ -237,7 +254,7 @@ struct ModelSequenceGenerator {
     private mutating func answer() -> ModelStep { .loadAnswers(works: next() % 6 != 0) }
 
     private mutating func interruption() -> ModelStep {
-        switch next() % 18 {
+        switch next() % 19 {
         case 0: .choose(model())
         case 1: .bindProfile(next() % 2 == 0 ? nil : model())
         case 2: .switchProfile
@@ -255,6 +272,7 @@ struct ModelSequenceGenerator {
         case 14: .wait(minutes: pick([(1, 1), (1, 3), (1, 31)]))
         case 15: .idleCheck
         case 16: .memoryPressure
+        case 17: .arrive(model())
         default: next() % 3 == 0 ? .resetData : .relaunch
         }
     }

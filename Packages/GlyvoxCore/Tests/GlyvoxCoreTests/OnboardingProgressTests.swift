@@ -426,6 +426,37 @@ import XCTest
         XCTAssertNil(AppSettings(defaults: defaults).onboarding.chosenSpeech)
     }
 
+    /// AD-347: one place knows the newest choice. A model on its way is used only while it is that one.
+    func testEveryChoiceOfASpeechModelEndsTheWaitsBeforeIt() {
+        let name = "OnboardingTests.\(UUID())"
+        let defaults = TestScratch.defaults(name)
+        defer { TestScratch.removeDefaults(name) }
+        let settings = AppSettings(defaults: defaults)
+        let used = ASRConfig(kind: .parakeet, language: "en"), other = ASRConfig(kind: .senseVoiceMultilingual, language: "en")
+        settings.asr = used
+        let first = settings.noteSpeechChoice()
+        XCTAssertTrue(settings.isNewest(first))
+        settings.asr.language = "ja"
+        settings.asr.chineseScript = .simplified
+        XCTAssertTrue(settings.isNewest(first), "The language is a setting of its own")
+        XCTAssertEqual(first.language, "en")
+
+        let second = settings.noteSpeechChoice()
+        XCTAssertFalse(settings.isNewest(first))
+        XCTAssertTrue(settings.isNewest(second))
+        settings.noteSpeechChoice(waitingInSetup: other)
+        XCTAssertFalse(settings.isNewest(second))
+        XCTAssertEqual(settings.pendingOnboardingSpeech?.kind, .senseVoiceMultilingual)
+
+        let third = settings.noteSpeechChoice()
+        XCTAssertNil(settings.onboarding.chosenSpeech, "Setup waits no longer")
+        settings.chooseSpeech(settings.asr)
+        XCTAssertFalse(settings.isNewest(third), "Choosing the model in use keeps it")
+        let fourth = settings.noteSpeechChoice()
+        settings.asr = other
+        XCTAssertFalse(settings.isNewest(fourth), "Another model written anywhere is a choice")
+    }
+
     /// AD-347: versions up to 0.37.7 changed both settings for practice and kept the user's own beside them.
     func testAnEarlierPracticeIsPutBackOnceAndNeverThrownAway() throws {
         struct Kept: Encodable { let llm: LLMConfig, output: TextOutputDestination }

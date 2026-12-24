@@ -82,8 +82,9 @@ final class ModelDownloadStateTests: XCTestCase {
         func finish(_ change: (inout ASRConfig) -> Void) {
             container.languageBlockedModels = []
             container.settings.asr = original
+            let choice = container.settings.noteSpeechChoice()
             change(&container.settings.asr)
-            container.useDownloaded(entry, insteadOf: original)
+            container.useDownloaded(choice, select: entry.select)
         }
 
         finish { _ in }

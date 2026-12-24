@@ -138,7 +138,8 @@ public final class OnboardingProgress {
         practiceDeliveries += 1
     }
 
-    /// Remember the speech choice until its model is ready to become the app default.
+    /// Remember the speech choice until its model is ready to become the app default. The app goes
+    /// through `AppSettings.noteSpeechChoice`, which also ends every earlier wait.
     public func chooseSpeech(_ config: ASRConfig?) {
         guard config != saved.chosenSpeech else { return }
         saved.chosenSpeech = config

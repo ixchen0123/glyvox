@@ -182,6 +182,64 @@ final class ControlCommandTests: ControlTestCase {
         XCTAssertEqual(test?.next, "glyvox keys set asr.deepgram")
     }
 
+    /// AD-347: a download with --use once replaced whatever setup or Models was still downloading.
+    func testOnlyTheNewestChoiceIsUsedWhicheverDownloadEndsFirst() async throws {
+        fixture.tearDown()
+        let mac = SetupMac(), previous = ProcessInfo.processInfo.environment["GLYVOX_E2E_MODEL_ROOT"]
+        fixture = IsolatedContainer(transcriber: { SetupMac.Speech(id: $0.engineID, mac: mac) },
+                                    downloads: ModelDownloadStore(download: { config, _ in try await mac.transfer(config) }))
+        container.settings.commandLineEnabled = true
+        setenv("GLYVOX_E2E_MODEL_ROOT", fixture.root.appendingPathComponent("models").path, 1)
+        defer {
+            container.downloads.cancelAll()
+            if let previous { setenv("GLYVOX_E2E_MODEL_ROOT", previous, 1) } else { unsetenv("GLYVOX_E2E_MODEL_ROOT") }
+        }
+        let used = ASRConfig(kind: .apple, appleLocale: "en-US", language: "en")
+        let entry = try XCTUnwrap(ModelCatalogue.entries.first { $0.id == "sherpa:senseVoiceMultilingual" })
+        let other = try XCTUnwrap(ModelCatalogue.entries.first { $0.id == "sherpa:parakeet" })
+        func isRunning(_ entry: ModelEntry) -> Bool { container.downloads.jobs[entry.config(from: used).engineID]?.progress != nil }
+        func wait(until condition: () -> Bool) async throws {
+            let deadline = ContinuousClock.now + .seconds(15)
+            while !condition() {
+                guard ContinuousClock.now < deadline else { throw ControlError(.internal, "The download does not move on.") }
+                try await Task.sleep(for: .milliseconds(1))
+            }
+        }
+        func arrive(_ entry: ModelEntry) async throws {
+            mac.state.withLock { $0.transfers[entry.config(from: used).engineID] = .arrives }
+            try await wait { !isRunning(entry) }
+        }
+        /// The command waits for its download, so it runs beside the test until that ends.
+        func command() async throws -> Task<ControlReply, Never> {
+            let command = Task { await run("models download", ["model": .string(entry.id), "use": true]) }
+            try await wait { isRunning(entry) }
+            return command
+        }
+
+        // Setup's Continue is newer than the command.
+        container.settings.asr = used
+        container.settings.onboarding.present()
+        var download = try await command()
+        container.downloadInSetup(other.config(from: used))
+        try await arrive(entry)
+        guard case .result = await download.value else { return XCTFail("The download itself succeeded") }
+        XCTAssertEqual(container.settings.asr, used, "The command's model must not replace a newer choice")
+        XCTAssertEqual(container.settings.onboarding.chosenSpeech?.kind, .parakeet)
+        try await arrive(other)
+        XCTAssertTrue(other.isSelected(container.settings.asr))
+
+        // The command is newer than the button in Models.
+        for entry in [entry, other] { try LocalModels.remove(entry.config(from: used)) }
+        container.settings.asr = used
+        container.downloadAndUse(other)
+        download = try await command()
+        try await arrive(other)
+        XCTAssertEqual(container.settings.asr, used)
+        try await arrive(entry)
+        _ = await download.value
+        XCTAssertTrue(entry.isSelected(container.settings.asr), "The last one asked for is used")
+    }
+
     // MARK: Refinement
 
     func testRefinementSettingsFollowTheProvider() async throws {

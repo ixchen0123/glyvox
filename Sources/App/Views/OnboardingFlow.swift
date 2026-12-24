@@ -50,7 +50,7 @@ final class OnboardingFlow {
         let progress = container.settings.onboarding
         switch step {
         case .speech:
-            progress.chooseSpeech(speech.config)
+            container.settings.noteSpeechChoice(waitingInSetup: speech.config)
             container.applyOnboardingSpeechIfReady()
             if progress.chosenSpeech != nil, !speech.isDownloading { startDownload() }
             changeStep(.permissions)
@@ -87,9 +87,7 @@ final class OnboardingFlow {
         container.settings.onboarding.move(to: next)
     }
 
-    func startDownload() {
-        container?.downloads.start(speech.config) { [weak container] in container?.applyOnboardingSpeechIfReady() }
-    }
+    func startDownload() { container?.downloadInSetup(speech.config) }
 
     func downloadsChanged() {
         speech.refreshInstalled()
@@ -132,10 +130,17 @@ extension AppContainer {
         let progress = settings.onboarding
         guard progress.isPresented, let chosen = settings.pendingOnboardingSpeech,
               !chosen.kind.isLocal || LocalModels.isInstalled(chosen), onboardingLanguageIssue == nil else { return }
+        // It is still the newest choice: every later one ends this wait.
         progress.chooseSpeech(nil)
         guard settings.asr != chosen else { return }
         settings.asr = chosen
         if progress.step == .practice && !RenderMode.isActive { models.loadSpeechModel() }
+    }
+
+    /// Setup's Retry and Download buttons, and Continue: this model is the one to use once it is there.
+    func downloadInSetup(_ config: ASRConfig) {
+        settings.noteSpeechChoice(waitingInSetup: config)
+        downloads.start(config) { [weak self] in self?.applyOnboardingSpeechIfReady() }
     }
 
     /// The speech setup Try It is about: the one chosen in setup, also while it still waits.

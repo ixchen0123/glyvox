@@ -171,13 +171,13 @@ enum ModelHandlers {
             throw ControlError(.unsupported, "Apple Speech needs macOS 26 or later.")
         }
         let installed = await files([choice])[0].installed
+        let chosen = arguments.flag("use") ? container.settings.noteSpeechChoice() : nil
         if isApple || !installed {
             let config = choice.config
-            let selected = container.settings.asr
             container.downloads.start(config)
             let follow = Task { @MainActor in
                 try await wait(for: config, in: container, report: context)
-                finish(choice, use: arguments.flag("use"), replacing: selected, container)
+                finish(choice, chosen: chosen, container)
             }
             if !arguments.flag("detach") {
                 do {
@@ -189,7 +189,7 @@ enum ModelHandlers {
                 await container.setupFacts.refresh(container.setupFactsInputs)
             }
         } else {
-            finish(choice, use: arguments.flag("use"), replacing: container.settings.asr, container)
+            finish(choice, chosen: chosen, container)
         }
         return await result(choice, context)
     }
@@ -211,9 +211,14 @@ enum ModelHandlers {
         }
     }
 
-    /// Makes a finished download the default, unless another model was chosen meanwhile.
-    private static func finish(_ choice: Choice, use: Bool, replacing selected: ASRConfig, _ container: AppContainer) {
-        if use, container.settings.asr == selected { apply(choice, container) }
+    /// Makes a finished download the default when `--use` asked for it.
+    private static func finish(_ choice: Choice, chosen: SpeechChoice?, _ container: AppContainer) {
+        if let chosen {
+            container.useDownloaded(chosen) { config in
+                select(choice, &config)
+                if choice.config.kind == .apple { config.appleLocale = choice.config.appleLocale }
+            }
+        }
         if container.speechConfig.engineID == choice.config.engineID { container.models.loadSpeechModel() }
     }
 
@@ -351,7 +356,7 @@ enum ModelHandlers {
             if arguments.has("language") { throw problem }
             context.notice(problem.message)
         }
-        container.settings.asr = config
+        container.settings.chooseSpeech(config)
         var outcome = await result(choice, context)
         outcome.data["language"] = .string(config.language.isEmpty ? "auto" : config.language)
         outcome.data["appleLocale"] = .string(config.appleLocale)
@@ -359,13 +364,6 @@ enum ModelHandlers {
         let profile = container.profiles.activeProfile
         outcome.data["overriddenByProfile"] = .optional(profile.speechModel == nil ? nil : profile.displayName)
         return outcome
-    }
-
-    private static func apply(_ choice: Choice, _ container: AppContainer) {
-        var config = container.settings.asr
-        select(choice, &config)
-        if choice.config.kind == .apple { config.appleLocale = choice.config.appleLocale }
-        container.settings.asr = config
     }
 
     private static func select(_ choice: Choice, _ config: inout ASRConfig) {

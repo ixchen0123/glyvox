@@ -87,29 +87,27 @@ extension AppContainer {
     /// active profile brings its own or the speech language changed to one it does not support.
     func downloadAndUse(_ entry: ModelEntry, fromBackup: Bool = false) {
         let config = entry.config(from: settings.asr)
-        let originalSelection = settings.asr
-        let followedAppDefault = profiles.activeProfile.speechModel == nil
+        // While the active profile brings its own model, this is a download and no choice.
+        let choice = profiles.activeProfile.speechModel == nil ? settings.noteSpeechChoice() : nil
         languageBlockedModels.remove(config.engineID)
         downloads.start(config, fromBackup: fromBackup) { [weak self] in
             guard let self else { return }
-            // Completing a background download must not override a newer choice.
-            if followedAppDefault, profiles.activeProfile.speechModel == nil {
-                useDownloaded(entry, insteadOf: originalSelection)
-            }
+            if let choice, profiles.activeProfile.speechModel == nil { useDownloaded(choice, select: entry.select) }
             if speechConfig.engineID == config.engineID { models.loadSpeechModel() }
         }
     }
 
-    /// Switches from the model chosen when the download began. Another language or Chinese script
-    /// since then is no other model: the switch goes ahead unless the language rules it out.
-    func useDownloaded(_ entry: ModelEntry, insteadOf original: ASRConfig) {
-        var chosen = settings.asr
-        (chosen.language, chosen.chineseScript, chosen.appleLocale) = (original.language, original.chineseScript, original.appleLocale)
-        guard chosen == original else { return }
-        if settings.asr.language != original.language, languageBlock(of: entry) != nil {
-            languageBlockedModels.insert(entry.config(from: settings.asr).engineID)
+    /// Makes a model that has arrived the app default, unless `choice` is no longer the newest.
+    /// Another language or Chinese script since then is no other model: the switch goes ahead
+    /// unless the language rules it out.
+    func useDownloaded(_ choice: SpeechChoice, select: (inout ASRConfig) -> Void) {
+        guard settings.isNewest(choice) else { return }
+        var config = settings.asr
+        select(&config)
+        if config.language != choice.language, languageBlock(of: config) != nil {
+            languageBlockedModels.insert(config.engineID)
         } else {
-            entry.select(&settings.asr)
+            settings.asr = config
         }
     }
 
@@ -118,15 +116,15 @@ extension AppContainer {
         let id = entry.config(from: settings.asr).engineID
         guard installed, downloads.jobs[id]?.progress == nil, languageBlockedModels.contains(id),
               !entry.isSelected(settings.asr) else { return nil }
-        return languageBlock(of: entry)
+        return languageBlock(of: entry.config(from: settings.asr))
     }
 
-    private func languageBlock(of entry: ModelEntry) -> String? {
-        do { _ = try SpeechLanguagePolicy.resolve(entry.config(from: settings.asr)); return nil }
+    private func languageBlock(of config: ASRConfig) -> String? {
+        do { _ = try SpeechLanguagePolicy.resolve(config); return nil }
         catch SpeechLanguageError.automaticUnavailable {
             return String(localized: "Downloaded, but it can’t detect the language automatically. To use it, choose a speech language, then choose this model.")
         } catch {
-            return String(localized: "Downloaded, but it doesn’t support \(SpeechLanguagePolicy.languageName(settings.asr.language)). To use it, change the speech language, then choose this model.")
+            return String(localized: "Downloaded, but it doesn’t support \(SpeechLanguagePolicy.languageName(config.language)). To use it, change the speech language, then choose this model.")
         }
     }
 }
@@ -138,7 +136,7 @@ extension OnboardingSpeechChoice {
         localChoice = alternative.entry.id
         refreshInstalled()
         let config = localConfig
-        container.settings.onboarding.chooseSpeech(config)
+        container.settings.noteSpeechChoice(waitingInSetup: config)
         if localInstalled {
             container.applyOnboardingSpeechIfReady()
         } else {

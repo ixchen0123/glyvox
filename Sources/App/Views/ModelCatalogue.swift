@@ -706,8 +706,10 @@ struct CloudModelRow: View {
     }
 
     private func choose() {
-        container.settings.asr.select(preset.kind)
-        container.settings.asr.selectModel(model.id)
+        var config = container.settings.asr
+        config.select(preset.kind)
+        config.selectModel(model.id)
+        container.settings.chooseSpeech(config)
     }
 
     private var speedFraction: Double? {
@@ -964,7 +966,7 @@ struct ModelRow: View {
                host.rowID == entry.id {
                 let other = host.alternative.entry
                 ModelDownloadAlternativeRow(alternative: host.alternative) { installed in
-                    if installed { other.select(&container.settings.asr) } else { container.downloadAndUse(other, fromBackup: true) }
+                    if installed { container.settings.chooseSpeech(other.config(from: settings.asr)) } else { container.downloadAndUse(other, fromBackup: true) }
                 }
                 .padding(.leading, ModelRowLayout.textStart)
             }
@@ -996,7 +998,7 @@ struct ModelRow: View {
     /// Downloaded models only: choosing one that is not installed does nothing.
     private func choose() {
         guard installed else { return }
-        entry.select(&container.settings.asr)
+        container.settings.chooseSpeech(entryConfig)
     }
 
     private var strengthLabel: (symbol: String, text: String)? {

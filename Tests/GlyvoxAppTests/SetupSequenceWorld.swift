@@ -10,7 +10,7 @@ struct SetupStep: Equatable, Sendable, CustomStringConvertible {
         // The setup window
         case advance, back, jumpBack, setUpLater, closeWindow, openApp, replay, openPage, toggleLogin
         // Speech
-        case pickLocal, pickCloud, setLanguage, chooseInModels, commandModel, commandCloud
+        case pickLocal, pickCloud, setLanguage, chooseInModels, downloadInModels, commandModel, commandCloud
         case downloadArrives, downloadFails, sourceOutOfReach, cancelDownload, retryDownload, useAlternative
         // Practice and dictation
         case focusEditor, startDictation, finishDictation, failDictation, cancelDictation, retryRecording
@@ -52,7 +52,7 @@ struct SetupViolation: Error {
 }
 
 /// Everything outside the app that a background task asks.
-private final class SetupMac: Sendable {
+final class SetupMac: Sendable {
     enum Transfer { case arrives, fails(ModelDownloader.DownloadError) }
     struct State {
         var transfers: [String: Transfer] = [:]
@@ -188,6 +188,7 @@ final class SetupSequenceWorld {
         case practised = "practice delivered", copiedInstead = "practice editor gone, words copied", leftWhileRecording = "setup left while recording"
         case crashedInPractice = "crash in practice", changedInPractice = "own choice changed in practice"
         case arrivedInSetup = "chosen model arrived in setup", arrivedAfterwards = "model arrived after Set Up Later"
+        case arrivedInModels = "model chosen in Models arrived", waitedLonger = "earlier download ended before the one chosen last"
         case overtaken = "model arrived after a newer choice", wrongLanguage = "model arrived for a language it lacks"
         case languageFits = "waiting model used after the language changed"
         case toolSaved = "tool answered and saved", toolOvertaken = "tool answered after a newer choice"
@@ -204,6 +205,8 @@ final class SetupSequenceWorld {
         var bound: Set<UUID> = [], copying: Set<UUID> = []
         /// Chosen in setup, not arrived yet.
         var pending: ASRConfig?
+        /// Chosen in Models, still downloading, and the speech language used then. Never beside `pending`.
+        var awaited: (entry: ModelEntry, language: String)?
         var answer = Answer.unfinished
         var isComplete = false
         var opensAtLogin = false
@@ -238,6 +241,8 @@ final class SetupSequenceWorld {
     /// The speech setup the window last saw.
     private var seenSpeech: ASRConfig?
     private var isReset = false
+    /// Models whose running download began in Models, by engine ID.
+    private var fromModels: Set<String> = []
 
     init() async throws {
         root = TestScratch.directory.appendingPathComponent("glyvox-setup-sequence-\(UUID().uuidString)", isDirectory: true)
@@ -317,7 +322,7 @@ final class SetupSequenceWorld {
 
     var state: String {
         "step \(progress.step), presented \(progress.isPresented), windows \(windows.sorted()), chose \(expected.asr.engineID) “\(expected.asr.language)”, "
-            + "waiting for \(expected.pending?.engineID ?? "nothing"), saved choice \(progress.chosenSpeech?.engineID ?? "none"), "
+            + "waiting for \(expected.pending?.engineID ?? expected.awaited?.entry.id ?? "nothing"), saved choice \(progress.chosenSpeech?.engineID ?? "none"), "
             + "uses \(settings.asr.engineID) “\(settings.asr.language)”, \(settings.llm.kind), \(settings.outputDestination), "
             + "dictation \(pipeline.state), kept \(pipeline.pendingRecordings.count), said “\(pipeline.lastIssue ?? "nothing")”"
     }
@@ -377,7 +382,7 @@ final class SetupSequenceWorld {
             guard flow.canContinue(in: container) else { return false }
             switch progress.step {
             case .speech:
-                expected.pending = flow.speech.config
+                wait(for: flow.speech.config)
                 flow.advance()
                 applyPending()
             case .practice:
@@ -450,9 +455,20 @@ final class SetupSequenceWorld {
                 guard let entry = Self.local(step.item), LocalModels.isInstalled(entry.config(from: config)) else { return false }
                 entry.select(&config)
             }
-            guard config.engineID != settings.asr.engineID else { return false }
-            settings.asr = config
+            // Choosing the model in use keeps it, whatever is on its way.
+            settings.chooseSpeech(config)
             choose(config)
+        case .downloadInModels:
+            guard windows.contains(WindowID.main), let entry = Self.local(step.item) else { return false }
+            let config = entry.config(from: settings.asr)
+            guard !LocalModels.isInstalled(config), container.downloads.jobs[config.engineID]?.progress == nil else { return false }
+            // A profile with its own model keeps it: then this is only a download.
+            if !bindsSpeech {
+                expected.pending = nil
+                expected.awaited = (entry: entry, language: expected.asr.language)
+            }
+            fromModels.insert(config.engineID)
+            container.downloadAndUse(entry)
         case .commandModel:
             guard let entry = Self.local(step.item), !entry.isSelected(settings.asr) else { return false }
             guard try await command("models use", ["model": .string(entry.id)]) else { return false }
@@ -467,9 +483,16 @@ final class SetupSequenceWorld {
         case .downloadArrives:
             guard let config = transfer(step.item) else { return false }
             let isWanted = expected.pending?.engineID == config.engineID
-            if !progress.isPresented { reach(.arrivedAfterwards) } else if !isWanted { reach(.overtaken) }
+            let isAwaited = expected.awaited?.entry.config(from: config).engineID == config.engineID
+            if isAwaited {
+                reach(.arrivedInModels)
+            } else if !isWanted {
+                reach(progress.isPresented || fromModels.contains(config.engineID) ? .overtaken : .arrivedAfterwards)
+                if isDownloading(expected.awaited?.entry.config(from: config) ?? expected.pending) { reach(.waitedLonger) }
+            }
             mac.state.withLock { $0.transfers[config.engineID] = .arrives }
             try await transferred(config)
+            if isAwaited { useAwaited() }
             if progress.isPresented, isWanted, let pending = expected.pending {
                 reach(understands(pending.speaking(like: expected.asr)) ? .arrivedInSetup : .wrongLanguage)
             }
@@ -480,22 +503,25 @@ final class SetupSequenceWorld {
             let error = step.kind == .sourceOutOfReach ? .unreachable : failure
             mac.state.withLock { $0.transfers[config.engineID] = .fails(error) }
             try await transferred(config)
+            stopAwaiting(config)
         case .cancelDownload:
             guard let config = transfer(step.item) else { return false }
             container.downloads.cancel(config)
             try await transferred(config)
+            stopAwaiting(config)
         case .retryDownload:
-            guard showsSetup, let wanted = settings.pendingOnboardingSpeech, wanted.kind.isLocal, !LocalModels.isInstalled(wanted),
+            // Try It speaks of the model that will be used, the steps before it of the one chosen in setup.
+            let inPractice = progress.step == .practice
+            guard showsSetup, inPractice || [.permissions, .shortcut].contains(progress.step), inPractice || !flow.speech.useCloud else { return false }
+            let wanted = inPractice ? container.onboardingSpeech : flow.speech.localConfig
+            guard wanted.kind.isLocal, !LocalModels.isInstalled(wanted), understands(wanted),
                   let job = container.downloads.jobs[wanted.engineID], job.progress == nil, job.canRetry else { return false }
-            switch progress.step {
-            case .permissions, .shortcut: flow.startDownload()
-            case .practice: container.downloads.start(wanted) { [weak container] in container?.applyOnboardingSpeechIfReady() }
-            default: return false
-            }
+            wait(for: wanted)
+            if inPractice { container.downloadInSetup(wanted) } else { flow.startDownload() }
         case .useAlternative:
             guard showsSetup, progress.step == .speech, !flow.speech.useCloud,
                   let offer = ModelDownloadAlternative.offer(insteadOf: flow.speech.localConfig, in: container.downloads, systemLanguage: "en") else { return false }
-            expected.pending = offer.entry.config(from: expected.asr)
+            wait(for: offer.entry.config(from: expected.asr))
             flow.speech.use(offer, in: container)
             applyPending()
 
@@ -614,7 +640,7 @@ final class SetupSequenceWorld {
             expected.output = .script
             settings.endOnboardingPractice()
             defaults.removeObject(forKey: "onboarding.progress")
-            (expected.pending, expected.isComplete, expected.answer) = (nil, false, .unanswered)
+            (expected.pending, expected.awaited, expected.isComplete, expected.answer) = (nil, nil, false, .unanswered)
             try await relaunch(quits: false, opensWindow: true)
         case .earlierPracticeCrash:
             // Up to 0.37.7 practice replaced both settings and kept the user's own beside them.
@@ -634,12 +660,36 @@ final class SetupSequenceWorld {
 
     private func noteOwnChoice() { if practises { reach(.changedInPractice) } }
 
-    /// Another model chosen anywhere is newer than the one setup waits for.
+    /// A model chosen anywhere is newer than the one setup or Models waits for.
     private func choose(_ config: ASRConfig) {
         expected.asr = config
-        expected.pending = nil
+        (expected.pending, expected.awaited) = (nil, nil)
         noteOwnChoice()
     }
+
+    /// Setup's buttons: this model is the newest choice, also the one in use.
+    private func wait(for config: ASRConfig) {
+        (expected.pending, expected.awaited) = (config, nil)
+        fromModels.remove(config.engineID)
+    }
+
+    private var bindsSpeech: Bool { expected.bound.contains(expected.profile) }
+
+    /// The model chosen last in Models has arrived.
+    private func useAwaited() {
+        guard let (entry, language) = expected.awaited else { return }
+        expected.awaited = nil
+        let config = entry.config(from: expected.asr)
+        guard !bindsSpeech, config.language == language || understands(config) else { return }
+        expected.asr = config
+    }
+
+    /// Its download ended without the model. An earlier one must not take its place.
+    private func stopAwaiting(_ config: ASRConfig) {
+        if expected.awaited?.entry.config(from: config).engineID == config.engineID { expected.awaited = nil }
+    }
+
+    private func isDownloading(_ config: ASRConfig?) -> Bool { config.map { container.downloads.jobs[$0.engineID]?.progress != nil } == true }
 
     /// Setup's choice becomes the default as soon as it can be used, while setup is open.
     private func applyPending() {
@@ -650,7 +700,7 @@ final class SetupSequenceWorld {
 
     /// The speech setup of a dictation outside practice.
     private var speech: ASRConfig {
-        expected.bound.contains(expected.profile) ? ASRConfig(kind: .parakeet).speaking(like: expected.asr) : expected.asr
+        bindsSpeech ? ASRConfig(kind: .parakeet).speaking(like: expected.asr) : expected.asr
     }
 
     /// Whether something dictation needs is missing, from the user's own choices.
@@ -858,6 +908,8 @@ final class SetupSequenceWorld {
         old.downloads.cancelAll()
         old.pipeline.cancel()
         try await wait("The old downloads do not end") { old.downloads.isBusy }
+        expected.awaited = nil
+        fromModels = []
         (windows, running, delivered, kept, isReset, directory) = ([], nil, false, 0, false, next)
         container = Self.open(next, suite: suite, mac: mac, others: others, app: app, access: access)
         try await launched(opensWindow: opensWindow)

@@ -609,9 +609,7 @@ struct OnboardingPracticeStep: View {
         }
     }
 
-    private func retryDownload() {
-        container.downloads.start(chosen) { [weak container] in container?.applyOnboardingSpeechIfReady() }
-    }
+    private func retryDownload() { container.downloadInSetup(chosen) }
 
     @ViewBuilder private var modelReadiness: some View {
         let state = container.engineStatus.state(for: container.speechConfig.engineID)

@@ -111,6 +111,8 @@ extension AppContainer {
     /// Downloads the model dictation already uses, or continues it, then loads it.
     func downloadSpeechModel() {
         let config = speechConfig
+        // Asking for the default model again keeps it, whatever else still downloads.
+        if profiles.activeProfile.speechModel == nil { settings.noteSpeechChoice() }
         downloads.start(config) { [weak self] in
             guard let self, speechConfig.engineID == config.engineID else { return }
             models.loadSpeechModel()

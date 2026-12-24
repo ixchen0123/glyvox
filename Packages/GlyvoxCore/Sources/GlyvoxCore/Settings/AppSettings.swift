@@ -149,6 +149,13 @@ public enum AudioRetention: String, Codable, CaseIterable, Sendable, Identifiabl
     }
 }
 
+/// One moment at which the user chose a speech model, from `AppSettings.noteSpeechChoice`.
+public struct SpeechChoice: Equatable, Sendable {
+    fileprivate let number: Int
+    /// The speech language used then. A model may arrive after it changed.
+    public let language: String
+}
+
 /// UserDefaults-backed settings. Secrets live in Keychain, not here.
 @MainActor
 @Observable
@@ -159,10 +166,34 @@ public final class AppSettings {
     public var asr: ASRConfig {
         didSet {
             persist("asr", asr)
-            // Another model chosen anywhere is newer than the one setup is still downloading.
-            if asr.speaking(like: oldValue) != oldValue { onboarding.chooseSpeech(nil) }
+            // Another model is a choice, whoever wrote it. The language is a setting of its own.
+            if asr.speaking(like: oldValue) != oldValue { noteSpeechChoice() }
         }
     }
+    /// The one place that knows which choice of a speech model is the newest (AD-347). A model
+    /// that must be downloaded first is used only if nothing was chosen after it, whichever
+    /// download ends first, so a finished download never replaces a newer choice.
+    @ObservationIgnored private var newestSpeechChoice = SpeechChoice(number: 0, language: "")
+
+    /// Call when the user chooses a model that is not used yet, then ask `isNewest` once it is
+    /// there. Setup saves the model it waits for, so that wait outlives a relaunch; any newer
+    /// choice ends it here.
+    @discardableResult
+    public func noteSpeechChoice(waitingInSetup config: ASRConfig? = nil) -> SpeechChoice {
+        onboarding.chooseSpeech(config)
+        newestSpeechChoice = SpeechChoice(number: newestSpeechChoice.number + 1, language: asr.language)
+        return newestSpeechChoice
+    }
+
+    public func isNewest(_ choice: SpeechChoice) -> Bool { choice == newestSpeechChoice }
+
+    /// The user chose a model that can be used now. Choosing the one in use counts too: it stays,
+    /// whatever still downloads.
+    public func chooseSpeech(_ config: ASRConfig) {
+        asr = config
+        noteSpeechChoice()
+    }
+
     /// The speech setup chosen in setup whose model has not arrived yet, in the language used now.
     public var pendingOnboardingSpeech: ASRConfig? { onboarding.chosenSpeech?.speaking(like: asr) }
     public var llm: LLMConfig { didSet { persist("llm", llm) } }

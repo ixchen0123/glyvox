@@ -193,6 +193,46 @@ final class SetupSequenceTests: XCTestCase {
         await assertHolds([.step(.advance), .step(.pickLocal, .second), .step(.advance), .step(.setUpLater), .step(.downloadArrives)], reaches: .arrivedAfterwards)
     }
 
+    // MARK: - Several downloads at once
+
+    /// A working setup in the main window that uses Parakeet, while SenseVoice downloads from Models.
+    private static let downloading: [SetupStep] = [.step(.grantAccess), .step(.earlierSettings), .step(.downloadInModels, .third)]
+
+    /// The download from Models ended first and took the place of the model chosen later in setup,
+    /// which was then never used. The command line is in `ControlCommandTests`.
+    func testAModelChosenInSetupIsNewerThanADownloadFromModels() async {
+        await assertHolds(Self.downloading + [.step(.replay), .step(.advance), .step(.pickLocal, .first), .step(.advance),
+                                              .step(.downloadArrives, .second), .step(.downloadArrives)], reaches: .waitedLonger)
+    }
+
+    func testKeepingTheModelInSetupEndsAnEarlierDownloadsClaim() async {
+        await assertHolds(Self.downloading + [.step(.replay), .step(.advance), .step(.advance), .step(.downloadArrives)], reaches: .overtaken)
+        await assertHolds(Self.downloading + [.step(.chooseInModels, .second), .step(.downloadArrives)], reaches: .overtaken)
+    }
+
+    func testTheLastOfTwoDownloadsInModelsIsUsed() async {
+        let both = Self.downloading + [.step(.downloadInModels, .first)]
+        await assertHolds(both + [.step(.downloadArrives, .second), .step(.downloadArrives)], reaches: .waitedLonger)
+        await assertHolds(both + [.step(.downloadArrives, .first), .step(.downloadArrives)], reaches: .overtaken)
+    }
+
+    /// Nothing takes the place of a model that did not come.
+    func testAnEarlierDownloadDoesNotReplaceOneThatFailed() async {
+        for ends: SetupStep in [.step(.downloadFails), .step(.cancelDownload)] {
+            await assertHolds(Self.downloading + [.step(.downloadInModels, .first), ends, .step(.downloadArrives)], reaches: .overtaken)
+            await assertHolds(Self.downloading + [.step(.replay), .step(.advance), .step(.pickLocal, .first), .step(.advance), ends, .step(.downloadArrives)],
+                              reaches: .overtaken)
+        }
+    }
+
+    func testADownloadFromModelsFollowsTheProfileAndTheLanguage() async {
+        await assertHolds(Self.downloading + [.step(.bindSpeech), .step(.downloadArrives)], reaches: .arrivedInModels)
+        await assertHolds([.step(.grantAccess), .step(.earlierSettings), .step(.bindSpeech), .step(.downloadInModels, .third), .step(.bindSpeech),
+                           .step(.downloadArrives)], reaches: .overtaken)
+        await assertHolds(Self.downloading + [.step(.setLanguage, .second), .step(.downloadArrives)], reaches: .arrivedInModels)
+        await assertHolds(Self.downloading + [.step(.replay), .step(.setUpLater), .step(.downloadArrives)], reaches: .arrivedInModels)
+    }
+
     // MARK: - Leaving practice
 
     /// What practice hides once counted as missing or present, so the next launch asked wrongly.
@@ -230,7 +270,7 @@ struct SetupSequenceGenerator: RandomNumberGenerator {
     /// In the first scene of a seed: how often that scene has come round. Its choices follow it,
     /// so few seeds already reach them all.
     private var round: Int?
-    private static let scenes = 19
+    private static let scenes = 20
 
     /// Never a multiple of the step below: seed 6 would then be seed 5 without its first number.
     init(seed: UInt64) { state = seed }
@@ -318,6 +358,15 @@ struct SetupSequenceGenerator: RandomNumberGenerator {
         case 17: // A language the model lacks, and then one it understands.
             return [step(.advance), .step(.pickLocal, .second), step(.advance), .step(.setLanguage, .second)] + steps(.downloadArrives, .grantAccess, .advance, .advance)
                 + [.step(one(.setLanguage, .setUpLater, .crash).kind, .first), .step(.setLanguage, .first), step(.focusEditor), step(.startDictation), step(.finishDictation), step(.advance)]
+        case 18: // Two models on their way, chosen in Models, in setup or in both.
+            var steps: [SetupStep] = [step(.grantAccess), step(.earlierSettings), .step(.downloadInModels, .third)]
+            if one(.replay, .downloadInModels).kind == .replay {
+                let model: SetupStep.Item = pick([(2, .first), (1, .second)])
+                steps += [step(.replay), step(.advance), .step(.pickLocal, model), step(.advance)]
+            } else { steps.append(.step(.downloadInModels, .first)) }
+            let kind: SetupStep.Kind = pick([(4, .downloadArrives), (1, .downloadFails), (1, .cancelDownload), (1, .setLanguage)])
+            steps.append(kind == .downloadArrives ? .step(kind, .second) : step(kind))
+            return steps + [step(.downloadArrives), step(.startDictation), step(.finishDictation)]
         default: // Back and forth.
             return practice() + [step(.back), step(.advance), step(.jumpBack), step(.advance), step(.advance), one(.openAtLogin, .closeWindow), step(.openApp)]
         }
@@ -327,7 +376,7 @@ struct SetupSequenceGenerator: RandomNumberGenerator {
     private mutating func disturbance() -> SetupStep {
         step(pick([
             (2, .back), (1, .jumpBack), (2, .setUpLater), (2, .closeWindow), (4, .openApp), (3, .replay), (2, .openPage), (1, .toggleLogin),
-            (2, .setLanguage), (2, .chooseInModels), (2, .commandModel), (2, .commandCloud), (3, .downloadArrives), (1, .downloadFails), (1, .cancelDownload),
+            (2, .setLanguage), (2, .chooseInModels), (2, .downloadInModels), (2, .commandModel), (2, .commandCloud), (3, .downloadArrives), (1, .downloadFails), (1, .cancelDownload),
             (2, .startDictation), (3, .finishDictation), (1, .failDictation), (1, .cancelDictation), (1, .retryRecording), (2, .focusEditor),
             (3, .menuRefinement), (2, .commandRefinement), (2, .commandOutput), (2, .switchProfile), (2, .bindSpeech), (1, .sendToCopy),
             (3, .grantAccess), (1, .revokeAccess), (1, .cleanUpHistory), (1, .reset), (2, .quit), (2, .crash), (1, .openAtLogin), (1, .earlierPracticeCrash),

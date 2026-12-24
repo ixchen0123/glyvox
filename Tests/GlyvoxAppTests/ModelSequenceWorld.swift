@@ -15,6 +15,8 @@ enum ModelStep: Equatable, Sendable, CustomStringConvertible {
     case switchProfile
     case download(Model), downloadChosen, cancel(Model), delete(Model)
     case network(Network)
+    /// While the others wait for the network, this one's files come through.
+    case arrive(Model)
     case load, unload, loadFromCommand(Model)
     case loadAnswers(works: Bool)
     /// Native code that keeps loading after it was told to stop.
@@ -25,7 +27,7 @@ enum ModelStep: Equatable, Sendable, CustomStringConvertible {
     case resetData, relaunch
 
     /// Every kind of step, by its name in code.
-    static let names = ["choose", "bindProfile", "switchProfile", "download", "downloadChosen", "cancel", "delete", "network",
+    static let names = ["choose", "bindProfile", "switchProfile", "download", "downloadChosen", "cancel", "delete", "network", "arrive",
                         "load", "unload", "loadFromCommand", "loadAnswers", "stubborn", "dictate", "transcribe", "speechAnswers",
                         "wait", "idleCheck", "memoryPressure", "resetData", "relaunch"]
     var name: String { String(description.dropFirst().prefix { $0 != "(" }) }
@@ -40,6 +42,7 @@ enum ModelStep: Equatable, Sendable, CustomStringConvertible {
         case .cancel(let model): ".cancel(.\(model))"
         case .delete(let model): ".delete(.\(model))"
         case .network(let network): ".network(.\(network))"
+        case .arrive(let model): ".arrive(.\(model))"
         case .load: ".load"
         case .unload: ".unload"
         case .loadFromCommand(let model): ".loadFromCommand(.\(model))"
@@ -169,6 +172,8 @@ final class ModelSequenceMemory: Sendable {
 /// Every pinned file with a few bytes made from its real digest, served without a network.
 final class ModelSequenceServer: Sendable {
     let network = Mutex(ModelStep.Network.works)
+    /// Files that arrive although the network waits.
+    let passing = Mutex<Set<URL>>([])
     private let held = Atomic(0)
     private let restarted = Mutex<[String]>([])
     /// Transfers that wait for the network.
@@ -198,7 +203,7 @@ final class ModelSequenceServer: Sendable {
         }
         held.add(1, ordering: .sequentiallyConsistent)
         defer { held.subtract(1, ordering: .sequentiallyConsistent) }
-        while network.withLock({ $0 }) == .waits { try await Task.sleep(for: .microseconds(200), tolerance: .zero) }
+        while network.withLock({ $0 }) == .waits, !passing.withLock({ $0.contains(url) }) { try await Task.sleep(for: .microseconds(200), tolerance: .zero) }
         let network = network.withLock { $0 }
         if network == .offline { throw URLError(.notConnectedToInternet) }
         let start = range.flatMap { Int($0.dropFirst("bytes=".count).dropLast()) } ?? 0
@@ -262,7 +267,7 @@ final class ModelSequenceWorld {
     typealias Model = ModelStep.Model
     enum Situation: String, CaseIterable {
         case downloadFinished, downloadFailed, downloadCancelled, downloadContinued, twoDownloads
-        case switchedByDownload, newerChoiceKept, loadStopping, chosenWhileStopping, loadTimedOut
+        case switchedByDownload, newerChoiceKept, earlierDownloadFirst, loadStopping, chosenWhileStopping, loadTimedOut
         case deleted, deletedFromMemory, deletionRefused, dictated, transcribedWithAnother
         case finishedWhileBusy, unloadedIdle, unloadedUnderPressure, reset, relaunchedUnfinished
     }
@@ -293,8 +298,11 @@ final class ModelSequenceWorld {
     /// What each rule compares with.
     private var installed: Set<Model> = []
     private var choice: Model?
-    /// The model chosen when each download began. A finished download may replace only that one.
-    private var downloadBegan: [Model: Model?] = [:]
+    /// The download asked for last, for as long as nothing was chosen after it. Only this one may
+    /// replace `choice`, whichever of several ends first (AD-347).
+    private var awaited: Model?
+    /// Downloads that were asked for in Models and have not arrived.
+    private var asked: Set<Model> = []
     /// Deleted since their last download.
     private var removed: Set<Model> = []
     private var work: Task<Void, Never>?
@@ -395,11 +403,12 @@ final class ModelSequenceWorld {
             container.profiles.setActive(others[0].id)
         case .download(let model):
             guard !isInstalled(model), job(model)?.progress == nil else { return }
-            noteDownload(model)
-            container.downloadAndUse(Self.entries[model]!)
+            askFor(model)
         case .downloadChosen:
             guard let model = speechModel, !isInstalled(model), job(model)?.progress == nil else { return }
             noteDownload(model)
+            // Asking for the default model again keeps it. A profile's own model says nothing about it.
+            if !bindsSpeech { awaited = nil }
             container.downloadSpeechModel()
         case .cancel(let model):
             guard job(model)?.progress != nil else { return }
@@ -408,6 +417,12 @@ final class ModelSequenceWorld {
         case .delete(let model):
             guard try await delete(model) else { return }
         case .network(let network): server.network.withLock { $0 = network }
+        case .arrive(let model):
+            guard job(model)?.progress != nil, server.network.withLock({ $0 }) == .waits else { return }
+            let files = Set(try ModelDownloader.files(for: config(model)).map(\.url))
+            server.passing.withLock { $0 = files }
+            defer { server.passing.withLock { $0 = [] } }
+            try await settle()
         case .load: container.models.loadSpeechModel()
         case .unload: container.models.unloadSpeechModels()
         case .loadFromCommand(let model):
@@ -453,12 +468,21 @@ final class ModelSequenceWorld {
         // Models and the command line offer only installed models.
         guard isInstalled(model) else { return }
         if container.engineStatus.hasPendingLoad(for: config(model).engineID), speechModel != model { reached.insert(.chosenWhileStopping) }
-        Self.entries[model]!.select(&container.settings.asr)
-        choice = model
+        container.settings.chooseSpeech(config(model))
+        (choice, awaited) = (model, nil)
+    }
+
+    private var bindsSpeech: Bool { container.profiles.activeProfile.speechModel != nil }
+
+    /// The download button in Models. While the active profile brings its own model it chooses nothing.
+    private func askFor(_ model: Model) {
+        noteDownload(model)
+        asked.insert(model)
+        if !bindsSpeech { awaited = model }
+        container.downloadAndUse(Self.entries[model]!)
     }
 
     private func noteDownload(_ model: Model) {
-        downloadBegan[model] = .some(choice)
         removed.remove(model)
         if container.downloads.isBusy { reached.insert(.twoDownloads); downloadsTogether = true }
         if ModelDownloader.savedFraction(of: config(model)) != nil { reached.insert(.downloadContinued) }
@@ -548,7 +572,7 @@ final class ModelSequenceWorld {
         isolated.tearDown()
         memory.engines.withLock { $0 = [] }
         endWork()
-        downloadBegan = [:]
+        (awaited, asked) = (nil, [])
         // The new copy starts with the default profile; its model choice is what was saved.
         open(choosing: config)
     }
@@ -727,17 +751,23 @@ final class ModelSequenceWorld {
     }
 
     private func checkChoice() throws {
-        let current = model(of: container.settings.asr)
-        guard current != choice else {
-            for (model, began) in downloadBegan where began != choice && installed.contains(model) && model != choice { reached.insert(.newerChoiceKept) }
-            return
+        for model in asked where job(model)?.progress == nil {
+            asked.remove(model)
+            let arrived = isInstalled(model)
+            if model == awaited {
+                // Without its files it failed or was cancelled, and no earlier download takes its place.
+                awaited = nil
+                guard arrived, !bindsSpeech else { continue }
+                choice = model
+                reached.insert(.switchedByDownload)
+            } else if arrived, model != choice {
+                reached.insert(.newerChoiceKept)
+                if let awaited, job(awaited)?.progress != nil { reached.insert(.earlierDownloadFirst) }
+            }
         }
-        // Only a download that began under the latest choice may switch.
-        let began = current.flatMap { downloadBegan[$0] }
-        try require(began == .some(choice) && current.map(isInstalled) == true, .choiceStays,
-                    "\(String(describing: choice)) became \(String(describing: current)), whose download began under \(String(describing: began))")
-        reached.insert(.switchedByDownload)
-        choice = current
+        let current = model(of: container.settings.asr)
+        try require(current == choice, .choiceStays,
+                    "\(String(describing: choice)) was chosen last, but \(String(describing: current)) is used")
     }
 
     private func files(under folder: URL) -> [String] {
@@ -784,8 +814,7 @@ final class ModelSequenceWorld {
             }
         }
         for model in Model.allCases where !isInstalled(model) {
-            noteDownload(model)
-            container.downloadAndUse(Self.entries[model]!)
+            askFor(model)
             try await answerEverything()
             try check()
             guard isInstalled(model) else {
