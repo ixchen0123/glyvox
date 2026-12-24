@@ -158,6 +158,26 @@ final class QueueCleanupTests: XCTestCase {
         XCTAssertEqual(container.media?.remoteCopyMayRemain, false)
     }
 
+    /// AD-324: a dictation's copy that a provider still has outlives a cleanup, so it is still
+    /// deleted later. Reset ends that and says who may keep it.
+    func testACopyAtAProviderHoldsUpNoCleanupAndIsNamedAfterReset() async throws {
+        open(seed: { directory in
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let now = Date().timeIntervalSinceReferenceDate
+            let copy: [String: Any] = ["copy": ["kind": "sonioxFile", "id": UUID().uuidString], "since": now, "refusals": 0, "next": now]
+            try JSONSerialization.data(withJSONObject: ["version": 1, "copies": [copy]])
+                .write(to: directory.appendingPathComponent("cloud-copies.json"))
+        })
+        await container.performCleanup(.historyAndAudio)
+        XCTAssertEqual(container.cleanup.finishedScope, .historyAndAudio, container.cleanup.error ?? "")
+        XCTAssertTrue(exists("cloud-copies.json"))
+        await container.performCleanup(.reset)
+        XCTAssertEqual(container.cleanup.finishedScope, .reset, container.cleanup.error ?? "")
+        XCTAssertFalse(exists("cloud-copies.json"))
+        XCTAssertEqual(container.cloudCopiesLeft.count, 1)
+        XCTAssertTrue(container.cloudCopiesLeft.first?.contains("Soniox") == true)
+    }
+
     func testAFailedStepHoldsTheBatchUntilTheRetrySucceeds() async throws {
         open()
         let job = try await startBatch()
