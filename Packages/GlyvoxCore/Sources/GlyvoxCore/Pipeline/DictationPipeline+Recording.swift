@@ -102,7 +102,7 @@ extension DictationPipeline {
 
     /// `profile`'s own destination applies over the app's Output setting (AD-104).
     func selectedOutput(profile: RefinementProfile? = nil) -> OutputSnapshot {
-        OutputSnapshot(destination: settings.outputDestination, scriptPath: settings.outputScriptPath,
+        OutputSnapshot(destination: settings.recordingDestination, scriptPath: settings.outputScriptPath,
                        insertionMethod: settings.insertionMethod, profileOutput: profile?.output)
     }
 
@@ -119,7 +119,7 @@ extension DictationPipeline {
         var profile = settings.effectiveProfile(chosen)
         if request.intent == .editSelection { profile = editProfile(from: profile) }
         return RecordingSnapshot(asr: profile.speechConfig(default: settings.asr), profile: profile,
-                                 llm: settings.llm, microphone: settings.microphone,
+                                 llm: settings.recordingRefinement, microphone: settings.microphone,
                                  output: output ?? selectedOutput(profile: profile), baseRules: profiles.baseRules,
                                  dictionary: dictionary.entries, useAppContext: settings.useAppContext,
                                  languageNotes: profiles.languageNotes, profileApp: app,

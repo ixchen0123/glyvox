@@ -86,10 +86,10 @@ enum DebugRender {
                 precondition(ai == "on" || AppleIntelligenceRefiner.Availability(rawValue: ai) != nil,
                              "Unknown availability \(ai): the render would show this Mac's own")
                 setenv("GLYVOX_RENDER_APPLE_INTELLIGENCE", ai == "on" ? "available" : ai, 1)
-                container.settings.chooseRefinement(ai == "on" ? .appleIntelligence : .none)
+                container.settings.llm.select(ai == "on" ? .appleIntelligence : .none)
                 // `GLYVOX_RENDER_CLI_TOOLS` and `GLYVOX_RENDER_REFINEMENT_TRIAL` add installed
                 // subscription tools and a check's state; `GLYVOX_RENDER_SETUP_EXPANDED=1` opens the other ways.
-                if case .confirmed(let kind) = OnboardingRefinementTrial.Phase.rendered { container.settings.chooseRefinement(kind) }
+                if case .confirmed(let kind) = OnboardingRefinementTrial.Phase.rendered { container.settings.llm.select(kind) }
             }
             container.settings.onboarding.present()
             container.settings.onboarding.move(to: step)

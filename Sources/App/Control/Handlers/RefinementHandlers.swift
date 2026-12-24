@@ -171,7 +171,6 @@ enum RefinementHandlers {
         guard context.spec.options.contains(where: { arguments.has($0.key) }) else {
             throw ControlError.invalid("Say what to change.", next: "glyvox help refinement set")
         }
-        try checkNotPractising(container)
         let before = container.settings.llm
         var config = before
         if let query = arguments.string("provider") { try choose(query, &config) }
@@ -230,16 +229,8 @@ enum RefinementHandlers {
     }
 
     private static func off(_ context: ControlContext) async throws -> ControlResult {
-        try checkNotPractising(context.container)
         context.container.settings.llm.select(.none)
         return ControlResult(["provider": .string(LLMProviderKind.none.rawValue)])
-    }
-
-    /// Guided setup's practice swaps these settings and restores them afterwards.
-    static func checkNotPractising(_ container: AppContainer) throws(ControlError) {
-        guard !container.settings.isOnboardingPractice else {
-            throw ControlError(.busy, "Guided setup is practising a dictation. Finish it first.")
-        }
     }
 
     private static func test(_ context: ControlContext) async throws -> ControlResult {

@@ -472,7 +472,7 @@ struct OnboardingPracticeStep: View {
     private var gesture: HotkeyGesture {
         container.settings.hotkeyBehavior.gesture(triggerDelayMilliseconds: container.settings.triggerDelayMilliseconds)
     }
-    private var chosen: ASRConfig { progress.chosenSpeech ?? container.settings.asr }
+    private var chosen: ASRConfig { container.settings.pendingOnboardingSpeech ?? container.settings.asr }
     private var pendingDownload: ModelDownloadState? {
         guard chosen.kind.isLocal, !LocalModels.isInstalled(chosen) else { return nil }
         return ModelDownloadState(container.downloads.jobs[chosen.engineID], saved: nil)
@@ -645,7 +645,6 @@ struct OnboardingPracticeStep: View {
 
 struct OnboardingDoneStep: View {
     @Environment(AppContainer.self) private var container
-    /// Applied when setup finishes; nil until this step has read the current state.
     @Binding var opensAtLogin: Bool?
     let finish: () -> Bool
 

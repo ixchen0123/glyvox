@@ -23,6 +23,9 @@ final class AppContainer {
         var makeFactory: (@MainActor (EngineStatus) -> EngineFactory)?
         var downloads: ModelDownloadStore?
         var modelDownloader: ModelDownloader?
+        /// Fixtures never register a shortcut, listen to the keyboard or paste.
+        var hotkeys = HotkeySystem.inert
+        var inserter: TextInserter?
     }
     #else
     /// Fixtures compile only into Debug builds. In Release this type has no
@@ -141,7 +144,13 @@ final class AppContainer {
          resetActions suppliedActions: ResetActions? = nil,
          dictationBoundary: DictationBoundary? = nil) {
         permissions = suppliedPermissions ?? SystemPermissions()
-        hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive)
+        #if DEBUG
+        hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive, system: dictationBoundary?.hotkeys ?? .live)
+        let inserter = dictationBoundary?.inserter
+        #else
+        hotkeys = HotkeyService(permissions: permissions)
+        let inserter: TextInserter? = nil
+        #endif
         let dir = dataDirectory ?? AppSettings.supportDirectory
         self.dataDirectory = dir
         isolatedData = suppliedSettings != nil || dataDirectory != nil || RenderMode.isActive || RenderMode.excludesCredentials
@@ -219,6 +228,7 @@ final class AppContainer {
             historyDirectory: dir,
             factory: factory,
             recorder: recorder,
+            inserter: inserter,
             recordingPreflight: recordingPreflight,
             requestMicrophoneAccess: requestMicrophoneAccess
         )
@@ -575,10 +585,15 @@ final class AppContainer {
 
     func showMainWindow(_ open: OpenWindowAction? = nil) {
         NSApp.setActivationPolicy(.regular)
-        let (shown, hidden) = showsSetupWindow ? (WindowID.setup, WindowID.main) : (WindowID.main, WindowID.setup)
-        (open ?? openWindowAction)?(id: shown)
-        if Self.hasWindow(hidden) { dismissWindowAction?(id: hidden) }
+        showOneWindow(open: { (open ?? openWindowAction)?(id: $0) }, isOpen: Self.hasWindow, close: { dismissWindowAction?(id: $0) })
         NSApp.activate()
+    }
+
+    /// Guided setup or the main window, never both.
+    func showOneWindow(open: (String) -> Void, isOpen: (String) -> Bool, close: (String) -> Void) {
+        let (shown, hidden) = showsSetupWindow ? (WindowID.setup, WindowID.main) : (WindowID.main, WindowID.setup)
+        open(shown)
+        if isOpen(hidden) { close(hidden) }
     }
 
     /// Dismissing a window that was never opened makes SwiftUI build it offscreen, where
@@ -595,9 +610,7 @@ final class AppContainer {
     /// A closed setup window can still have an active presentation.
     func selectPage(_ page: Page) {
         navigation.page = page
-        if showsSetupWindow {
-            settings.onboarding.dismiss(missingEssentials: missingSetupStep != nil)
-        }
+        if showsSetupWindow { putOffSetup() }
     }
 
     func showOnboarding() {
@@ -652,7 +665,7 @@ final class AppContainer {
         let ready = { (speech: ASRConfig) in
             speech.kind.isLocal ? LocalModels.isInstalled(speech)
                 : speech.kind.preset == nil || !speech.needsModel
-                    && (RenderMode.excludesCredentials || Keychain.presence(speech.keyRef) != .missing)
+                    && (RenderMode.excludesCredentials || self.controlKeychain.state(speech.keyRef) != .missing)
         }
         if !ready(speechConfig), !ready(settings.asr) { return .speech }
         let needsAccessibility = settings.outputDestination == .cursor && !permissions.accessibilityGranted

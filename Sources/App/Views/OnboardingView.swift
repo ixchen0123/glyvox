@@ -28,11 +28,10 @@ struct OnboardingView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.textScale) private var textScale
-    @State private var speech = OnboardingSpeechChoice()
-    @State private var initialized = false
+    @State private var flow = OnboardingFlow()
     @State private var shortcutPracticed = false
-    @State private var opensAtLogin: Bool?
 
+    private var speech: OnboardingSpeechChoice { flow.speech }
     private var progress: OnboardingProgress { container.settings.onboarding }
     private var step: OnboardingProgress.Step { progress.step }
     private var busy: Bool { container.pipeline.isBusy }
@@ -55,7 +54,7 @@ struct OnboardingView: View {
                         case .permissions: OnboardingPermissionsStep()
                         case .shortcut: OnboardingShortcutStep(practiced: $shortcutPracticed)
                         case .practice: OnboardingPracticeStep(speech: speech, changeStep: changeStep)
-                        case .done: OnboardingDoneStep(opensAtLogin: $opensAtLogin, finish: finish)
+                        case .done: OnboardingDoneStep(opensAtLogin: $flow.opensAtLogin, finish: { flow.finish() })
                         }
                     }
                     // The key field and both of its buttons have fixed widths.
@@ -76,27 +75,15 @@ struct OnboardingView: View {
         .frame(width: Theme.windowWidth)
         .frame(minHeight: Theme.windowMinHeight, maxHeight: .infinity)
         .ignoresSafeArea()
-        .onAppear {
-            initialize()
-            updateDictationPause()
-        }
-        .onDisappear {
-            container.hotkeys.rehearsing = false
-            container.settings.endOnboardingPractice()
-        }
+        .onAppear { flow.open(in: container) }
+        .onDisappear { flow.close() }
         .task(id: speech.credential) { await speech.refreshKey() }
         .onReceive(NotificationCenter.default.publisher(for: Keychain.didChange).receive(on: DispatchQueue.main)) { _ in
             Task { await speech.refreshKey() }
         }
-        .onChange(of: container.downloads.jobs) { _, _ in
-            speech.refreshInstalled()
-            container.applyOnboardingSpeechIfReady()
-            updateDictationPause()
-            // Setup shows a failure on every step until the model has arrived.
-            container.downloads.markFailuresSeen()
-        }
-        .onChange(of: step) { _, _ in updateDictationPause() }
-        .onChange(of: container.settings.asr) { _, _ in updateDictationPause() }
+        .onChange(of: container.downloads.jobs) { _, _ in flow.downloadsChanged() }
+        .onChange(of: step) { _, _ in flow.updateDictationPause() }
+        .onChange(of: container.settings.asr) { _, _ in flow.updateDictationPause() }
     }
 
     private var progressHeader: some View {
@@ -123,7 +110,7 @@ struct OnboardingView: View {
         .frame(maxWidth: .infinity)
         .overlay(alignment: .trailing) {
             if step != .done {
-                Button("Set Up Later") { progress.dismiss(missingEssentials: container.missingSetupStep != nil) }
+                Button("Set Up Later") { container.putOffSetup() }
                     .buttonStyle(.plain).appFont(.detail).foregroundStyle(.secondary)
                     .disabled(busy)
                     .help("Your progress is saved. Reopen the guide in Settings → Permissions.")
@@ -141,12 +128,12 @@ struct OnboardingView: View {
                     // The same height for both, so the button below stays in place.
                     .frame(maxWidth: 440, minHeight: 44 * textScale)
             }
-            Button(action: advance) {
+            Button { animate { flow.advance() } } label: {
                 Text(continueTitle).frame(minWidth: 104).padding(.vertical, 5)
             }
             .primaryButtonStyle()
             .keyboardShortcut(.defaultAction)
-            .disabled(!canContinue || busy)
+            .disabled(!flow.canContinue(in: container) || busy)
             .accessibilityIdentifier("onboarding.continue")
             .frame(maxWidth: .infinity)
             .overlay(alignment: .leading) {
@@ -164,7 +151,7 @@ struct OnboardingView: View {
             VStack(spacing: 8) {
                 HealthRow(ok: false, title: "Speech model", detail: message) {
                     if canRetry {
-                        Button("Retry") { startDownload() }.buttonStyle(SoftButtonStyle())
+                        Button("Retry") { flow.startDownload() }.buttonStyle(SoftButtonStyle())
                     } else {
                         Button("Choose Another Model") { changeStep(.speech) }.buttonStyle(SoftButtonStyle())
                     }
@@ -187,10 +174,6 @@ struct OnboardingView: View {
         }
     }
 
-    private func startDownload() {
-        container.downloads.start(speech.config) { [weak container] in container?.applyOnboardingSpeechIfReady() }
-    }
-
     private var continueTitle: String {
         switch step {
         case .welcome: String(localized: "Get Started")
@@ -202,76 +185,8 @@ struct OnboardingView: View {
         }
     }
 
-    private var canContinue: Bool {
-        switch step {
-        case .welcome, .shortcut, .done: true
-        case .speech: speech.canContinue
-        case .permissions:
-            OnboardingPermissionsStep.microphoneGranted(container) && OnboardingPermissionsStep.accessibilityGranted(container)
-        case .practice: progress.deliveredDuringPractice
-        }
-    }
-
-    private func advance() {
-        switch step {
-        case .speech:
-            let config = speech.config
-            if !config.kind.isLocal || speech.localInstalled {
-                container.settings.asr = config
-            } else if !speech.isDownloading {
-                startDownload()
-            }
-            progress.chooseSpeech(config)
-            changeStep(.permissions)
-        case .practice:
-            container.settings.endOnboardingPractice()
-            animate { _ = progress.complete() }
-        case .done: _ = finish()
-        default:
-            if let next = step.next { changeStep(next) }
-        }
-    }
-
-    /// Returns whether setup closed, so nothing leads away from a reason still on screen.
-    private func finish() -> Bool {
-        if let opensAtLogin, !container.loginItem.set(opensAtLogin) {
-            // The step stays open once with the reason; the switch shows what macOS reports.
-            self.opensAtLogin = container.loginItem.isOn
-            return false
-        }
-        progress.finish()
-        container.navigation.page = .home
-        return true
-    }
-
-    private func initialize() {
-        guard !initialized else { return }
-        initialized = true
-        speech.configure(container)
-        if step == .practice { container.settings.beginOnboardingPractice() }
-        container.applyOnboardingSpeechIfReady()
-        if !RenderMode.isActive {
-            container.permissions.refresh()
-            container.microphones.refresh()
-        }
-    }
-
-    /// Dictation pauses while practicing the keys, and in Try It until the chosen model
-    /// has finished downloading, so a press can never start the wrong engine.
-    private func updateDictationPause() {
-        guard !RenderMode.isActive else { return }
-        container.hotkeys.rehearsing = step.pausesDictation(speechReady: container.onboardingSpeechReady)
-    }
-
-    func changeStep(_ next: OnboardingProgress.Step) {
-        guard next != step else { return }
-        if step == .practice { container.settings.endOnboardingPractice() }
-        if next == .practice {
-            container.settings.beginOnboardingPractice()
-            // Renders and fixtures never load a model; their files are presence markers.
-            if container.onboardingSpeechReady && !RenderMode.isActive { container.models.loadSpeechModel() }
-        }
-        animate { progress.move(to: next) }
+    private func changeStep(_ next: OnboardingProgress.Step) {
+        animate { flow.changeStep(next) }
     }
 
     private func animate(_ change: () -> Void) {
@@ -370,12 +285,12 @@ final class OnboardingSpeechChoice {
 
     func configure(_ container: AppContainer) {
         self.container = container
-        let current = container.settings.onboarding.chosenSpeech ?? container.settings.asr
+        let current = container.settings.pendingOnboardingSpeech ?? container.settings.asr
         recommendation = ModelCatalogue.recommendation
         cloudChoice = current.kind.preset?.kind
         useCloud = cloudChoice != nil || RenderMode.value("SETUP_CLOUD") == "1"
         cloudModel = current.speechModelID
-        let keepCurrent = container.settings.onboarding.chosenSpeech != nil || container.settings.hadExistingSetup
+        let keepCurrent = container.settings.pendingOnboardingSpeech != nil || container.settings.hadExistingSetup
             || container.settings.onboarding.step == .practice || isInstalled(current)
         localChoice = ModelCatalogue.entries.first {
             $0.isDownloadable && $0.isSelected(current) && keepCurrent
@@ -396,24 +311,6 @@ final class OnboardingSpeechChoice {
     func loadOpenRouterModels() async {
         guard useCloud, cloudChoice == .openRouter, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
         if let fetched = try? await OpenRouterSpeechCatalog.fetch(), !fetched.isEmpty { openRouterModels = fetched }
-    }
-}
-
-extension AppContainer {
-    /// Onboarding's speech choice becomes the app default once it can be used. A choice
-    /// left behind by Set Up Later never overrides a later selection in Models.
-    func applyOnboardingSpeechIfReady() {
-        let progress = settings.onboarding
-        guard progress.isPresented, let chosen = progress.chosenSpeech,
-              !chosen.kind.isLocal || LocalModels.isInstalled(chosen), settings.asr != chosen else { return }
-        settings.asr = chosen
-        if progress.step == .practice && !RenderMode.isActive { models.loadSpeechModel() }
-    }
-
-    /// Whether Try It can use the engine chosen in setup right now.
-    var onboardingSpeechReady: Bool {
-        let chosen = settings.onboarding.chosenSpeech ?? settings.asr
-        return settings.asr == chosen && (!chosen.kind.isLocal || LocalModels.isInstalled(chosen))
     }
 }
 

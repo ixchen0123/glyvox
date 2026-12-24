@@ -344,6 +344,13 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     }
     #endif
 
+    /// The same engine and model with the language and script of `other`.
+    func speaking(like other: ASRConfig) -> ASRConfig {
+        var config = self
+        (config.language, config.chineseScript, config.appleLocale) = (other.language, other.chineseScript, other.appleLocale)
+        return config
+    }
+
     /// The Apple Speech and live-preview locale of a new setup: Mandarin in the
     /// system's Chinese script when a Chinese language is preferred, otherwise the
     /// first preferred language with its region (fr-FR, es-MX), and en-US without

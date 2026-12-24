@@ -64,7 +64,7 @@ final class OnboardingRefinementTrial {
             task = nil
             // A choice made elsewhere meanwhile, such as in the menu bar, stays.
             guard container.settings.llm == before else { phase = .idle; return }
-            if case .confirmed = next { container.settings.chooseRefinement(kind) }
+            if case .confirmed = next { container.settings.llm.select(kind) }
             phase = next
         }
     }
@@ -415,7 +415,7 @@ struct OnboardingRefinementChoice: View {
 
     private func choose(_ kind: LLMProviderKind) {
         trial.reset()
-        container.settings.chooseRefinement(kind)
+        container.settings.llm.select(kind)
     }
 
     private func check(_ kind: LLMProviderKind) {

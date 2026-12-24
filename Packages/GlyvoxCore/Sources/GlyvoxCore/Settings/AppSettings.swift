@@ -156,7 +156,15 @@ public final class AppSettings {
     public let hadExistingSetup: Bool
     public let onboarding: OnboardingProgress
     public private(set) var isOnboardingPractice = false
-    public var asr: ASRConfig { didSet { persist("asr", asr) } }
+    public var asr: ASRConfig {
+        didSet {
+            persist("asr", asr)
+            // Another model chosen anywhere is newer than the one setup is still downloading.
+            if asr.speaking(like: oldValue) != oldValue { onboarding.chooseSpeech(nil) }
+        }
+    }
+    /// The speech setup chosen in setup whose model has not arrived yet, in the language used now.
+    public var pendingOnboardingSpeech: ASRConfig? { onboarding.chosenSpeech?.speaking(like: asr) }
     public var llm: LLMConfig { didSet { persist("llm", llm) } }
     public var hotkey: Hotkey { didSet { persist("hotkey", hotkey) } }
     public var hotkeyBehavior: HotkeyBehavior { didSet { persist("hotkeyBehavior", hotkeyBehavior) } }
@@ -386,7 +394,7 @@ public final class AppSettings {
         if maxRecordingSeconds != savedRecordingSeconds {
             persist("maxRecordingSeconds", maxRecordingSeconds)
         }
-        endOnboardingPractice()
+        restoreEarlierPractice()
     }
 
     /// Every version under this identifier leaves its import mark at the first launch, whatever
@@ -422,7 +430,7 @@ public final class AppSettings {
         let before = saved
         saved.keepServerWithoutModel()
         if saved != before { store(saved, "settings.llm", in: defaults) }
-        if let data = defaults.data(forKey: practiceRestoreKey), var practice = try? JSONDecoder().decode(PracticeSettings.self, from: data) {
+        if let data = defaults.data(forKey: practiceRestoreKey), var practice = try? JSONDecoder().decode(EarlierPractice.self, from: data) {
             practice.llm.keepServerWithoutModel()
             store(practice, practiceRestoreKey, in: defaults)
         }
@@ -444,55 +452,40 @@ public final class AppSettings {
         return saved
     }
 
-    private static let practiceRestoreKey = "onboarding.restore"
+    /// Try It delivers raw words to its own editor. That lasts only as long as the step, so nothing
+    /// the user chose is changed for it: recordings ask below what applies now, and a crash or a
+    /// change made meanwhile leaves nothing to put back (AD-347).
+    public func beginOnboardingPractice() { isOnboardingPractice = true }
+    public func endOnboardingPractice() { isOnboardingPractice = false }
 
-    private struct PracticeSettings: Codable {
+    /// Where a recording started now delivers, and what refines it.
+    var recordingDestination: TextOutputDestination { isOnboardingPractice ? .cursor : outputDestination }
+    var recordingRefinement: LLMConfig {
+        guard isOnboardingPractice else { return llm }
+        var off = llm
+        off.select(.none)
+        return off
+    }
+
+    private static let practiceRestoreKey = "onboarding.restore"
+    static let unreadablePracticeKey = "unreadable.onboarding.restore"
+
+    private struct EarlierPractice: Codable {
         var llm: LLMConfig
         var output: TextOutputDestination
     }
 
-    private var practiceRestore: PracticeSettings? {
-        defaults.data(forKey: Self.practiceRestoreKey).flatMap { try? JSONDecoder().decode(PracticeSettings.self, from: $0) }
-    }
-
-    /// Keep returning users' setup, including script destinations, recoverable
-    /// even if the app quits during the exercise. New users keep the basic setup.
-    public func beginOnboardingPractice() {
-        if (hadExistingSetup || onboarding.hasBeenDismissed), defaults.data(forKey: Self.practiceRestoreKey) == nil,
-           let data = try? JSONEncoder().encode(PracticeSettings(llm: llm, output: outputDestination)) {
-            defaults.set(data, forKey: Self.practiceRestoreKey)
+    /// Up to 0.37.7 practice replaced both settings and kept the user's own beside them. Quitting
+    /// in the middle left them for the next launch, which may be the first one after an update.
+    private func restoreEarlierPractice() {
+        guard let data = defaults.data(forKey: Self.practiceRestoreKey) else { return }
+        if let earlier = try? JSONDecoder().decode(EarlierPractice.self, from: data) {
+            llm = earlier.llm
+            outputDestination = earlier.output
+        } else {
+            defaults.set(data, forKey: Self.unreadablePracticeKey)
         }
-        llm.select(.none)
-        outputDestination = .cursor
-        isOnboardingPractice = true
-    }
-
-    public func endOnboardingPractice() {
-        isOnboardingPractice = false
-        guard let saved = practiceRestore else { return }
-        llm = saved.llm
-        outputDestination = saved.output
         defaults.removeObject(forKey: Self.practiceRestoreKey)
-    }
-
-    /// The refinement provider the user chose, which practice switches off for a while.
-    public var chosenRefinement: LLMProviderKind {
-        access(keyPath: \.llm)
-        return (practiceRestore?.llm ?? llm).kind
-    }
-
-    /// A refinement choice made in setup or the menu is the user's own saved setting. Practice
-    /// keeps its raw transcript, so a choice made while it runs is applied when
-    /// practice ends, including after a restart, instead of being overwritten.
-    public func chooseRefinement(_ kind: LLMProviderKind) {
-        guard isOnboardingPractice else {
-            llm.select(kind)
-            return
-        }
-        var saved = practiceRestore ?? PracticeSettings(llm: llm, output: outputDestination)
-        saved.llm.select(kind)
-        guard let data = try? JSONEncoder().encode(saved) else { return }
-        withMutation(keyPath: \.llm) { defaults.set(data, forKey: Self.practiceRestoreKey) }
     }
 
     /// Practice uses its explicitly chosen speech setup without changing the

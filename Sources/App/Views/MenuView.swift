@@ -90,8 +90,8 @@ struct MenuView: View {
                 Divider()
             }
             Picker(String(localized: "Provider"), selection: Binding(
-                get: { container.settings.chosenRefinement },
-                set: { container.settings.chooseRefinement($0) }
+                get: { container.settings.llm.kind },
+                set: { container.settings.llm.select($0) }
             )) {
                 ForEach(LLMProviderKind.allCases.filter { !RenderMode.excludesCredentials || !$0.requiresKey }) {
                     Text(MenuTitle.fit($0.title)).help($0.title).tag($0)

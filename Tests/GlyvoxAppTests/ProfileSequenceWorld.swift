@@ -440,7 +440,7 @@ final class ProfileSequenceWorld {
         case .chooseRefinement:
             guard !isReset else { return false }
             let kind: LLMProviderKind = switch step.item { case .shown: .claudeCode; case .first: .none; case .last: .appleIntelligence }
-            container.settings.chooseRefinement(kind)
+            container.settings.llm.select(kind)
             refinement = kind
         case .beginPractice:
             guard !isPracticing, !isReset, sheet == nil else { return false }
@@ -1065,7 +1065,7 @@ final class ProfileSequenceWorld {
         if settings.maxRecordingSeconds != seconds { throw broken(.onlyWhatWasAsked, "The limit is \(settings.maxRecordingSeconds), not \(seconds)") }
         let stored = fixture.defaults.data(forKey: "settings.maxRecordingSeconds").flatMap { try? JSONDecoder().decode(Int.self, from: $0) }
         if stored ?? SpeechInputLimits.defaultRecordingSeconds != seconds { throw broken(.shownIsSaved, "The saved limit is \(stored ?? 0), not \(seconds)") }
-        if settings.chosenRefinement != refinement { throw broken(.onlyWhatWasAsked, "Refinement is \(settings.chosenRefinement), not \(refinement)") }
+        if settings.llm.kind != refinement { throw broken(.onlyWhatWasAsked, "Refinement is \(settings.llm.kind), not \(refinement)") }
     }
 
     // MARK: - Values

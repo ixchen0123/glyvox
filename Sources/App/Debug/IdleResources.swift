@@ -17,7 +17,8 @@ enum IdleResources {
 
     static var boundary: AppContainer.DictationBoundary {
         .init(recorder: SilentRecorder(), transcriberBuilder: { InstantSpeech(id: $0.engineID) },
-              recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
+              recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true },
+              hotkeys: .live)
     }
 
     /// Before anything opens a window or activates the app.

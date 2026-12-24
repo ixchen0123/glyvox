@@ -478,6 +478,14 @@ struct HotkeySystem: Sendable {
         post: { HotkeyInput.post($0, proxy: $1, target: $2) },
         makeTap: { SystemHotkeyTap($0) },
         registerHotKey: { CarbonHotkey.registerWithSystem($0, id: $1) })
+
+    #if DEBUG
+    /// Asks macOS for nothing: every shortcut counts as registered and no key ever arrives.
+    static let inert = HotkeySystem(
+        now: live.now, instant: live.instant, keyIsDown: { _ in false }, modifierFlags: { 0 }, keysAreHidden: { false },
+        frontmostApp: { nil }, access: { .none }, notifications: NotificationCenter(), onInputThread: { $0() }, onMain: live.onMain,
+        timer: { _, _, _ in {} }, post: { _, _, _ in }, makeTap: { _ in nil }, registerHotKey: { _, _ in {} })
+    #endif
 }
 
 @MainActor

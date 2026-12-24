@@ -165,7 +165,6 @@ enum ModelHandlers {
             config.appleLocale = try await appleLocale(language)
             choice = Choice(id: choice.id, config: config, entry: choice.entry)
         }
-        if arguments.flag("use") { try RefinementHandlers.checkNotPractising(container) }
         // Apple Speech counts as installed wherever macOS has it; its language may still be missing.
         let isApple = choice.config.kind == .apple
         if isApple, !LocalModels.isInstalled(choice.config) {
@@ -333,7 +332,6 @@ enum ModelHandlers {
 
     private static func use(_ context: ControlContext) async throws -> ControlResult {
         let container = context.container, arguments = context.arguments
-        try RefinementHandlers.checkNotPractising(container)
         let choice = try find(context)
         if choice.config.kind.isLocal { try await checkInstalled(choice) }
         var config = container.settings.asr

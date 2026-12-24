@@ -69,7 +69,7 @@ import XCTest
             }
         }
 
-        do { // ReturningUsersPracticeRestoresSettingsAfterRestart
+        do { // ReturningUsersPracticeKeepsSettingsAcrossRestart
             let name = "OnboardingTests.\(UUID())"
             let defaults = TestScratch.defaults(name)
             defer { TestScratch.removeDefaults(name) }
@@ -79,8 +79,8 @@ import XCTest
             let settings = AppSettings(defaults: defaults)
             settings.beginOnboardingPractice()
             settings.beginOnboardingPractice()
-            XCTAssertEqual(settings.llm.kind, .none)
-            XCTAssertEqual(settings.outputDestination, .cursor)
+            XCTAssertEqual(settings.recordingRefinement.kind, .none)
+            XCTAssertEqual(settings.recordingDestination, .cursor)
             let restored = AppSettings(defaults: defaults)
             XCTAssertEqual(restored.llm.kind, .anthropic)
             XCTAssertEqual(restored.outputDestination, .script)
@@ -90,7 +90,7 @@ import XCTest
         }
     }
 
-    func testRefinementChoiceSurvivesRestartAndReplayAndWaitsForPracticeToEnd() {
+    func testRefinementChoiceSurvivesRestartAndReplayAndPractice() {
         do { // ReadyRefinementChoiceSurvivesRestartAndReplayPractice
             let name = "OnboardingTests.\(UUID())"
             let defaults = TestScratch.defaults(name)
@@ -104,30 +104,30 @@ import XCTest
             XCTAssertTrue(settings.onboarding.complete())
             XCTAssertEqual(settings.llm.kind, .none, "A new user's practice leaves refinement off")
             // Ready: one click, applied immediately because practice has ended.
-            settings.chooseRefinement(.appleIntelligence)
+            settings.llm.select(.appleIntelligence)
             XCTAssertEqual(settings.llm.kind, .appleIntelligence)
             XCTAssertTrue(settings.llm.keyRef.isEmpty, "On-device cleanup needs no key")
             settings.onboarding.finish()
             let restarted = AppSettings(defaults: defaults)
             XCTAssertEqual(restarted.llm.kind, .appleIntelligence)
-            // Replay after success: practice turns refinement off, then restores the choice.
+            // Replay after success: practice refines nothing and leaves the choice alone.
             restarted.onboarding.present()
             XCTAssertEqual(restarted.onboarding.step, .welcome)
             restarted.beginOnboardingPractice()
-            XCTAssertEqual(restarted.llm.kind, .none)
+            XCTAssertEqual(restarted.recordingRefinement.kind, .none)
             XCTAssertFalse(restarted.effectiveProfile(RefinementProfile.defaults[0]).usesLLM)
             restarted.endOnboardingPractice()
             XCTAssertEqual(restarted.llm.kind, .appleIntelligence)
             restarted.beginOnboardingPractice()
             XCTAssertEqual(AppSettings(defaults: defaults).llm.kind, .appleIntelligence,
-                           "Quitting during replayed practice restores the choice")
+                           "Quitting during replayed practice keeps the choice")
             // Turning it off again is the same one-click setting.
             let later = AppSettings(defaults: defaults)
-            later.chooseRefinement(.none)
+            later.llm.select(.none)
             XCTAssertEqual(AppSettings(defaults: defaults).llm.kind, .none)
         }
 
-        do { // RefinementChoiceDuringPracticeWaitsForPracticeToEnd
+        do { // RefinementChoiceDuringPracticeAppliesToTheNextRecording
             for returning in [false, true] {
                 let name = "OnboardingTests.\(UUID())"
                 let defaults = TestScratch.defaults(name)
@@ -139,17 +139,17 @@ import XCTest
                 }
                 let settings = AppSettings(defaults: defaults)
                 settings.beginOnboardingPractice()
-                settings.chooseRefinement(.appleIntelligence)
+                settings.llm.select(.appleIntelligence)
                 XCTAssertTrue(settings.isOnboardingPractice)
-                XCTAssertEqual(settings.llm.kind, .none, "Practice keeps delivering the raw transcript")
-                XCTAssertEqual(settings.outputDestination, .cursor)
+                XCTAssertEqual(settings.recordingRefinement.kind, .none, "Practice keeps delivering the raw transcript")
+                XCTAssertEqual(settings.recordingDestination, .cursor)
                 XCTAssertEqual(AppSettings(defaults: defaults).llm.kind, .appleIntelligence,
-                               "A restart during practice applies the saved choice")
+                               "A restart during practice keeps the choice")
                 XCTAssertEqual(AppSettings(defaults: defaults).outputDestination, returning ? .script : .cursor)
 
                 let resumed = AppSettings(defaults: defaults)
                 resumed.beginOnboardingPractice()
-                resumed.chooseRefinement(.appleIntelligence)
+                resumed.llm.select(.appleIntelligence)
                 resumed.endOnboardingPractice()
                 XCTAssertEqual(resumed.llm.kind, .appleIntelligence)
                 XCTAssertEqual(resumed.outputDestination, returning ? .script : .cursor,
@@ -406,6 +406,45 @@ import XCTest
             let second = AppSettings(defaults: defaults)
             XCTAssertTrue(second.onboarding.shouldPresentOnLaunch(missingEssentials: false))
             XCTAssertEqual(second.onboarding.step, .welcome)
+        }
+    }
+
+    /// AD-347: a model chosen anywhere is newer than the one setup still downloads. The language
+    /// is a setting of its own, so the model that arrives takes the one used by then.
+    func testOnlyAnotherModelReplacesTheChoiceSetupWaitsFor() {
+        let name = "OnboardingTests.\(UUID())"
+        let defaults = TestScratch.defaults(name)
+        defer { TestScratch.removeDefaults(name) }
+        let settings = AppSettings(defaults: defaults)
+        settings.asr = ASRConfig(kind: .parakeet, language: "en")
+        settings.onboarding.chooseSpeech(ASRConfig(kind: .senseVoiceMultilingual, language: "en"))
+        settings.asr.language = "ja"
+        XCTAssertEqual(settings.pendingOnboardingSpeech?.kind, .senseVoiceMultilingual)
+        XCTAssertEqual(settings.pendingOnboardingSpeech?.language, "ja")
+        settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "ja")
+        XCTAssertNil(settings.pendingOnboardingSpeech)
+        XCTAssertNil(AppSettings(defaults: defaults).onboarding.chosenSpeech)
+    }
+
+    /// AD-347: versions up to 0.37.7 changed both settings for practice and kept the user's own beside them.
+    func testAnEarlierPracticeIsPutBackOnceAndNeverThrownAway() throws {
+        struct Kept: Encodable { let llm: LLMConfig, output: TextOutputDestination }
+        var own = LLMConfig()
+        own.select(.appleIntelligence)
+        for isReadable in [true, false] {
+            let name = "OnboardingTests.\(UUID())"
+            let defaults = TestScratch.defaults(name)
+            defer { TestScratch.removeDefaults(name) }
+            let kept = isReadable ? try JSONEncoder().encode(Kept(llm: own, output: .script)) : Data("newer".utf8)
+            defaults.set(try JSONEncoder().encode(LLMConfig()), forKey: "settings.llm")
+            defaults.set(kept, forKey: "onboarding.restore")
+            let settings = AppSettings(defaults: defaults)
+            XCTAssertEqual(settings.llm.kind, isReadable ? .appleIntelligence : .none)
+            XCTAssertEqual(settings.outputDestination, isReadable ? .script : .cursor)
+            XCTAssertNil(defaults.data(forKey: "onboarding.restore"), "A later launch must not undo a newer choice")
+            XCTAssertEqual(defaults.data(forKey: "unreadable.onboarding.restore"), isReadable ? nil : kept)
+            settings.llm.select(.claudeCode)
+            XCTAssertEqual(AppSettings(defaults: defaults).llm.kind, .claudeCode)
         }
     }
 }

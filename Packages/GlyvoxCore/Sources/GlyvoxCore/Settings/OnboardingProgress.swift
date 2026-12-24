@@ -102,6 +102,7 @@ public final class OnboardingProgress {
     public func presentOnLaunch(at step: Step? = nil) {
         guard !isPresented else { return }
         // An unfinished setup resumes where it was; the others open at what is missing.
+        if saved.step == .done { saved.chosenSpeech = nil }
         if !isUnfinished, let step { saved.step = step }
         saved.dismissed = false
         hasUnansweredSetup = false
@@ -116,6 +117,9 @@ public final class OnboardingProgress {
         if replaying {
             saved.step = .welcome
             saved.firstSetup = false
+            // Older versions kept the choice when the last step was closed without its button. By
+            // now it would undo a later one.
+            saved.chosenSpeech = nil
         }
         // Saved at once: settings written before the first step change must not make
         // the next launch mistake a new installation for an existing one.
@@ -136,6 +140,7 @@ public final class OnboardingProgress {
 
     /// Remember the speech choice until its model is ready to become the app default.
     public func chooseSpeech(_ config: ASRConfig?) {
+        guard config != saved.chosenSpeech else { return }
         saved.chosenSpeech = config
         persist()
     }

@@ -561,7 +561,7 @@ public final class DictationPipeline {
     }
     /// Whether queued files may run. Everything the user starts comes first, and a
     /// delivered dictation finishes saving before the queue takes the engine back.
-    /// Practice temporarily changes shared settings, so no batch runs through it.
+    /// Practice ignores the chosen profile's setup, so no batch runs through it.
     public var allowsQueuedMedia: Bool {
         !isBusy && !isFinishingDelivery && !isSavingHistory && !settings.isOnboardingPractice
     }

@@ -789,8 +789,8 @@ draggable app row is raised. Its arrow points toward System Settings. Click + be
 shows a switch instead. A check replaces the action for 1.4 seconds on success.
 Keep the close button available throughout.
 Set Up Later preserves progress; successful practice requires real pipeline
-delivery. Returning users' refinement and output settings are restored after
-practice.
+delivery. Practice skips refinement and pastes at the cursor without changing the
+saved refinement and output settings.
 
 ### Text fields and sheets
 

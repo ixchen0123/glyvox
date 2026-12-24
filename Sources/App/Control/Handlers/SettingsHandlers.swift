@@ -259,7 +259,7 @@ enum SettingsHandlers {
             "behavior.read-app-context": toggle(\.useAppContext),
             "behavior.vocabulary-in-speech": toggle(\.vocabularyBiasesOnDeviceSpeech),
             "behavior.maximum-recording": integer(\.maxRecordingSeconds),
-            "output.destination": outputDestination, "output.script": script,
+            "output.destination": choice(\.outputDestination), "output.script": script,
             "send.with-shift": toggle(\.sendWithShift), "send.flagged-words": choice(\.flagHandling),
             "send.hold-for-code-words": toggle(\.identifiersHoldSend), "send.when-unconfirmed": toggle(\.sendsWhenUnconfirmed),
             "send.show-flags-after-dictation": toggle(\.showsFlagsAfterDictation),
@@ -313,16 +313,6 @@ enum SettingsHandlers {
         }
         return Change(value: value) { item.set(on) }
     }
-
-    private static let outputDestination: Binding = {
-        var binding = choice(\.outputDestination)
-        let prepare = binding.prepare
-        binding.prepare = { container, value in
-            try RefinementHandlers.checkNotPractising(container)
-            return try await prepare(container, value)
-        }
-        return binding
-    }()
 
     /// Only the path's form is checked: opening a file the caller names could raise a system prompt.
     private static let script = Binding(get: { .string($0.settings.outputScriptPath) }) { container, value in

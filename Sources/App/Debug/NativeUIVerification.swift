@@ -451,7 +451,7 @@ enum NativeUIVerification {
         next(.speech)
         precondition(text(window).contains("On this Mac") && text(window).contains("Downloaded"))
         next(.permissions)
-        precondition(settings.onboarding.chosenSpeech == settings.asr, "Speech choice must be remembered")
+        precondition(settings.onboarding.chosenSpeech == nil && LocalModels.isInstalled(settings.asr), "An installed model is used at once")
         precondition(text(window).contains("Allowed"), "Injected permissions must read as allowed")
         next(.shortcut)
         precondition(text(find(id: "onboarding.shortcut-status", in: window)).contains("Control and Option"),
@@ -481,7 +481,7 @@ enum NativeUIVerification {
         precondition(text(find(id: "onboarding.shortcut-status", in: window)).contains("That’s it"),
                      "A full press must be acknowledged")
         next(.practice)
-        precondition(settings.isOnboardingPractice && settings.llm.kind == .none)
+        precondition(settings.isOnboardingPractice && !container.effectiveProfile.usesLLM)
         precondition(!enabled(find(id: "onboarding.continue", in: window)), "Practice needs a real dictation")
         // Type into the real editor, as a person would without dictating.
         func textViews(_ view: NSView) -> [NSTextView] { ((view as? NSTextView).map { [$0] } ?? []) + view.subviews.flatMap(textViews) }
@@ -537,7 +537,7 @@ enum NativeUIVerification {
         precondition(settings.onboarding.isComplete && settings.onboarding.isPresented && !settings.isOnboardingPractice)
         precondition(text(find(id: "onboarding.ready-instruction", in: window)).contains("use your shortcut"))
         capture(window, to: directory.appendingPathComponent("onboarding-ready.png"))
-        precondition(settings.llm.kind == .none, "Practice restores refinement off before Ready")
+        precondition(settings.llm.kind == .none, "Practice leaves refinement as it was")
         precondition(text(window).contains("Or use Claude Code (installed) or an API key"), "Other ways stay one line below")
         precondition(press(id: "onboarding.use-apple-intelligence", in: window)); pump()
         precondition(settings.llm.kind == .appleIntelligence, "One click chooses on-device refinement")
@@ -555,11 +555,11 @@ enum NativeUIVerification {
         settings.onboarding.present()
         precondition(settings.onboarding.step == .welcome && settings.onboarding.isComplete, "Replay starts again at Welcome")
         settings.beginOnboardingPractice()
-        precondition(settings.llm.kind == .none, "Replayed practice still delivers the raw transcript")
+        precondition(!container.effectiveProfile.usesLLM, "Replayed practice still delivers the raw transcript")
+        precondition(settings.llm.kind == .appleIntelligence, "Practice leaves the choice alone")
         settings.endOnboardingPractice()
-        precondition(settings.llm.kind == .appleIntelligence, "Leaving practice restores the choice")
         settings.onboarding.dismiss()
-        settings.chooseRefinement(.none)
+        settings.llm.select(.none)
         print("NATIVE_UI_PASS onboarding-flow six-steps named-shortcut typed-text-rejected pipeline-practice-delivery-completes ready-refinement-choice ready-finishes replay")
     }
 

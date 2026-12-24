@@ -84,6 +84,14 @@ then delivery (cursor, clipboard, file or script), and finally history.
   also with 30 and 1,000 seeds; a new step or outcome belongs in `CleanupSequenceWorld`.
   `HotkeySequenceTests` (300 and 20,000 seeds) does it for shortcuts, and
   `ModelSequenceTests` (12 and 500) for downloading, loading and deleting speech models.
+- **Setup and practice change only what the user chose.** Practice never writes a setting:
+  `AppSettings.recordingRefinement`, `recordingDestination` and `effectiveProfile` answer
+  differently while it runs. `OnboardingFlow` holds what the setup window's buttons do, and
+  `SetupSequenceTests` (80 and 1,000 seeds) presses them in random orders with downloads,
+  dictations, commands, cleanup, quitting and crashes in between. After every step the
+  refinement, output, profile and speech model are the user's own, in memory and on disk,
+  only a delivered dictation completes setup, and guided setup and the main window are never
+  both open. A new step belongs in `SetupSequenceWorld`.
 - **What people wrote stays.** Text typed on Profiles and Vocabulary lives in
   `EditingDrafts`, which belongs to `Navigation`, until it is saved: leaving the page,
   closing the window or a command never drops it, quitting asks first, and an editor says
