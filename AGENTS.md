@@ -990,8 +990,11 @@ and Local releases below.
   blocks 4 times) may be real speech or invented (AD-271), so engines that write word after
   word hear that window once more in two halves, only to count. The text stays when at least
   half of the repeats return at a speakable rate; otherwise it keeps the copies heard, at
-  least one. Never cut a repeat from the text alone. SenseVoice, sherpa-onnx and Core ML
-  transducers, Apple Speech and Whisper in Transcribe keep repeats as written. Retries reuse the same model and lease, never switch
+  least one. Listening again uses at most half of the extra seconds, so a later window that
+  stops early can still be recovered. SenseVoice, sherpa-onnx and Core ML transducers and
+  Apple Speech follow the audio frame by frame and keep repeats as written, cutting only one
+  above 20 characters or words a second; Whisper in Transcribe keeps every repeat. Never cut
+  a repeat a person could say from the text alone. Retries reuse the same model and lease, never switch
   models, run only when the first decode was fast enough, keep the first result on
   failure and propagate cancellation: an empty result on audible audio gets one
   relaxed retry (Whisper without its no-speech gate or prompt, rejecting filler-only
