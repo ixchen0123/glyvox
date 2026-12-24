@@ -56,7 +56,7 @@ final class SetupSequenceTests: XCTestCase {
         for (rule, group) in Dictionary(grouping: failures, by: \.violation.rule).sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             guard let first = group.min(by: { $0.steps.count < $1.steps.count }) else { continue }
             let shortest = await Self.shorten(first, until: .now + .seconds(60))
-            XCTFail("\(rule.rawValue). \(group.count) of \(seeds.count) seeds.\n Seed \(shortest.seed): \(shortest.steps)\n \(shortest.violation.detail)")
+            XCTFail("\(rule.rawValue). \(group.count) of \(seeds.count) seeds: \(group.map(\.seed)).\n Seed \(shortest.seed): \(shortest.steps)\n \(shortest.violation.detail)")
         }
     }
 

@@ -140,6 +140,8 @@ extension AppContainer {
     /// Setup's Retry and Download buttons, and Continue: this model is the one to use once it is there.
     func downloadInSetup(_ config: ASRConfig) {
         settings.noteSpeechChoice(waitingInSetup: config)
+        applyOnboardingSpeechIfReady()
+        guard config.kind.isLocal, !LocalModels.isInstalled(config) else { return }
         // `downloads.onInstalled` applies it, also when the download began elsewhere.
         downloads.start(config)
     }

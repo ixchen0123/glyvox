@@ -238,6 +238,22 @@ final class ControlCommandTests: ControlTestCase {
         try await arrive(entry)
         _ = await download.value
         XCTAssertTrue(entry.isSelected(container.settings.asr), "The last one asked for is used")
+
+        // A model that is there already is used at once, and no download begins for it.
+        container.settings.asr = used
+        container.downloadInSetup(other.config(from: used))
+        XCTAssertTrue(other.isSelected(container.settings.asr))
+        XCTAssertFalse(isRunning(other))
+        // Nor does one that still runs hold it back.
+        try LocalModels.remove(entry.config(from: used))
+        container.settings.asr = used
+        container.downloadAndUse(entry)
+        try SetupMac.install(entry.config(from: used))
+        container.downloadInSetup(entry.config(from: used))
+        XCTAssertTrue(entry.isSelected(container.settings.asr))
+        XCTAssertNil(container.settings.onboarding.chosenSpeech)
+        try await arrive(entry)
+        XCTAssertTrue(entry.isSelected(container.settings.asr))
     }
 
     // MARK: Refinement
