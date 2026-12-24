@@ -256,6 +256,12 @@ enum DebugRender {
             Task { @MainActor in
                 await container.cleanup.execute(.reset, prepare: {}, steps: [
                     .init("files", title: "Files") { container.cleanup.notes.copiesLeft = await container.cloudCopies.finishForReset() },
+                    // `running` stays at the step that waits for the settings file (AD-346).
+                    .init("settings", title: String(localized: "Resetting preferences")) {
+                        guard state == "running" else { return }
+                        ready = true
+                        try await Task.sleep(for: .seconds(600))
+                    },
                     .init("permissions", title: "Permissions") {
                         if state == "failed" || state == "stopped" { throw PermissionResetError(message: "macOS could not reset this app’s permissions. Unlock System Settings and retry.") }
                     }
