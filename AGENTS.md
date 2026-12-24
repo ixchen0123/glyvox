@@ -1936,6 +1936,10 @@ scripts and docs cite.
   passing App cases (`app-tests.json`).
   Every Core test class is listed in `scripts/test-local-e2e.py`, either to run or in
   `EXCLUDED_SUITES`/`EXCLUDED_CASES` with a reason; `test-release.py` names any that is not (AD-333).
+  `python3 scripts/test-local-e2e.py --provider-keys` runs the cloud-provider tests whose keys
+  and replies are both made up, from products already built; CI runs it after the first list.
+  A suite that reads saved keys, runs Claude Code or Codex, or needs an installed model
+  belongs to neither (AD-333).
 - Tests: `xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation test`
   (runs `GlyvoxCoreTests` and `GlyvoxAppTests` inside the app's DerivedData).
   Add `-collect-test-diagnostics never`, as the moon tasks do: a failing run otherwise
