@@ -12,6 +12,11 @@ export const changelog: ChangelogText = {
           "OpenAI retira GPT-4o, GPT-4o Mini, GPT-4.1 y GPT-4.1 Mini el 14 de enero de 2027, y otros modelos más adelante. Si Glyvox refina con uno de ellos, Inicio ahora indica el día, y Modelos lo muestra debajo del modelo. Glyvox no cambia de modelo por ti. A partir de ese día, tus palabras se pegan sin refinar hasta que elijas otro modelo, y el mensaje dice que es posible que el modelo se haya retirado.",
       },
       {
+        title: "Ninguna grabación empieza mientras no estás",
+        description:
+          "Con el Mac bloqueado, en reposo o en uso por otro usuario, ningún atajo ni comando inicia un dictado, y un agente de IA no puede iniciar una grabación. Una grabación de Transcribir sigue tras la pantalla de bloqueo, pero cambiar a otro usuario ahora la detiene y guarda lo grabado.",
+      },
+      {
         title: "El Nova-3 multilingüe de Deepgram acepta chino",
         description:
           "Nova-3 · Multilingual reconoce 54 idiomas, incluidos el mandarín y el cantonés, pero Glyvox solo conocía diez y rechazaba el chino. Ahora puedes usarlos todos. Nova-3 · Single language también ofrece 100 idiomas en lugar de 60.",

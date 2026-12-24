@@ -49,7 +49,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-37-7",
     version: "0.37.7",
-    date: "2026-12-25",
+    date: "2026-12-24",
     title: "A reminder before your refinement model is retired",
     changes: [
       {
@@ -57,6 +57,12 @@ export const changelog: ChangelogEntry[] = [
         description:
           "OpenAI retires GPT-4o, GPT-4o Mini, GPT-4.1 and GPT-4.1 Mini on January 14, 2027, and other models later. If Glyvox refines with one of them, Home now names the day, and Models shows it below the model. Glyvox doesn’t switch models for you. After that day, your words are pasted without refinement until you choose another model, and the message says the model may have been retired.",
         kind: "new",
+      },
+      {
+        title: "No recording starts while you’re away",
+        description:
+          "While your Mac is locked, asleep or shows another user, no shortcut or command starts a dictation, and an AI agent can’t start a recording. A recording in Transcribe still continues behind the lock screen, but switching to another user now stops it and saves what was recorded.",
+        kind: "fixed",
       },
       {
         title: "Deepgram’s multilingual Nova-3 accepts Chinese",

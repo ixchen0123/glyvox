@@ -14,6 +14,11 @@ export const changelog: ChangelogText = {
           "OpenAI 將於 2027 年 1 月 14 日停用 GPT-4o、GPT-4o Mini、GPT-4.1 和 GPT-4.1 Mini，之後還會停用其他模型。如果你用這些模型潤稿，「首頁」現在會寫出停用日期，「模型」頁也會在模型下方顯示。Glyvox 不會替你換模型。停用後，在你選擇其他模型之前，會貼上未經潤稿的文字，並說明模型可能已停用。",
       },
       {
+        title: "你不在時，不會開始錄音",
+        description:
+          "Mac 鎖定、睡眠或正顯示其他使用者時，快速鍵和指令都不會開始聽寫，AI agent 也不能開始錄音。「轉錄」的錄音在鎖定後仍會繼續，但切換到其他使用者時，現在會停止並儲存已錄下的內容。",
+      },
+      {
         title: "Deepgram 的多語 Nova-3 可以用中文了",
         description:
           "「Nova-3 · Multilingual」能辨識 54 種語言，包括華語和粵語，但以前 Glyvox 只認得其中 10 種，不讓你用中文。現在全部都能用。「Nova-3 · Single language」可選的語言也從 60 種增加到 100 種。",
