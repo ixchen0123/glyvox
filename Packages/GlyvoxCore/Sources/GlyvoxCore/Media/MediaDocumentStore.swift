@@ -129,19 +129,29 @@ extension HistoryStore {
             let id = recordingID ?? UUID().uuidString
             guard UUID(uuidString: id) != nil else { throw MediaError.invalidAudio }
             let destination = directory.appendingPathComponent(id + ".wav")
-            guard !FileManager.default.fileExists(atPath: destination.path) else { throw MeetingError.storage }
+            // A file nothing names is this recording's own copy from a save that was interrupted.
+            guard try dbQueue.read({ try RecordingAsset.filter(Column("filename") == destination.lastPathComponent).fetchCount($0) }) == 0
+            else { throw MeetingError.storage }
+            let pending = directory.appendingPathComponent(id + ".pending")
+            var isPublished = false
             do {
-                return try dbQueue.write { db in
-                    try FileManager.default.copyItem(at: wav, to: destination)
-                    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: destination.path)
-                    let handle = try FileHandle(forWritingTo: destination)
+                let saved = try dbQueue.write { db in
+                    try? FileManager.default.removeItem(at: pending)
+                    try FileManager.default.copyItem(at: wav, to: pending)
+                    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: pending.path)
+                    let handle = try FileHandle(forWritingTo: pending)
                     try handle.synchronize(); try handle.close()
+                    try publishAudio(pending, as: destination)
+                    isPublished = true
                     let asset = RecordingAsset(filename: destination.lastPathComponent, createdAt: createdAt, duration: duration, source: source, captureIssue: captureIssue)
                     try asset.insert(db)
                     return asset
                 }
+                Self.clearUnsavedMark(at: destination)
+                return saved
             } catch {
-                try? FileManager.default.removeItem(at: destination)
+                try? FileManager.default.removeItem(at: pending)
+                if isPublished { try? FileManager.default.removeItem(at: destination) }
                 throw error
             }
         }

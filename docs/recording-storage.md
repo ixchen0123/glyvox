@@ -43,8 +43,13 @@ The pass never settles a mismatch by deleting recordings (AD-319):
 | `Recordings` is gone | Keeps every link except those past retention, since the folder may come back |
 | One recording's file is gone | Clears its link |
 | A file it would not play, such as one a backup tool hard-linked | Keeps the file and the link |
-| One finished WAV that no asset names | Removes it: an interrupted save leaves at most one |
-| Several finished WAVs that no asset names | Keeps them all, because the database was lost or restored from an older copy |
+| A finished WAV that no asset names, marked as not saved yet | Removes it: the save was interrupted |
+| A finished WAV that no asset names, without that mark | Keeps it, because the database was lost or restored from an older copy |
+
+The mark is the extended attribute `com.ixchen.glyvox.unsaved`. Every writer sets it before the
+rename that gives a file its `.wav` name and clears it after the database commit; the pass
+clears it from files an asset names. A volume or copy that drops it only makes Glyvox keep a file.
+A Transcribe recording saved again replaces its own unnamed copy.
 
 Removing audio in Settings still removes every file.
 

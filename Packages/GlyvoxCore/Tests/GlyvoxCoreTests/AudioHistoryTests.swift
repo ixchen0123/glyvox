@@ -33,6 +33,15 @@ final class AudioHistoryTests: XCTestCase {
         try FileManager.default.contentsOfDirectory(atPath: recordings.path).sorted()
     }
 
+    /// What a save leaves on its file when the app stops before the database names it.
+    private func markUnsaved(_ url: URL) {
+        XCTAssertEqual(setxattr(url.path, HistoryStore.unsavedMark, "1", 1, 0, 0), 0)
+    }
+
+    private func isMarkedUnsaved(_ url: URL) -> Bool {
+        getxattr(url.path, HistoryStore.unsavedMark, nil, 0, 0, 0) >= 0
+    }
+
     private func changeReference(id: Int64, to filename: String) throws {
         let db = try DatabaseQueue(path: directory.appendingPathComponent("history.sqlite").path)
         try db.write { db in
@@ -271,6 +280,7 @@ final class AudioHistoryTests: XCTestCase {
             let unfinished = recordings.appendingPathComponent("\(UUID().uuidString).pending")
             let unrelated = recordings.appendingPathComponent("notes.txt")
             for url in [orphan, unfinished, unrelated] { try Data([1]).write(to: url) }
+            markUnsaved(orphan)
             let unrelatedDirectory = recordings.appendingPathComponent("\(UUID().uuidString).wav", isDirectory: true)
             try FileManager.default.createDirectory(at: unrelatedDirectory, withIntermediateDirectories: false)
             try Data([2]).write(to: unrelatedDirectory.appendingPathComponent("keep"))
@@ -387,6 +397,35 @@ final class AudioHistoryTests: XCTestCase {
             // Removing audio is the person's choice and removes them all.
             try second.deleteAllAudio()
             XCTAssertEqual(try files(), [])
+        }
+        // OlderDatabaseLeavesTheOnlyNewerRecordingAndAnInterruptedSaveDoesNot
+        do {
+            try useFreshDirectory()
+            let database = directory.appendingPathComponent("history.sqlite")
+            let backup = directory.appendingPathComponent("backup.sqlite")
+            let first = try HistoryStore(directory: directory)
+            let older = try first.save(record(), samples: [0, 0.5])
+            try first.close()
+            try manager.copyItem(at: database, to: backup)
+            let second = try HistoryStore(directory: directory)
+            let newer = try XCTUnwrap(second.audioURL(for: second.save(record(), samples: [0, 0.5])))
+            XCTAssertFalse(isMarkedUnsaved(newer), "A saved recording carries no mark")
+            try second.close()
+            for name in try manager.contentsOfDirectory(atPath: directory.path) where name.hasPrefix("history.sqlite") {
+                try manager.removeItem(at: directory.appendingPathComponent(name))
+            }
+            try manager.moveItem(at: backup, to: database)
+
+            let restored = try HistoryStore(directory: directory)
+            let interrupted = recordings.appendingPathComponent("\(UUID().uuidString).wav")
+            try Data([1]).write(to: interrupted)
+            markUnsaved(interrupted)
+            // Stopped after the commit: the database names this one, so the mark means nothing.
+            let known = try XCTUnwrap(restored.audioURL(for: older))
+            markUnsaved(known)
+            try restored.pruneAudio(olderThan: .distantPast)
+            XCTAssertEqual(try files(), [known, newer].map(\.lastPathComponent).sorted())
+            XCTAssertFalse(isMarkedUnsaved(known))
         }
         // HardLinkedRecordingIsStillTheRecording
         do {

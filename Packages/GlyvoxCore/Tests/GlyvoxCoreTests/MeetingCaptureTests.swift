@@ -141,8 +141,22 @@ final class MeetingCaptureTests: XCTestCase {
                 // Intentionally omit finish, like a process interruption.
             }
             let draft = try XCTUnwrap(MeetingAudioStore.drafts(in: root).first)
+            // An earlier save stopped halfway through its copy, before the database named it (AD-319).
+            let recordings = root.appendingPathComponent("Recordings")
+            try FileManager.default.createDirectory(at: recordings, withIntermediateDirectories: true)
+            for suffix in ["wav", "pending"] { try Data([1]).write(to: recordings.appendingPathComponent("\(draft.id).\(suffix)")) }
+            try history.dbQueue.write {
+                try $0.execute(sql: "CREATE TRIGGER full BEFORE INSERT ON recordingAsset BEGIN SELECT RAISE(ABORT, 'full'); END")
+            }
+            XCTAssertThrowsError(try MeetingAudioStore.recover(draft, directory: root, history: history, interrupted: true))
+            XCTAssertEqual(try MeetingAudioStore.drafts(in: root).map(\.id), [draft.id])
+            try history.dbQueue.write { try $0.execute(sql: "DROP TRIGGER full") }
             let asset = try MeetingAudioStore.recover(draft, directory: root, history: history, interrupted: true)
             XCTAssertEqual(asset.id, draft.id)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: recordings.path), ["\(draft.id).wav"])
+            let saved = try XCTUnwrap(history.audioURL(for: asset))
+            XCTAssertGreaterThan(try Data(contentsOf: saved).count, 32_000)
+            XCTAssertLessThan(getxattr(saved.path, HistoryStore.unsavedMark, nil, 0, 0, 0), 0, "A saved recording carries no mark")
             XCTAssertTrue(asset.captureIssue?.contains("Recovered") == true)
             XCTAssertTrue(asset.captureIssue?.contains("No microphone") == true)
             let repeated = try MeetingAudioStore.recover(draft, directory: root, history: history, interrupted: true)

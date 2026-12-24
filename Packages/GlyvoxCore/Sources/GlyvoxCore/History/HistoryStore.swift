@@ -407,7 +407,7 @@ public final class HistoryStore: Sendable {
             r.japaneseCharacters = typed.japanese
             var writtenURL: URL?
             do {
-                return try dbQueue.write { db in
+                let saved = try dbQueue.write { db in
                     // Take SQLite's writer lease before creating the file. Another store
                     // pruning this directory must not mistake an in-flight save for an orphan.
                     if let samples, !samples.isEmpty, audioDirectory != nil {
@@ -422,6 +422,8 @@ public final class HistoryStore: Sendable {
                     try r.insert(db)
                     return r
                 }
+                if let writtenURL { Self.clearUnsavedMark(at: writtenURL) }
+                return saved
             } catch {
                 let saveError = error
                 if let writtenURL {
@@ -439,7 +441,7 @@ public final class HistoryStore: Sendable {
         try audioLock.withLock {
             var written: URL?
             do {
-                return try dbQueue.write { db in
+                let saved = try dbQueue.write { db in
                     let url = try writeAudio(samples)
                     written = url
                     let asset = RecordingAsset(filename: url.lastPathComponent, createdAt: createdAt,
@@ -447,6 +449,8 @@ public final class HistoryStore: Sendable {
                     try asset.insert(db)
                     return asset
                 }
+                if let written { Self.clearUnsavedMark(at: written) }
+                return saved
             } catch {
                 if let written { try removeAudio(named: written.lastPathComponent) }
                 throw error
@@ -501,13 +505,14 @@ public final class HistoryStore: Sendable {
                         try removeAudio(named: asset.filename)
                     } else if try isFolderMissing || hasAudioFile(named: asset.filename) {
                         retained.insert(asset.filename)
+                        if let directory = audioDirectory { Self.clearUnsavedMark(at: directory.appendingPathComponent(asset.filename)) }
                         continue
                     }
                     try detachAndDelete(asset, in: db)
                     changed += 1
                 }
                 try db.execute(sql: "UPDATE dictation SET audioFilename = NULL WHERE recordingID IS NULL")
-                try removeOrphanAudio(retaining: retained, unlessSeveral: true)
+                try removeOrphanAudio(retaining: retained, onlyUnsaved: true)
                 return changed
             }
         }
@@ -835,8 +840,7 @@ public final class HistoryStore: Sendable {
             try handle.write(contentsOf: WAVEncoder.encode(samples: samples))
             try handle.synchronize()
             try handle.close()
-            // Same-directory rename publishes only a completely written WAV.
-            try FileManager.default.moveItem(at: temporary, to: destination)
+            try publishAudio(temporary, as: destination)
             return destination
         } catch {
             let writeError = error
@@ -845,6 +849,22 @@ public final class HistoryStore: Sendable {
             catch { throw AudioStorageError.cleanupFailed(writeError, error) }
             throw writeError
         }
+    }
+
+    /// On a finished file until the database names it. An interrupted save leaves it there, which is
+    /// how `pruneAudio` tells that file from a recording whose database was lost or restored from an
+    /// older copy. Where the mark cannot be written or was lost, the file is kept (AD-319).
+    static let unsavedMark = "com.ixchen.glyvox.unsaved"
+
+    /// Same-directory rename publishes only a completely written WAV, marked as not saved yet.
+    func publishAudio(_ temporary: URL, as destination: URL) throws {
+        setxattr(temporary.path, Self.unsavedMark, "1", 1, 0, XATTR_NOFOLLOW)
+        guard rename(temporary.path, destination.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    }
+
+    /// After the commit. When the app stops in between, the next `pruneAudio` does it.
+    static func clearUnsavedMark(at url: URL) {
+        removexattr(url.path, unsavedMark, XATTR_NOFOLLOW)
     }
 
     private func removeAudio(named filename: String?) throws {
@@ -860,9 +880,9 @@ public final class HistoryStore: Sendable {
         guard unlink(url.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     }
 
-    /// An interrupted save leaves one finished file at most. `unlessSeveral` keeps all of them when
-    /// there are more: the database was lost or restored from an older copy, not the recordings.
-    private func removeOrphanAudio(retaining filenames: Set<String>, unlessSeveral: Bool = false) throws {
+    /// `onlyUnsaved` keeps finished recordings without the mark an interrupted save leaves: the
+    /// database was lost or restored from an older copy, not the recordings.
+    private func removeOrphanAudio(retaining filenames: Set<String>, onlyUnsaved: Bool = false) throws {
         guard let directory = try checkedAudioDirectory() else { return }
         let orphans = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).filter { url in
             let name = url.lastPathComponent
@@ -871,12 +891,14 @@ public final class HistoryStore: Sendable {
             // Unexpected directories and links belong to neither our writer nor cleanup.
             return try attributes(at: url)?[.type] as? FileAttributeType == .typeRegular
         }
-        let finished = orphans.count { Self.isAudioFilename($0.lastPathComponent) }
-        let keepsFinished = unlessSeveral && finished > 1
-        if keepsFinished { Self.log.error("\(finished) recordings are not in History; kept") }
-        for url in orphans where !(keepsFinished && Self.isAudioFilename(url.lastPathComponent)) {
-            try removeManagedFile(at: url)
+        var kept = 0
+        for url in orphans {
+            if onlyUnsaved, Self.isAudioFilename(url.lastPathComponent),
+               getxattr(url.path, Self.unsavedMark, nil, 0, 0, XATTR_NOFOLLOW) < 0 {
+                kept += 1
+            } else { try removeManagedFile(at: url) }
         }
+        if kept > 0 { Self.log.error("\(kept) recordings are not in History; kept") }
     }
 
     public func count() throws -> Int {
