@@ -1879,8 +1879,9 @@ Before merging a change to Swift sources, tests or scripts, run
 `python3 -B scripts/test-release.py` (seconds; CI and release preparation stop when it fails) and
 `scripts/verify-native-checks.py --typecheck --app <Debug.app>` (seconds; the Mac tests in moon,
 CI and release preparation run it too): checks that compile app files alone list them by hand and
-break silently (AD-314). Without `--typecheck` it runs every native check that neither CI nor
-`release.py` runs; do so before each release, or `--only <check>` after changing one component.
+break silently (AD-314). Without `--typecheck` it runs every native check that has no other
+place. Release preparation does that and stops when one fails (AD-333); by hand, run
+`--only <check>` after changing one component.
 Compile a standalone fixture through `standalone_sources.compile_fixture` and list new checks
 there; `test-release.py` refuses one that nothing runs. Render checks with
 `GLYVOX_RENDER_OFFSCREEN=1`, which keeps their windows off the screen.
