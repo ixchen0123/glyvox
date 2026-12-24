@@ -9,6 +9,8 @@ public struct HotkeyTriggerState: Sendable {
     public enum Disposition: Equatable, Sendable { case pass, buffer, consume }
     public struct Result: Equatable, Sendable {
         public var transition: HotkeyPressState.Transition? = nil
+        /// The press before this one ended unseen; report its release first.
+        public var missedRelease = false
         public var disposition: Disposition = .pass
         public var replayBuffered = false
         public var discardBuffered = false
@@ -27,6 +29,15 @@ public struct HotkeyTriggerState: Sendable {
         flags: UInt64, isRepeat: Bool = false, modifierKeyIsDown: Bool = false,
         now: TimeInterval, delayMilliseconds: Int
     ) -> Result {
+        // A key cannot go down twice: its release was hidden, such as by a password field.
+        if press.isDown, event == .keyDown, !isRepeat, !hotkey.isModifierOnly, keyCode == hotkey.keyCode {
+            let missed = reset()
+            var result = handle(event, hotkey: hotkey, keyCode: keyCode, flags: flags,
+                                modifierKeyIsDown: modifierKeyIsDown, now: now, delayMilliseconds: delayMilliseconds)
+            result.missedRelease = missed.transition == .released
+            result.replayBuffered = missed.replayBuffered
+            return result
+        }
         let physical = press.handle(event, hotkey: hotkey, keyCode: keyCode,
             flags: flags, isRepeat: isRepeat, modifierKeyIsDown: modifierKeyIsDown)
 

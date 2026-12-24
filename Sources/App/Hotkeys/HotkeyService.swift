@@ -25,6 +25,11 @@ final class HotkeyService {
     var onExtraPress: ((HotkeyAction) -> Void)?
     var onExtraRelease: ((HotkeyAction) -> Void)?
     private var extras: [ExtraChannel] = []
+    /// The shortcut whose press was acted on and whose release is still due. Shortcuts can share
+    /// keys (⌃⌥ and ⌃⌥E), so until then every other press belongs to the same hold.
+    @ObservationIgnored private var holder: Holder?
+    private enum Holder: Equatable { case dictation, extra(HotkeyAction) }
+    @ObservationIgnored private let group = HotkeyInputGroup()
     private var extraBindings: [HotkeyBinding] = []
     /// Every press of the dictation shortcut that arrived from the system.
     @ObservationIgnored private(set) var deliveredPresses = 0
@@ -51,9 +56,10 @@ final class HotkeyService {
         apply(hotkey, triggerDelayMilliseconds: triggerDelayMilliseconds)
     }
 
-    private let carbon = CarbonHotkey()
+    private let carbon: CarbonHotkey
     private let eventTap: EventTapHotkey
     private let createsEventTaps: Bool
+    private let system: HotkeySystem
     private let permissions: SystemPermissions
     private(set) var hotkey: Hotkey = .controlOption
 
@@ -61,9 +67,11 @@ final class HotkeyService {
     var isMonitoring: Bool { eventTap.isStarted }
 
     /// Fixtures pass false for `createsEventTaps`, so they never listen to the keyboard.
-    init(permissions: SystemPermissions, createsEventTaps: Bool = true) {
+    init(permissions: SystemPermissions, createsEventTaps: Bool = true, system: HotkeySystem = .live) {
         self.permissions = permissions
-        eventTap = EventTapHotkey(createsTap: createsEventTaps)
+        self.system = system
+        carbon = CarbonHotkey(system: system)
+        eventTap = EventTapHotkey(createsTap: createsEventTaps, system: system, group: group)
         self.createsEventTaps = createsEventTaps
         carbon.onPress = { [weak self] in self?.press() }
         carbon.onRelease = { [weak self] in self?.release() }
@@ -126,13 +134,16 @@ final class HotkeyService {
                 extraIssues[binding.action] = String(localized: "This shortcut is already used by another shortcut.")
                 continue
             }
-            let channel = ExtraChannel(action: binding.action, createsTap: createsEventTaps)
+            let channel = ExtraChannel(action: binding.action, createsTap: createsEventTaps, system: system, group: group)
             channel.onPress = { [weak self] action in
-                guard let self, !self.isSuspended else { return }
+                guard let self, self.begins(.extra(action)) else { return }
                 Self.log.notice("press extra \(binding.hotkey.displayString, privacy: .public)")
                 self.onExtraPress?(action)
             }
-            channel.onRelease = { [weak self] action in self?.onExtraRelease?(action) }
+            channel.onRelease = { [weak self] action in
+                guard let self, self.ends(.extra(action)) else { return }
+                self.onExtraRelease?(action)
+            }
             channel.shouldDelayPress = { [weak self] in self?.shouldDelayPress() ?? true }
             if let issue = channel.start(binding.hotkey, triggerDelayMilliseconds: triggerDelayMilliseconds,
                                          access: permissions.accessibility) {
@@ -188,14 +199,28 @@ final class HotkeyService {
             : String(localized: "Shortcut needs full access (\(hotkey.localizedDisplayString))")
     }
 
+    private func begins(_ shortcut: Holder) -> Bool {
+        guard !isSuspended, holder == nil else { return false }
+        holder = shortcut
+        return true
+    }
+
+    private func ends(_ shortcut: Holder) -> Bool {
+        guard holder == shortcut else { return false }
+        holder = nil
+        return true
+    }
+
     private func press() {
         guard !isSuspended else { return }
         deliveredPresses += 1
+        guard begins(.dictation) else { return }
         Self.log.notice("press \(self.hotkey.displayString, privacy: .public)")
         onPress?()
     }
 
     private func release() {
+        guard ends(.dictation) else { return }
         Self.log.notice("release \(self.hotkey.displayString, privacy: .public)")
         onRelease?()
     }
@@ -221,13 +246,14 @@ private final class ExtraChannel {
     var onPress: ((HotkeyAction) -> Void)?
     var onRelease: ((HotkeyAction) -> Void)?
     var shouldDelayPress: () -> Bool = { true }
-    private let carbon = CarbonHotkey()
+    private let carbon: CarbonHotkey
     private let eventTap: EventTapHotkey
     private(set) var usesEventTap = false
 
-    init(action: HotkeyAction, createsTap: Bool) {
+    init(action: HotkeyAction, createsTap: Bool, system: HotkeySystem, group: HotkeyInputGroup) {
         self.action = action
-        eventTap = EventTapHotkey(createsTap: createsTap)
+        carbon = CarbonHotkey(system: system)
+        eventTap = EventTapHotkey(createsTap: createsTap, system: system, group: group)
         carbon.onPress = { [weak self] in self?.press() }
         carbon.onRelease = { [weak self] in self?.release() }
         eventTap.onPress = { [weak self] in self?.press() }

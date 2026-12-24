@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import Foundation
 import GlyvoxCore
@@ -15,11 +16,15 @@ final class CarbonHotkey {
     private static var handlerInstalled = false
 
     private let id: UInt32
-    private var ref: EventHotKeyRef?
+    private var registration: HotkeySystem.Cancel?
+    private let system: HotkeySystem
+    private var isDown = false
+    private var departureObservers: [NSObjectProtocol] = []
     var onPress: (@MainActor () -> Void)?
     var onRelease: (@MainActor () -> Void)?
 
-    init() {
+    init(system: HotkeySystem = .live) {
+        self.system = system
         id = CarbonHotkey.nextID
         CarbonHotkey.nextID += 1
     }
@@ -33,8 +38,20 @@ final class CarbonHotkey {
     @discardableResult
     func register(_ hotkey: Hotkey) -> Bool {
         unregister()
-        guard CarbonHotkey.canRegister(hotkey) else { return false }
-        CarbonHotkey.installHandlerIfNeeded()
+        guard CarbonHotkey.canRegister(hotkey), let registration = system.registerHotKey(hotkey, id) else { return false }
+        self.registration = registration
+        CarbonHotkey.registry[id] = self
+        departureObservers = HotkeySystem.departures.map { name in
+            system.notifications.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.endHold() }
+            }
+        }
+        CarbonHotkey.log.notice("Carbon hotkey registered: \(hotkey.displayString, privacy: .public)")
+        return true
+    }
+
+    static func registerWithSystem(_ hotkey: Hotkey, id: UInt32) -> HotkeySystem.Cancel? {
+        installHandlerIfNeeded()
 
         var mods: UInt32 = 0
         if hotkey.modifiers & Hotkey.maskCommand != 0 { mods |= UInt32(cmdKey) }
@@ -47,18 +64,36 @@ final class CarbonHotkey {
         let status = RegisterEventHotKey(UInt32(hotkey.keyCode), mods, hotKeyID, GetEventDispatcherTarget(), 0, &newRef)
         guard status == noErr, let newRef else {
             CarbonHotkey.log.error("RegisterEventHotKey failed status=\(status) hotkey=\(hotkey.displayString)")
-            return false
+            return nil
         }
-        ref = newRef
-        CarbonHotkey.registry[id] = self
-        CarbonHotkey.log.notice("Carbon hotkey registered: \(hotkey.displayString, privacy: .public)")
-        return true
+        return { UnregisterEventHotKey(newRef) }
     }
 
     func unregister() {
-        if let ref { UnregisterEventHotKey(ref) }
-        ref = nil
+        registration?()
+        registration = nil
         CarbonHotkey.registry[id] = nil
+        for observer in departureObservers { system.notifications.removeObserver(observer) }
+        departureObservers = []
+        endHold()
+    }
+
+    /// macOS reports no release once the shortcut is unregistered, the Mac sleeps or another
+    /// user takes over.
+    private func endHold() {
+        guard isDown else { return }
+        isDown = false
+        onRelease?()
+    }
+
+    static func receive(id: UInt32, pressed: Bool) {
+        guard let instance = registry[id] else { return }
+        log.notice("hotkey \(pressed ? "pressed" : "released", privacy: .public)")
+        // Also before a new press: one that is still held means that its release never came.
+        instance.endHold()
+        guard pressed else { return }
+        instance.isDown = true
+        instance.onPress?()
     }
 
     private static func installHandlerIfNeeded() {
@@ -77,14 +112,9 @@ final class CarbonHotkey {
             let kind = GetEventKind(event)
             // The event dispatcher target delivers on the main thread.
             MainActor.assumeIsolated {
-                guard let instance = CarbonHotkey.registry[hotKeyID.id] else { return }
                 switch kind {
-                case UInt32(kEventHotKeyPressed):
-                    CarbonHotkey.log.notice("hotkey pressed")
-                    instance.onPress?()
-                case UInt32(kEventHotKeyReleased):
-                    CarbonHotkey.log.notice("hotkey released")
-                    instance.onRelease?()
+                case UInt32(kEventHotKeyPressed): CarbonHotkey.receive(id: hotKeyID.id, pressed: true)
+                case UInt32(kEventHotKeyReleased): CarbonHotkey.receive(id: hotKeyID.id, pressed: false)
                 default: break
                 }
             }

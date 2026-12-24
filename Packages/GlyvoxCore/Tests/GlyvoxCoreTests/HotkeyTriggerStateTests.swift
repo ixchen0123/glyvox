@@ -131,6 +131,23 @@ final class HotkeyTriggerStateTests: XCTestCase {
         }
     }
 
+    /// A password field can hide a release. The next press is then a new one, not a repeat.
+    func testAPressAfterAHiddenReleaseCountsAgain() {
+        for (delay, waits) in [(0, false), (200, false), (200, true)] {
+            var state = HotkeyTriggerState()
+            func press(_ now: Double) -> HotkeyTriggerState.Result {
+                state.handle(.keyDown, hotkey: .optionSpace, keyCode: 49, flags: Hotkey.maskAlternate, now: now, delayMilliseconds: delay)
+            }
+            _ = press(0)
+            if delay > 0, !waits { XCTAssertEqual(state.fire(now: 0.2).transition, .pressed) }
+            let again = press(1)
+            XCTAssertEqual(again.missedRelease, !waits)
+            XCTAssertEqual(again.replayBuffered, waits)
+            XCTAssertEqual(again.transition, delay == 0 ? .pressed : nil)
+            if delay > 0 { XCTAssertEqual(state.fire(now: 1.2).transition, .pressed) }
+        }
+    }
+
     func testChordModifierReleaseCancelsPendingButActiveChordStaysConsumed() {
         // Releasing the chord modifier cancels pending and does not rearm while held.
         do {

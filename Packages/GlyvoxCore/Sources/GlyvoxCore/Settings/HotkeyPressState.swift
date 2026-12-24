@@ -24,9 +24,11 @@ public struct HotkeyPressState: Sendable {
             guard case .flagsChanged = event,
                   Hotkey.modifierFlag(for: keyCode) != nil else { return (nil, false) }
             let held = flags & Hotkey.relevantModifierMask
-            // Start only on the configured combination. Once held, additional
-            // modifiers must not end recording before either required key lifts.
-            let down = isDown ? held & hotkey.modifiers == hotkey.modifiers : held == hotkey.modifiers
+            // Start only when a key goes down and completes the configured combination, never
+            // when letting go of a larger one leaves it. Once held, additional modifiers
+            // must not end recording before either required key lifts.
+            let down = isDown ? held & hotkey.modifiers == hotkey.modifiers
+                : held == hotkey.modifiers && Self.modifierIsDown(keyCode: keyCode, flags: flags, fallback: true)
             return (update(down), false)
         }
         guard keyCode == hotkey.keyCode else { return (nil, false) }
