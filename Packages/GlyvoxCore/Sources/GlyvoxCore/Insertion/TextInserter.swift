@@ -167,6 +167,15 @@ public final class TextInserter {
     /// a busy Electron window can show the pasted text later than a second.
     /// A confirmed paste still returns as soon as the text appears.
     var confirmationTimeout: Duration = .seconds(2)
+    /// How long a recording waits for its destination to settle.
+    var captureTimeout: Duration = .milliseconds(1500)
+    /// The time behind clipboard restores and receiver windows; tests replace it (AD-316).
+    struct Clock {
+        var now: @MainActor () -> ContinuousClock.Instant = { .now }
+        /// Returns early when its task is cancelled.
+        var sleep: @MainActor (ContinuousClock.Instant) async -> Void = { try? await ContinuousClock().sleep(until: $0) }
+    }
+    var clock = Clock()
 
     public init() { environment = .live }
     init(environment: Environment) { self.environment = environment }
@@ -468,10 +477,10 @@ public final class TextInserter {
 
     /// Decide once focus has settled. The destination can have a different
     /// profile from the app that was frontmost when the shortcut was pressed.
-    func captureTarget(timeout: Duration = .milliseconds(1500),
+    func captureTarget(timeout: Duration? = nil,
                        reviewForApp: (String?) -> Bool) async -> InsertionTarget? {
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: timeout)
+        let deadline = clock.now.advanced(by: timeout ?? captureTimeout)
         // Recording has not begun yet. Follow an in-flight app switch instead
         // of retaining the old app or discarding the destination altogether.
         while !Task.isCancelled, clock.now < deadline {
@@ -606,6 +615,8 @@ public final class TextInserter {
         }
         return false
     }
+
+    func clipboardHolds(_ text: String) -> Bool { environment.pasteboard.string(forType: .string) == text }
 
     private func matches(_ target: InsertionTarget) -> Bool { mismatch(target) == nil }
 
@@ -863,7 +874,7 @@ public final class TextInserter {
         let delay = restoreDelay
         let unverifiedDelay = unverifiedRestoreDelay
         let timeout = confirmationTimeout
-        let started = ContinuousClock.now
+        let started = clock.now()
         if unverifiable {
             // Nothing readable can confirm this paste, and it is never repeated.
             // The transcript stays in History, so the user's clipboard returns
@@ -940,8 +951,8 @@ public final class TextInserter {
                                      waitsForReceiver: Bool = false) {
         pendingRestoration?.task.cancel()
         let id = UUID()
-        let task = Task { @MainActor [weak self] in
-            try? await ContinuousClock().sleep(until: deadline)
+        let task = Task { @MainActor [weak self, clock] in
+            await clock.sleep(deadline)
             // A takeover or immediate finish already decided this restore.
             guard !Task.isCancelled else { return }
             self?.completeRestoration(id)
@@ -964,9 +975,10 @@ public final class TextInserter {
     /// confirmed paste, or a clipboard the user replaced, needs no wait.
     func waitForUnverifiedReceiver(of pasteboard: NSPasteboard) async {
         while let pending = pendingRestoration, pending.pasteboard === pasteboard, pending.waitsForReceiver,
-              pasteboard.changeCount == pending.changeCount, ContinuousClock.now < pending.deadline {
+              pasteboard.changeCount == pending.changeCount, clock.now() < pending.deadline {
             Self.log.notice("insert: waiting for an unverified paste's receiver window")
-            do { try await ContinuousClock().sleep(until: pending.deadline) } catch { return }
+            await clock.sleep(pending.deadline)
+            guard !Task.isCancelled else { return }
             // The restore may have run, or another paste may now own the window.
             guard pendingRestoration?.id == pending.id else { continue }
             return

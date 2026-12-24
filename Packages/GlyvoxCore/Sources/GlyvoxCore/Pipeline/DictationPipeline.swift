@@ -279,6 +279,20 @@ public final class DictationPipeline {
     public var reopensRecordingWindow: Bool { isIncomplete(generation) || explainsAfterSaving }
     /// Set while the delivery tail publishes such a notice.
     var explainsAfterSaving = false
+    /// What saving told about a dictation after the next one had begun (AD-316). Shown once,
+    /// when no dictation runs and the message before it has been read.
+    struct UnsaidNotice {
+        let dictation: UnsavedDictation
+        /// Home lists it too; a History that cannot be saved has a card of its own there.
+        let isIssue: Bool
+        /// Nil once it no longer applies, such as after the text was saved.
+        let text: @MainActor () -> String?
+    }
+    var unsaidNotices: [UnsaidNotice] = []
+    @ObservationIgnored private var unsaidNoticeTask: Task<Void, Never>?
+    @ObservationIgnored private var lastMessageAt: TimeInterval?
+    /// The recording window shows a message for five seconds and then fades.
+    static let messageSeconds: TimeInterval = 5.5
     public internal(set) var lastRecordingDuration: TimeInterval = 0
 
     public var onStateChange: ((PipelineState) -> Void)?
@@ -554,7 +568,42 @@ public final class DictationPipeline {
         resetTask?.cancel()
         resetTask = nil
         state = new
+        switch new {
+        case .failed, .notice: lastMessageAt = clock.uptime()
+        default: break
+        }
         onStateChange?(new)
+        if new == .idle { sayUnsaidNotices() }
+    }
+
+    func sayUnsaidNotices() {
+        unsaidNoticeTask?.cancel()
+        unsaidNoticeTask = nil
+        guard !unsaidNotices.isEmpty, state == .idle, recordingRequest == nil, !isMaintainingData else { return }
+        let wait = lastMessageAt.map { $0 + Self.messageSeconds * resetDelayScale - clock.uptime() } ?? 0
+        guard wait <= 0 else {
+            unsaidNoticeTask = Task { [weak self, clock] in
+                await clock.sleep(wait)
+                guard !Task.isCancelled else { return }
+                self?.sayUnsaidNotices()
+            }
+            return
+        }
+        // Whoever copied the text has found it already.
+        let notices = unsaidNotices.filter { !inserter.clipboardHolds($0.dictation.record.finalText) }
+        unsaidNotices = []
+        var texts: [String] = []
+        for notice in notices {
+            guard let text = notice.text(), !texts.contains(text) else { continue }
+            texts.append(text)
+            if notice.isIssue, lastIssue == nil { lastIssue = text }
+        }
+        guard !texts.isEmpty else { return }
+        let notice = texts.joined(separator: "\n")
+        explainsAfterSaving = true
+        defer { explainsAfterSaving = false }
+        set(.notice(notice, requiresAttention: true))
+        resetLater(after: 3)
     }
 
     /// `openRecovery` shows Home when this failure kept audio for retry.
@@ -569,11 +618,26 @@ public final class DictationPipeline {
     /// waiting seconds in real time.
     var resetDelayScale: Double = 1
 
+    /// The time behind recording limits, the release grace, send windows and notice resets.
+    /// Tests replace it, so a sequence of steps always runs the same way (AD-316).
+    struct Clock {
+        /// Seconds since the Mac started, not counting sleep.
+        var uptime: @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+        var date: @MainActor () -> Date = { Date() }
+        /// Returns early when its task is cancelled.
+        var sleep: @MainActor (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
+    }
+    var clock = Clock()
+    /// Writes one dictation to History off the main actor; tests make it slow or fail.
+    var saveToHistory: @Sendable (HistoryStore, DictationRecord, [Float]?) async throws -> DictationRecord = { store, record, samples in
+        try await Task.detached { try store.save(record, samples: samples) }.value
+    }
+
     /// An earlier timer must not clear a newer failure or notice.
     func resetLater(after seconds: Double) {
         let delay = seconds * resetDelayScale
-        resetTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
+        resetTask = Task { [weak self, clock] in
+            await clock.sleep(delay)
             guard !Task.isCancelled else { return }
             self?.set(.idle)
         }

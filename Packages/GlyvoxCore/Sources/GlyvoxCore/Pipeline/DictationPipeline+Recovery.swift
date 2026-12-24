@@ -136,6 +136,8 @@ extension DictationPipeline {
     public func retryRecording(_ id: UUID? = nil) {
         guard !isBusy, let index = recoveryIndex(id) else { return }
         let recovery = recoveries[index]
+        // Its text is being saved right now, which ends this recording (AD-316).
+        guard !isSavingHistory || !unsavedHistory.contains(where: { $0.recoveryID == recovery.info.id }) else { return }
         let snapshot = recordingSnapshot(output: recovery.output, app: recovery.profileApp, request: recovery.request)
         generation = UUID()
         discardRefinementPreparation()

@@ -21,7 +21,9 @@ extension DictationPipeline {
 
     /// Saves pending dictations. Calls are serialized: a caller that arrives
     /// during another save waits for it, then saves anything it left behind.
-    public func retryHistorySave() async {
+    public func retryHistorySave() async { await saveHistory(quitting: false) }
+
+    private func saveHistory(quitting: Bool) async {
         while let running = historySaveTask {
             await running.value
             if unsavedHistory.isEmpty && historyStorageError == nil { return }
@@ -30,12 +32,12 @@ extension DictationPipeline {
         }
         guard !isMaintainingData else { return }
         isSavingHistory = true
-        let task = Task { @MainActor in await self.saveUnsavedHistory() }
+        let task = Task { @MainActor in await self.saveUnsavedHistory(quitting: quitting) }
         historySaveTask = task
         await task.value
     }
 
-    func saveUnsavedHistory() async {
+    private func saveUnsavedHistory(quitting: Bool) async {
         defer {
             isSavingHistory = false
             historySaveTask = nil
@@ -43,16 +45,18 @@ extension DictationPipeline {
         do {
             if historyStore == nil, let historyDirectory { historyStore = try HistoryStore(directory: historyDirectory) }
             guard let historyStore else { return }
-            while let pending = unsavedHistory.first {
+            // A running retry replaces its recording's text, so that text waits (AD-316).
+            // Quitting saves it all the same: the retry may never finish.
+            while let pending = unsavedHistory.first(where: { quitting || $0.recoveryID == nil || $0.recoveryID != retryingRecovery?.id }) {
                 let audio = settings.audioRetention == .off ? nil : pending.samples
                 let record = pending.record
-                let saved = try await Task.detached { try historyStore.save(record, samples: audio) }.value
+                let saved = try await saveToHistory(historyStore, record, audio)
                 lastSavedRecordID = saved.id
                 pending.recordID = saved.id
                 unsavedHistory.removeAll { $0 === pending }
                 if let id = pending.recoveryID { recoveries.removeAll { $0.info.id == id } }
             }
-            historyStorageError = nil
+            if unsavedHistory.isEmpty { historyStorageError = nil }
             saidHistoryIsUnsaved = false
         } catch {
             historyStorageError = FailureText.sentences(Self.unsavedHistoryNotice, error.localizedDescription)
@@ -80,6 +84,7 @@ extension DictationPipeline {
 
     /// Deleting an individual History entry also retires its in-memory shortcut.
     public func didDeleteDictation(_ id: Int64) {
+        unsaidNotices.removeAll { $0.dictation.recordID == id }
         guard lastSavedRecordID == id, unsavedHistory.isEmpty else { return }
         lastSavedRecordID = nil
         lastOutcome = nil
@@ -97,13 +102,15 @@ extension DictationPipeline {
         generation = UUID()
         discardRefinementPreparation()
         stopRequestedAt = nil
-        resetTask?.cancel()
+        // Also ends a notice whose timer would have done so (AD-316).
+        set(.idle)
         audioRevision += 1
     }
 
     public func endDataMaintenance() {
         isMaintainingData = false
         maintenanceReason = nil
+        sayUnsaidNotices()
     }
 
     /// Failed writes can remain in memory after the delivery task has ended.
@@ -113,7 +120,7 @@ extension DictationPipeline {
     /// Concurrent saves share the same queue and remove only committed entries.
     public func finishDeliveryForQuit() async {
         await finishPendingDelivery(flushClipboard: true)
-        if !Task.isCancelled, hasUnsavedDictations { await retryHistorySave() }
+        if !Task.isCancelled, hasUnsavedDictations { await saveHistory(quitting: true) }
     }
 
     /// Delivered dictations still saving history or restoring the clipboard.
@@ -159,7 +166,7 @@ extension DictationPipeline {
         if scope.removesAudio { recoveries = []; retryingRecovery = nil }
         if scope.removesHistory {
             lastSavedRecordID = nil; lastOutcomeGeneration = nil
-            lastOutcome = nil; reviewOutcome = nil; lastIssue = nil; historyStorageError = nil
+            lastOutcome = nil; reviewOutcome = nil; lastIssue = nil; historyStorageError = nil; unsaidNotices = []
         }
         audioStorageError = nil
         stopPreview()

@@ -436,11 +436,12 @@ extension DictationPipeline {
             var timings = timings
             await previousTail?.value
             if savesHistory { await self.retryHistorySave() }
-            if ownsState, self.generation == token, !self.state.isBusy {
+            if ownsState {
                 // The next recording can start while this tail runs. Never
                 // overwrite its HUD or announce a memory-only text as saved.
                 self.explainSaving(report, notice: notice, recordingNotice: recordingNotice, savesHistory: savesHistory,
-                                   isSaved: pending.recordID != nil, requiresAttention: noticeRequiresAttention)
+                                   dictation: pending, requiresAttention: noticeRequiresAttention,
+                                   isLatest: self.generation == token && !self.state.isBusy)
             }
             timings.historyMs = Self.elapsed(since: historyStarted)
             timings.processingMs = Self.elapsed(since: processingStarted)
@@ -466,28 +467,47 @@ extension DictationPipeline {
 
     /// What only the finished save can tell: where a text that waited for it is, and, once
     /// until saving works again, that History cannot be saved (AD-299). A text that is
-    /// nowhere else is mentioned every time.
+    /// nowhere else is mentioned every time, after a newer session if one has begun.
     private func explainSaving(_ report: DeliveryReport, notice: String?, recordingNotice: String?, savesHistory: Bool,
-                               isSaved: Bool, requiresAttention: Bool) {
+                               dictation: UnsavedDictation, requiresAttention: Bool, isLatest: Bool) {
         defer { explainsAfterSaving = false }
+        let isSaved = dictation.recordID != nil
         if report.waitsForSave {
-            explainsAfterSaving = !report.reviewDraft || report.refusedPaste || recordingNotice != nil
-            let text = [recordingNotice, report.notice(isSaved: isSaved)].compactMap { $0 }.joined(separator: "\n")
-            publishDeliveryNotice(text, requiresAttention: !isSaved || !report.reviewDraft || requiresAttention)
+            let matters = !report.reviewDraft || report.refusedPaste || recordingNotice != nil
+            let text = { @MainActor (isSaved: Bool) in
+                [recordingNotice, report.notice(isSaved: isSaved)].compactMap { $0 }.joined(separator: "\n")
+            }
+            guard isLatest else {
+                sayLater(dictation, isIssue: true) { matters || dictation.recordID == nil ? text(dictation.recordID != nil) : nil }
+                return
+            }
+            explainsAfterSaving = matters
+            publishDeliveryNotice(text(isSaved), requiresAttention: !isSaved || !report.reviewDraft || requiresAttention)
             if !isSaved { saidHistoryIsUnsaved = true }
         } else if savesHistory, !isSaved {
             let leftBehind = insertionEnabled && report.leftTextBehind
-            guard leftBehind || !saidHistoryIsUnsaved else { return }
-            explainsAfterSaving = true
+            guard leftBehind || (isLatest && !saidHistoryIsUnsaved) else { return }
             let warning = leftBehind ? Self.unsavedTextNotice : Self.unsavedHistoryNotice
+            guard isLatest else {
+                sayLater(dictation, isIssue: false) { dictation.recordID == nil ? [notice, warning].compactMap { $0 }.joined(separator: "\n") : nil }
+                return
+            }
+            explainsAfterSaving = true
             // Home already shows the storage error in a card of its own.
             publishDeliveryNotice([notice, warning].compactMap { $0 }.joined(separator: "\n"), requiresAttention: true, issue: notice)
             saidHistoryIsUnsaved = true
         }
     }
 
+    private func sayLater(_ dictation: UnsavedDictation, isIssue: Bool, _ text: @escaping @MainActor () -> String?) {
+        unsaidNotices.append(UnsaidNotice(dictation: dictation, isIssue: isIssue, text: text))
+        sayUnsaidNotices()
+    }
+
     private func publishDeliveryNotice(_ notice: String?, requiresAttention: Bool, issue: String?? = nil) {
         if let notice {
+            // The newer dictation failed the same way, so once is enough.
+            unsaidNotices.removeAll { $0.text() == notice }
             lastIssue = issue ?? notice
             set(.notice(notice, requiresAttention: requiresAttention))
             resetLater(after: 3)

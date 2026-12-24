@@ -37,7 +37,7 @@ extension DictationPipeline {
         recordingBadge = nil
         noteAcceptedPress()
         // Shortcut acceptance (after any Trigger Delay) or an automation start.
-        captureLatency = CaptureLatency(token: token, acceptedAt: ProcessInfo.processInfo.systemUptime)
+        captureLatency = CaptureLatency(token: token, acceptedAt: clock.uptime())
         recordingRequest = Task {
             await beginRecording(token: token)
             // Every early return or cancellation before the recording state ends
@@ -46,7 +46,7 @@ extension DictationPipeline {
                 if startingCapture == token, generation == token { abandonStartingCapture() }
                 releaseSpeechSessionPin(for: token)
             }
-            if recordingRequestID == token { recordingRequest = nil }
+            if recordingRequestID == token { recordingRequest = nil; sayUnsaidNotices() }
         }
     }
 
@@ -243,8 +243,8 @@ extension DictationPipeline {
             onRecordingBlocked?()
             return
         }
-        let captureStarted = ProcessInfo.processInfo.systemUptime
-        let captureStartedAt = Date()
+        let captureStarted = clock.uptime()
+        let captureStartedAt = clock.date()
         startingCapture = token
         startingCaptureStartedAt = captureStarted
         captureLatency?.engineID = asr.engineID
@@ -292,10 +292,10 @@ extension DictationPipeline {
         startShiftMonitor(token: token, snapshot: snapshot)
         startRefinementPreparation(context: contextAtStart, snapshot: snapshot, token: token)
 
-        let remaining = max(0, allowedSeconds - (ProcessInfo.processInfo.systemUptime - captureStarted))
+        let remaining = max(0, allowedSeconds - (clock.uptime() - captureStarted))
         autoStopTask?.cancel()
-        autoStopTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(remaining))
+        autoStopTask = Task { [weak self, clock] in
+            await clock.sleep(remaining)
             guard let self, self.isCurrent(token) else { return }
             // A release just before the limit already ended the speech: nothing is missing.
             if !self.stopping { self.limitStop = (token, limitNotice) }
@@ -314,8 +314,8 @@ extension DictationPipeline {
         stopping = true
         let end = releasedAt + Self.releaseGraceSeconds
         releaseTask = Task { @MainActor in
-            let wait = end - ProcessInfo.processInfo.systemUptime
-            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            let wait = end - clock.uptime()
+            if wait > 0 { await self.clock.sleep(wait) }
             guard self.isCurrent(token) else { return }
             self.stopping = false
             self.finishRecording(keepingSeconds: end - captureStarted)
@@ -363,21 +363,23 @@ extension DictationPipeline {
             // was still being captured (an Electron editor can take 1.5 s). Speech
             // already held is processed once the destination resolves; a release
             // before capture began, or a tap, cancels as before.
-            if startingCapture == generation, pendingStartupStop?.token != generation, let started = startingCaptureStartedAt,
-               ProcessInfo.processInfo.systemUptime - started >= Self.minimumRecordingSeconds {
-                pendingStartupStop = (generation, ProcessInfo.processInfo.systemUptime)
+            if startingCapture == generation, let started = startingCaptureStartedAt,
+               clock.uptime() - started >= Self.minimumRecordingSeconds {
+                // Holding and letting go again meanwhile starts nothing, so the first
+                // release still counts (AD-316).
+                if pendingStartupStop?.token != generation { pendingStartupStop = (generation, clock.uptime()) }
                 return
             }
             cancel()
             return
         }
         guard state == .recording, !stopping else { return }
-        stopRequestedAt = ProcessInfo.processInfo.systemUptime
+        stopRequestedAt = clock.uptime()
         stopping = true
         quiesceEnginePreview()
         let token = generation
         releaseTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(Self.releaseGraceSeconds))
+            await self.clock.sleep(Self.releaseGraceSeconds)
             guard self.isCurrent(token) else { return }
             self.stopping = false
             self.finishRecording()
@@ -388,7 +390,7 @@ extension DictationPipeline {
     /// before the recording state began.
     func finishRecording(keepingSeconds: Double? = nil) {
         guard state == .recording, let snapshot = recordingAtStart else { return }
-        if stopRequestedAt == nil { stopRequestedAt = ProcessInfo.processInfo.systemUptime }
+        if stopRequestedAt == nil { stopRequestedAt = clock.uptime() }
         autoStopTask?.cancel()
         releaseTask?.cancel()
         stopping = false
@@ -406,7 +408,7 @@ extension DictationPipeline {
         }
         recordingAtStart = nil
         let seconds = Double(samples.count) / AudioRecorder.sampleRate
-        let heldSeconds = recordingStartedAt.map { Date().timeIntervalSince($0) } ?? 0
+        let heldSeconds = recordingStartedAt.map { clock.date().timeIntervalSince($0) } ?? 0
         lastRecordingDuration = seconds
         recordingStartedAt = nil
         recordingLimit = nil
@@ -415,11 +417,17 @@ extension DictationPipeline {
             live?.cancel()
             discardRefinementPreparation()
             releaseSpeechSessionPin()
+            let notice = recordingNotice(for: generation)
             clearRecordingNotice(for: generation)
             if samples.isEmpty, heldSeconds >= Self.noAudioNoticeSeconds {
                 // The input ran without delivering anything (AD-160): say so rather
                 // than treat it like a tap too short to record.
                 fail(AudioRecorderError.noAudio(snapshot.microphone.displayName).localizedDescription)
+                return
+            }
+            if let notice {
+                // Too little arrived to be a tap: the microphone fell silent (AD-316).
+                fail(notice)
                 return
             }
             set(.idle)

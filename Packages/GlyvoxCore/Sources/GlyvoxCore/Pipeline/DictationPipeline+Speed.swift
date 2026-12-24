@@ -168,13 +168,13 @@ extension DictationPipeline {
               !snapshot.request.triggerUsesShift, snapshot.output.target == .cursor,
               insertionEnabled, !settings.isOnboardingPractice else { return }
         var wasDown = modifierFlags() & Hotkey.maskShift != 0
-        shiftMonitor = Task { @MainActor [weak self] in
+        shiftMonitor = Task { @MainActor [weak self, clock] in
             while !Task.isCancelled {
                 guard let self, self.isCurrent(token), self.isRecording else { return }
                 let down = self.modifierFlags() & Hotkey.maskShift != 0
                 if down && !wasDown { self.sendLocked.toggle() }
                 wasDown = down
-                try? await Task.sleep(for: .milliseconds(30))
+                await clock.sleep(0.03)
             }
         }
     }
@@ -195,10 +195,10 @@ extension DictationPipeline {
         isSendPending = true
         sendCancelled = false
         defer { isSendPending = false }
-        let deadline = (stopRequested ?? ProcessInfo.processInfo.systemUptime) + window
-        while ProcessInfo.processInfo.systemUptime < deadline {
+        let deadline = (stopRequested ?? clock.uptime()) + window
+        while clock.uptime() < deadline {
             guard !sendCancelled, isCurrent(token) else { return nil }
-            try? await Task.sleep(for: .milliseconds(20))
+            await clock.sleep(0.02)
         }
         guard !sendCancelled, isCurrent(token) else { return nil }
         if let pressReturn { return await pressReturn(target) }
