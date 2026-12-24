@@ -282,8 +282,21 @@ speaker identification.
 The document saves returned file and job IDs before the next request. Resume
 reuses those IDs instead of uploading again. Completion deletes known provider
 resources; document deletion and app cleanup also perform that cleanup first.
-A failed cleanup keeps its IDs and error for retry. Cancellation preserves the
+A failed cleanup keeps its IDs and error for retry. An upload or job whose ID cannot
+be saved is deleted at once, since nothing could name it later. That is one attempt: Soniox
+refuses to delete a job it is still processing, so such a job's text can stay there until
+its 30-day limit. Cancellation preserves the
 job for Resume; it does not assert that provider-side processing stopped.
+
+`TranscriptionQueue` removes nothing before its saved list says that a file is finished:
+its working copy, and the recording or transcript a job was asked not to keep, go only
+after `transcription-queue.json` is written, and launch repeats a removal that a crash cut off. A list
+that could not be saved is saved again before Glyvox quits. A finished cloud file
+first loses its copy at the provider, also when a crash came in between. A file that
+starts over uses the recording it already imported (`importedID`), or its working copy
+when that recording is gone. Launch empties `MediaStaging`, which holds only copies of
+work that was running. A queued recording has no working copy: while its audio is missing,
+every try fails on the same transcript, which continues once the audio is back.
 
 ## Editing, exports and summary
 

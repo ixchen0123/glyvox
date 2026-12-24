@@ -36,6 +36,11 @@ public final class MediaJobRunner {
     public typealias WindowDecoder = @Sendable ([Float], Double, ASRConfig) async throws -> MediaWindow
     public typealias SpeakerDecoder = @Sendable (URL, Double) async throws -> [SpeakerInterval]
     public typealias RemoteCleanup = @Sendable (TranscriptDocument) async throws -> Void
+    /// Saves the provider's file and job IDs before it goes on to the next request.
+    typealias RemoteCheckpoint = @Sendable (String?, String?) async throws -> Void
+    typealias CloudTranscriber = @Sendable (URL, TranscriptDocument, @escaping RemoteCheckpoint) async throws -> [TranscriptWord]
+    /// Tests replace the provider; the app always uses Soniox.
+    @ObservationIgnored var cloudTranscriber: CloudTranscriber?
     @ObservationIgnored private let windowDecoder: WindowDecoder
     @ObservationIgnored private let windowTimeout: TimeInterval
     @ObservationIgnored private let speakerDecoder: SpeakerDecoder?
@@ -366,10 +371,12 @@ public final class MediaJobRunner {
         try await persist { $0.issue = nil; $0.stage = .transcribing }
         if !initial.transcriptionComplete {
             if initial.configuration.engine == .soniox {
-                let key = try TranscriptionHTTP.requireKey(await credentialReader(initial.configuration.asr.keyRef), provider: "Soniox")
-                let cloud = SonioxMediaTranscriber(key: key)
-                let words = try await cloud.transcribe(url: url, stagingDirectory: directory.appendingPathComponent("MediaStaging"), document: initial) { [weak self] file, job in
-                    try await self?.saveRemoteIDs(file, job)
+                let checkpoint: RemoteCheckpoint = { [weak self] file, job in try await self?.saveRemoteIDs(file, job) }
+                let words: [TranscriptWord]
+                if let cloudTranscriber { words = try await cloudTranscriber(url, initial, checkpoint) } else {
+                    let key = try TranscriptionHTTP.requireKey(await credentialReader(initial.configuration.asr.keyRef), provider: "Soniox")
+                    words = try await SonioxMediaTranscriber(key: key).transcribe(url: url,
+                        stagingDirectory: directory.appendingPathComponent("MediaStaging"), document: initial, checkpoint: checkpoint)
                 }
                 try Task.checkCancellation()
                 try await persist { $0.words = words; $0.completedSeconds = asset.duration; $0.transcriptionComplete = true; $0.rebuildTurns() }

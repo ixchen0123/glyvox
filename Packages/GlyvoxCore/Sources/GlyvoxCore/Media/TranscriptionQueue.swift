@@ -45,6 +45,7 @@ public final class TranscriptionQueue {
     public let inputsDirectory: URL
     @ObservationIgnored private let resultsDirectory: URL
     @ObservationIgnored private let file: URL
+    @ObservationIgnored private let directory: URL
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let runner: MediaJobRunner
     @ObservationIgnored private let resolve: @MainActor (TranscriptionJobOptions) async throws -> MediaRequest
@@ -62,11 +63,15 @@ public final class TranscriptionQueue {
     /// The saved list is still in place but was not read, so nothing may replace it and the
     /// files its jobs wait for must stay.
     @ObservationIgnored private var hasUnreadList = false
+    /// The saved list is behind, because the last attempt to save it failed.
+    @ObservationIgnored private var isUnsaved = false
     @ObservationIgnored private var suspensions = 0
     @ObservationIgnored private var isMaintainingData = false
     /// The engine ended a file nobody stopped, so the next attempt waits.
     @ObservationIgnored private var backsOff = false
     @ObservationIgnored private var pump: Task<Void, Never>?
+    /// What finished files leave behind, until the list is saved.
+    @ObservationIgnored private var removals: [() -> Void] = []
     @ObservationIgnored private var resumption: Task<Void, Never>?
     @ObservationIgnored private var expiry: Task<Void, Never>?
     private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "queue")
@@ -80,6 +85,7 @@ public final class TranscriptionQueue {
                 sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.history = history; self.runner = runner; self.resolve = resolve; self.allowed = allowed
         self.resumeDelay = resumeDelay; self.now = now; self.sleep = sleep
+        self.directory = directory
         file = directory.appendingPathComponent("transcription-queue.json")
         inputsDirectory = directory.appendingPathComponent("TranscriptionInputs", isDirectory: true)
         resultsDirectory = directory.appendingPathComponent("TranscriptionResults", isDirectory: true)
@@ -108,6 +114,8 @@ public final class TranscriptionQueue {
     /// Call once, only by the app copy that holds the data lease.
     public func start() {
         guard !started else { return }
+        // An import that a crash cut off. A job of the window may be using the folder already.
+        if allowed() { MediaJobRunner.removeLeftovers(in: directory) }
         load()
         started = true
         purgeExpired()
@@ -121,6 +129,9 @@ public final class TranscriptionQueue {
         suspensions += 1
         yield()
         await pump?.value
+        // The last chance before quitting: a file that finished while the list could not be
+        // saved would otherwise be transcribed again.
+        if isUnsaved { persist() }
     }
     public func resumeWork() {
         suspensions = max(0, suspensions - 1)
@@ -175,7 +186,7 @@ public final class TranscriptionQueue {
         if removesAudio {
             try remove(inputsDirectory)
             edit { item in
-                item.input = nil
+                item.input = nil; item.importedID = nil
                 guard !item.state.isFinished else { return }
                 item.state = .cancelled; item.finishedAt = now()
             }
@@ -186,7 +197,7 @@ public final class TranscriptionQueue {
         // Its text stays; the next launch finds the audio gone.
         guard !hasUnreadList else { return }
         // A repeated reset step leaves no new file in an emptied data folder.
-        if jobs.isEmpty, unknownJobs.isEmpty { try remove(file); issue = nil } else { try save() }
+        if jobs.isEmpty, unknownJobs.isEmpty { try remove(file); issue = nil; saved() } else { try save() }
     }
 
     // MARK: - Jobs
@@ -237,11 +248,7 @@ public final class TranscriptionQueue {
     /// `withoutSpeakers` finishes a file whose speaker identification failed, from
     /// its last checkpoint and without telling speakers apart.
     public func retry(jobID: String, withoutSpeakers: Bool = false) throws {
-        guard let job = job(jobID) else { throw TranscriptionQueueError.notFound }
-        if withoutSpeakers, job.options.identifySpeakers {
-            for item in job.items where item.state == .failed { edit(jobID, item.id) { $0.withoutSpeakers = true } }
-        }
-        try requeue(jobID, from: .failed)
+        try requeue(jobID, from: .failed, withoutSpeakers: withoutSpeakers)
     }
 
     /// Forgets a finished job, with its held results and staged files.
@@ -362,8 +369,15 @@ public final class TranscriptionQueue {
     /// Starts the runner, or returns a transcript that was already complete.
     private func begin(_ job: TranscriptionJob, _ item: TranscriptionItem, _ request: MediaRequest) async throws -> TranscriptDocument? {
         if let id = item.documentID, let saved = try history.document(id: id) {
-            if saved.stage == .completed { return saved }
-            if let recordingID = saved.recordingID, let recording = try history.recording(id: recordingID) {
+            if saved.stage == .completed {
+                // The provider's copy may still wait to be deleted, and only this document names it.
+                try await runner.cleanRemote(documentID: id)
+                return try history.document(id: id) ?? saved
+            }
+            if let recordingID = saved.recordingID, let recording = try history.recording(id: recordingID),
+               // Without its audio a file starts over from its working copy. A recording has none:
+               // its one transcript waits until the audio is back.
+               item.recordingID != nil || history.audioURL(for: recording) != nil {
                 if saved.configuration.dictation == request.dictation?.selection {
                     // A submitted cloud job can only be collected as it was sent.
                     let dropsSpeakers = item.withoutSpeakers && (saved.configuration.engine == .local || saved.remoteJobID == nil)
@@ -372,6 +386,7 @@ public final class TranscriptionQueue {
                 }
                 // The profile changed since the checkpoint. One transcript never
                 // mixes two setups, so this file starts over on the same audio.
+                guard history.audioURL(for: recording) != nil else { throw MediaError.unavailable }
                 try await runner.cleanRemote(documentID: id)
                 try history.deleteDocument(id: id)
                 edit(job.id, item.id) { $0.documentID = nil }
@@ -383,6 +398,8 @@ public final class TranscriptionQueue {
         if let id = item.recordingID {
             guard let recording = try history.recording(id: id) else { throw TranscriptionQueueError.notFound }
             runner.transcribeRecording(recording, configuration: request.configuration, dictation: request.dictation, title: item.title)
+        } else if let id = item.importedID, let recording = try history.recording(id: id), history.audioURL(for: recording) != nil {
+            runner.transcribeRecording(recording, configuration: request.configuration, dictation: request.dictation, title: item.title)
         } else {
             guard let input = item.input else { throw TranscriptionQueueError.notFound }
             runner.importFile(try stagedURL(input), configuration: request.configuration, dictation: request.dictation, title: item.title)
@@ -392,9 +409,12 @@ public final class TranscriptionQueue {
 
     /// Saved as soon as the transcript exists, so a restart continues it.
     private func noteDocument() {
-        guard let running, let id = runner.document?.id,
+        guard let running, let document = runner.document, case let id = document.id,
               let item = job(running.jobID)?.items.first(where: { $0.id == running.itemID }), item.documentID != id else { return }
-        edit(running.jobID, running.itemID) { $0.documentID = id }
+        edit(running.jobID, running.itemID) {
+            $0.documentID = id
+            if $0.recordingID == nil { $0.importedID = document.recordingID }
+        }
         persist()
     }
 
@@ -416,26 +436,30 @@ public final class TranscriptionQueue {
             try createPrivateDirectory(resultsDirectory)
             try write(JSONEncoder().encode(document), to: resultURL(item.id))
         }
-        if let input = item.input { try? FileManager.default.removeItem(at: inputsDirectory.appendingPathComponent(input)) }
         let notices = [document.issue, document.gapNotice].compactMap { $0 }
         edit(job.id, item.id) {
             $0.state = .done; $0.finishedAt = now(); $0.input = nil; $0.documentID = document.id
             $0.holdsResult = keep == .none; $0.notice = notices.isEmpty ? nil : FailureText.sentences(notices)
         }
-        // The result is safe before anything is removed; launch repeats a removal
-        // that a crash interrupted.
+        // Nothing goes before the saved list says the file is finished: a list that still
+        // names it as unfinished needs its audio after a restart (AD-322). Launch repeats
+        // a removal that a crash interrupted.
+        removals.append { [weak self] in
+            guard let self else { return }
+            if let input = item.input { try? FileManager.default.removeItem(at: inputsDirectory.appendingPathComponent(input)) }
+            applyKeep(job, item, document)
+        }
         persist()
-        applyKeep(job.id, item.id, document)
         if keep == .none { scheduleExpiry() }
     }
 
-    private func applyKeep(_ jobID: String, _ itemID: String, _ document: TranscriptDocument) {
-        guard let job = job(jobID), let item = job.items.first(where: { $0.id == itemID }),
-              item.recordingID == nil, job.options.keep != .all else { return }
+    /// The job may have left the list since: what it was asked not to keep goes all the same.
+    private func applyKeep(_ job: TranscriptionJob, _ item: TranscriptionItem, _ document: TranscriptDocument) {
+        guard item.recordingID == nil, job.options.keep != .all else { return }
         do {
             if job.options.keep == .none {
                 try history.deleteDocument(id: document.id)
-                edit(jobID, itemID) { $0.documentID = nil }
+                edit(job.id, item.id) { $0.documentID = nil }
             }
             if let recording = document.recordingID { try history.deleteRecording(id: recording) }
         } catch {
@@ -451,15 +475,19 @@ public final class TranscriptionQueue {
               let id = item.documentID, let document = try? history.document(id: id),
               // Provider-owned copies must be cleaned first; that document stays visible.
               document.remoteFileID == nil, document.remoteJobID == nil else { return }
-        applyKeep(jobID, itemID, document)
+        applyKeep(job, item, document)
     }
 
-    private func requeue(_ jobID: String, from state: TranscriptionItem.State) throws {
+    private func requeue(_ jobID: String, from state: TranscriptionItem.State, withoutSpeakers: Bool = false) throws {
         guard let job = job(jobID) else { throw TranscriptionQueueError.notFound }
-        for item in job.items where item.state == state && (item.input != nil || item.recordingID != nil || item.documentID != nil) {
-            edit(jobID, item.id) { $0.state = $0.documentID == nil ? .queued : .paused; $0.error = nil; $0.finishedAt = nil }
+        let before = jobs
+        for item in job.items where item.state == state && (item.input != nil || item.recordingID != nil || item.documentID != nil || item.importedID != nil) {
+            edit(jobID, item.id) {
+                $0.state = $0.documentID == nil ? .queued : .paused; $0.error = nil; $0.finishedAt = nil
+                if withoutSpeakers, job.options.identifySpeakers { $0.withoutSpeakers = true }
+            }
         }
-        try save()
+        do { try save() } catch { jobs = before; throw error }
         kick()
     }
 
@@ -524,18 +552,27 @@ public final class TranscriptionQueue {
         for job in jobs where job.options.keep != .all {
             for item in job.items where item.state == .done && item.recordingID == nil {
                 guard let id = item.documentID, let document = try? history.document(id: id), document.recordingID != nil else { continue }
-                applyKeep(job.id, item.id, document)
+                applyKeep(job, item, document)
             }
         }
     }
 
     private func save() throws {
+        isUnsaved = true
         if hasUnreadList {
             guard UnreadableFile.setAside(file) != nil else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: file.path]) }
             hasUnreadList = false
         }
         try write(JSONEncoder().encode(Saved(jobs: jobs, unknown: unknownJobs)), to: file)
         issue = unknownJobsIssue
+        saved()
+    }
+    /// The disk now holds what `jobs` says, so nothing there names what finished files leave.
+    private func saved() {
+        isUnsaved = false
+        let due = removals
+        removals = []
+        due.forEach { $0() }
     }
     private var unknownJobsIssue: String? {
         guard !unknownJobs.isEmpty else { return nil }

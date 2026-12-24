@@ -46,7 +46,7 @@ public struct SonioxMediaTranscriber: Sendable {
             guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else { throw TranscriberError.invalidResponse }
             struct File: Decodable { var id: String }
             fileID = try checkedID(JSONDecoder().decode(File.self, from: data).id)
-            try await checkpoint(fileID, nil)
+            try await save(file: fileID, job: nil, checkpoint)
         }
         guard let fileID else { throw TranscriberError.invalidResponse }
         _ = try checkedID(fileID)
@@ -60,7 +60,7 @@ public struct SonioxMediaTranscriber: Sendable {
             if let language = try SpeechLanguagePolicy.resolve(document.configuration.asr).language { body["language_hints"] = [language] }
             create.httpBody = try JSONSerialization.data(withJSONObject: body)
             jobID = try checkedID(await http.decode(Job.self, from: create).id)
-            try await checkpoint(fileID, jobID)
+            try await save(file: fileID, job: jobID, checkpoint)
         }
         guard let jobID else { throw TranscriberError.invalidResponse }
         _ = try checkedID(jobID)
@@ -82,6 +82,15 @@ public struct SonioxMediaTranscriber: Sendable {
             guard let start = token.start_ms, let end = token.end_ms, start.isFinite, end.isFinite,
                   start >= 0, end >= start, !token.text.hasPrefix("<|") else { return nil }
             return TranscriptWord(start: start / 1000, end: end / 1000, text: token.text, speaker: token.speaker)
+        }
+    }
+    /// Deletes what was just created when its ID cannot be saved, since nothing could delete it
+    /// later. A file whose job was not saved is still named by the document.
+    private func save(file: String?, job: String?, _ checkpoint: @Sendable (String?, String?) async throws -> Void) async throws {
+        do { try await checkpoint(file, job) } catch {
+            // A cancelled task could not send the request.
+            await Task { try? await cleanup(fileID: job == nil ? file : nil, jobID: job) }.value
+            throw error
         }
     }
     public func cleanup(fileID: String?, jobID: String?) async throws {

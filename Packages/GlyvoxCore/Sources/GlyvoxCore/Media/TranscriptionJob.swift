@@ -69,6 +69,8 @@ public struct TranscriptionItem: Codable, Identifiable, Sendable, Equatable {
     public internal(set) var input: String?
     /// Set when the item transcribes a recording Transcribe already owns.
     public let recordingID: String?
+    /// The recording made from `input`. A file that starts over uses it again instead of adding a second one.
+    var importedID: String?
     public internal(set) var state: State = .queued
     /// The transcript in Transcribe. Cleared once `keep` removed it.
     public internal(set) var documentID: String?
