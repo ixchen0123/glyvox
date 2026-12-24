@@ -131,7 +131,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                 let result = try await engine.transcribe(samples: samples, hints: hints)
                 XCTAssertEqual(result.text, "中文 English")
                 XCTAssertEqual(result.language, "zh")
-                XCTAssertEqual(result.engine, ASRConfig(kind: kind).engineID)
+                XCTAssertEqual(result.engine, ASRConfig(kind: kind, model: kind == .mistral ? "voxtral-mini-latest" : "").engineID)
                 s.invalidateAndCancel()
             }
             let s = session { _ in .init(status: 429, body: "quota") }
@@ -177,7 +177,8 @@ final class AdditionalCloudSpeechTests: XCTestCase {
         do {
             for reply in [
                 "{\"id\":\"\(jobID)\",\"status\":\"error\",\"error\":\"Preview unavailable\"}",
-                "{\"id\":\"\(jobID)\",\"status\":\"completed\",\"text\":\"Wrong model\",\"speech_model_used\":\"universal-3-5-pro\"}"
+                "{\"id\":\"\(jobID)\",\"status\":\"completed\",\"text\":\"Wrong model\",\"speech_model_used\":\"universal-3-5-pro\"}",
+                "{\"id\":\"\(jobID)\",\"status\":\"completed\",\"text\":\"Wrong model\",\"speech_model_used\":\"assemblyai-stt-3-7\"}"
             ] {
                 let deleted = expectation(description: "Failed preview job deleted")
                 let submittedModels = Locked<[[String]]>([])
@@ -201,7 +202,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                     XCTFail("Expected preview error")
                 } catch TranscriberError.providerFailure(let provider, let message) {
                     XCTAssertEqual(provider, "AssemblyAI")
-                    XCTAssertTrue(message == "The speech provider couldn’t process the recording. Try again or choose another model in Models. (Preview unavailable)" || message.contains("AssemblyAI used universal-3-5-pro"))
+                    XCTAssertTrue(message == "The speech provider couldn’t process the recording. Try again or choose another model in Models. (Preview unavailable)" || message.contains("AssemblyAI used "))
                 } catch { XCTFail("\(error)") }
                 XCTAssertEqual(submittedModels.value, [["universal-3-6-pro-preview"]])
                 await fulfillment(of: [deleted], timeout: 1)

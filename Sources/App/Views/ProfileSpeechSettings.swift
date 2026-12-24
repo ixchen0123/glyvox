@@ -25,7 +25,7 @@ struct ProfileSpeechSettings: View {
 
     private var cloudChoices: [Choice] {
         EndpointPreset.asr.flatMap { preset in
-            SpeechModelInfo.models(for: preset.kind).map { model in
+            SpeechModelInfo.offered(for: preset.kind).map { model in
                 var config = container.settings.asr
                 config.select(preset.kind)
                 config.selectModel(model.id)

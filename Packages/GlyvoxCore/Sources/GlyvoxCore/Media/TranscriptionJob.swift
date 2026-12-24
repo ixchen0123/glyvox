@@ -132,7 +132,7 @@ extension MediaConfiguration {
         self.expectedSpeakerCount = expectedSpeakerCount
         chineseScript = asr.chineseScript
         switch asr.kind {
-        case .soniox: return
+        case .soniox: sonioxModel = asr.speechModelID
         case .whisperKit:
             guard let model = LocalModel.allCases.first(where: { Self.whisperVariant(for: $0)?.rawValue == asr.whisperModel }) else {
                 throw MediaError.unsupportedModel

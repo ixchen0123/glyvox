@@ -50,7 +50,7 @@ final class QuickTranscriptionTests: XCTestCase {
         XCTAssertFalse(timed)
         container.settings.transcribesWithTimestamps = false
 
-        for config in [ASRConfig(kind: .soniox), ASRConfig(kind: .parakeet, language: "zh")] {
+        for config in [ASRConfig(kind: .soniox, model: "stt-async-v6"), ASRConfig(kind: .parakeet, language: "zh")] {
             container.settings.asr = config
             XCTAssertTrue(container.transcriptionAsksFirst, config.kind.rawValue)
             let started = await starts()

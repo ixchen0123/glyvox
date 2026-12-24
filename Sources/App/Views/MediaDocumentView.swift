@@ -345,7 +345,7 @@ struct MediaDocumentEditor: View {
     private var metadata: String {
         var parts = [ClockTime.dateTime(document.createdAt)]
         if let duration { parts.append(HistoryRecordingControls.time(duration)) }
-        parts.append(document.configuration.engine == .local ? document.configuration.selectedModelTitle : "Soniox")
+        parts.append(document.configuration.selectedModelTitle)
         if document.configuration.dictation != nil { parts.append(MediaProcessingCopy.plain) }
         if document.configuration.usesSegmentTiming { parts.append(String(localized: "Segment timestamps")) }
         return parts.joined(separator: " · ")

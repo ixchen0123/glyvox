@@ -33,6 +33,21 @@ final class ModelRetirementTests: ControlTestCase {
                        "GPT-4o Transcribe, used by “Email”, may have been retired on \(date). Choose another model.")
     }
 
+    /// AD-344: whoever reads that a model goes away also reads that its replacement can be chosen now.
+    func testMistralsReplacementIsNamedOnHomeAndInModels() throws {
+        let voxtral = try retirement(.mistral, "voxtral-mini-latest"), date = voxtral.dateText(.long)
+        let replacement = "The provider’s replacement, Voxtral Mini Transcribe 3 (Preview), is already in Models."
+        func message(_ use: SpeechModelRetirementNotice.Use, _ now: Date) -> String {
+            SpeechModelRetirementNotice(retirement: voxtral, use: use).message(at: now)
+        }
+        XCTAssertEqual(message(.appDefault, voxtral.date.addingTimeInterval(-1)),
+                       "Voxtral Mini Transcribe stops working on \(date). Choose another model. \(replacement)")
+        XCTAssertEqual(message(.profiles(["Email"]), voxtral.date),
+                       "Voxtral Mini Transcribe, used by “Email”, may have been retired on \(date). Choose another model. \(replacement)")
+        XCTAssertEqual(ModelRetirementTag.detail(voxtral),
+                       "\(replacement) Date as of \(voxtral.checkedText(.long)). The provider may change it.")
+    }
+
     /// The details say whose date it is, so only OpenRouter's may be the maker's.
     func testDetailsSayWhereTheDateComesFrom() throws {
         let gpt = try retirement(.openAI, "gpt-4o-transcribe"), whisper = try retirement(.openRouter, "openai/whisper-1")
@@ -42,7 +57,7 @@ final class ModelRetirementTests: ControlTestCase {
         let soniox = try retirement(.soniox, "stt-async-v5")
         XCTAssertEqual(ModelRetirementTag.label(soniox), "Switches automatically: \(soniox.dateText(.abbreviated))")
         XCTAssertEqual(ModelRetirementTag.detail(soniox),
-                       "Soniox v6 takes over on \(soniox.dateText(.long)). You don’t need to do anything. Date as of \(checked). The provider may change it.")
+                       "Soniox v6 takes over on \(soniox.dateText(.long)). You can choose it now or do nothing. Date as of \(checked). The provider may change it.")
         for entry in SpeechModelRetirement.all where !entry.isAnnounced {
             XCTAssertEqual(entry.kind, .openRouter)
             let maker = entry.model.hasPrefix("openai/") ? "OpenAI" : "Mistral"
@@ -83,6 +98,13 @@ final class ModelRetirementTests: ControlTestCase {
         XCTAssertEqual(replaced.first?["state"], "ok")
         XCTAssertNil(replaced.first?["next"]?.stringValue)
         XCTAssertTrue(replaced.first?["message"]?.stringValue?.contains("AssemblyAI-STT-3.7 on 2027-03-01") == true)
+        XCTAssertTrue(replaced.first?["message"]?.stringValue?.contains("assemblyai-stt-3-7 can be chosen now") == true)
+
+        container.settings.asr.select(.mistral)
+        container.settings.asr.selectModel("voxtral-mini-latest")
+        let voxtral = try await warnings()
+        XCTAssertEqual(voxtral.first?["state"], "warning")
+        XCTAssertTrue(voxtral.first?["message"]?.stringValue?.contains("(voxtral-mini-transcribe-3-0), can be chosen now") == true)
     }
 
     /// The model, the day and what becomes of a dictation afterwards.

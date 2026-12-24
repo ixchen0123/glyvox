@@ -57,7 +57,7 @@ public struct SonioxMediaTranscriber: Sendable {
         if jobID == nil {
             var create = request("transcriptions", method: "POST")
             create.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            var body: [String: Any] = ["model": "stt-async-v5", "file_id": fileID,
+            var body: [String: Any] = ["model": document.configuration.asr.speechModelID, "file_id": fileID,
                 "enable_speaker_diarization": document.configuration.identifySpeakers,
                 "enable_language_identification": true]
             if let language = try SpeechLanguagePolicy.resolve(document.configuration.asr).language { body["language_hints"] = [language] }

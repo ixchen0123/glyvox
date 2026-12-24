@@ -112,16 +112,12 @@ private struct TranscribeOptions: View {
         SoftSection(title: "Options") {
             SettingPickerRow(title: "Speech model", detail: nil) {
                 Picker("Speech model", selection: Binding(
-                    get: { transcribe.configuration.engine == .soniox ? "soniox" : transcribe.configuration.selectedModelID },
+                    get: { transcribe.configuration.selectedModelID },
                     set: { id in
-                        if id == "soniox" {
-                            transcribe.configuration.engine = .soniox
-                        } else {
-                            transcribe.configuration.engine = .local
-                            transcribe.configuration.selectModelChoice(id)
-                        }
+                        transcribe.configuration.engine = .local
+                        transcribe.configuration.selectModelChoice(id)
                     })) {
-                    ForEach(Self.choices, id: \.id) { choice in
+                    ForEach(Self.choices(for: transcribe.configuration), id: \.id) { choice in
                         Text(verbatim: choice.title).tag(choice.id)
                     }
                 }
@@ -144,7 +140,7 @@ private struct TranscribeOptions: View {
     }
 
     /// Media models that suit an iPhone, plus Soniox with your own key.
-    static var choices: [(id: String, title: String)] {
+    static func choices(for configuration: MediaConfiguration) -> [(id: String, title: String)] {
         var choices: [(String, String)] = [(MediaConfiguration.LocalModel.apple.rawValue, "Apple Speech")]
         for id in ["parakeet-v3-int4", "parakeet-v3", "parakeet-v2", "parakeet-ja"] {
             if let model = CoreMLSpeechModelCatalog.model(id) { choices.append(("coreml:\(id)", model.title)) }
@@ -154,7 +150,7 @@ private struct TranscribeOptions: View {
         for id in ["sensevoice-small", "whisper-small", "whisper-base"] {
             if let model = GGUFModelCatalog.model(id) { choices.append(("gguf:\(id)", model.title)) }
         }
-        choices.append(("soniox", "Soniox"))
+        choices += configuration.sonioxChoices.map { ($0.id, $0.title) }
         return choices.map { (id: $0.0, title: $0.1) }
     }
 }

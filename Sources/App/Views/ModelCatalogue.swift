@@ -500,7 +500,10 @@ enum ModelColumnWidths {
         let heading = font(.detail, .medium)
         let rating = digits(.supporting)
         let notRated = String(localized: "Not rated")
-        let prices = ASRProviderKind.allCases.flatMap { SpeechModelInfo.models(for: $0).map(\.price) }
+        // A price range takes two lines, broken after its dash, so one model with two prices
+        // does not narrow every name in the table.
+        let prices = ASRProviderKind.allCases.flatMap { SpeechModelInfo.models(for: $0) }
+            .flatMap { $0.price.replacing(/[–〜]/) { "\($0.output)\n" }.components(separatedBy: "\n") }
         let widths = Widths(
             speed: max(40 * floor, widest([String(localized: "Speed")], heading),
                        widest([ModelRating.label(5), "888×", notRated], rating)),

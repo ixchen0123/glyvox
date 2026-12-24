@@ -1003,7 +1003,7 @@ public struct EndpointPreset: Identifiable, Sendable, Equatable {
               consoleURL: URL(string: "https://console.deepgram.com")!, pricingURL: URL(string: "https://deepgram.com/pricing")!),
         .init(kind: .assemblyAI, name: "AssemblyAI", baseURL: "https://api.assemblyai.com/v2",
               keyRef: "asr.assemblyai", purpose: "Batch accuracy & vocabulary",
-              price: String(localized: "See pricing", bundle: .module),
+              price: NumberText.dollarsPerHour(0.21...0.26),
               consoleURL: URL(string: "https://www.assemblyai.com/dashboard")!, pricingURL: URL(string: "https://www.assemblyai.com/pricing")!),
         .init(kind: .cartesia, name: "Cartesia", baseURL: "https://api.cartesia.ai",
               keyRef: "asr.cartesia", purpose: "File recognition with a chosen language",
@@ -1019,11 +1019,11 @@ public struct EndpointPreset: Identifiable, Sendable, Equatable {
               consoleURL: URL(string: "https://console.x.ai")!, pricingURL: URL(string: "https://docs.grok.com/developers/pricing")!),
         .init(kind: .mistral, name: "Mistral", baseURL: "https://api.mistral.ai/v1",
               keyRef: "asr.mistral", purpose: "Compact multilingual transcription",
-              price: String(localized: "See pricing", bundle: .module),
+              price: NumberText.dollarsPerHour(0.21),
               consoleURL: URL(string: "https://console.mistral.ai/api-keys")!, pricingURL: URL(string: "https://docs.mistral.ai/inference/pricing")!),
         .init(kind: .gemini, name: "Gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta",
               keyRef: "asr.gemini", purpose: "Verbatim speech & vocabulary hints",
-              price: NumberText.dollarsPerHour(0.30, estimated: true),
+              price: NumberText.dollarsPerHour(0.19, estimated: true),
               consoleURL: URL(string: "https://aistudio.google.com/api-keys")!, pricingURL: URL(string: "https://aistudio.google.com/docs/pricing")!),
     ]
 

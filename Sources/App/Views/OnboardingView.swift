@@ -252,7 +252,7 @@ final class OnboardingSpeechChoice {
     /// The provider's models, with a saved one it does not list.
     var cloudModels: [SpeechModelInfo] {
         guard let cloudChoice else { return [] }
-        let listed = cloudChoice == .openRouter && !openRouterModels.isEmpty ? openRouterModels : SpeechModelInfo.models(for: cloudChoice)
+        let listed = cloudChoice == .openRouter && !openRouterModels.isEmpty ? openRouterModels : SpeechModelInfo.offered(for: cloudChoice)
         guard let selected = config.selectedSpeechModel, !listed.contains(where: { $0.id == selected.id }) else { return listed }
         return [selected] + listed
     }

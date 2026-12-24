@@ -400,6 +400,22 @@ final class UpgradePathTests: XCTestCase {
         XCTAssertEqual(ProfileStore(directory: folder).activeProfile.speechModel?.model, "stt-async-v5")
     }
 
+    /// AD-344: what 0.37 stored for Soniox named no model, in a transcript, in the iPhone's Transcribe
+    /// options and in a waiting file.
+    func testTranscribeSetupsFromBeforeKeepTheSonioxModelTheyUsed() throws {
+        let old = Data(#"{"engine":"soniox","whisperModel":"large-v3-v20240930_turbo","language":"zh","identifySpeakers":true,"localModel":"apple"}"#.utf8)
+        let configuration = try JSONDecoder().decode(MediaConfiguration.self, from: old)
+        XCTAssertEqual(configuration.asr.engineID, "soniox:stt-async-v5")
+        XCTAssertEqual(configuration.selectedModelTitle, "Soniox v5")
+        try configuration.validate()
+        let options = try JSONDecoder().decode(TranscriptionJobOptions.self, from: Data(#"""
+            {"profileID":"22222222-0000-4000-8000-000000000001","speechModel":{"kind":"soniox","model":""},"refine":false,
+             "timestamps":true,"identifySpeakers":false,"keep":"all"}
+            """#.utf8))
+        let speech = try XCTUnwrap(options.speechModel).applying(to: ASRConfig())
+        XCTAssertEqual(try MediaConfiguration(timing: speech, identifySpeakers: false).asr.engineID, "soniox:stt-async-v5")
+    }
+
     func testWhatANewerVersionAddedToProfilesSurvivesSavingHere() throws {
         try profiles(root: #""later":{"a":[1,true,2.5]},"#, profile: #""tone":"warm","#,
                      speech: #"{"kind":"futureEngine","model":"future","tuning":3}"#,

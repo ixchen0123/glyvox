@@ -105,7 +105,7 @@ final class TranscribeController {
         case .transcribeCpp: configuration.selectModelChoice("gguf:\(speech.model)")
         case .whisperKit where speech.whisperModel == WhisperModelVariant.turboCompressed.rawValue:
             configuration.selectLocalModel(.whisperTurboCompressed)
-        case .soniox: configuration.engine = .soniox
+        case .soniox where !speech.needsModel: configuration.selectModelChoice("soniox:\(speech.speechModelID)")
         default: configuration.selectLocalModel(.apple)
         }
         return configuration

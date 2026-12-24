@@ -15,6 +15,67 @@ final class NewCloudSpeechModelTests: XCTestCase {
         for (name, request) in before { XCTAssertEqual(now[name], request, name) }
     }
 
+    // MARK: Choosing
+
+    func testNewAndOldModelsAreOfferedAndNoneIsChosen() {
+        let offered: [ASRProviderKind: [String]] = [
+            .soniox: ["stt-async-v6", "stt-async-v5"],
+            .assemblyAI: ["assemblyai-stt-3-7", "universal-3-5-pro"],
+            .elevenLabs: ["scribe_v3", "scribe_v2", "scribe_v2_medical"],
+            .mistral: ["voxtral-mini-transcribe-3-0", "voxtral-mini-latest"],
+            .gemini: ["gemini-transcribe-1", "gemini-3.5-transcribe"],
+        ]
+        for (kind, ids) in offered {
+            XCTAssertEqual(SpeechModelInfo.offered(for: kind).map(\.id), ids)
+            var config = ASRConfig()
+            config.select(kind)
+            XCTAssertTrue(config.needsModel, "\(kind)")
+            XCTAssertEqual(config.speechModelID, "", "\(kind)")
+            for id in ids {
+                config.selectModel(id)
+                XCTAssertEqual(SpeechLanguagePolicy.capabilities(for: config).supportsAutomatic, true, "\(id): its languages are known")
+                XCTAssertFalse(config.isModelUnlisted, id)
+            }
+        }
+        // AssemblyAI stopped listing the preview. A setup on it is not a new choice, and not unknown.
+        let preview = ASRConfig(kind: .assemblyAI, model: "universal-3-6-pro-preview")
+        XCTAssertFalse(preview.needsModel)
+        XCTAssertFalse(preview.isModelUnlisted)
+        XCTAssertEqual(preview.selectedSpeechModel?.title, "Universal-3.6 Pro (Preview)")
+    }
+
+    func testTranscribeOffersBothSonioxModelsAndKeepsAnotherInUse() throws {
+        var configuration = MediaConfiguration(engine: .soniox)
+        XCTAssertEqual(configuration.selectedModelID, "soniox:stt-async-v5", "What a transcript without a name used")
+        XCTAssertEqual(configuration.sonioxChoices.map(\.id), ["soniox:stt-async-v6", "soniox:stt-async-v5"])
+        XCTAssertEqual(configuration.selectedModelTitle, "Soniox v5")
+        configuration.selectModelChoice("soniox:stt-async-v6")
+        XCTAssertEqual(configuration.asr.engineID, "soniox:stt-async-v6")
+        XCTAssertEqual(configuration.selectedModelTitle, "Soniox v6")
+        try configuration.validate()
+        configuration.selectModelChoice("soniox:stt-async-v4")
+        XCTAssertEqual(configuration.sonioxChoices.last?.id, "soniox:stt-async-v4")
+        configuration.sonioxModel = ""
+        XCTAssertThrowsError(try configuration.validate()) {
+            XCTAssertEqual($0.localizedDescription, RecordingPrerequisites.missingSpeechModel)
+        }
+        let timed = try MediaConfiguration(timing: ASRConfig(kind: .soniox, model: "stt-async-v6"), identifySpeakers: false)
+        XCTAssertEqual(timed.sonioxModel, "stt-async-v6")
+        XCTAssertEqual(try JSONDecoder().decode(MediaConfiguration.self, from: JSONEncoder().encode(timed)), timed)
+    }
+
+    func testAssemblyAIPriceNamesBothAmountsAndHowToAvoidTheSecond() throws {
+        let model = try XCTUnwrap(SpeechModelInfo.offered(for: .assemblyAI).first)
+        XCTAssertEqual(NumberText.dollarsPerHour(0.21...0.26, locale: Locale(identifier: "en_US")), "$0.21–$0.26/hr")
+        XCTAssertTrue(model.billing.contains(NumberText.dollars(0.21)) && model.billing.contains(NumberText.dollars(0.26)), model.billing)
+        XCTAssertTrue(model.billing.contains("Vocabulary in speech recognition"), model.billing)
+        XCTAssertTrue(model.billing.hasPrefix(try XCTUnwrap(model.vocabularyPricing)))
+        // Only this model has two prices to explain.
+        for kind in ASRProviderKind.allCases {
+            for other in SpeechModelInfo.models(for: kind) where other.id != model.id { XCTAssertNil(other.vocabularyPricing, other.id) }
+        }
+    }
+
     // MARK: Requests
 
     func testSonioxV6ChangesOnlyTheNameAndPairsWithItsOwnLiveModel() async throws {
@@ -26,6 +87,15 @@ final class NewCloudSpeechModelTests: XCTestCase {
             XCTAssertTrue(live.contains("stt-rt-v6") && live.contains("becomes the transcript: true"), live)
             XCTAssertEqual(live.replacingOccurrences(of: "-v6", with: "-v5"), before["soniox/stt-async-v5, \(name), live"])
         }
+    }
+
+    func testATranscriptAsksForTheSonioxModelItNames() async throws {
+        let before = try CloudRequestBaseline.load()
+        var document = TranscriptDocument(recordingID: "asset", title: "Test", configuration: .init(engine: .soniox, language: "zh"))
+        document.configuration.selectModelChoice("soniox:stt-async-v6")
+        document.remoteFileID = CloudRequestRecord.file
+        let media = try await CloudRequestRecord.media(document)
+        XCTAssertEqual(media.replacingOccurrences(of: "stt-async-v6", with: "stt-async-v5"), before["Transcribe, Soniox, zh"])
     }
 
     func testScribeV3AndGeminiTranscribe1ChangeOnlyTheirNames() async throws {
@@ -103,5 +173,16 @@ final class NewCloudSpeechModelTests: XCTestCase {
         let base = ["speech_model": "assemblyai-stt-3-7-realtime", "encoding": "pcm_s16le", "sample_rate": "16000", "language_detection": "true"]
         XCTAssertEqual(try items(.init()), base)
         XCTAssertEqual(try items(terms), base.merging(["language_codes": #"["zh"]"#, "keyterms_prompt": #"["Glyvox"]"#]) { $1 })
+    }
+
+    /// Live text stands in for the transcript only between the same versions of Soniox.
+    func testOnlySonioxLiveTextBecomesTheTranscript() {
+        for kind in [ASRProviderKind.soniox, .assemblyAI, .elevenLabs, .mistral, .gemini] {
+            for model in SpeechModelInfo.models(for: kind) {
+                let config = ASRConfig(kind: kind, model: model.id)
+                XCTAssertEqual(CloudStreaming.becomesTranscript(config), kind == .soniox, model.id)
+                XCTAssertEqual(CloudStreaming.supports(config), model.id != "scribe_v2_medical", model.id)
+            }
+        }
     }
 }

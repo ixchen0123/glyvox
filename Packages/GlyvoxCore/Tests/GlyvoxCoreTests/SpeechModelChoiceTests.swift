@@ -6,7 +6,8 @@ import XCTest
 /// before keeps the model it has been using.
 @MainActor
 final class SpeechModelChoiceTests: XCTestCase {
-    private let several: Set<ASRProviderKind> = [.openAI, .openRouter, .groq, .elevenLabs, .deepgram, .assemblyAI]
+    private let several: Set<ASRProviderKind> = [.openAI, .openRouter, .groq, .elevenLabs, .deepgram, .assemblyAI,
+                                                .soniox, .mistral, .gemini]
 
     // MARK: Choosing
 
@@ -159,7 +160,7 @@ final class SpeechModelChoiceTests: XCTestCase {
     /// Only the first launch reads a setup that way. Later, a model no longer listed or not yet
     /// chosen stays exactly as saved.
     func testNothingIsFilledInOrReplacedAfterTheFirstLaunch() throws {
-        for (kind, model) in [(ASRProviderKind.soniox, "stt-async-v4"), (.groq, ""), (.openAI, "gpt-next"), (.openAICompatible, "")] {
+        for (kind, model) in [(ASRProviderKind.soniox, "stt-async-v4"), (.soniox, ""), (.mistral, ""), (.gemini, ""), (.groq, ""), (.openAI, "gpt-next"), (.openAICompatible, "")] {
             try withDefaults { defaults in
                 settings(defaults).asr = ASRConfig(kind: kind, model: model)
                 let data = defaults.data(forKey: "settings.asr")
@@ -195,7 +196,7 @@ final class SpeechModelChoiceTests: XCTestCase {
             var asr = settings(defaults).asr
             XCTAssertTrue(asr.needsModel, "A provider with several models was already waiting for a choice")
             for (kind, model) in [(ASRProviderKind.soniox, "stt-async-v5"), (.mistral, "voxtral-own"), (.assemblyAI, "universal-3-6-pro-preview"),
-                                  (.deepgram, "")] {
+                                  (.deepgram, ""), (.gemini, "")] {
                 asr.select(kind)
                 XCTAssertEqual(asr.speechModelID, model, "\(kind)")
             }
@@ -214,6 +215,16 @@ final class SpeechModelChoiceTests: XCTestCase {
         AppResetAdapters.resetPreferences(in: defaults, domains: [TestScratch.domain(suite)])
         XCTAssertTrue(defaults.bool(forKey: AppSettings.speechModelsKeptKey))
         XCTAssertTrue(defaults.bool(forKey: AppSettings.soleSpeechModelsNamedKey))
+        // A provider picked after Reset All waits for a choice: the next launch must not take the
+        // blank model for an earlier version's and name the old one (AD-344).
+        for kind in [ASRProviderKind.soniox, .mistral, .gemini] {
+            settings(defaults).asr = ASRConfig(kind: kind)
+            let data = try XCTUnwrap(defaults.data(forKey: "settings.asr"))
+            let asr = settings(defaults).asr
+            XCTAssertEqual(asr.kind, kind)
+            XCTAssertTrue(asr.needsModel, "\(kind)")
+            XCTAssertEqual(defaults.data(forKey: "settings.asr"), data, "\(kind)")
+        }
         #endif
     }
 

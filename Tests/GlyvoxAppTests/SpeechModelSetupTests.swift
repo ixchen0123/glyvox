@@ -31,7 +31,10 @@ final class SpeechModelSetupTests: ControlTestCase {
         XCTAssertFalse(speech.canContinue)
         speech.cloudChoice = .groq
         XCTAssertEqual(speech.cloudModel, "whisper-large-v3")
-        speech.cloudChoice = .mistral
+        speech.cloudChoice = .soniox
+        XCTAssertFalse(speech.canContinue, "Neither the new model nor the old one is chosen for anyone")
+        XCTAssertEqual(speech.cloudModels.map(\.id), ["stt-async-v6", "stt-async-v5"])
+        speech.cloudChoice = .xAI
         XCTAssertTrue(speech.canContinue, "A sole model leaves nothing to choose")
     }
 

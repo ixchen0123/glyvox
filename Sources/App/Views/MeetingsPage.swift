@@ -469,7 +469,7 @@ private struct MeetingLibraryCard: View {
             if entry.documents.count > 1 {
                 Menu("Transcript Versions") {
                     ForEach(Array(entry.documents.enumerated()), id: \.element.id) { index, version in
-                        Button("\(entry.documents.count - index) · \(ClockTime.dateTime(version.createdAt)) · \(version.configuration.engine == .local ? version.configuration.selectedModelTitle : "Soniox")") { open(version) }
+                        Button("\(entry.documents.count - index) · \(ClockTime.dateTime(version.createdAt)) · \(version.configuration.selectedModelTitle)") { open(version) }
                     }
                 }
             }

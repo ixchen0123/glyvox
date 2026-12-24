@@ -30,7 +30,7 @@ struct SpeechModelResolver {
     var choices: [Choice] {
         let local = ModelCatalogue.entries.map { Choice(id: $0.id, config: $0.config(from: base), entry: $0) }
         let cloud = EndpointPreset.asr.flatMap { preset in
-            SpeechModelInfo.models(for: preset.kind).map { model in
+            SpeechModelInfo.offered(for: preset.kind).map { model in
                 var config = base
                 config.select(preset.kind)
                 config.selectModel(model.id)

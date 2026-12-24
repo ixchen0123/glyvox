@@ -234,7 +234,7 @@ final class ModelSpeechPreviewTests: XCTestCase {
         XCTAssertTrue(ModelSpeechPreview.supports(ASRConfig(kind: .senseVoice)))
         XCTAssertTrue(ModelSpeechPreview.supports(ASRConfig(kind: .orukeet)))
         // AD-123: cloud models with a real-time API show live text without a local engine.
-        for asr in [ASRConfig(kind: .openAI, model: "gpt-transcribe"), ASRConfig(kind: .soniox), ASRConfig(kind: .xAI)] {
+        for asr in [ASRConfig(kind: .openAI, model: "gpt-transcribe"), ASRConfig(kind: .soniox, model: "stt-async-v6"), ASRConfig(kind: .xAI)] {
             XCTAssertFalse(ModelSpeechPreview.supports(asr), asr.engineID)
             XCTAssertNil(ModelSpeechPreview.unavailableReason(for: asr), asr.engineID)
             XCTAssertTrue(ModelSpeechPreview.showsLiveText(asr), asr.engineID)

@@ -143,7 +143,7 @@ struct ModelsPage: View {
 
     /// The provider's models, led by the one saved for it when it is not among them.
     private func speechModels(for preset: EndpointPreset.Speech) -> [SpeechModelInfo] {
-        var models = preset.kind == .openRouter && !openRouterModels.isEmpty ? openRouterModels : SpeechModelInfo.models(for: preset.kind)
+        var models = preset.kind == .openRouter && !openRouterModels.isEmpty ? openRouterModels : SpeechModelInfo.offered(for: preset.kind)
         var config = container.settings.asr
         config.select(preset.kind)
         if let saved = config.selectedSpeechModel, !models.contains(where: { $0.id == saved.id }) { models.insert(saved, at: 0) }

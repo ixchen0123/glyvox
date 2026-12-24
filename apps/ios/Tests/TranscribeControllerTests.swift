@@ -48,6 +48,16 @@ final class TranscribeControllerTests: XCTestCase {
         }
     }
 
+    /// The iPhone has no switch that keeps vocabulary out of a request, so the price beside the
+    /// model must not suggest one (AD-344).
+    func testThePriceWithVocabularyOffersNoWayAroundIt() throws {
+        let model = try XCTUnwrap(SpeechModelInfo.offered(for: .assemblyAI).first)
+        let text = try XCTUnwrap(model.vocabularyPricing)
+        XCTAssertTrue(text.contains(NumberText.dollars(0.21)) && text.contains(NumberText.dollars(0.26)), text)
+        XCTAssertTrue(text.contains("because Glyvox always sends them"), text)
+        XCTAssertFalse(model.billing.contains("turn off"), model.billing)
+    }
+
     /// One app launch over the same folder, history and settings as the one before it.
     @MainActor
     private final class Launch {
@@ -394,6 +404,28 @@ final class TranscribeControllerTests: XCTestCase {
         launch.controller.transcribe(document)
         try await launch.settle()
         XCTAssertEqual(try launch.history.document(id: document.id)?.configuration.ggufModel, "whisper-small")
+    }
+
+    /// AD-344: options saved by 0.37 chose Soniox without naming a model, and used v5.
+    func testSavedSonioxOptionsKeepTheModelTheyUsed() throws {
+        let folder = try folder()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let history = try HistoryStore(directory: folder)
+        func controller(_ speech: ASRConfig) -> TranscribeController {
+            TranscribeController(history: history, factory: EngineFactory(status: EngineStatus()), directory: folder, speech: speech,
+                                 defaults: defaults, recorder: Recorder(), requestMicrophone: { false })
+        }
+        // Nothing is chosen for a new user, and a dictation model still missing is not guessed here.
+        XCTAssertEqual(controller(ASRConfig(kind: .soniox)).configuration.engine, .local)
+        XCTAssertEqual(controller(ASRConfig(kind: .soniox, model: "stt-async-v6")).configuration.asr.engineID, "soniox:stt-async-v6")
+
+        let old = #"{"engine":"soniox","whisperModel":"large-v3-v20240930_turbo","language":"en","identifySpeakers":false,"localModel":"apple"}"#
+        defaults.set(Data(old.utf8), forKey: "ios.transcribe.configuration")
+        let configuration = controller(ASRConfig()).configuration
+        XCTAssertEqual(configuration.selectedModelID, "soniox:stt-async-v5")
+        XCTAssertEqual(configuration.asr.engineID, "soniox:stt-async-v5")
+        let offered = configuration.sonioxChoices.map(\.id)
+        XCTAssertEqual(offered, ["soniox:stt-async-v6", "soniox:stt-async-v5"])
     }
 
     func testAnImportThatFailsSaysTheOriginalIsUnchanged() async throws {

@@ -210,11 +210,12 @@ struct ReadinessChecks {
             let date = retirement.date.formatted(.iso8601.year().month().day())
             if let replacement = retirement.replacement {
                 return Check(id: "speech-retirement", state: .ok,
-                             message: "The provider replaces \(retirement.title), used by \(users), with \(replacement.title) on \(date). Nothing needs to change.",
+                             message: "The provider replaces \(retirement.title), used by \(users), with \(replacement.title) on \(date). Nothing needs to change, and \(replacement.model) can be chosen now.",
                              next: nil)
             }
+            let successor = retirement.successor.map { " The provider's replacement, \($0.title) (\($0.model)), can be chosen now." } ?? ""
             return Check(id: "speech-retirement", state: .warning,
-                         message: "\(retirement.title), used by \(users), \(retirement.isAnnounced ? "is due" : "is expected") to stop working on \(date).",
+                         message: "\(retirement.title), used by \(users), \(retirement.isAnnounced ? "is due" : "is expected") to stop working on \(date).\(successor)",
                          next: "glyvox models list --location cloud")
         }
     }

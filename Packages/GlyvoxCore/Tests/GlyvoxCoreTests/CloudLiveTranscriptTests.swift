@@ -111,12 +111,12 @@ final class CloudLiveTranscriptTests: XCTestCase {
     }
 
     func testRegistryAndPCMConversion() {
-        XCTAssertTrue(CloudStreaming.supports(ASRConfig(kind: .soniox)))
-        XCTAssertTrue(CloudStreaming.becomesTranscript(ASRConfig(kind: .soniox)))
+        XCTAssertTrue(CloudStreaming.supports(ASRConfig(kind: .soniox, model: "stt-async-v5")))
+        XCTAssertTrue(CloudStreaming.becomesTranscript(ASRConfig(kind: .soniox, model: "stt-async-v5")))
         XCTAssertFalse(CloudStreaming.supports(ASRConfig(kind: .groq)))
         XCTAssertFalse(CloudStreaming.supports(ASRConfig(kind: .openRouter)))
-        XCTAssertTrue(ModelSpeechPreview.showsLiveText(ASRConfig(kind: .soniox)))
-        XCTAssertNil(ModelSpeechPreview.unavailableReason(for: ASRConfig(kind: .soniox), installed: false))
+        XCTAssertTrue(ModelSpeechPreview.showsLiveText(ASRConfig(kind: .soniox, model: "stt-async-v5")))
+        XCTAssertNil(ModelSpeechPreview.unavailableReason(for: ASRConfig(kind: .soniox, model: "stt-async-v5"), installed: false))
 
         let data = CloudLiveTranscript.pcm16([0, 1, -1, 2, .nan])
         let values = data.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.map { Int16(littleEndian: $0) }

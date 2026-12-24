@@ -250,6 +250,9 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
     public var coreMLModel: String?
     public var ggufModel: String?
     public var appleLocale: String?
+    /// The Soniox model that transcribes the file. nil in documents and choices saved before
+    /// there were two (AD-344), which used v5. Blank until one is chosen, which `validate` refuses.
+    public var sonioxModel: String?
     /// Captured when a timed transcription starts and kept on resume. nil in older
     /// documents, whose text stays as recognized.
     public var chineseScript: ChineseScript?
@@ -285,18 +288,29 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
             + CoreMLSpeechModelCatalog.models.map { .init(id: "coreml:\($0.id)", title: "\($0.title) · Core ML") }
             + GGUFModelCatalog.models.map { .init(id: "gguf:\($0.id)", title: "\($0.title) · GGUF") }
     }
+    /// Soniox's models, with the one this configuration uses when it is not among them.
+    public var sonioxChoices: [ModelChoice] {
+        var models = SpeechModelInfo.offered(for: .soniox)
+        if engine == .soniox, let used = asr.selectedSpeechModel, !models.contains(where: { $0.id == used.id }) { models.append(used) }
+        return models.map { .init(id: "soniox:\($0.id)", title: $0.title) }
+    }
     public var selectedModelID: String {
+        if engine == .soniox { return "soniox:\(asr.model)" }
         if selectedLocalModel == .coreML { return "coreml:\(coreMLModel ?? "")" }
         return selectedLocalModel == .gguf ? "gguf:\(ggufModel ?? "")" : selectedLocalModel.rawValue
     }
     public var selectedModelTitle: String {
         if let dictation { return dictation.model }
+        if engine == .soniox { return asr.selectedSpeechModel?.title ?? "Soniox" }
         if selectedLocalModel == .coreML { return CoreMLSpeechModelCatalog.model(coreMLModel ?? "")?.title ?? String(localized: "Unavailable speech model", bundle: .module) }
         if selectedLocalModel == .gguf { return GGUFModelCatalog.model(ggufModel ?? "")?.title ?? String(localized: "Unavailable speech model", bundle: .module) }
         return selectedLocalModel.title
     }
     public mutating func selectModelChoice(_ id: String) {
-        if id.hasPrefix("coreml:") {
+        if id.hasPrefix("soniox:") {
+            engine = .soniox
+            sonioxModel = String(id.dropFirst(7))
+        } else if id.hasPrefix("coreml:") {
             selectLocalModel(.coreML)
             coreMLModel = String(id.dropFirst(7))
         } else if id.hasPrefix("gguf:") {
@@ -313,10 +327,15 @@ public struct MediaConfiguration: Codable, Sendable, Equatable {
            GGUFModelCatalog.model(ggufModel ?? "") == nil { throw MediaError.unsupportedModel }
         if engine == .local && selectedLocalModel.kind == .whisperKit,
            whisperModel != Self.whisperVariant(for: selectedLocalModel)?.rawValue { throw MediaError.unsupportedModel }
+        if asr.needsModel { throw RecordingPrerequisiteError(RecordingPrerequisites.missingSpeechModel, kind: .modelMissing) }
         _ = try SpeechLanguagePolicy.resolve(asr)
     }
     public var asr: ASRConfig {
-        ASRConfig(kind: engine == .local ? selectedLocalModel.kind : .soniox, whisperModel: whisperModel,
+        if engine == .soniox {
+            return ASRConfig(kind: .soniox, model: sonioxModel ?? ASRConfig.soleModelsBefore[.soniox]!, language: language,
+                             chineseScript: chineseScript ?? .traditional)
+        }
+        return ASRConfig(kind: selectedLocalModel.kind, whisperModel: whisperModel,
                   qwen3Model: selectedLocalModel == .qwenSmall ? "aufklarer/Qwen3-ASR-0.6B-MLX-4bit" : "aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
                   appleLocale: appleLocale ?? "zh-TW", model: selectedLocalModel == .gguf ? ggufModel ?? "" : selectedLocalModel == .coreML ? coreMLModel ?? "" : "", language: language,
                   chineseScript: chineseScript ?? .traditional)

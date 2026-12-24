@@ -18,6 +18,9 @@ public struct SpeechModelRetirement: ModelRetirement, Equatable {
     /// The model the provider answers with from that day on. Dictation keeps working and
     /// nobody has to choose again, so only Models and `glyvox doctor` mention these.
     public let replacement: Replacement?
+    /// The model the provider names instead when it moves nobody to it. Stated as a fact about
+    /// the provider, never selected or recommended (AD-289, AD-344).
+    public let successor: Replacement?
     public let source: URL
     public let checkedOn: Date
 
@@ -31,11 +34,11 @@ public struct SpeechModelRetirement: ModelRetirement, Equatable {
         let assemblyAI = URL(string: "https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations")!
         let openAI = URL(string: "https://developers.openai.com/api/docs/deprecations")!
         let mistral = URL(string: "https://docs.mistral.ai/models/")!
-        let checked = day(2026, 12, 24)
+        let checked = day(2026, 12, 25)
         func entry(_ kind: ASRProviderKind, _ model: String, _ title: String, _ date: Date, maker: String? = nil,
-                   replacedBy replacement: Replacement? = nil, _ source: URL) -> Self {
+                   replacedBy replacement: Replacement? = nil, successor: Replacement? = nil, _ source: URL) -> Self {
             Self(kind: kind, model: model, title: title, date: date, announcedByMaker: maker, replacement: replacement,
-                 source: source, checkedOn: checked)
+                 successor: successor, source: source, checkedOn: checked)
         }
         return [
             entry(.openAI, "gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), openAI),
@@ -45,7 +48,8 @@ public struct SpeechModelRetirement: ModelRetirement, Equatable {
             entry(.openRouter, "openai/gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), maker: "OpenAI", openAI),
             entry(.openRouter, "openai/gpt-4o-mini-transcribe", "GPT-4o Mini Transcribe", day(2027, 2, 26), maker: "OpenAI", openAI),
             entry(.openRouter, "mistralai/voxtral-mini-transcribe", "Voxtral Mini Transcribe", day(2027, 4, 30), maker: "Mistral", mistral),
-            entry(.mistral, "voxtral-mini-latest", "Voxtral Mini Transcribe", day(2027, 4, 30), mistral),
+            entry(.mistral, "voxtral-mini-latest", "Voxtral Mini Transcribe", day(2027, 4, 30),
+                  successor: .init(model: "voxtral-mini-transcribe-3-0", title: "Voxtral Mini Transcribe 3 (Preview)"), mistral),
             entry(.soniox, "stt-async-v5", "Soniox v5", day(2027, 2, 1),
                   replacedBy: .init(model: "stt-async-v6", title: "Soniox v6"), soniox),
             // Tentative. Its real-time model, used only for live text, is due a month earlier.

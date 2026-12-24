@@ -30,4 +30,10 @@ public enum NumberText {
         let price = String(localized: "\(dollars(amount, locale: locale))/hr", bundle: .module, comment: "Price for an hour of audio. Keep it short: it is a table column.")
         return estimated ? "≈" + price : price
     }
+
+    /// A price with and without a paid option Glyvox may use.
+    static func dollarsPerHour(_ amounts: ClosedRange<Double>, locale: Locale = .autoupdatingCurrent) -> String {
+        let low = dollars(amounts.lowerBound, locale: locale), high = dollars(amounts.upperBound, locale: locale)
+        return String(localized: "\(low)–\(high)/hr", bundle: .module, comment: "The lowest and highest price for an hour of audio. Keep it short: it is a table column.")
+    }
 }

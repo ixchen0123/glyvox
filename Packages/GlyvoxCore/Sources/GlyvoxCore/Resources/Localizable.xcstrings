@@ -19415,6 +19415,241 @@
           }
         }
       }
+    },
+    "%@–%@/hr" : {
+      "comment" : "The lowest and highest price for an hour of audio. Keep it short: it is a table column.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@–%@/h"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@〜%@/時間"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@–%@/小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@–%@/小時"
+          }
+        }
+      }
+    },
+    "%@ per audio hour, or %@ when Glyvox sends your vocabulary." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ per audio hour with an empty Vocabulary, or %@ with any words in it, because Glyvox always sends them."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ per audio hour, or %@ when Glyvox sends your vocabulary."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ por hora de audio con Vocabulario vacío, o %@ si contiene algún término, porque Glyvox siempre los envía."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ por hora de audio, o %@ cuando Glyvox envía tu vocabulario."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声 1 時間あたり、「語彙」が空なら %@、1 語でも登録されていれば %@。登録した語は必ず送信されます。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声 1 時間あたり %@。Glyvox が語彙を送信する場合は %@。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "每小时音频：“词汇”为空时 %@，只要有词汇就是 %@，因为 Glyvox 一定会发送。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "每小时音频 %@；Glyvox 发送你的词汇时为 %@。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "每小時音訊：「詞彙」沒有內容時 %@，只要有詞彙就是 %@，因為 Glyvox 一定會送出。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "每小時音訊 %@；Glyvox 送出你的詞彙時為 %@。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "To send none, turn off Vocabulary in speech recognition in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para no enviarlo, desactiva Vocabulario en el reconocimiento de voz en Ajustes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信しないようにするには、「設定」で「音声認識で語彙を使用」をオフにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如不想发送，请在“设置”中关闭“在语音识别中使用词汇”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如不想送出，請在「設定」中關閉「語音辨識使用詞彙」。"
+          }
+        }
+      }
+    },
+    "Recognizes language switches within speech; uses dictionary keyterms." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconoce cambios de idioma en la misma grabación; usa tu vocabulario como términos clave."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発話中の言語の切り替えを認識し、語彙をキーワードとして使用します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可识别语音中的语言切换；将你的词汇用作关键词。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可辨識語音中的語言切換；將你的詞彙當作關鍵字。"
+          }
+        }
+      }
+    },
+    "Mistral offers this model as a public preview." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral ofrece este modelo como vista previa pública."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral はこのモデルをパブリックプレビューとして提供しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 以公开预览版的形式提供此模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 以公開預覽版的形式提供此模型。"
+          }
+        }
+      }
+    },
+    "%lld languages" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld idiomas"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 言語"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 种语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 種語言"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

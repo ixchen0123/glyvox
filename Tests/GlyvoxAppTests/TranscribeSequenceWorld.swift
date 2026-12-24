@@ -983,7 +983,7 @@ final class TranscribeSequenceWorld {
         case .text: launch.settings.asr
         case .words, .wordsAndSpeakers: ASRConfig(kind: .whisperKit)
         case .segments, .speakers: ASRConfig(kind: .senseVoiceMultilingual)
-        case .cloud: ASRConfig(kind: .soniox)
+        case .cloud: ASRConfig(kind: .soniox, model: "stt-async-v6")
         }
     }
     private func configuration(_ mode: TranscribeStep.Mode) -> MediaConfiguration {

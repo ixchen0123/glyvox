@@ -264,7 +264,7 @@ private struct CloudSpeechRow: View {
 
     /// The provider's models, with a saved one Glyvox does not list.
     private var models: [SpeechModelInfo] {
-        let listed = SpeechModelInfo.models(for: preset.kind)
+        let listed = SpeechModelInfo.offered(for: preset.kind)
         guard let selected, !listed.contains(where: { $0.id == selected.id }) else { return listed }
         return [selected] + listed
     }
@@ -316,6 +316,12 @@ private struct CloudSpeechRow: View {
                     Button("Use") { use(models[0]) }
                         .buttonStyle(.softCompact)
                 }
+            }
+            if let pricing = selected?.vocabularyPricing {
+                Text(pricing)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if isSelected, settings.asr.isModelUnlisted {
                 Text("Not in the model list. If transcription fails, choose another model.")

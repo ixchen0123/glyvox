@@ -35877,6 +35877,34 @@
         }
       }
     },
+    "The provider’s replacement, %@, is already in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sustituto del proveedor, %@, ya está en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダの後継モデル %@ は、すでに「モデル」で選択できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商的替代模型 %@ 已经可以在“模型”中选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商的替代模型 %@ 已經可以在「模型」中選擇。"
+          }
+        }
+      }
+    },
     "The recording stays in Transcribe." : {
       "localizations" : {
         "es" : {
@@ -41725,30 +41753,30 @@
         }
       }
     },
-    "%@ takes over on %@. You don’t need to do anything. Date as of %@. The provider may change it." : {
+    "%@ takes over on %@. You can choose it now or do nothing. Date as of %@. The provider may change it." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ lo sustituye el %2$@. No tienes que hacer nada. Fecha consultada el %3$@. El proveedor puede cambiarla."
+            "value" : "%1$@ lo sustituye el %2$@. Puedes elegirlo ya o no hacer nada. Fecha consultada el %3$@. El proveedor puede cambiarla."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@に%1$@へ自動で切り替わります。操作は必要ありません。%3$@時点の日付です。プロバイダによって変更される場合があります。"
+            "value" : "%2$@に%1$@へ自動で切り替わります。今すぐ選択しても、そのままにしてもかまいません。%3$@時点の日付です。プロバイダによって変更される場合があります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@起自动改用 %1$@，你无需操作。这是 %3$@查到的日期，提供商可能会更改。"
+            "value" : "%2$@起自动改用 %1$@。你现在就可以选用，也可以什么都不做。这是 %3$@查到的日期，提供商可能会更改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@起自動改用 %1$@，你不必做任何事。這是 %3$@查到的日期，供應商可能更改。"
+            "value" : "%2$@起自動改用 %1$@。你現在就可以選用，也可以什麼都不做。這是 %3$@查到的日期，供應商可能更改。"
           }
         }
       }
@@ -42085,6 +42113,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒移除：%@。"
+          }
+        }
+      }
+    },
+    "Choose a model to continue." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un modelo para continuar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続けるにはモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择模型以继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇模型以繼續。"
           }
         }
       }

@@ -16,12 +16,25 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
     public var wordErrorRate: Double? = nil
     /// The day the provider's pages were last read for this model, or nil when Glyvox
     /// holds no data about it. Only a model its provider's pages no longer name keeps an
-    /// earlier day than `lastChecked`.
+    /// earlier day than `lastChecked`, and only one added since has a later day.
     public var checkedOn: Date? = SpeechModelInfo.lastChecked
+    /// What decides between the two amounts in `price`, for a model that costs more with vocabulary.
+    public var vocabularyPricing: String? = nil
 
     /// The one date for every price and description here. Move it only after comparing all
     /// of them with the providers' pages (`docs/transcription-apis.md`).
     public static let lastChecked = SpeechModelRetirement.day(2026, 12, 24)
+    /// The models added in AD-344. The next full check replaces this with `lastChecked`.
+    private static let addedModelsChecked = SpeechModelRetirement.day(2026, 12, 25)
+
+    /// Models Glyvox knows but no longer offers: their provider stopped listing them. One that
+    /// is in use stays visible and is sent as before.
+    private static let withdrawn: Set<String> = ["universal-3-6-pro-preview"]
+
+    /// The models to choose from. A list adds the saved one when it is not among them.
+    public static func offered(for provider: ASRProviderKind) -> [Self] {
+        models(for: provider).filter { !withdrawn.contains($0.id) }
+    }
 
     public func checkedText(_ style: Date.FormatStyle.DateStyle, locale: Locale = .current) -> String? {
         checkedOn.map { SpeechModelRetirement.text($0, style, locale) }
@@ -106,6 +119,9 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
             let docs = URL(string: "https://elevenlabs.io/docs/overview/models")!
             let billing = String(localized: "Published base API rate. Paid keyterm and entity-detection add-ons are off.", bundle: .module)
             return [
+                .init(id: "scribe_v3", title: "Scribe v3", price: NumberText.dollarsPerHour(0.20), billing: billing,
+                      quality: String(localized: "90+ languages", bundle: .module), qualityDetail: String(localized: "General speech recognition across varied languages and accents.", bundle: .module),
+                      speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished, documentationURL: docs, checkedOn: addedModelsChecked),
                 .init(id: "scribe_v2", title: "Scribe v2", price: NumberText.dollarsPerHour(0.20), billing: billing,
                       quality: String(localized: "90+ languages", bundle: .module), qualityDetail: String(localized: "General speech recognition across varied languages and accents.", bundle: .module),
                       speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished, documentationURL: docs),
@@ -131,13 +147,29 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
                       speed: String(localized: "Slower than Nova-3", bundle: .module), speedDetail: speed, documentationURL: docs)
             ]
         case .soniox:
-            return [.init(id: "stt-async-v5", title: "Soniox v5", price: NumberText.dollarsPerHour(0.10, estimated: true),
-                          billing: String(localized: "Token-based estimate. Dictionary context can add cost. Glyvox deletes the audio and job after use, and tries again later if that fails.", bundle: .module),
-                          quality: String(localized: "Mixed languages", bundle: .module), qualityDetail: String(localized: "Recognizes language switches within speech.", bundle: .module),
-                          speed: String(localized: "Not published", bundle: .module), speedDetail: FailureText.sentences(String(localized: "Asynchronous processing adds job scheduling and polling.", bundle: .module), unpublished),
-                          documentationURL: URL(string: "https://docs.soniox.com/stt/models")!)]
+            // The same price and features: Soniox changed only the name in the request.
+            return [("stt-async-v6", "Soniox v6", addedModelsChecked), ("stt-async-v5", "Soniox v5", lastChecked)].map { id, title, checked in
+                .init(id: id, title: title, price: NumberText.dollarsPerHour(0.10, estimated: true),
+                      billing: String(localized: "Token-based estimate. Dictionary context can add cost. Glyvox deletes the audio and job after use, and tries again later if that fails.", bundle: .module),
+                      quality: String(localized: "Mixed languages", bundle: .module), qualityDetail: String(localized: "Recognizes language switches within speech.", bundle: .module),
+                      speed: String(localized: "Not published", bundle: .module), speedDetail: FailureText.sentences(String(localized: "Asynchronous processing adds job scheduling and polling.", bundle: .module), unpublished),
+                      documentationURL: URL(string: "https://docs.soniox.com/stt/models")!, checkedOn: checked)
+            }
         case .assemblyAI:
-            return [.init(id: "universal-3-5-pro", title: "Universal-3.5 Pro", price: String(localized: "See pricing", bundle: .module),
+            // The iPhone has no switch for it: there this sentence says that any vocabulary costs more.
+            let pricing = String(localized: "\(NumberText.dollars(0.21)) per audio hour, or \(NumberText.dollars(0.26)) when Glyvox sends your vocabulary.", bundle: .module)
+            #if os(macOS)
+            let vocabularyPricing = FailureText.sentences(pricing, String(localized: "To send none, turn off Vocabulary in speech recognition in Settings.", bundle: .module))
+            #else
+            let vocabularyPricing = pricing
+            #endif
+            return [.init(id: AssemblyAITranscriber.stt37, title: "AssemblyAI-STT-3.7", price: NumberText.dollarsPerHour(0.21...0.26),
+                          billing: FailureText.sentences(vocabularyPricing, String(localized: "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention.", bundle: .module)),
+                          quality: String(localized: "\(SpeechLanguagePolicy.assemblySTT37Languages.count) languages", bundle: .module),
+                          qualityDetail: String(localized: "Recognizes language switches within speech; uses dictionary keyterms.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
+                          documentationURL: URL(string: "https://www.assemblyai.com/docs/pre-recorded-audio/select-the-speech-model")!, checkedOn: addedModelsChecked,
+                          vocabularyPricing: vocabularyPricing),
+                    .init(id: "universal-3-5-pro", title: "Universal-3.5 Pro", price: String(localized: "See pricing", bundle: .module),
                           billing: FailureText.sentences(launchPrice(0.21), String(localized: "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention.", bundle: .module)), quality: String(localized: "18 languages", bundle: .module),
                           qualityDetail: String(localized: "Includes Mandarin and English code-switching; uses dictionary keyterms.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://www.assemblyai.com/docs/pre-recorded-audio/select-the-speech-model")!),
@@ -164,16 +196,24 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
                           qualityDetail: String(localized: "Automatic language detection and native keyterm hints.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.grok.com/developers/model-capabilities/audio/speech-to-text")!)]
         case .mistral:
-            return [.init(id: "voxtral-mini-latest", title: "Voxtral Mini Transcribe", price: String(localized: "See pricing", bundle: .module),
+            return [.init(id: "voxtral-mini-transcribe-3-0", title: "Voxtral Mini Transcribe 3 (Preview)", price: NumberText.dollarsPerHour(0.21),
+                          billing: String(localized: "\(NumberText.dollars(0.0035)) per audio minute.", bundle: .module),
+                          quality: String(localized: "\(SpeechLanguagePolicy.voxtral3Languages.count) languages", bundle: .module),
+                          qualityDetail: String(localized: "Mistral offers this model as a public preview.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
+                          documentationURL: URL(string: "https://docs.mistral.ai/models/voxtral-mini-transcribe-3-0")!, checkedOn: addedModelsChecked),
+                    .init(id: "voxtral-mini-latest", title: "Voxtral Mini Transcribe", price: String(localized: "See pricing", bundle: .module),
                           billing: FailureText.sentences(launchPrice(0.18), String(localized: "Uses Voxtral Mini Latest. Dictionary substitutions still apply after transcription.", bundle: .module)), quality: String(localized: "13 languages", bundle: .module),
                           qualityDetail: String(localized: "Voxtral Mini transcription with an optional language hint.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.mistral.ai/models/voxtral-mini-transcribe-26-02")!)]
         case .gemini:
-            return [.init(id: "gemini-3.5-transcribe", title: "Gemini 3.5 Transcribe", price: NumberText.dollarsPerHour(0.30, estimated: true),
-                          billing: FailureText.sentences(String(localized: "Token-based estimate of \(NumberText.dollars(0.005)) per minute; actual cost varies with audio and output.", bundle: .module),
-                                                         String(localized: "Uses a separate speech key. Interaction storage is off. Glyvox deletes the uploaded file after use, and tries again later if that fails.", bundle: .module)), quality: String(localized: "Verbatim & multilingual", bundle: .module),
-                          qualityDetail: String(localized: "Preserves fillers and repetitions; supports native custom vocabulary. Refinement remains independent.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
-                          documentationURL: URL(string: "https://aistudio.google.com/docs/transcribe")!)]
+            return [("gemini-transcribe-1", "Gemini Transcribe 1", 0.19, 0.0032, addedModelsChecked),
+                    ("gemini-3.5-transcribe", "Gemini 3.5 Transcribe", 0.30, 0.005, lastChecked)].map { id, title, hour, minute, checked in
+                .init(id: id, title: title, price: NumberText.dollarsPerHour(hour, estimated: true),
+                      billing: FailureText.sentences(String(localized: "Token-based estimate of \(NumberText.dollars(minute)) per minute; actual cost varies with audio and output.", bundle: .module),
+                                                     String(localized: "Uses a separate speech key. Interaction storage is off. Glyvox deletes the uploaded file after use, and tries again later if that fails.", bundle: .module)), quality: String(localized: "Verbatim & multilingual", bundle: .module),
+                      qualityDetail: String(localized: "Preserves fillers and repetitions; supports native custom vocabulary. Refinement remains independent.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
+                      documentationURL: URL(string: "https://aistudio.google.com/docs/transcribe")!, checkedOn: checked)
+            }
         default: return []
         }
     }

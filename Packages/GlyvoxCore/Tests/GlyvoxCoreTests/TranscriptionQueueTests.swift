@@ -663,15 +663,43 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(document.configuration.chineseScript, .traditional)
     }
 
+    /// AD-344: a file still waiting from 0.37, whose Soniox model had no name, runs with the one it was given.
+    func testAWaitingFileFromBeforeKeepsTheSonioxModelItWasGiven() async throws {
+        let f = try fixture()
+        f.gate.open = false
+        let before = queue(f)
+        before.start()
+        let job = try before.submit([stage(before, "Waiting.wav")], options: options)
+        let file = f.root.appendingPathComponent("transcription-queue.json")
+        let saved = try String(contentsOf: file, encoding: .utf8)
+        let old = saved.replacingOccurrences(of: #""options"\s*:\s*\{"#, with: #""options":{"speechModel":{"kind":"soniox","model":""},"#,
+                                             options: .regularExpression)
+        XCTAssertNotEqual(old, saved)
+        try Data(old.utf8).write(to: file)
+
+        let used = Locked("")
+        let after = queue(f, decode: { _, offset, _ in [.init(start: offset, end: offset + 1, text: "Words")] }, resolve: { options in
+            let speech = try XCTUnwrap(options.speechModel).applying(to: ASRConfig())
+            let engine = try MediaConfiguration(timing: speech, identifySpeakers: false).asr.engineID
+            used.withLock { $0 = engine }
+            return MediaRequest(configuration: MediaConfiguration(identifySpeakers: false)) // Nothing is sent to Soniox here.
+        })
+        after.start()
+        f.gate.open = true
+        try await until("finish") { after.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(after, job.id), [.done])
+        XCTAssertEqual(used.value, "soniox:stt-async-v5")
+    }
+
     func testTimedConfigurationKeepsTheChosenEngineOrRefuses() throws {
-        XCTAssertEqual(try MediaConfiguration(timing: ASRConfig(kind: .soniox, chineseScript: .simplified), identifySpeakers: false).chineseScript,
+        XCTAssertEqual(try MediaConfiguration(timing: ASRConfig(kind: .soniox, model: "stt-async-v6", chineseScript: .simplified), identifySpeakers: false).chineseScript,
                        .simplified)
         for model in MediaConfiguration.LocalModel.allCases {
             let original = MediaConfiguration(identifySpeakers: false, localModel: model).asr
             let timed = try MediaConfiguration(timing: original, identifySpeakers: false)
             XCTAssertEqual(timed.asr.engineID, original.engineID, "\(model)")
         }
-        XCTAssertEqual(try MediaConfiguration(timing: ASRConfig(kind: .soniox), identifySpeakers: true).engine, .soniox)
+        XCTAssertEqual(try MediaConfiguration(timing: ASRConfig(kind: .soniox, model: "stt-async-v5"), identifySpeakers: true).engine, .soniox)
         XCTAssertThrowsError(try MediaConfiguration(timing: ASRConfig(kind: .openAI, model: "gpt-transcribe"), identifySpeakers: false)) {
             XCTAssertEqual(TranscriptionItemError($0).code, .unsupported)
         }

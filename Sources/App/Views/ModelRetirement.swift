@@ -2,8 +2,13 @@ import GlyvoxCore
 import SwiftUI
 
 extension SpeechModelRetirementNotice {
-    /// Home's sentence: the model and the day. The button beside it names the page.
+    /// Home's sentences: the model, the day and what the provider offers instead. The button
+    /// beside them names the page.
     func message(at now: Date) -> String {
+        FailureText.sentences(announcement(at: now), retirement.successorText)
+    }
+
+    private func announcement(at now: Date) -> String {
         let model = retirement.title, date = retirement.dateText(.long)
         switch use {
         case .appDefault:
@@ -23,6 +28,13 @@ extension SpeechModelRetirementNotice {
                 ? String(localized: "\(model), used by \(profiles), stops working on \(date). Choose another model.")
                 : String(localized: "\(model), used by \(profiles), may stop working on \(date). Choose another model.")
         }
+    }
+}
+
+extension SpeechModelRetirement {
+    /// Empty when the provider names no other model, or switches to it by itself.
+    var successorText: String {
+        successor.map { String(localized: "The provider’s replacement, \($0.title), is already in Models.") } ?? ""
     }
 }
 
@@ -89,13 +101,13 @@ struct ModelRetirementTag: View {
     static func detail(_ retirement: SpeechModelRetirement) -> String {
         let checked = retirement.checkedText(.long)
         if let replacement = retirement.replacement {
-            return String(localized: "\(replacement.title) takes over on \(retirement.dateText(.long)). You don’t need to do anything. Date as of \(checked). The provider may change it.")
+            return String(localized: "\(replacement.title) takes over on \(retirement.dateText(.long)). You can choose it now or do nothing. Date as of \(checked). The provider may change it.")
         }
         // Only OpenRouter serves another company's model without a date of its own.
         if let maker = retirement.announcedByMaker {
             return String(localized: "\(maker)’s date as of \(checked). OpenRouter hasn’t announced one.")
         }
-        return String(localized: "Date as of \(checked). The provider may change it.")
+        return FailureText.sentences(retirement.successorText, String(localized: "Date as of \(checked). The provider may change it."))
     }
 
     /// The label with a date that never breaks inside: the narrow column wraps before it.

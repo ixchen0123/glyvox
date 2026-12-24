@@ -28,9 +28,9 @@ final class SpeechPresetTests: XCTestCase {
                 }
             }
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .openAI), ["gpt-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe"])
-            XCTAssertEqual(ModelCatalog.transcriptionModels(for: .elevenLabs), ["scribe_v2", "scribe_v2_medical"])
-            XCTAssertEqual(ModelCatalog.transcriptionModels(for: .soniox), ["stt-async-v5"])
-            XCTAssertEqual(ModelCatalog.transcriptionModels(for: .assemblyAI), ["universal-3-5-pro", "universal-3-6-pro-preview"])
+            XCTAssertEqual(ModelCatalog.transcriptionModels(for: .elevenLabs), ["scribe_v3", "scribe_v2", "scribe_v2_medical"])
+            XCTAssertEqual(ModelCatalog.transcriptionModels(for: .soniox), ["stt-async-v6", "stt-async-v5"])
+            XCTAssertEqual(ModelCatalog.transcriptionModels(for: .assemblyAI), ["assemblyai-stt-3-7", "universal-3-5-pro", "universal-3-6-pro-preview"])
         }
         do {
             let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil })
@@ -61,13 +61,16 @@ final class SpeechPresetTests: XCTestCase {
     }
 
     /// Every listed model shows the one check date, except a model its provider's pages no
-    /// longer name, which keeps the day it was last found. A model Glyvox does not list has none.
+    /// longer name, which keeps the day it was last found, and those added since (AD-344). A model Glyvox does not list has none.
     func testCheckDateHasOneSourceAndUnlistedModelsHaveNone() throws {
         let english = Locale(identifier: "en_US")
+        let added = ["stt-async-v6", "assemblyai-stt-3-7", "scribe_v3", "voxtral-mini-transcribe-3-0", "gemini-transcribe-1"]
         for preset in EndpointPreset.asr {
             for model in SpeechModelInfo.models(for: preset.kind) {
                 if model.id == "universal-3-6-pro-preview" {
                     XCTAssertEqual(model.checkedText(.abbreviated, locale: english), "Oct 14, 2026")
+                } else if added.contains(model.id) {
+                    XCTAssertEqual(model.checkedText(.abbreviated, locale: english), "Dec 25, 2026")
                 } else {
                     XCTAssertEqual(model.checkedOn, SpeechModelInfo.lastChecked, model.title)
                 }

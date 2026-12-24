@@ -47,6 +47,12 @@ struct MediaImportSheet: View {
     init(request: MediaImportRequest, withTimestamps: Bool) {
         self.request = request
         _textOnly = State(initialValue: !withTimestamps && RenderMode.value("MEDIA_TIMED") != "1")
+        // `GLYVOX_RENDER_MEDIA_SONIOX=<model>`, or empty for one not chosen yet.
+        if let model = RenderMode.value("MEDIA_SONIOX") {
+            var configuration = MediaConfiguration(engine: .soniox, identifySpeakers: false)
+            configuration.sonioxModel = model
+            _configuration = State(initialValue: configuration)
+        }
     }
 
     private var speech: ASRConfig { textOnly ? container.speechConfig : configuration.asr }
@@ -62,6 +68,27 @@ struct MediaImportSheet: View {
     private var jobConfiguration: MediaConfiguration {
         configuration.forImport(textOnly: textOnly, allowSpeakers: allowSpeakers)
     }
+    private var engine: Binding<MediaConfiguration.Engine> {
+        Binding(get: { configuration.engine }, set: { engine in
+            configuration.engine = engine
+            guard engine == .soniox, configuration.sonioxModel == nil else { return }
+            // The model last chosen for Soniox, or none.
+            var speech = container.settings.asr
+            speech.select(.soniox)
+            configuration.sonioxModel = speech.speechModelID
+        })
+    }
+    private var model: Binding<String> {
+        Binding(get: { configuration.selectedModelID }, set: { id in
+            configuration.selectModelChoice(id)
+            // A first choice here is remembered; one that dictation uses is never changed from here.
+            let settings = container.settings
+            if configuration.engine == .soniox, settings.asr.kind != .soniox,
+               settings.asr.modelByProvider[ASRProviderKind.soniox.rawValue] == nil {
+                settings.asr.modelByProvider[ASRProviderKind.soniox.rawValue] = configuration.sonioxModel
+            }
+        })
+    }
     private var wantsSpeakers: Bool { jobConfiguration.identifySpeakers }
     private var canRefine: Bool { container.effectiveProfile.usesLLM && container.settings.llm.kind != .none }
     private var refining: Bool { textOnly && refine && canRefine }
@@ -73,7 +100,10 @@ struct MediaImportSheet: View {
                 if speech.needsModel { return RecordingPrerequisites.missingSpeechModel }
                 _ = try SpeechLanguagePolicy.resolve(speech)
                 if refining, container.settings.llm.needsModel { return RecordingPrerequisites.missingRefinementModel }
-            } else { try jobConfiguration.validate() }
+            } else {
+                if configuration.asr.needsModel { return String(localized: "Choose a model to continue.") }
+                try jobConfiguration.validate()
+            }
             return nil
         } catch { return error.localizedDescription }
     }
@@ -106,18 +136,20 @@ struct MediaImportSheet: View {
                     }
                 } else {
                     SettingRow(title: "Process audio") {
-                        SoftPicker("Process audio", selection: $configuration.engine, width: 220) {
+                        SoftPicker("Process audio", selection: engine, width: 220) {
                             Text("On This Mac").tag(MediaConfiguration.Engine.local)
-                            if !container.isolatedData { Text("Soniox · Cloud").tag(MediaConfiguration.Engine.soniox) }
+                            if !container.isolatedData || configuration.engine == .soniox { Text("Soniox · Cloud").tag(MediaConfiguration.Engine.soniox) }
                         }
                     }
-                    if configuration.engine == .local {
-                        RowDivider()
-                        SettingRow(title: "Model") {
-                            SoftPicker("Transcription model", selection: Binding(get: { configuration.selectedModelID }, set: { configuration.selectModelChoice($0) }), width: 220) {
-                                ForEach(MediaConfiguration.modelChoices(keeping: configuration.selectedModelID)) { model in Text(model.title).tag(model.id) }
-                            }.accessibilityIdentifier("media.model")
-                        }
+                    RowDivider()
+                    SettingRow(title: "Model") {
+                        SoftPicker("Transcription model", selection: model, width: 220) {
+                            // Glyvox recommends no online model, so nothing is chosen until the person does.
+                            if configuration.asr.needsModel { Text("Choose a Model").tag(configuration.selectedModelID) }
+                            ForEach(local ? MediaConfiguration.modelChoices(keeping: configuration.selectedModelID) : configuration.sonioxChoices) { model in
+                                Text(model.title).tag(model.id)
+                            }
+                        }.accessibilityIdentifier("media.model")
                     }
                     RowDivider()
                     languageRow
