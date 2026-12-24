@@ -69,7 +69,10 @@ with tempfile.TemporaryDirectory(prefix="glyvox-keychain-test-") as directory:
     # Core files localize through SwiftPM's Bundle.module; compiled alone they
     # read the fixture's main bundle, which yields the English source strings.
     shim = temp / "ModuleBundle.swift"
-    shim.write_text("import Foundation\nextension Bundle { static let module = Bundle.main }\n")
+    # FailureText's own file needs most of Core, so a small one stands in for it.
+    shim.write_text("import Foundation\nextension Bundle { static let module = Bundle.main }\n"
+                    "enum FailureText { static func adding(_ detail: String?, to sentence: String) -> String {"
+                    " sentence + (detail.map { \" (\\($0))\" } ?? \"\") } }\n")
     build = subprocess.run(["swiftc", "-swift-version", "5", str(core / "Settings/AppIdentity.swift"),
                             str(core / "Providers/Keychain.swift"), str(shim), str(source), "-o", str(binary)],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
