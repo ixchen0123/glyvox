@@ -50,6 +50,15 @@ final class FailureTextTests: XCTestCase {
         XCTAssertEqual(FailureText.speech(EngineError(), isLocal: false), "tensor shape mismatch")
     }
 
+    /// AD-308: a recording that macOS ends says so first; the technical text comes last.
+    func testSystemErrorsKeepTheirTextAfterTheSentence() {
+        let lead = "Recording stopped because macOS ended the audio capture."
+        let stream = NSError(domain: "com.apple.ScreenCaptureKit.SCStreamErrorDomain", code: -3805, userInfo: [NSLocalizedDescriptionKey: "Connection interrupted"])
+        XCTAssertEqual(FailureText.system(stream, as: lead), lead + " (Connection interrupted)")
+        XCTAssertEqual(FailureText.system(NSError(domain: "x", code: 7), as: lead), lead + " (x 7)")
+        XCTAssertEqual(FailureText.system(MeetingError.diskSpace, as: lead), MeetingError.diskSpace.localizedDescription)
+    }
+
     /// Each reason ends in the words that say where the raw text is.
     func testEveryRefinementFailureNamesItsReason() {
         XCTAssertEqual(RefinementFailure.timeout.reason, "Refinement took too long")

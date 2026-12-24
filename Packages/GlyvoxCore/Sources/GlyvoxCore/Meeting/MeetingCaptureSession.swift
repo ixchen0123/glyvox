@@ -143,7 +143,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
         }
     }
     public func stream(_ stream: SCStream, didStopWithError error: Error) {
-        queue.async { self.report(String(localized: "System audio capture was interrupted:", bundle: .module) + " " + error.localizedDescription) }
+        queue.async { self.report(FailureText.system(error, as: String(localized: "Recording stopped because macOS ended the audio capture.", bundle: .module))) }
     }
     public func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard accepting, !failed, sampleBuffer.isValid, CMSampleBufferDataIsReady(sampleBuffer), type == .audio || type == .microphone else { return }
@@ -179,7 +179,9 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
                 onStatus(MeetingCaptureStatus(duration: writer.duration, microphoneLevel: microphoneFresh ? levels[.microphone] ?? 0 : 0,
                     systemLevel: systemFresh ? levels[.system] ?? 0 : 0, microphoneReceived: microphoneFresh, systemReceived: systemFresh))
             }
-        } catch { report(error.localizedDescription) }
+        } catch {
+            report(FailureText.system(error, as: String(localized: "Recording stopped because the audio couldn’t be processed.", bundle: .module)))
+        }
     }
     func finishConversion(_ track: MeetingTrack) throws -> [Float] {
         guard let converter = converters[track] else { return [] }

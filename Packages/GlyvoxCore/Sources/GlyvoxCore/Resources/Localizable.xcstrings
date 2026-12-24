@@ -1862,6 +1862,62 @@
         }
       }
     },
+    "No app or microphone audio was received." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se recibió audio de las apps ni del micrófono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリの音声もマイクの音声も受信しませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到 App 和麦克风的音频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到 App 和麥克風的音訊。"
+          }
+        }
+      }
+    },
+    "No audio was received. Check the selected app, microphone and permissions." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No llegó audio. Revisa la app seleccionada, el micrófono y los permisos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声が届きませんでした。選択したアプリ、マイク、権限を確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有收到任何音频。请检查所选的 App、麦克风和权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有收到任何音訊。請檢查所選的 App、麥克風與權限。"
+          }
+        }
+      }
+    },
     "Nothing was pasted because you removed History after this recording." : {
       "localizations" : {
         "es" : {
@@ -1886,6 +1942,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音後你移除了記錄，因此沒有貼上。"
+          }
+        }
+      }
+    },
+    "Recording stopped because macOS ended the audio capture." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo porque macOS interrumpió la captura de audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS が音声の取り込みを終了したため、録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 中断了音频采集，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 中斷了音訊擷取，錄音已停止。"
+          }
+        }
+      }
+    },
+    "Recording stopped because the audio couldn’t be processed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo porque no se pudo procesar el audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声を処理できなかったため、録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法处理音频，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法處理音訊，錄音已停止。"
           }
         }
       }
@@ -7971,34 +8083,6 @@
         }
       }
     },
-    "No audio buffers were received. Check the selected app, microphone and permissions." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No llegó audio. Revisa la app seleccionada, el micrófono y los permisos."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声が届きませんでした。選択したアプリ、マイク、権限を確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有收到任何音频。请检查所选的 App、麦克风和权限。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有收到任何音訊。請檢查所選的 App、麥克風與權限。"
-          }
-        }
-      }
-    },
     "No audio was captured." : {
       "localizations" : {
         "es" : {
@@ -11687,34 +11771,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系統預設"
-          }
-        }
-      }
-    },
-    "System audio capture was interrupted:" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se interrumpió la captura de audio del sistema:"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム音声の取り込みが中断されました："
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统音频采集已中断："
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系統音訊擷取已中斷："
           }
         }
       }

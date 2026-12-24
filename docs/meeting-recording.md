@@ -75,6 +75,9 @@ The header actions share the 28-point control height.
 - App audio that is nothing but zeros is noted like app audio that never arrived,
   with no level threshold. With All Apps it is noted only when the microphone heard
   nothing either: a conversation in the room has no app audio to miss.
+- A microphone that delivered nothing but zeros is noted the same way, unless Include
+  Microphone was off. When both are missing, one sentence says so. A system error that
+  ends a recording is told as a sentence, with the system's own text last.
 
 Sleep or capture failure cancels an unfinished start; during capture it stops
 and saves. Normal Quit cancels an unfinished start, stops recording

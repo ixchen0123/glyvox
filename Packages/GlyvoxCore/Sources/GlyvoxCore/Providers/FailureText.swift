@@ -51,10 +51,15 @@ public enum FailureText {
     /// A speech model that failed to load or run. Engines on this Mac pass on whatever their
     /// frameworks report, which never says what to do.
     static func speech(_ error: any Error, isLocal: Bool) -> String {
-        guard isLocal, !isOwn(error) else { return reason(error) }
+        guard isLocal else { return reason(error) }
+        return system(error, as: String(localized: "The model couldn’t run. Try again or choose another model in Models.", bundle: .module))
+    }
+
+    /// `sentence` for an error of the system or a framework, whose own text goes last. Glyvox's own errors stay as they are.
+    static func system(_ error: any Error, as sentence: String) -> String {
+        guard !isOwn(error) else { return error.localizedDescription }
         let code = error as NSError
-        let detail = isUnexplained(error) ? "\(code.domain) \(code.code)" : error.localizedDescription
-        return adding(detail, to: String(localized: "The model couldn’t run. Try again or choose another model in Models.", bundle: .module))
+        return adding(isUnexplained(error) ? "\(code.domain) \(code.code)" : error.localizedDescription, to: sentence)
     }
 
     private static func isOwn(_ error: any Error) -> Bool {

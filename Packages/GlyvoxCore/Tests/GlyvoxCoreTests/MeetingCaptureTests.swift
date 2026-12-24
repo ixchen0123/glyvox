@@ -95,15 +95,16 @@ final class MeetingCaptureTests: XCTestCase {
     }
 
     /// AD-300: a stream of nothing but zeros is said in the recording's details, like one that never arrived.
-    func testAppAudioThatIsOnlyZerosIsNoted() throws {
+    /// AD-308: the same holds for the microphone, and one sentence covers both.
+    func testAudioThatIsOnlyZerosIsNoted() throws {
         let silence = [Float](repeating: 0, count: 32_000)
         let speech = [Float](repeating: 0.2, count: 32_000)
         var faint = silence; faint[31_999] = 2 / 32_767
-        func issue(app: [Float], microphone: [Float]?, chosen: Bool, finishes: Bool = true) throws -> String? {
+        func issue(app: [Float]?, microphone: [Float]?, chosen: Bool, finishes: Bool = true) throws -> String? {
             let root = try directory(); let history = try HistoryStore(directory: root)
             let writer = try MeetingAudioWriter(directory: root, microphone: microphone != nil)
             if chosen { try writer.noteChosenApplication() }
-            try writer.append(app, track: .system, at: 0)
+            if let app { try writer.append(app, track: .system, at: 0) }
             if let microphone { try writer.append(microphone, track: .microphone, at: 0) }
             if finishes { _ = try writer.finish() }
             let draft = try XCTUnwrap(MeetingAudioStore.drafts(in: root).first)
@@ -112,12 +113,22 @@ final class MeetingCaptureTests: XCTestCase {
         let missing = "No app audio was received."
         XCTAssertEqual(try issue(app: silence, microphone: speech, chosen: true), missing)
         XCTAssertEqual(try issue(app: silence, microphone: nil, chosen: false), missing)
-        XCTAssertEqual(try issue(app: silence, microphone: silence, chosen: false), missing)
         XCTAssertEqual(try issue(app: silence, microphone: speech, chosen: true, finishes: false)?.contains(missing), true,
                        "A recovered recording keeps what was chosen")
         XCTAssertNil(try issue(app: faint, microphone: speech, chosen: true), "One faint sample is audio")
         XCTAssertNil(try issue(app: speech, microphone: speech, chosen: true))
         XCTAssertNil(try issue(app: silence, microphone: speech, chosen: false), "All Apps can be a conversation in the room")
+
+        let noMicrophone = "No microphone audio was received.", neither = "No app or microphone audio was received."
+        for chosen in [false, true] {
+            XCTAssertEqual(try issue(app: speech, microphone: silence, chosen: chosen), noMicrophone)
+            XCTAssertNil(try issue(app: speech, microphone: faint, chosen: chosen), "One faint sample is audio")
+            XCTAssertNil(try issue(app: speech, microphone: nil, chosen: chosen), "The microphone was left out on purpose")
+            XCTAssertEqual(try issue(app: silence, microphone: silence, chosen: chosen), neither)
+            XCTAssertEqual(try issue(app: nil, microphone: silence, chosen: chosen), neither, "The writer's own note is replaced")
+        }
+        let recovered = try XCTUnwrap(issue(app: silence, microphone: silence, chosen: true, finishes: false))
+        XCTAssertTrue(recovered.contains(neither) && !recovered.contains(missing) && !recovered.contains(noMicrophone), recovered)
     }
 
     func testDraftRecoveryIsIdempotentSkipsUnreadableDraftsAndRejectsUnsafeFiles() throws {
