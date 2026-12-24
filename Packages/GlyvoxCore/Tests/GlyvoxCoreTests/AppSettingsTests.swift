@@ -440,7 +440,7 @@ final class AppSettingsTests: XCTestCase {
     /// setup, and Reset All's preference reset removes them.
     func testPinnedSpeechModelsPersistWithoutCountingAsSetupAndResetClearsThem() throws {
         let name = "glyvox-settings-fixture-\(UUID().uuidString)"
-        let defaults = TestScratch.defaults(name)
+        let defaults = TestScratch.defaultsOnDisk(name)
         defer { TestScratch.removeDefaults(name) }
         let settings = AppSettings(defaults: defaults)
         XCTAssertEqual(settings.pinnedSpeechModels, [])

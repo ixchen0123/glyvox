@@ -219,7 +219,7 @@ final class PreferenceResetTests: XCTestCase {
             let suite = "glyvox-preference-reset-\(UUID().uuidString)", domain = TestScratch.domain(suite)
             let file = domain + ".plist", folder = (domain as NSString).deletingLastPathComponent
             defer { TestScratch.removeDefaults(suite) }
-            let defaults = TestScratch.defaults(suite)
+            let defaults = TestScratch.defaultsOnDisk(suite)
             defaults.set("private", forKey: "settings.asr")
             CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
             XCTAssertEqual(PreferenceReset.namesInFile(of: domain), ["settings.asr"])
@@ -246,7 +246,7 @@ final class PreferenceResetTests: XCTestCase {
             // At once, or as Retry.
             try await reset.run([domain])
             XCTAssertEqual(PreferenceReset.namesInFile(of: domain), marks, "\(trouble)")
-            XCTAssertNil(TestScratch.defaults(suite).string(forKey: "settings.asr"), "\(trouble)")
+            XCTAssertNil(TestScratch.defaultsOnDisk(suite).string(forKey: "settings.asr"), "\(trouble)")
         }
     }
 

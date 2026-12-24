@@ -1214,16 +1214,27 @@ class DisposableSettingsTests(unittest.TestCase):
     # a folder that is deleted, or settings the app really shares. Tests use TestScratch.defaults and
     # Debug tools DebugScratch.defaults.
     ALLOWED = {
-        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift': 'file.path',
-        'Sources/App/Debug/DebugScratch.swift': 'file.path',
-        'Sources/App/Debug/LocalE2E.swift': 'ControlTarget.isolatedPreferences(directory.path)',
-        'Sources/App/Views/OnboardingSteps.swift': '"com.apple.HIToolbox"',
-        'apps/ios/Shared/AppGroup.swift': 'identifier',
-        'scripts/verify-app-icons.swift': 'folder.appendingPathComponent("preferences").path',
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift': ('file.path', 'TestScratch.domain("in-memory")'),
+        'Sources/App/Debug/DebugScratch.swift': ('file.path',),
+        'Sources/App/Debug/LocalE2E.swift': ('ControlTarget.isolatedPreferences(directory.path)',),
+        'Sources/App/Views/OnboardingSteps.swift': ('"com.apple.HIToolbox"',),
+        'apps/ios/Shared/AppGroup.swift': ('identifier',),
+        'scripts/verify-app-icons.swift': ('folder.appendingPathComponent("preferences").path',),
     }
     # What any test may pass: a path inside the scratch folder it removes.
-    IN_TESTS = {'folder.appendingPathComponent("preferences").path', 'root.appendingPathComponent("preferences").path',
-                'target.preferences', 'TestScratch.domain(suite)'}
+    IN_TESTS = {'folder.appendingPathComponent("preferences").path', 'target.preferences'}
+    # AD-356: macOS writes these settings again after every change. Only what is about the file itself,
+    # or about how macOS clears settings, may use them; every other test keeps its settings in memory.
+    ON_DISK = {
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/AppSettingsTests.swift',            # Reset clears the pinned models
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/DataCleanupTests.swift',            # what Reset leaves in the domain
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/PreferenceResetTests.swift',        # a file that cannot be written
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/RefinementModelChoiceTests.swift',  # the first launch after Reset
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/SpeechModelChoiceTests.swift',      # the first launch after Reset
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift',
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratchTests.swift',            # the file and where it goes
+        'Tests/GlyvoxAppTests/CleanupSequenceWorld.swift',                             # Reset looks at the file (AD-346)
+    }
 
     def test_settings_opened_by_name_stay_out_of_the_preferences_folder(self):
         found = {}
@@ -1240,8 +1251,13 @@ class DisposableSettingsTests(unittest.TestCase):
                     name, argument = path.relative_to(self.ROOT), text[start.end():end - 1].strip()
                     if 'Tests' not in name.parts or argument not in self.IN_TESTS:
                         found.setdefault(str(name), set()).add(argument)
-        self.assertEqual(found, {name: {argument} for name, argument in self.ALLOWED.items()},
+        self.assertEqual(found, {name: set(arguments) for name, arguments in self.ALLOWED.items()},
                          'Use TestScratch.defaults or DebugScratch.defaults')
+
+    def test_only_tests_about_the_file_keep_settings_on_disk(self):
+        users = {str(path.relative_to(self.ROOT)) for folder in ('Packages', 'Tests') for path in (self.ROOT / folder).rglob('*.swift')
+                 if '/.build/' not in str(path) and 'defaultsOnDisk(' in path.read_text()}
+        self.assertEqual(users, self.ON_DISK, 'Use TestScratch.defaults, or list the file with its reason')
 
     def test_debug_tools_keep_their_files_where_they_are_removed(self):
         # AD-343: renders left more than a thousand folders of sample data.

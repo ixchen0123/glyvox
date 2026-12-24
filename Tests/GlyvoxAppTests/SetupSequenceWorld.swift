@@ -270,7 +270,7 @@ final class SetupSequenceWorld {
             loginService: .init(isSystem: false, state: { others.state.withLock { $0.loginItem } ? .on : .off },
                                 register: { others.state.withLock { $0.loginItem = true } },
                                 unregister: { others.state.withLock { $0.loginItem = false } }, openSettings: {}),
-            resetActions: others.actions(settings: suite),
+            resetActions: others.actions(settings: suite, inMemory: TestScratch.defaults(suite) is MemoryDefaults),
             dictationBoundary: .init(
                 recorder: SetupMac.Recorder(), transcriberBuilder: { SetupMac.Speech(id: $0.engineID, mac: mac) },
                 recordingPreflight: { asr, _, _, _, inserts in

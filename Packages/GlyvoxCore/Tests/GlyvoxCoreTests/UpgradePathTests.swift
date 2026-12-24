@@ -314,7 +314,7 @@ final class UpgradePathTests: XCTestCase {
         for writes in 0...8 {
             let suite = UUID().uuidString
             _ = defaults(old, suite)
-            let stopping = try XCTUnwrap(StoppingDefaults(suiteName: TestScratch.domain(suite)))
+            let stopping = StoppingDefaults(suite)
             stopping.writesLeft = writes
             _ = AppSettings(defaults: stopping, preferredLanguages: ["en-US"])
             let next = AppSettings(defaults: TestScratch.defaults(suite), preferredLanguages: ["en-US"])
@@ -532,7 +532,7 @@ final class UpgradePathTests: XCTestCase {
 }
 
 /// Stops saving after a number of writes, as if the app had ended there. One test on the main actor uses it.
-private final class StoppingDefaults: UserDefaults, @unchecked Sendable {
+private final class StoppingDefaults: MemoryDefaults {
     var writesLeft = 0
     private func mayWrite() -> Bool { writesLeft -= 1; return writesLeft >= 0 }
     override func set(_ value: Any?, forKey key: String) { if mayWrite() { super.set(value, forKey: key) } }

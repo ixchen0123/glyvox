@@ -105,7 +105,7 @@ final class DataCleanupTests: XCTestCase {
         // PreferenceResetUsesOnlyDisposableDomainAndBlocksLegacyReimport
         do {
             let suite = "glyvox.cleanup-test.\(UUID())"
-            let defaults = TestScratch.defaults(suite)
+            let defaults = TestScratch.defaultsOnDisk(suite)
             defer { TestScratch.removeDefaults(suite) }
             defaults.set("private settings", forKey: "settings.asr")
             defaults.set("window location", forKey: "NSWindow Frame Test")
