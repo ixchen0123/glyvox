@@ -3,6 +3,41 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-37-4": {
+    title: "退出 App、在线服务和切换模型都更可靠",
+    changes: [
+      {
+        title: "退出 Glyvox 时，已经识别好的文字会留下",
+        description:
+          "以前如果在润色或粘贴时退出 Glyvox，“历史记录”里可能会少了那段文字。现在会先保存再关闭，而且确认退出后不会再开始新的录音。",
+      },
+      {
+        title: "用在线服务听写，文字更快出现",
+        description:
+          "以前使用 Soniox、AssemblyAI、Speechmatics 或 Gemini 时，Glyvox 会等服务商删除录音后才粘贴文字。现在会立即粘贴，并在后台删除录音。如果当时删不掉，例如没有网络，Glyvox 之后会再试，重新打开后也会继续。",
+      },
+      {
+        title: "切换语音模型不再卡住",
+        description:
+          "以前换到另一个模型又马上换回来，原来的模型可能无法使用，要重新打开 Glyvox 才会恢复。现在会正常加载。听写时下载完成的模型，会在听写结束后加载；对已安装的模型再点一次下载，也不会再变成未安装。",
+      },
+      {
+        title: "删除模型后，会立即释放内存",
+        description:
+          "以前删除模型后，它还会占用内存一段时间。现在会立即释放。删除最后一个 Whisper 模型时，也会一并删除其他模型用不到的共用文件。",
+      },
+      {
+        title: "“转录”会保留还需要的录音和转录文本",
+        description:
+          "以前如果 Mac 空间不足或 Glyvox 意外关闭，用 glyvox 命令开始的转录可能会丢失，或出现两份。现在每个结果都会保留，而且只有一份。如果录音因为磁盘已满而停止，Glyvox 也会正确说明录音已经保存。",
+      },
+      {
+        title: "没有命名的发言人会跟随界面语言显示",
+        description:
+          "以前在“转录”里，没有命名的发言人一律显示英文“Speaker 1”。现在会使用 App 的语言，复制和导出的内容也一样。",
+      },
+    ],
+  },
   "0-37-3": {
     title: "已保存的录音和转录文本更有保障",
     changes: [

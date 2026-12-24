@@ -47,6 +47,54 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-37-4",
+    version: "0.37.4",
+    date: "2026-12-24",
+    title: "Quitting, online services and model changes are more dependable",
+    changes: [
+      {
+        title: "Quitting keeps words that are already text",
+        description:
+          "If you quit while Glyvox was refining or pasting a dictation, its text could be missing from History. Glyvox now saves it before it closes, and no new recording can start once you have confirmed.",
+        kind: "fixed",
+      },
+      {
+        title: "Dictation with an online service arrives sooner",
+        description:
+          "With Soniox, AssemblyAI, Speechmatics or Gemini, Glyvox waited for the provider to delete your recording before it pasted the text. It now pastes the text at once and deletes the recording in the background. If that fails, for example without a connection, Glyvox tries again later, even after you reopen it.",
+        kind: "improved",
+      },
+      {
+        title: "Switching speech models no longer gets stuck",
+        description:
+          "If you switched to another model and straight back, the first one could fail until you reopened Glyvox. It now loads as expected. A model that finishes downloading while you dictate loads afterwards, and asking for an installed model again no longer makes it look missing.",
+        kind: "fixed",
+      },
+      {
+        title: "Deleting a model frees its memory",
+        description:
+          "A model you deleted stayed in memory until Glyvox unloaded it later. It now goes at once. Deleting the last Whisper model also removes a shared file that nothing else uses.",
+        kind: "fixed",
+      },
+      {
+        title: "Transcribe keeps recordings and transcripts it still needs",
+        description:
+          "When a Mac ran out of space or Glyvox closed unexpectedly, a transcription started with the glyvox command could be lost or appear twice. Each result is now kept once. If a recording stops because the disk is full, Glyvox says correctly that it was saved.",
+        kind: "fixed",
+      },
+      {
+        title: "Speakers without a name follow your language",
+        description:
+          "In Transcribe, a speaker you had not named was always “Speaker 1” in English. The name now follows the language of the app, also in what you copy and export.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-37-3",
     version: "0.37.3",
     date: "2026-12-24",

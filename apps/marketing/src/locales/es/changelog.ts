@@ -3,6 +3,42 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-37-4": {
+    title: "Salir, usar servicios en línea y cambiar de modelo es más fiable",
+    changes: [
+      {
+        title: "Al salir se conservan las palabras que ya son texto",
+        description:
+          "Si salías mientras Glyvox refinaba o pegaba un dictado, su texto podía faltar en el Historial. Ahora Glyvox lo guarda antes de cerrarse y, una vez que confirmas, ya no puede empezar otra grabación.",
+      },
+      {
+        title: "El dictado con un servicio en línea llega antes",
+        description:
+          "Con Soniox, AssemblyAI, Speechmatics o Gemini, Glyvox esperaba a que el proveedor eliminara tu grabación antes de pegar el texto. Ahora pega el texto enseguida y elimina la grabación en segundo plano. Si no lo consigue, por ejemplo sin conexión, lo intenta más tarde, incluso después de volver a abrir Glyvox.",
+      },
+      {
+        title: "Cambiar de modelo de voz ya no se queda atascado",
+        description:
+          "Si cambiabas a otro modelo y volvías enseguida, el primero podía fallar hasta que abrías Glyvox de nuevo. Ahora se carga con normalidad. Un modelo que termina de descargarse mientras dictas se carga después, y volver a pedir uno ya instalado no hace que parezca que falta.",
+      },
+      {
+        title: "Eliminar un modelo libera su memoria",
+        description:
+          "Un modelo eliminado seguía en la memoria hasta que Glyvox lo descargaba más tarde. Ahora se libera al momento. Al eliminar el último modelo Whisper también se quita un archivo compartido que ningún otro usa.",
+      },
+      {
+        title:
+          "Transcribir conserva las grabaciones y transcripciones que aún necesita",
+        description:
+          "Si el Mac se quedaba sin espacio o Glyvox se cerraba de forma inesperada, una transcripción iniciada con el comando glyvox podía perderse o aparecer dos veces. Ahora cada resultado se conserva una sola vez. Si una grabación se detiene porque el disco está lleno, Glyvox indica correctamente que se ha guardado.",
+      },
+      {
+        title: "Los hablantes sin nombre siguen tu idioma",
+        description:
+          "En Transcribir, un hablante sin nombre aparecía siempre en inglés como «Speaker 1». Ahora se muestra en el idioma de la app, también en lo que copias y exportas.",
+      },
+    ],
+  },
   "0-37-3": {
     title: "Tus grabaciones y transcripciones, mejor protegidas",
     changes: [

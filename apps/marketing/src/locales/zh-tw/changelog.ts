@@ -5,6 +5,41 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-37-4": {
+    title: "結束 App、線上服務和切換模型都更可靠",
+    changes: [
+      {
+        title: "結束 Glyvox 時，已經辨識好的文字會留下",
+        description:
+          "以前如果在潤飾或貼上時結束 Glyvox，「記錄」裡可能會少了那段文字。現在會先存好再關閉，而且確認結束後不會再開始新的錄音。",
+      },
+      {
+        title: "用線上服務聽寫，文字更快出現",
+        description:
+          "以前使用 Soniox、AssemblyAI、Speechmatics 或 Gemini 時，Glyvox 會等服務商刪除錄音後才貼上文字。現在會立刻貼上，並在背景刪除錄音。如果當下刪不掉，例如沒有網路，Glyvox 之後會再試，重新打開後也會繼續。",
+      },
+      {
+        title: "切換語音模型不再卡住",
+        description:
+          "以前換到另一個模型又馬上換回來，原本的模型可能無法使用，要重新打開 Glyvox 才會恢復。現在會正常載入。聽寫時下載完成的模型，會在聽寫結束後載入；對已安裝的模型再按一次下載，也不會再變成未安裝。",
+      },
+      {
+        title: "刪除模型後，會立刻釋放記憶體",
+        description:
+          "以前刪除模型後，它還會佔用記憶體一段時間。現在會立刻釋放。刪除最後一個 Whisper 模型時，也會一併刪除其他模型用不到的共用檔案。",
+      },
+      {
+        title: "「轉錄」會保留還需要的錄音和逐字稿",
+        description:
+          "以前如果 Mac 空間不足或 Glyvox 意外關閉，用 glyvox 指令開始的轉錄可能會遺失，或出現兩份。現在每個結果都會保留，而且只有一份。如果錄音因為磁碟已滿而停止，Glyvox 也會正確說明錄音已經存好。",
+      },
+      {
+        title: "沒有取名的講者會跟著介面語言顯示",
+        description:
+          "以前在「轉錄」裡，沒有取名的講者一律顯示英文「Speaker 1」。現在會使用 App 的語言，複製和匯出的內容也一樣。",
+      },
+    ],
+  },
   "0-37-3": {
     title: "已儲存的錄音和逐字稿更有保障",
     changes: [
