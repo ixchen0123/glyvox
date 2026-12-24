@@ -63,7 +63,7 @@ On the affected Mac:
    Add the running copy), turn off the old Glyvox entries and remove them using the
    minus button.
 4. Use the plus button to add the installed copy in Applications and enable it.
-5. Open that same app. Home should show Accessibility granted and the shortcut
+5. Open that same app. Home should show Accessibility allowed and the shortcut
    should become active. Hold the actual dictation key to verify capture and
    insertion in another app.
 
@@ -351,7 +351,7 @@ before claiming the app is VoiceOver-ready:
    focus to the microphone button.
 2. On each page, use the rotor's Headings list: the page title and every section
    title should appear.
-3. Home: the period filter reads "Statistics period, All time, menu button";
+3. Home: the period filter reads "Statistics period, All time, pop-up button";
    interact with the waveform and activate a bar; the transcript appears and
    Escape closes it.
 4. Settings: toggle a switch, change Text size and confirm the window rescales without losing the scroll position,

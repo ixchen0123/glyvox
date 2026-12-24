@@ -21,7 +21,7 @@ struct BaseSystemPromptEditor: View {
                 ChangedElsewhereNotice(name: String(localized: "Base system prompt")) { drafts.discard(.base) }
             }
             HStack {
-                Button("Restore Defaults") { draft.wrappedValue = PromptBuilder.defaultBaseRules }
+                Button("Restore Default") { draft.wrappedValue = PromptBuilder.defaultBaseRules }
                     .disabled(draft.wrappedValue == PromptBuilder.defaultBaseRules)
                 Spacer()
                 Button("Cancel") {
@@ -35,7 +35,7 @@ struct BaseSystemPromptEditor: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 .primaryButtonStyle()
-                .disabled(draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(!drafts.canSaveBase(to: store))
             }
             .buttonStyle(SoftButtonStyle())
         }

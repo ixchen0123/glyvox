@@ -329,7 +329,7 @@ struct ConfigurationPage: View {
 
     private var micStatus: String {
         switch container.permissions.microphone {
-        case .authorized: return String(localized: "Granted · \(container.microphones.label(container.settings.microphone))")
+        case .authorized: return String(localized: "Allowed · \(container.microphones.label(container.settings.microphone))")
         case .denied: return String(localized: "Denied · allow in System Settings")
         case .restricted: return String(localized: "Restricted")
         default: return String(localized: "Not requested yet")

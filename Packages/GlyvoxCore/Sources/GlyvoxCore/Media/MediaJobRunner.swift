@@ -284,7 +284,7 @@ public final class MediaJobRunner {
     /// One dictation per recording up to the shortcut's maximum duration. Longer
     /// files checkpoint whole dictations, without presenting them as timed words.
     private func runDictation(_ request: MediaDictationRequest, url: URL, duration: Double) async throws {
-        activityLabel = TranscriptDocument.Stage.transcribing.title
+        activityLabel = String(localized: "Transcribing…", bundle: .module)
         try await persist { $0.stage = .transcribing; $0.issue = nil }
         continueProgress(from: document?.completedSeconds ?? 0, of: duration)
         let limit = Double(SpeechInputLimits.recordingSecondsRange.upperBound)
@@ -367,7 +367,7 @@ public final class MediaJobRunner {
                 try await persist { $0.speakerIntervals = speakers; $0.diarizationComplete = true }
             }
         }
-        activityLabel = String(localized: "Transcribing", bundle: .module)
+        activityLabel = String(localized: "Transcribing…", bundle: .module)
         try await persist { $0.issue = nil; $0.stage = .transcribing }
         if !initial.transcriptionComplete {
             if initial.configuration.engine == .soniox {

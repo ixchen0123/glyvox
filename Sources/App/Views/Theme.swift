@@ -707,54 +707,6 @@ extension View {
     }
 }
 
-/// The same compact selector is used by every page-level filter.
-struct PageFilter<Selection: Hashable>: View {
-    let title: LocalizedStringResource
-    @Binding var selection: Selection
-    let options: [(Selection, String)]
-
-    var body: some View {
-        SoftMenuButton(title: title) {
-            ForEach(options.indices, id: \.self) { index in
-                let option = options[index]
-                Button {
-                    selection = option.0
-                } label: {
-                    if selection == option.0 {
-                        Label(option.1, systemImage: "checkmark")
-                    } else {
-                        Text(option.1)
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Text(current)
-                    .lineLimit(1)
-                Image(nsImage: Self.chevron)
-                    .renderingMode(.template)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        // On the menu itself: AppKit otherwise names the native button after its choice.
-        .accessibilityLabel(Text(title))
-        .accessibilityValue(current)
-    }
-
-    private var current: String { options.first { $0.0 == selection }?.1 ?? String(localized: title) }
-
-    /// The chevron as a plain template image. AppKit names a menu button after any SF Symbol
-    /// in its label ("Up and down chevrons"), ignoring SwiftUI's hidden flag; a drawn copy
-    /// carries no symbol name, so VoiceOver reads only the filter's title and choice.
-    private static var chevron: NSImage {
-        let symbol = NSImage(systemSymbolName: "chevron.up.chevron.down", accessibilityDescription: nil)!
-            .withSymbolConfiguration(.init(pointSize: 9, weight: .medium))!
-        let image = NSImage(size: symbol.size, flipped: false) { rect in symbol.draw(in: rect); return true }
-        image.isTemplate = true
-        return image
-    }
-}
-
 /// A pull-down menu on the shared soft button surface, for overflow actions and exports.
 struct SoftMenuButton<Content: View, Label: View>: View {
     let title: LocalizedStringResource

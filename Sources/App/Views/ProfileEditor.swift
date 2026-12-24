@@ -70,7 +70,7 @@ struct ProfileEditor: View {
             SettingsCard {
                 SettingRow(
                     title: "Refine transcript",
-                    subtitle: current.usesLLM ? nil : "Vocabulary and script conversion still apply"
+                    subtitle: current.usesLLM ? nil : container.settings.speechConfig(for: current).withoutRefinementNote
                 ) {
                     Toggle("Refine transcript", isOn: binding(\.usesLLM))
                         .labelsHidden()

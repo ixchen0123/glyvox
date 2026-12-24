@@ -84,6 +84,10 @@ final class DataCleanupRequest {
     func retryScope(in app: AppContainer) -> DataCleanupScope? { error == nil ? app.cleanup.refusedScope : scope }
 }
 
+private struct HistoryNotOpen: LocalizedError {
+    var errorDescription: String? { String(localized: "History could not be opened. Check available disk space, then retry.") }
+}
+
 extension AppContainer {
     var cleanupRecoveryKeyReferences: [String] {
         guard cleanup.pendingScope != nil, cleanup.error != nil, !cleanup.isRunning,
@@ -92,8 +96,11 @@ extension AppContainer {
     }
 
     func cleanupPreview(allowUnavailable: Bool = false) async throws -> CleanupPreview {
+        // Dictations may still wait for History in memory, so Retry opens it instead of asking to
+        // reopen Glyvox, which would lose them (AD-345).
+        if history == nil { await pipeline.retryHistorySave() }
         guard let history else {
-            guard allowUnavailable else { throw CleanupError.storageUnavailable }
+            guard allowUnavailable else { throw HistoryNotOpen() }
             let directory = dataDirectory
             return try await Task.detached {
                 CleanupPreview(historyCount: 0, recordingCount: 0,

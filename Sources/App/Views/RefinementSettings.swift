@@ -19,7 +19,7 @@ struct RefinementSettings: View {
             SettingsCard {
                 switch llm.kind {
                 case .none:
-                    SettingRow(title: "Refinement is off", subtitle: "Vocabulary and script conversion still apply") {
+                    SettingRow(title: "Refinement is off", subtitle: container.speechConfig.withoutRefinementNote) {
                         EmptyView()
                     }
                 case .appleIntelligence:
@@ -53,13 +53,11 @@ struct RefinementSettings: View {
                     }
                     RowDivider()
                     }
-                    SettingRow(title: "Timeout", detail: llm.kind.isCLI
-                               ? String(localized: "60 s minimum for CLIs; then use raw text")
-                               : String(localized: "Use raw text on timeout")) {
+                    SettingRow(title: "Timeout", subtitle: "Use raw text on timeout") {
                         SettingsNumberStepper(title: "Timeout", value: Binding(
-                            get: { Int(settings.llm.timeoutSeconds) },
+                            get: { llm.shownTimeout },
                             set: { settings.llm.timeoutSeconds = Double($0) }
-                        ), in: 3...120, unit: "s")
+                        ), in: llm.timeoutRange, unit: "s")
                     }
                     RowDivider()
                     SettingRow(title: "Skip refinement under") {
@@ -130,7 +128,7 @@ struct RefinementSettings: View {
 
     @ViewBuilder
     private var cloudRows: some View {
-        SettingRow(title: "\(llm.kind.title) API key", detail: llm.kind == .openRouter ? String(localized: "Shared with speech") : String(localized: "Stored in Keychain")) {
+        SettingRow(title: "\(llm.kind.title) API key", detail: llm.kind == .openRouter ? String(localized: "Shared with speech") : String(localized: "Stored in your Keychain")) {
             APIKeyField(account: llm.keyRef, console: llm.kind.keyConsoleURL)
         }
         RowDivider()
@@ -503,4 +501,11 @@ struct RefinementModelRow: View {
         if error is RefinerError { return String(localized: "The provider couldn’t list its models; enter a model ID.") }
         return String(localized: "Could not reach the provider; enter a model ID.")
     }
+}
+
+extension LLMConfig {
+    /// Claude Code and Codex get at least a minute, whatever is saved, so the field offers and shows
+    /// the seconds in use. The saved number stays for the other providers (AD-345).
+    var timeoutRange: ClosedRange<Int> { kind.isCLI ? 60...120 : 3...120 }
+    var shownTimeout: Int { max(Int(timeoutSeconds), timeoutRange.lowerBound) }
 }

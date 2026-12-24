@@ -151,7 +151,7 @@ public enum TranscriberError: Error, LocalizedError {
         case .modelRetired(let model): return String(localized: "\(model) may have been retired. Choose another model.", bundle: .module)
         case .modelNotDownloaded: return String(localized: "Speech model is not downloaded. Download it on the Models page.", bundle: .module)
         case .modelLoadTimedOut: return String(localized: "Speech model loading took too long. Try again or choose another model in Models.", bundle: .module)
-        case .modelLoadStillStopping: return String(localized: "The previous model load is still stopping. Choose another model, or restart Glyvox to retry this one.", bundle: .module)
+        case .modelLoadStillStopping: return String(localized: "The previous model load is still stopping. Choose another model, or try this one again later.", bundle: .module)
         case .appleUnavailable: return String(localized: "Apple speech recognition needs macOS 26 or newer.", bundle: .module)
         case .missingAPIKey(let provider): return String(localized: "Add your \(provider) API key on the Models page.", bundle: .module)
         case .timedOut: return String(localized: "Transcription took too long. Please try again.", bundle: .module)

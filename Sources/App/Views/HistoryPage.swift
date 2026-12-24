@@ -7,6 +7,17 @@ extension Notification.Name {
     static let historyEntriesChanged = Notification.Name("Glyvox.historyEntriesChanged")
 }
 
+/// What History reports above its list. While the store is not open there is one problem and one
+/// button: Retry Saving opens it, saves the words that wait in memory and reads the page. Nothing
+/// may ask to restart then, because quitting loses those words (AD-345).
+enum HistoryProblem: Hashable {
+    case storage(String), read(String)
+
+    static func shown(isOpen: Bool, storageError: String?, readError: String?) -> [HistoryProblem] {
+        [storageError.map(HistoryProblem.storage), isOpen ? readError.map(HistoryProblem.read) : nil].compactMap(\.self)
+    }
+}
+
 /// Database preparation and page actions stay independent of scroll position.
 struct HistoryPage: View {
     @Environment(AppContainer.self) private var container
@@ -44,13 +55,17 @@ struct HistoryPage: View {
                 }
                 // Keep half of the initial gap outside both scrolling columns.
                 .padding(.vertical, Theme.controlSpacing)
-                if let errorMessage {
-                    StorageNotice(message: errorMessage, actionTitle: "Reload History") { Task { await reload() } }
-                        .padding(.bottom, Theme.controlSpacing)
-                }
-                if let error = container.pipeline.historyStorageError {
-                    StorageNotice(message: error) { Task { await container.pipeline.retryHistorySave(); await reload() } }
-                        .padding(.bottom, Theme.controlSpacing)
+                ForEach(HistoryProblem.shown(isOpen: container.history != nil, storageError: container.pipeline.historyStorageError,
+                                             readError: errorMessage), id: \.self) { problem in
+                    switch problem {
+                    case .storage(let message):
+                        StorageNotice(message: message) { Task { await container.pipeline.retryHistorySave(); await reload() } }
+                            .disabled(container.pipeline.isSavingHistory)
+                            .padding(.bottom, Theme.controlSpacing)
+                    case .read(let message):
+                        StorageNotice(message: message, actionTitle: "Reload History") { Task { await reload() } }
+                            .padding(.bottom, Theme.controlSpacing)
+                    }
                 }
                 if snapshot.entries.isEmpty {
                     if loading {
@@ -101,6 +116,7 @@ struct HistoryPage: View {
             HistoryTranscriptionReview().environment(container)
         }
         .onChange(of: container.pipeline.lastOutcome) { _, _ in Task { await reload() } }
+        .onChange(of: container.history == nil) { _, _ in Task { await reload() } }
         .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in
             playback.stop(); Task { await reload() }
         }
@@ -118,7 +134,7 @@ struct HistoryPage: View {
             return
         }
         guard let history = container.history else {
-            errorMessage = String(localized: "History storage is unavailable. Restart Glyvox after checking available disk space.")
+            errorMessage = nil
             loadFailed = true
             return
         }

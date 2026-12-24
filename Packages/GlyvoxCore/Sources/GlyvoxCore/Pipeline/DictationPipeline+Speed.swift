@@ -133,7 +133,7 @@ extension DictationPipeline {
 
     /// The recording window's text for flagged words, at most `maximumShown`.
     static func flagList(_ flags: [DictationFlag]) -> String {
-        let shown = flags.prefix(HighRiskFlags.maximumShown).map { "“\($0.snippet)”" }
+        let shown = flags.prefix(HighRiskFlags.maximumShown).map { String(localized: "“\($0.snippet)”", bundle: .module) }
         let list = ListFormatter.localizedString(byJoining: Array(shown))
         let more = flags.count - shown.count
         return more > 0 ? String(localized: "\(list) and \(more) more", bundle: .module) : list

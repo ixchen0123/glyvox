@@ -64,6 +64,10 @@ extension DictationPipeline {
     static var unsavedHistoryNotice: String {
         String(localized: "History could not be saved. Unsaved dictations are kept only until you quit Glyvox.", bundle: .module)
     }
+    /// Shown for as long as History is not open.
+    static var unopenedHistoryNotice: String {
+        String(localized: "History is unavailable. Dictations are kept only until you quit Glyvox. Check available disk space, then retry saving.", bundle: .module)
+    }
     /// For text that is nowhere else: neither delivered nor on the clipboard.
     static func unsavedTextNotice(isEarlier: Bool) -> String {
         // Copy Last Dictation on Home holds the newest text, not an earlier one.

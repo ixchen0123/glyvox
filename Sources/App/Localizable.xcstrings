@@ -3121,34 +3121,6 @@
         }
       }
     },
-    "60 s minimum for CLIs; then use raw text" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mínimo de 60 s para CLI; después se usa el texto sin procesar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CLI は最低 60 秒。超えると元のテキストを使用"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CLI 至少 60 秒；超时则使用原始文本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CLI 至少 60 秒；逾時則使用原始文字"
-          }
-        }
-      }
-    },
     "A file waiting to be transcribed needs this model. Let it finish or cancel it in Transcribe first." : {
       "localizations" : {
         "es" : {
@@ -4216,34 +4188,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GLYVOX"
-          }
-        }
-      }
-    },
-    "API Key Settings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajustes de claves de API"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API キーの設定"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API 密钥设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API 金鑰設定"
           }
         }
       }
@@ -11843,30 +11787,30 @@
         }
       }
     },
-    "Deletes transcripts and audio; settings and models stay" : {
+    "Deletes dictations, transcripts and audio; settings and models stay" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimina transcripciones y audio; los ajustes y los modelos se conservan"
+            "value" : "Elimina dictados, transcripciones y audio; los ajustes y los modelos se conservan"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こしと音声を削除します。設定とモデルは残ります"
+            "value" : "音声入力、文字起こし、音声を削除します。設定とモデルは残ります"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除转录文本和音频；设置和模型会保留"
+            "value" : "删除听写、转录文本和音频；设置和模型会保留"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除逐字稿與音訊；設定與模型會保留"
+            "value" : "刪除聽寫、逐字稿與音訊；設定與模型會保留"
           }
         }
       }
@@ -15050,40 +14994,12 @@
         }
       }
     },
-    "Granted" : {
+    "Allowed · %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Concedido"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "許可済み"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已授权"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已授權"
-          }
-        }
-      }
-    },
-    "Granted · %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concedido · %@"
+            "value" : "Permitido · %@"
           }
         },
         "ja" : {
@@ -15095,13 +15011,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已授权 · %@"
+            "value" : "已允许 · %@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已授權 · %@"
+            "value" : "已允許 · %@"
           }
         }
       }
@@ -16227,30 +16143,58 @@
         }
       }
     },
-    "Recordings are unavailable. Check available disk space, then restart Glyvox." : {
+    "Recordings are unavailable. Check available disk space, then retry." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las grabaciones no están disponibles. Comprueba el espacio disponible en el disco y reinicia Glyvox."
+            "value" : "Las grabaciones no están disponibles. Comprueba el espacio disponible en el disco y vuelve a intentarlo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "録音を使用できません。ディスクの空き容量を確認してから、Glyvox を再起動してください。"
+            "value" : "録音を使用できません。ディスクの空き容量を確認してから、再試行してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法使用录音。请检查磁盘可用空间，然后重新启动 Glyvox。"
+            "value" : "无法使用录音。请检查磁盘可用空间，然后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法使用錄音。請檢查磁碟可用空間，然後重新啟動 Glyvox。"
+            "value" : "無法使用錄音。請檢查磁碟可用空間，然後重試。"
+          }
+        }
+      }
+    },
+    "Recordings are available again. Reopen Glyvox to record or import." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya puedes usar las grabaciones. Vuelve a abrir Glyvox para grabar o importar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音をまた使用できます。録音や読み込みを行うには、Glyvox を開き直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已恢复可用。请重新打开 Glyvox 以录音或导入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已可使用。請重新打開 Glyvox 以錄音或匯入。"
           }
         }
       }
@@ -17544,30 +17488,30 @@
         }
       }
     },
-    "History storage is unavailable. Restart Glyvox after checking available disk space." : {
+    "History could not be opened. Check available disk space, then retry." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El almacenamiento del historial no está disponible. Reinicia Glyvox después de comprobar el espacio libre en disco."
+            "value" : "No se pudo abrir el historial. Comprueba el espacio disponible en el disco y vuelve a intentarlo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "履歴の保存場所を使用できません。ディスクの空き容量を確認してから Glyvox を再起動してください。"
+            "value" : "履歴を開けませんでした。ディスクの空き容量を確認してから、再試行してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "历史记录存储不可用。请检查可用磁盘空间后重新启动 Glyvox。"
+            "value" : "无法打开历史记录。请检查磁盘可用空间，然后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法使用記錄儲存空間。請檢查可用磁碟空間後重新啟動 Glyvox。"
+            "value" : "無法打開記錄。請檢查磁碟可用空間，然後重試。"
           }
         }
       }
@@ -21254,34 +21198,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理模型⋯"
-          }
-        }
-      }
-    },
-    "Manage speech models" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gestionar modelos de voz"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声モデルを管理"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理语音模型"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理語音模型"
           }
         }
       }
@@ -25667,30 +25583,30 @@
         }
       }
     },
-    "Permission granted, but the shortcut monitor is unavailable. Quit and reopen Glyvox." : {
+    "Allowed, but the shortcut doesn’t respond. Reopen Glyvox." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permiso concedido, pero Glyvox aún no detecta el atajo. Sal y vuelve a abrir Glyvox."
+            "value" : "Permitido, pero el atajo no responde. Vuelve a abrir Glyvox."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "権限は許可されましたが、まだショートカットを検出できません。Glyvox を終了して開き直してください。"
+            "value" : "許可済みですが、ショートカットが反応しません。Glyvox を開き直してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已授予权限，但还检测不到快捷键。请退出并重新打开 Glyvox。"
+            "value" : "已允许，但快捷键没有反应。请重新打开 Glyvox。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已授予權限，但還偵測不到快速鍵。請結束並重新打開 Glyvox。"
+            "value" : "已允許，但快速鍵沒有反應。請重新打開 Glyvox。"
           }
         }
       }
@@ -28404,12 +28320,12 @@
         }
       }
     },
-    "Record audio or import a file. Recordings and transcripts stay on this Mac." : {
+    "Record audio or import a file. Recordings and transcripts are saved on this Mac." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Graba audio o importa un archivo. Las grabaciones y transcripciones se quedan en este Mac."
+            "value" : "Graba audio o importa un archivo. Las grabaciones y transcripciones se guardan en este Mac."
           }
         },
         "ja" : {
@@ -28421,13 +28337,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "录制音频或导入文件。录音和转录文本会留在这台 Mac 上。"
+            "value" : "录制音频或导入文件。录音和转录文本会保存在这台 Mac 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "錄製音訊或匯入檔案。錄音與逐字稿會留在這台 Mac 上。"
+            "value" : "錄製音訊或匯入檔案。錄音與逐字稿會儲存在這台 Mac 上。"
           }
         }
       }
@@ -30875,34 +30791,6 @@
         }
       }
     },
-    "Restore Defaults" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurar valores predeterminados"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デフォルトに戻す"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复默认设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還原預設值"
-          }
-        }
-      }
-    },
     "Restores built-in profiles, the base system prompt and the language notes, and removes app rules. Profiles you created will be deleted." : {
       "localizations" : {
         "es" : {
@@ -33280,7 +33168,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las pulsaciones cortas mantienen su acción normal; 0 = desactivado"
+            "value" : "Las pulsaciones cortas mantienen su acción normal; 0 = desactivado"
           }
         },
         "ja" : {
@@ -35103,34 +34991,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存空間"
-          }
-        }
-      }
-    },
-    "Stored in Keychain" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se guarda en el Llavero"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーチェーンに保存されます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "存储在钥匙串中"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "儲存在鑰匙圈中"
           }
         }
       }
@@ -38688,6 +38548,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "詞彙與繁簡轉換仍會套用"
+          }
+        }
+      }
+    },
+    "Vocabulary still applies" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El vocabulario sigue aplicándose"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語彙は引き続き適用されます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "词汇仍会应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詞彙仍會套用"
           }
         }
       }

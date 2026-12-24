@@ -166,7 +166,7 @@ final class ProfileSequenceTests: XCTestCase {
     }
 
     func testAnUntouchedEditorDoesNotUndoTheCommand() async {
-        await assertHolds([.step(.openBase), .step(.commandSetBase), .step(.saveBase)])
+        await assertHolds([.step(.openBase), .step(.commandSetBase), .step(.leavePage)])
     }
 
     func testATakenNameStaysInItsField() async {

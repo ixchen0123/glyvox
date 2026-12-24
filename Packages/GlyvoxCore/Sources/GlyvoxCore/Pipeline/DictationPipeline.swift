@@ -522,7 +522,7 @@ public final class DictationPipeline {
         self.profiles = profiles
         self.historyStore = history
         self.historyDirectory = historyDirectory
-        if history == nil && historyDirectory != nil { historyStorageError = String(localized: "History is unavailable. Dictations are kept only until you quit Glyvox. Check available disk space, then retry saving.", bundle: .module) }
+        if history == nil && historyDirectory != nil { historyStorageError = Self.unopenedHistoryNotice }
         self.factory = factory
         self.recorder = recorder
         self.previewBuilder = previewBuilder ?? { SpeechPreview.start(locale: $0, onText: $1, onIssue: $2) }

@@ -34,6 +34,11 @@ final class ReviewSession {
 
     var rows: [ReviewDraft.Row] { draft.rows }
 
+    /// More rows than the panel shows at once.
+    var scrolls: Bool { rows.count > 4 }
+    /// The row in focus, counted from one. Paste follows the last row and keeps its number.
+    var position: Int { (focused ?? rows.count - 1) + 1 }
+
     func showsField(_ index: Int) -> Bool {
         rows.indices.contains(index) && (rows[index].typesAnswer || editing == index)
     }
@@ -280,6 +285,14 @@ struct DictationReviewView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("dictationReview.keepDraft")
                 Spacer(minLength: 12)
+                // The list can end exactly at a row's edge, so its length is said too (AD-345).
+                if session.scrolls {
+                    Text("\(session.position) of \(session.rows.count)")
+                        .appFont(.detail).monospacedDigit().foregroundStyle(.secondary)
+                        .fixedSize()
+                        .padding(.trailing, 4)
+                        .accessibilityIdentifier("dictationReview.position")
+                }
                 Button { session.paste() } label: { Text("Paste") }
                     .primaryButtonStyle()
                     .accessibilityIdentifier("dictationReview.paste")
@@ -320,7 +333,7 @@ struct DictationReviewView: View {
                     .padding(.horizontal, 12)
             }
         }
-        if session.rows.count > 4 {
+        if session.scrolls {
             ScrollViewReader { proxy in
                 ScrollView(.vertical) { list }
                     .frame(height: scrollHeight(excerpts))

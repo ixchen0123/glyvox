@@ -102,7 +102,7 @@ struct MediaDocumentActions: View {
         HStack {
             if let selection = document.configuration.dictation {
                 Text(selection.model).supportingText()
-            } else { Text(document.configuration.engine == .local ? "On This Mac" : "Soniox").supportingText() }
+            } else { Text(document.configuration.engine == .local ? "On this Mac" : "Soniox").supportingText() }
             Spacer()
             if recordingID != nil && audioAvailable == true {
                 MediaResumeButton(document: document)
@@ -487,14 +487,23 @@ struct MediaDocumentEditor: View {
         }
     }
 
+    /// Plays from that time. With nothing to play it is plain text, since a disabled button is too
+    /// faint to read (AD-345).
+    @ViewBuilder private func timestamp(_ time: String, at start: Double) -> some View {
+        if audioURL != nil, editable {
+            Button(time) { seek(start) }
+                .buttonStyle(.plain).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary)
+                .fixedSize().help("Play from this timestamp")
+        } else {
+            Text(verbatim: time).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+        }
+    }
+
     /// Where speech is missing. It can be played, never edited: it is not text.
     private func gap(_ gap: TranscriptGap) -> some View {
         HStack(spacing: 10) {
             Text("Couldn’t transcribe this part").supportingText()
-            Button(gap.timeRange) { seek(gap.start) }
-                .buttonStyle(.plain).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary)
-                .disabled(audioURL == nil || !editable)
-                .fixedSize().help("Play from this timestamp")
+            timestamp(gap.timeRange, at: gap.start)
             Spacer(minLength: 0)
         }
     }
@@ -510,10 +519,7 @@ struct MediaDocumentEditor: View {
                     } else {
                         speakerMenu(index, roster: roster)
                     }
-                    Button(HistoryRecordingControls.time(turn.start)) { seek(turn.start) }
-                        .buttonStyle(.plain).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary)
-                        .disabled(audioURL == nil || !editable)
-                        .fixedSize().help("Play from this timestamp")
+                    timestamp(HistoryRecordingControls.time(turn.start), at: turn.start)
                     Spacer(minLength: 0)
                     if turn.overlapping { Text("Overlapping speech").supportingText().layoutPriority(1) }
                 }

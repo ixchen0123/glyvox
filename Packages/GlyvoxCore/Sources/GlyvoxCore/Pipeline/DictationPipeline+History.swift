@@ -199,7 +199,9 @@ extension DictationPipeline {
         if scope.removesAudio { recoveries = []; retryingRecovery = nil }
         if scope.removesHistory {
             lastSavedRecordID = nil; lastOutcomeGeneration = nil
-            lastOutcome = nil; reviewOutcome = nil; lastIssue = nil; historyStorageError = nil; unsaidNotices = []
+            lastOutcome = nil; reviewOutcome = nil; lastIssue = nil; unsaidNotices = []
+            // What was unsaved is gone; a store that never opened still needs its notice (AD-345).
+            historyStorageError = historyStore == nil && historyDirectory != nil ? Self.unopenedHistoryNotice : nil
         }
         audioStorageError = nil
         stopPreview()

@@ -25,7 +25,9 @@ struct HistoryRecordingControls: View {
         HStack(spacing: 8) {
             // Media transport: play, position and time run left to right in every language.
             HStack(spacing: 8) {
-                Button(action: play) { Image(systemName: playing ? "pause.fill" : "play.fill") }
+                Button(action: play) {
+                    Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 11)).frame(width: SoftControl.height, height: SoftControl.height)
+                }
                     .buttonStyle(SoftIconButtonStyle())
                     .help(playing ? "Pause playback" : "Play recording")
                     .accessibilityLabel(playing ? "Pause Playback" : "Play Recording")

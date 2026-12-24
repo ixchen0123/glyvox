@@ -120,7 +120,7 @@ struct DataCleanupSettings: View {
         switch scope {
         case .history: "Deletes dictations and transcripts; recordings stay"
         case .audio: "Deletes saved audio; transcripts stay"
-        case .historyAndAudio: "Deletes transcripts and audio; settings and models stay"
+        case .historyAndAudio: "Deletes dictations, transcripts and audio; settings and models stay"
         case .reset: "Clears app data and setup"
         }
     }

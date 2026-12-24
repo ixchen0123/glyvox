@@ -179,8 +179,8 @@ enum AccessibilityAudit {
         switch page {
         case .home:
             let period = String(localized: "Statistics period")
-            if !nodes.contains(where: { $0.role == "AXMenuButton" && $0.name == period && !$0.value.isEmpty }) {
-                problems.append("the period filter must be a menu button named \(period) with its choice as value")
+            if !nodes.contains(where: { $0.role == "AXPopUpButton" && $0.name == period && !$0.value.isEmpty }) {
+                problems.append("the period filter must be a pop-up button named \(period) with its choice as value")
             }
         case .profiles:
             if !nodes.contains(where: { $0.identifier == "profiles.picker" && $0.name == String(localized: "Profile")

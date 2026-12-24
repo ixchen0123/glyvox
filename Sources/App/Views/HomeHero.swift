@@ -47,7 +47,8 @@ struct HomeHero: View {
             } else if content == .unavailable {
                 unavailableHeadline
             } else {
-                HStack(alignment: .top, spacing: Theme.controlSpacing) {
+                // Larger text fills the columns, so they need more room between them (AD-345).
+                HStack(alignment: .top, spacing: textScale > 1 ? 20 : Theme.controlSpacing) {
                     HeroMetric(value: stats.wordsPerMinute.formatted(), unit: String(localized: "WPM"), label: "Average speed")
                     HeroMetric(value: stats.words.formatted(), label: "Words")
                     HeroMetric(value: stats.apps.formatted(), label: "Apps used")
@@ -560,12 +561,16 @@ struct HeroMetric: View {
                         .fixedSize()
                 }
             }
+            // A number with a unit is short and keeps its size: its column widens instead.
+            .fixedSize(horizontal: unit != nil, vertical: false)
             Text(label)
                 .accessibilityLabel(String(localized: label).spoken)
                 .appFont(.detail)
                 .foregroundStyle(.secondary)
                 // Wraps rather than truncates at larger text sizes (已節省（全部時間）).
                 .lineLimit(2)
+                // An unbroken phrase a hair wider than its column shrinks instead of splitting.
+                .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
             if let note { Text(note).supportingText() }
         }

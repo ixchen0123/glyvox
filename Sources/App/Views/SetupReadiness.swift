@@ -445,6 +445,12 @@ struct SetupReadiness {
         return ModelDownloadState(container.downloads.jobs[asr.engineID], saved: facts.speechSavedFraction)
     }
 
+    /// The online provider has no usable key. A bad address comes first, as in `speechDetail`.
+    var speechNeedsKey: Bool {
+        let kind = container.speechConfig.kind
+        return !kind.isLocal && kind.preset != nil && speechEndpointIssue == nil && !speechKeyPresent
+    }
+
     /// A provider without a model blocks dictation as a missing key does (AD-289).
     var speechNeedsModel: Bool { container.speechConfig.needsModel }
 

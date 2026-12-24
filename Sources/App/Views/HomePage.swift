@@ -76,8 +76,11 @@ struct HomePage: View {
                 recentCard
             }
         } accessory: {
-            PageFilter(title: "Statistics period", selection: $period,
-                       options: Period.allCases.map { ($0, $0.title) })
+            SoftPicker("Statistics period", selection: $period,
+                       width: SoftPickerWidth.fitting(Period.allCases.map(\.title), minimum: 100)) {
+                ForEach(Period.allCases) { Text($0.title).tag($0) }
+            }
+            .accessibilityIdentifier("home.period")
         }
         .task(id: period) { await reload() }
         // The time saved appears once older dictations are counted (AD-293).
@@ -89,6 +92,8 @@ struct HomePage: View {
         }
         .refreshesSetupCredentials(container)
         .onChange(of: container.pipeline.lastOutcome) { _, _ in Task { await reload() } }
+        // Retry Saving can open a History that could not be opened at launch.
+        .onChange(of: container.history == nil) { _, _ in Task { await reload() } }
     }
 
     private var historyContent: HomeHistoryContent {
@@ -182,7 +187,7 @@ struct HomePage: View {
             if expanded {
                 RowDivider()
                 healthRows
-                if isFirstRun {
+                if Self.invitesFirstDictation(isFirstRun: isFirstRun, issues: issues) {
                     Text(container.settings.outputDestination == .script
                          ? "Use your shortcut. Results go to your script and History."
                          : "Place your cursor, then use your shortcut to dictate.")
@@ -192,9 +197,12 @@ struct HomePage: View {
         }
     }
 
+    /// Never beside a setup step that is still missing: the shortcut would not dictate yet.
+    static func invitesFirstDictation(isFirstRun: Bool, issues: Int) -> Bool { isFirstRun && issues == 0 }
+
     private var accessibilityDetail: String {
         switch container.permissions.accessibility {
-        case .full: String(localized: "Granted")
+        case .full: String(localized: "Allowed")
         case .someApps: String(localized: AccessibilityInstructions.partialSummary)
         case .none: String(localized: "Allow text insertion in System Settings")
         }
@@ -248,7 +256,7 @@ struct HomePage: View {
                     Button("Profiles") { container.navigation.page = .profiles }
                         .buttonStyle(SoftButtonStyle())
                 } else if readiness.speechNeedsModel {
-                    Button("Models") { container.navigation.page = .models }
+                    Button("Open Models") { container.navigation.page = .models }
                         .buttonStyle(SoftButtonStyle())
                 } else if speechLanguageIssue != nil {
                     Button("Language Settings") { container.navigation.page = .models }
@@ -261,7 +269,7 @@ struct HomePage: View {
                         .buttonStyle(SoftButtonStyle())
                         .disabled(container.pipeline.isBusy || container.engineStatus.state(for: container.speechConfig.engineID) == .loading)
                 } else {
-                    Button(container.speechConfig.kind.isLocal ? "Get Model" : "API Key Settings") {
+                    Button(readiness.speechNeedsKey ? "Add API Key" : container.speechConfig.kind.isLocal ? "Get Model" : "Open Models") {
                         container.navigation.page = .models
                     }.buttonStyle(SoftButtonStyle())
                 }
@@ -276,7 +284,7 @@ struct HomePage: View {
         RowDivider()
         HealthRow(tone: refinementTone, title: "Refinement", detail: readiness.refinementDetail) {
             if refinementTone == .attention {
-                Button(readiness.refinementNeedsKey ? "Add API Key" : "Models") { container.navigation.openRefinement() }
+                Button(readiness.refinementNeedsKey ? "Add API Key" : "Open Models") { container.navigation.openRefinement() }
                     .buttonStyle(SoftButtonStyle())
             } else if container.settings.llm.kind == .none {
                 // Off is a valid choice; turning it on starts with a provider, not a profile.
@@ -320,14 +328,14 @@ struct HomePage: View {
             Button("Get Model") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
         case .speechModelNotChosen:
             if readiness.appRuleIssues.first?.setup.profile.speechModel == nil {
-                Button("Models") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
+                Button("Open Models") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
             } else {
                 Button("Profiles") { container.navigation.page = .profiles }.buttonStyle(SoftButtonStyle())
             }
-        case .speechEndpoint, .speechKeyMissing:
-            Button("API Key Settings") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
-        case .refinement:
-            Button("Models") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
+        case .speechKeyMissing:
+            Button("Add API Key") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
+        case .speechEndpoint, .refinement:
+            Button("Open Models") { container.navigation.page = .models }.buttonStyle(SoftButtonStyle())
         case .speechCatalogue:
             EmptyView()
         }

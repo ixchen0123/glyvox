@@ -333,7 +333,7 @@ final class ProfileSequenceWorld {
             drafts.type(value, for: .base, in: profiles)
             typed.base = value == expected.base ? nil : .init(basis: typed.base?.basis ?? expected.base, text: value)
         case .saveBase:
-            guard sheet == .base, !drafts.text(.base, in: profiles).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+            guard sheet == .base, drafts.canSaveBase(to: profiles) else { return false }
             drafts.saveBase(to: profiles)
             if let text = typed.base?.text { expected.base = text }
             typed.base = nil

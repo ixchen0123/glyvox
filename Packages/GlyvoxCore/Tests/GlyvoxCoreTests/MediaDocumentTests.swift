@@ -336,7 +336,7 @@ final class MediaDocumentTests: XCTestCase {
         }
         XCTAssertTrue(resumed.activity.contains(EngineLoadState.loading.label))
         status.set(config.asr.engineID, .ready)
-        XCTAssertEqual(resumed.activity, TranscriptDocument.Stage.transcribing.title)
+        XCTAssertEqual(resumed.activity, "Transcribing…")
         ready.continuation.finish()
         while resumed.isBusy && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
         let saved = try XCTUnwrap(history.document(id: doc.id))

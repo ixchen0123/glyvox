@@ -95,6 +95,34 @@
         }
       }
     },
+    "“%@”" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」"
+          }
+        }
+      }
+    },
     "%@ (%@)" : {
       "comment" : "A sentence, then technical text such as HTTP 503 or a provider's own message",
       "localizations" : {
@@ -14975,30 +15003,30 @@
         }
       }
     },
-    "The previous model load is still stopping. Choose another model, or restart Glyvox to retry this one." : {
+    "The previous model load is still stopping. Choose another model, or try this one again later." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La carga anterior del modelo aún se está deteniendo. Elige otro modelo o reinicia Glyvox para reintentar este."
+            "value" : "La carga anterior del modelo aún se está deteniendo. Elige otro modelo o vuelve a probar este más tarde."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前回のモデルの読み込みがまだ終了していません。別のモデルを選択するか、Glyvox を再起動してこのモデルを再試行してください。"
+            "value" : "前回のモデルの読み込みがまだ終了していません。別のモデルを選択するか、しばらくしてからこのモデルを再試行してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "之前的模型加载仍在停止中。请选择其他模型，或重新启动 Glyvox 以重试此模型。"
+            "value" : "之前的模型加载仍在停止中。请选择其他模型，或稍后再试此模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先前的模型載入仍在停止中。請選擇其他模型，或重新啟動 Glyvox 以重試此模型。"
+            "value" : "先前的模型載入仍在停止中。請選擇其他模型，或稍後再試這個模型。"
           }
         }
       }
@@ -17727,6 +17755,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轉錄中"
+          }
+        }
+      }
+    },
+    "Transcribing…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribiendo…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こし中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在转录…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在轉錄⋯"
           }
         }
       }

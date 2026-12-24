@@ -199,7 +199,7 @@ final class HotkeyService {
         let status = active
             ? String(localized: "Active (\(hotkey.localizedDisplayString))")
             : permissions.accessibilityGranted
-                ? String(localized: "Permission granted, but the shortcut monitor is unavailable. Quit and reopen Glyvox.")
+                ? String(localized: "Allowed, but the shortcut doesn’t respond. Reopen Glyvox.")
                 : Self.missingAccess(permissions.accessibility, for: hotkey)
         if statusText != status { statusText = status }
     }

@@ -74,24 +74,13 @@ struct SpeechLanguageSettings: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("speech-language-issue")
         }
-        if showsChineseScript {
+        if config.canWriteChinese {
             RowDivider()
             SettingRow(title: "Chinese script") {
                 SoftSegmentedPicker("Chinese script", selection: $settings.asr.chineseScript,
                                     options: ChineseScript.allCases.map { ($0, $0.title) }, width: 240)
             }
         }
-    }
-
-    /// The script only matters when this setup can write Chinese: Mandarin or
-    /// Cantonese selected, or Auto for someone who speaks Chinese or already
-    /// chose a script. Other languages never see a Chinese-only setting.
-    private var showsChineseScript: Bool {
-        let language = config.kind == .apple ? config.effectiveAppleLocale : config.language
-        guard ChineseScript.applies(toSpeechLanguage: language) else { return false }
-        if !language.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
-        return config.chineseScript != .auto
-            || SystemLanguages.preferred.contains { Locale.Language(identifier: $0).languageCode?.identifier == "zh" }
     }
 
     private var appleLocaleChoices: [String] {
@@ -105,5 +94,24 @@ struct SpeechLanguageSettings: View {
         return codes.sorted {
             SpeechLanguagePolicy.languageLabel($0).localizedStandardCompare(SpeechLanguagePolicy.languageLabel($1)) == .orderedAscending
         }
+    }
+}
+
+extension ASRConfig {
+    /// The script only matters when this setup can write Chinese: Mandarin or
+    /// Cantonese selected, or Auto for someone who speaks Chinese or already
+    /// chose a script. Other languages never see a Chinese-only setting.
+    var canWriteChinese: Bool {
+        let language = kind == .apple ? effectiveAppleLocale : self.language
+        guard ChineseScript.applies(toSpeechLanguage: language) else { return false }
+        if !language.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        return chineseScript != .auto
+            || SystemLanguages.preferred.contains { Locale.Language(identifier: $0).languageCode?.identifier == "zh" }
+    }
+
+    /// What still changes a transcript that is not refined.
+    var withoutRefinementNote: LocalizedStringResource {
+        canWriteChinese ? LocalizedStringResource("Vocabulary and script conversion still apply")
+            : LocalizedStringResource("Vocabulary still applies")
     }
 }

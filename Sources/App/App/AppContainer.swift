@@ -69,6 +69,13 @@ final class AppContainer {
             : profiles.selection(forApp: frontmostApp.current?.bundleID)
     }
     var history: HistoryStore? { pipeline.historyStore }
+    /// Recording and importing are set up at launch, with an open History. One that opened later
+    /// saves dictations, but these need a new launch. Not said while a dictation is only in memory,
+    /// which a new launch would lose (AD-345).
+    var needsReopeningToRecord: Bool {
+        history != nil && meeting == nil && pipeline.historyStorageError == nil
+            && !pipeline.hasUnsavedDictations && pipeline.latestPendingDictation == nil
+    }
     let engineStatus: EngineStatus
     let factory: EngineFactory
     /// Dictation copies still to delete at cloud speech providers (AD-324).

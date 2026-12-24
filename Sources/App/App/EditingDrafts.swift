@@ -105,6 +105,11 @@ final class EditingDrafts {
     func discard(_ prompt: Prompt) { prompts[prompt] = nil }
     func discardNotes() { prompts = prompts.filter { $0.key == .base } }
 
+    /// The base prompt cannot be empty, unlike a language note.
+    func canSaveBase(to store: ProfileStore) -> Bool {
+        isEdited(.base, in: store) && !text(.base, in: store).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     func saveBase(to store: ProfileStore) {
         guard let edit = prompts[.base] else { return }
         store.setBaseRules(edit.text)

@@ -180,7 +180,7 @@ private struct StageFact: View {
                 Text(stage.title).appFont(.annotation).foregroundStyle(.secondary)
                 if value.dictations > 0 {
                     Text(share.formatted(.percent.precision(.fractionLength(0))))
-                        .appFont(.annotation).monospacedDigit().foregroundStyle(.tertiary)
+                        .appFont(.annotation).monospacedDigit().foregroundStyle(.secondary)
                 }
             }
             Text(value.dictations > 0 ? DurationLabel.seconds(value.averageSeconds) : "—")

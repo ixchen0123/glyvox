@@ -57,7 +57,7 @@ struct ProfileSpeechSettings: View {
                 SettingRow(title: "Model", detail: selection == nil ? String(localized: "Follows the selection in Models") : String(localized: "Used when this profile is active")) {
                     SoftPicker("Profile speech model", selection: $selection, width: 240) {
                         Text("Use App Default").tag(ProfileSpeechModel?.none)
-                        Section("On This Mac") {
+                        Section("On this Mac") {
                             ForEach(localChoices) { choice in
                                 Text(choice.title).tag(Optional(choice.selection))
                             }
@@ -80,9 +80,8 @@ struct ProfileSpeechSettings: View {
                 }
                 RowDivider()
                 SettingRow(title: .verbatim(config.displayName), detail: detail) {
-                    Button("Models") { container.navigation.page = .models }
+                    Button("Open Models") { container.navigation.page = .models }
                         .buttonStyle(SoftButtonStyle())
-                        .accessibilityLabel("Manage speech models")
                 }
             }
         }

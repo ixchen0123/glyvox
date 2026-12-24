@@ -61,7 +61,18 @@ struct MeetingsPage: View {
             } content: {
                 if let loadIssue {
                     InlineNotice(loadIssue) {
-                        if container.history != nil { Button("Retry") { Task { await reload() } } }
+                        // Opens History first when it is not open, and saves dictations that wait for it.
+                        Button("Retry") {
+                            Task {
+                                if container.history == nil { await container.pipeline.retryHistorySave() }
+                                await reload()
+                            }
+                        }
+                        .disabled(container.pipeline.isSavingHistory)
+                    }
+                } else if container.needsReopeningToRecord {
+                    InlineNotice("Recordings are available again. Reopen Glyvox to record or import.") {
+                        Button("Reopen Glyvox") { AppRelaunch.request() }
                     }
                 }
                 if unreadableCount > 0 {
@@ -74,7 +85,7 @@ struct MeetingsPage: View {
                     Card {
                         if loading { ProgressView("Loading Recordings…").controlSize(.small) }
                         else {
-                            EmptyNote(query.isEmpty ? "Record audio or import a file. Recordings and transcripts stay on this Mac." : "No recordings match “\(query)”.")
+                            EmptyNote(query.isEmpty ? "Record audio or import a file. Recordings and transcripts are saved on this Mac." : "No recordings match “\(query)”.")
                         }
                     }
                 }
@@ -137,6 +148,7 @@ struct MeetingsPage: View {
             if saved != nil { query = ""; Task { await reload() } }
         }
         .onChange(of: container.pipeline.audioRevision) { _, _ in playback.stop(); Task { await reload() } }
+        .onChange(of: container.history == nil) { _, _ in Task { await reload() } }
         .onChange(of: container.pipeline.isBusy) { _, busy in if busy { playback.stop() } }
         // The same failure is worth telling again after a save in between.
         .onChange(of: container.mediaQueue?.issue) { _, message in if message == nil { dismissedQueueIssue = nil } }
@@ -222,7 +234,7 @@ struct MeetingsPage: View {
             return
         }
         guard let history = container.history else {
-            loadIssue = String(localized: "Recordings are unavailable. Check available disk space, then restart Glyvox.")
+            loadIssue = String(localized: "Recordings are unavailable. Check available disk space, then retry.")
             return
         }
         let token = UUID(); loadID = token; loading = true
@@ -282,7 +294,7 @@ extension MeetingJobStatus.Job {
     #if DEBUG
     /// `GLYVOX_RENDER_MEDIA_JOB=running|resumed|last` shows the card without a job.
     init(preview state: String) {
-        self.init(title: "Planning review", activity: TranscriptDocument.Stage.transcribing.title,
+        self.init(title: "Planning review", activity: String(localized: "Transcribing…"),
                   progress: state == "resumed" ? 0.64 : state == "last" ? 0.93 : 0.19,
                   secondsRemaining: state == "resumed" ? nil : state == "last" ? 25 : 170)
     }
@@ -382,7 +394,7 @@ private struct MeetingLibraryCard: View {
         var parts = [ClockTime.dateTime(entry.createdAt)]
         if let asset = entry.asset { parts.append(HistoryRecordingControls.time(asset.duration)) }
         if let selection = document?.configuration.dictation { parts.append(selection.model) }
-        else if let document { parts.append(document.configuration.engine == .local ? String(localized: "On This Mac") : "Soniox") }
+        else if let document { parts.append(document.configuration.engine == .local ? String(localized: "On this Mac") : "Soniox") }
         if entry.documents.count > 1 { parts.append(String(localized: "\(entry.documents.count) transcripts")) }
         // A wrapped line ends with its separator and keeps the last part whole.
         return parts.dropLast().map { $0 + "\u{00A0}· " }.joined() + (parts.last?.unbroken ?? "")
