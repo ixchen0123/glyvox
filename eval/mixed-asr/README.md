@@ -559,3 +559,10 @@ Of 121 clips said 12 times, 107 came back with 10 or more copies and 12 with 6 o
 9 of those 12 the second hearing cut copies, 4 of them written as other words ("Santo", "how").
 The other 3 were short or empty from the first decode. This table counts うん said 12 times as
 12; the first measurement counted some of those as half, so its exact counts are slightly low.
+
+**Ordinary speech through the app.** `run_guards.py` ran in a Debug app built before AD-271 and in
+one built from 0.37.1, on the English control set (20 sentences) and the Meijia set (40):
+SenseVoice, Cohere Transcribe 2 Nano, Qwen3-ASR 1.7B and Whisper Large v3 Turbo with Auto, and
+Qwen3-ASR 0.6B with Chinese. All 300 transcripts are identical in both builds, and none repeats,
+comes back empty or changes script. ASCEND was not available. Results are in
+`results/guards-ad271.json`.
