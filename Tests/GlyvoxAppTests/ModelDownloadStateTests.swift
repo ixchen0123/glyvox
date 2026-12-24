@@ -113,9 +113,13 @@ final class ModelDownloadStateTests: XCTestCase {
     /// AD-347: a custom server's address and model are saved with every letter, and each letter is a
     /// newer choice than the model on its way. No message says so.
     func testTypingACustomServerLeavesARunningDownloadAlone() async throws {
+        let folder = TestScratch.directory.appendingPathComponent("glyvox-typing-\(UUID().uuidString)", isDirectory: true)
+        let restore = TestScratch.useModels(in: folder)
+        defer { restore(); try? FileManager.default.removeItem(at: folder) }
         let arrived = Mutex(false)
-        let isolated = IsolatedContainer(downloads: ModelDownloadStore(download: { _, _ in
+        let isolated = IsolatedContainer(downloads: ModelDownloadStore(download: { config, _ in
             while !arrived.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(1)) }
+            try SetupMac.install(config)
         }))
         defer { isolated.container.downloads.cancelAll(); isolated.tearDown() }
         let container = isolated.container
@@ -130,8 +134,8 @@ final class ModelDownloadStateTests: XCTestCase {
             for count in 1...address.count { container.settings.asr.baseURL = String(address.prefix(count)) }
             for count in 1...model.count { container.settings.asr.model = String(model.prefix(count)) }
         }
-        // Only printed: how long it takes depends on the Mac.
-        print("Typing: \(duration / (address.count + model.count)) a letter")
+        // Only noted in the result: how long it takes depends on the Mac.
+        XCTContext.runActivity(named: "Typing: \(duration / (address.count + model.count)) a letter") { _ in }
         XCTAssertNotNil(container.downloads.jobs[id]?.progress, "The download goes on")
         XCTAssertNil(container.downloads.jobs[id]?.error)
 
