@@ -149,7 +149,8 @@ private struct TermEditor: View {
                     }
                 }
                 Section {
-                    TextField("Misheard as", text: $aliases)
+                    // Grows with the list, and a pasted list keeps its line breaks.
+                    TextField("Misheard as", text: $aliases, axis: .vertical)
                         .autocorrectionDisabled()
                 } footer: {
                     Text("Optional. Separate several with commas.")
@@ -187,7 +188,7 @@ private struct TermEditor: View {
 
     /// A refused term stays in the field with the reason.
     private func finish() {
-        if case .exists(let other) = save(term, aliases.split(separator: ",").map(String.init)) {
+        if case .exists(let other) = save(term, DictionaryStore.misheardForms(in: aliases)) {
             problem = String(localized: "“\(other)” is already in Vocabulary.")
         } else {
             dismiss()
