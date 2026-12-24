@@ -275,7 +275,9 @@ on. `TranscriptionHints.marksGaps` asks for it, on both the text-only and the ti
 
 Timed cloud processing requires choosing Soniox and confirming Upload and Transcribe. The sheet
 states that audio leaves the Mac, the user's API key is used, charges may apply,
-and a local WAV remains. The long-file adapter uploads from a staged multipart
+and a local WAV remains. A Model row offers Soniox v6 and v5: the one last chosen for
+Soniox, or none until the person chooses. A transcript saved without a model
+(`MediaConfiguration.sonioxModel` is nil) used v5 and is resumed with it. The long-file adapter uploads from a staged multipart
 file, then creates an asynchronous job with the captured language and optional
 speaker identification.
 

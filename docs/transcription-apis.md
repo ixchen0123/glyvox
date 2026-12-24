@@ -1,6 +1,7 @@
 # Cloud transcription in Glyvox
 
-Every provider's models, prices, languages and published figures were checked December 24, 2026 (AD-340).
+Every provider's models, prices, languages and published figures were checked December 24, 2026 (AD-340);
+the five models added in AD-344 on December 25, 2026.
 The request contracts of the six additional direct APIs were last checked October 7, 2026.
 These are file-transcription APIs: Glyvox sends the captured audio after
 recording stops, unless [live text](#live-text-ad-123) already produced the
@@ -13,13 +14,17 @@ saved model Glyvox does not list, in settings or a profile, is sent exactly as s
 and marked as not in the list; it is never replaced. The first launch of a version
 with this rule writes down the model an earlier version was using, once
 (`ASRConfig.keepModelsBeforeChoice`), so an update changes nothing. The custom speech
-server remembers its own model. The table describes one model of each provider.
+server remembers its own model. Soniox, Mistral and Gemini had a single model until
+AD-344, which ran without being named; the first launch with a second one writes that
+older model down too, once (`ASRConfig.nameSoleModels`, `speech.soleModelsNamed`).
+Profile bindings, queued files and Transcribe setups that name none read as the same
+older model. The table describes one model of each provider.
 
 | Provider / model | Why it is included | Published USD per audio hour | Important tradeoff |
 |---|---|---|---|
-| Soniox / `stt-async-v5` | Value and Chinese/English code-switching, with vocabulary context | About $0.10 | Token-based estimate; context adds cost. Upload, job creation and polling add network round trips. |
+| Soniox / `stt-async-v6` | Value and Chinese/English code-switching, with vocabulary context | About $0.10 | Token-based estimate; context adds cost. Upload, job creation and polling add network round trips. |
 | Groq / `whisper-large-v3-turbo` | Speed and the lowest listed base price in this selection | $0.04 | Older Whisper architecture, with lower reported accuracy than Groq's full Whisper model. Each request bills at least 10 seconds. |
-| ElevenLabs / `scribe_v2` | Quality-focused option covering 90+ languages and varied accents | $0.20 | No claim of universal best accuracy. Paid keyterms, diarization and audio-event tags are omitted. |
+| ElevenLabs / `scribe_v3` | Quality-focused option covering 90+ languages and varied accents | $0.20 | No claim of universal best accuracy. Paid keyterms, diarization and audio-event tags are omitted. |
 | OpenAI / `gpt-transcribe` | Current general transcription model with native keyword and language hints | $0.27 | More expensive than Soniox/Groq. Dictionary terms are recognition hints, not guaranteed output. |
 | Deepgram / `nova-3` | Noise robustness and smart formatting for dates, numbers and punctuation | $0.258 | Uses the pre-recorded monolingual rate. Automatic detection chooses the dominant language; it is not multilingual code-switching mode. |
 | OpenRouter / `openai/whisper-large-v3-turbo` | One speech-to-text endpoint with a live catalog of transcription-capable models | Varies by model | OpenRouter chooses the upstream host; transcription does not accept chat's provider pinning or fallback controls. Duration and token billing differ by model. |
@@ -30,7 +35,7 @@ and optional add-ons. Network time, clip length, accent and language affect resu
 
 ## Retiring models (AD-269)
 
-Checked December 24, 2026. `SpeechModelRetirement.all` is the only copy of these
+Checked December 25, 2026. `SpeechModelRetirement.all` is the only copy of these
 dates in the app; check them against their sources before each release.
 
 | Provider | Model | Due to stop working | Source |
@@ -51,7 +56,10 @@ it, `model_not_found` or `invalid_model`), the error reads "… may have been re
 recording is kept as after any other failure. Custom servers are not covered.
 
 A retiring model stays in the catalogue: once removed, it would read as a model
-Glyvox does not know, without its title or languages.
+Glyvox does not know, without its title or languages. Its successor stands above it in
+the list as a choice of its own, which nobody is moved to. The reminders say that it can be
+chosen now: the row's details and `glyvox doctor` for Soniox and AssemblyAI, and Home as well
+for Mistral, whose replacement (`successor`) is a public preview that Mistral names itself.
 
 Soniox and AssemblyAI answer requests for the retired model with its replacement, so
 dictation keeps working and there is nothing to choose. Models says so on the row, and
@@ -81,18 +89,23 @@ audio without a guess; otherwise the row reads **See pricing** and the billing n
 | [OpenAI](https://developers.openai.com/api/docs/models/gpt-4o-transcribe) | `gpt-4o-transcribe` | ≈$0.36 | Improved recognition over original Whisper | Comparable file latency not published |
 | [Groq](https://console.groq.com/docs/speech-to-text) | `whisper-large-v3-turbo` | $0.04 | 12% word error rate in Groq's benchmark | 216× real time in Groq's benchmark |
 | [Groq](https://console.groq.com/docs/speech-to-text) | `whisper-large-v3` | $0.111 | 10.3% word error rate in Groq's benchmark | 189× real time in Groq's benchmark |
+| [ElevenLabs](https://elevenlabs.io/docs/overview/models) | `scribe_v3` | $0.20 | General recognition across 90+ languages | Comparable file latency not published |
 | [ElevenLabs](https://elevenlabs.io/docs/overview/models) | `scribe_v2` | $0.20 | General recognition across 90+ languages | Comparable file latency not published |
 | [ElevenLabs](https://elevenlabs.io/docs/overview/models) | `scribe_v2_medical` | $0.20 | Specialized clinical vocabulary | Comparable file latency not published |
 | [Deepgram](https://developers.deepgram.com/docs/models-languages-overview) | `nova-3` · single language | $0.258 | 100 languages; noisy/far-field speech | Faster than Deepgram Whisper, per provider |
 | [Deepgram](https://developers.deepgram.com/docs/models-languages-overview) | Nova-3 · multilingual mode | $0.312 | Code-switching between 54 languages, including Mandarin and Cantonese | Faster than Deepgram Whisper, per provider |
 | [Deepgram](https://developers.deepgram.com/docs/deepgram-whisper-cloud) | `whisper-large` | $0.288 | Hosted Whisper Large v2; alternative recognition to compare against Nova | Slower than Nova, per provider |
+| [Soniox](https://docs.soniox.com/stt/models) | `stt-async-v6` | ≈$0.10 | Mixed-language speech, including Chinese/English | Comparable file latency not published; asynchronous job processing |
 | [Soniox](https://docs.soniox.com/stt/models) | `stt-async-v5` | ≈$0.10 | Mixed-language speech, including Chinese/English | Comparable file latency not published; asynchronous job processing |
+| [AssemblyAI](https://www.assemblyai.com/docs/getting-started/models) | `assemblyai-stt-3-7` | $0.21, or $0.26 with vocabulary | 32 languages | Comparable file latency not published |
 | [AssemblyAI](https://www.assemblyai.com/docs/getting-started/models) | `universal-3-5-pro` | See pricing | 18 languages. The price list no longer has it; it was $0.21 [at launch](https://www.assemblyai.com/blog/universal-3-5-pro-async) | Comparable file latency not published |
-| [AssemblyAI](https://www.assemblyai.com/docs/getting-started/models) | `universal-3-6-pro-preview` | See pricing | Not found on any AssemblyAI page on December 24, 2026 | Comparable file latency not published |
+| [AssemblyAI](https://www.assemblyai.com/docs/getting-started/models) | `universal-3-6-pro-preview` | See pricing | Not found on any AssemblyAI page on December 24, 2026; listed only where it is in use | Comparable file latency not published |
 | [Cartesia](https://docs.cartesia.ai/pricing) | `ink-whisper` | See pricing | 100 languages. One credit per two seconds of audio; a credit's price depends on the plan | Comparable file latency not published |
 | [Speechmatics](https://www.speechmatics.com/pricing) | `enhanced` | $0.75 | 56 languages. $0.50 only after opting in to model training | Comparable file latency not published |
 | [xAI](https://docs.grok.com/developers/pricing) | `grok-voice-transcribe-2.0` | $0.10 | The rate for recorded audio; streaming is $0.20 | Comparable file latency not published |
+| [Mistral](https://docs.mistral.ai/models/voxtral-mini-transcribe-3-0) | `voxtral-mini-transcribe-3-0` | $0.21 | 54 languages. A public preview; $0.0035 a minute | Comparable file latency not published |
 | [Mistral](https://docs.mistral.ai/models/voxtral-mini-transcribe-26-02) | `voxtral-mini-latest` | See pricing | 13 languages. The price list no longer has it; it was $0.18 [at launch](https://mistral.ai/news/voxtral-transcribe-2/) | Comparable file latency not published |
+| [Gemini](https://aistudio.google.com/docs/pricing) | `gemini-transcribe-1` | ≈$0.19 | Google's own estimate of about $0.0032 a minute; billed by token | Comparable file latency not published |
 | [Gemini](https://aistudio.google.com/docs/pricing) | `gemini-3.5-transcribe` | ≈$0.30 | Google's own estimate of $0.005 a minute; billed by token | Comparable file latency not published |
 | [OpenRouter](https://openrouter.ai/openai/gpt-transcribe) | `openai/gpt-transcribe` | $0.27 | $0.000075 a second | Live speed of each host on the model page |
 | [OpenRouter](https://openrouter.ai/openai/whisper-1) | `openai/whisper-1` | $0.36 | $0.0001 a second | Live speed of each host on the model page |
@@ -106,7 +119,7 @@ Prices: [OpenAI](https://developers.openai.com/api/docs/pricing),
 the other rows link the page that states theirs.
 Deepgram prices use the pre-recorded pay-as-you-go column, not streaming rates.
 Groq bills a minimum of ten seconds per request. Soniox context can add cost.
-Paid vocabulary/entity add-ons are not enabled by Glyvox.
+The only paid add-on Glyvox uses is vocabulary with AssemblyAI-STT-3.7 (Additional native speech providers, below).
 
 Nova-3 multilingual is a mode of `nova-3`, sent as `language=multi`, not a separate
 upstream model ID. It overrides the Language setting and supports 54 languages
@@ -114,8 +127,7 @@ upstream model ID. It overrides the Language setting and supports 54 languages
 Single-language Nova-3 supports 100, but its automatic detection covers only 33 of them. The
 selected model details explain this before use. Deepgram Whisper is included as an alternative recognition
 family with different coverage, despite its slower processing; local model choices
-are unchanged. Soniox has only one active asynchronous model, which the table
-states explicitly. Retired aliases are not offered, and realtime models are not
+are unchanged. Retired aliases are not offered, and realtime models are not
 selectable as speech models.
 
 Quality/speed descriptions are provider-reported and are not a shared cross-provider
@@ -164,6 +176,19 @@ and nothing is uploaded again; otherwise live text is display only and the batch
 request runs after release, so the provider bills both. Groq, OpenRouter and custom
 endpoints have no real-time API in Glyvox. Each adapter cites the provider page
 and check date it follows.
+
+Live text runs the model beside the one that transcribes the recording:
+
+| Recording's model | Live text | Becomes the transcript |
+|---|---|---|
+| `stt-async-v6` / `stt-async-v5` | `stt-rt-v6` / `stt-rt-v5` | Yes: each pair is one model |
+| `assemblyai-stt-3-7` | `assemblyai-stt-3-7-realtime`, $0.30 an hour; the version for note taking, not voice agents | No |
+| `scribe_v3` / `scribe_v2` | `scribe_v3_live` / `scribe_v2_realtime`; v3 $0.22 an hour | No |
+| `voxtral-mini-transcribe-3-0` / `voxtral-mini-latest` | `voxtral-mini-transcribe-realtime-3-0` / `voxtral-mini-transcribe-realtime-3`; $0.48 an hour | No |
+| `gemini-transcribe-1` / `gemini-3.5-transcribe` | `gemini-transcribe-live-1` / `gemini-3.5-transcribe-live`; the new one about $0.38 an hour | No |
+
+Mistral counts 46 real-time languages but names none of them. Glyvox sends it only the
+languages of its earlier model and Cantonese, and leaves the others to detection.
 
 ## Connection testing
 
@@ -240,23 +265,38 @@ speech bindings. They do not require OpenRouter.
 
 | Provider | Model and request | Language and dictionary contract |
 |---|---|---|
-| [AssemblyAI](https://www.assemblyai.com/docs/api-reference/transcripts/submit) | `universal-3-5-pro` and `universal-3-6-pro-preview`; binary upload → JSON batch job → poll → delete | 3.5 Pro supports 18 languages. 3.6 Pro is a pre-recorded preview with unverified language coverage. Automatic detection and code-switching are requested. An explicit language narrows expected languages to it plus English; native keyterms are sent. |
+| [AssemblyAI](https://www.assemblyai.com/docs/api-reference/transcripts/submit) | `assemblyai-stt-3-7`, `universal-3-5-pro` and `universal-3-6-pro-preview`; binary upload → JSON batch job → poll → delete | STT-3.7: see below. 3.5 Pro supports 18 languages. 3.6 Pro is a pre-recorded preview with unverified language coverage. Automatic detection and code-switching are requested. An explicit language narrows expected languages to it plus English; native keyterms are sent. |
 | [Cartesia](https://docs.cartesia.ai/api-reference/stt/transcribe) | `ink-whisper`; multipart `POST /stt`, `Cartesia-Version: 2026-08-14` | An explicit language is required; Auto Detect is blocked before upload. Dictionary substitutions apply after transcription. Ink-2 is streaming-only and is not offered by this file adapter. |
 | [Speechmatics](https://docs.speechmatics.com/speech-to-text/batch/quickstart) | `enhanced`; EU batch `POST /v2/jobs`, multipart `config` and `data_file` → poll → text → delete | Mandarin maps to `cmn`; dictionary terms use `additional_vocab`. Auto Detect chooses one predominant language and works best with at least 60 seconds of speech. |
 | [xAI](https://docs.grok.com/developers/model-capabilities/audio/speech-to-text) | `grok-voice-transcribe-2.0`; multipart `POST /v1/stt` | Language is optional; omitted means automatic detection. Native `keyterm` fields precede the audio file. |
-| [Mistral](https://docs.mistral.ai/models/voxtral-mini-transcribe-26-02) | `voxtral-mini-latest`; multipart `POST /v1/audio/transcriptions` | 13 languages including Mandarin; language is an optional hint. Dictionary substitutions apply after transcription. |
-| [Gemini](https://aistudio.google.com/docs/transcribe) | `gemini-3.5-transcribe`; resumable WAV upload → Interactions → delete file | Verbatim mode preserves fillers and repetitions. Language hints and `custom_vocabulary` are native transcription fields; the adapter never asks a chat model to rewrite speech. |
+| [Mistral](https://docs.mistral.ai/models/voxtral-mini-transcribe-26-02) | `voxtral-mini-transcribe-3-0` and `voxtral-mini-latest`; multipart `POST /v1/audio/transcriptions` | [54 languages](https://docs.mistral.ai/studio/audio/specs-and-limits/languages) including Cantonese, or 13 including Mandarin; language is an optional hint. Dictionary substitutions apply after transcription. |
+| [Gemini](https://aistudio.google.com/docs/transcribe) | `gemini-transcribe-1` and `gemini-3.5-transcribe`; resumable WAV upload → Interactions → delete file | Verbatim mode preserves fillers and repetitions. Language hints and `custom_vocabulary` are native transcription fields; the adapter never asks a chat model to rewrite speech. |
 
 AssemblyAI uses the batch API across Glyvox's ten-minute recording range.
-Both Models and Profiles can select Universal-3.6 Pro (Preview), using the
-pre-recorded ID `universal-3-6-pro-preview`. AssemblyAI's
+AssemblyAI-STT-3.7 (`assemblyai-stt-3-7`) has no `expected_languages` or
+`code_switching`; it follows language switches by itself. Automatic detection sends
+`language_detection` alone. A chosen language sends `language_codes` with it and English
+instead, since the two fields exclude each other. A language it does not support is
+refused before the upload, because AssemblyAI would otherwise answer with Universal-2.
+`disfluencies` is off, as the older model's default was. Sending `keyterms_prompt` adds
+$0.05 an hour, so the field is left out when there are no terms, and Settings > Behavior >
+Vocabulary in speech recognition turns it off for this model. That setting does not
+change what other online models receive.
+The iPhone has no such switch, so its model page says that any words in Vocabulary cost the
+higher rate. AssemblyAI's pages (read December 25, 2026) do not say whether a request for
+`universal-3-5-pro` that STT-3.7 answers after the retirement pays for its terms.
+Glyvox keeps sending them there, whatever the switch says, as that model always has.
+
+Universal-3.6 Pro (Preview) uses the pre-recorded ID `universal-3-6-pro-preview`. It is
+no longer offered: only a setup, profile or queued file already on it lists it, and it
+is sent as before. AssemblyAI's
 [roadmap](https://www.assemblyai.com/roadmap) listed it in October 2026; on December 24,
 2026 neither the roadmap nor the model pages did. The stable streaming ID
 `universal-3-6-pro` belongs to the WebSocket API and is not sent to the batch
 endpoint. The batch API reference still enumerates only 3.5 Pro and Universal-2;
 preview availability requires a real request with the user's account. Glyvox
 preselects neither model: the first use asks for one, and a saved selection stays as it
-is (AD-289). It sends only the selected model, without a fallback to 3.5 Pro. The preview does not inherit
+is (AD-289). It sends only the selected model, without a fallback, and accepts no other model's answer. The preview does not inherit
 3.5 Pro's 18-language Auto restriction or the streaming model's 32-language claim.
 The 120-second Sync API is not the adapter used here. AssemblyAI, Speechmatics and
 Gemini share one 180-second deadline per operation. Polling and cancellation are
