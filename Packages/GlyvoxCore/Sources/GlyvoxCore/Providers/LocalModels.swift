@@ -68,8 +68,9 @@ public enum LocalModels {
     /// Every Whisper model shares one tokenizer. It goes with the last of them; an unfinished
     /// download already has its folder, so it keeps the tokenizer too.
     private static func removeUnusedWhisperTokenizer() throws {
-        let models = (try? FileManager.default.contentsOfDirectory(at: whisperKitRoot, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
-        guard models.isEmpty, FileManager.default.fileExists(atPath: whisperTokenizerFolder.path) else { return }
+        // A folder that cannot be read may still hold models, so the tokenizer stays.
+        guard let models = try? FileManager.default.contentsOfDirectory(at: whisperKitRoot, includingPropertiesForKeys: nil, options: .skipsHiddenFiles),
+              models.isEmpty, FileManager.default.fileExists(atPath: whisperTokenizerFolder.path) else { return }
         try FileManager.default.removeItem(at: whisperTokenizerFolder)
     }
 
