@@ -30,7 +30,17 @@ public enum ScriptDelivery {
         return nil
     }
 
+    /// Scripts that are running now.
+    private static let running = CLIToolProcesses(endsGroup: false)
+
+    /// Quitting ends a script that is still running, and starts no other (AD-329).
+    public static func stopForQuit() async { await running.stopAll(closing: true) }
+
     public static func send(text: String, to path: String, timeout: TimeInterval = 10) async throws {
+        try await send(text: text, to: path, timeout: timeout, scripts: running)
+    }
+
+    static func send(text: String, to path: String, timeout: TimeInterval, scripts: CLIToolProcesses) async throws {
         try Task.checkCancellation()
         if let reason = unavailableReason(path: path) { throw Failure.unavailable(reason) }
         let executable = URL(fileURLWithPath: path)
@@ -40,7 +50,7 @@ public enum ScriptDelivery {
         process.currentDirectoryURL = executable.deletingLastPathComponent()
         let output: CLIProcess.Output
         do {
-            output = try await CLIProcess.run(process, input: text, timeout: timeout)
+            output = try await CLIProcess.run(process, input: text, timeout: timeout, tools: scripts)
         } catch is CancellationError {
             throw CancellationError()
         } catch RefinerError.timeout {

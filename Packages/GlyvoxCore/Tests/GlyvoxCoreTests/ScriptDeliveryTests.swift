@@ -73,6 +73,47 @@ final class ScriptDeliveryTests: XCTestCase {
         } catch is CancellationError {}
         XCTAssertEqual(try cancelled.read("attempts.txt"), "attempt\n")
     }
+
+    /// Quitting stops a script that is still running. It is not started again, and no other starts (AD-329).
+    func testQuittingStopsARunningScriptWithoutRepeatingIt() async throws {
+        let fixture = try ScriptFixture(body: "printf 'attempt\\n' >> attempts.txt\n/bin/sleep 50 &\nprintf '%s' \"$!\" > child.txt\nwait\n")
+        defer { fixture.remove() }
+        let scripts = CLIToolProcesses(endsGroup: false)
+        let path = fixture.script.path
+        let task = Task { try await ScriptDelivery.send(text: "text", to: path, timeout: 60, scripts: scripts) }
+        var child: pid_t?
+        for _ in 0..<500 where child == nil {
+            child = (try? fixture.read("child.txt")).flatMap { pid_t($0) }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let started = ContinuousClock.now
+        await scripts.stopAll(closing: true)
+        do {
+            try await task.value
+            XCTFail("Expected the stopped script to fail")
+        } catch ScriptDelivery.Failure.exited {}
+        // The child holds the script's output open, which must not hold back the text.
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(20))
+        XCTAssertNotEqual(kill(try XCTUnwrap(child), 0), 0)
+        do {
+            try await ScriptDelivery.send(text: "text", to: path, timeout: 60, scripts: scripts)
+            XCTFail("Expected no script to start while quitting")
+        } catch is CancellationError {}
+        XCTAssertEqual(try fixture.read("attempts.txt"), "attempt\n")
+    }
+
+    /// Only the script itself is watched: what it leaves running on purpose goes on.
+    func testAFinishedScriptKeepsWhatItStarted() async throws {
+        let fixture = try ScriptFixture(body: "/bin/sleep 60 </dev/null >/dev/null 2>&1 &\nprintf '%s' \"$!\" > child.txt\n")
+        defer { fixture.remove() }
+        let scripts = CLIToolProcesses(grace: 0.1, endsGroup: false)
+        try await ScriptDelivery.send(text: "text", to: fixture.script.path, timeout: 30, scripts: scripts)
+        let child = try XCTUnwrap(pid_t(try fixture.read("child.txt")))
+        defer { kill(child, SIGKILL) }
+        await scripts.stopAll(closing: true)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(kill(child, 0), 0)
+    }
 }
 
 private struct ScriptFixture {

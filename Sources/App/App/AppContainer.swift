@@ -431,6 +431,7 @@ final class AppContainer {
     @discardableResult func finishShutdown() async -> Bool {
         // Words that are already known reach History before anything they need is stopped (AD-327).
         try? await OperationDeadline.run(seconds: quitSaveSeconds.first) { @MainActor [pipeline] in await pipeline.finishDeliveryForQuit() }
+        await ScriptDelivery.stopForQuit()
         // Stops at a checkpoint; the next launch goes on from there.
         await mediaQueue?.suspendWork()
         await meeting?.prepareForQuit()

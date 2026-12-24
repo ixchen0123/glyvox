@@ -94,6 +94,10 @@ enum OperationDeadline {
     var suspensions = 0
     func suspendWork() async { suspensions += 1; await Task.yield() }
 }
+@MainActor enum ScriptDelivery {
+    static var stops = 0
+    static func stopForQuit() async { stops += 1; await Task.yield() }
+}
 struct LogFixture { func error(_ message: String) {} }
 enum LaunchOrigin {
     case person
@@ -211,7 +215,7 @@ enum LaunchOrigin {
         // Every shutdown saves what is left; a draft is also saved before asking.
         let expectedAttempts = CommandLine.arguments.contains("draft") ? 2 : 1
         guard app.pipeline.saveAttempts == expectedAttempts, !app.pipeline.hasUnsavedDictations,
-              app.shutdownCalls == 1, app.models.shutdownCalls == 1,
+              app.shutdownCalls == 1, app.models.shutdownCalls == 1, ScriptDelivery.stops == 1,
               app.mediaQueue?.suspensions == 1, app.meeting?.shutdownCalls == 1 else {
             print("FAIL: Quit must suspend the transcription queue and finish model and meeting shutdown exactly once")
             exit(1)

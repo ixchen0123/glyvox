@@ -236,8 +236,15 @@ final class CLIToolProcesses: Sendable {
     private let state = Mutex(State())
     /// Seconds between asking a tool to end and ending it by force.
     private let grace: TimeInterval
+    /// Whether `stop` also ends what a process started. Off for a person's script: what it leaves
+    /// running on purpose goes on after it. `stopAll` always ends both, since a child that keeps
+    /// the script's output open would hold back the text it was given.
+    private let endsGroup: Bool
 
-    init(grace: TimeInterval = 1) { self.grace = grace }
+    init(grace: TimeInterval = 1, endsGroup: Bool = true) {
+        self.grace = grace
+        self.endsGroup = endsGroup
+    }
 
     /// Launching and closing share one lock, so nothing starts behind `stopAll`. Whoever
     /// starts a tool also calls `stop` when done with it, even when it ended by itself.
@@ -252,20 +259,23 @@ final class CLIToolProcesses: Sendable {
     /// Asks the tool and what it started to end, and ends what is left after `grace`.
     /// Does nothing for a process that is not in the list, so a number macOS has since
     /// given to someone else's process is never signalled.
-    func stop(_ process: Process) {
+    func stop(_ process: Process) { stop(process, withGroup: endsGroup) }
+
+    private func stop(_ process: Process, withGroup: Bool) {
         let group = process.processIdentifier
         let begins = state.withLock { state in
             guard state.processes.contains(where: { $0 === process }) else { return false }
-            guard Self.isAlive(process) else {
+            guard Self.isAlive(process, withGroup: withGroup) else {
                 state.processes.removeAll { $0 === process }
                 return false
             }
             return state.stopping.insert(group).inserted
         }
         guard begins else { return }
-        killpg(group, SIGTERM)
+        func signal(_ number: Int32) { _ = withGroup ? killpg(group, number) : kill(group, number) }
+        signal(SIGTERM)
         DispatchQueue.global().asyncAfter(deadline: .now() + grace) { [self] in
-            if Self.isAlive(process) { killpg(group, SIGKILL) }
+            if Self.isAlive(process, withGroup: withGroup) { signal(SIGKILL) }
             state.withLock { state in
                 state.processes.removeAll { $0 === process }
                 state.stopping.remove(group)
@@ -280,15 +290,19 @@ final class CLIToolProcesses: Sendable {
             if closing { state.isClosed = true }
             return state.processes
         }
-        processes.forEach(stop)
-        while processes.contains(where: Self.isAlive), !Task.isCancelled {
+        for process in processes { stop(process, withGroup: true) }
+        // Children of a script that `stop` was already ending are not waited for past its grace.
+        while processes.contains(where: { process in
+            Self.isAlive(process, withGroup: endsGroup || state.withLock { $0.processes.contains { $0 === process } })
+        }), !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(20))
         }
     }
 
     /// Whether the tool, or anything left in its group, is still running.
-    private static func isAlive(_ process: Process) -> Bool {
+    private static func isAlive(_ process: Process, withGroup: Bool) -> Bool {
         if process.isRunning { return true }
+        guard withGroup else { return false }
         let group = process.processIdentifier
         // 0 before a launch, which would mean Glyvox's own group. A live process with the number
         // of one that has ended is somebody else's: macOS keeps it free while the group has members.
