@@ -335,6 +335,11 @@ appcast item's embedded description, which Sparkle shows before an update.
   for `generate_appcast --embed-release-notes`, so the feed signature covers it,
   and checks the signed feed embeds it. Every value is HTML-escaped; a DOCTYPE,
   `html`, `body` or `script` tag is refused.
+- `generate_appcast` keeps an unpacked copy of every build it lists in
+  `~/Library/Caches/Sparkle_generate_appcast`. After the feed is verified,
+  `appcast_cache.py` removes Glyvox's own copies except the newest three builds, and
+  those of finished updater tests. Other apps' copies are never touched. Run it alone
+  to list what would go.
 
 ## App identity migration
 

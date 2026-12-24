@@ -19,6 +19,7 @@ import zlib
 from unittest.mock import patch
 
 import acknowledgements
+import appcast_cache
 import local_signing
 import notarization
 import release_signing
@@ -915,6 +916,54 @@ class ReleaseTests(unittest.TestCase):
 
     def test_bundled_acknowledgements_match_resolved_inputs(self):
         self.assertTrue(acknowledgements.check_inputs(Path(release.__file__).resolve().parents[1]))
+
+
+class AppcastCacheTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.cache = Path(folder.name)
+        self.count = 0
+
+    def entry(self, identifier, build, age=7200, name=None, app='glyvox.app'):
+        self.count += 1
+        entry = self.cache / (name or f'{self.count:064x}')
+        (entry / app / 'Contents').mkdir(parents=True)
+        (entry / app / 'Contents/Info.plist').write_bytes(
+            plistlib.dumps({'CFBundleIdentifier': identifier, 'CFBundleVersion': build}))
+        os.utime(entry, (1_000_000 - age,) * 2)
+        return entry
+
+    def test_only_old_glyvox_builds_and_finished_tests_go(self):
+        builds = [self.entry('com.ixchen.glyvox', str(build)) for build in (99, 1001, 1000, 1002)]
+        rebuilt = self.entry('com.ixchen.glyvox', '1002')
+        test = 'com.ixchen.glyvox.updater-test.' + 'a' * 32
+        finished, running = self.entry(test, '2'), self.entry(test, '2', age=60)
+        others = [self.entry('com.example.t', '1'), self.entry('com.ixchen.glyvoxother', '1'),
+                  self.entry('com.ixchen.glyvox.future', '1'), self.entry('com.ixchen.glyvox', '1', name='notes'),
+                  self.entry('com.ixchen.glyvox', 'unreadable')]
+        two = self.entry('com.ixchen.glyvox', '1')
+        (two / 'other.app').mkdir()
+        outside = self.cache / 'outside'
+        outside.mkdir()
+        (self.cache / ('f' * 64)).symlink_to(outside)
+        self.assertEqual(appcast_cache.prune(self.cache, now=1_000_000), 2)
+        self.assertFalse(builds[0].exists() or finished.exists())
+        for kept in [*builds[1:], rebuilt, running, *others, two, outside]:
+            self.assertTrue(kept.exists(), kept)
+
+    def test_a_missing_cache_or_a_failed_removal_never_stops_a_release(self):
+        self.assertEqual(appcast_cache.prune(self.cache / 'missing'), 0)
+        for build in range(1, 6):
+            self.entry('com.ixchen.glyvox', str(build))
+        with patch.object(appcast_cache.shutil, 'rmtree', side_effect=PermissionError(1, 'Not permitted')), \
+             contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(appcast_cache.prune(self.cache), 0)
+        self.assertIn('Not permitted', printed.getvalue())
+
+    def test_packaging_clears_the_cache_only_after_the_feed_is_verified(self):
+        source = Path(__file__).with_name('package-update.py').read_text()
+        self.assertGreater(source.index('    prune()'), source.rindex('"--verify", feed_path'))
 
 
 class NoTelemetryTests(unittest.TestCase):

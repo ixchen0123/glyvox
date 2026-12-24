@@ -14,6 +14,7 @@ import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
 
+from appcast_cache import prune
 from notarization import inspect_code, notarize
 from release_signing import POLICY, inspect_app, inspect_dmg, preflight, release_keychain
 
@@ -128,6 +129,7 @@ def main():
     run(tools / "sign_update", "--account", args.account, "--verify", feed_path)
     if args.release_notes:
         check_embedded_notes(feed_path, build, notes.read_text())
+    prune()
     print(f"Prepared {archive}\nSigned feed: {feed_path}\nNothing has been uploaded.")
 
 
