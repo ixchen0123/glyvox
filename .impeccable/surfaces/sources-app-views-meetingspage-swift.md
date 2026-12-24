@@ -84,7 +84,7 @@ its original bytes, and Save Audio copies the file without remixing it.
 Import, file drop and a card's Transcribe action open the same 520-point
 Transcribe Recording sheet with its exact source already attached. A single
 SettingsCard holds Process audio, local Model, Language and Identify speakers.
-On This Mac offers Whisper Large v3 Turbo, Qwen3-ASR 1.7B and 0.6B, Cohere
+On this Mac offers Whisper Large v3 Turbo, Qwen3-ASR 1.7B and 0.6B, Cohere
 Transcribe, SenseVoice, FireRedASR2, Parakeet and Apple Speech. Keep language
 validation, model readiness and explicit speech/speaker downloads in this sheet,
 with progress, Cancel Download and errors. Preparation preserves the source and
