@@ -140,9 +140,10 @@ final class StreamingAdaptersOpenAIMistralGeminiTests: XCTestCase {
         XCTAssertEqual(session["context_bias"] as? [String], ["Glyvox", "Alder Creek Design"])
 
         // Auto and choices the policy rejects leave the language to detection.
-        XCTAssertNil(MistralStreaming.language(TranscriptionHints()))
-        XCTAssertNil(MistralStreaming.language(TranscriptionHints(language: "zh-HK")))
-        XCTAssertNil(MistralStreaming.language(TranscriptionHints(language: "yue")))
+        for language in [nil, "zh-HK", "yue"] {
+            let frame = MistralStreaming(hints: TranscriptionHints(language: language), engineID: "m").startFrames().first?.jsonObject
+            XCTAssertNil((frame?["session"] as? [String: Any])?["language"], language ?? "auto")
+        }
         XCTAssertNil(MistralStreaming(hints: TranscriptionHints(), engineID: "m").startFrames().first?.jsonObject
             .flatMap { ($0["session"] as? [String: Any])?["context_bias"] })
 

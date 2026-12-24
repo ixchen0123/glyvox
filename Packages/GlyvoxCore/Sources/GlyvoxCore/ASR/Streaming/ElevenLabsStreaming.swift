@@ -3,9 +3,9 @@ import Foundation
 /// ElevenLabs Scribe realtime
 /// (https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime,
 /// https://elevenlabs.io/docs/eleven-api/guides/cookbooks/speech-to-text/realtime/transcripts-and-commit-strategies,
-/// checked 2026-10-28). Realtime runs `scribe_v2_realtime`, a different model from
-/// the batch `scribe_v2`, so live text is display-only and the batch request still
-/// produces the transcript. Voice activity commits segments at pauses (the
+/// checked 2026-10-28; v3 on 2026-12-25). Realtime runs `scribe_v3_live` or
+/// `scribe_v2_realtime`, different models from the batch `scribe_v3` and `scribe_v2`, so
+/// live text is display-only and the batch request still produces the transcript. Voice activity commits segments at pauses (the
 /// documented choice for microphone audio), so a long dictation keeps showing
 /// settled text; release commits the rest. Keyterms are a paid add-on that the
 /// batch request omits, so they are omitted here too.
@@ -13,10 +13,14 @@ struct ElevenLabsStreaming: StreamingSpeechProvider {
     static let endpoint = URL(string: "wss://api.elevenlabs.io/v1/speech-to-text/realtime")!
     let hints: TranscriptionHints
     let engineID: String
+    var model = "scribe_v2_realtime"
     var matchesBatchModel: Bool { false }
 
+    /// The real-time model beside each batch model. The medical one has none.
+    static let models = ["scribe_v3": "scribe_v3_live", "scribe_v2": "scribe_v2_realtime"]
+
     var queryItems: [URLQueryItem] {
-        var items = [URLQueryItem(name: "model_id", value: "scribe_v2_realtime"),
+        var items = [URLQueryItem(name: "model_id", value: model),
                      URLQueryItem(name: "audio_format", value: "pcm_\(sampleRate)"),
                      URLQueryItem(name: "commit_strategy", value: "vad")]
         if let language = hints.isoLanguage { items.append(URLQueryItem(name: "language_code", value: language)) }

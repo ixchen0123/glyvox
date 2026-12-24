@@ -9,7 +9,7 @@ public struct TranscriptionHints: Sendable {
     public var chineseScript: ChineseScript
     /// Settings > Vocabulary "Use in on-device recognition", captured with the
     /// recording. Off keeps on-device decoding free of dictionary terms;
-    /// cloud keyword fields are unaffected.
+    /// among online models only AssemblyAI-STT-3.7, which charges for terms, follows it.
     public var biasOnDeviceSpeech: Bool
     /// AD-190: word confidence that costs extra decoding time (Qwen3-ASR
     /// re-reads its transcript, about a third more time) is computed only when

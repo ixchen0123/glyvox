@@ -15,24 +15,28 @@ import Synchronization
 /// leaving both key and token out of the URL. Sessions stream for at most 10 minutes,
 /// the same as Glyvox's 600-second recording limit.
 ///
-/// Display-only: `gemini-3.5-transcribe-live` is the Live API version of the model;
-/// Glyvox's transcript comes from the unary `gemini-3.5-transcribe` request.
+/// Display-only: `gemini-transcribe-live-1` (checked 2026-12-25) and
+/// `gemini-3.5-transcribe-live` are the Live API versions; Glyvox's transcript comes from
+/// the unary request to `gemini-transcribe-1` or `gemini-3.5-transcribe`.
 struct GeminiStreaming: StreamingSpeechProvider {
     typealias TokenMinter = @Sendable (_ apiKey: String) async throws -> String
     static let endpoint = URL(string: "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained")!
     static let tokenEndpoint = URL(string: "https://generativelanguage.googleapis.com/v1beta/auth_tokens")!
-    static let model = "gemini-3.5-transcribe-live"
+    static let models = ["gemini-transcribe-1": "gemini-transcribe-live-1", "gemini-3.5-transcribe": "gemini-3.5-transcribe-live"]
     let hints: TranscriptionHints
     let engineID: String
+    /// The batch model the recording is transcribed with.
+    let batchModel: String
     var matchesBatchModel: Bool { false }
     private let mintToken: TokenMinter
     private let inputEnd = InputEnd()
 
     /// `mintToken` is injected by tests so no network is used.
-    init(hints: TranscriptionHints, engineID: String,
+    init(hints: TranscriptionHints, engineID: String, batchModel: String = "gemini-3.5-transcribe",
          mintToken: @escaping TokenMinter = { try await GeminiStreaming.mintEphemeralToken(apiKey: $0) }) {
         self.hints = hints
         self.engineID = engineID
+        self.batchModel = batchModel
         self.mintToken = mintToken
     }
 
@@ -47,13 +51,13 @@ struct GeminiStreaming: StreamingSpeechProvider {
         inputEnd.reset()
         var transcription: [String: Any] = ["mode": "VERBATIM"]
         // The batch request's language and vocabulary; an empty list detects the language.
-        let config = ASRConfig(kind: .gemini, language: hints.languageCode ?? "auto")
+        let config = ASRConfig(kind: .gemini, model: batchModel, language: hints.languageCode ?? "auto")
         let language = (try? SpeechLanguagePolicy.resolve(config))?.language
         transcription["languageCodes"] = language.map { [$0] } ?? []
         let terms = Array(hints.vocabularyTerms.prefix(100))
         if !terms.isEmpty { transcription["customVocabulary"] = terms }
         let generation: [String: Any] = ["responseModalities": ["TEXT"]]
-        let setup: [String: Any] = ["model": "models/\(Self.model)", "generationConfig": generation,
+        let setup: [String: Any] = ["model": "models/\(Self.models[batchModel] ?? "gemini-3.5-transcribe-live")", "generationConfig": generation,
                                     "inputAudioTranscription": transcription]
         return [.json(["setup": setup])]
     }

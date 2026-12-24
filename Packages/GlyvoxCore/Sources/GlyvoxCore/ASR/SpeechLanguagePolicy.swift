@@ -58,6 +58,11 @@ public enum SpeechLanguagePolicy {
         "en", "es", "fr", "de", "it", "pt", "ar", "da", "nl", "fi", "he", "hi",
         "ja", "zh", "no", "sv", "tr", "vi"
     ]
+    // https://www.assemblyai.com/docs/pre-recorded-audio/supported-languages, checked 2026-12-25
+    static let assemblySTT37Languages = [
+        "af", "ar", "ca", "da", "de", "en", "es", "et", "fa", "fi", "fr", "gl", "he", "hi", "it", "ja",
+        "ko", "mr", "nl", "nn", "no", "pt", "ro", "ru", "sv", "tr", "ur", "vi", "xh", "yue", "zh", "zu"
+    ]
     private static let cartesiaLanguages = [
         "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca",
         "nl", "ar", "sv", "it", "id", "hi", "fi", "vi", "he", "uk", "el", "ms",
@@ -153,7 +158,7 @@ public enum SpeechLanguagePolicy {
             return capability(cloudModel, whisperV3Languages, true, .forced,
                               String(localized: "\(whisperV3Languages.count) languages.", bundle: .module))
         case .elevenLabs:
-            guard ["scribe_v2", "scribe_v2_medical"].contains(cloudModel) else { return unknown(cloudModel) }
+            guard ["scribe_v3", "scribe_v2", "scribe_v2_medical"].contains(cloudModel) else { return unknown(cloudModel) }
             // https://elevenlabs.io/docs/api-reference/speech-to-text/convert
             return capability(cloudModel, nil, true, .hint,
                               String(localized: "Automatic detection supports mixed languages. A selected language is a hint.", bundle: .module))
@@ -171,14 +176,18 @@ public enum SpeechLanguagePolicy {
             default: return unknown(cloudModel)
             }
         case .soniox:
-            guard cloudModel == "stt-async-v5" else { return unknown(cloudModel) }
+            guard let title = ["stt-async-v6": "Soniox v6", "stt-async-v5": "Soniox v5"][cloudModel] else { return unknown(cloudModel) }
             // https://docs.soniox.com/stt/concepts/language-hints
-            return capability("Soniox v5", nil, true, .hint,
+            return capability(title, nil, true, .hint,
                               String(localized: "Recognizes mixed languages automatically. A selected language is a hint.", bundle: .module))
         case .assemblyAI:
             if cloudModel == "universal-3-6-pro-preview" {
                 return capability("AssemblyAI Universal-3.6 Pro (Preview)", nil, nil, .hint,
                                   String(localized: "Batch preview language coverage is unverified. A selected language is a hint.", bundle: .module))
+            }
+            if cloudModel == AssemblyAITranscriber.stt37 {
+                return capability("AssemblyAI-STT-3.7", assemblySTT37Languages, true, .hint,
+                                  String(localized: "\(assemblySTT37Languages.count) languages. Automatic detection supports language switching.", bundle: .module))
             }
             guard cloudModel == "universal-3-5-pro" else { return unknown(cloudModel) }
             return capability("AssemblyAI Universal-3.5 Pro", assemblyLanguages, true, .hint,
@@ -196,12 +205,18 @@ public enum SpeechLanguagePolicy {
             return capability("Grok Voice Transcribe 2.0", nil, true, .hint,
                               String(localized: "Automatic detection supports language switching. A selected language is a hint.", bundle: .module))
         case .mistral:
+            if cloudModel == "voxtral-mini-transcribe-3-0" {
+                return capability("Voxtral Mini Transcribe 3", voxtral3Languages, true, .hint,
+                                  String(localized: "\(voxtral3Languages.count) languages.", bundle: .module))
+            }
             guard cloudModel == "voxtral-mini-latest" else { return unknown(cloudModel) }
             return capability("Voxtral Mini Transcribe", mistralLanguages, true, .hint,
                               String(localized: "\(mistralLanguages.count) languages.", bundle: .module))
         case .gemini:
-            guard cloudModel == "gemini-3.5-transcribe" else { return unknown(cloudModel) }
-            return capability("Gemini 3.5 Transcribe", nil, true, .hint,
+            guard let title = ["gemini-transcribe-1": "Gemini Transcribe 1", "gemini-3.5-transcribe": "Gemini 3.5 Transcribe"][cloudModel] else {
+                return unknown(cloudModel)
+            }
+            return capability(title, nil, true, .hint,
                               String(localized: "Automatic detection supports mixed languages. A selected language is a hint.", bundle: .module))
         case .openRouter:
             return openRouterCapabilities(model: config.model)
@@ -407,6 +422,15 @@ public enum SpeechLanguagePolicy {
     // https://huggingface.co/mistralai/Voxtral-Small-24B-2507
     // https://huggingface.co/mistralai/Voxtral-Mini-3B-2507
     private static let mistralLanguages = ["en", "zh", "hi", "es", "ar", "fr", "pt", "ru", "de", "ja", "ko", "it", "nl"]
+    // https://docs.mistral.ai/studio/audio/specs-and-limits/languages, checked 2026-12-25
+    static let voxtral3Languages = [
+        "ar", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "gu", "hi", "hu", "id",
+        "is", "it", "ja", "km", "kn", "ko", "lb", "lt", "lv", "mk", "ml", "mr", "ms", "mt", "my", "nl", "no", "or",
+        "pa", "pl", "pt", "ro", "ru", "sk", "sl", "sr", "sv", "ta", "te", "th", "tl", "tr", "uk", "vi", "yue", "zh"
+    ]
+    /// The languages Mistral's real-time model is known to take. Its pages count 46 without
+    /// naming them, so any other language is left for it to detect.
+    static let voxtralLiveLanguages = mistralLanguages + ["yue"]
     private static let voxtral2507Languages = ["de", "en", "es", "fr", "hi", "it", "nl", "pt"]
     // https://developers.deepgram.com/docs/models-languages-overview
     // Nova-3 table checked 2026-12-24: 100 distinct base languages, with

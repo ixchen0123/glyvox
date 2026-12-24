@@ -1,14 +1,19 @@
 import Foundation
 
-/// Soniox real-time v5 (https://soniox.com/docs/stt/api-reference/websocket-api,
-/// checked 2026-10-28). The same v5 model family and accuracy as `stt-async-v5`
-/// ("Both run the same model with the same accuracy and features", pricing page),
-/// with the batch request's language hints, language identification and terms.
+/// Soniox real time (https://soniox.com/docs/stt/api-reference/websocket-api, checked
+/// 2026-10-28; v6 on 2026-12-25). Each version is the same model as its batch version
+/// ("Both run the same model with the same accuracy and features", pricing page), so live
+/// text always runs the version the recording is set to, with the batch request's
+/// language hints, language identification and terms.
 struct SonioxStreaming: StreamingSpeechProvider {
     static let endpoint = URL(string: "wss://stt-rt.soniox.com/transcribe-websocket")!
     let hints: TranscriptionHints
     let engineID: String
+    var model = "stt-rt-v5"
     var matchesBatchModel: Bool { true }
+
+    /// The real-time name of each batch model.
+    static let models = ["stt-async-v6": "stt-rt-v6", "stt-async-v5": "stt-rt-v5"]
 
     func request(apiKey: String) async throws -> URLRequest {
         var request = URLRequest(url: Self.endpoint)
@@ -17,7 +22,7 @@ struct SonioxStreaming: StreamingSpeechProvider {
     }
 
     func startFrames() -> [StreamingFrame] {
-        var config: [String: Any] = ["model": "stt-rt-v5", "audio_format": "pcm_s16le", "sample_rate": 16_000,
+        var config: [String: Any] = ["model": model, "audio_format": "pcm_s16le", "sample_rate": 16_000,
                                      "num_channels": 1, "enable_language_identification": true]
         if let language = hints.isoLanguage { config["language_hints"] = [language] }
         let terms = hints.vocabularyTerms.prefix(100).map { String($0.prefix(100)) }

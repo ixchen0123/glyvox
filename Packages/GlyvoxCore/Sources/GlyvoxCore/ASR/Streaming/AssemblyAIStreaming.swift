@@ -4,15 +4,17 @@ import Foundation
 /// (https://www.assemblyai.com/docs/api-reference/streaming-api/streaming-api,
 /// https://www.assemblyai.com/docs/streaming/common-session-errors-and-closures,
 /// https://www.assemblyai.com/docs/getting-started/universal-3-5-pro, checked 2026-10-28).
-/// The streaming models are Universal-3.5 Pro Realtime (`universal-3-5-pro`) and
-/// Universal-3.6 Pro Realtime (`universal-3-6-pro`). AssemblyAI documents them as
+/// The streaming models are Universal-3.5 Pro Realtime (`universal-3-5-pro`),
+/// Universal-3.6 Pro Realtime (`universal-3-6-pro`) and, checked 2026-12-25,
+/// `assemblyai-stt-3-7-realtime`, the one AssemblyAI made for note taking (its
+/// `-agent` sibling is for voice agents and costs more). AssemblyAI documents them as
 /// real-time variants whose "configuration and settings differ" from async and
 /// that are tuned for utterances under about 10 seconds; the streaming API has no
 /// `code_switching`/`expected_languages`. So live text is display-only and the
 /// batch request still produces the transcript, even where the IDs coincide.
 struct AssemblyAIStreaming: StreamingSpeechProvider {
     static let endpoint = URL(string: "wss://streaming.assemblyai.com/v3/ws")!
-    /// The batch model Glyvox ships (`universal-3-5-pro`, `universal-3-6-pro-preview`).
+    /// The batch model the recording is transcribed with.
     let batchModel: String
     let hints: TranscriptionHints
     let engineID: String
@@ -20,7 +22,11 @@ struct AssemblyAIStreaming: StreamingSpeechProvider {
 
     /// The real-time model of the same generation as the batch model.
     var streamingModel: String {
-        batchModel == "universal-3-6-pro-preview" ? "universal-3-6-pro" : "universal-3-5-pro"
+        switch batchModel {
+        case AssemblyAITranscriber.stt37: "assemblyai-stt-3-7-realtime"
+        case "universal-3-6-pro-preview": "universal-3-6-pro"
+        default: "universal-3-5-pro"
+        }
     }
 
     var queryItems: [URLQueryItem] {
@@ -28,14 +34,17 @@ struct AssemblyAIStreaming: StreamingSpeechProvider {
                      URLQueryItem(name: "encoding", value: "pcm_s16le"),
                      URLQueryItem(name: "sample_rate", value: String(sampleRate)),
                      URLQueryItem(name: "language_detection", value: "true")]
-        // The batch request's expected languages: the selected language plus English.
+        // The batch request's expected languages: the selected language plus English. STT-3.7
+        // gets the selected one alone: AssemblyAI warns that with several codes, speech in one
+        // listed language can come back in another. It leans toward the list, never keeps to it.
         let config = ASRConfig(kind: .assemblyAI, model: batchModel, language: hints.languageCode ?? "auto")
         if let language = (try? SpeechLanguagePolicy.resolve(config))?.language,
-           let codes = Self.jsonArray(Array(Set([language, "en"])).sorted()) {
+           let codes = Self.jsonArray(batchModel == AssemblyAITranscriber.stt37 ? [language] : Array(Set([language, "en"])).sorted()) {
             items.append(URLQueryItem(name: "language_codes", value: codes))
         }
         // Same terms as the batch keyterms_prompt; streaming also caps each at 50 characters.
-        let terms = hints.vocabularyTerms
+        let sendsTerms = batchModel != AssemblyAITranscriber.stt37 || hints.biasOnDeviceSpeech
+        let terms = (sendsTerms ? hints.vocabularyTerms : [])
             .filter { $0.split(whereSeparator: \.isWhitespace).count <= 6 && $0.count <= 50 }
             .prefix(100)
         if !terms.isEmpty, let value = Self.jsonArray(Array(terms)) {

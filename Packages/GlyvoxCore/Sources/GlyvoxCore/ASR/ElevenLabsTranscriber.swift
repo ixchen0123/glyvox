@@ -1,6 +1,6 @@
 import Foundation
 
-/// ElevenLabs Scribe v2 file transcription. Paid keyterm prompting is opt-in
+/// ElevenLabs Scribe file transcription. Paid keyterm prompting is opt-in
 /// upstream and deliberately omitted; dictionary correction still runs last.
 public struct ElevenLabsTranscriber: Transcriber {
     public let id: String

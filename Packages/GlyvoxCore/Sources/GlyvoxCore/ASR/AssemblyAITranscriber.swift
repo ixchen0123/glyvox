@@ -13,6 +13,7 @@ public struct AssemblyAITranscriber: Transcriber {
     var clock = CloudSpeechClock.live
     private let now: @Sendable () -> Date
     private static let base = URL(string: "https://api.assemblyai.com/v2")!
+    static let stt37 = "assemblyai-stt-3-7"
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cloud-speech")
 
     public init(model: String = "universal-3-5-pro", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5,
@@ -31,6 +32,16 @@ public struct AssemblyAITranscriber: Transcriber {
             throw TranscriberError.providerFailure("AssemblyAI", String(localized: "\(model) can’t transcribe recordings. Choose another model in Models.", bundle: .module))
         }
         let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .assemblyAI, model: model, language: hints.languageCode ?? "auto")).language
+        let terms = Self.terms(hints, model: model)
+        if model == Self.stt37 {
+            // It has no `expected_languages` or `code_switching`: it follows language switches by
+            // itself, and `language_codes`, which excludes detection, names what to expect.
+            var body: [String: Any] = ["audio_url": audioURL, "speech_models": [model], "disfluencies": false]
+            if let language { body["language_codes"] = Array(Set([language, "en"])).sorted() } else { body["language_detection"] = true }
+            // Sending the field raises the price, so it is there only with terms in it.
+            if !terms.isEmpty { body["keyterms_prompt"] = terms }
+            return body
+        }
         var options: [String: Any] = ["code_switching": true]
         if let language {
             options["expected_languages"] = Array(Set([language, "en"])).sorted()
@@ -41,9 +52,15 @@ public struct AssemblyAITranscriber: Transcriber {
                                    "language_detection": true, "language_detection_options": options]
         // This model's own default. Its replacement keeps filler words unless told not to (AD-283).
         if model == "universal-3-5-pro" { body["disfluencies"] = false }
-        let terms = hints.vocabularyTerms.prefix(100).filter { $0.split(whereSeparator: \.isWhitespace).count <= 6 }
-        if !terms.isEmpty { body["keyterms_prompt"] = Array(terms) }
+        if !terms.isEmpty { body["keyterms_prompt"] = terms }
         return body
+    }
+
+    /// The vocabulary a request for `model` carries. STT-3.7 charges more for a file sent with
+    /// any, so "Vocabulary in speech recognition" turns it off there (AD-344).
+    static func terms(_ hints: TranscriptionHints, model: String) -> [String] {
+        guard model != stt37 || hints.biasOnDeviceSpeech else { return [] }
+        return hints.vocabularyTerms.prefix(100).filter { $0.split(whereSeparator: \.isWhitespace).count <= 6 }
     }
 
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {

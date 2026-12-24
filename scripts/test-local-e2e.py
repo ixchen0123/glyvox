@@ -82,7 +82,7 @@ EXCLUDED_SUITES = {name: reason for reason, names in {
     PROVIDER_KEYS: """
         AdditionalCloudSpeechTests CloudPollingTests SonioxMediaTests RefinerWireTests TranscriberWireTests
         SpeechCloudLanguageTests CloudOutputCapTests RefinementProviderTests CompletionResponseTests OpenRouterTests
-        SpeechPresetTests FastModeTests ReasoningSupportTests CloudCopiesTests CloudLiveTranscriptTests
+        NewCloudSpeechModelTests SpeechPresetTests FastModeTests ReasoningSupportTests CloudCopiesTests CloudLiveTranscriptTests
         StreamingAdaptersAssemblySpeechmaticsElevenLabsTests StreamingAdaptersDeepgramXAICartesiaTests
         StreamingAdaptersOpenAIMistralGeminiTests""",
     SAVED_KEYS: """

@@ -341,8 +341,8 @@ public enum CloudStreaming {
     public static func provider(for config: ASRConfig, hints: TranscriptionHints) -> (any StreamingSpeechProvider)? {
         switch config.kind {
         case .soniox:
-            guard config.speechModelID == "stt-async-v5" else { return nil }
-            return SonioxStreaming(hints: hints, engineID: config.engineID)
+            guard let model = SonioxStreaming.models[config.speechModelID] else { return nil }
+            return SonioxStreaming(hints: hints, engineID: config.engineID, model: model)
         case .deepgram:
             // Whisper Large has no Deepgram streaming API.
             guard ["nova-3", "nova-3-multilingual"].contains(config.speechModelID) else { return nil }
@@ -354,24 +354,23 @@ public enum CloudStreaming {
             guard config.speechModelID == "ink-whisper" else { return nil }
             return CartesiaStreaming(hints: hints, engineID: config.engineID)
         case .assemblyAI:
-            guard ["universal-3-5-pro", "universal-3-6-pro-preview"].contains(config.speechModelID) else { return nil }
+            guard [AssemblyAITranscriber.stt37, "universal-3-5-pro", "universal-3-6-pro-preview"].contains(config.speechModelID) else { return nil }
             return AssemblyAIStreaming(batchModel: config.speechModelID, hints: hints, engineID: config.engineID)
         case .speechmatics:
             guard config.speechModelID == "enhanced" else { return nil }
             return SpeechmaticsStreaming(config: config, hints: hints)
         case .elevenLabs:
-            // The medical model has no real-time counterpart.
-            guard config.speechModelID == "scribe_v2" else { return nil }
-            return ElevenLabsStreaming(hints: hints, engineID: config.engineID)
+            guard let model = ElevenLabsStreaming.models[config.speechModelID] else { return nil }
+            return ElevenLabsStreaming(hints: hints, engineID: config.engineID, model: model)
         case .openAI:
             guard ["gpt-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe"].contains(config.speechModelID) else { return nil }
             return OpenAIStreaming(hints: hints, engineID: config.engineID)
         case .mistral:
-            guard config.speechModelID == "voxtral-mini-latest" else { return nil }
-            return MistralStreaming(hints: hints, engineID: config.engineID)
+            guard MistralStreaming.models[config.speechModelID] != nil else { return nil }
+            return MistralStreaming(hints: hints, engineID: config.engineID, batchModel: config.speechModelID)
         case .gemini:
-            guard config.speechModelID == "gemini-3.5-transcribe" else { return nil }
-            return GeminiStreaming(hints: hints, engineID: config.engineID)
+            guard GeminiStreaming.models[config.speechModelID] != nil else { return nil }
+            return GeminiStreaming(hints: hints, engineID: config.engineID, batchModel: config.speechModelID)
         default:
             return nil
         }
