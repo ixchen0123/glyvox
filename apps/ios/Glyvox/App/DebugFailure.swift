@@ -13,7 +13,8 @@ import SwiftUI
 /// server of one's own without an address and with this iPhone's. `-GlyvoxScroll <0…1>`
 /// opens pages that far down, for the parts below the first screenful.
 /// `history-closed-kept` adds a recording that waits for a retry, and `files-unreadable` opens profiles
-/// and vocabulary where neither can be read.
+/// and vocabulary where neither can be read. `model-installed` lists Parakeet as downloaded and in use, or,
+/// with `-GlyvoxConfirm`, unused with the question before its deletion; no file is there.
 enum DebugFailure: String {
     case start, key, unsaved, refinement, models
     case historyClosed = "history-closed"
@@ -23,6 +24,7 @@ enum DebugFailure: String {
     case recording, recovered, file, keyboard
     case retiring, switching
     case modelMissing = "model-missing"
+    case modelInstalled = "model-installed"
     case gaps
     case transcriptFailed = "transcript-failed"
     case keySave = "key-save"
@@ -45,6 +47,9 @@ enum DebugFailure: String {
     static let diskFull = CocoaError(.fileWriteOutOfSpace)
     static let missingFile = CocoaError(.fileReadNoSuchFile)
     static let rejectedKey = RefinerError.http(status: 401, body: #"{"error":{"message":"Incorrect API key provided"}}"#)
+
+    /// The row of `MobileSpeechCatalogue` that only looks downloaded.
+    static let installedModel = current == .modelInstalled ? "coreml:parakeet-v3-int4" : nil
 
     /// Never the simulator's Keychain; the sample key opens nothing.
     @MainActor static var keyEditor: CredentialEditor? {
@@ -134,6 +139,10 @@ enum DebugFailure: String {
             // Never installed for screenshots.
             container.settings.asr.select(.transcribeCpp)
             container.settings.asr.model = "whisper-base"
+        case .modelInstalled:
+            guard !DebugLaunch.confirms else { break }
+            container.settings.asr.select(.fluidAudio)
+            container.settings.asr.model = "parakeet-v3-int4"
         case .keySave, .keyUnreadable: container.settings.llm.select(.openAI)
         case .ownServer: container.settings.llm.selectOnPhone(.openAICompatible)
         case .ownServerHere:

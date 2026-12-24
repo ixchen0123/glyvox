@@ -70,7 +70,8 @@ enum DebugLaunch {
         guard let screen, screen.hasPrefix("kept") else { return }
         container.dictation.showPreviewKept(seconds: 83, reason: FailureText.reason(URLError(.notConnectedToInternet)),
                                             replacedSeconds: screen == "kept-replaced" ? 42 : nil,
-                                            retrying: screen == "kept-retrying")
+                                            retrying: screen == "kept-retrying",
+                                            stopped: screen == "kept-replaced" ? .phoneSetting(seconds: 600) : nil)
         if screen == "kept-activity" { container.controller.debugShowKeptActivity(endingAt: Date().addingTimeInterval(300)) }
     }
 
@@ -110,9 +111,11 @@ import SwiftUI
 /// `-GlyvoxKeyboardPhase ready|recording|off` sets the shared session state first;
 /// `-GlyvoxKeyboardKept` adds a recording that waits for a retry and `-GlyvoxKeyboardLimit`
 /// a recording nine seconds before its limit or, in the other phases, one that stopped there;
-/// `-GlyvoxKeyboardOutcome copied|unrefined|mismatch` adds what became of its text.
+/// `-GlyvoxKeyboardOutcome copied|unrefined|mismatch` adds what became of its text,
+/// and `-GlyvoxKeyboardNoAccess` turns Full Access off.
 struct KeyboardPreviewScreen: View {
-    @State private var model = KeyboardModel(proxy: { nil }, hasFullAccess: { true }, nextKeyboard: {})
+    @State private var model = KeyboardModel(
+        proxy: { nil }, hasFullAccess: { !ProcessInfo.processInfo.arguments.contains("-GlyvoxKeyboardNoAccess") }, nextKeyboard: {})
 
     var body: some View {
         VStack(spacing: 0) {

@@ -148,6 +148,9 @@ struct SpeechModelsView: View {
         }.value
         guard !Task.isCancelled else { return }
         (files, saved) = measured
+        #if DEBUG
+        if let shown = DebugFailure.installedModel { files[shown] = .ready }
+        #endif
     }
 
     private func perform(_ action: LocalModelRow.Action, on choice: MobileSpeechCatalogue.Choice) {
@@ -239,6 +242,9 @@ private struct LocalModelRow: View {
         } message: {
             Text("Frees \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)). You can download it again later.")
         }
+        #if DEBUG
+        .task { confirmsDelete = DebugLaunch.confirms && DebugFailure.installedModel == choice.id }
+        #endif
     }
 
     private func unfinished(_ fraction: Double) -> some View {

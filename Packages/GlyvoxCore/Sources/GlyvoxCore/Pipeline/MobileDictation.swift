@@ -396,8 +396,10 @@ public final class MobileDictation {
 
     #if DEBUG
     /// A kept recording for the app's simulator screenshots; it holds no audio.
-    public func showPreviewKept(seconds: Double, reason: String, replacedSeconds: Double? = nil, retrying: Bool = false) {
-        kept = KeptRecording(id: UUID(), seconds: seconds, reason: reason, replacedSeconds: replacedSeconds)
+    public func showPreviewKept(seconds: Double, reason: String, replacedSeconds: Double? = nil, retrying: Bool = false,
+                                stopped: RecordingLimitStop? = nil) {
+        kept = KeptRecording(id: UUID(), seconds: seconds, reason: reason, replacedSeconds: replacedSeconds,
+                             limitStopNotice: stopped?.notice)
         isRetrying = retrying
         phase = retrying ? .transcribing : .idle
     }
