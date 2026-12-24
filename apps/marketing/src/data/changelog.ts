@@ -47,6 +47,54 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-37-2",
+    version: "0.37.2",
+    date: "2026-12-24",
+    title: "Errors that tell you what to do next",
+    changes: [
+      {
+        title: "Errors say what happened and what to do",
+        description:
+          "Some errors showed only a code or a technical message in English. They now say what went wrong, whether your text or recording is safe, and what to do next. The technical details come last, in parentheses. When refinement fails and your original words are pasted, you also see why, such as a rejected key or a used-up quota.",
+        kind: "improved",
+      },
+      {
+        title: "Long dictations join more cleanly",
+        description:
+          "Speech models on this Mac transcribe a long dictation in parts. A cut could fall inside a word and lose it, and live text could leave an extra full stop or space where two parts met. Glyvox now cuts in quieter places and joins the parts the same way everywhere. A word can still be lost at a cut, but less often.",
+        kind: "fixed",
+      },
+      {
+        title: "Settings rests when you switch to another app",
+        description:
+          "If you left Settings open at the recording window or text animation previews, they kept moving behind other apps and used your processor. They now stop until you come back. The recording window also does less work while you dictate, and looks the same.",
+        kind: "fixed",
+      },
+      {
+        title: "Nothing is cut off at larger text sizes",
+        description:
+          "With a larger text size, some titles, hints and details were cut off or broken over several lines. Menus now take only the space they need, and long text wraps.",
+        kind: "fixed",
+      },
+      {
+        title: "Prices and percentages follow your region",
+        description:
+          "Prices, percentages and decimals were always written the American way. They now use your Mac’s region, such as 0,27 US$ in Spain. The recording window’s timer does too.",
+        kind: "fixed",
+      },
+      {
+        title: "Recording Details says when the microphone was silent",
+        description:
+          "If your microphone sent only silence for a whole Transcribe recording, nothing told you that your voice was missing. Recording Details now says so.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-37-1",
     version: "0.37.1",
     date: "2026-12-24",

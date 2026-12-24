@@ -3,6 +3,41 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-37-2": {
+    title: "Errores que te dicen qué hacer",
+    changes: [
+      {
+        title: "Los errores explican qué pasó y qué hacer",
+        description:
+          "Algunos errores solo mostraban un código o un mensaje técnico en inglés. Ahora dicen qué falló, si tu texto o tu grabación están a salvo y qué hacer después. Los detalles técnicos van al final, entre paréntesis. Si falla el refinado y se pegan tus palabras originales, también ves el motivo, como una clave rechazada o una cuota agotada.",
+      },
+      {
+        title: "Los dictados largos se unen mejor",
+        description:
+          "Los modelos de voz de este Mac transcriben los dictados largos por partes. Un corte podía caer en mitad de una palabra y perderla, y el texto en directo podía dejar un punto o un espacio de más entre dos partes. Ahora Glyvox corta en lugares más silenciosos y une las partes igual en todos los casos. Aún puede perderse una palabra en un corte, pero ocurre menos.",
+      },
+      {
+        title: "Ajustes descansa cuando cambias a otra app",
+        description:
+          "Si dejabas Ajustes abierto en las vistas previas de la ventana de grabación o de la animación del texto, seguían moviéndose detrás de otras apps y usaban el procesador. Ahora se detienen hasta que vuelves. La ventana de grabación también trabaja menos mientras dictas, con el mismo aspecto.",
+      },
+      {
+        title: "Nada se corta con el texto más grande",
+        description:
+          "Con un tamaño de texto mayor, algunos títulos, indicaciones y detalles se cortaban o se partían en varias líneas. Ahora los menús ocupan solo el espacio que necesitan y el texto largo pasa a la línea siguiente.",
+      },
+      {
+        title: "Los precios y porcentajes siguen tu región",
+        description:
+          "Los precios, los porcentajes y los decimales siempre se escribían al estilo estadounidense. Ahora usan la región de tu Mac, como 0,27 US$ en España. El tiempo de la ventana de grabación también.",
+      },
+      {
+        title: "«Detalles de la grabación» avisa si el micrófono no captó nada",
+        description:
+          "Si el micrófono solo enviaba silencio durante toda una grabación de Transcribir, nada te decía que faltaba tu voz. Ahora lo indica «Detalles de la grabación».",
+      },
+    ],
+  },
   "0-37-1": {
     title: "Más claro cuando algo no se grabó o no se guardó",
     changes: [

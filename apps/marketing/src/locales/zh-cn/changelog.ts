@@ -3,6 +3,41 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-37-2": {
+    title: "出错时，会告诉你下一步怎么做",
+    changes: [
+      {
+        title: "错误信息会说明原因和下一步",
+        description:
+          "以前有些错误只显示代码，或者一段英文技术信息。现在会先说明发生了什么、文本或录音还在不在，以及接下来该怎么做，技术内容放在最后的括号里。润色失败而粘贴原始文本时，也会说明原因，例如密钥被拒绝或额度用完。",
+      },
+      {
+        title: "长时间听写衔接得更自然",
+        description:
+          "这台 Mac 上的语音模型会把较长的听写分成几段识别。以前切开的地方可能正好在一个字中间，导致漏掉那个字；实时文本也可能在两段之间多出句号或空格。现在 Glyvox 会在更安静的地方切开，并用同一套方式衔接。切开的地方偶尔仍然可能漏字，但次数变少了。",
+      },
+      {
+        title: "切换到其他 App 时，“设置”会停下动画",
+        description:
+          "以前把“设置”停在录音窗口或文字动画的预览时，即使切换到其他 App，预览仍然会继续动并占用处理器。现在会停下来，等你回来再继续。听写时，录音窗口要做的运算也变少了，外观不变。",
+      },
+      {
+        title: "放大文字后不再被截断",
+        description:
+          "以前放大文字后，有些标题、提示和说明会被截断，或者挤成好几行。现在菜单只占用需要的宽度，较长的文字会换行显示。",
+      },
+      {
+        title: "价格和百分比会按你的地区显示",
+        description:
+          "以前价格、百分比和小数一律用美国的写法。现在会按 Mac 的地区设置显示，例如在西班牙是 0,27 US$。录音窗口的计时也一样。",
+      },
+      {
+        title: "麦克风没有声音时，“录音详细信息”会说明",
+        description:
+          "以前在“转录”中录音时，如果麦克风从头到尾都没有声音，不会有任何说明告诉你自己的声音没有录到。现在“录音详细信息”会写出来。",
+      },
+    ],
+  },
   "0-37-1": {
     title: "没录到或没保存好时，会清楚告诉你",
     changes: [
