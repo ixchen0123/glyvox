@@ -3,6 +3,43 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-37-6": {
+    title: "Las grabaciones conservan su micrófono y tus palabras",
+    changes: [
+      {
+        title: "Una grabación sigue con su micrófono",
+        description:
+          "Con Predeterminado del sistema, si tu micrófono dejaba de enviar audio después de que macOS cambiara a otro, la grabación seguía con el otro micrófono sin avisarte. Ahora Glyvox solo vuelve a abrir el micrófono con el que empezó. Si ya no está, te avisa y conserva lo que dijiste para que puedas reintentarlo.",
+      },
+      {
+        title: "Los micrófonos que bajan su calidad siguen grabando",
+        description:
+          "Algunos micrófonos USB pasan a una calidad de sonido más baja durante una grabación. Glyvox podía creer que ese micrófono no enviaba sonido, reiniciarlo una y otra vez y acabar diciendo que no llegó audio. Ahora le da el tiempo que necesita.",
+      },
+      {
+        title:
+          "Si el micrófono se desconecta al terminar, ya no pierdes tus palabras",
+        description:
+          "Si el micrófono se desconectaba justo después de soltar el atajo, mientras Glyvox aún buscaba dónde poner el texto, lo que habías dicho desaparecía. Ahora se transcribe como siempre.",
+      },
+      {
+        title: "Tu voz y el audio de la app van a la par",
+        description:
+          "Cuando Transcribir graba tu micrófono junto con una app, las pequeñas diferencias de tiempo podían acumularse hasta que los dos dejaban de coincidir. Ahora Glyvox las corrige mientras graba.",
+      },
+      {
+        title:
+          "Los modelos de voz en línea muestran una explicación, no un enlace",
+        description:
+          "En siete modelos de voz en línea, incluidos los de AssemblyAI, Gemini y Mistral, Precios y rendimiento, en Modelos, mostraba una dirección web en el lugar de la explicación. Ahora indica lo que conviene saber antes de elegir, por ejemplo cómo se elimina el audio que subes.",
+      },
+      {
+        title: "Las descripciones coinciden con lo que hace Glyvox",
+        description:
+          "Algunas descripciones de Ajustes y Modelos no eran del todo correctas. Ahora indican que solo algunos servicios en línea reciben siempre tu Vocabulario, que un modelo también se descarga de la memoria cuando al Mac le queda poca y que puedes detener una limpieza interrumpida.",
+      },
+    ],
+  },
   "0-37-5": {
     title: "Lo que escribes, salir y los atajos son más fiables",
     changes: [

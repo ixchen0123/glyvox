@@ -47,6 +47,55 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-37-6",
+    version: "0.37.6",
+    date: "2026-12-25",
+    title: "Recordings keep their microphone and your words",
+    changes: [
+      {
+        title: "A recording stays with its microphone",
+        description:
+          "With System Default, if your microphone stopped sending audio after macOS had switched to another one, the recording went on with the other microphone without telling you. Glyvox now reopens only the microphone it started with. If that one is gone, it says so and keeps what you said for a retry.",
+        kind: "fixed",
+      },
+      {
+        title: "Microphones that lower their quality keep recording",
+        description:
+          "Some USB microphones switch to a lower sound quality during a recording. Glyvox could take such a microphone for a silent one, restart it again and again, and then say that no audio arrived. It now gives the microphone the time it needs.",
+        kind: "fixed",
+      },
+      {
+        title:
+          "A microphone that disconnects as you finish no longer costs your words",
+        description:
+          "If the microphone disconnected just after you let go of the shortcut, while Glyvox was still finding where to put your text, what you had said was gone. It is now transcribed as usual.",
+        kind: "fixed",
+      },
+      {
+        title: "Your voice and the app’s audio stay in step",
+        description:
+          "When Transcribe records your microphone together with an app, small timing differences could add up until the two no longer matched. Glyvox now corrects them while it records.",
+        kind: "fixed",
+      },
+      {
+        title: "Online speech models show an explanation, not a link",
+        description:
+          "For seven online speech models, including those from AssemblyAI, Gemini and Mistral, Pricing and performance in Models showed a web address where the explanation belongs. It now says what to know before you choose one, such as how audio you upload is deleted.",
+        kind: "fixed",
+      },
+      {
+        title: "Descriptions match what Glyvox does",
+        description:
+          "A few descriptions in Settings and Models were not quite right. They now say that only some online services always receive your Vocabulary, that a model also leaves memory when your Mac runs low, and that you can stop an interrupted cleanup.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-37-5",
     version: "0.37.5",
     date: "2026-12-24",

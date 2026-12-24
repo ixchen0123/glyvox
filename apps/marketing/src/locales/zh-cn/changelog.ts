@@ -3,6 +3,41 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-37-6": {
+    title: "录音不会换到别的麦克风，说过的话也会留下",
+    changes: [
+      {
+        title: "录音会一直使用原来的麦克风",
+        description:
+          "以前选择“系统默认”时，如果 macOS 已经换到另一个麦克风，而原来的那个不再传来声音，录音会直接改用另一个，没有告诉你。现在 Glyvox 只会重新连接一开始使用的那个。如果它不在了，会告诉你，并保留已经说的话，让你重试。",
+      },
+      {
+        title: "麦克风降低音质时，录音会继续",
+        description:
+          "有些 USB 麦克风会在录音中降低音质。以前 Glyvox 可能把它当成没有声音，反复重新启动，最后说没有收到声音。现在会给麦克风足够的时间。",
+      },
+      {
+        title: "说完时麦克风断开，不会再丢掉你的话",
+        description:
+          "以前松开快捷键后，如果 Glyvox 还在找要把文字放在哪里，麦克风就断开了，刚才说的话会消失。现在会照常转成文字。",
+      },
+      {
+        title: "你的声音和 App 的声音保持同步",
+        description:
+          "“转录”同时录下麦克风和 App 的声音时，细小的时间差可能越积越多，最后两边对不上。现在 Glyvox 会在录音时修正。",
+      },
+      {
+        title: "在线语音模型显示说明，不再是网址",
+        description:
+          "以前“模型”页的“定价与性能”，有七个在线语音模型在该写说明的地方显示网址，包括 AssemblyAI、Gemini 和 Mistral 的模型。现在会写出选择前该知道的事，例如上传的声音如何删除。",
+      },
+      {
+        title: "说明文字和实际情况一致",
+        description:
+          "“设置”和“模型”里有几处说明不太正确。现在会写清楚：只有部分在线服务一定会收到你的词汇；Mac 内存不足时也会卸载模型；清理中断后可以选择停止。",
+      },
+    ],
+  },
   "0-37-5": {
     title: "输入到一半的文字、退出 App 和快捷键都更可靠",
     changes: [

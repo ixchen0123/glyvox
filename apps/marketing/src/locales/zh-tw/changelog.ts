@@ -5,6 +5,41 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-37-6": {
+    title: "錄音不會換到別支麥克風，說過的話也會留下",
+    changes: [
+      {
+        title: "錄音會一直用原本的麥克風",
+        description:
+          "以前選「系統預設」時，如果 macOS 已經換到另一支麥克風，而原本那支不再傳來聲音，錄音會直接改用另一支，沒有告訴你。現在 Glyvox 只會重新連接一開始用的那支。如果它不在了，會告訴你，並保留已經說的話，讓你重試。",
+      },
+      {
+        title: "麥克風降低音質時，錄音會繼續",
+        description:
+          "有些 USB 麥克風會在錄音中降低音質。以前 Glyvox 可能把它當成沒有聲音，一再重新啟動，最後說沒有收到聲音。現在會給麥克風足夠的時間。",
+      },
+      {
+        title: "說完時麥克風斷線，不會再丟掉你的話",
+        description:
+          "以前放開快速鍵後，如果 Glyvox 還在找要把文字放在哪裡，麥克風就斷線了，剛才說的話會消失。現在會照常轉成文字。",
+      },
+      {
+        title: "你的聲音和 App 的聲音保持同步",
+        description:
+          "「轉錄」同時錄下麥克風和 App 的聲音時，細小的時間差可能越積越多，最後兩邊對不上。現在 Glyvox 會在錄音時修正。",
+      },
+      {
+        title: "線上語音模型顯示說明，不再是網址",
+        description:
+          "以前「模型」頁的「定價與效能」，有七個線上語音模型在該寫說明的地方顯示網址，包括 AssemblyAI、Gemini 和 Mistral 的模型。現在會寫出選擇前該知道的事，例如上傳的聲音怎麼刪除。",
+      },
+      {
+        title: "說明文字和實際情況一致",
+        description:
+          "「設定」和「模型」裡有幾處說明不太正確。現在會寫清楚：只有部分線上服務一定會收到你的詞彙；Mac 記憶體不足時也會卸載模型；清理中斷後可以選擇停止。",
+      },
+    ],
+  },
   "0-37-5": {
     title: "打到一半的字、結束 App 和快速鍵都更可靠",
     changes: [
