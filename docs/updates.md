@@ -181,7 +181,10 @@ For an app release, the hook performs these steps:
 1. Export the exact pushed commit to ignored `dist/release-source`. Uncommitted
    app and website changes cannot enter the DMG.
 2. Run release-gate, cross-identity Keychain fixture, and core tests (in parallel test clones, with the
-   full-length tests on), then build an optimized Apple Silicon app
+   full-length tests on). Run the classes that have a shorter version once more without
+   that switch, from the same products: GitHub runs the short version, whose own checks
+   would otherwise fail only after the push. `test-local-e2e.py` finds those classes in the
+   sources; `release.json` lists them with their counts under `shortTests`. Then build an optimized Apple Silicon app
    with the pinned Developer ID. Sign its nested code again, deepest first. Verify its bundle ID, team, certificate, default
    designated requirement, validity, and absence of debugger entitlements or a
    device provisioning profile. Exercise real Sparkle installs with both a

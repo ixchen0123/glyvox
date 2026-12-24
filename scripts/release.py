@@ -13,6 +13,7 @@ import plistlib
 import re
 import runpy
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -40,6 +41,8 @@ XCODEGEN_SHA256 = "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196
 # Digest of the extracted xcodegen/ tree (binary and SettingPresets), see xcodegen_tree_digest.
 XCODEGEN_TREE_SHA256 = "5bfb20739477e4fea4498ebf319da56f4250acdf366798f2bbcd0ece2979e8f9"
 TEST_SCOPES = ("full", "credential-free")
+# About 40 seconds on the release Mac.
+SHORT_TEST_SECONDS = 600
 # Release builds are the official distribution: Sparkle updates.
 OFFICIAL_DISTRIBUTION = "GLYVOX_DISTRIBUTION=official"
 # A byte-identical copy of the versioned DMG under a fixed name, so
@@ -465,13 +468,43 @@ def export_snapshot(commit):
     return destination
 
 
-def logged(args, source, log, *, env=None):
+def logged(args, source, log, *, env=None, timeout=None):
     print(f"Running {args[-1]}; log: {log}", flush=True)
     with log.open("a") as output:
-        result = subprocess.run([str(a) for a in args], cwd=source, env=env, stdout=output, stderr=subprocess.STDOUT)
-    if result.returncode:
+        # With a deadline the command gets its own process group, so that what it started ends with it.
+        process = subprocess.Popen([str(a) for a in args], cwd=source, env=env, stdout=output,
+                                   stderr=subprocess.STDOUT, start_new_session=timeout is not None)
+        try:
+            code = process.wait(timeout=timeout)
+        except BaseException as error:
+            if timeout is None:
+                process.kill()
+            else:
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+            if isinstance(error, subprocess.TimeoutExpired):
+                raise RuntimeError(f"Local validation exceeded {timeout} seconds; see {log}") from None
+            raise
+    if code:
         print("\n".join(log.read_text(errors="replace").splitlines()[-70:]), file=sys.stderr)
         raise RuntimeError(f"Local validation failed; see {log}")
+
+
+def run_short_tests(debug_build, source, output, long_results, scope, env, local_tests):
+    """Run the length-dependent tests again as GitHub does, from the products of the long run (AD-333).
+
+    Their short version has checks of its own, which otherwise fail only after the push."""
+    selection = local_tests["short_test_selection"](source, scope == "credential-free")
+    results = long_results.parent / "short-tests.xcresult"
+    short_env = {name: value for name, value in env.items()
+                 if name not in ("GLYVOX_LONG_TESTS", "TEST_RUNNER_GLYVOX_LONG_TESTS")}
+    logged(debug_build + ["-configuration", "Debug", "test-without-building", "-parallel-testing-enabled", "YES",
+                          "-collect-test-diagnostics", "never", "-resultBundlePath", results] + selection,
+           source, output / "build.log", env=short_env, timeout=SHORT_TEST_SECONDS)
+    tree = local_tests["test_tree"]
+    report = local_tests["verify_short_tests"](tree(results), tree(long_results), selection)
+    print(f"PASS: {report['passed']} short tests in {len(report['suites'])} classes", flush=True)
+    return report
 
 
 def live_insertion_evidence(source, output, debug_app, commit, unverified_reason=None):
@@ -631,6 +664,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     local_tests["verify_app_result"](core_results, core_results.parent)
     logged([sys.executable, source / "scripts/verify-insertion-regressions.py", core_results,
             "--report", core_results.parent / "insertion-regressions.json"], source, output / "insertion.log")
+    short_tests = run_short_tests(debug_build, source, output, core_results, test_scope, test_env, local_tests)
     raw = run(*debug_build, '-configuration', 'Debug', '-showBuildSettings', '-json', cwd=source, capture=True)
     debug = next(item['buildSettings'] for item in json.loads(raw) if item['target'] == 'glyvox')
     debug_app = Path(debug['TARGET_BUILD_DIR']) / debug['FULL_PRODUCT_NAME']
@@ -686,7 +720,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
         shutil.copyfile(archive, stable)
         assets.append(stable)
     manifest = {"commit": commit, "tag": tag, "version": version, "build": build, "signing": signing,
-                "verification": verification, "liveInsertion": live_insertion,
+                "verification": verification, "shortTests": short_tests, "liveInsertion": live_insertion,
                 "sha256": {p.name: sha256(p) for p in assets}}
     if matrix is not None:
         manifest["insertionMatrix"] = matrix

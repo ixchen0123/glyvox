@@ -163,9 +163,62 @@ def provider_key_names():
     return [name for name, reason in {**EXCLUDED_SUITES, **EXCLUDED_CASES}.items() if reason == PROVIDER_KEYS]
 
 
-def verify_provider_tests(tree, names=None):
-    """Require that every selected provider test ran and passed: a selector that matches nothing is no failure to Xcode."""
-    names = provider_key_names() if names is None else names
+def length_dependent_suites(root):
+    """Test classes that do more with GLYVOX_LONG_TESTS=1, as target/class. Every day and on GitHub they run short."""
+    found = set()
+    for path in sorted([*root.glob("Packages/*/Tests/**/*.swift"), *root.glob("Tests/**/*.swift")]):
+        if path.name == "LongTests.swift":  # Only names the switch.
+            continue
+        parts = path.relative_to(root).parts
+        target, current = parts[parts.index("Tests") + 1], None
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if match := re.match(r"(?:@\w+ )*(?:(?:public|final|open) )*class (\w+): XCTestCase\b", line):
+                current = match[1]
+            elif re.match(r"[A-Za-z@]", line):
+                current = None
+            code = line.split("//")[0]
+            if "LongTests.enabled" in code or "GLYVOX_LONG_TESTS" in code:
+                if current is None:
+                    raise RuntimeError(f"{path.relative_to(root)}:{number} reads the long-test switch outside a test class")
+                found.add(f"{target}/{current}")
+    if not found:
+        raise RuntimeError("Found no test class that runs longer with GLYVOX_LONG_TESTS")
+    return sorted(found)
+
+
+def short_test_selection(root, credential_free):
+    """Xcode's selection of those classes. The credential-free scope never gets more than its own list allows."""
+    names = length_dependent_suites(root)
+    if credential_free:
+        allowed = credential_free_selection()
+        names = [test for name in names for test in
+                 ([name] if {f"-only-testing:{name}", f"-only-testing:{name.split('/')[0]}"} & set(allowed) else
+                  [entry.removeprefix("-only-testing:") for entry in allowed if entry.startswith(f"-only-testing:{name}/")])]
+        if not names:
+            raise RuntimeError("The credential-free scope allows none of the short tests")
+    return [f"-only-testing:{name}" for name in names]
+
+
+def verify_short_tests(short, long, selection):
+    """Every selected test that passed in the long run also passed in the short one."""
+    names = [entry.removeprefix("-only-testing:").split("/", 1)[1] for entry in selection]
+    results, before = test_results(short), test_results(long)
+    chosen = {test for test in {*results, *before} if any(test == name or test.startswith(name + "/") for name in names)}
+    unrun = [name for name in names if not any(
+        results.get(test) == "Passed" for test in chosen if test == name or test.startswith(name + "/"))]
+    if unrun:
+        raise RuntimeError(f"Short tests did not run: {', '.join(unrun)}")
+    unsuccessful = sorted(test for test in chosen if results.get(test) != "Passed"
+                          and not (results.get(test) == "Skipped" and before.get(test) == "Skipped"))
+    if unsuccessful:
+        raise RuntimeError(f"Short tests did not pass: {', '.join(unsuccessful)}")
+    counts = [results[test] for test in chosen]
+    return {"suites": sorted({name.split("/")[0] for name in names}),
+            "passed": counts.count("Passed"), "skipped": counts.count("Skipped")}
+
+
+def test_results(tree):
+    """Each executed test, as {class/test: result}."""
     results = {}
 
     def walk(node):
@@ -176,6 +229,13 @@ def verify_provider_tests(tree, names=None):
 
     for node in tree.get('testNodes', []):
         walk(node)
+    return results
+
+
+def verify_provider_tests(tree, names=None):
+    """Require that every selected provider test ran and passed: a selector that matches nothing is no failure to Xcode."""
+    names = provider_key_names() if names is None else names
+    results = test_results(tree)
     missing = [name for name in names if not any(test == name or test.startswith(name + '/') for test in results)]
     if missing:
         raise RuntimeError(f"Provider tests did not run: {', '.join(missing)}")

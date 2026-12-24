@@ -14,6 +14,7 @@ import subprocess
 import tarfile
 from pathlib import Path
 import tempfile
+import time
 import unittest
 import zlib
 from unittest.mock import patch
@@ -205,6 +206,80 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('test_env["TEST_RUNNER_GLYVOX_LONG_TESTS"] = "1"', source)
         self.assertIn('"test", "-parallel-testing-enabled", "YES"', source)
         self.assertNotIn('"-parallel-testing-enabled", "NO"', source)
+
+    def test_release_repeats_length_dependent_tests_as_github_runs_them(self):
+        root = Path(__file__).resolve().parents[1]
+        runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
+        suites = runner['length_dependent_suites'](root)
+        self.assertIn('GlyvoxCoreTests/PipelineSequenceTests', suites)
+        self.assertIn('GlyvoxAppTests/CleanupSequenceTests', suites)
+        self.assertNotIn('GlyvoxCoreTests/TextDeliveryRegressionTests', suites)
+        for credential_free in (False, True):
+            self.assertEqual(runner['short_test_selection'](root, credential_free), [f'-only-testing:{name}' for name in suites])
+
+        def tree(**results):
+            return {'testNodes': [{'nodeType': 'Test Case', 'nodeIdentifier': name.replace('_', '/') + '()', 'result': result}
+                                  for name, result in results.items()]}
+        verify, chosen = runner['verify_short_tests'], ['-only-testing:Core/A', '-only-testing:App/B/testOne']
+        long = tree(A_testOne='Passed', A_testModel='Skipped', B_testOne='Passed', B_testTwo='Passed', C_testOne='Passed')
+        self.assertEqual(verify(tree(A_testOne='Passed', A_testModel='Skipped', B_testOne='Passed'), long, chosen),
+                         {'suites': ['A', 'B'], 'passed': 2, 'skipped': 1})
+        for short, message in [
+            (tree(A_testOne='Passed', A_testModel='Skipped'), 'did not run: B/testOne'),
+            (tree(A_testOne='Failed', A_testTwo='Passed', B_testOne='Passed'), 'did not pass: A/testModel, A/testOne'),
+            (tree(A_testOne='Skipped', A_testTwo='Passed', A_testModel='Skipped', B_testOne='Passed'), 'did not pass: A/testOne'),
+        ]:
+            with self.subTest(message=message), self.assertRaisesRegex(RuntimeError, message):
+                verify(short, long, chosen)
+
+        # The switch of the long run must not reach the short one, whoever set it.
+        with tempfile.TemporaryDirectory() as scratch:
+            output, calls = Path(scratch), []
+            tools = {'short_test_selection': lambda source, credential_free: [f'free {credential_free}'],
+                     'test_tree': lambda path: path.name, 'verify_short_tests': lambda *found: {'suites': ['A'], 'passed': 1, 'found': found}}
+            with patch.object(release, 'logged', side_effect=lambda *args, **options: calls.append((args, options))):
+                report = release.run_short_tests(['xcodebuild'], output, output, output / 'tests.xcresult', 'credential-free',
+                                                 {'HOME': '/fixture', 'TEST_RUNNER_GLYVOX_LONG_TESTS': '1', 'GLYVOX_LONG_TESTS': '1'}, tools)
+            (command, *_), options = calls[0]
+            self.assertIn('test-without-building', command)
+            self.assertEqual(command[-1], 'free True')
+            self.assertEqual(options, {'env': {'HOME': '/fixture'}, 'timeout': release.SHORT_TEST_SECONDS})
+            self.assertEqual(report['found'], ('short-tests.xcresult', 'tests.xcresult', ['free True']))
+
+    def test_length_dependent_tests_are_found_in_the_sources(self):
+        runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            folder = root / 'Packages/Core/Tests/CoreTests'
+            folder.mkdir(parents=True)
+            source = folder / 'A.swift'
+            source.write_text('/// `GLYVOX_LONG_TESTS=1` runs more.\nfinal class ATests: XCTestCase {\n    // LongTests.enabled\n}\n')
+            with self.assertRaisesRegex(RuntimeError, 'Found no test class'):
+                runner['length_dependent_suites'](root)
+            source.write_text('final class ATests: XCTestCase {\n    let long = LongTests.enabled\n}\n')
+            self.assertEqual(runner['length_dependent_suites'](root), ['CoreTests/ATests'])
+            with self.assertRaisesRegex(RuntimeError, 'allows none'):
+                runner['short_test_selection'](root, True)
+            source.write_text('enum World {\n    static let long = LongTests.enabled\n}\n')
+            with self.assertRaisesRegex(RuntimeError, 'A.swift:2 reads the long-test switch outside'):
+                runner['length_dependent_suites'](root)
+
+    def test_a_command_with_a_deadline_ends_with_what_it_started(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            log = Path(scratch) / 'log'
+            release.logged(['/bin/sh', '-c', 'echo done'], scratch, log, timeout=30)
+            self.assertIn('done', log.read_text())
+            with self.assertRaisesRegex(RuntimeError, 'Local validation failed'), patch('sys.stderr', io.StringIO()):
+                release.logged(['/bin/sh', '-c', 'exit 3'], scratch, log, timeout=30)
+            with self.assertRaisesRegex(RuntimeError, 'exceeded 1 seconds'):
+                release.logged(['/bin/sh', '-c', 'sleep 60 & echo $! >&2; wait'], scratch, log, timeout=1)
+            child = int(log.read_text().split()[-1])
+            for _ in range(100):
+                if subprocess.run(['ps', '-p', str(child)], capture_output=True).returncode:
+                    break
+                time.sleep(0.05)
+            else:
+                self.fail('A child outlived the deadline')
 
     def test_deletion_is_rejected(self):
         with self.assertRaises(RuntimeError):
