@@ -104,6 +104,14 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
 - Boot a simulator once per batch: run the tests and take every screenshot in the same
   boot, then shut it down. Each boot writes about 0.5 GB or more to the internal drive
   before the app starts (AD-315).
+- Save `simctl io … screenshot` output on the internal drive and copy it afterwards. A path
+  on another volume makes the simulator service raise a macOS permission prompt and hang.
+- Long recordings go through Core's `MicrophoneRecording` (AD-317). Whatever ends one, what
+  reached the disk is saved with the shared `MeetingAudioStore` recovery and the page says
+  why it stopped. `TranscribeController.recoverInterrupted` saves unfinished drafts at launch
+  and on return to the foreground; it never starts a transcription and never deletes a draft
+  that holds a byte or cannot be read. Tests inject the recorder, the permission answer and
+  `RecordingDisk`; never fill a real disk.
 - `-GlyvoxFailure <case>` (`DebugFailure`) shows one failure as people read it, and
   `-GlyvoxScroll <0…1>` opens a page that far down.
 - Unit tests use disposable defaults suites and never record audio.
