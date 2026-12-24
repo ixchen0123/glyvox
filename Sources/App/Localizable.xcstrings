@@ -27368,30 +27368,30 @@
         }
       }
     },
-    "Provider data · Sep 18, 2026 · excludes add-ons and discounts" : {
+    "Provider data · %@ · excludes add-ons and discounts" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Datos del proveedor · 18 sep 2026 · sin complementos ni descuentos"
+            "value" : "Datos del proveedor · %@ · sin complementos ni descuentos"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロバイダのデータ · 2026 年 9 月 18 日 · アドオンと割引を除く"
+            "value" : "プロバイダのデータ · %@ · アドオンと割引を除く"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提供商数据 · 2026 年 9 月 18 日 · 不含附加功能和折扣"
+            "value" : "提供商数据 · %@ · 不含附加功能和折扣"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "供應商資料 · 2026 年 9 月 18 日 · 不含附加功能與折扣"
+            "value" : "供應商資料 · %@ · 不含附加功能與折扣"
           }
         }
       }

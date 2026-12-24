@@ -29,7 +29,7 @@ public struct SpeechModelRetirement: Sendable, Equatable {
     }
 
     public static let all: [Self] = {
-        let soniox = URL(string: "https://soniox.com/docs/stt/models")!
+        let soniox = URL(string: "https://docs.soniox.com/stt/models")!
         let assemblyAI = URL(string: "https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations")!
         let openAI = URL(string: "https://developers.openai.com/api/docs/deprecations")!
         let mistral = URL(string: "https://docs.mistral.ai/models/")!
@@ -86,11 +86,11 @@ public struct SpeechModelRetirement: Sendable, Equatable {
         }
     }
 
-    private static func text(_ date: Date, _ style: Date.FormatStyle.DateStyle, _ locale: Locale) -> String {
+    static func text(_ date: Date, _ style: Date.FormatStyle.DateStyle, _ locale: Locale) -> String {
         date.formatted(Date.FormatStyle(date: style, time: .omitted, locale: locale, timeZone: .gmt))
     }
 
-    private static func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
+    static func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar.date(from: DateComponents(year: year, month: month, day: day))!

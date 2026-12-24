@@ -51,7 +51,7 @@ public enum OpenRouterSpeechCatalog {
         return SpeechModelInfo(id: id, title: modelTitle, price: String(localized: "See pricing", bundle: .module),
                                billing: String(localized: "OpenRouter models may bill per audio second or by token. Check this model's current rate.", bundle: .module),
                                quality: String(localized: "Not rated", bundle: .module), qualityDetail: String(localized: "No comparable transcription accuracy is published for this model.", bundle: .module),
-                               speed: String(localized: "Not published", bundle: .module), speedDetail: String(localized: "No comparable file-transcription latency is published. Upload and network time affect your wait.", bundle: .module),
-                               documentationURL: components.url ?? URL(string: "https://openrouter.ai/models")!)
+                               speed: SpeechModelInfo.openRouterSpeed, speedDetail: SpeechModelInfo.openRouterSpeedDetail,
+                               documentationURL: components.url ?? URL(string: "https://openrouter.ai/models")!, checkedOn: nil)
     }
 }

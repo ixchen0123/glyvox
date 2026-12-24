@@ -161,7 +161,7 @@ public enum SpeechLanguagePolicy {
             switch cloudModel {
             case "nova-3":
                 return capability("Deepgram Nova-3", novaLanguages, true, .forced,
-                                  String(localized: "Automatic detection picks one dominant language.", bundle: .module))
+                                  String(localized: "Automatic detection covers fewer languages and picks one; select a language if needed.", bundle: .module))
             case "nova-3-multilingual":
                 return capability("Deepgram Nova-3 Multilingual", novaMultilingualLanguages, true, .notApplied,
                                   String(localized: "Automatically recognizes \(novaMultilingualLanguages.count) languages; selection has no effect.", bundle: .module))
@@ -172,7 +172,7 @@ public enum SpeechLanguagePolicy {
             }
         case .soniox:
             guard cloudModel == "stt-async-v5" else { return unknown(cloudModel) }
-            // https://soniox.com/docs/stt/concepts/language-hints
+            // https://docs.soniox.com/stt/concepts/language-hints
             return capability("Soniox v5", nil, true, .hint,
                               String(localized: "Recognizes mixed languages automatically. A selected language is a hint.", bundle: .module))
         case .assemblyAI:
@@ -301,6 +301,8 @@ public enum SpeechLanguagePolicy {
         switch code {
         case "zh": return String(localized: "Mandarin Chinese", bundle: .module)
         case "yue": return String(localized: "Cantonese", bundle: .module)
+        // macOS has no Spanish name for it and answers in another of the Mac's languages.
+        case "luo": return String(localized: "Luo", bundle: .module, comment: "The Luo language of Kenya and Tanzania")
         default:
             // Names follow the interface language Glyvox is shown in, not the system region.
             return interfaceLocale.localizedString(forLanguageCode: code) ?? code
@@ -407,14 +409,18 @@ public enum SpeechLanguagePolicy {
     private static let mistralLanguages = ["en", "zh", "hi", "es", "ar", "fr", "pt", "ru", "de", "ja", "ko", "it", "nl"]
     private static let voxtral2507Languages = ["de", "en", "es", "fr", "hi", "it", "nl", "pt"]
     // https://developers.deepgram.com/docs/models-languages-overview
-    // Nova-3 table checked 2026-10-05: 60 distinct base languages, with
-    // regional variants checked by base and the separate multi mode excluded.
+    // Nova-3 table checked 2026-12-24: 100 distinct base languages, with
+    // regional variants checked by base and the separate multi mode below.
+    // Automatic detection covers 33 of them (docs/language-detection).
     // Cantonese's wire code is zh-HK; the adapter maps the canonical yue intent.
     private static let novaLanguages = [
-        "af", "ar", "as", "be", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "en", "es", "et",
-        "fa", "fi", "fr", "gu", "he", "hi", "hr", "hu", "hy", "id", "it", "ja", "ka", "kk", "kn",
-        "ko", "lt", "lv", "mk", "mn", "mr", "ms", "ne", "nl", "no", "pa", "pl", "ps", "pt", "ro",
-        "ru", "sk", "sl", "sr", "sv", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "yue", "zh"
+        "ab", "ady", "af", "ak", "am", "ar", "as", "az", "be", "bg", "bn", "brx", "bs", "ca", "ckb",
+        "cs", "cy", "da", "dav", "de", "dv", "el", "en", "es", "et", "eu", "fa", "fi", "fr", "fy",
+        "gl", "gu", "ha", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "ka", "kab", "kbd",
+        "kk", "kln", "kmr", "kn", "ko", "kok", "ks", "ky", "lg", "lt", "luo", "lv", "mhr", "mk", "ml",
+        "mn", "mr", "ms", "ne", "nl", "no", "nr", "or", "pa", "pl", "ps", "pt", "ro", "ru", "rw",
+        "sat", "sd", "si", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "tl", "tn", "tr",
+        "ug", "uk", "ur", "uz", "ve", "vi", "yo", "yue", "zh", "zu"
     ]
     // Preserve only the locales explicitly listed for nova-3, not Nova-2 or
     // Nova-3 medical/pharma. Cantonese remains yue until adapter wire mapping.
@@ -422,10 +428,17 @@ public enum SpeechLanguagePolicy {
         "af-ZA", "ar-AE", "ar-SA", "ar-QA", "ar-KW", "ar-SY", "ar-LB", "ar-PS", "ar-JO",
         "ar-EG", "ar-SD", "ar-TD", "ar-MA", "ar-DZ", "ar-TN", "ar-IQ", "ar-IR", "as-IN",
         "zh-CN", "zh-Hans", "zh-TW", "zh-Hant", "cs-CZ", "da-DK", "en-US", "en-AU",
-        "en-GB", "en-IN", "en-NZ", "nl-BE", "fr-CA", "ka-GE", "de-CH", "gu-IN", "kk-KZ",
-        "ko-KR", "ps-AF", "pt-BR", "pt-PT", "pa-IN", "es-419", "sv-SE", "th-TH", "tr-TR"
+        "en-GB", "en-IN", "en-NZ", "nl-BE", "fr-CA", "ka-GE", "de-AT", "de-CH", "de-DE",
+        "gu-IN", "is-IS", "kk-KZ", "ko-KR", "ps-AF", "pt-BR", "pt-PT", "pa-IN", "es-419",
+        "sv-SE", "th-TH", "tr-TR", "uz-UZ"
     ].map { ($0.lowercased(), $0) })
-    private static let novaMultilingualLanguages = ["de", "en", "es", "fr", "hi", "it", "ja", "nl", "pt", "ru"]
+    // The multi mode's own list, checked 2026-12-24. Deepgram counts Flemish separately.
+    static let novaMultilingualLanguages = [
+        "af", "ar", "be", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa",
+        "fi", "fr", "gl", "gu", "he", "hi", "hr", "hu", "id", "it", "ja", "kn", "ko", "lt", "lv",
+        "mk", "mr", "ms", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sl", "sr", "sv", "ta", "te",
+        "th", "tl", "tr", "uk", "vi", "xh", "yue", "zh", "zu"
+    ]
     // https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
     // Large v2/whisper-1 have the first 99 language tokens; v3 adds Cantonese.
     private static let whisperV2Languages = [

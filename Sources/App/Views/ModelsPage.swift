@@ -457,9 +457,10 @@ struct CloudModelDetails: View {
                     if model.realtimeSpeedFactor != nil {
                         Text("Provider benchmarks: speed = audio ÷ processing time; accuracy = 1 − WER. Your results may vary.")
                     }
-                    Text(preset.kind == .openRouter
-                         ? "Availability and prices vary. See current provider pricing."
-                         : "Provider data · Sep 18, 2026 · excludes add-ons and discounts")
+                    if let checked = model.checkedText(.abbreviated) {
+                        Text("Provider data · \(checked) · excludes add-ons and discounts")
+                    }
+                    if preset.kind == .openRouter { Text("Availability and prices vary. See current provider pricing.") }
                     HStack(spacing: 16) {
                         Link(preset.kind == .openRouter ? "OpenRouter model page" : "Official model documentation", destination: model.documentationURL)
                         Link(preset.kind == .openRouter ? "Speech model catalog" : "Official pricing", destination: preset.pricingURL)

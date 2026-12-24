@@ -127,16 +127,21 @@ final class SpeechLanguagePolicyTests: XCTestCase {
         }
     }
 
-    /// Deepgram multilingual is not Mandarin Auto; Nova-3 keeps its documented regional languages; the
+    /// Deepgram multilingual has its own language list; Nova-3 keeps its documented regional languages; the
     /// native cloud policy follows the model the existing fallback selects; Whisper versions do not share
     /// Cantonese token support.
     func testDeepgramAndWhisperModelsResolveTheirOwnLanguageCodes() throws {
         do {
-            for language in ["zh", "yue", "ko"] {
+            for language in ["ur", "kk", "sw"] {
                 XCTAssertThrowsError(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3-multilingual", language: language)))
+                XCTAssertEqual(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3", language: language)).language, language)
+            }
+            for language in ["zh", "yue", "ko"] {
+                XCTAssertNil(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3-multilingual", language: language)).language)
             }
             let multi = ASRConfig(kind: .deepgram, model: "nova-3-multilingual", language: "en")
-            XCTAssertEqual(SpeechLanguagePolicy.capabilities(for: multi).supportedLanguages?.count, 10)
+            XCTAssertEqual(SpeechLanguagePolicy.capabilities(for: multi).supportedLanguages?.count, 54)
+            XCTAssertEqual(SpeechLanguagePolicy.capabilities(for: ASRConfig(kind: .deepgram, model: "nova-3")).supportedLanguages?.count, 100)
             XCTAssertNil(try SpeechLanguagePolicy.resolve(multi).language)
             XCTAssertEqual(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3", language: "zh-HK")).language, "yue")
             XCTAssertEqual(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3", language: "zh")).language, "zh")
@@ -148,8 +153,9 @@ final class SpeechLanguagePolicyTests: XCTestCase {
                 "af-ZA", "ar-AE", "ar-SA", "ar-QA", "ar-KW", "ar-SY", "ar-LB", "ar-PS", "ar-JO",
                 "ar-EG", "ar-SD", "ar-TD", "ar-MA", "ar-DZ", "ar-TN", "ar-IQ", "ar-IR", "as-IN",
                 "zh-CN", "zh-Hans", "zh-TW", "zh-Hant", "cs-CZ", "da-DK", "en-US", "en-AU",
-                "en-GB", "en-IN", "en-NZ", "nl-BE", "fr-CA", "ka-GE", "de-CH", "gu-IN", "kk-KZ",
-                "ko-KR", "ps-AF", "pt-BR", "pt-PT", "pa-IN", "es-419", "sv-SE", "th-TH", "tr-TR"
+                "en-GB", "en-IN", "en-NZ", "nl-BE", "fr-CA", "ka-GE", "de-AT", "de-CH", "de-DE",
+                "gu-IN", "is-IS", "kk-KZ", "ko-KR", "ps-AF", "pt-BR", "pt-PT", "pa-IN", "es-419",
+                "sv-SE", "th-TH", "tr-TR", "uz-UZ"
             ]
             for locale in locales {
                 var config = ASRConfig(kind: .deepgram, model: "nova-3",
@@ -165,7 +171,7 @@ final class SpeechLanguagePolicyTests: XCTestCase {
             XCTAssertEqual(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "whisper-large", language: "fr-CA")).language, "fr")
             XCTAssertNil(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3-multilingual", language: "en-GB")).language)
             XCTAssertEqual(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3", language: "en-CA")).language, "en")
-            XCTAssertThrowsError(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3", language: "cy-GB")))
+            XCTAssertThrowsError(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .deepgram, model: "nova-3", language: "fo-FO")))
         }
         do {
             let config = ASRConfig(kind: .deepgram, model: "unknown-old-selection", language: "zh")

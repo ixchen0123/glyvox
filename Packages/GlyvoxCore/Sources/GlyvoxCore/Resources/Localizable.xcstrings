@@ -4095,6 +4095,34 @@
         }
       }
     },
+    "AssemblyAI no longer lists this preview. Language coverage and accuracy have not been verified." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AssemblyAI ya no muestra esta versión preliminar. La cobertura de idiomas y la precisión no se han verificado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AssemblyAI はこのプレビュー版を掲載しなくなりました。対応言語と精度は検証されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AssemblyAI 已不再列出这个预览版。语言范围和准确率尚未验证。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AssemblyAI 已不再列出這個預覽版。語言範圍與準確度尚未驗證。"
+          }
+        }
+      }
+    },
     "Asynchronous processing adds job scheduling and polling." : {
       "localizations" : {
         "es" : {
@@ -4147,34 +4175,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來不及處理音訊，錄音已停止。已錄下的部分保存在「轉錄」中。"
-          }
-        }
-      }
-    },
-    "Audio is sent to xAI. Check current model pricing and account limits before use." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El audio se envía a xAI. Revisa los precios actuales del modelo y los límites de la cuenta antes de usarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声は xAI に送信されます。使用する前に、現在のモデルの価格とアカウントの制限を確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音频会发送到 xAI。使用前请确认当前的模型定价和账户限制。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音訊會傳送到 xAI。使用前請確認目前的模型定價與帳號限制。"
           }
         }
       }
@@ -4235,6 +4235,34 @@
         }
       }
     },
+    "Automatic detection covers fewer languages and picks one; select a language if needed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La detección automática cubre menos idiomas y elige uno; selecciona un idioma si es necesario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動検出の対応言語はこれより少なく、1 つの言語だけが選ばれます。必要に応じて言語を選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动检测支持的语言较少，并且只会选择一种；必要时请选择语言。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動偵測支援的語言較少，而且只會選擇一種；必要時請選擇語言。"
+          }
+        }
+      }
+    },
     "Automatic detection has its own language coverage; select a language if needed." : {
       "localizations" : {
         "es" : {
@@ -4259,34 +4287,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動偵測有自己的語言範圍；必要時請選擇語言。"
-          }
-        }
-      }
-    },
-    "Automatic detection picks one dominant language." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La detección automática elige un idioma dominante."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動検出では主要な言語が 1 つ選ばれます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动检测会选择一种主要语言。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動偵測會選擇一種主要語言。"
           }
         }
       }
@@ -8855,6 +8855,35 @@
         }
       }
     },
+    "Luo" : {
+      "comment" : "The Luo language of Kenya and Tanzania",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "luo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ルオ語"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卢奥语"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "盧奧文"
+          }
+        }
+      }
+    },
     "Mandarin Chinese" : {
       "localizations" : {
         "es" : {
@@ -9909,6 +9938,34 @@
         }
       }
     },
+    "Not on the provider's current price list. It was %@ at launch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No figura en la lista de precios actual del proveedor. En su lanzamiento costaba %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダの現在の価格表には掲載されていません。提供開始時は %@ でした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商目前的价目表未列出此模型。推出时为 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商目前的價目表未列出此模型。推出時為 %@。"
+          }
+        }
+      }
+    },
     "Not published" : {
       "localizations" : {
         "es" : {
@@ -10077,30 +10134,30 @@
         }
       }
     },
-    "OpenRouter lists this model's current price on its model page. Check the billing unit before use." : {
+    "OpenRouter bills by the second. Its model page shows the current price." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenRouter muestra el precio actual de este modelo en su página. Revisa la unidad de facturación antes de usarlo."
+            "value" : "OpenRouter cobra por segundo. La página del modelo muestra el precio actual."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このモデルの現在の価格は OpenRouter のモデルページに掲載されています。使用する前に課金単位を確認してください。"
+            "value" : "OpenRouter は秒単位で課金します。現在の価格はモデルページに掲載されています。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenRouter 在模型页面列出此模型当前的价格。使用前请确认计费单位。"
+            "value" : "OpenRouter 按秒计费。模型页面会列出当前价格。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenRouter 在模型頁面列出此模型目前的價格。使用前請確認計費單位。"
+            "value" : "OpenRouter 按秒計費。模型頁面會列出目前的價格。"
           }
         }
       }
@@ -10129,6 +10186,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenRouter 模型可能按音訊秒數或 token 計費。請確認此模型目前的費率。"
+          }
+        }
+      }
+    },
+    "OpenRouter's model page shows live speeds. Upload and network time also affect your wait." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La página del modelo en OpenRouter muestra velocidades en tiempo real. La carga y la red también influyen en la espera."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter のモデルページに現在の速度が掲載されています。アップロードと通信の時間も待ち時間に影響します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 的模型页面会显示实时速度。上传和网络时间也会影响等待时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 的模型頁面會顯示即時速度。上傳與網路時間也會影響等待時間。"
           }
         }
       }
@@ -10527,34 +10612,6 @@
         }
       }
     },
-    "Pre-recorded preview. Language coverage and accuracy have not been verified." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Versión preliminar para audio pregrabado. La cobertura de idiomas y la precisión no se han verificado."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音済み音声向けのプレビュー版です。対応言語と精度は検証されていません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预录预览版。语言范围和准确率尚未验证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預錄預覽版。語言範圍與準確度尚未驗證。"
-          }
-        }
-      }
-    },
     "Preparing Media" : {
       "localizations" : {
         "es" : {
@@ -10719,6 +10776,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "公布的基本 API 費率。付費的關鍵字與實體偵測附加功能已關閉。"
+          }
+        }
+      }
+    },
+    "Published rate for recorded audio. Check your account limits before use." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifa publicada para audio grabado. Revisa los límites de tu cuenta antes de usarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音済み音声の公開料金です。使用する前にアカウントの制限を確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已录制音频的公布费率。使用前请确认账户限制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄製音訊的公布費率。使用前請確認帳號限制。"
           }
         }
       }
@@ -12107,6 +12192,34 @@
         }
       }
     },
+    "See model page" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver página del modelo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルページを参照"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看模型页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看模型頁面"
+          }
+        }
+      }
+    },
     "See pricing" : {
       "localizations" : {
         "es" : {
@@ -13454,30 +13567,30 @@
         }
       }
     },
-    "Switches between EN, ES, FR, DE, HI, RU, PT, JA, IT and NL; the Language setting is ignored." : {
+    "Switches between %lld languages. The Language setting is ignored." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alterna entre EN, ES, FR, DE, HI, RU, PT, JA, IT y NL; se ignora el ajuste Idioma."
+            "value" : "Alterna entre %lld idiomas. Se ignora el ajuste Idioma."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EN、ES、FR、DE、HI、RU、PT、JA、IT、NL を切り替えます。「言語」の設定は無視されます。"
+            "value" : "%lld 言語を切り替えて認識します。「言語」の設定は無視されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可在 EN、ES、FR、DE、HI、RU、PT、JA、IT 和 NL 之间切换；会忽略“语言”设置。"
+            "value" : "可在 %lld 种语言之间切换。会忽略“语言”设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可在 EN、ES、FR、DE、HI、RU、PT、JA、IT 與 NL 之間切換；會忽略「語言」設定。"
+            "value" : "可在 %lld 種語言之間切換。會忽略「語言」設定。"
           }
         }
       }
@@ -14680,6 +14793,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先前的模型載入仍在停止中。請選擇其他模型，或重新啟動 Glyvox 以重試此模型。"
+          }
+        }
+      }
+    },
+    "The price depends on the provider OpenRouter picks. Its model page lists them." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El precio depende del proveedor que elija OpenRouter. La página del modelo los muestra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "価格は OpenRouter が選ぶプロバイダによって異なります。各プロバイダの価格はモデルページに掲載されています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "价格取决于 OpenRouter 选择的提供商。模型页面会列出各家价格。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "價格依 OpenRouter 選擇的供應商而定。模型頁面會列出各家價格。"
           }
         }
       }
@@ -18260,6 +18401,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 M4 Pro 上，Nano 載入後，約 10 分鐘的測試音訊花了約 4 秒。實際時間依裝置與內容而異。"
+          }
+        }
+      }
+    },
+    "One credit per two seconds of audio. The price of a credit depends on your plan." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un crédito por cada dos segundos de audio. El precio del crédito depende de tu plan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声 2 秒ごとに 1 クレジットを使用します。クレジットの価格はプランによって異なります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每两秒音频使用一个点数。点数价格取决于你的方案。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每兩秒音訊使用一個點數。點數價格依你的方案而定。"
           }
         }
       }

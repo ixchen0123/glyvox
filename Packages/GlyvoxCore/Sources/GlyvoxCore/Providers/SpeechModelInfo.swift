@@ -14,6 +14,18 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
     public let documentationURL: URL
     public var realtimeSpeedFactor: Double? = nil
     public var wordErrorRate: Double? = nil
+    /// The day the provider's pages were last read for this model, or nil when Glyvox
+    /// holds no data about it. Only a model its provider's pages no longer name keeps an
+    /// earlier day than `lastChecked`.
+    public var checkedOn: Date? = SpeechModelInfo.lastChecked
+
+    /// The one date for every price and description here. Move it only after comparing all
+    /// of them with the providers' pages (`docs/transcription-apis.md`).
+    public static let lastChecked = SpeechModelRetirement.day(2026, 12, 24)
+
+    public func checkedText(_ style: Date.FormatStyle.DateStyle, locale: Locale = .current) -> String? {
+        checkedOn.map { SpeechModelRetirement.text($0, style, locale) }
+    }
 
     /// The model of a provider that has exactly one, which leaves nothing to choose.
     static func onlyModel(of provider: ASRProviderKind) -> Self? {
@@ -29,7 +41,7 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
              qualityDetail: String(localized: "No comparable transcription accuracy is published for this model.", bundle: .module),
              speed: String(localized: "Not published", bundle: .module),
              speedDetail: String(localized: "No comparable file-transcription latency is published. Upload and network time affect your wait.", bundle: .module),
-             documentationURL: documentationURL)
+             documentationURL: documentationURL, checkedOn: nil)
     }
 
     public static func models(for provider: ASRProviderKind) -> [Self] {
@@ -38,24 +50,24 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
         case .openRouter:
             return [
                 .init(id: "openai/whisper-large-v3-turbo", title: "Whisper Large v3 Turbo", price: String(localized: "See pricing", bundle: .module),
-                      billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),
+                      billing: String(localized: "The price depends on the provider OpenRouter picks. Its model page lists them.", bundle: .module),
                       quality: String(localized: "General speech", bundle: .module), qualityDetail: String(localized: "A hosted Whisper Large v3 Turbo option for comparing recognition on your own audio.", bundle: .module),
-                      speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
+                      speed: openRouterSpeed, speedDetail: openRouterSpeedDetail,
                       documentationURL: URL(string: "https://openrouter.ai/openai/whisper-large-v3-turbo")!),
-                .init(id: "openai/gpt-transcribe", title: "GPT-Transcribe", price: String(localized: "See pricing", bundle: .module),
-                      billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),
+                .init(id: "openai/gpt-transcribe", title: "GPT-Transcribe", price: NumberText.dollarsPerHour(0.27),
+                      billing: String(localized: "OpenRouter bills by the second. Its model page shows the current price.", bundle: .module),
                       quality: String(localized: "General speech", bundle: .module), qualityDetail: String(localized: "A hosted GPT-Transcribe option for comparing recognition on your own audio.", bundle: .module),
-                      speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
+                      speed: openRouterSpeed, speedDetail: openRouterSpeedDetail,
                       documentationURL: URL(string: "https://openrouter.ai/openai/gpt-transcribe")!),
-                .init(id: "qwen/qwen3-asr-1.7b", title: "Qwen3-ASR 1.7B", price: String(localized: "See pricing", bundle: .module),
-                      billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),
+                .init(id: "qwen/qwen3-asr-1.7b", title: "Qwen3-ASR 1.7B", price: NumberText.dollarsPerHour(0.0288),
+                      billing: String(localized: "OpenRouter bills by the second. Its model page shows the current price.", bundle: .module),
                       quality: String(localized: "Multilingual", bundle: .module), qualityDetail: String(localized: "The model page lists 30 languages and 22 Chinese dialects.", bundle: .module),
-                      speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
+                      speed: openRouterSpeed, speedDetail: openRouterSpeedDetail,
                       documentationURL: URL(string: "https://openrouter.ai/qwen/qwen3-asr-1.7b")!),
-                .init(id: "openai/whisper-1", title: "Whisper 1", price: String(localized: "See pricing", bundle: .module),
-                      billing: String(localized: "OpenRouter lists this model's current price on its model page. Check the billing unit before use.", bundle: .module),
+                .init(id: "openai/whisper-1", title: "Whisper 1", price: NumberText.dollarsPerHour(0.36),
+                      billing: String(localized: "OpenRouter bills by the second. Its model page shows the current price.", bundle: .module),
                       quality: String(localized: "General speech", bundle: .module), qualityDetail: String(localized: "The model used in OpenRouter's transcription API example.", bundle: .module),
-                      speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
+                      speed: openRouterSpeed, speedDetail: openRouterSpeedDetail,
                       documentationURL: URL(string: "https://openrouter.ai/openai/whisper-1")!)
             ]
         case .openAI:
@@ -94,10 +106,10 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
             let docs = URL(string: "https://elevenlabs.io/docs/overview/models")!
             let billing = String(localized: "Published base API rate. Paid keyterm and entity-detection add-ons are off.", bundle: .module)
             return [
-                .init(id: "scribe_v2", title: "Scribe v2", price: NumberText.dollarsPerHour(0.22), billing: billing,
+                .init(id: "scribe_v2", title: "Scribe v2", price: NumberText.dollarsPerHour(0.20), billing: billing,
                       quality: String(localized: "90+ languages", bundle: .module), qualityDetail: String(localized: "General speech recognition across varied languages and accents.", bundle: .module),
                       speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished, documentationURL: docs),
-                .init(id: "scribe_v2_medical", title: "Scribe v2 Medical", price: NumberText.dollarsPerHour(0.22), billing: billing,
+                .init(id: "scribe_v2_medical", title: "Scribe v2 Medical", price: NumberText.dollarsPerHour(0.20), billing: billing,
                       quality: String(localized: "Clinical vocabulary", bundle: .module), qualityDetail: String(localized: "Specialized for clinical terms, medication names and medical dictation.", bundle: .module),
                       speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished, documentationURL: docs)
             ]
@@ -111,7 +123,7 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
                       speed: String(localized: "Faster than Whisper", bundle: .module), speedDetail: speed, documentationURL: docs),
                 .init(id: "nova-3-multilingual", title: "Nova-3 · Multilingual", price: NumberText.dollarsPerHour(0.312),
                       billing: String(localized: "Pre-recorded pay-as-you-go: \(NumberText.dollars(0.0052)) per minute. This is Nova-3 with multilingual mode enabled.", bundle: .module),
-                      quality: String(localized: "Mixed languages", bundle: .module), qualityDetail: String(localized: "Switches between EN, ES, FR, DE, HI, RU, PT, JA, IT and NL; the Language setting is ignored.", bundle: .module),
+                      quality: String(localized: "Mixed languages", bundle: .module), qualityDetail: String(localized: "Switches between \(SpeechLanguagePolicy.novaMultilingualLanguages.count) languages. The Language setting is ignored.", bundle: .module),
                       speed: String(localized: "Faster than Whisper", bundle: .module), speedDetail: speed, documentationURL: docs),
                 .init(id: "whisper-large", title: "Whisper Large", price: NumberText.dollarsPerHour(0.288),
                       billing: String(localized: "Pre-recorded pay-as-you-go: \(NumberText.dollars(0.0048)) per minute. Deepgram hosts Whisper Large v2.", bundle: .module),
@@ -123,43 +135,57 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
                           billing: String(localized: "Token-based estimate. Dictionary context can add cost. Glyvox deletes the audio and job after use, and tries again later if that fails.", bundle: .module),
                           quality: String(localized: "Mixed languages", bundle: .module), qualityDetail: String(localized: "Recognizes language switches within speech.", bundle: .module),
                           speed: String(localized: "Not published", bundle: .module), speedDetail: FailureText.sentences(String(localized: "Asynchronous processing adds job scheduling and polling.", bundle: .module), unpublished),
-                          documentationURL: URL(string: "https://soniox.com/docs/stt/models")!)]
+                          documentationURL: URL(string: "https://docs.soniox.com/stt/models")!)]
         case .assemblyAI:
             return [.init(id: "universal-3-5-pro", title: "Universal-3.5 Pro", price: String(localized: "See pricing", bundle: .module),
-                          billing: String(localized: "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention.", bundle: .module), quality: String(localized: "18 languages", bundle: .module),
+                          billing: FailureText.sentences(launchPrice(0.21), String(localized: "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention.", bundle: .module)), quality: String(localized: "18 languages", bundle: .module),
                           qualityDetail: String(localized: "Includes Mandarin and English code-switching; uses dictionary keyterms.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://www.assemblyai.com/docs/pre-recorded-audio/select-the-speech-model")!),
                     .init(id: "universal-3-6-pro-preview", title: "Universal-3.6 Pro (Preview)", price: String(localized: "See pricing", bundle: .module),
                           billing: String(localized: "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention.", bundle: .module), quality: String(localized: "Batch preview", bundle: .module),
-                          qualityDetail: String(localized: "Pre-recorded preview. Language coverage and accuracy have not been verified.", bundle: .module),
+                          qualityDetail: String(localized: "AssemblyAI no longer lists this preview. Language coverage and accuracy have not been verified.", bundle: .module),
                           speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
-                          documentationURL: URL(string: "https://www.assemblyai.com/roadmap")!)]
+                          documentationURL: URL(string: "https://www.assemblyai.com/docs/pre-recorded-audio/select-the-speech-model")!,
+                          checkedOn: SpeechModelRetirement.day(2026, 10, 14))]
         case .cartesia:
             return [.init(id: "ink-whisper", title: "Ink-Whisper", price: String(localized: "See pricing", bundle: .module),
-                          billing: String(localized: "Ink-Whisper is the file model. Automatic detection and streaming Ink-2 are unavailable here.", bundle: .module), quality: String(localized: "Broad language coverage", bundle: .module),
+                          billing: FailureText.sentences(String(localized: "One credit per two seconds of audio. The price of a credit depends on your plan.", bundle: .module),
+                                                         String(localized: "Ink-Whisper is the file model. Automatic detection and streaming Ink-2 are unavailable here.", bundle: .module)), quality: String(localized: "Broad language coverage", bundle: .module),
                           qualityDetail: String(localized: "File recognition with an explicit language. Streaming-only models are separate.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.cartesia.ai/api-reference/stt/transcribe")!)]
         case .speechmatics:
-            return [.init(id: "enhanced", title: "Enhanced", price: String(localized: "See pricing", bundle: .module),
+            return [.init(id: "enhanced", title: "Enhanced", price: NumberText.dollarsPerHour(0.75),
                           billing: String(localized: "Uses the EU batch endpoint. Glyvox deletes the audio and job after use, and tries again later if that fails. Automatic detection works best with at least 60 seconds of speech.", bundle: .module), quality: String(localized: "Custom vocabulary", bundle: .module),
                           qualityDetail: String(localized: "Batch recognition with dictionary terms. Automatic detection selects the predominant language.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.speechmatics.com/speech-to-text/batch/quickstart")!)]
         case .xAI:
-            return [.init(id: "grok-voice-transcribe-2.0", title: "Grok Voice Transcribe 2.0", price: String(localized: "See pricing", bundle: .module),
-                          billing: String(localized: "Audio is sent to xAI. Check current model pricing and account limits before use.", bundle: .module), quality: String(localized: "Multilingual", bundle: .module),
+            return [.init(id: "grok-voice-transcribe-2.0", title: "Grok Voice Transcribe 2.0", price: NumberText.dollarsPerHour(0.10),
+                          billing: String(localized: "Published rate for recorded audio. Check your account limits before use.", bundle: .module), quality: String(localized: "Multilingual", bundle: .module),
                           qualityDetail: String(localized: "Automatic language detection and native keyterm hints.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
-                          documentationURL: URL(string: "https://docs.x.ai/developers/model-capabilities/audio/speech-to-text")!)]
+                          documentationURL: URL(string: "https://docs.grok.com/developers/model-capabilities/audio/speech-to-text")!)]
         case .mistral:
             return [.init(id: "voxtral-mini-latest", title: "Voxtral Mini Transcribe", price: String(localized: "See pricing", bundle: .module),
-                          billing: String(localized: "Uses Voxtral Mini Latest. Dictionary substitutions still apply after transcription.", bundle: .module), quality: String(localized: "13 languages", bundle: .module),
+                          billing: FailureText.sentences(launchPrice(0.18), String(localized: "Uses Voxtral Mini Latest. Dictionary substitutions still apply after transcription.", bundle: .module)), quality: String(localized: "13 languages", bundle: .module),
                           qualityDetail: String(localized: "Voxtral Mini transcription with an optional language hint.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
-                          documentationURL: URL(string: "https://docs.mistral.ai/studio/audio/speech_to_text/offline_transcription")!)]
+                          documentationURL: URL(string: "https://docs.mistral.ai/models/voxtral-mini-transcribe-26-02")!)]
         case .gemini:
-            return [.init(id: "gemini-3.5-transcribe", title: "Gemini 3.5 Transcribe", price: String(localized: "See pricing", bundle: .module),
-                          billing: String(localized: "Uses a separate speech key. Interaction storage is off. Glyvox deletes the uploaded file after use, and tries again later if that fails.", bundle: .module), quality: String(localized: "Verbatim & multilingual", bundle: .module),
+            return [.init(id: "gemini-3.5-transcribe", title: "Gemini 3.5 Transcribe", price: NumberText.dollarsPerHour(0.30, estimated: true),
+                          billing: FailureText.sentences(String(localized: "Token-based estimate of \(NumberText.dollars(0.005)) per minute; actual cost varies with audio and output.", bundle: .module),
+                                                         String(localized: "Uses a separate speech key. Interaction storage is off. Glyvox deletes the uploaded file after use, and tries again later if that fails.", bundle: .module)), quality: String(localized: "Verbatim & multilingual", bundle: .module),
                           qualityDetail: String(localized: "Preserves fillers and repetitions; supports native custom vocabulary. Refinement remains independent.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
-                          documentationURL: URL(string: "https://ai.google.dev/gemini-api/docs/transcribe")!)]
+                          documentationURL: URL(string: "https://aistudio.google.com/docs/transcribe")!)]
         default: return []
         }
+    }
+
+    /// OpenRouter measures each host's speed all the time, so its page has the figure and Glyvox does not.
+    static var openRouterSpeed: String { String(localized: "See model page", bundle: .module) }
+    static var openRouterSpeedDetail: String {
+        String(localized: "OpenRouter's model page shows live speeds. Upload and network time also affect your wait.", bundle: .module)
+    }
+
+    /// For a retiring model the provider's price list leaves out, though it still answers requests.
+    private static func launchPrice(_ dollarsPerHour: Double) -> String {
+        String(localized: "Not on the provider's current price list. It was \(NumberText.dollarsPerHour(dollarsPerHour)) at launch.", bundle: .module)
     }
 }

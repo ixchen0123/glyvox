@@ -60,6 +60,32 @@ final class SpeechPresetTests: XCTestCase {
         }
     }
 
+    /// Every listed model shows the one check date, except a model its provider's pages no
+    /// longer name, which keeps the day it was last found. A model Glyvox does not list has none.
+    func testCheckDateHasOneSourceAndUnlistedModelsHaveNone() throws {
+        let english = Locale(identifier: "en_US")
+        for preset in EndpointPreset.asr {
+            for model in SpeechModelInfo.models(for: preset.kind) {
+                if model.id == "universal-3-6-pro-preview" {
+                    XCTAssertEqual(model.checkedText(.abbreviated, locale: english), "Oct 14, 2026")
+                } else {
+                    XCTAssertEqual(model.checkedOn, SpeechModelInfo.lastChecked, model.title)
+                }
+            }
+            var config = ASRConfig()
+            config.select(preset.kind)
+            config.selectModel("vendor/unknown-model")
+            XCTAssertNil(try XCTUnwrap(config.selectedSpeechModel, preset.name).checkedText(.abbreviated), preset.name)
+        }
+    }
+
+    /// A provider's price in the picker is one its own models list, so the two copies cannot drift.
+    func testProviderPriceMatchesOneOfItsModels() {
+        for preset in EndpointPreset.asr where preset.kind != .openRouter {
+            XCTAssertTrue(SpeechModelInfo.models(for: preset.kind).map(\.price).contains(preset.price), "\(preset.name): \(preset.price)")
+        }
+    }
+
     /// Every catalogue model, and a dynamic OpenRouter model, survives provider switches and settings reload.
     func testEveryModelIncludingOpenRouterDynamicSurvivesSwitchesAndReload() throws {
         do {

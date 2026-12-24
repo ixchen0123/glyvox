@@ -62,6 +62,7 @@ final class TranscriberWireTests: XCTestCase {
             XCTAssertEqual(models.map(\.id), ["vendor/new-asr"])
             XCTAssertEqual(models[0].title, "New ASR")
             XCTAssertEqual(models[0].price, "See pricing")
+            XCTAssertNil(models[0].checkedOn, "Glyvox has read no page about this model")
             XCTAssertEqual(models[0].documentationURL.absoluteString, "https://openrouter.ai/vendor/new-asr")
         }
 
@@ -430,7 +431,7 @@ final class TranscriberWireTests: XCTestCase {
         do {
             let multilingual = DeepgramTranscriber(model: "nova-3-multilingual", apiKey: "key")
             // Nova-3's multi mode supports a narrower language set than its fixed-language mode.
-            for language in [nil, "en"] as [String?] {
+            for language in [nil, "en", "zh"] as [String?] {
                 let multi = try multilingual.makeRequest(samples: samples, hints: .init(language: language))
                 let query = URLComponents(url: multi.url!, resolvingAgainstBaseURL: false)!.queryItems!
                 XCTAssertTrue(query.contains(URLQueryItem(name: "model", value: "nova-3")))
@@ -438,9 +439,9 @@ final class TranscriberWireTests: XCTestCase {
                 XCTAssertFalse(query.contains { $0.name == "detect_language" })
                 XCTAssertEqual(query.filter { $0.name == "language" }.count, 1)
             }
-            XCTAssertThrowsError(try multilingual.makeRequest(samples: samples, hints: hints)) { error in
+            XCTAssertThrowsError(try multilingual.makeRequest(samples: samples, hints: .init(language: "ur"))) { error in
                 XCTAssertEqual(error as? SpeechLanguageError,
-                               .unsupportedLanguage(language: "zh", model: "Deepgram Nova-3 Multilingual"))
+                               .unsupportedLanguage(language: "ur", model: "Deepgram Nova-3 Multilingual"))
             }
             let whisper = DeepgramTranscriber(model: "whisper-large", apiKey: "key")
             let auto = try whisper.makeRequest(samples: samples, hints: .init()).url!.absoluteString

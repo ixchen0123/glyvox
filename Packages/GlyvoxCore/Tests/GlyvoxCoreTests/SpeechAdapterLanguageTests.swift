@@ -32,7 +32,8 @@ final class SpeechAdapterLanguageTests: XCTestCase {
             XCTAssertEqual(try DeepgramTranscriber.requestLanguage(model: "whisper-large", hints: .init(language: "zh", chineseScript: .traditional)), "zh")
             XCTAssertNil(try DeepgramTranscriber.requestLanguage(model: "nova-3", hints: .init()))
             XCTAssertEqual(try DeepgramTranscriber.requestLanguage(model: "nova-3-multilingual", hints: .init()), "multi")
-            XCTAssertThrowsError(try DeepgramTranscriber.requestLanguage(model: "nova-3-multilingual", hints: .init(language: "zh")))
+            XCTAssertEqual(try DeepgramTranscriber.requestLanguage(model: "nova-3-multilingual", hints: .init(language: "zh")), "multi")
+            XCTAssertThrowsError(try DeepgramTranscriber.requestLanguage(model: "nova-3-multilingual", hints: .init(language: "ur")))
         }
         do {
             let engine = CohereTranscriber(modelId: "fixture/absent-cohere")
