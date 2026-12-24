@@ -39,11 +39,14 @@ public enum EngineSetupIssue: Equatable, Sendable {
     }
 
     var error: RecordingPrerequisiteError {
-        switch self {
-        case .speechCatalogue, .speechModelMissing, .speechModelUnchosen: .init(message, kind: .modelMissing)
-        case .speechKeyMissing, .speechKeyLocked, .refinementKeyMissing, .refinementKeyLocked: .init(message, kind: .credential)
-        case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen: .init(message)
+        let kind: RecordingPrerequisiteError.Kind = switch self {
+        case .speechCatalogue, .speechModelMissing, .speechModelUnchosen: .modelMissing
+        case .speechKeyMissing, .speechKeyLocked, .refinementKeyMissing, .refinementKeyLocked: .credential
+        case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen: .setup
         }
+        var error = RecordingPrerequisiteError(message, kind: kind)
+        error.issue = self
+        return error
     }
 }
 
@@ -81,11 +84,7 @@ public struct EngineSetupFacts {
     public func speech(_ asr: ASRConfig) -> EngineSetupStatus {
         do { _ = try SpeechLanguagePolicy.resolve(asr) }
         catch { return .issue(.speechLanguage(error.localizedDescription)) }
-        if asr.kind.isLocal {
-            if let error = LocalModels.catalogueError(for: asr) { return .issue(.speechCatalogue(error.localizedDescription)) }
-            guard let installed = installed(asr) else { return .checking }
-            return installed ? .ready : .issue(.speechModelMissing)
-        }
+        if asr.kind.isLocal { return Self.localModel(asr, installed: installed) }
         if asr.needsModel { return .issue(.speechModelUnchosen) }
         if asr.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(asr.baseURL) { return .issue(.speechEndpoint) }
         switch key(asr.keyRef) {
@@ -95,6 +94,14 @@ public struct EngineSetupFacts {
         case nil: return asr.kind.preset == nil ? .ready : .checking
         case .saved: return .ready
         }
+    }
+
+    /// Whether the files of a model that runs on this device are there. A list of models asks this
+    /// too, so it never marks one that the recording check refuses (AD-351).
+    public static func localModel(_ asr: ASRConfig, installed: (ASRConfig) -> Bool? = { LocalModels.isInstalled($0) }) -> EngineSetupStatus {
+        if let error = LocalModels.catalogueError(for: asr) { return .issue(.speechCatalogue(error.localizedDescription)) }
+        guard let installed = installed(asr) else { return .checking }
+        return installed ? .ready : .issue(.speechModelMissing)
     }
 
     /// For a profile that refines. A server that does not answer is no issue: the raw
@@ -123,4 +130,21 @@ public struct EngineSetupFacts {
         }
         return llm.needsModel ? .issue(.refinementModelUnchosen) : .ready
     }
+}
+
+/// How a list of speech models shows one that runs on this device.
+public enum LocalModelState: Equatable, Sendable {
+    case inUse, installed, notInstalled
+    /// Dictation uses it, but its files are gone, so it has to be downloaded again.
+    case inUseMissing
+
+    public init(_ status: EngineSetupStatus, isSelected: Bool) {
+        switch status {
+        case .ready: self = isSelected ? .inUse : .installed
+        case .checking: self = isSelected ? .inUse : .notInstalled
+        case .issue: self = isSelected ? .inUseMissing : .notInstalled
+        }
+    }
+
+    public var hasFiles: Bool { self == .inUse || self == .installed }
 }

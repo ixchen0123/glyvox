@@ -6,6 +6,8 @@ public struct RecordingPrerequisiteError: LocalizedError, Sendable {
     public enum Kind: Sendable { case permission, microphone, modelMissing, credential, setup, setupChanged, away }
     public let message: String
     public let kind: Kind
+    /// What refused, when it was the speech or refinement setup.
+    public internal(set) var issue: EngineSetupIssue?
     public var errorDescription: String? { message }
     public init(_ message: String, kind: Kind = .setup) {
         self.message = message

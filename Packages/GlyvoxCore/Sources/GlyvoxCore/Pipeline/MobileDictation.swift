@@ -198,14 +198,32 @@ public final class MobileDictation {
             languageNotes: profiles.languageNotes)
     }
 
+    /// Why the next recording could not start.
+    public struct SetupProblem: Equatable, Sendable {
+        /// The page that fixes it.
+        public enum Page: Sendable { case speechModel, refinement }
+        public let message: String
+        /// Nil when it is fixed somewhere else, such as the microphone or the speech language.
+        public let page: Page?
+    }
+
     /// Checks the setup without opening the microphone; nil when ready.
-    public func readinessIssue() -> String? {
+    public func readinessIssue() -> String? { setupProblem()?.message }
+
+    /// `readinessIssue` with the page that fixes it.
+    public func setupProblem() -> SetupProblem? {
         let snapshot = currentSnapshot()
         do {
             try Self.check(snapshot, environment: environment())
             return nil
         } catch {
-            return FailureText.reason(error)
+            let page: SetupProblem.Page? = switch (error as? RecordingPrerequisiteError)?.issue {
+            case .speechCatalogue, .speechModelMissing, .speechModelUnchosen, .speechEndpoint, .speechKeyMissing, .speechKeyLocked: .speechModel
+            case .appleIntelligence, .refinementKeyMissing, .refinementKeyLocked, .refinementCLI, .refinementEndpoint,
+                 .refinementModelUnchosen: .refinement
+            case .speechLanguage, nil: nil
+            }
+            return SetupProblem(message: FailureText.reason(error), page: page)
         }
     }
 

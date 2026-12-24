@@ -2467,6 +2467,34 @@
         }
       }
     },
+    "In use, but not downloaded" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En uso, pero sin descargar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中ですが、ダウンロードされていません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中，但尚未下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中，但尚未下載"
+          }
+        }
+      }
+    },
     "Insert exactly what speech recognition heard." : {
       "localizations" : {
         "es" : {

@@ -11,8 +11,9 @@ struct HomeView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ModelDownloadStore.self) private var downloads
     /// Measured off the view body: it reads the Keychain and model files.
-    @State private var setupIssue: String?
+    @State private var setupProblem: MobileDictation.SetupProblem?
 
     var body: some View {
         NavigationStack {
@@ -29,16 +30,18 @@ struct HomeView: View {
                     KeyboardSessionCard()
                 }
                 .onChange(of: controller.keptFailures) { _, _ in showKeptRecording(in: page) }
+                // On the page itself, so coming back from the one that fixes a problem checks again.
+                .task(id: ReadinessKey(asr: settings.asr, llm: settings.llm, profile: profiles.activeProfileID,
+                                       phase: dictation.phase, scene: scenePhase,
+                                       downloads: downloads.jobs.filter { $0.value.progress != nil }.keys.sorted())) {
+                    setupProblem = dictation.phase == .idle ? dictation.setupProblem() : nil
+                }
             }
             .navigationTitle(Text(verbatim: "Glyvox"))
         }
         .onChange(of: dictation.limitStopNotice) { _, notice in
             // Said once the microphone is closed, never into the recording.
             if let notice { AccessibilityNotification.Announcement(notice).post() }
-        }
-        .task(id: ReadinessKey(asr: settings.asr, llm: settings.llm, profile: profiles.activeProfileID,
-                               phase: dictation.phase, scene: scenePhase)) {
-            setupIssue = dictation.phase == .idle ? dictation.readinessIssue() : nil
         }
     }
 
@@ -58,13 +61,15 @@ struct HomeView: View {
         let profile: UUID
         let phase: MobileDictation.Phase
         let scene: ScenePhase
+        /// Downloads that run: one that ends may have brought the missing model.
+        let downloads: [String]
     }
 
     private var hero: some View {
         SoftCard {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(setupIssue == nil ? statusTitle : LocalizedStringKey("Setup needed"))
+                    Text(setupProblem == nil ? statusTitle : LocalizedStringKey("Setup needed"))
                         .font(.title3.weight(.semibold))
                     Text(statusDetail)
                         .font(.subheadline)
@@ -80,9 +85,9 @@ struct HomeView: View {
             }
             LevelWell(levels: dictation.levels)
             RecordKey(mode: keyMode) { controller.toggleRecording() }
-            if let issue = setupIssue {
+            if let problem = setupProblem {
                 Divider().opacity(0)
-                SetupIssueRow(issue: issue, openSettings: openSettings)
+                SetupProblemRow(setup: problem, openSettings: openSettings)
             } else if let notice = controller.notice {
                 Text(notice)
                     .font(.footnote)
@@ -118,16 +123,16 @@ struct HomeView: View {
 }
 
 /// What keeps dictation from starting, with the button that leads to its fix.
-private struct SetupIssueRow: View {
-    let issue: String
+private struct SetupProblemRow: View {
+    let setup: MobileDictation.SetupProblem
     let openSettings: () -> Void
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var microphone = AVAudioApplication.shared.recordPermission
 
     var body: some View {
-        // Beside the button, the largest text sizes would leave one narrow column.
-        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+        // Beside the button, the largest text sizes or a page's name would leave one narrow column.
+        let layout = textSize.isAccessibilitySize || page != nil ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
             HStack(spacing: 12) {
@@ -141,18 +146,21 @@ private struct SetupIssueRow: View {
             }
             button
                 .buttonStyle(.soft)
-                .fixedSize()
+                .fixedSize(horizontal: page == nil, vertical: true)
         }
         // First-run setup asks for the microphone too, over this page.
         .onChange(of: scenePhase) { microphone = AVAudioApplication.shared.recordPermission }
     }
+
+    /// Where the button leads, once the microphone is allowed.
+    private var page: MobileDictation.SetupProblem.Page? { microphone == .granted ? setup.page : nil }
 
     /// The microphone comes first, so the sentence and its button always name the same problem (AD-317).
     private var problem: String {
         switch microphone {
         case .undetermined: String(localized: "Glyvox needs the microphone to dictate.")
         case .denied: RecordingPrerequisites.microphoneNotAllowed
-        default: issue
+        default: setup.message
         }
     }
 
@@ -171,7 +179,11 @@ private struct SetupIssueRow: View {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
         default:
-            Button("Settings", action: openSettings)
+            switch page {
+            case .speechModel: NavigationLink("Speech Model") { SpeechModelsView() }
+            case .refinement: NavigationLink("Refinement") { RefinementSettingsView() }
+            case nil: Button("Settings", action: openSettings)
+            }
         }
     }
 }

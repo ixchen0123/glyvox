@@ -215,6 +215,25 @@ struct AdaptiveRow<Leading: View, Trailing: View>: View {
     }
 }
 
+/// Why something does not work or is not complete, inside the card it is about.
+struct IssueNote: View {
+    let text: Text
+    /// Without the triangle it only says how things are.
+    var isProblem = true
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if isProblem {
+                Image(systemName: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .accessibilityHidden(true)
+            }
+            text
+        }
+        .font(.footnote)
+    }
+}
+
 /// Pages scroll over the island's mid-tone; the system bars float above it.
 struct SoftPage<Content: View>: View {
     @ViewBuilder var content: Content
