@@ -16,7 +16,7 @@ final class PipelineSequenceTests: XCTestCase {
            let first = range.first, let last = range.last, first <= last {
             seeds = first...last
         } else {
-            seeds = 1...(LongTests.enabled ? 2_000 : 80)
+            seeds = 1...(LongTests.enabled ? 2_000 : 160)
         }
         (Self.reached, Self.acted) = ([:], [:])
         let failures = await Self.failures(seeds: seeds)
@@ -25,7 +25,7 @@ final class PipelineSequenceTests: XCTestCase {
         XCTContext.runActivity(named: "\(seeds.count) sequences reached: \(report)") { _ in }
         let steps = SequenceStep.Kind.allCases.map { "\($0.rawValue) \(acted[$0, default: 0])" }.joined(separator: ", ")
         XCTContext.runActivity(named: "Steps that had an effect: \(steps)") { _ in }
-        if seeds.count >= 80 {
+        if seeds.count >= 160 {
             // The short run cannot do everything, but it always reaches these brief moments.
             let isLong = seeds.count >= 1_000
             let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
