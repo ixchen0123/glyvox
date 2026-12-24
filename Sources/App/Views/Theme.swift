@@ -552,6 +552,8 @@ struct KeyCaps: View {
         HStack(spacing: 5) {
             ForEach(hotkey.displayCaps, id: \.self) { KeyCap(text: $0).environment(\.layoutDirection, layoutDirection) }
         }
+        // A key name such as Space never breaks into letters; the text beside it wraps.
+        .fixedSize()
         .environment(\.layoutDirection, .leftToRight)
     }
 }

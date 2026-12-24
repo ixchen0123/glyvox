@@ -202,6 +202,13 @@ enum DebugRender {
         if container.isolatedData, env["GLYVOX_RENDER_MEDIA_SPEAKERS"] == "1" {
             container.experiments[.speakerIdentification] = true
         }
+        // Shows what Settings says about the shortcuts in the isolated settings (AD-330).
+        // Practice pauses them, so none is registered.
+        if container.isolatedData, env["GLYVOX_RENDER_SHORTCUTS"] == "1" {
+            container.hotkeys.rehearsing = true
+            container.hotkeys.applyExtras(container.extraHotkeyBindings)
+            container.hotkeys.apply(container.settings.hotkey, triggerDelayMilliseconds: container.settings.triggerDelayMilliseconds)
+        }
         // AD-137: a language chosen for the next launch shows Relaunch. Isolated
         // containers keep it in memory, never in the real per-app preference.
         if let code = env["GLYVOX_RENDER_INTERFACE_LANGUAGE"], container.isolatedData {

@@ -29,7 +29,8 @@ struct ExtraShortcutRows: View {
         let issue = entry.flatMap { container.hotkeys.extraIssues[.profile($0.profileID)] ?? container.hotkeys.overlap(for: .profile($0.profileID)) }
         let detail = missing ? String(localized: "Its profile was deleted. Choose another.")
             : issue ?? (slot == 0 ? String(localized: "Dictates with this profile in any app") : nil)
-        return SettingRow(title: slot == 0 ? "Profile shortcut 1" : "Profile shortcut 2", detail: detail) {
+        // The picker and the keys leave the text too little room beside them.
+        return SettingRow(title: slot == 0 ? "Profile shortcut 1" : "Profile shortcut 2", detail: detail, stacked: entry != nil) {
             HStack(spacing: 8) {
                 SoftPicker(slot == 0 ? "Profile for shortcut 1" : "Profile for shortcut 2", selection: Binding(
                     get: { entry?.profileID },

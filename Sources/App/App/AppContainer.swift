@@ -777,7 +777,7 @@ final class AppContainer {
     }
 
     /// Profile shortcuts with a key, then the Edit shortcut (AD-104).
-    private var extraHotkeyBindings: [HotkeyBinding] {
+    var extraHotkeyBindings: [HotkeyBinding] {
         var bindings = settings.profileHotkeys.compactMap { entry in
             entry.hotkey.map { HotkeyBinding(action: .profile(entry.profileID), hotkey: $0) }
         }
