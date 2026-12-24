@@ -56,6 +56,41 @@ final class BackgroundTimeTests: XCTestCase {
             XCTAssertEqual(kit.controller.keptFailures, failures + 1, "the late end reports nothing again")
         }
     }
+
+    /// AD-352: during a long recording no dictation and no keyboard session starts. Trying a kept
+    /// recording again needs no microphone, so it may run, and the one Live Activity stays.
+    func testALongRecordingKeepsTheMicrophoneAndTheLiveActivity() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .failure(.init()) }
+        kit.controller.start(origin: .app)
+        XCTAssertEqual(kit.activities.shown?.situation(isStale: false), .listeningInApp)
+        await kit.controller.stop()
+        XCTAssertNotNil(kit.dictation.kept)
+        XCTAssertTrue(kit.activities.open.isEmpty)
+
+        kit.controller.otherCaptureActive = { true }
+        kit.activity.showRecording(since: Date())
+        kit.controller.start(origin: .app)
+        XCTAssertEqual(kit.dictation.phase, .idle)
+        XCTAssertNotNil(kit.controller.notice)
+        kit.controller.startSession()
+        XCTAssertFalse(kit.controller.isSessionActive)
+        XCTAssertNotNil(kit.controller.notice)
+        XCTAssertEqual(kit.activities.shown?.situation(isStale: false), .recording)
+
+        kit.speech.withLock { $0 = nil }
+        let retry = Task { await kit.controller.retry() }
+        await kit.processing()
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(kit.activities.shown?.situation(isStale: false), .recording)
+        // The recording ends first: the retry is what still runs.
+        kit.activity.showRecording(since: nil)
+        XCTAssertEqual(kit.activities.shown?.situation(isStale: false), .writingInApp)
+        kit.controller.cancel()
+        await retry.value
+        XCTAssertTrue(kit.activities.open.isEmpty)
+    }
 }
 
 private struct FixtureFailure: Error {}
@@ -69,9 +104,12 @@ private final class ControllerFixture {
     private(set) var requested = 0
     let dictation: MobileDictation
     private(set) var controller: DictationController!
+    let activities = FixtureActivities()
+    let activity: LiveActivityController
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("background-time-\(UUID().uuidString)")
 
     init() throws {
+        activity = LiveActivityController(system: activities)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Beside the fixture's data, so removing the folder removes them too.
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
@@ -96,7 +134,7 @@ private final class ControllerFixture {
             return requested
         }, giveBack: { [unowned self] in open[$0] = nil })
         controller = DictationController(dictation: dictation, recorder: AudioRecorder(), settings: settings,
-                                         mobile: mobile, factory: factory, backgroundTime: time)
+                                         mobile: mobile, factory: factory, backgroundTime: time, activity: activity)
     }
 
     /// Returns once the audio is being processed.

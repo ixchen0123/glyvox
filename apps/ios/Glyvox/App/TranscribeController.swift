@@ -73,7 +73,7 @@ final class TranscribeController {
          defaults: UserDefaults = .standard, runner: MediaJobRunner? = nil, recorder: any AudioRecording = TranscribeController.microphone(),
          requestMicrophone: @escaping () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() },
          makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) },
-         activity: LiveActivityController = LiveActivityController()) {
+         activity: LiveActivityController = .shared) {
         self.history = history
         self.defaults = defaults
         self.recorder = recorder

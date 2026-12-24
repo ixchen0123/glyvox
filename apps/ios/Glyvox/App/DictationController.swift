@@ -43,7 +43,7 @@ final class DictationController {
     @ObservationIgnored private let backgroundTime: BackgroundTime
     @ObservationIgnored private let store = KeyboardBridge.Store()
     @ObservationIgnored private let listener = DarwinSignalListener()
-    @ObservationIgnored private let activity = LiveActivityController()
+    @ObservationIgnored private let activity: LiveActivityController
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     /// Wakes once, when the recording's countdown starts, to update the Live Activity.
     @ObservationIgnored private var countdownTask: Task<Void, Never>?
@@ -57,7 +57,9 @@ final class DictationController {
     static let receiptTimeout: Duration = .seconds(6)
 
     init(dictation: MobileDictation, recorder: AudioRecorder, settings: AppSettings,
-         mobile: MobileSettings, factory: EngineFactory, backgroundTime: BackgroundTime = .system("Dictation")) {
+         mobile: MobileSettings, factory: EngineFactory, backgroundTime: BackgroundTime = .system("Dictation"),
+         activity: LiveActivityController = .shared) {
+        self.activity = activity
         self.dictation = dictation
         self.recorder = recorder
         self.settings = settings

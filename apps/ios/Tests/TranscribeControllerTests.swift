@@ -157,6 +157,13 @@ final class TranscribeControllerTests: XCTestCase {
         await launch.controller.startRecording()
         XCTAssertFalse(launch.controller.microphoneDenied)
         XCTAssertFalse(launch.controller.isRecording)
+        // Allowed, but a dictation or its keyboard session has the microphone (AD-352).
+        launch.recorder.refuses = false
+        launch.controller.dictationHoldsMicrophone = { true }
+        await launch.controller.startRecording()
+        XCTAssertFalse(launch.controller.isRecording || launch.recorder.isRecording)
+        XCTAssertEqual(launch.controller.issue, "End the keyboard session or dictation before recording.")
+        launch.controller.dictationHoldsMicrophone = { false }
         XCTAssertEqual(launch.activities.requests, 0, "Nothing recorded, nothing to show")
         XCTAssertEqual(try drafts(in: folder), 0)
         // Open without sound for longer than a headset needs to connect.

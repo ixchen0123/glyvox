@@ -88,6 +88,26 @@ final class LiveActivityTests: XCTestCase {
         XCTAssertTrue(system.open.isEmpty)
     }
 
+    /// Only one is ever shown: a long recording first, then what it had covered.
+    func testALongRecordingTakesTheOneActivityAndGivesItBack() {
+        let system = FixtureActivities(), start = start
+        let activity = LiveActivityController(system: system, now: { start })
+        activity.show(state(.ready, endsIn: 300), inApp: false)
+        activity.showRecording(since: start)
+        XCTAssertEqual(system.shown?.situation(isStale: false), .recording)
+        activity.show(state(.processing, endsIn: 300), inApp: true)
+        XCTAssertEqual(system.shown?.situation(isStale: false), .recording, "a dictation tried again meanwhile stays behind it")
+        activity.showRecording(since: nil)
+        XCTAssertEqual(system.shown?.situation(isStale: false), .writingInApp)
+        XCTAssertEqual(system.requests, 1, "never a second activity")
+
+        activity.showRecording(since: start)
+        activity.show(state(.off), inApp: true)
+        XCTAssertEqual(system.shown?.situation(isStale: false), .recording)
+        activity.showRecording(since: nil)
+        XCTAssertTrue(system.open.isEmpty)
+    }
+
     func testWhatItSaysFitsWhereTheDictationStarted() {
         func situation(_ phase: KeyboardBridge.State.Phase, inApp: Bool, isStale: Bool = false) -> Content.Situation? {
             LiveActivityController.content(for: state(phase), inApp: inApp, at: start)?.situation(isStale: isStale)

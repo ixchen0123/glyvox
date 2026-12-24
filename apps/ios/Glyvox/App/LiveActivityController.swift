@@ -3,7 +3,8 @@ import Foundation
 import UIKit
 
 /// Keeps one Live Activity in step with a keyboard session, a dictation or a long recording,
-/// so the open microphone is always visible outside the app.
+/// so the open microphone is always visible outside the app. The whole app shares one: a kept
+/// dictation can be tried again during a long recording, and then the recording is shown.
 @MainActor
 final class LiveActivityController {
     typealias Content = DictationActivityAttributes.ContentState
@@ -13,9 +14,13 @@ final class LiveActivityController {
     static let lifetime: TimeInterval = 90
     private static let renewal: Duration = .seconds(30)
 
+    static let shared = LiveActivityController()
+
     private let system: any LiveActivitySystem
     private let now: () -> Date
     private var activityID: String?
+    private var dictation: Content?
+    private var recording: Content?
     private var shown: Content?
     private var renewing: Task<Void, Never>?
 
@@ -27,12 +32,14 @@ final class LiveActivityController {
 
     /// `inApp`: the dictation was started in Glyvox, so its text goes to no other app's field.
     func show(_ state: KeyboardBridge.State, inApp: Bool) {
-        show(Self.content(for: state, inApp: inApp, at: now()))
+        dictation = Self.content(for: state, inApp: inApp, at: now())
+        show(recording ?? dictation)
     }
 
     /// A long recording on the Transcribe page; nil when it ended, however it ended.
     func showRecording(since started: Date?) {
-        show(started.map { Content(phase: .recording, recordingStartedAt: $0, source: .transcribe) })
+        recording = started.map { Content(phase: .recording, recordingStartedAt: $0, source: .transcribe) }
+        show(recording ?? dictation)
     }
 
     private func show(_ content: Content?) {
