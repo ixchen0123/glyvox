@@ -282,6 +282,10 @@ seam follows the spacing the same recording already shows, since models differ
 messages and Transcribe segments use the same rule. The casing and final mark that
 SenseVoice and FireRedASR2 output needs are added once, after joining.
 
+On real speech a cut adds 0.3 to 0.9 errors, mostly away from the seam. Searching further for a
+pause, windows of 30 to 90 seconds and overlapping windows were each measured and did not do
+better overall, so both stay as they are (`eval/chunk-joins`, Real speech).
+
 ## Recommendations and tiers in Models
 
 New setups preselect Cohere Transcribe 2 Nano (GGUF, about 528 MB) when it

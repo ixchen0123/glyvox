@@ -1,4 +1,4 @@
-# Spacing where decoded pieces meet (AD-307)
+# Where long recordings are cut and joined (AD-307, AD-311)
 
 A recording longer than a model's window is decoded in pieces. `TranscriptJoin` decides
 whether a space belongs between two of them. This folder holds what that rule is based on.
@@ -72,3 +72,75 @@ The rule was chosen from the first two models; Qwen3-ASR ran afterwards as the c
 seams share audio, so the sign tests in `results/cuts.json` look firmer than they are. Qwen3-ASR's
 Chinese clips got slightly worse (13 to 17 edits). A cut still costs words sometimes; this only
 makes it rarer.
+
+## Real speech (AD-311)
+
+The sections above use synthetic voices. `prepare_real.py` joins what one person says in the
+meetings, calls and speeches of `eval/qa-sets` (AISHELL-4, AMI, CallHome and Sakura from TalkBank,
+VoxPopuli; sources and licences in its README) into 21 recordings of 25 to 90 seconds, in
+Chinese, English, Japanese and Spanish. The nine from the `small` clips (363 s) choose settings, the
+twelve from the `group` clips and one talk (512 s) check them. The audio and texts stay out of the
+repository; `results/real.json` holds totals only.
+
+`real.py` separates two things. *Spans* decode 24 seconds whole and cut in two, so an error the
+model makes anyway is not blamed on the cut. *Whole recordings* go through each way of cutting,
+starting 0, 4, 8 and 12 seconds in. Every way is scored on the same words of the reference, and a
+recording a model does not understand without a cut is left out for that model.
+
+```bash
+uv run --with numpy python -I eval/chunk-joins/prepare_real.py <qa-sets> <work> --talk <ted_60.m4a>
+# build decode.swift as its header says, then for each model:
+uv run --with numpy python -I eval/chunk-joins/real.py jobs <work> 25 <work>/jobs.jsonl
+<binary> gguf:<model> <work>/jobs.jsonl <work>/<name>.jsonl
+uv run --with numpy python -I eval/chunk-joins/real.py score <work> 25 <work>/<name>.jsonl --group check
+```
+
+Measured on 2026-12-24. SenseVoice uses its 30-second windows, the others 25.
+
+**What a cut costs** (spans, check recordings):
+
+| Model | Cuts | Words | Errors uncut | Errors cut | Added by each cut |
+|---|---|---|---|---|---|
+| SenseVoice | 68 | 4,418 | 293 | 334 | 0.6 |
+| Cohere Transcribe 2 Nano | 87 | 5,767 | 517 | 598 | 0.9 |
+| Qwen3-ASR 1.7B | 43 | 2,804 | 173 | 186 | 0.3 |
+
+- 88% of the errors in the cut decodes are there without the cut.
+- Over all 299 cuts, 443 words were right only uncut and 244 only cut. Of the 443, 69 (16%) lie
+  within five words of the seam. The rest change elsewhere, because each piece is heard with
+  different speech around it.
+- Cuts in a pause over 0.5 s add 0.4 errors each, in one of 0.2 to 0.5 s 0.5, and in a shorter
+  one 1.3, but only 23 of the 299 are that short.
+
+**Other ways to cut** (whole check recordings, errors against the current 6-second search):
+
+| Way | SenseVoice | Cohere 2 Nano | Qwen3-ASR 1.7B |
+|---|---|---|---|
+| Now | 213 | 415 | 304 |
+| 6 s, weighing 0.3 s each side | 215 | 409 | 321 |
+| 9 s, weighing 0.3 s each side | 218 | 420 | 310 |
+| 2 s overlap each side, joined at the longest shared run | 213 | 443 | 357 |
+
+Searching 9 or 12 seconds with today's weights, and searching 12 only when 6 hold no pause of
+0.3 s, ran on the first two models and made no clear difference or did worse (`other_cuts`).
+
+**Longer windows** (whole check recordings, with the app's recovery):
+
+| Window | Cohere 2 Nano | Qwen3-ASR 1.7B |
+|---|---|---|
+| 25 s (now) | 415 | 402 |
+| 30 s | 431 | 429 |
+| 35 s | 409 | |
+| 40 s | | 446 |
+| 60 s | | 446 |
+| 90 s, no cut at all | | 541 |
+
+Errors are counted over 2,491 to 3,949 words, and the two tables cover slightly different
+recordings, so compare inside a column only. At 90 seconds Qwen3-ASR left out about 100 words.
+Without recovery, 30 and 35 second windows also sent Cohere into endless repetition on one call.
+
+**Result: the cut stays as it is.** No way beat it on the check recordings in all three models.
+Overlap also decodes 11 to 17% longer and needs the two texts aligned, which failed at 1 of 143
+seams there. These recordings can show a difference of about half an error a cut, not a smaller one,
+and they are meetings, calls and speeches, not dictation. Do not judge a new rule by words beside the
+seam alone, nor let the reference be trimmed at the ends: that hid the words Qwen3-ASR left out.

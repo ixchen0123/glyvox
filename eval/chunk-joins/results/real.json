@@ -1,0 +1,230 @@
+{
+ "cuts": {
+  "check": {
+   "cohere": {
+    "spans": {
+     "long6": {"heard": 5679, "ms": 14071, "seams": 87, "wrong": 280, "missing": 196, "extra": 108, "edits": 584, "words": 5767, "places": 87, "right": 5291, "lost": 119, "gained": 39, "added": 67, "added_extra": -13, "better": 18, "worse": 13, "per_seam": -0.16, "interval": [-0.6, 0.07]},
+     "long9": {"heard": 5692, "ms": 14580, "seams": 87, "wrong": 254, "missing": 199, "extra": 124, "edits": 577, "words": 5767, "places": 87, "right": 5314, "lost": 99, "gained": 42, "added": 60, "added_extra": 3, "better": 22, "worse": 13, "per_seam": -0.24, "interval": [-0.67, 0.07]},
+     "now": {"heard": 5678, "ms": 14273, "seams": 87, "wrong": 289, "missing": 199, "extra": 110, "edits": 598, "words": 5767, "places": 87, "right": 5279, "lost": 128, "gained": 36, "added": 81, "added_extra": -11},
+     "overlap": {"heard": 5612, "ms": 16783, "seams": 87, "unaligned": 1, "wrong": 220, "missing": 258, "extra": 103, "edits": 581, "words": 5767, "places": 87, "right": 5289, "lost": 130, "gained": 48, "added": 64, "added_extra": -18, "better": 26, "worse": 12, "per_seam": -0.2, "interval": [-0.94, 0.36]},
+     "uncut": {"heard": 5711, "ms": 13453, "seams": 0, "wrong": 219, "missing": 177, "extra": 121, "edits": 517, "words": 5767, "places": 87, "right": 5371, "lost": 0, "gained": 0, "added": 0, "added_extra": 0}
+    },
+    "whole": {
+     "long6": {"heard": 3891, "ms": 9794, "seams": 47, "wrong": 175, "missing": 145, "extra": 89, "edits": 409, "words": 3947, "places": 35, "right": 3627, "better": 5, "worse": 3, "per_seam": -0.13, "interval": [-0.33, 0.0]},
+     "long9": {"heard": 3883, "ms": 9734, "seams": 47, "wrong": 178, "missing": 153, "extra": 89, "edits": 420, "words": 3947, "places": 35, "right": 3616, "better": 4, "worse": 8, "per_seam": 0.11, "interval": [-0.18, 0.34]},
+     "now": {"heard": 3891, "ms": 9726, "seams": 47, "wrong": 187, "missing": 142, "extra": 86, "edits": 415, "words": 3947, "places": 35, "right": 3618},
+     "overlap": {"heard": 3837, "ms": 11411, "seams": 58, "unaligned": 0, "wrong": 165, "missing": 194, "extra": 84, "edits": 443, "words": 3947, "places": 35, "right": 3588, "better": 9, "worse": 11, "per_seam": 0.6, "interval": [-0.64, 1.55]}
+    }
+   },
+   "qwen": {
+    "spans": {
+     "long6": {"heard": 2749, "ms": 82145, "seams": 43, "wrong": 80, "missing": 80, "extra": 25, "edits": 185, "words": 2804, "places": 43, "right": 2644, "lost": 36, "gained": 26, "added": 12, "added_extra": 2, "better": 9, "worse": 6, "per_seam": -0.02, "interval": [-0.32, 0.2]},
+     "long9": {"heard": 2747, "ms": 86655, "seams": 43, "wrong": 90, "missing": 80, "extra": 23, "edits": 193, "words": 2804, "places": 43, "right": 2634, "lost": 45, "gained": 25, "added": 20, "added_extra": 0, "better": 7, "worse": 8, "per_seam": 0.16, "interval": [-0.11, 0.44]},
+     "now": {"heard": 2749, "ms": 87231, "seams": 43, "wrong": 83, "missing": 79, "extra": 24, "edits": 186, "words": 2804, "places": 43, "right": 2642, "lost": 46, "gained": 34, "added": 13, "added_extra": 1},
+     "overlap": {"heard": 2733, "ms": 107725, "seams": 43, "unaligned": 1, "wrong": 94, "missing": 103, "extra": 32, "edits": 229, "words": 2804, "places": 43, "right": 2607, "lost": 64, "gained": 17, "added": 56, "added_extra": 9, "better": 6, "worse": 11, "per_seam": 1.0, "interval": [-0.05, 2.03]},
+     "uncut": {"heard": 2747, "ms": 116575, "seams": 0, "wrong": 70, "missing": 80, "extra": 23, "edits": 173, "words": 2804, "places": 43, "right": 2654, "lost": 0, "gained": 0, "added": 0, "added_extra": 0}
+    },
+    "whole": {
+     "long6": {"heard": 3664, "ms": 152361, "seams": 45, "wrong": 166, "missing": 118, "extra": 37, "edits": 321, "words": 3745, "places": 33, "right": 3461, "better": 1, "worse": 11, "per_seam": 0.38, "interval": [0.08, 0.62]},
+     "long9": {"heard": 3663, "ms": 151819, "seams": 45, "wrong": 160, "missing": 116, "extra": 34, "edits": 310, "words": 3745, "places": 33, "right": 3469, "better": 5, "worse": 8, "per_seam": 0.13, "interval": [-0.08, 0.48]},
+     "now": {"heard": 3662, "ms": 152083, "seams": 45, "wrong": 155, "missing": 116, "extra": 33, "edits": 304, "words": 3745, "places": 33, "right": 3474},
+     "overlap": {"heard": 3611, "ms": 177866, "seams": 56, "unaligned": 1, "wrong": 141, "missing": 175, "extra": 41, "edits": 357, "words": 3745, "places": 33, "right": 3429, "better": 6, "worse": 11, "per_seam": 1.18, "interval": [-0.16, 2.43]}
+    }
+   },
+   "sensevoice": {
+    "spans": {
+     "long6": {"heard": 4323, "ms": 16328, "seams": 68, "wrong": 135, "missing": 141, "extra": 46, "edits": 322, "words": 4418, "places": 68, "right": 4142, "lost": 43, "gained": 24, "added": 29, "added_extra": 10, "better": 19, "worse": 13, "per_seam": -0.18, "interval": [-0.33, 0.08]},
+     "long9": {"heard": 4319, "ms": 16249, "seams": 68, "wrong": 141, "missing": 144, "extra": 45, "edits": 330, "words": 4418, "places": 68, "right": 4133, "lost": 54, "gained": 26, "added": 37, "added_extra": 9, "better": 18, "worse": 18, "per_seam": -0.06, "interval": [-0.33, 0.3]},
+     "now": {"heard": 4308, "ms": 16236, "seams": 68, "wrong": 144, "missing": 150, "extra": 40, "edits": 334, "words": 4418, "places": 68, "right": 4124, "lost": 57, "gained": 20, "added": 41, "added_extra": 4},
+     "overlap": {"heard": 4265, "ms": 18694, "seams": 68, "unaligned": 1, "wrong": 133, "missing": 194, "extra": 41, "edits": 368, "words": 4418, "places": 68, "right": 4091, "lost": 95, "gained": 25, "added": 75, "added_extra": 5, "better": 25, "worse": 14, "per_seam": 0.5, "interval": [-0.48, 1.84]},
+     "uncut": {"heard": 4316, "ms": 15943, "seams": 0, "wrong": 119, "missing": 138, "extra": 36, "edits": 293, "words": 4418, "places": 68, "right": 4161, "lost": 0, "gained": 0, "added": 0, "added_extra": 0}
+    },
+    "whole": {
+     "long6": {"heard": 2411, "ms": 9435, "seams": 26, "wrong": 95, "missing": 100, "extra": 20, "edits": 215, "words": 2491, "places": 19, "right": 2296, "better": 5, "worse": 6, "per_seam": 0.08, "interval": [-0.1, 0.33]},
+     "long9": {"heard": 2422, "ms": 9385, "seams": 26, "wrong": 97, "missing": 95, "extra": 26, "edits": 218, "words": 2491, "places": 19, "right": 2299, "better": 6, "worse": 7, "per_seam": 0.19, "interval": [-0.06, 0.3]},
+     "now": {"heard": 2416, "ms": 9429, "seams": 26, "wrong": 92, "missing": 98, "extra": 23, "edits": 213, "words": 2491, "places": 19, "right": 2301},
+     "overlap": {"heard": 2421, "ms": 10428, "seams": 29, "unaligned": 0, "wrong": 87, "missing": 98, "extra": 28, "edits": 213, "words": 2491, "places": 19, "right": 2306, "better": 7, "worse": 7, "per_seam": 0.0, "interval": [-0.69, 0.33]}
+    }
+   }
+  },
+  "choose": {
+   "cohere": {
+    "spans": {
+     "long6": {"heard": 3413, "ms": 9115, "seams": 45, "wrong": 461, "missing": 226, "extra": 46, "edits": 733, "words": 3593, "places": 45, "right": 2906, "lost": 105, "gained": 68, "added": 26, "added_extra": -11, "better": 14, "worse": 6, "per_seam": -0.36, "interval": [-0.88, 0.15]},
+     "long9": {"heard": 3402, "ms": 9748, "seams": 45, "wrong": 448, "missing": 238, "extra": 47, "edits": 733, "words": 3593, "places": 45, "right": 2907, "lost": 101, "gained": 65, "added": 26, "added_extra": -10, "better": 18, "worse": 6, "per_seam": -0.36, "interval": [-1.0, 0.5]},
+     "now": {"heard": 3408, "ms": 10114, "seams": 45, "wrong": 456, "missing": 239, "extra": 54, "edits": 749, "words": 3593, "places": 45, "right": 2898, "lost": 108, "gained": 63, "added": 42, "added_extra": -3},
+     "overlap": {"heard": 3393, "ms": 10215, "seams": 45, "unaligned": 3, "wrong": 460, "missing": 250, "extra": 50, "edits": 760, "words": 3593, "places": 45, "right": 2883, "lost": 129, "gained": 69, "added": 53, "added_extra": -7, "better": 19, "worse": 14, "per_seam": 0.24, "interval": [-1.17, 1.65]},
+     "uncut": {"heard": 3443, "ms": 11139, "seams": 0, "wrong": 443, "missing": 207, "extra": 57, "edits": 707, "words": 3593, "places": 45, "right": 2943, "lost": 0, "gained": 0, "added": 0, "added_extra": 0}
+    },
+    "whole": {
+     "long6": {"heard": 2823, "ms": 9291, "seams": 30, "wrong": 389, "missing": 258, "extra": 39, "edits": 686, "words": 3042, "places": 23, "right": 2395, "better": 7, "worse": 7, "per_seam": 0.93, "interval": [-0.73, 3.33]},
+     "long9": {"heard": 2849, "ms": 8089, "seams": 33, "wrong": 416, "missing": 225, "extra": 32, "edits": 673, "words": 3042, "places": 23, "right": 2401, "better": 4, "worse": 7, "per_seam": 0.48, "interval": [-0.08, 1.34]},
+     "now": {"heard": 2866, "ms": 7789, "seams": 29, "wrong": 395, "missing": 220, "extra": 44, "edits": 659, "words": 3042, "places": 23, "right": 2427},
+     "overlap": {"heard": 2837, "ms": 9195, "seams": 33, "unaligned": 0, "wrong": 379, "missing": 249, "extra": 44, "edits": 672, "words": 3042, "places": 23, "right": 2414, "better": 10, "worse": 6, "per_seam": 0.45, "interval": [-1.35, 2.97]}
+    }
+   },
+   "qwen": {
+    "spans": {
+     "long6": {"heard": 1963, "ms": 61969, "seams": 26, "wrong": 157, "missing": 141, "extra": 36, "edits": 334, "words": 2068, "places": 26, "right": 1770, "lost": 65, "gained": 47, "added": 6, "added_extra": -12, "better": 4, "worse": 8, "per_seam": 0.35, "interval": [0.06, 0.86]},
+     "long9": {"heard": 1985, "ms": 67760, "seams": 26, "wrong": 180, "missing": 121, "extra": 38, "edits": 339, "words": 2068, "places": 26, "right": 1767, "lost": 49, "gained": 28, "added": 11, "added_extra": -10, "better": 4, "worse": 10, "per_seam": 0.54, "interval": [-0.06, 1.61]},
+     "now": {"heard": 1959, "ms": 55372, "seams": 26, "wrong": 152, "missing": 141, "extra": 32, "edits": 325, "words": 2068, "places": 26, "right": 1775, "lost": 60, "gained": 47, "added": -3, "added_extra": -16},
+     "overlap": {"heard": 1992, "ms": 76233, "seams": 26, "unaligned": 0, "wrong": 159, "missing": 124, "extra": 48, "edits": 331, "words": 2068, "places": 26, "right": 1785, "lost": 53, "gained": 50, "added": 3, "added_extra": 0, "better": 8, "worse": 8, "per_seam": 0.23, "interval": [-0.68, 1.75]},
+     "uncut": {"heard": 2007, "ms": 81912, "seams": 0, "wrong": 171, "missing": 109, "extra": 48, "edits": 328, "words": 2068, "places": 26, "right": 1788, "lost": 0, "gained": 0, "added": 0, "added_extra": 0}
+    },
+    "whole": {
+     "long6": {"heard": 2954, "ms": 113437, "seams": 30, "wrong": 342, "missing": 180, "extra": 58, "edits": 580, "words": 3076, "places": 23, "right": 2554, "better": 4, "worse": 11, "per_seam": 0.14, "interval": [-2.9, 2.31]},
+     "long9": {"heard": 2951, "ms": 112541, "seams": 33, "wrong": 338, "missing": 182, "extra": 57, "edits": 577, "words": 3076, "places": 23, "right": 2556, "better": 7, "worse": 11, "per_seam": 0.03, "interval": [-2.17, 1.77]},
+     "now": {"heard": 2919, "ms": 108808, "seams": 29, "wrong": 317, "missing": 208, "extra": 51, "edits": 576, "words": 3076, "places": 23, "right": 2551},
+     "overlap": {"heard": 2926, "ms": 123518, "seams": 33, "unaligned": 0, "wrong": 304, "missing": 203, "extra": 53, "edits": 560, "words": 3076, "places": 23, "right": 2569, "better": 8, "worse": 9, "per_seam": -0.55, "interval": [-2.29, 0.42]}
+    }
+   },
+   "sensevoice": {
+    "spans": {
+     "long6": {"heard": 2521, "ms": 7063, "seams": 30, "wrong": 220, "missing": 149, "extra": 34, "edits": 403, "words": 2636, "places": 30, "right": 2267, "lost": 50, "gained": 43, "added": 10, "added_extra": 3, "better": 6, "worse": 8, "per_seam": 0.27, "interval": [-0.21, 1.08]},
+     "long9": {"heard": 2516, "ms": 7085, "seams": 30, "wrong": 211, "missing": 150, "extra": 30, "edits": 391, "words": 2636, "places": 30, "right": 2275, "lost": 47, "gained": 48, "added": -2, "added_extra": -1, "better": 10, "worse": 8, "per_seam": -0.13, "interval": [-0.38, 0.2]},
+     "now": {"heard": 2517, "ms": 7073, "seams": 30, "wrong": 220, "missing": 147, "extra": 28, "edits": 395, "words": 2636, "places": 30, "right": 2269, "lost": 49, "gained": 44, "added": 2, "added_extra": -3},
+     "overlap": {"heard": 2514, "ms": 13371, "seams": 30, "unaligned": 0, "wrong": 222, "missing": 148, "extra": 26, "edits": 396, "words": 2636, "places": 30, "right": 2266, "lost": 49, "gained": 41, "added": 3, "added_extra": -5, "better": 12, "worse": 8, "per_seam": 0.03, "interval": [-0.72, 1.92]},
+     "uncut": {"heard": 2501, "ms": 7000, "seams": 0, "wrong": 196, "missing": 166, "extra": 31, "edits": 393, "words": 2636, "places": 30, "right": 2274, "lost": 0, "gained": 0, "added": 0, "added_extra": 0}
+    },
+    "whole": {
+     "long6": {"heard": 1710, "ms": 4920, "seams": 11, "wrong": 115, "missing": 137, "extra": 13, "edits": 265, "words": 1834, "places": 11, "right": 1582, "better": 3, "worse": 4, "per_seam": 0.27, "interval": [-1.0, 1.4]},
+     "long9": {"heard": 1711, "ms": 4917, "seams": 12, "wrong": 124, "missing": 136, "extra": 13, "edits": 273, "words": 1834, "places": 11, "right": 1574, "better": 3, "worse": 6, "per_seam": 1.0, "interval": [-0.36, 2.43]},
+     "now": {"heard": 1709, "ms": 4920, "seams": 11, "wrong": 113, "missing": 137, "extra": 12, "edits": 262, "words": 1834, "places": 11, "right": 1584},
+     "overlap": {"heard": 1680, "ms": 5941, "seams": 16, "unaligned": 0, "wrong": 123, "missing": 165, "extra": 11, "edits": 299, "words": 1834, "places": 11, "right": 1546, "better": 3, "worse": 7, "per_seam": 3.36, "interval": [1.43, 5.5]}
+    }
+   }
+  }
+ },
+ "other_cuts": {
+  "check": {
+   "cohere": {
+    "spans": {
+     "long12": {"heard": 5695, "ms": 14490, "seams": 87, "wrong": 252, "missing": 198, "extra": 126, "edits": 576, "words": 5767, "places": 87, "right": 5317, "lost": 99, "gained": 44, "added": 60, "added_extra": 5, "better": 25, "worse": 15, "per_seam": -0.24, "interval": [-0.74, 0.12]},
+     "need12": {"heard": 5682, "ms": 14158, "seams": 87, "wrong": 287, "missing": 194, "extra": 109, "edits": 590, "words": 5767, "places": 87, "right": 5286, "lost": 118, "gained": 32, "added": 74, "added_extra": -12, "better": 3, "worse": 1, "per_seam": -0.08, "interval": [-0.21, 0.01]},
+     "now": {"heard": 5678, "ms": 14273, "seams": 87, "wrong": 288, "missing": 199, "extra": 110, "edits": 597, "words": 5767, "places": 87, "right": 5280, "lost": 128, "gained": 36, "added": 81, "added_extra": -11},
+     "uncut": {"heard": 5711, "ms": 13453, "seams": 0, "wrong": 218, "missing": 177, "extra": 121, "edits": 516, "words": 5767, "places": 87, "right": 5372, "lost": 0, "gained": 0, "added": 0, "added_extra": 0},
+     "wide12": {"heard": 5679, "ms": 14167, "seams": 87, "wrong": 281, "missing": 199, "extra": 111, "edits": 591, "words": 5767, "places": 87, "right": 5287, "lost": 120, "gained": 35, "added": 75, "added_extra": -10, "better": 13, "worse": 11, "per_seam": -0.07, "interval": [-0.31, 0.08]},
+     "wide9": {"heard": 5681, "ms": 14186, "seams": 87, "wrong": 290, "missing": 197, "extra": 111, "edits": 598, "words": 5767, "places": 87, "right": 5280, "lost": 125, "gained": 33, "added": 82, "added_extra": -10, "better": 7, "worse": 8, "per_seam": 0.01, "interval": [-0.2, 0.13]}
+    },
+    "whole": {
+     "long12": {"heard": 3887, "ms": 9727, "seams": 49, "wrong": 178, "missing": 153, "extra": 93, "edits": 424, "words": 3947, "places": 35, "right": 3616, "better": 5, "worse": 9, "per_seam": 0.19, "interval": [-0.05, 0.36]},
+     "need12": {"heard": 3890, "ms": 9740, "seams": 48, "wrong": 186, "missing": 142, "extra": 85, "edits": 413, "words": 3947, "places": 35, "right": 3619, "better": 1, "worse": 0, "per_seam": -0.04, "interval": [-0.16, 0.0]},
+     "now": {"heard": 3891, "ms": 9726, "seams": 47, "wrong": 187, "missing": 142, "extra": 86, "edits": 415, "words": 3947, "places": 35, "right": 3618},
+     "wide12": {"heard": 3887, "ms": 9725, "seams": 52, "wrong": 202, "missing": 144, "extra": 84, "edits": 430, "words": 3947, "places": 35, "right": 3601, "better": 5, "worse": 5, "per_seam": 0.32, "interval": [-0.33, 1.05]},
+     "wide9": {"heard": 3889, "ms": 9893, "seams": 49, "wrong": 201, "missing": 143, "extra": 85, "edits": 429, "words": 3947, "places": 35, "right": 3603, "better": 3, "worse": 6, "per_seam": 0.3, "interval": [-0.48, 0.87]}
+    }
+   },
+   "sensevoice": {
+    "spans": {
+     "long12": {"heard": 4324, "ms": 16360, "seams": 68, "wrong": 143, "missing": 139, "extra": 46, "edits": 328, "words": 4417, "places": 68, "right": 4135, "lost": 56, "gained": 30, "added": 36, "added_extra": 10, "better": 21, "worse": 20, "per_seam": -0.07, "interval": [-0.4, 0.33]},
+     "need12": {"heard": 4304, "ms": 16259, "seams": 68, "wrong": 144, "missing": 154, "extra": 41, "edits": 339, "words": 4417, "places": 68, "right": 4119, "lost": 60, "gained": 18, "added": 47, "added_extra": 5, "better": 0, "worse": 5, "per_seam": 0.09, "interval": [0.01, 0.21]},
+     "now": {"heard": 4308, "ms": 16236, "seams": 68, "wrong": 144, "missing": 149, "extra": 40, "edits": 333, "words": 4417, "places": 68, "right": 4124, "lost": 57, "gained": 20, "added": 41, "added_extra": 4},
+     "uncut": {"heard": 4316, "ms": 15943, "seams": 0, "wrong": 119, "missing": 137, "extra": 36, "edits": 292, "words": 4417, "places": 68, "right": 4161, "lost": 0, "gained": 0, "added": 0, "added_extra": 0},
+     "wide12": {"heard": 4309, "ms": 16355, "seams": 68, "wrong": 149, "missing": 155, "extra": 47, "edits": 351, "words": 4417, "places": 68, "right": 4113, "lost": 68, "gained": 20, "added": 59, "added_extra": 11, "better": 6, "worse": 18, "per_seam": 0.26, "interval": [0.14, 0.51]},
+     "wide9": {"heard": 4310, "ms": 16227, "seams": 68, "wrong": 146, "missing": 151, "extra": 44, "edits": 341, "words": 4417, "places": 68, "right": 4120, "lost": 62, "gained": 21, "added": 49, "added_extra": 8, "better": 5, "worse": 11, "per_seam": 0.12, "interval": [0.01, 0.27]}
+    },
+    "whole": {
+     "long12": {"heard": 2422, "ms": 9244, "seams": 27, "wrong": 88, "missing": 97, "extra": 29, "edits": 214, "words": 2490, "places": 19, "right": 2305, "better": 7, "worse": 7, "per_seam": 0.08, "interval": [-0.1, 0.22]},
+     "need12": {"heard": 2415, "ms": 9430, "seams": 27, "wrong": 91, "missing": 96, "extra": 21, "edits": 208, "words": 2490, "places": 19, "right": 2303, "better": 2, "worse": 0, "per_seam": -0.15, "interval": [-0.24, 0.0]},
+     "now": {"heard": 2416, "ms": 9429, "seams": 26, "wrong": 92, "missing": 97, "extra": 23, "edits": 212, "words": 2490, "places": 19, "right": 2301},
+     "wide12": {"heard": 2420, "ms": 9178, "seams": 28, "wrong": 92, "missing": 96, "extra": 26, "edits": 214, "words": 2490, "places": 19, "right": 2302, "better": 3, "worse": 5, "per_seam": 0.08, "interval": [-0.42, 0.44]},
+     "wide9": {"heard": 2424, "ms": 9349, "seams": 26, "wrong": 96, "missing": 96, "extra": 30, "edits": 222, "words": 2490, "places": 19, "right": 2298, "better": 1, "worse": 4, "per_seam": 0.38, "interval": [0.05, 0.61]}
+    }
+   }
+  },
+  "choose": {
+   "cohere": {
+    "spans": {
+     "long12": {"heard": 3428, "ms": 9889, "seams": 45, "wrong": 460, "missing": 229, "extra": 61, "edits": 750, "words": 3596, "places": 45, "right": 2907, "lost": 105, "gained": 67, "added": 45, "added_extra": 7, "better": 17, "worse": 9, "per_seam": -0.07, "interval": [-0.4, 0.41]},
+     "need12": {"heard": 3417, "ms": 10116, "seams": 45, "wrong": 471, "missing": 238, "extra": 59, "edits": 768, "words": 3596, "places": 45, "right": 2887, "lost": 118, "gained": 60, "added": 63, "added_extra": 5, "better": 0, "worse": 4, "per_seam": 0.33, "interval": [0.0, 0.86]},
+     "now": {"heard": 3408, "ms": 10114, "seams": 45, "wrong": 455, "missing": 243, "extra": 55, "edits": 753, "words": 3596, "places": 45, "right": 2898, "lost": 110, "gained": 63, "added": 48, "added_extra": 1},
+     "uncut": {"heard": 3443, "ms": 11139, "seams": 0, "wrong": 444, "missing": 207, "extra": 54, "edits": 705, "words": 3596, "places": 45, "right": 2945, "lost": 0, "gained": 0, "added": 0, "added_extra": 0},
+     "wide12": {"heard": 3431, "ms": 11000, "seams": 45, "wrong": 479, "missing": 222, "extra": 57, "edits": 758, "words": 3596, "places": 45, "right": 2895, "lost": 109, "gained": 59, "added": 53, "added_extra": 3, "better": 6, "worse": 7, "per_seam": 0.11, "interval": [-0.5, 0.8]},
+     "wide9": {"heard": 3428, "ms": 10252, "seams": 45, "wrong": 471, "missing": 217, "extra": 49, "edits": 737, "words": 3596, "places": 45, "right": 2908, "lost": 101, "gained": 64, "added": 32, "added_extra": -5, "better": 6, "worse": 2, "per_seam": -0.36, "interval": [-0.92, 0.08]}
+    },
+    "whole": {
+     "long12": {"heard": 2835, "ms": 8268, "seams": 33, "wrong": 404, "missing": 237, "extra": 31, "edits": 672, "words": 3041, "places": 23, "right": 2400, "better": 6, "worse": 6, "per_seam": 0.48, "interval": [-1.2, 2.77]},
+     "need12": {"heard": 2868, "ms": 7917, "seams": 30, "wrong": 398, "missing": 217, "extra": 44, "edits": 659, "words": 3041, "places": 23, "right": 2426, "better": 0, "worse": 1, "per_seam": 0.03, "interval": [0.0, 0.09]},
+     "now": {"heard": 2866, "ms": 7789, "seams": 29, "wrong": 395, "missing": 219, "extra": 44, "edits": 658, "words": 3041, "places": 23, "right": 2427},
+     "wide12": {"heard": 2873, "ms": 7964, "seams": 30, "wrong": 398, "missing": 211, "extra": 43, "edits": 652, "words": 3041, "places": 23, "right": 2432, "better": 4, "worse": 3, "per_seam": -0.21, "interval": [-0.64, 0.24]},
+     "wide9": {"heard": 2866, "ms": 7973, "seams": 30, "wrong": 396, "missing": 218, "extra": 43, "edits": 657, "words": 3041, "places": 23, "right": 2427, "better": 2, "worse": 2, "per_seam": -0.03, "interval": [-0.33, 0.29]}
+    }
+   },
+   "sensevoice": {
+    "spans": {
+     "long12": {"heard": 2510, "ms": 7115, "seams": 30, "wrong": 212, "missing": 155, "extra": 29, "edits": 396, "words": 2636, "places": 30, "right": 2269, "lost": 48, "gained": 43, "added": 3, "added_extra": -2, "better": 9, "worse": 9, "per_seam": 0.03, "interval": [-0.31, 0.43]},
+     "need12": {"heard": 2515, "ms": 7078, "seams": 30, "wrong": 225, "missing": 148, "extra": 27, "edits": 400, "words": 2636, "places": 30, "right": 2263, "lost": 53, "gained": 42, "added": 7, "added_extra": -4, "better": 1, "worse": 2, "per_seam": 0.17, "interval": [0.0, 0.38]},
+     "now": {"heard": 2517, "ms": 7073, "seams": 30, "wrong": 220, "missing": 147, "extra": 28, "edits": 395, "words": 2636, "places": 30, "right": 2269, "lost": 49, "gained": 44, "added": 2, "added_extra": -3},
+     "uncut": {"heard": 2501, "ms": 7000, "seams": 0, "wrong": 196, "missing": 166, "extra": 31, "edits": 393, "words": 2636, "places": 30, "right": 2274, "lost": 0, "gained": 0, "added": 0, "added_extra": 0},
+     "wide12": {"heard": 2520, "ms": 7092, "seams": 30, "wrong": 230, "missing": 149, "extra": 33, "edits": 412, "words": 2636, "places": 30, "right": 2257, "lost": 56, "gained": 39, "added": 19, "added_extra": 2, "better": 3, "worse": 5, "per_seam": 0.57, "interval": [-0.11, 1.92]},
+     "wide9": {"heard": 2517, "ms": 7081, "seams": 30, "wrong": 228, "missing": 147, "extra": 28, "edits": 403, "words": 2636, "places": 30, "right": 2261, "lost": 56, "gained": 43, "added": 10, "added_extra": -3, "better": 2, "worse": 4, "per_seam": 0.27, "interval": [0.0, 0.77]}
+    },
+    "whole": {
+     "long12": {"heard": 1710, "ms": 4896, "seams": 12, "wrong": 127, "missing": 136, "extra": 13, "edits": 276, "words": 1833, "places": 11, "right": 1570, "better": 3, "worse": 6, "per_seam": 1.36, "interval": [-0.23, 3.2]},
+     "need12": {"heard": 1709, "ms": 4922, "seams": 12, "wrong": 115, "missing": 136, "extra": 12, "edits": 263, "words": 1833, "places": 11, "right": 1582, "better": 0, "worse": 1, "per_seam": 0.18, "interval": [0.0, 0.43]},
+     "now": {"heard": 1709, "ms": 4920, "seams": 11, "wrong": 113, "missing": 136, "extra": 12, "edits": 261, "words": 1833, "places": 11, "right": 1584},
+     "wide12": {"heard": 1707, "ms": 4907, "seams": 12, "wrong": 117, "missing": 138, "extra": 12, "edits": 267, "words": 1833, "places": 11, "right": 1578, "better": 0, "worse": 2, "per_seam": 0.55, "interval": [0.0, 1.4]},
+     "wide9": {"heard": 1707, "ms": 4907, "seams": 12, "wrong": 117, "missing": 138, "extra": 12, "edits": 267, "words": 1833, "places": 11, "right": 1578, "better": 0, "worse": 2, "per_seam": 0.55, "interval": [0.0, 1.4]}
+    }
+   }
+  }
+ },
+ "windows": {
+  "check": {
+   "cohere": {
+    "whole": {
+     "now": {"heard": 3891, "ms": 9658, "seams": 47, "wrong": 187, "missing": 142, "extra": 86, "edits": 415, "words": 3947, "places": 35, "right": 3618},
+     "window30": {"heard": 3900, "ms": 9545, "seams": 35, "wrong": 196, "missing": 141, "extra": 94, "edits": 431, "words": 3947, "places": 35, "right": 3610, "better": 7, "worse": 12, "per_seam": 0.34, "interval": [-0.26, 0.7]},
+     "window35": {"heard": 3896, "ms": 9555, "seams": 24, "wrong": 186, "missing": 137, "extra": 86, "edits": 409, "words": 3947, "places": 35, "right": 3624, "better": 10, "worse": 9, "per_seam": -0.13, "interval": [-0.8, 0.49]}
+    }
+   },
+   "qwen": {
+    "whole": {
+     "now": {"heard": 3854, "ms": 157292, "seams": 47, "wrong": 185, "missing": 156, "extra": 61, "edits": 402, "words": 3949, "places": 35, "right": 3608},
+     "window30": {"heard": 3853, "ms": 139467, "seams": 35, "wrong": 209, "missing": 158, "extra": 62, "edits": 429, "words": 3949, "places": 35, "right": 3582, "better": 6, "worse": 12, "per_seam": 0.57, "interval": [-0.07, 1.94]},
+     "window40": {"heard": 3847, "ms": 144179, "seams": 17, "wrong": 222, "missing": 163, "extra": 61, "edits": 446, "words": 3949, "places": 35, "right": 3564, "better": 7, "worse": 10, "per_seam": 0.94, "interval": [-0.17, 3.28]},
+     "window60": {"heard": 3840, "ms": 150048, "seams": 4, "wrong": 217, "missing": 169, "extra": 60, "edits": 446, "words": 3949, "places": 35, "right": 3563, "better": 5, "worse": 10, "per_seam": 0.94, "interval": [-0.16, 3.37]},
+     "window90": {"heard": 3737, "ms": 148436, "seams": 0, "wrong": 213, "missing": 270, "extra": 58, "edits": 541, "words": 3949, "places": 35, "right": 3466, "better": 5, "worse": 10, "per_seam": 2.96, "interval": [0.03, 5.25]}
+    }
+   }
+  },
+  "choose": {
+   "cohere": {
+    "whole": {
+     "now": {"heard": 2866, "ms": 7873, "seams": 29, "wrong": 395, "missing": 224, "extra": 44, "edits": 663, "words": 3046, "places": 23, "right": 2427},
+     "window30": {"heard": 2832, "ms": 9494, "seams": 16, "wrong": 381, "missing": 248, "extra": 34, "edits": 663, "words": 3046, "places": 23, "right": 2417, "better": 9, "worse": 5, "per_seam": 0.0, "interval": [-1.35, 1.63]},
+     "window35": {"heard": 2877, "ms": 10144, "seams": 13, "wrong": 406, "missing": 209, "extra": 40, "edits": 655, "words": 3046, "places": 23, "right": 2431, "better": 8, "worse": 6, "per_seam": -0.28, "interval": [-1.11, 0.35]}
+    }
+   },
+   "qwen": {
+    "whole": {
+     "now": {"heard": 2919, "ms": 115841, "seams": 29, "wrong": 308, "missing": 226, "extra": 46, "edits": 580, "words": 3099, "places": 23, "right": 2565},
+     "window30": {"heard": 2934, "ms": 115559, "seams": 16, "wrong": 327, "missing": 213, "extra": 48, "edits": 588, "words": 3099, "places": 23, "right": 2559, "better": 10, "worse": 6, "per_seam": 0.28, "interval": [-0.73, 1.06]},
+     "window40": {"heard": 2938, "ms": 115533, "seams": 10, "wrong": 307, "missing": 214, "extra": 53, "edits": 574, "words": 3099, "places": 23, "right": 2578, "better": 10, "worse": 9, "per_seam": -0.21, "interval": [-1.77, 0.97]},
+     "window60": {"heard": 2951, "ms": 123337, "seams": 0, "wrong": 364, "missing": 207, "extra": 59, "edits": 630, "words": 3099, "places": 23, "right": 2528, "better": 11, "worse": 7, "per_seam": 1.72, "interval": [-1.0, 4.06]},
+     "window90": {"heard": 2951, "ms": 123337, "seams": 0, "wrong": 364, "missing": 207, "extra": 59, "edits": 630, "words": 3099, "places": 23, "right": 2528, "better": 11, "worse": 7, "per_seam": 1.72, "interval": [-1.0, 4.06]}
+    }
+   }
+  }
+ },
+ "seams": {
+  "cohere": {
+   "all": {"seams": 132, "intact": 64, "added": 123, "lost": 236, "gained": 99, "lost_near": 29, "gained_near": 11},
+   "pause over 0.5 s": {"seams": 63, "intact": 32, "added": 78, "lost": 129, "gained": 51, "lost_near": 10, "gained_near": 10},
+   "pause 0.2 to 0.5 s": {"seams": 57, "intact": 24, "added": 40, "lost": 99, "gained": 45, "lost_near": 18, "gained_near": 1},
+   "pause under 0.2 s": {"seams": 12, "intact": 8, "added": 5, "lost": 8, "gained": 3, "lost_near": 1, "gained_near": 0}
+  },
+  "qwen": {
+   "all": {"seams": 69, "intact": 36, "added": -3, "lost": 101, "gained": 81, "lost_near": 23, "gained_near": 9},
+   "pause over 0.5 s": {"seams": 35, "intact": 20, "added": -26, "lost": 58, "gained": 62, "lost_near": 13, "gained_near": 6},
+   "pause 0.2 to 0.5 s": {"seams": 28, "intact": 13, "added": 6, "lost": 24, "gained": 16, "lost_near": 6, "gained_near": 3},
+   "pause under 0.2 s": {"seams": 6, "intact": 3, "added": 17, "lost": 19, "gained": 3, "lost_near": 4, "gained_near": 0}
+  },
+  "sensevoice": {
+   "all": {"seams": 98, "intact": 43, "added": 43, "lost": 106, "gained": 64, "lost_near": 17, "gained_near": 7},
+   "pause over 0.5 s": {"seams": 42, "intact": 21, "added": 7, "lost": 35, "gained": 29, "lost_near": 4, "gained_near": 3},
+   "pause 0.2 to 0.5 s": {"seams": 51, "intact": 22, "added": 28, "lost": 61, "gained": 33, "lost_near": 11, "gained_near": 4},
+   "pause under 0.2 s": {"seams": 5, "intact": 0, "added": 8, "lost": 10, "gained": 2, "lost_near": 2, "gained_near": 0}
+  }
+ }
+}
