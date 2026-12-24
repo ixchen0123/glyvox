@@ -156,6 +156,7 @@ jobs:
           python3 -B scripts/verify-native-checks.py --typecheck --app "$app"
 
       - name: Run the credential-free Core suite
+        id: core
         # Same allowlist as pnpm test:local; API-key, cloud-provider and Keychain
         # suites stay out of it (the next step runs some). Also checks the SwiftPM pins and the mandatory
         # insertion regressions in the executed xcresult.
@@ -165,10 +166,14 @@ jobs:
         # Requests, replies and failures of every cloud provider, from the products
         # the step above built. Keys are made up and every reply comes from the test
         # itself: nothing here reads a secret, the Keychain or the network.
+        # A failed test above must not hide what this step and the next would find, so
+        # both run whenever the tests compiled, and never after a cancelled run (AD-350).
+        if: ${{ !cancelled() && steps.core.outputs.tests-built == 'true' }}
         timeout-minutes: 15
         run: python3 scripts/test-local-e2e.py --provider-keys --unsigned --timeout 780 --output "$RUNNER_TEMP/provider-keys"
 
       - name: Verify the release and vault script contracts
+        if: ${{ !cancelled() && steps.core.outputs.tests-built == 'true' }}
         run: |
           python3 -B scripts/test-insertion-regressions.py
           python3 -B scripts/test-live-insertion.py

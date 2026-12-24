@@ -248,6 +248,22 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(options, {'env': {'HOME': '/fixture'}, 'timeout': release.SHORT_TEST_SECONDS})
             self.assertEqual(report['found'], ('short-tests.xcresult', 'tests.xcresult', ['free True']))
 
+    def test_github_checks_the_rest_after_a_failed_test_but_not_after_a_failed_build(self):
+        runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
+        with tempfile.TemporaryDirectory() as scratch:
+            log, output = Path(scratch) / 'tests.log', Path(scratch) / 'output'
+            for text, built in [('Testing started\n** TEST FAILED **\n', 'true'), ('** TEST SUCCEEDED **\n\nTesting started\n', 'true'),
+                                ('Testing failed:\n\tTesting cancelled because the build failed.\n\n** TEST FAILED **\n', 'false'), ('', 'false')]:
+                log.write_text(text)
+                output.write_text('')
+                runner['report_built_tests'](log, output)
+                self.assertEqual(output.read_text(), f'tests-built={built}\n', text)
+        workflow = (Path(release.__file__).resolve().parents[1] / '.github/workflows/ci.yml').read_text()
+        steps = {step.split('\n')[0]: step for step in workflow.split('      - name: ')[1:]}
+        self.assertIn('\n        id: core\n', steps['Run the credential-free Core suite'])
+        for name in ('Run the provider tests with stand-in keys', 'Verify the release and vault script contracts'):
+            self.assertIn("\n        if: ${{ !cancelled() && steps.core.outputs.tests-built == 'true' }}\n", steps[name])
+
     def test_length_dependent_tests_are_found_in_the_sources(self):
         runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
         with tempfile.TemporaryDirectory() as scratch:

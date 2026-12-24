@@ -283,6 +283,16 @@ def verify_app_tests(tree):
     return {'target': APP_TEST_TARGET, 'passed': len(results), 'controlPassed': len(control), 'experiments': sorted(required)}
 
 
+def report_built_tests(log, output=None):
+    """Tell GitHub whether the tests compiled: Xcode exits with 65 for a failed build and a failed test alike.
+    Only a run whose build succeeded says that testing started."""
+    built = re.search(r"^Testing started", Path(log).read_text(errors="replace"), re.MULTILINE) is not None
+    if output := output or os.environ.get("GITHUB_OUTPUT"):
+        with open(output, "a") as file:
+            file.write(f"tests-built={str(built).lower()}\n")
+    return built
+
+
 def test_tree(result):
     return json.loads(subprocess.run(['xcrun', 'xcresulttool', 'get', 'test-results', 'tests', '--path', str(result)],
                                      check=True, text=True, capture_output=True).stdout)
@@ -350,6 +360,7 @@ def main():
                 process.wait(timeout=5)
             code = 124
     print(f"xcodebuild exit: {code}; see {output / 'tests.log'}", flush=True)
+    report_built_tests(output / "tests.log")
     if args.provider_keys:
         if code == 0:
             try:
