@@ -187,10 +187,57 @@ final class MeetingControllerTests: XCTestCase {
         try writer.append([Float](repeating: 0.2, count: 16_000), track: .system, at: 0)
         let relaunched = controller()
         XCTAssertEqual(relaunched.drafts.count, 1)
-        XCTAssertNotNil(relaunched.unseenStop)
+        XCTAssertEqual(relaunched.unseenStop, "Any captured audio remains available for recovery in Transcribe.")
         XCTAssertEqual(told, [])
         relaunched.noteStopSeen()
         XCTAssertNil(relaunched.unseenStop)
+    }
+
+    /// AD-313: a recording cut off before any audio arrived has nothing to recover, so its row goes away.
+    func testRecoveringAnEmptyRecordingSaysSoAndRemovesIt() async throws {
+        let empty = try MeetingAudioWriter(directory: root, microphone: true).id
+        let relaunched = controller()
+        XCTAssertEqual(relaunched.drafts.map(\.id), [empty])
+        XCTAssertEqual(relaunched.unseenStop, "Nothing was recorded.", "The menu promises no audio")
+        relaunched.recover(relaunched.drafts[0])
+        await relaunched.recovered()
+        XCTAssertEqual(relaunched.issue, "Nothing was recorded, so this empty recording was removed.")
+        XCTAssertNil(relaunched.saved)
+        XCTAssertTrue(relaunched.drafts.isEmpty)
+        XCTAssertNil(relaunched.recoveryIssue)
+        XCTAssertTrue(try history.recordings().entries.isEmpty)
+        XCTAssertTrue(controller().drafts.isEmpty, "It stays away after a restart")
+    }
+
+    /// Anything that might be audio stays: one byte, a file that cannot be read, or one that is missing.
+    func testRecoveryKeepsWhateverItCannotCallEmpty() async throws {
+        for damage in ["one byte", "locked", "missing"] {
+            let id = try MeetingAudioWriter(directory: root, microphone: true).id
+            let track = root.appendingPathComponent("MeetingStaging/\(id)/system.pcm")
+            switch damage {
+            case "one byte": try Data([1]).write(to: track)
+            case "locked": try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: track.path)
+            default: try FileManager.default.removeItem(at: track)
+            }
+            let relaunched = controller()
+            let draft = try XCTUnwrap(relaunched.drafts.first { $0.id == id }, damage)
+            relaunched.recover(draft)
+            await relaunched.recovered()
+            XCTAssertNil(relaunched.saved, damage)
+            XCTAssertNotEqual(relaunched.issue, "Nothing was recorded, so this empty recording was removed.", damage)
+            XCTAssertTrue(relaunched.drafts.contains { $0.id == id }, damage)
+        }
+    }
+
+    /// A save that fails with nothing captured leaves no row, so it must not send anyone to recover it.
+    func testFailedSaveWithoutAudioPromisesNothingToRecover() async throws {
+        let controller = controller(silent: true, stopFailure: CocoaError(.fileWriteOutOfSpace))
+        try await record(with: controller)
+        await controller.stop()
+        XCTAssertEqual(controller.issue, MeetingError.noAudio.localizedDescription)
+        XCTAssertEqual(told, ["Nothing was recorded."])
+        XCTAssertTrue(controller.drafts.isEmpty)
+        XCTAssertNil(controller.recoveryIssue)
     }
 
     func testContainerListensForRecordingsThatEndByThemselves() {

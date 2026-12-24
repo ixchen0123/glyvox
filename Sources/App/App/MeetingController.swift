@@ -30,11 +30,14 @@ final class MeetingController {
     @ObservationIgnored var onUnexpectedStop: ((String) -> Void)?
     private var stopNotice: String?
     private var draftsSeen = false
+    /// False when every draft was cut off before any audio arrived. One that cannot be checked counts as audio.
+    private var draftsHoldAudio = false
     /// What the menu keeps until Transcribe has been open: that notice, or recordings a
     /// crash or restart cut off.
     var unseenStop: String? {
         stopNotice ?? (draftsSeen || drafts.isEmpty || isBusy ? nil
-            : String(localized: "Any captured audio remains available for recovery in Transcribe."))
+            : draftsHoldAudio ? String(localized: "Any captured audio remains available for recovery in Transcribe.")
+            : String(localized: "Nothing was recorded."))
     }
     /// Display-only live transcript (AD-084). The saved transcript still comes
     /// from the post-recording job; this text is never stored.
@@ -76,6 +79,7 @@ final class MeetingController {
         do {
             let scan = try MeetingAudioStore.scanDrafts(in: directory)
             drafts = scan.drafts
+            draftsHoldAudio = drafts.contains { (try? MeetingAudioStore.isEmpty(id: $0.id, directory: directory)) != true }
             recoveryIssue = scan.unreadable > 0 ? String(localized: "\(scan.unreadable) unfinished recordings could not be read. Check folder access. Other recordings can still be recovered. Remove Audio Files in Settings clears the unreadable ones, but it also deletes all your saved audio.") : nil
         } catch { recoveryIssue = FailureText.because(String(localized: "Unfinished recordings could not be checked. Your saved recordings are not affected."), error) }
     }
@@ -129,7 +133,7 @@ final class MeetingController {
                 issue = error is CancellationError ? issue ?? String(localized: "Recording start cancelled.") : MeetingError.notStarted(error)
                 if let capture = session {
                     _ = try? await capture.stop(reason: issue)
-                    try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
+                    _ = try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
                 }
                 session = nil; finish(); refreshDrafts()
             }
@@ -219,17 +223,15 @@ final class MeetingController {
             issue = reason ?? saved?.captureIssue
             notice = reason.map { Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: $0) }
         } catch MeetingError.noAudio {
-            // Nothing arrived, so nothing waits for recovery.
-            issue = MeetingError.noAudio.localizedDescription
-            // A reason that says where the audio is does not hold here.
-            notice = reason.map(Self.namesPage) == true ? issue
-                : FailureText.sentences(reason ?? "", String(localized: "Nothing was recorded."))
-            try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
+            _ = try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
+            notice = nothingArrived(reason)
+        } catch where (try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)) == true {
+            // Saving failed, but there was nothing to save or recover.
+            notice = nothingArrived(reason)
         } catch {
             issue = Self.adding(String(localized: "Any captured audio remains available for recovery in Transcribe."), to: MeetingError.notSaved(error))
             // A failed save is told even when the user stopped the recording.
             notice = issue
-            try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
         }
         session = nil; finish(); refreshDrafts()
         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
@@ -237,6 +239,13 @@ final class MeetingController {
         guard let notice else { return }
         stopNotice = notice
         onUnexpectedStop?(notice)
+    }
+    /// Nothing arrived, so nothing waits for recovery.
+    private func nothingArrived(_ reason: String?) -> String? {
+        issue = MeetingError.noAudio.localizedDescription
+        // A reason that says where the audio is does not hold here.
+        return reason.map(Self.namesPage) == true ? issue
+            : FailureText.sentences(reason ?? "", String(localized: "Nothing was recorded."))
     }
     /// Says where the audio is once: some reasons already name the page.
     private static func adding(_ whereabouts: String, to reason: String) -> String {
@@ -254,6 +263,8 @@ final class MeetingController {
                 let history = history; let directory = directory
                 saved = try await Task.detached { try MeetingAudioStore.recover(draft, directory: directory, history: history, interrupted: true) }.value
                 issue = saved?.captureIssue
+            } catch MeetingError.noAudio where (try? MeetingAudioStore.discardEmpty(id: draft.id, directory: directory)) == true {
+                issue = String(localized: "Nothing was recorded, so this empty recording was removed.")
             } catch { issue = MeetingError.notSaved(error) }
         }
     }

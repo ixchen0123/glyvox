@@ -48,11 +48,17 @@ public final class MeetingAudioWriter {
         draft = MeetingDraft(id: UUID().uuidString, createdAt: Date(), microphone: microphone)
         folder = root.appendingPathComponent(draft.id, isDirectory: true)
         try MeetingAudioStore.ensureDirectory(folder)
-        try MeetingAudioStore.save(draft, in: folder)
-        for track in MeetingTrack.allCases {
-            let url = folder.appendingPathComponent(track.rawValue + ".pcm")
-            guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw MeetingError.storage }
-            handles[track] = try FileHandle(forWritingTo: url)
+        do {
+            try MeetingAudioStore.save(draft, in: folder)
+            for track in MeetingTrack.allCases {
+                let url = folder.appendingPathComponent(track.rawValue + ".pcm")
+                guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw MeetingError.storage }
+                handles[track] = try FileHandle(forWritingTo: url)
+            }
+        } catch {
+            // This folder is new and nothing was captured. Left with a missing track, it could never be recovered.
+            try? FileManager.default.removeItem(at: folder)
+            throw error
         }
     }
     deinit { for handle in handles.values { try? handle.close() } }
@@ -221,15 +227,31 @@ public enum MeetingAudioStore {
         try FileManager.default.removeItem(at: folder)
         return asset
     }
-    public static func discardEmpty(id: String, directory: URL) throws {
-        guard UUID(uuidString: id) != nil else { throw MeetingError.storage }
-        let root = directory.appendingPathComponent("MeetingStaging"); try ensureDirectory(root)
-        let folder = root.appendingPathComponent(id); try ensureDirectory(folder)
+    /// Whether both track files are there without a single byte. A file that cannot be checked throws.
+    public static func isEmpty(id: String, directory: URL) throws -> Bool {
+        let folder = try stagingFolder(id: id, directory: directory)
         for track in MeetingTrack.allCases {
             let url = folder.appendingPathComponent(track.rawValue + ".pcm"); try regular(url)
-            guard (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue == 0 else { return }
+            guard (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue == 0 else { return false }
         }
-        try FileManager.default.removeItem(at: folder)
+        return true
+    }
+    /// Removes a draft only when it is empty, and says whether it did.
+    @discardableResult
+    public static func discardEmpty(id: String, directory: URL) throws -> Bool {
+        guard try isEmpty(id: id, directory: directory) else { return false }
+        try FileManager.default.removeItem(at: stagingFolder(id: id, directory: directory))
+        return true
+    }
+    /// Never creates the folder: an empty one without its session would count as an unreadable recording.
+    private static func stagingFolder(id: String, directory: URL) throws -> URL {
+        guard UUID(uuidString: id) != nil else { throw MeetingError.storage }
+        let root = directory.appendingPathComponent("MeetingStaging")
+        let folder = root.appendingPathComponent(id)
+        for url in [root, folder] {
+            guard try FileManager.default.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType == .typeDirectory else { throw MeetingError.storage }
+        }
+        return folder
     }
     public static func removeDrafts(in directory: URL) throws {
         let root = directory.appendingPathComponent("MeetingStaging")

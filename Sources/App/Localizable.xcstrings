@@ -23168,6 +23168,34 @@
         }
       }
     },
+    "Nothing was recorded, so this empty recording was removed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se grabó nada, así que se eliminó esta grabación vacía."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も録音されていなかったため、この空の録音を削除しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有录到声音，已移除这条空录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有錄到聲音，已移除這筆空的錄音。"
+          }
+        }
+      }
+    },
     "Nothing was recorded." : {
       "localizations" : {
         "es" : {

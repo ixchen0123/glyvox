@@ -85,7 +85,10 @@ and waits for finalization. After a process interruption, Transcribe lists
 individual dated drafts with a Recover Recording action. `scanDrafts` isolates
 unreadable session metadata, preserving corrupt files while listing other valid
 drafts. A separate recovery issue offers Retry to rescan. Recovery saves the
-available audio without creating a transcript.
+available audio without creating a transcript. A draft cut off before any audio
+arrived has nothing to save: recovering it says so and removes it. Only a draft whose
+two track files are both there and hold no byte is removed; one byte, a missing file
+or a file that cannot be read keeps it.
 
 `MeetingFailure.swift` words each failure by the step it happened in: before a
 recording nothing exists, during one everything until then is kept, and after a
@@ -102,7 +105,8 @@ recording window is None. `ScreenPresence` holds it while the Mac or its display
 sleep or the session is locked. A save that fails is told the same way, also after
 the user's own stop; a normal stop and Quit say nothing. The menu keeps Recording
 Stopped… until Transcribe is the page in an active window. Drafts found at launch
-use the same menu item without a message.
+use the same menu item without a message; it promises audio to recover only when one
+of them holds some.
 
 ## Transcription and deletion
 

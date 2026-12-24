@@ -198,7 +198,9 @@ enum RecordingHandlers {
         meeting.recover(draft)
         await meeting.recovered()
         guard let asset = meeting.saved else {
-            throw ControlError(.internal, meeting.issue ?? "The recording could not be recovered. Its audio is still there.", next: next)
+            // An empty draft is removed, so nothing is left to retry.
+            let isKept = meeting.drafts.contains { $0.id == draft.id }
+            throw ControlError(isKept ? .internal : .notFound, meeting.issue ?? "The recording could not be recovered. Its audio is still there.", next: next)
         }
         if let issue = meeting.issue { context.notice(issue) }
         return ControlResult(["transcript": saved(asset, title: try await title(of: asset, context))])

@@ -513,6 +513,14 @@ final class ControlLibraryTests: XCTestCase {
         let saved = try await run("record recover").data["transcript"]?.objectValue
         XCTAssertNotNil(try history.recording(id: try XCTUnwrap(saved?["id"]?.stringValue)))
         XCTAssertEqual(meeting.drafts.count, 0)
+        // One without any audio is removed instead, and only that one (AD-313).
+        let empty = try MeetingAudioWriter(directory: meeting.directory, microphone: true)
+        let other = try MeetingAudioWriter(directory: meeting.directory, microphone: true)
+        try other.append(Self.samples, track: .microphone, at: 0)
+        let nothing = await error("record recover", ["draft": .string(empty.id)])
+        XCTAssertEqual(nothing?.code, .notFound)
+        XCTAssertEqual(nothing?.message, "Nothing was recorded, so this empty recording was removed.")
+        XCTAssertEqual(meeting.drafts.map(\.id), [other.id])
     }
 
     func testCleanupOnlyCountsAndAsks() async throws {
