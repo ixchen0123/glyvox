@@ -1706,11 +1706,11 @@ while setup is open; Set Up Later discards that pending choice. Shortcut practic
 lights the real key caps through local event monitors and pauses dictation through
 `HotkeyService.rehearsing`, independent of the recorder's suspension; Try It also
 pauses until the chosen engine is usable. Permissions preview only the microphone
-dictation will use and update Accessibility by themselves. Practice temporarily
-disables refinement and uses cursor insertion. It resolves the explicitly selected
+dictation will use and update Accessibility by themselves. Practice never writes a setting (AD-347):
+`AppSettings.recordingRefinement` and `effectiveProfile` (which also sets the destination)
+answer differently while it runs, so nothing needs restoring after a quit or crash. It resolves the explicitly selected
 app-default speech config through the shared AppSettings resolver, temporarily
-ignoring saved profile bindings without mutating them. Restore returning users'
-refinement and output settings on exit and after restart. Ready offers refinement
+ignoring saved profile bindings without mutating them. Ready offers refinement
 after practice (AD-244): Apple Intelligence when the system reports it available and it can
 write the speech language (`AppleIntelligenceRefiner.unsupportedLanguageName`, the
 selected language or the first preferred one under Auto), else an installed Claude Code or
@@ -1725,8 +1725,7 @@ plainly (renders inject a language code with
 (Apple Intelligence & Siri) and keep setup open. When the saved active profile skips refinement (Verbatim), say
 it keeps exact words and that the provider tidies profiles that refine; never
 change profiles there. Never ask for a key, download or prompt there, and never replace
-a returning user's other provider. `AppSettings.chooseRefinement` updates the
-practice restore snapshot while practice runs. Availability uses
+a returning user's other provider. Availability uses
 `AppleIntelligenceRefiner.availability`; renders and fixtures inject it with
 `GLYVOX_RENDER_APPLE_INTELLIGENCE` (`onboarding-done-ai-*` render states; a
 `-verbatim` suffix activates Verbatim). Home renders take
@@ -1743,6 +1742,14 @@ renders; `native-ui` walks the production flow with injected permissions and rea
 key events, and completes Try It through the real pipeline with fake capture and
 speech (`AppContainer.DictationBoundary`). It never proves a real microphone or
 shortcut.
+The speech model chosen last wins, whichever download ends first. `AppSettings.noteSpeechChoice`
+alone knows which choice is the newest: choosing an installed model goes through `chooseSpeech`,
+and every button or command that downloads a model to use it notes the choice first and asks
+`isNewest` when it arrives. Never compare settings instead. The arriving model keeps the current
+language; one that lacks that language stays chosen until the language fits. What the setup
+window's buttons do lives in `OnboardingFlow`. A change to it, `OnboardingProgress` or practice runs
+`SetupSequenceTests` with `GLYVOX_LONG_TESTS=1`; keep the shortest sequence of each fault as a fixed
+test. Fixtures use `HotkeySystem.inert` and never register a shortcut.
 
 ## Experimental features
 
@@ -1906,6 +1913,9 @@ it is that folder unless the test bundle or its checkout is on another volume, w
 is a per-process folder on that volume, removed at exit. Only three kinds of test
 use the system folder: Unix sockets (paths hold 103 bytes), installers (they refuse an
 app below `/Volumes`) and checks of what the app itself leaves there.
+Tests never use this Mac's own speech models (AD-350): App tests start with an empty model folder,
+which `TestBundleSetup` checks after each test; a Core test that asks what is installed, downloads
+or deletes calls `TestScratch.useModels(in:)` first.
 Tests open settings only through `TestScratch.defaults(_:)` and Debug tools through
 `DebugScratch.defaults(_:)`, never `UserDefaults(suiteName:)`: a named suite leaves a file in
 `~/Library/Preferences` for good, since removing its domain only empties it (AD-302).
@@ -2419,7 +2429,11 @@ identity. Never promise to remove old path-based Accessibility entries. Tests us
 disposable roots and fake credentials/permission steps. See `docs/data-cleanup.md`. A cleanup begins only once its record is on disk, and
 can always be ended: Retry, or Stop Cleanup, which keeps what is not removed yet (AD-331). After
 Reset, finished or stopped, `needsReopening` refuses all work. Everything Reset changes outside
-the data folder goes through `ResetActions`; tests pass stand-ins. A change to `DataCleanup.swift`
+the data folder goes through `ResetActions`; tests pass stand-ins. Reset looks whether what it
+deleted is gone (AD-346): settings only through `PreferenceReset`, which asks macOS and the file,
+clears once more and otherwise fails with Retry. macOS writes that file up to ten seconds late;
+meanwhile only new names that begin with `NSWindow Frame` are not leftovers. A mark that must
+survive goes in `AppResetAdapters.resetMarks`. Never log a setting's name or value. A change to `DataCleanup.swift`
 or `AppDataCleanup.swift` runs `CleanupSequenceTests` with `GLYVOX_LONG_TESTS=1`; keep the shortest
 sequence of each fault as a fixed test.
 Retranscription uses a review-only pipeline policy, including explicit retries;
