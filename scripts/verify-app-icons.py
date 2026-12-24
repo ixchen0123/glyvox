@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from standalone_sources import compile_fixture
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -21,21 +23,20 @@ def main():
     repo = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix="glyvox-icon-verification-") as temporary:
         executable = Path(temporary) / "verify-app-icons"
-        command = ["xcrun", "swiftc", "-parse-as-library",
-                   str(repo / "Sources/App/App/AppIconController.swift"),
+        command = [str(repo / "Sources/App/App/AppIconController.swift"),
                    str(repo / "scripts/verify-app-icons.swift"),
                    "-I", str(build), "-I", str(build / "include"),
                    "-F", str(build / "PackageFrameworks"), "-framework", "GlyvoxCore",
                    "-Xlinker", "-rpath", "-Xlinker", str(build / "PackageFrameworks"),
-                   "-Xlinker", "-rpath", "-Xlinker", str(app / "Contents/Frameworks"),
-                   "-o", str(executable)]
+                   "-Xlinker", "-rpath", "-Xlinker", str(app / "Contents/Frameworks")]
         # Clang dependencies of the prebuilt Swift module need their module maps.
         yyjson = derived / "Build/Intermediates.noindex/yyjson.build/Debug/yyjson-t.build/yyjson.modulemap"
         command += ["-Xcc", "-fmodule-map-file=" + str(yyjson)]
         for module in sorted(packages.rglob("module.modulemap")):
             if ".build" not in module.parts and "Tests" not in module.parts:
                 command += ["-I", str(module.parent)]
-        subprocess.run(command, cwd=repo, check=True)
+        if not compile_fixture(*command, binary=executable, cwd=repo):
+            return
         # The fixture is not inside an app bundle, so SwiftPM's Debug resource
         # lookup is pointed at the GlyvoxCore bundle the build already made.
         environment = dict(os.environ, PACKAGE_RESOURCE_BUNDLE_PATH=str(build))

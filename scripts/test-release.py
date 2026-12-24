@@ -1010,6 +1010,51 @@ class DisposableSettingsTests(unittest.TestCase):
             self.assertEqual({p.name for p in folder.iterdir()}, {f'{name}.plist' for name in others} | {recent.name, link.name})
 
 
+class NativeCheckTests(unittest.TestCase):
+    """No native check may depend on someone remembering it (AD-314)."""
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def setUp(self):
+        self.checks = runpy.run_path(str(self.ROOT / "scripts/verify-native-checks.py"))
+        self.automatic = (self.ROOT / "scripts/release.py").read_text() + (self.ROOT / ".github/workflows/ci.yml").read_text()
+
+    def test_every_check_has_a_place_that_runs_it(self):
+        run = {command[0] for group in ("FIXTURES", "APP_SCRIPTS") for command in self.checks[group].values()}
+        found = {path.name for pattern in ("verify-*.py", "verify-*.swift", "test-*.py")
+                 for path in (self.ROOT / "scripts").glob(pattern)}
+        for name in sorted(found - run - set(self.checks["MANUAL"])):
+            script = Path(name).with_suffix(".py").name  # A Python check compiles the Swift file of its own name.
+            self.assertTrue(script in self.automatic or script in run,
+                            f"Add {name} to scripts/verify-native-checks.py, release.py or CI")
+        self.assertLessEqual(run | set(self.checks["MANUAL"]), found, "A listed check no longer exists")
+
+    def test_every_page_check_in_the_app_is_listed(self):
+        render = (self.ROOT / "Sources/App/Debug/DebugRender.swift").read_text()
+        pages = set(re.findall(r'if pageName == "([^"]+)" \{\n +\w+\.run\(', render))
+        self.assertGreater(len(pages), 5)
+        self.assertLessEqual(pages, {page for page, _ in self.checks["PAGES"].values()})
+
+    def test_checks_that_compile_sources_can_be_typechecked(self):
+        listed = {command[0] for group in ("FIXTURES", "COMPILE_ONLY", "COMPILE_WITH_APP")
+                  for command in self.checks[group].values()}
+        runner = {"standalone_sources.py", "verify-native-checks.py", Path(__file__).name}
+        compiling = {path.name for path in (self.ROOT / "scripts").glob("*.py")
+                     if re.search(r"""["']swiftc["']|compile_fixture\(""", path.read_text())} - runner
+        self.assertLessEqual(compiling, listed, "Compile it in verify-native-checks.py --typecheck too")
+        # These two do no more than compile there, or are safe to run whole.
+        direct = {name for name in compiling if "compile_fixture(" not in (self.ROOT / "scripts" / name).read_text()}
+        self.assertEqual(direct, {"generate-cli-reference.py", "verify-keychain.py"},
+                         "Compile fixtures through standalone_sources.compile_fixture")
+        for files in self.checks["SWIFT"].values():
+            for file in files:
+                self.assertTrue((self.ROOT / "Sources/App/Views" / file).is_file(), file)
+
+    def test_a_page_that_prints_a_failure_does_not_pass(self):
+        self.assertTrue(self.checks["said_pass"]("PASS: search"))
+        self.assertFalse(self.checks["said_pass"]("SETTINGS_SEARCH_OFFSCREEN_FAIL light"))
+        self.assertFalse(self.checks["said_pass"](""))
+
+
 class ReproducibleTests(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[1]
     # Assembled so this file never contains what the check looks for.

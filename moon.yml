@@ -28,11 +28,16 @@ tasks:
     toolchains: system
     deps: [generate]
 
+  native-checks:
+    description: Compile the native checks, whose lists of app files are kept by hand.
+    command: python3 -B scripts/verify-native-checks.py --typecheck
+    toolchains: system
+
   test:
     description: Run GlyvoxCore tests in the app's Xcode build tree.
     command: xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile -collect-test-diagnostics never test
     toolchains: system
-    deps: [generate]
+    deps: [generate, native-checks]
 
   build-release:
     description: Build an optimized Apple Silicon app for packaging.

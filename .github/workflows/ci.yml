@@ -147,6 +147,14 @@ jobs:
             -showBuildSettings 2>/dev/null | awk -F' = ' '/ CODESIGNING_FOLDER_PATH = /{print $2; exit}')"
           python3 scripts/acknowledgements.py check-app --app "$app"
 
+      - name: Compile the native checks
+        # They list production files by hand and run only before a release, so a
+        # source file that moved or gained a dependency must fail here (AD-314).
+        run: |
+          app="$(xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug \
+            -showBuildSettings 2>/dev/null | awk -F' = ' '/ CODESIGNING_FOLDER_PATH = /{print $2; exit}')"
+          python3 -B scripts/verify-native-checks.py --typecheck --app "$app"
+
       - name: Run the credential-free Core suite
         # Same allowlist as pnpm test:local; API-key, cloud-provider and Keychain
         # suites stay excluded. Also checks the SwiftPM pins and the mandatory
@@ -161,6 +169,10 @@ jobs:
           python3 -B scripts/test-release-notes.py
           python3 -B scripts/test-parallel-work.py
           python3 -B scripts/test-prune-artifacts.py
+          python3 -B scripts/test-native-inputs.py
+          python3 -B scripts/test-speed-metrics.py
+          python3 -B scripts/test-swiftpm-lock.py
+          python3 -B scripts/test-vault-check.py
           python3 -B scripts/test-acknowledgements.py
 
       - name: Upload logs

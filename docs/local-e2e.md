@@ -12,10 +12,7 @@ the next scenario. Both scenarios retain feed, archive and signing checks.
 
 ```sh
 python3 scripts/test-local-e2e.py --output /tmp/glyvox-local-tests
-python3 scripts/verify-native-behaviors.py
-python3 scripts/verify-model-lifecycle.py
-python3 scripts/verify-download-progress.py --output /tmp/glyvox-download-progress
-python3 scripts/verify-native-ui-controls.py --output /tmp/glyvox-ui-controls
+python3 scripts/verify-native-checks.py --app "<DerivedData>/Build/Products/Debug/Glyvox Debug.app"
 python3 -B scripts/test-release.py -v
 python3 -B scripts/test-swiftpm-lock.py -v
 python3 -B scripts/test-prompt-gate.py -v
@@ -68,6 +65,20 @@ when a clean toolchain build requires longer.
 Pass `--parakeet-model /absolute/path/to/installed/parakeet` to enable the real
 official-sample, reload and 45-second transcription test. Installed CLI integration
 tests stay opt-in; fixture executable tests always run.
+
+`verify-native-checks.py` (AD-314) runs every native check that neither CI nor
+`release.py` runs, in about seven minutes, against one Debug build: the scripts below, the
+shadow, header, sidebar and app-icon checks, and the `--render-window` fixtures. Run it before a
+release; `--only <check>…` runs some, `--output <dir>` keeps logs, images and `report.json`.
+Its `MANUAL` list names the checks left to a person, with the reason. `--typecheck` compiles the
+checks' sources in a few seconds without running them, including the ones only release preparation
+runs. Run it before merging a change to Swift sources, with `--app` for the two that need built
+frameworks. `moon run glyvox:test`, CI and release preparation run it as well, so a check whose
+list of production files or stand-ins has fallen behind the app fails there, and
+`test-release.py` refuses a check that nothing runs.
+Windows open past the corner of the rightmost screen (`OffscreenWindows`, Debug only;
+`GLYVOX_RENDER_OFFSCREEN=1` for `--render-window`) and never take the focus. One point stays
+on the screen, because AppKit scrolls nothing in a window that is on none.
 
 `verify-native-behaviors.py` compiles the real Carbon shortcut controller,
 microphone selection helper and HUD controller against small fixture dependencies.

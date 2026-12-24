@@ -20,6 +20,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from standalone_sources import compile_fixture
+
 REPO = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("behaviors", REPO / "scripts/verify-native-behaviors.py")
 behaviors = importlib.util.module_from_spec(spec)
@@ -273,7 +275,7 @@ def build(folder: Path, ref: str | None, optimized: bool) -> Path:
         (folder / name).write_text(text)
         paths.append(folder / name)
     flags = ["-O", "-whole-module-optimization"] if optimized else ["-Onone"]
-    subprocess.run(["xcrun", "swiftc", "-parse-as-library", "-suppress-warnings", *flags, *paths, "-o", folder / "hud"], check=True, cwd=REPO)
+    compile_fixture("-suppress-warnings", *flags, *paths, binary=folder / "hud", cwd=REPO)
     return folder / "hud"
 
 
@@ -310,6 +312,8 @@ def main() -> None:
         if options.compare:
             return compare(folder, options.compare)
         binary = build(folder / "build", options.ref, not options.unoptimized)
+        if not binary.exists():  # GLYVOX_TYPECHECK_ONLY
+            return
         run = subprocess.Popen([binary, "measure", str(options.seconds), *([options.only] if options.only else [])],
                                stdout=subprocess.PIPE, text=True)
         results = []

@@ -595,6 +595,7 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
     logged([sys.executable, source / "scripts/test-prompt-gate.py"], source, output / "prompt.log")
     logged([sys.executable, source / "scripts/verify-prompt.py"], source, output / "prompt.log")
     logged([sys.executable, source / "scripts/test-release.py"], source, output / "build.log")
+    logged([sys.executable, source / "scripts/verify-native-checks.py", "--typecheck"], source, output / "build.log")
     logged([sys.executable, source / "scripts/test-release-notes.py"], source, output / "build.log")
     logged([sys.executable, source / "scripts/test-acknowledgements.py"], source, output / "build.log")
     logged([sys.executable, source / "scripts/test-insertion-regressions.py"], source, output / "insertion.log")

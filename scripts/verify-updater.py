@@ -15,12 +15,19 @@ import threading
 import time
 import uuid
 
+from standalone_sources import compile_fixture
 from release_signing import DEVELOPMENT, designated_requirement, inspect_app, preflight, release_keychain
 
 
 def run(*args, **kwargs):
     kwargs.setdefault("timeout", 120)
     return subprocess.run([str(arg) for arg in args], check=True, **kwargs)
+
+
+def compile_app(root, framework, binary):
+    return compile_fixture("-swift-version", "5", "-F", framework.parent,
+        "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
+        root / "Sources/App/App/AppUpdater.swift", root / "scripts/verify-updater.swift", binary=binary, timeout=120)
 
 
 def main():
@@ -35,6 +42,10 @@ def main():
                         help="Use a disposable fixture signing seed, without reading Sparkle's Keychain item")
     parser.add_argument("--scenario", choices=("tampered", "install"), help=argparse.SUPPRESS)
     args = parser.parse_args()
+    root = pathlib.Path(__file__).resolve().parent.parent
+    if os.environ.get("GLYVOX_TYPECHECK_ONLY") == "1":  # No signing, no server, no Keychain.
+        compile_app(root, args.sparkle.resolve() / "Sparkle.framework", None)
+        return
     if args.scenario is None:
         # A rejected archive can leave Sparkle's installer helper tearing down
         # after the fixture exits. Give each download scenario its own bundle
@@ -54,7 +65,6 @@ def main():
     migrates = args.legacy_source or args.development_source
     source_identity = ("-" if args.legacy_source else preflight(DEVELOPMENT) if args.development_source
                        else identity)
-    root = pathlib.Path(__file__).resolve().parent.parent
     sparkle = args.sparkle.resolve()
     framework = sparkle / "Sparkle.framework"
     if not framework.exists():
@@ -92,10 +102,7 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
         # the loaded framework and fixture executable to share a team identity.
         run("codesign", "--force", "--options", "runtime", "--sign",
             identity if args.legacy_source else source_identity, embedded_framework)
-        run("swiftc", "-parse-as-library", "-swift-version", "5", "-F", framework.parent,
-            "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
-            root / "Sources/App/App/AppUpdater.swift", root / "scripts/verify-updater.swift",
-            "-o", macos / "UpdaterTest")
+        compile_app(root, framework, macos / "UpdaterTest")
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0),
             functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(work)))
         threading.Thread(target=server.serve_forever, daemon=True).start()

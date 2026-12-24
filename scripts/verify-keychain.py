@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise passive reads across two real macOS code identities using fixture keys only."""
 import json
+import os
 from pathlib import Path
 import plistlib
 import subprocess
@@ -82,6 +83,8 @@ with tempfile.TemporaryDirectory(prefix="glyvox-keychain-test-") as directory:
     if deprecated:
         raise SystemExit("FAIL: Keychain.swift has unscoped deprecation warnings:\n" + "\n".join(deprecated))
     print("PASS: Keychain.swift compiles without deprecation warnings", flush=True)
+    if os.environ.get("GLYVOX_TYPECHECK_ONLY") == "1":
+        raise SystemExit(0)  # verify-native-checks.py --typecheck: no signing, no Keychain.
     identity = json.loads((ROOT / "scripts/release-signing.json").read_text())["certificateSHA1"]
     apps = []
     for role in ("writer", "reader", "successor"):
