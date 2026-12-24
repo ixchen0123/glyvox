@@ -1069,11 +1069,17 @@ and Local releases below.
   Home treats an installed but unloaded local model as ready ("Loads when you
   dictate", optional Load Model); only missing files, keys, bindings, language
   issues or a failed load count as setup steps.
+  `ModelSequenceTests` runs random orders of downloads, loads, switches, deletions, unloads,
+  resets and relaunches (AD-323): a change to `EngineFactory`, `ModelLifecycle`,
+  `ModelDownloader` or `ModelDownloadStore` runs it with `GLYVOX_LONG_TESTS=1`; keep the shortest
+  sequence of each fault as a fixed test. Delete a speech model only through
+  `AppContainer.deleteSpeechModel`. Every engine checks the unfinished-download marker, never the
+  files alone. A sequence generator starts from the seed itself, never from a multiple of its step.
   Bound speech-model preparation to 120 seconds. Cancellation and timeout release
   the selection lease even when a native loader ignores cancellation. Retire that
   engine instance until its preparation returns, then unload it without publishing
-  late readiness. Block another load of the same model until retirement completes;
-  other models remain selectable. Keep its files protected through
+  late readiness. Choosing that model again waits outside the lease for the retired load,
+  at most the load timeout, then loads it (AD-323); other models remain selectable. Keep its files protected through
   `EngineStatus.hasPendingLoad`, and let reset/quit wait for retirement within their
   existing deadlines. Active inference and its unload still share the factory lease.
   Resolve one request-scoped transcriber for preparation and inference; cloud
