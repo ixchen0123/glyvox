@@ -34,7 +34,7 @@ export const changelog: ChangelogText = {
       {
         title: "Más fácil de leer",
         description:
-          "Los porcentajes de «Tiempos de dictado», en Inicio, se distinguen mejor, y las cifras de Inicio tienen más espacio con los tamaños de texto más grandes. Cuando «Revisar antes de pegar» encuentra más de cuatro puntos que comprobar, muestra en cuál estás, por ejemplo 3 de 12.",
+          "Los porcentajes de «Tiempos de dictado», en Inicio, se distinguen mejor, y las cifras de Inicio tienen más espacio con los tamaños de texto más grandes. Cuando «Revisar antes de pegar» encuentra más de cuatro puntos que comprobar, muestra en cuál estás, por ejemplo 3 de 12. Con «Neumorfismo» en modo oscuro, los interruptores desactivados se ven mucho mejor.",
       },
       {
         title: "Historial vuelve a abrirse sin perder tus palabras",

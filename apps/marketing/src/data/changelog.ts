@@ -85,7 +85,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Easier to read",
         description:
-          "The percentages under Dictation timing on Home stand out more, and Home’s numbers have more room at the larger text sizes. When Review before pasting finds more than four places to check, it shows which one you are at, such as 3 of 12.",
+          "The percentages under Dictation timing on Home stand out more, and Home’s numbers have more room at the larger text sizes. When Review before pasting finds more than four places to check, it shows which one you are at, such as 3 of 12. In dark Neumorphism, switches that are off are much easier to see.",
         kind: "improved",
       },
       {
