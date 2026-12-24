@@ -1227,6 +1227,13 @@ class DisposableSettingsTests(unittest.TestCase):
         self.assertEqual(found, {name: {argument} for name, argument in self.ALLOWED.items()},
                          'Use TestScratch.defaults or DebugScratch.defaults')
 
+    def test_debug_tools_keep_their_files_where_they_are_removed(self):
+        # AD-343: renders left more than a thousand folders of sample data.
+        folder = self.ROOT / 'Sources/App/Debug'
+        wrong = [path.name for path in folder.rglob('*.swift') if path.name != 'DebugScratch.swift'
+                 and re.search(r'temporaryDirectory|NSTemporaryDirectory|mkdtemp', path.read_text())]
+        self.assertEqual(wrong, [], 'Use DebugScratch.directory')
+
     def test_tests_reset_and_read_settings_under_the_name_they_opened(self):
         # The short name is another domain, in ~/Library/Preferences: resetting it writes a file there.
         wrong = []

@@ -99,7 +99,7 @@ enum ArchitectureVerification {
         let probe: CleanupProbe
         let seededDocument: TranscriptDocument?
         init(legacyScope: DataCleanupScope? = nil, legacyHistoryCompleted: Bool = false) throws {
-            directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            directory = DebugScratch.directory(name)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defaults = DebugScratch.defaults(name)
             settings = AppSettings(defaults: defaults)
@@ -395,7 +395,7 @@ enum ArchitectureVerification {
 
     private static func verifyBlockedCopy() async throws {
         let name = "glyvox.owner.\(UUID())"
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        let directory = DebugScratch.directory(name)
         let defaults = DebugScratch.defaults(name)
         defer { DebugScratch.removeDefaults(name); try? FileManager.default.removeItem(at: directory) }
         let settings = AppSettings(defaults: defaults)

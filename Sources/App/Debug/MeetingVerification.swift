@@ -21,7 +21,7 @@ enum MeetingVerification {
     static func run() async -> Bool {
         guard LocalE2E.isActive else { return false }
         let name = "glyvox.meeting-verification.\(UUID())"
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        let directory = DebugScratch.directory(name)
         let defaults = DebugScratch.defaults(name)
         defer { DebugScratch.removeDefaults(name); try? FileManager.default.removeItem(at: directory) }
         do {

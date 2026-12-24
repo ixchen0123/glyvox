@@ -41,7 +41,7 @@ enum ProfilePreview {
 
     static func render(to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let data = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-profile-render-\(UUID().uuidString)")
+        let data = DebugScratch.directory("profile-render")
         defer { try? FileManager.default.removeItem(at: data) }
         let container = container(directory: data)
         let custom = container.profiles.add(RefinementProfile(

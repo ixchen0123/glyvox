@@ -8,8 +8,7 @@ import Foundation
 enum PreviewData {
     /// A container whose history lives in a throwaway directory.
     static let container: AppContainer = {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("glyvox-preview-\(UUID().uuidString)", isDirectory: true)
+        let dir = DebugScratch.directory("preview")
         if let store = try? HistoryStore(directory: dir) { seed(store) }
         let defaults = DebugScratch.defaults("glyvox.preview.\(UUID().uuidString)")
         return AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: dir)

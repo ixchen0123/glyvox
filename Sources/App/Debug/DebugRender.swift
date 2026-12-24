@@ -53,7 +53,7 @@ enum DebugRender {
         var usesSharedSettings = false
         let env = ProcessInfo.processInfo.environment
         let fixtureDirectory = env["GLYVOX_RENDER_HISTORY_COUNT"] == nil ? nil :
-            FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-history-perf-\(UUID().uuidString)")
+            DebugScratch.directory("history-perf")
         defer { if let fixtureDirectory { try? FileManager.default.removeItem(at: fixtureDirectory) } }
         if pageName.hasPrefix("onboarding-") {
             container = PreviewData.container

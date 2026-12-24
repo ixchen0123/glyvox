@@ -12,7 +12,7 @@ enum IsolatedPipelineSelfTest {
             let log = Logger(subsystem: AppIdentity.logSubsystem, category: "selftest")
             let suite = "glyvox.pipeline-selftest.\(UUID().uuidString)"
             let defaults = DebugScratch.defaults(suite)
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+            let directory = DebugScratch.directory(suite)
             defer {
                 DebugScratch.removeDefaults(suite)
                 try? FileManager.default.removeItem(at: directory)
