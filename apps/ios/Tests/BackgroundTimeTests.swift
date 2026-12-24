@@ -57,6 +57,61 @@ final class BackgroundTimeTests: XCTestCase {
         }
     }
 
+    /// AD-265: the keyboard shows four lines at most. Once a recording that reached its limit is
+    /// over, it first says where the words are; Home keeps the whole explanation.
+    func testAtTheLimitTheKeyboardFirstSaysWhatBecameOfTheWords() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        let whole = "Recording stopped after 10:00, the recording limit in Glyvox Settings. Anything you said after that wasn’t recorded."
+        let short = "Recording stopped at the 10:00 limit."
+        kit.reachesLimit.withLock { $0 = true }
+
+        do { // While the text is made
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            await kit.until { kit.store.state.phase == .processing }
+            XCTAssertEqual(kit.store.state.message, whole)
+            kit.controller.cancel()
+        }
+
+        do { // Offered to the keyboard, which never confirms it
+            kit.speech.withLock { $0 = .success("hello") }
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            await kit.until { kit.store.delivery != nil }
+            XCTAssertEqual(kit.store.state.message, short)
+            for expired in Array(kit.open.values) { expired() }
+            await kit.until { !kit.copied.isEmpty }
+            XCTAssertEqual(kit.copied, ["hello"])
+            XCTAssertEqual(kit.store.state.message, "Dictation copied\n" + short)
+            XCTAssertEqual(kit.controller.notice, whole)
+        }
+
+        do { // Nothing was heard
+            kit.recorder.level = 0
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            await kit.until { kit.store.state.message?.contains("No sound") == true }
+            XCTAssertEqual(kit.store.state.message, "No sound was heard in this recording.\n" + short)
+            XCTAssertEqual(kit.controller.notice, "No sound was heard in this recording.\n" + whole)
+        }
+    }
+
+    /// Without History, a retried text is only on Home, which says so beside its Copy button.
+    func testARetriedTextThatHistoryCannotSaveSaysSo() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .failure(.init()) }
+        kit.controller.start(origin: .app)
+        await kit.controller.stop()
+        XCTAssertNotNil(kit.dictation.kept)
+        XCTAssertNil(kit.dictation.unsaved)
+        kit.speech.withLock { $0 = .success("hello") }
+        await kit.controller.retry()
+        XCTAssertNil(kit.dictation.kept)
+        XCTAssertEqual(kit.controller.lastResult?.final, "hello")
+        XCTAssertEqual(kit.dictation.unsaved?.id, kit.controller.lastResult?.id)
+        XCTAssertEqual(kit.dictation.unsaved?.reason,
+                       "This dictation isn’t saved in History. Copy the text before you dictate again or close Glyvox.")
+    }
+
     /// AD-352: during a long recording no dictation and no keyboard session starts. Trying a kept
     /// recording again needs no microphone, so it may run, and the one Live Activity stays.
     func testALongRecordingKeepsTheMicrophoneAndTheLiveActivity() async throws {
@@ -102,6 +157,11 @@ private final class ControllerFixture {
     let speech = OSAllocatedUnfairLock<Result<String, FixtureFailure>?>(initialState: nil)
     private(set) var open: [Int: @MainActor @Sendable () -> Void] = [:]
     private(set) var requested = 0
+    /// A recording stops by itself at once, instead of never.
+    let reachesLimit = OSAllocatedUnfairLock(initialState: false)
+    let recorder = FixtureRecorder()
+    let store: KeyboardBridge.Store
+    private(set) var copied: [String] = []
     let dictation: MobileDictation
     private(set) var controller: DictationController!
     let activities = FixtureActivities()
@@ -113,20 +173,23 @@ private final class ControllerFixture {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Beside the fixture's data, so removing the folder removes them too.
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
         let settings = AppSettings(defaults: defaults), mobile = MobileSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .apple)
         settings.llm = LLMConfig(kind: .none)
         mobile.copiesResult = false
-        let speech = speech
+        let speech = speech, reachesLimit = reachesLimit
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
                                     transcriberBuilder: { ScriptedSpeech(id: $0.engineID, script: speech) })
         dictation = MobileDictation(settings: settings, profiles: ProfileStore(directory: folder),
                                     dictionary: DictionaryStore(directory: folder), factory: factory, history: nil,
-                                    recorder: FixtureRecorder(), environment: {
+                                    recorder: recorder, environment: {
             RecordingPrerequisites.Environment(
                 microphoneAuthorized: true, accessibilityAuthorized: false,
                 devices: [Microphone(id: 1, uid: "fixture", name: "Fixture")], defaultDeviceID: 1,
                 readCredential: { _ in nil }, installed: { _ in true }, appleIntelligenceUnavailable: { nil })
+        }, waitForLimit: { limit in
+            if !reachesLimit.withLock({ $0 }) { try await Task.sleep(for: limit) }
         })
         let time = BackgroundTime(request: { [unowned self] expired in
             requested += 1
@@ -134,7 +197,14 @@ private final class ControllerFixture {
             return requested
         }, giveBack: { [unowned self] in open[$0] = nil })
         controller = DictationController(dictation: dictation, recorder: AudioRecorder(), settings: settings,
-                                         mobile: mobile, factory: factory, backgroundTime: time, activity: activity)
+                                         mobile: mobile, factory: factory, backgroundTime: time, activity: activity, store: store,
+                                         copy: { [unowned self] in copied.append($0) })
+    }
+
+    /// Waits for what happens without the test, at most 20 seconds.
+    func until(_ happened: () -> Bool) async {
+        let deadline = ContinuousClock.now + .seconds(20)
+        while !happened(), ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
     }
 
     /// Returns once the audio is being processed.
@@ -163,7 +233,8 @@ private final class FixtureRecorder: AudioRecording, @unchecked Sendable {
     var isRecording = false
     var levelHandler: (@Sendable (Float) -> Void)?
     var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
+    var level: Float = 0.1
     func start(microphone: MicrophonePreference) throws { isRecording = true }
-    func stop() -> [Float] { isRecording = false; return [Float](repeating: 0.1, count: 16_000 * 10) }
+    func stop() -> [Float] { isRecording = false; return [Float](repeating: level, count: 16_000 * 10) }
     func cancel() { isRecording = false }
 }

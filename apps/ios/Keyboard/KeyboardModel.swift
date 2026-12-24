@@ -98,7 +98,9 @@ final class KeyboardModel {
         } else {
             mode = .needsSession
             // The session has time left, but iOS closed the app while it recorded or wrote.
-            if state.isBusy, let end = state.endsAt, end > now { message = String(localized: "Glyvox didn’t answer.") }
+            if state.isBusy, let end = state.endsAt, end > now {
+                message = String(localized: "Glyvox stopped answering, so this dictation may be lost.")
+            }
         }
         insertDeliveryIfOurs(store)
     }

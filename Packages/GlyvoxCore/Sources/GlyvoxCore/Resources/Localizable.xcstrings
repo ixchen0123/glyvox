@@ -11524,6 +11524,34 @@
         }
       }
     },
+    "Recording stopped at the %@ limit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo al llegar al límite (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音の上限（%@）に達したため、停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已到 %@ 上限，自动停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已到 %@ 上限，自動停止。"
+          }
+        }
+      }
+    },
     "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe." : {
       "localizations" : {
         "en" : {

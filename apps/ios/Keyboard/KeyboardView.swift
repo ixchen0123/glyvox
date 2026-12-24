@@ -157,7 +157,8 @@ struct KeyboardView: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
-        // Why a recording stopped takes two lines; what else happened follows on its own.
+        // Why a recording stopped takes up to three lines while its text is made. Afterwards one
+        // short sentence says it, below what became of the text, so only that can be cut off.
         .lineLimit(4)
     }
 }

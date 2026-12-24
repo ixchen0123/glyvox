@@ -41,7 +41,8 @@ final class DictationController {
     @ObservationIgnored private let mobile: MobileSettings
     @ObservationIgnored private let factory: EngineFactory
     @ObservationIgnored private let backgroundTime: BackgroundTime
-    @ObservationIgnored private let store = KeyboardBridge.Store()
+    @ObservationIgnored private let store: KeyboardBridge.Store?
+    @ObservationIgnored private let copy: (String) -> Void
     @ObservationIgnored private let listener = DarwinSignalListener()
     @ObservationIgnored private let activity: LiveActivityController
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
@@ -60,8 +61,11 @@ final class DictationController {
 
     init(dictation: MobileDictation, recorder: AudioRecorder, settings: AppSettings,
          mobile: MobileSettings, factory: EngineFactory, backgroundTime: BackgroundTime = .system("Dictation"),
-         activity: LiveActivityController = .shared) {
+         activity: LiveActivityController = .shared, store: KeyboardBridge.Store? = KeyboardBridge.Store(),
+         copy: @escaping (String) -> Void = { UIPasteboard.general.string = $0 }) {
         self.activity = activity
+        self.store = store
+        self.copy = copy
         self.dictation = dictation
         self.recorder = recorder
         self.settings = settings
@@ -118,7 +122,7 @@ final class DictationController {
             publishWhenCountdownStarts()
         } catch {
             notice = PhoneFailure.recordingStart(error)
-            // The keyboard has two lines, and shows by itself that nothing records.
+            // The keyboard has little room, and shows by itself that nothing records.
             publish(message: FailureText.reason(error))
         }
     }
@@ -194,7 +198,7 @@ final class DictationController {
         if keptNow { keptFailures += 1 }
         // The kept recording's card says itself why the recording stopped.
         notice = keptNow ? dictation.lastError : Self.lines(dictation.lastError, dictation.limitStopNotice)
-        publish(message: notice)
+        publish(message: keptNow ? notice : Self.keyboardMessage(dictation.lastError, stopped: dictation.limitStop))
     }
 
     /// Discards the recording in progress, or stops a retry whose recording then stays.
@@ -302,15 +306,11 @@ final class DictationController {
     /// Hands the text over and returns what the keyboard should keep saying about it.
     private func deliver(_ result: MobileDictationResult, origin: Origin) async -> String? {
         let stopped = dictation.limitStopNotice
-        let refinementNotice = result.refinementError.map { _ in
-            result.refinementRejected
-                ? String(localized: "Refinement didn't match your speech; the original text was used.")
-                : String(localized: "Refinement unavailable; the original text was used.")
-        }
+        let refinementNotice = result.refinementError.map { _ in Self.refinementNotice(rejected: result.refinementRejected) }
         switch origin {
         case .app:
             if mobile.copiesResult {
-                UIPasteboard.general.string = result.final
+                copy(result.final)
                 dictation.record(result, delivery: .copied)
                 notice = Self.lines(stopped, refinementNotice ?? String(localized: "Copied"))
             } else {
@@ -322,9 +322,9 @@ final class DictationController {
         case .keyboard(let request):
             // Home says it too, for a user who comes back to Glyvox.
             notice = stopped
-            let message = Self.lines(stopped, refinementNotice)
+            let message = Self.keyboardMessage(refinementNotice, stopped: dictation.limitStop)
             guard let store else {
-                UIPasteboard.general.string = result.final
+                copy(result.final)
                 dictation.record(result, delivery: .copied)
                 return message
             }
@@ -339,13 +339,24 @@ final class DictationController {
                 publish(message: message)
                 return message
             } else {
-                UIPasteboard.general.string = result.final
+                copy(result.final)
                 dictation.record(result, delivery: .copied)
-                let copied = Self.lines(stopped, String(localized: "Dictation copied"))
+                let copied = Self.keyboardMessage(String(localized: "Dictation copied"), stopped: dictation.limitStop)
                 publish(message: copied)
                 return copied
             }
         }
+    }
+
+    static func refinementNotice(rejected: Bool) -> String {
+        rejected ? String(localized: "Refinement didn't match your speech; the original text was used.")
+            : String(localized: "Refinement unavailable; the original text was used.")
+    }
+
+    /// What the keyboard says once a recording is over. What became of the words comes first: the
+    /// keyboard shows four lines at most, and the end is what a large text size cuts off.
+    static func keyboardMessage(_ outcome: String?, stopped: RecordingLimitStop?) -> String? {
+        lines(outcome, stopped?.shortNotice)
     }
 
     /// Each notice on its own line; nil when there is none.

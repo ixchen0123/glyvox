@@ -14,6 +14,12 @@ final class RecordingLimitStopTests: XCTestCase {
                        "Recording stopped after 8:00, the longest Groq can transcribe at once. Anything you said after that wasn’t recorded.")
     }
 
+    func testTheShortNoticeNamesTheSameLimit() {
+        for stop in [RecordingLimitStop.setting(seconds: 480), .phoneSetting(seconds: 480), .service(name: "Groq", seconds: 480)] {
+            XCTAssertEqual(stop.shortNotice, "Recording stopped at the 8:00 limit.")
+        }
+    }
+
     /// Settings ended the recording unless the service takes less than Settings asks for.
     func testReasonIsTheServiceOnlyWhenItTakesLessThanSettings() {
         let asr = ASRConfig(kind: .groq)

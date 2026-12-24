@@ -81,6 +81,11 @@ inverted: a dark capsule in light mode, a light one in dark mode. The Live
 Activity lets iOS count down, so it shows minutes and seconds. VoiceOver says
 the reason once the microphone is closed, never during the recording.
 
+The keyboard shows the whole reason while the text is made. Once the recording is
+over it first says what became of the words, such as Dictation copied, then the
+reason in one short sentence, so a large text size never cuts off the first. Home
+keeps the whole reason.
+
 ## Kept recording card
 
 Home shows it right under the record card: the orange triangle and title with

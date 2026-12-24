@@ -68,7 +68,7 @@ final class KeyboardModelTests: XCTestCase {
             let deadline = ContinuousClock.now + .seconds(20)
             while kit.model.mode != .needsSession, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
             XCTAssertNotNil(kit.model.nextStep, "\(phase)")
-            XCTAssertNotNil(kit.model.message, "\(phase)")
+            XCTAssertEqual(kit.model.message, "Glyvox stopped answering, so this dictation may be lost.", "\(phase)")
         }
         kit.show(.ready, age: 200)
         XCTAssertEqual(kit.model.mode, .ready, "Standby is not renewed")
@@ -180,7 +180,7 @@ final class KeyboardModelTests: XCTestCase {
         let deadline = ContinuousClock.now + .seconds(20)
         while kit.model.mode == .ready, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(kit.model.mode, .needsSession, "an app that does not answer has ended")
-        XCTAssertNotNil(kit.model.message)
+        XCTAssertEqual(kit.model.message, "Glyvox didn’t answer.", "nothing was recorded for this press, so nothing is lost")
         XCTAssertNotNil(kit.model.nextStep)
         XCTAssertFalse(kit.model.canRetry)
     }

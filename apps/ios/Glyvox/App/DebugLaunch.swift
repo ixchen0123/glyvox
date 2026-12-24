@@ -109,7 +109,8 @@ import SwiftUI
 /// The keyboard as it appears in another app, for `-GlyvoxScreen keyboard`.
 /// `-GlyvoxKeyboardPhase ready|recording|off` sets the shared session state first;
 /// `-GlyvoxKeyboardKept` adds a recording that waits for a retry and `-GlyvoxKeyboardLimit`
-/// a recording nine seconds before its limit or, in `ready`, one that stopped there.
+/// a recording nine seconds before its limit or, in the other phases, one that stopped there;
+/// `-GlyvoxKeyboardOutcome copied|unrefined|mismatch` adds what became of its text.
 struct KeyboardPreviewScreen: View {
     @State private var model = KeyboardModel(proxy: { nil }, hasFullAccess: { true }, nextKeyboard: {})
 
@@ -134,10 +135,24 @@ struct KeyboardPreviewScreen: View {
             } ?? .ready
             let now = Date()
             let atLimit = arguments.contains("-GlyvoxKeyboardLimit")
+            let stop: RecordingLimitStop? = atLimit ? .phoneSetting(seconds: 600) : nil
+            let outcome: String? = switch arguments.firstIndex(of: "-GlyvoxKeyboardOutcome").flatMap({
+                $0 + 1 < arguments.count ? arguments[$0 + 1] : nil
+            }) {
+            case "copied": String(localized: "Dictation copied")
+            case "unrefined": DictationController.refinementNotice(rejected: false)
+            case "mismatch": DictationController.refinementNotice(rejected: true)
+            default: nil
+            }
+            let message: String? = switch phase {
+            case .recording: nil
+            case .processing: stop?.notice
+            case .ready, .off: DictationController.keyboardMessage(outcome, stopped: stop)
+            }
             KeyboardBridge.Store()?.state = KeyboardBridge.State(
                 phase: phase, endsAt: phase == .off ? nil : now.addingTimeInterval(300),
                 recordingStartedAt: phase == .recording ? now.addingTimeInterval(atLimit ? -591 : -7) : nil,
-                message: atLimit && phase != .recording ? RecordingLimitStop.phoneSetting(seconds: 600).notice : nil, updatedAt: now,
+                message: message, updatedAt: now,
                 keepsRecording: arguments.contains("-GlyvoxKeyboardKept") ? true : nil, recordingLimit: 600)
             model.refresh()
         }

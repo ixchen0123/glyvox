@@ -504,6 +504,34 @@
           }
         }
       }
+    },
+    "Glyvox stopped answering, so this dictation may be lost." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox dejó de responder. Es posible que este dictado se haya perdido."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox が応答しなくなりました。この音声入力は失われた可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 停止响应，这次听写可能已经丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 停止回應，這次聽寫可能已經不見。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

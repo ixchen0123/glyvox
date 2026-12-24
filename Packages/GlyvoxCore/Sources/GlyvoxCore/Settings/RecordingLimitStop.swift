@@ -33,6 +33,18 @@ public enum RecordingLimitStop: Equatable, Sendable {
         }
     }
 
+    /// The same in one line, for the iPhone keyboard once the text is on its way: it has little
+    /// room, and `notice` was there while the text was made.
+    public var shortNotice: String {
+        String(localized: "Recording stopped at the \(Self.time(seconds)) limit.", bundle: .module)
+    }
+
+    private var seconds: Double {
+        switch self {
+        case .setting(let seconds), .phoneSetting(let seconds), .service(_, let seconds): seconds
+        }
+    }
+
     private static func time(_ seconds: Double) -> String {
         Duration.seconds(seconds.rounded()).formatted(.time(pattern: .minuteSecond))
     }

@@ -132,7 +132,8 @@ public final class MobileDictation {
     public private(set) var recordingLimit: TimeInterval?
     /// Why the latest recording stopped by itself at its limit (AD-265); nil when the user
     /// stopped it. Cleared when a recording or retry starts, or on cancel.
-    public private(set) var limitStopNotice: String?
+    public private(set) var limitStop: RecordingLimitStop?
+    public var limitStopNotice: String? { limitStop?.notice }
     public private(set) var lastResult: MobileDictationResult?
     /// A failure the user should see; cleared when the next recording starts. The
     /// failure of a kept recording is in `kept` instead.
@@ -233,7 +234,7 @@ public final class MobileDictation {
         let snapshot = currentSnapshot()
         try Self.check(snapshot, environment: environment())
         lastError = nil
-        limitStopNotice = nil
+        limitStop = nil
         levels.removeAll()
         recorder.levelHandler = { [weak self] level in
             Task { @MainActor in self?.append(level: level) }
@@ -246,13 +247,13 @@ public final class MobileDictation {
         let limit = snapshot.recordingSeconds
         recordingLimit = TimeInterval(limit)
         let reason = RecordingLimitStop(seconds: Double(limit), requested: settings.maxRecordingSeconds,
-                                        asr: snapshot.asr, onPhone: true).notice
+                                        asr: snapshot.asr, onPhone: true)
         let started = token
         limitTask = Task { [weak self, waitForLimit] in
             try? await waitForLimit(.seconds(limit))
             guard !Task.isCancelled, let self, self.token == started, self.phase == .recording else { return }
             Self.log.notice("recording reached its limit seconds=\(limit)")
-            self.limitStopNotice = reason
+            self.limitStop = reason
             self.onAutomaticStop?()
         }
         Self.log.notice("recording started engine=\(snapshot.asr.engineID, privacy: .public)")
@@ -285,7 +286,7 @@ public final class MobileDictation {
         self.snapshot = snapshot
         token = UUID()
         lastError = nil
-        limitStopNotice = nil
+        limitStop = nil
         kept?.replacedSeconds = nil
         isRetrying = true
         guard let attempt = await run(keptSamples, snapshot: snapshot), kept?.id == recording.id else { return nil }
@@ -317,10 +318,10 @@ public final class MobileDictation {
     @discardableResult
     public func runOutOfTime() -> Bool {
         guard let samples = processedSamples else { return false }
-        let retrying = isRetrying, stopped = limitStopNotice
+        let retrying = isRetrying, stopped = limitStop
         let reason = String(localized: "iOS paused Glyvox before the text was ready.", bundle: .module)
         cancel()
-        limitStopNotice = stopped
+        limitStop = stopped
         if retrying { kept?.reason = reason } else { keep(samples, reason: reason) }
         Self.log.error("dictation ran out of background time retry=\(retrying)")
         return true
@@ -408,7 +409,7 @@ public final class MobileDictation {
         phase = remaining == nil ? .transcribing : .recording
         recordingLimit = remaining == nil ? nil : limit
         recordingStartedAt = remaining.map { Date().addingTimeInterval($0 - limit) }
-        limitStopNotice = remaining == nil ? RecordingLimitStop.phoneSetting(seconds: limit).notice : nil
+        limitStop = remaining == nil ? .phoneSetting(seconds: limit) : nil
     }
     #endif
 
@@ -427,7 +428,7 @@ public final class MobileDictation {
         phase = .idle
         recordingStartedAt = nil
         recordingLimit = nil
-        limitStopNotice = nil
+        limitStop = nil
         isRetrying = false
         snapshot = nil
     }
