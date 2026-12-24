@@ -55,8 +55,9 @@ final class ModelRetirementTests: ControlTestCase {
     func testRetiringModelWarnsWithoutCountingAsASetupProblem() async throws {
         container.settings.asr.select(.openAI)
         container.settings.asr.selectModel("gpt-transcribe")
-        let issues = container.readiness.issueCount
+        // The commands measure what is installed; until then nothing missing counts.
         let ready = try await data("status")["ready"], ok = try await data("doctor")["ok"]
+        let issues = container.readiness.issueCount
         func warnings() async throws -> [[String: JSONValue]] {
             (try await data("doctor")["checks"]?.arrayValue ?? []).compactMap(\.objectValue).filter { $0["id"] == "speech-retirement" }
         }
@@ -106,8 +107,9 @@ final class ModelRetirementTests: ControlTestCase {
     func testARetiringRefinementModelWarnsWithoutCountingAsASetupProblem() async throws {
         container.settings.llm.select(.openAI)
         container.settings.llm.model = "gpt-6-luna"
-        let issues = container.readiness.issueCount
+        // The commands measure what is installed; until then nothing missing counts.
         let ready = try await data("status")["ready"], ok = try await data("doctor")["ok"]
+        let issues = container.readiness.issueCount
         func checks(at now: Date) -> [ReadinessChecks.Check] {
             ReadinessChecks(container: container).retirements(at: now).filter { $0.id == "refinement-retirement" }
         }
