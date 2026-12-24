@@ -32,6 +32,10 @@ final class LateHistoryTests: ControlTestCase {
         }
     }
     private var desk = Desk()
+    /// Soniox names its jobs with UUIDs, and the list of copies takes nothing else.
+    private static let job = "0f8fad5b-d9cb-469f-a165-70867728950e"
+    private static let secondJob = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+    private static let newerJob = "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
 
     override func tearDown() async throws {
         await container.mediaQueue?.suspendWork()
@@ -59,7 +63,7 @@ final class LateHistoryTests: ControlTestCase {
             document.words = [.init(start: 0, end: 0.4, text: "Hello", speaker: "1")]
             document.rebuildTurns()
             document.stage = .completed
-            document.remoteJobID = "fixture-job"
+            document.remoteJobID = Self.job
             _ = try history.updateDocument(document)
             try history.close()
             let held = Self.held(data)
@@ -170,7 +174,7 @@ final class LateHistoryTests: ControlTestCase {
             XCTAssertNotNil(container.history)
             await container.performCleanup(scope)
             XCTAssertEqual(container.cleanup.finishedScope, scope, container.cleanup.error ?? "")
-            XCTAssertEqual(removed, ["fixture-job"], "\(scope)")
+            XCTAssertEqual(removed, [Self.job], "\(scope)")
             XCTAssertFalse(exists("TranscriptionResults"), "\(scope)")
             if scope.removesAudio { XCTAssertFalse(exists("TranscriptionInputs"), "\(scope)") }
         }
@@ -182,7 +186,7 @@ final class LateHistoryTests: ControlTestCase {
         await container.pipeline.retryHistorySave()
         var document = try XCTUnwrap(try container.history?.documents().first)
         try await container.deleteTranscript(document)
-        XCTAssertEqual(removed, ["fixture-job"], "In the window")
+        XCTAssertEqual(removed, [Self.job], "In the window")
         XCTAssertEqual(try container.history?.documents().count, 0)
 
         launchWithoutHistory()
@@ -190,7 +194,7 @@ final class LateHistoryTests: ControlTestCase {
         _ = try await data("doctor", ["retry": true])
         document = try XCTUnwrap(try container.history?.documents().first)
         _ = try await data("transcripts delete", ["transcript": [.string(document.id)], "version": .string(document.id), "yes": true])
-        XCTAssertEqual(removed, ["fixture-job"], "By the command")
+        XCTAssertEqual(removed, [Self.job], "By the command")
         XCTAssertEqual(try container.history?.documents().count, 0)
     }
 
@@ -216,7 +220,7 @@ final class LateHistoryTests: ControlTestCase {
         } catch {}
         let refusal = await error("transcripts delete", ["transcript": [.string(document.id)], "version": .string(document.id), "yes": true])
         XCTAssertNotNil(refusal)
-        XCTAssertEqual(try history.documents().map(\.remoteJobID), ["fixture-job"])
+        XCTAssertEqual(try history.documents().map(\.remoteJobID), [Self.job])
         XCTAssertEqual(removed, [])
     }
 
@@ -245,7 +249,7 @@ final class LateHistoryTests: ControlTestCase {
         XCTAssertEqual(transcribed, 0, moment, line: line)
         XCTAssertTrue(exists("TranscriptionResults/old-item.json"), "\(moment): an expired result was removed", line: line)
         XCTAssertNil(container.typedCharactersTask, moment, line: line)
-        if removed.isEmpty { XCTAssertEqual(try jobsAtProvider() ?? ["fixture-job"], ["fixture-job"], moment, line: line) }
+        if removed.isEmpty { XCTAssertEqual(try jobsAtProvider() ?? [Self.job], [Self.job], moment, line: line) }
     }
     /// The provider's jobs that transcripts still name; nil while History is closed.
     private func jobsAtProvider() throws -> [String]? { try container.history?.documents().compactMap(\.remoteJobID) }
@@ -265,12 +269,12 @@ final class LateHistoryTests: ControlTestCase {
         let history = try XCTUnwrap(container.history)
         var document = try XCTUnwrap(try history.documents().first)
         XCTAssertEqual(document.stage, .completed)
-        document.remoteJobID = "newer-job"
+        document.remoteJobID = Self.newerJob
         _ = try history.updateDocument(document)
         for _ in 1...3 { container.startHistoryWork(); container.startDataUpkeep() }
         await container.finishedTranscriptsTask?.value
         try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(try jobsAtProvider(), ["newer-job"], "Once per launch")
+        XCTAssertEqual(try jobsAtProvider(), [Self.newerJob], "Once per launch")
     }
 
     /// Work in the window delays the settling and does not count as having done it. A cleanup asked
@@ -285,7 +289,7 @@ final class LateHistoryTests: ControlTestCase {
         XCTAssertTrue(media.isBusy)
         container.startHistoryWork()
         try await Task.sleep(for: .milliseconds(200))
-        XCTAssertEqual(try jobsAtProvider(), ["fixture-job"])
+        XCTAssertEqual(try jobsAtProvider(), [Self.job])
         await container.performCleanup(.audio)
         XCTAssertEqual(container.cleanup.refusedScope, .audio)
         XCTAssertTrue(media.isBusy, "The refusal did not wait")
@@ -305,7 +309,7 @@ final class LateHistoryTests: ControlTestCase {
         let history = try XCTUnwrap(container.history), media = try XCTUnwrap(container.media)
         let asset = try history.saveRecording(samples: [0.1, -0.1], source: .imported)
         var second = try history.createDocument(asset: asset, title: "Second", configuration: .init(engine: .soniox))
-        second.stage = .completed; second.remoteJobID = "second-job"
+        second.stage = .completed; second.remoteJobID = Self.secondJob
         _ = try history.updateDocument(second)
         let handed = Mutex<[String]>([]), gate = Mutex(false)
         media.handsOver = { copies in
@@ -323,7 +327,7 @@ final class LateHistoryTests: ControlTestCase {
         await cleaning.value
         XCTAssertEqual(container.cleanup.finishedScope, .audio, container.cleanup.error ?? "")
         XCTAssertEqual(handed.withLock { $0.count }, 1)
-        XCTAssertEqual(Set(handed.withLock { $0 } + removed), ["fixture-job", "second-job"])
+        XCTAssertEqual(Set(handed.withLock { $0 } + removed), [Self.job, Self.secondJob])
         XCTAssertEqual(removed.count, 1)
         XCTAssertEqual(try jobsAtProvider(), [])
         XCTAssertNil(container.finishedTranscriptsTask, "What a cleanup cut short can go on")
