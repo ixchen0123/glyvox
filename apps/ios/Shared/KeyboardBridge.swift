@@ -50,12 +50,23 @@ enum KeyboardBridge {
 
         static let off = State(phase: .off, endsAt: nil, recordingStartedAt: nil, message: nil, updatedAt: .distantPast)
 
+        /// The app renews `updatedAt` this often while it records or writes, so the keyboard can
+        /// tell a long transcription from an app that iOS closed (AD-352).
+        static let busyRenewal: TimeInterval = 5
+        /// How long a busy state counts without being renewed: an app under load may miss a few.
+        static let busyLifetime: TimeInterval = 20
+
+        var isBusy: Bool { phase == .recording || phase == .processing }
+
+        /// When a busy state stops counting unless the app renews it; nil for the others.
+        var busyUntil: Date? { isBusy ? updatedAt.addingTimeInterval(Self.busyLifetime) : nil }
+
         /// Whether the app can serve a request now. A session whose end has
         /// passed, or an app that was closed without saying so, is not live.
         func isLive(at now: Date) -> Bool {
             guard phase != .off else { return false }
-            guard let endsAt else { return false }
-            return endsAt > now
+            guard let endsAt, endsAt > now else { return false }
+            return busyUntil.map { $0 > now } ?? true
         }
     }
 

@@ -51,6 +51,31 @@ final class KeyboardModelTests: XCTestCase {
         XCTAssertEqual(kit.posted, [.start])
     }
 
+    /// AD-352: iOS closed the app while it recorded or wrote. The keyboard finds out by itself,
+    /// and keeps waiting for an app that says it is still at work.
+    func testAnAppClosedWhileBusyDoesNotKeepTheKeyboardWaiting() async throws {
+        let kit = try KeyboardFixture()
+        defer { kit.remove() }
+        for phase in [KeyboardBridge.State.Phase.recording, .processing] {
+            kit.show(phase, age: KeyboardBridge.State.busyLifetime - 1)
+            XCTAssertNil(kit.model.nextStep, "\(phase)")
+            // Renewed without a signal: the next look finds it at work.
+            kit.write(phase)
+            kit.model.refresh()
+            XCTAssertNil(kit.model.nextStep, "\(phase)")
+
+            kit.show(phase, age: KeyboardBridge.State.busyLifetime - 1)
+            let deadline = ContinuousClock.now + .seconds(20)
+            while kit.model.mode != .needsSession, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+            XCTAssertNotNil(kit.model.nextStep, "\(phase)")
+            XCTAssertNotNil(kit.model.message, "\(phase)")
+        }
+        kit.show(.ready, age: 200)
+        XCTAssertEqual(kit.model.mode, .ready, "Standby is not renewed")
+        kit.show(.processing, endsIn: -1, age: 200)
+        XCTAssertNil(kit.model.message, "The session simply ended")
+    }
+
     /// AD-265: the keyboard counts down from the app's own limit, then says why it stopped.
     func testRecordingBringsItsLimitAndProcessingItsReason() throws {
         let kit = try KeyboardFixture()
@@ -248,15 +273,15 @@ private final class KeyboardFixture {
                               post: { [weak self] in self?.posted.append($0) })
     }
 
-    func show(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300) {
-        write(phase, kept: kept, endsIn: seconds)
+    func show(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300, age: TimeInterval = 0) {
+        write(phase, kept: kept, endsIn: seconds, age: age)
         model.refresh()
     }
 
     /// What the app shares, without the signal that tells the keyboard.
-    func write(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300) {
+    func write(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300, age: TimeInterval = 0) {
         store.state = KeyboardBridge.State(phase: phase, endsAt: Date().addingTimeInterval(seconds),
-                                           recordingStartedAt: nil, message: nil, updatedAt: Date(),
+                                           recordingStartedAt: nil, message: nil, updatedAt: Date(timeIntervalSinceNow: -age),
                                            keepsRecording: kept ? true : nil)
     }
 

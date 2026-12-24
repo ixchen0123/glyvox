@@ -51,6 +51,8 @@ final class KeyboardModel {
     @ObservationIgnored private var requestField: UUID?
     @ObservationIgnored private var inserted: Set<UUID> = []
     @ObservationIgnored private var startTimeout: Task<Void, Never>?
+    /// Looks again when a recording or transcription would run out unless the app renewed it.
+    @ObservationIgnored private var busyCheck: Task<Void, Never>?
 
     init(proxy: @escaping () -> UITextDocumentProxy?, hasFullAccess: @escaping () -> Bool,
          nextKeyboard: @escaping () -> Void,
@@ -80,6 +82,8 @@ final class KeyboardModel {
         let now = Date()
         message = state.message
         keepsRecording = state.keepsRecording == true
+        busyCheck?.cancel()
+        busyCheck = nil
         if state.isLive(at: now) {
             switch state.phase {
             case .ready: mode = .ready
@@ -90,10 +94,21 @@ final class KeyboardModel {
             // Any newer state is an answer, also one that is ready again because
             // the request failed at once.
             if state.phase != .ready || request.map({ state.updatedAt >= $0.createdAt }) == true { startTimeout?.cancel() }
+            if let end = state.busyUntil { lookAgain(after: end.timeIntervalSince(now)) }
         } else {
             mode = .needsSession
+            // The session has time left, but iOS closed the app while it recorded or wrote.
+            if state.isBusy, let end = state.endsAt, end > now { message = String(localized: "Glyvox didn’t answer.") }
         }
         insertDeliveryIfOurs(store)
+    }
+
+    private func lookAgain(after seconds: TimeInterval) {
+        busyCheck = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds + 0.1))
+            guard !Task.isCancelled else { return }
+            self?.refresh()
+        }
     }
 
     func microphoneTapped() {

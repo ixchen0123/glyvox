@@ -47,6 +47,8 @@ final class DictationController {
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     /// Wakes once, when the recording's countdown starts, to update the Live Activity.
     @ObservationIgnored private var countdownTask: Task<Void, Never>?
+    /// Tells the keyboard that the app still runs while it records or writes.
+    @ObservationIgnored private var renewal: Task<Void, Never>?
     /// The recording or retry in progress. A cancelled one that returns late must
     /// not touch the origin or notice of what the user started since.
     @ObservationIgnored private var attempt = UUID()
@@ -393,6 +395,23 @@ final class DictationController {
         store?.state = state
         KeyboardBridge.post(.state)
         activity.show(state, inApp: origin == .app)
+        renewWhileBusy(state)
+    }
+
+    /// No signal goes with it: the keyboard looks by itself when the last state would run out.
+    private func renewWhileBusy(_ state: KeyboardBridge.State) {
+        renewal?.cancel()
+        renewal = nil
+        guard state.isBusy, let store else { return }
+        renewal = Task {
+            var state = state
+            while true {
+                try? await Task.sleep(for: .seconds(KeyboardBridge.State.busyRenewal))
+                guard !Task.isCancelled else { return }
+                state.updatedAt = Date()
+                store.state = state
+            }
+        }
     }
 
     /// The keyboard and Home count down by themselves; the Live Activity needs this one update.
