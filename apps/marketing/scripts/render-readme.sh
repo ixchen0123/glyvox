@@ -5,7 +5,7 @@
 # and Settings) from a Debug build. Every render uses an isolated data
 # directory (--e2e-local), the app's sample records and one fixture microphone,
 # so no personal history, device or setting appears, with the English
-# interface whatever the Mac's language is. The windows are converted
+# interface whatever the Mac's language is and times in UTC. The windows are converted
 # to grayscale like the website's renders, framed by compose-readme.swift and
 # saved as WebP with transparency so they sit on GitHub's light and dark
 # backgrounds. They live beside the website (not in docs/) so that changing them
@@ -33,7 +33,7 @@ mkdir -p "$out" "$work/renders" "$work/framed"
 render() {
   local page="$1" height="$2"
   mkdir -p "$work/data-$page"
-  GLYVOX_RENDER_SAMPLE_DATA=1 GLYVOX_RENDER_MEDIA=1 GLYVOX_RENDER_MIC_DEVICES=single \
+  TZ=UTC GLYVOX_RENDER_SAMPLE_DATA=1 GLYVOX_RENDER_MEDIA=1 GLYVOX_RENDER_MIC_DEVICES=single \
     GLYVOX_RENDER_HEIGHT="$height" \
     "$app/Contents/MacOS/Glyvox Debug" -AppleLanguages '(en)' -AppleLocale en_US \
     --e2e-local "$work/data-$page" \
