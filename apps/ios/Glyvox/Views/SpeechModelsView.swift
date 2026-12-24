@@ -345,68 +345,113 @@ private struct CloudSpeechRow: View {
     }
 }
 
-/// One provider key: saved in the iPhone's Keychain, shown only as saved or missing.
+/// One provider key in the iPhone's Keychain, shown only as saved, missing or unreadable.
 struct APIKeyField: View {
     let account: String
     var consoleURL: URL? = nil
 
-    @State private var draft = ""
-    @State private var presence: Keychain.Presence = .missing
-    @State private var editing = false
+    #if DEBUG
+    @State private var field = ProviderKeyField(editor: DebugFailure.keyEditor ?? CredentialEditor())
+    #else
+    @State private var field = ProviderKeyField()
+    #endif
+    @State private var confirmsRemoval = false
 
     var body: some View {
+        @Bindable var editor = field.editor
         VStack(alignment: .leading, spacing: 8) {
-            if editing {
-                SecureField("API key", text: $draft)
+            if field.isEditing {
+                SecureField("API key", text: $editor.value)
                     .textContentType(.password)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .padding(.horizontal, 12)
                     .frame(minHeight: MobileTheme.touchTarget)
                     .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
+                issue
                 SoftButtonPair {
-                    Button("Save") {
-                        let value = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !value.isEmpty, Keychain.set(value, for: account) { presence = .saved }
-                        draft = ""
-                        editing = false
-                    }
-                    .buttonStyle(.softProminent)
-                    Button("Cancel") {
-                        draft = ""
-                        editing = false
-                    }
-                    .buttonStyle(.soft)
+                    Button("Save") { Task { await field.save() } }
+                        .buttonStyle(.softProminent)
+                        .disabled(!field.canSave)
+                    Button("Cancel") { Task { await field.reload() } }
+                        .buttonStyle(.soft)
+                        .disabled(editor.isBusy)
                 }
             } else {
                 AdaptiveRow {
                     HStack(spacing: 8) {
-                        Image(systemName: presence == .saved ? "key.fill" : "key")
-                            .foregroundStyle(presence == .saved ? Color.accentColor : .secondary)
+                        Image(systemName: field.status == .saved ? "key.fill" : "key")
+                            .foregroundStyle(field.status == .saved ? Color.accentColor : .secondary)
                             .accessibilityHidden(true)
-                        Text(presence == .saved ? "Key saved" : "No key")
+                        Text(status)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                 } trailing: {
-                    if presence == .saved {
-                        Button("Remove", role: .destructive) {
-                            if Keychain.delete(account) { presence = .missing }
-                        }
-                        .font(.subheadline)
+                    if field.status == .saved {
+                        Button("Remove", role: .destructive) { confirmsRemoval = true }
+                            .font(.subheadline)
+                            .disabled(editor.isBusy)
                     }
-                    Button(presence == .saved ? "Replace" : "Add Key") { editing = true }
+                    if field.status == .unreadable {
+                        Button("Retry") { Task { await field.reload() } }
+                            .font(.subheadline)
+                    }
+                    Button(isAbsent ? "Add Key" : "Replace") { field.edit() }
                         .font(.subheadline.weight(.semibold))
+                        .disabled(editor.isBusy)
                 }
                 .frame(minHeight: MobileTheme.touchTarget)
-                if presence != .saved, let consoleURL {
+                .modifier(hidesUntilRead)
+                issue
+                if isAbsent, let consoleURL {
                     Link("Get a key", destination: consoleURL)
                         .font(.footnote)
+                        .modifier(hidesUntilRead)
                 }
             }
         }
-        .task(id: account) { presence = Keychain.presence(account) }
+        .task(id: account) {
+            await field.show(account)
+            #if DEBUG
+            guard DebugFailure.current == .keySave else { return }
+            if DebugLaunch.confirms { confirmsRemoval = true; return }
+            field.edit()
+            field.editor.value = "sample-key"
+            await field.save()
+            #endif
+        }
+        // The question is about the provider it was asked for.
+        .onChange(of: account) { confirmsRemoval = false }
+        .confirmationDialog("Remove this API key?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+            Button("Remove", role: .destructive) { Task { await field.remove() } }
+        }
     }
+
+    private var isAbsent: Bool { field.status == .missing || field.status == .checking }
+    /// Reading takes a moment, and "No key" that turns into "Key saved" would only flicker.
+    private var hidesUntilRead: HiddenPlace { HiddenPlace(isHidden: field.status == .checking) }
+
+    private var status: LocalizedStringKey {
+        switch field.status {
+        case .saved: "Key saved"
+        case .missing, .checking: "No key"
+        case .unreadable: "Key can’t be read"
+        }
+    }
+
+    @ViewBuilder private var issue: some View {
+        if let issue = field.issue {
+            IssueNote(text: Text(issue))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Keeps its place on the page without being seen or read.
+private struct HiddenPlace: ViewModifier {
+    let isHidden: Bool
+    func body(content: Content) -> some View { content.opacity(isHidden ? 0 : 1).accessibilityHidden(isHidden, isEnabled: isHidden) }
 }
 
 struct SpeechLanguageView: View {

@@ -124,6 +124,9 @@ final class TranscribeController {
         do {
             let page = try await Task.detached(priority: .userInitiated) { try history.documentPage(limit: 200) }.value
             documents = page.documents
+            #if DEBUG
+            DebugFailure.change(&documents)
+            #endif
             unreadableTranscripts = page.unreadable
         } catch {
             issue = PhoneFailure.transcripts(error)

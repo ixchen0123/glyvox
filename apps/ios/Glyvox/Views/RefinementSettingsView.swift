@@ -123,13 +123,19 @@ struct RefinementSettingsView: View {
     }
 
     private func loadModels() async {
+        let asked = settings.llm
         loadingModels = true
         defer { loadingModels = false }
+        var listed: [String] = [], failure: String?
         do {
-            models = try await ModelCatalog.refinementModels(for: settings.llm, timeout: 10)
-            modelError = models.isEmpty ? String(localized: "The provider listed no models.") : nil
+            listed = try await ModelCatalog.refinementModels(for: asked, timeout: 10)
+            if listed.isEmpty { failure = String(localized: "The provider listed no models.") }
         } catch {
-            modelError = PhoneFailure.modelList(error)
+            failure = PhoneFailure.modelList(error)
         }
+        // Another provider may have been chosen meanwhile; its models are not these.
+        guard settings.llm.kind == asked.kind, settings.llm.baseURL == asked.baseURL else { return }
+        models = listed
+        modelError = failure
     }
 }

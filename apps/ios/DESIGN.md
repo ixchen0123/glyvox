@@ -39,11 +39,15 @@ shared (they live in files that use AppKit). Change them together:
   (`AdaptiveRow`), a pair of buttons stacks when its labels do not fit
   (`SoftButtonPair`), and button labels wrap instead of being cut.
 - The one accent, the system blue, marks the primary action, selection and
-  recording. Warnings may use the system orange symbol.
+  recording. Warnings may use the system orange symbol: `IssueNote` puts it before a
+  reason inside the card the reason is about, in the text's usual color.
 - `RecordKey` is the only large control: a raised key with the microphone in a
   recessed socket, sunk into its well while recording.
 - Model rows put their action (Download, Use, Cancel) at the trailing edge;
-  the selected model shows a checkmark.
+  the selected model shows a checkmark. Without its files it shows Download or Resume
+  instead, and an `IssueNote` that it is in use.
+- `APIKeyField` opens empty and closes only when the key is saved. Until the Keychain has
+  answered, its row keeps its place without saying anything.
 - Home's reminder of a retiring model sits in the record card below a `RowDivider`: a neutral
   calendar, the sentences, then a button named after its page. The orange triangle is for
   problems that keep dictation from working.

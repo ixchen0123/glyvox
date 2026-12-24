@@ -16,6 +16,10 @@ final class PhoneFailureTests: XCTestCase {
                        "Your saved API key can’t be read right now. Unlock your iPhone, then try again.")
     }
 
+    @MainActor func testAKeyFieldNamesTheIPhoneToo() {
+        XCTAssertEqual(CredentialEditor.accessMessage, "Your saved API key can’t be read right now. Unlock your iPhone, then try again.")
+    }
+
     func testWhatHappenedComesBeforeItsReason() {
         XCTAssertEqual(PhoneFailure.recordingStart(RecordingPrerequisiteError(RecordingPrerequisites.missingSpeechModel)),
                        "Recording didn’t start. Choose a speech model in Glyvox Settings → Speech model.")

@@ -5,7 +5,10 @@ import SwiftUI
 /// Debug-only: `-GlyvoxFailure <case>` shows one failure in the words people read, for simulator
 /// screenshots together with `-GlyvoxScreen`. Nothing is recorded, sent or deleted.
 /// `history-closed` is real: History opens in a folder that cannot exist. `retiring` chooses models
-/// that stop working and `switching` models their provider replaces by itself (AD-349). `-GlyvoxScroll <0…1>`
+/// that stop working and `switching` models their provider replaces by itself (AD-349).
+/// AD-351: `model-missing` uses a model whose files are gone, `gaps` and `transcript-failed` change the
+/// sample transcript (`-GlyvoxSampleData`), and `key-save` and `key-unreadable` show a key field over a
+/// made-up Keychain; with `-GlyvoxConfirm`, `key-save` asks before removing. `-GlyvoxScroll <0…1>`
 /// opens pages that far down, for the parts below the first screenful.
 enum DebugFailure: String {
     case start, key, unsaved, refinement, models
@@ -13,6 +16,11 @@ enum DebugFailure: String {
     case historyRead = "history-read"
     case recording, recovered, file, keyboard
     case retiring, switching
+    case modelMissing = "model-missing"
+    case gaps
+    case transcriptFailed = "transcript-failed"
+    case keySave = "key-save"
+    case keyUnreadable = "key-unreadable"
 
     static let current = value(of: "-GlyvoxFailure").flatMap(DebugFailure.init)
 
@@ -28,6 +36,32 @@ enum DebugFailure: String {
     static let diskFull = CocoaError(.fileWriteOutOfSpace)
     static let missingFile = CocoaError(.fileReadNoSuchFile)
     static let rejectedKey = RefinerError.http(status: 401, body: #"{"error":{"message":"Incorrect API key provided"}}"#)
+
+    /// Never the simulator's Keychain; the sample key opens nothing.
+    @MainActor static var keyEditor: CredentialEditor? {
+        switch current {
+        case .keySave:
+            let saved = DebugLaunch.confirms ? "sample-key" : nil
+            return CredentialEditor(read: { _, _ in saved }, write: { _, _ in false })
+        case .keyUnreadable:
+            return CredentialEditor(read: { _, _ in throw Keychain.AccessError.authorizationRequired }, write: { _, _ in false })
+        default: return nil
+        }
+    }
+
+    /// Changes only what the first transcript shows, never the saved one.
+    static func change(_ documents: inout [TranscriptDocument]) {
+        guard var document = documents.first else { return }
+        defer { documents[0] = document }
+        switch current {
+        case .gaps:
+            document.gaps = [.init(start: 4, end: 6), .init(start: 9, end: 17)]
+        case .transcriptFailed:
+            document.stage = .failed
+            document.issue = FailureText.reason(TranscriberError.modelNotDownloaded)
+        default: break
+        }
+    }
 
     static func directory(_ usual: URL) -> URL {
         current == .historyClosed ? URL(fileURLWithPath: "/dev/null/glyvox") : usual
@@ -73,7 +107,12 @@ enum DebugFailure: String {
                 store.state.message = FailureText.reason(rejectedKey)
                 KeyboardBridge.post(.state)
             }
-        case .key, .historyClosed, .historyRead: break
+        case .modelMissing:
+            // Never installed for screenshots.
+            container.settings.asr.select(.transcribeCpp)
+            container.settings.asr.model = "whisper-base"
+        case .keySave, .keyUnreadable: container.settings.llm.select(.openAI)
+        case .key, .historyClosed, .historyRead, .gaps, .transcriptFailed: break
         }
     }
 }
