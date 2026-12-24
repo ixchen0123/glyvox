@@ -49,7 +49,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-38-0",
     version: "0.38.0",
-    date: "2026-12-26",
+    date: "2026-12-25",
     title: "New online speech models you can choose now",
     changes: [
       {
