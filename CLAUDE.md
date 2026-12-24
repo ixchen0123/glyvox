@@ -2453,7 +2453,10 @@ Recording callbacks, release timers and asynchronous results belong to their ses
 `PipelineSequenceTests` runs random orders of events through the real pipeline and checks after
 every step that the words are kept, pasted at most once and explained when they fail (AD-316). A
 change to `DictationPipeline` or `TextInserter` runs it with `GLYVOX_LONG_TESTS=1`; keep the
-shortest sequence of each fault as a fixed test. The first release while the destination is still
+shortest sequence of each fault as a fixed test. Once quitting is approved,
+`DictationPipeline.beginQuitting` refuses new recordings and `AppContainer.finishShutdown` saves the
+words already recognized before anything else stops (AD-327). Random sequences count only steps
+that had an effect and fail the long run when a kind of step never happened. The first release while the destination is still
 being found ends the recording, whatever is pressed after it, except a cancel. A failure that saving
 explains after a newer dictation began waits in `unsaidNotices` until the newer one has said its own
 and that message has been read. It starts with the time History shows and never points to Copy Last
