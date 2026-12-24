@@ -315,17 +315,11 @@ final class AppContainer {
                 }
             }
         }
-        audioCleanupTask = Task { [weak self] in
-            while !Task.isCancelled {
-                await self?.pipeline.pruneSavedAudio()
-                do { try await Task.sleep(for: .seconds(3600)) } catch { return }
-            }
-        }
+        startAudioCleanup()
         if cleanup.blocksWork || dataLease == nil {
             navigation.page = .configuration
             if origin.opensWindow { showMainWindow() }
         }
-        observeAudioRetention()
         observeLivePreview()
         setupFacts.startRefreshing(self)
         credentialPresence.startRefreshing(self)
@@ -463,6 +457,18 @@ final class AppContainer {
             }
             self.indicator?.update(for: self.pipeline.state, isStateChange: false)
         }
+    }
+
+    /// Removes saved audio at launch, every hour and when the choice changes. App tests never
+    /// start the app, so they call this with an hour of their own.
+    func startAudioCleanup(hour: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .seconds(3600)) }) {
+        audioCleanupTask = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.pipeline.pruneSavedAudio()
+                do { try await hour() } catch { return }
+            }
+        }
+        observeAudioRetention()
     }
 
     private func observeAudioRetention() {

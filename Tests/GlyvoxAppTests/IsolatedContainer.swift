@@ -14,9 +14,11 @@ final class IsolatedContainer {
     let root: URL
     let defaults: UserDefaults
 
-    /// `seed` fills the data directory before the container opens it.
+    /// `seed` fills the data directory and `preferences` the settings file before the
+    /// container opens them.
     init(microphoneAllowed: Bool = true, accessibility: AccessibilityAccess = .full,
-         seed: (URL) throws -> Void = { _ in }, remoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
+         seed: (URL) throws -> Void = { _ in }, preferences: (UserDefaults) -> Void = { _ in },
+         remoteCleanup: MediaJobRunner.RemoteCleanup? = nil,
          transcriber: @escaping @Sendable (ASRConfig) -> any Transcriber = { _ in preconditionFailure("App tests never transcribe") }) {
         root = TestScratch.directory
             .appendingPathComponent("glyvox-app-tests-\(UUID().uuidString)", isDirectory: true)
@@ -26,6 +28,7 @@ final class IsolatedContainer {
         // An absolute suite name keeps the settings file inside `root`, never
         // in ~/Library/Preferences.
         defaults = UserDefaults(suiteName: root.appendingPathComponent("preferences").path)!
+        preferences(defaults)
         let settings = AppSettings(defaults: defaults)
         container = AppContainer(
             settings: settings,

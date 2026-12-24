@@ -11,7 +11,7 @@ extension DictationPipeline {
     /// only when it changed something or recovered from an earlier failure.
     public func pruneSavedAudio() async {
         guard !isMaintainingData, let history else { return }
-        let cutoff = settings.audioRetention.cutoff()
+        let cutoff = settings.savedAudioCutoff()
         do {
             let changed = try await Task.detached { try history.pruneAudio(olderThan: cutoff) }.value
             if changed > 0 || audioStorageError != nil { audioRevision += 1 }
