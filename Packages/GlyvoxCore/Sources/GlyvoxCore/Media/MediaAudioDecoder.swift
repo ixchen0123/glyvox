@@ -4,6 +4,13 @@ import Foundation
 public enum MediaAudioDecoder {
     /// Decode one selected audio track through AVFoundation. Bounded PCM buffers; no audio output device.
     public static func normalize(_ source: URL, to destination: URL) async throws -> Double {
+        // `copyNextSampleBuffer` blocks until AVFoundation has decoded more, and AVFoundation decodes on
+        // the threads Swift tasks share. Waiting on those can leave it none, for good (AD-332).
+        try await withTaskExecutorPreference(BlockingWorkQueue(label: "com.ixchen.glyvox.media-decode")) {
+            try await decode(source, to: destination)
+        }
+    }
+    private static func decode(_ source: URL, to destination: URL) async throws -> Double {
         let accessed = source.startAccessingSecurityScopedResource()
         defer { if accessed { source.stopAccessingSecurityScopedResource() } }
         let asset = AVURLAsset(url: source)
@@ -58,6 +65,17 @@ public enum MediaAudioDecoder {
             reader.cancelReading()
             throw error
         }
+    }
+}
+
+/// Runs one task on a thread of its own, outside the few that Swift tasks share, so it may wait for
+/// other threads. It stays the same task: its cancellation and errors work as before.
+final class BlockingWorkQueue: TaskExecutor {
+    private let queue: DispatchQueue
+    init(label: String) { queue = DispatchQueue(label: label) }
+    func enqueue(_ job: consuming ExecutorJob) {
+        let job = UnownedJob(job)
+        queue.async { [self] in job.runSynchronously(on: asUnownedTaskExecutor()) }
     }
 }
 
