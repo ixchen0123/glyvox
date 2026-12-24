@@ -478,7 +478,10 @@ and Local releases below.
   step or the button beside it; status codes, provider text and framework errors come
   last in parentheses. Show errors through Core's `FailureText.reason` (or `.speech`
   for speech models), never a bare `localizedDescription`, and join sentences with
-  `FailureText.sentences`. Copy names buttons, pages and fields as the interface does.
+  `FailureText.sentences`. Name the action that failed with `FailureText.because`;
+  recording errors go through `MeetingError`'s `notStarted`, `ended`, `notProcessed`,
+  `notSaved` and `notListed`, since only the step knows whether audio exists.
+  Copy names buttons, pages and fields as the interface does.
   Read errors offer reload/retry-read, not Retry Saving. Separate every Home readiness row
   with `RowDivider`, including rows without a trailing action. `RowDivider` is the
   only separator inside cards: a single hairline in Flat; in Neumorphism an engraved
@@ -732,7 +735,7 @@ and Local releases below.
   and native card actions. Home Recent and History show durations through
   `DurationLabel`: seconds, with one decimal below 10 s. A failed History read
   shows only its Reload History notice, never the empty state;
-  `GLYVOX_RENDER_HISTORY_ERROR` applies to Home and History. The timeline follows the same filtered records. Refresh sidebar word totals after single/all history
+  `GLYVOX_RENDER_HISTORY_ERROR` applies to Home, History and Transcribe. The timeline follows the same filtered records. Refresh sidebar word totals after single/all history
   deletion and every completed save retry; reject stale asynchronous count results.
   Home's waveform well is 60 points tall with 24-point minimum horizontal inner insets.
   The hero card itself is raised: `SurfaceShadows` casts a soft highlight up-left
