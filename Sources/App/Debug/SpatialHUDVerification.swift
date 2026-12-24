@@ -215,6 +215,7 @@ enum SpatialHUDVerification {
                     HUDPreview(style: input.style, discoEnabled: input.discoEnabled,
                                reduceMotionOverride: input.reduceMotion, renderModeOverride: false)
                         .environment(\.scenePhase, .active)
+                        .environment(\.appearsActive, true)
                         .frame(width: HUDPreview.size.width, height: HUDPreview.size.height)
                         .scaleEffect(2)
                         .frame(width: 340, height: 144)

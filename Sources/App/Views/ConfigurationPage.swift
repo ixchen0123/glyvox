@@ -471,8 +471,11 @@ struct ThemePreview: View {
 struct PreviewVisibility {
     var isVisible = true
 
-    func allowsMotion(scene: ScenePhase, reduceMotion: Bool, rendering: Bool, frozenTime: TimeInterval? = nil) -> Bool {
-        isVisible && scene == .active && !reduceMotion && !rendering && frozenTime == nil
+    /// On macOS `scenePhase` stays active for any open window, even one that is covered or off
+    /// screen, so `windowActive` (`appearsActive`) is what stops motion nobody is looking at.
+    func allowsMotion(scene: ScenePhase, windowActive: Bool, reduceMotion: Bool, rendering: Bool,
+                      frozenTime: TimeInterval? = nil) -> Bool {
+        isVisible && scene == .active && windowActive && !reduceMotion && !rendering && frozenTime == nil
     }
 }
 
@@ -522,6 +525,7 @@ struct LiveTextRevealPreview: View {
     var visibility = PreviewVisibility()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appearsActive) private var windowActive
     @State private var started = Date()
 
     /// Seconds between updates, and the pause on the whole sentence.
@@ -529,7 +533,8 @@ struct LiveTextRevealPreview: View {
     static let hold: TimeInterval = 1.6
 
     private var paused: Bool {
-        !visibility.allowsMotion(scene: scenePhase, reduceMotion: reduceMotion, rendering: RenderMode.isActive)
+        !visibility.allowsMotion(scene: scenePhase, windowActive: windowActive, reduceMotion: reduceMotion,
+                                 rendering: RenderMode.isActive)
     }
 
     /// The sample split into the pieces a recognizer would send: two words at a time,
@@ -579,11 +584,12 @@ struct HUDPreview: View {
     var visibility = PreviewVisibility()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appearsActive) private var windowActive
     @State private var started = Date()
     @State private var disco = HUDDiscoMotion()
 
     private var pausesMotion: Bool {
-        !visibility.allowsMotion(scene: scenePhase, reduceMotion: reduceMotionOverride ?? reduceMotion,
+        !visibility.allowsMotion(scene: scenePhase, windowActive: windowActive, reduceMotion: reduceMotionOverride ?? reduceMotion,
                                  rendering: renderModeOverride ?? RenderMode.isActive, frozenTime: frozenTime)
     }
 

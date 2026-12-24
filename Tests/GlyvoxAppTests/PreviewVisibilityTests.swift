@@ -8,7 +8,7 @@ final class PreviewVisibilityTests: XCTestCase {
         var first = PreviewVisibility(isVisible: false)
         var second = PreviewVisibility(isVisible: false)
         func runs(_ tile: PreviewVisibility) -> Bool {
-            tile.allowsMotion(scene: .active, reduceMotion: false, rendering: false)
+            tile.allowsMotion(scene: .active, windowActive: true, reduceMotion: false, rendering: false)
         }
         XCTAssertFalse(runs(first))
         first.isVisible = true
@@ -25,18 +25,25 @@ final class PreviewVisibilityTests: XCTestCase {
     func testReturningToViewportStillHonorsOtherPauseReasons() {
         var tile = PreviewVisibility(isVisible: false)
         tile.isVisible = true
-        XCTAssertFalse(tile.allowsMotion(scene: .inactive, reduceMotion: false, rendering: false))
-        XCTAssertFalse(tile.allowsMotion(scene: .background, reduceMotion: false, rendering: false))
-        XCTAssertFalse(tile.allowsMotion(scene: .active, reduceMotion: true, rendering: false))
-        XCTAssertFalse(tile.allowsMotion(scene: .active, reduceMotion: false, rendering: true))
-        XCTAssertFalse(tile.allowsMotion(scene: .active, reduceMotion: false, rendering: false, frozenTime: 0))
+        XCTAssertFalse(tile.allowsMotion(scene: .inactive, windowActive: true, reduceMotion: false, rendering: false))
+        XCTAssertFalse(tile.allowsMotion(scene: .background, windowActive: true, reduceMotion: false, rendering: false))
+        XCTAssertFalse(tile.allowsMotion(scene: .active, windowActive: true, reduceMotion: true, rendering: false))
+        XCTAssertFalse(tile.allowsMotion(scene: .active, windowActive: true, reduceMotion: false, rendering: true))
+        XCTAssertFalse(tile.allowsMotion(scene: .active, windowActive: true, reduceMotion: false, rendering: false, frozenTime: 0))
+    }
+
+    /// macOS reports an active scene for a covered or off-screen window (AD-304).
+    func testTilesRestWhileAnotherAppIsInFront() {
+        let tile = PreviewVisibility()
+        XCTAssertFalse(tile.allowsMotion(scene: .active, windowActive: false, reduceMotion: false, rendering: false))
+        XCTAssertTrue(tile.allowsMotion(scene: .active, windowActive: true, reduceMotion: false, rendering: false))
     }
 
     func testStandalonePreviewsDoNotWaitForScrollEvents() {
         let hud = HUDPreview(style: .cube, reduceMotionOverride: false, renderModeOverride: false)
         let text = LiveTextRevealPreview(options: LiveTextOptions())
         for tile in [hud.visibility, text.visibility] {
-            XCTAssertTrue(tile.allowsMotion(scene: .active, reduceMotion: false, rendering: false))
+            XCTAssertTrue(tile.allowsMotion(scene: .active, windowActive: true, reduceMotion: false, rendering: false))
         }
     }
 }
