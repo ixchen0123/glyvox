@@ -138,10 +138,12 @@ private final class KeyboardFixture {
     var field = FixtureField()
     private(set) var posted: [KeyboardBridge.Signal] = []
     private(set) var model: KeyboardModel!
-    private let suite = "glyvox.keyboard.\(UUID().uuidString)"
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-keyboard-\(UUID().uuidString)")
 
     init(answerTimeout: Duration = .seconds(60)) throws {
-        let store = try XCTUnwrap(KeyboardBridge.Store(defaults: XCTUnwrap(UserDefaults(suiteName: suite))))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
         self.store = store
         model = KeyboardModel(proxy: { [weak self] in self?.field }, hasFullAccess: { true }, nextKeyboard: {},
                               answerTimeout: answerTimeout, openStore: { store },
@@ -160,7 +162,7 @@ private final class KeyboardFixture {
         model.refresh()
     }
 
-    func remove() { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    func remove() { try? FileManager.default.removeItem(at: folder) }
 }
 
 /// A text field as a keyboard sees it.

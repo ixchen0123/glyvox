@@ -46,11 +46,7 @@ struct KeptRecordingCard: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // Side by side while both labels fit, one above the other in larger text.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { actions }
-                VStack(spacing: 12) { actions }
-            }
+            SoftButtonPair { actions }
             VStack(alignment: .leading, spacing: 4) {
                 Text("If the next one fails too, it replaces this one.")
                 Text("This recording is also lost if iOS closes Glyvox.")

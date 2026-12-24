@@ -69,11 +69,12 @@ private final class ControllerFixture {
     private(set) var requested = 0
     let dictation: MobileDictation
     private(set) var controller: DictationController!
-    private let root = FileManager.default.temporaryDirectory.appendingPathComponent("background-time-\(UUID().uuidString)")
-    private let suite = "glyvox.background-time.\(UUID().uuidString)"
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("background-time-\(UUID().uuidString)")
 
     init() throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Beside the fixture's data, so removing the folder removes them too.
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         let settings = AppSettings(defaults: defaults), mobile = MobileSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .apple)
         settings.llm = LLMConfig(kind: .none)
@@ -81,8 +82,8 @@ private final class ControllerFixture {
         let speech = speech
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
                                     transcriberBuilder: { ScriptedSpeech(id: $0.engineID, script: speech) })
-        dictation = MobileDictation(settings: settings, profiles: ProfileStore(directory: root),
-                                    dictionary: DictionaryStore(directory: root), factory: factory, history: nil,
+        dictation = MobileDictation(settings: settings, profiles: ProfileStore(directory: folder),
+                                    dictionary: DictionaryStore(directory: folder), factory: factory, history: nil,
                                     recorder: FixtureRecorder(), environment: {
             RecordingPrerequisites.Environment(
                 microphoneAuthorized: true, accessibilityAuthorized: false,
@@ -103,10 +104,7 @@ private final class ControllerFixture {
         while dictation.phase != .transcribing { await Task.yield() }
     }
 
-    func remove() {
-        try? FileManager.default.removeItem(at: root)
-        UserDefaults.standard.removePersistentDomain(forName: suite)
-    }
+    func remove() { try? FileManager.default.removeItem(at: folder) }
 }
 
 private struct ScriptedSpeech: Transcriber {
