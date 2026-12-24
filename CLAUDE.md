@@ -2658,7 +2658,11 @@ The user-facing page name is Settings; the internal configuration route stays st
 Local media supports every `MediaConfiguration.LocalModel` with shared language
 validation and explicit setup. Whisper retains native word times; other engines use
 frame-aligned speaker segments and persist diarization before resumable ASR. Never
-label segment times as word times or silently switch providers. Cloud IDs persist until scoped cleanup succeeds.
+label segment times as word times or silently switch providers.
+A transcript whose words are saved stays completed whatever happens to its provider's copy
+(AD-353). Its cloud IDs leave the document only once `CloudCopies.takeOver` has them on disk, or the
+provider deleted the copy; otherwise they stay for `settleFinished()` at the next launch. Deleting a
+transcript, cleanup and Reset still stop when a provider refuses.
 A passage a local model could not finish becomes a gap with its times (`TranscriptGap`,
 AD-270) and the rest goes on. The editor, Copy, TXT, VTT and the command show it; `text` and
 `originalText` hold words only. A transcript of nothing but gaps fails.
