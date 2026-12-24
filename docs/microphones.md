@@ -71,8 +71,10 @@ format look healthy (AD-160). Nothing reports a silent input, so the recorder
 watches for buffers every 0.25 s. `CaptureStallPolicy` allows the first buffer 0.5 s on built-in, USB, PCI, FireWire, Thunderbolt,
 HDMI, DisplayPort and AVB inputs and 2.5 s on others (Bluetooth, Continuity,
 virtual, aggregate, unknown), never less than four 4096-frame tap buffers at the
-input's rate, and a running input 1.5 s without a buffer. Past a deadline the
-recorder replaces the unit with a fresh one on the same preference, keeping the
+input's rate, and a running input 1.5 s without a buffer. The limits are worked out
+again for every unit, since a device can change its rate while it records. Past a
+deadline the recorder replaces the unit with a fresh one on the same microphone, even
+if System Default means another one by now (AD-334), keeping the
 samples already captured, and logs `recorder: no audio for …; restarting`. After
 two fresh units in a row deliver nothing it reports
 `AudioRecorderError.noAudio` ("No audio arrived from …"), which the pipeline
@@ -102,6 +104,26 @@ unit or a changed rate or channel count gets a fresh unit on the same device,
 preserving accumulated samples. A missing or changed input, invalid format or
 failed restart reports the specific error. Changes to other devices, including
 the system default, never reach a recording.
+
+An interruption while the destination is still being found cancels the dictation and
+says why. After the shortcut was let go the speech is complete, so it is processed as
+usual once the destination is known (AD-334).
+
+## Random orders
+
+`MicrophoneSequenceTests` runs random orders of disconnecting, reconnecting, new
+defaults, rate and channel changes, silent inputs, failed opens, releases, cancels, the
+recording limit and sleep through the production recorder and pipeline (AD-334). The
+recorder reaches the Mac only through `CaptureSurroundings`, which the tests replace
+with fake microphones and a fake clock, so no input is opened. After every step: audio
+that arrived is processed or kept, all of it comes from the microphone the recording
+began with, missing audio is explained, and the microphone is closed once nothing
+records. `MeetingMicrophoneSequenceTests` does the same for Transcribe's recordings,
+from the buffers on: what ScreenCaptureKit does when a device leaves is not covered.
+
+A change to `AudioRecorder`, `CaptureStallPolicy`, `CaptureGap` or
+`MeetingCaptureSession` runs both with `GLYVOX_LONG_TESTS=1`. Keep the shortest
+sequence of each fault as a fixed test.
 
 ## Verification
 

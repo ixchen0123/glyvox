@@ -67,6 +67,17 @@ final class PipelineSequenceTests: XCTestCase {
         await assertPastes(0, after: [.leave, .press, .wait(0.5), .release, .cancel, .arrive(1), .wait(1), .speech(.words)])
     }
 
+    /// The microphone stopped after the shortcut was let go or the person left, while the destination
+    /// was still being found, and the complete words were thrown away (AD-334).
+    func testAMicrophoneThatStopsAfterTheReleaseKeepsTheWords() async {
+        let released: [SequenceStep] = [.leave, .press, .wait(1), .release, .interrupt, .arrive(1), .wait(0.4), .speech(.words)]
+        await assertHolds(released)
+        await assertPastes(1, after: released, into: 1)
+        let left: [SequenceStep] = [.leave, .toggle, .wait(1), .sleeps, .interrupt, .wakes, .arrive(1), .wait(0.4), .speech(.words)]
+        await assertHolds(left)
+        await assertPastes(1, after: left, into: 1)
+    }
+
     /// Released while the destination is still being found: only what was heard after the
     /// release and its short grace is dropped.
     func testOnlyAudioAfterTheReleaseIsDropped() async throws {

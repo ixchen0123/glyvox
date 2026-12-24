@@ -48,6 +48,8 @@ The header actions share the 28-point control height.
 - Capture normalizes each source to 16 kHz mono PCM using bounded buffers. Input
   presentation timestamps share one clock; late duplicate samples never overwrite
   accepted audio. Gaps remain on the timeline as sparse zero-filled regions.
+  Differences too small to be a gap add up, so a track more than 50 ms from its
+  timestamps is put back in place (AD-334).
 - `MeetingStaging/<UUID>/` holds private raw 16-bit PCM files and session metadata.
   Recovery derives duration from file lengths, without needing a finalized WAV
   header. Directories use 0700 and files 0600 permissions.

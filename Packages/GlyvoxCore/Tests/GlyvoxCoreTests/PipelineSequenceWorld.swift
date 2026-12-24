@@ -320,15 +320,19 @@ final class SequenceRecorder: AudioRecording, @unchecked Sendable {
 
     func stop() -> [Float] {
         guard isRecording else { return [] }
-        isRecording = false
-        stoppedAt = time()
-        let seconds = max(0, time() - startedAt - missedSeconds)
-        captured[number] = seconds
-        missed[number] = missedSeconds
-        return SequenceWords.samples(number, seconds: seconds, silent: silent.contains(number))
+        close()
+        return SequenceWords.samples(number, seconds: captured[number] ?? 0, silent: silent.contains(number))
     }
 
-    func cancel() { isRecording = false }
+    /// Audio thrown away counts as captured too: otherwise nobody would notice that it is gone.
+    func cancel() { if isRecording { close() } }
+
+    private func close() {
+        isRecording = false
+        stoppedAt = time()
+        captured[number] = max(0, time() - startedAt - missedSeconds)
+        missed[number] = missedSeconds
+    }
 }
 
 final class SequenceSpeech: Transcriber {
@@ -493,6 +497,8 @@ final class PipelineSequenceWorld {
         var knewField = false
         var reachedRecording = false
         var released = false
+        /// The microphone stopped after the person had let go or left, before the destination was known.
+        var wasComplete = false
         /// Released while its destination was being found: audio after this is dropped.
         var keepsSeconds = Double.infinity
         /// At its limit, or because the person left.
@@ -762,7 +768,11 @@ final class PipelineSequenceWorld {
             try await advance(seconds)
         case .interrupt:
             guard recorder.isRecording else { return }
-            if !pipeline.isRecording { giveUp("the microphone stopped while starting", said: false) }
+            noteStart()
+            if !pipeline.isRecording, let active {
+                // Once the person let go or left, the words are complete and must survive (AD-334).
+                if recordings[active]?.released == true { recordings[active]?.wasComplete = true } else { giveUp("the microphone stopped while starting", said: false) }
+            }
             // The recorder keeps what it captured until it is stopped.
             reached.insert(.interrupted)
             recorder.interruptionHandler?(.inputChanged)
@@ -1049,8 +1059,11 @@ final class PipelineSequenceWorld {
             }
             // The words are somewhere the person can get them back.
             guard number != active, recording.givenUp == nil, !recorder.silent.contains(number) else { continue }
-            // One that never reached its recording state counts too, unless a message said so.
-            guard recording.reachedRecording || (recording.released && messages.count == recording.firstMessage), seconds(number) >= DictationPipeline.minimumRecordingSeconds else { continue }
+            // One that never reached its recording state counts too, unless a message said so. That the
+            // microphone stopped is no reason once the words were complete.
+            let isUnsaid = messages.count == recording.firstMessage
+                || recording.wasComplete && messages[recording.firstMessage].contains(AudioRecorderError.inputChanged.localizedDescription)
+            guard recording.reachedRecording || (recording.released && isUnsaid), seconds(number) >= DictationPipeline.minimumRecordingSeconds else { continue }
             try require(saved[number] != nil || unsaved.contains(number) || keptNumbers.contains(number), .wordsSurvive,
                         "Recording \(number) (\(seconds(number)) s) is neither in History nor kept")
         }

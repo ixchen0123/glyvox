@@ -530,6 +530,8 @@ extension DictationPipeline {
             Task { @MainActor in
                 guard let self, self.isCurrent(token) else { return }
                 if self.startingCapture == token {
+                    // Let go already: the speech is complete and waits only for its destination.
+                    if self.pendingStartupStop?.token == token { return }
                     // The input failed while the destination was being captured.
                     // Less than the capture deadline was recorded; nothing is kept.
                     self.cancel()

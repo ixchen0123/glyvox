@@ -62,6 +62,8 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
     private var formats: [MeetingTrack: AVAudioFormat] = [:]
     private var failed = false
     private var microphoneChannel: Int?
+    /// Seconds on the clock that stamps the buffers. Tests replace it and the stream (AD-334).
+    private let now: @Sendable () -> Double
     /// The handler is boxed: a bare closure in `Mutex` is passed `inout` at the
     /// generic abstraction, so every `withLock` read wrapped it in two more
     /// reabstraction thunks. One read per audio buffer overflowed the capture
@@ -72,10 +74,17 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
         get { previewHandler.withLock { $0?.call } }
         set { previewHandler.withLock { $0 = newValue.map(PreviewHandler.init) } }
     }
-    public init(directory: URL, microphone: Bool,
+    public convenience init(directory: URL, microphone: Bool,
                 onStatus: @escaping @Sendable (MeetingCaptureStatus) -> Void,
                 onFailure: @escaping @Sendable (String) -> Void) throws {
+        try self.init(directory: directory, microphone: microphone, now: { CMClockGetTime(CMClockGetHostTimeClock()).seconds },
+                      onStatus: onStatus, onFailure: onFailure)
+    }
+    init(directory: URL, microphone: Bool, now: @escaping @Sendable () -> Double,
+         onStatus: @escaping @Sendable (MeetingCaptureStatus) -> Void,
+         onFailure: @escaping @Sendable (String) -> Void) throws {
         writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
+        self.now = now
         self.onStatus = onStatus; self.onFailure = onFailure
     }
     public static func sources() async throws -> [MeetingAudioSource] {
@@ -118,9 +127,14 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
         try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue)
         if includeMicrophone { try stream.addStreamOutput(self, type: .microphone, sampleHandlerQueue: queue) }
         self.stream = stream
-        queue.sync { origin = CMClockGetTime(CMClockGetHostTimeClock()).seconds; accepting = true }
+        beginAccepting(microphoneChannel: microphoneChannel)
         do { try await stream.startCapture() }
         catch { queue.sync { accepting = false }; self.stream = nil; throw error }
+    }
+    /// From here on buffers belong to the recording. Tests begin here, without a stream.
+    func beginAccepting(microphoneChannel: Int?) {
+        self.microphoneChannel = microphoneChannel
+        queue.sync { origin = now(); accepting = true }
     }
     /// Stop callbacks first, then drain their queue and flush the final samples.
     public func stop(reason: String? = nil) async throws -> MeetingDraft {
@@ -142,22 +156,25 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
             }
         }
     }
-    public func stream(_ stream: SCStream, didStopWithError error: Error) {
-        queue.async { self.report(MeetingError.ended(error)) }
-    }
+    public func stream(_ stream: SCStream, didStopWithError error: Error) { ended(error) }
+    func ended(_ error: Error) { queue.async { self.report(MeetingError.ended(error)) } }
     public func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
-        guard accepting, !failed, sampleBuffer.isValid, CMSampleBufferDataIsReady(sampleBuffer), type == .audio || type == .microphone else { return }
-        let track: MeetingTrack = type == .microphone ? .microphone : .system
+        guard type == .audio || type == .microphone else { return }
+        receive(sampleBuffer, track: type == .microphone ? .microphone : .system)
+    }
+    /// Runs on `queue`, the stream's sample handler queue.
+    func receive(_ sampleBuffer: CMSampleBuffer, track: MeetingTrack) {
+        guard accepting, !failed, sampleBuffer.isValid, CMSampleBufferDataIsReady(sampleBuffer) else { return }
         do {
             let timestamp = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
             guard timestamp.isFinite else { throw MeetingError.invalidClock }
-            guard CMClockGetTime(CMClockGetHostTimeClock()).seconds - timestamp < 5 else {
+            guard now() - timestamp < 5 else {
                 throw RecordingPrerequisiteError(String(localized: "Glyvox couldn't keep up with the audio, so recording stopped. What was recorded is saved in Transcribe.", bundle: .module))
             }
             let offset = timestamp - origin
             guard let description = CMSampleBufferGetFormatDescription(sampleBuffer) else { throw MediaError.invalidAudio }
             let format = AVAudioFormat(cmAudioFormatDescription: description)
-            if let previous = inputEnds[track], abs(offset - previous) > 0.02 || formats[track] != format {
+            if let previous = inputEnds[track], abs(offset - previous) > 0.02 || abs(offset - expectedOffset(track)) > 0.05 || formats[track] != format {
                 try flushConverter(track)
                 converters[track] = nil; formats[track] = nil; outputOffsets[track] = offset
             }
@@ -180,6 +197,11 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
                     systemLevel: systemFresh ? levels[.system] ?? 0 : 0, microphoneReceived: microphoneFresh, systemReceived: systemFresh))
             }
         } catch { report(MeetingError.notProcessed(error)) }
+    }
+    /// Where the next buffer belongs when it follows the last one. Differences too small to be a
+    /// break still add up, until the two tracks no longer match (AD-334).
+    private func expectedOffset(_ track: MeetingTrack) -> Double {
+        (outputOffsets[track] ?? 0) + ((expectedFrames[track] ?? 0) - Double(convertedFrames[track] ?? 0)) / 16_000
     }
     func finishConversion(_ track: MeetingTrack) throws -> [Float] {
         guard let converter = converters[track] else { return [] }
