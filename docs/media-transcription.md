@@ -412,7 +412,7 @@ that copy and takes the IDs out. A refusal stops the cleanup and can be retried,
 other transcript. When the IDs cannot be used or belong to a provider this version does not
 know, the cleanup goes on and `remoteCopyMayRemain` tells the person where to look. Soniox
 deletes stored files and transcriptions after 30 days
-([limits](https://soniox.com/docs/stt/async/limits-and-quotas), checked 2026-12-24).
+([limits](https://docs.soniox.com/stt/async/limits-and-quotas), checked 2026-12-24).
 
 Tests use disposable roots, injected decoders, mocked HTTP and silent playback
 transports. They must never play sound or use daily data or credentials. Synthetic
