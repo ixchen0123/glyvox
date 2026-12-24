@@ -16,7 +16,7 @@ struct ExtraShortcutRows: View {
         }
         RowDivider()
         SettingRow(title: "Edit selection",
-                   detail: container.hotkeys.extraIssues[.edit]
+                   detail: container.hotkeys.extraIssues[.edit] ?? container.hotkeys.overlap(for: .edit)
                     ?? String(localized: "Select text, hold and say what to change. Sends the selection to your refinement provider.")) {
             HotkeyRecorderView(shortcut: Binding(get: { settings.editHotkey }, set: { settings.editHotkey = $0 }),
                                accessibilityName: String(localized: "Edit selection shortcut"))
@@ -26,7 +26,7 @@ struct ExtraShortcutRows: View {
     private func profileRow(slot: Int) -> some View {
         let entry = slot < settings.profileHotkeys.count ? settings.profileHotkeys[slot] : nil
         let missing = entry.map { item in !container.profiles.profiles.contains { $0.id == item.profileID } } ?? false
-        let issue = entry.flatMap { container.hotkeys.extraIssues[.profile($0.profileID)] }
+        let issue = entry.flatMap { container.hotkeys.extraIssues[.profile($0.profileID)] ?? container.hotkeys.overlap(for: .profile($0.profileID)) }
         let detail = missing ? String(localized: "Its profile was deleted. Choose another.")
             : issue ?? (slot == 0 ? String(localized: "Dictates with this profile in any app") : nil)
         return SettingRow(title: slot == 0 ? "Profile shortcut 1" : "Profile shortcut 2", detail: detail) {

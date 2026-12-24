@@ -297,7 +297,7 @@ extension DictationPipeline {
                 report.notice = Self.flagNotice(flags)
                 report.noticeRequiresAttention = false
             }
-        case .send where speed.isIncomplete:
+        case .send where speed.isIncomplete || sessionLeft == token:
             report.submitted = false
             report.unsentIncomplete = true
         case .send(let window):

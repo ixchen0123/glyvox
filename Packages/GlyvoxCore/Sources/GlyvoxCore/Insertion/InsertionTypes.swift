@@ -28,6 +28,8 @@ public enum InsertionFailure: String, Sendable, Codable, CaseIterable {
     case accessibilityOff
     /// macOS lets Glyvox control only some apps, and not this one.
     case appNotAllowed
+    /// The lock screen or another user's session is in front (AD-330).
+    case away
     /// No destination app was captured.
     case noDestination
     /// The destination app quit or could not be brought back.

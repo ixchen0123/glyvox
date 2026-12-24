@@ -6,7 +6,7 @@ Configure output in **Settings → Output and automation**. The default remains 
 
 ## Shortcuts
 
-Glyvox exposes **Start Dictation**, **Stop Dictation** and **Cancel Dictation** in Apple Shortcuts. Start returns after recording begins; Stop begins transcription and returns while processing continues. Repeated Start does not toggle recording off. Cancel discards the active session, but cannot undo delivery once it has started.
+Glyvox exposes **Start Dictation**, **Stop Dictation** and **Cancel Dictation** in Apple Shortcuts. Start returns after recording begins; Stop begins transcription and returns while processing continues. Repeated Start does not toggle recording off. Cancel discards the active session, but cannot undo delivery once it has started. A recording also ends when the Mac goes to sleep or switches to another user; its words are processed as usual.
 
 The actions run in the background and reuse normal permissions, model readiness, recovery and focus checks. Keep the intended editor focused when using cursor output. If Shortcuts or another app changes focus, Glyvox cannot infer the previous target. Script output does not require Accessibility for insertion, though app context and modifier-only hotkeys still use it. Early actions wait up to ten seconds for app startup; recording startup has a fifteen-second deadline. Actions are rejected once approved shutdown begins.
 

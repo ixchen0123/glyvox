@@ -106,9 +106,9 @@ struct ConfigurationPage: View {
 
             PageSection("Keyboard shortcuts") {
                 SettingsCard {
-                    SettingRow(title: "Dictation", detail: settings.hotkeyBehavior == .hold
+                    SettingRow(title: "Dictation", detail: container.hotkeys.overlap(for: nil) ?? (settings.hotkeyBehavior == .hold
                                ? String(localized: "Hold to record; release to stop")
-                               : settings.triggerDelayMilliseconds > 0 ? String(localized: "Hold to start; press to stop") : String(localized: "Press to start or stop")) {
+                               : settings.triggerDelayMilliseconds > 0 ? String(localized: "Hold to start; press to stop") : String(localized: "Press to start or stop"))) {
                         HotkeyRecorderView()
                     }
                     RowDivider()

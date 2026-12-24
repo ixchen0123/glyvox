@@ -8,6 +8,10 @@ import AppKit
 final class ScreenPresence {
     private enum Absence: Hashable { case asleep, displaysOff, locked, switchedOut }
 
+    /// The Mac goes to sleep or shows another user. A dark display or the lock alone is neither.
+    var onLeave: (@MainActor () -> Void)?
+    var isAway: Bool { !absences.isEmpty || returning != nil }
+
     private var absences: Set<Absence> = []
     private var waiting: (@MainActor () -> Void)?
     private var returning: Task<Void, Never>?
@@ -31,7 +35,7 @@ final class ScreenPresence {
 
     /// Runs `action` now, or once the person is back. Only the latest one waits.
     func whenPresent(_ action: @escaping @MainActor () -> Void) {
-        guard !absences.isEmpty || returning != nil else { return action() }
+        guard isAway else { return action() }
         waiting = action
     }
 
@@ -47,6 +51,7 @@ final class ScreenPresence {
         returning?.cancel()
         returning = nil
         if begins { absences.insert(absence) } else { absences.remove(absence) }
+        if begins, absence == .asleep || absence == .switchedOut { onLeave?() }
         guard absences.isEmpty else { return }
         // The displays, the wake and the lock report separately, in no fixed order.
         returning = Task { [weak self, settle] in

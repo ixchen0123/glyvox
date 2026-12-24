@@ -34,6 +34,16 @@ public struct Hotkey: Codable, Sendable, Equatable, Hashable {
         modifiers & Self.maskShift != 0 || (isModifierOnly && Self.modifierFlag(for: keyCode) == Self.maskShift)
     }
 
+    /// Pressing these keys can complete `shorter` on the way, which then starts first (AD-330):
+    /// ⌃⌥E holds ⌃⌥ before E goes down. Only ⇧⌃⌥ begun with ⇧ gets past ⌃⌥. A key on one side,
+    /// such as Right ⌥, is left out, since the other side does not start it.
+    public func includes(_ shorter: Hotkey) -> Bool {
+        guard shorter.isModifierOnly, self != shorter else { return false }
+        let needed = shorter.modifiers != 0 ? shorter.modifiers
+            : Self.modifierFlag(for: shorter.keyCode) == Self.maskSecondaryFn ? Self.maskSecondaryFn : 0
+        return needed != 0 && modifiers & needed == needed
+    }
+
     /// The flag bit toggled by a modifier key code, or nil for non-modifier keys.
     public static func modifierFlag(for keyCode: UInt16) -> UInt64? {
         switch keyCode {

@@ -420,12 +420,15 @@ public final class DictationPipeline {
     /// A provider's effective recording limit for the saved setting; tests shorten it.
     var recordingLimitSeconds: (Int, ASRProviderKind) -> Int = { SpeechInputLimits.recordingSeconds($0, for: $1) }
     var minimumRecordingWithinBudget = DictationPipeline.minimumBudgetedRecordingSeconds
-    /// The session that stopped at its recording limit, with the reason to show.
+    /// The session that stopped by itself, at its recording limit or because the person left
+    /// the Mac (AD-330), with the reason to show.
     var limitStop: (token: UUID, notice: String)?
+    /// The session that was under way when the person last left the Mac. It never sends.
+    @ObservationIgnored var sessionLeft: UUID?
     /// The session whose microphone fell silent for a while, with the notice to show (AD-298).
     var captureGap: (token: UUID, notice: String)?
 
-    /// What the recording itself lost, in one notice: it stopped at its limit, misses a part, or both.
+    /// What the recording itself lost, in one notice: it stopped by itself, misses a part, or both.
     func recordingNotice(for token: UUID) -> String? {
         let notices = [limitStop, captureGap].compactMap { $0?.token == token ? $0?.notice : nil }
         return notices.isEmpty ? nil : notices.joined(separator: "\n")

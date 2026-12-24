@@ -153,6 +153,18 @@ final class HotkeyService {
         }
     }
 
+    /// Says that pressing the keys of `action`, or of Dictation for nil, starts another shortcut
+    /// first (AD-330). With a trigger delay the longer one wins.
+    func overlap(for action: HotkeyAction?) -> String? {
+        guard triggerDelayMilliseconds == 0,
+              let keys = action == nil ? hotkey : extraBindings.first(where: { $0.action == action })?.hotkey else { return nil }
+        if action != nil, keys.includes(hotkey) {
+            return String(localized: "Pressing \(hotkey.localizedDisplayString) starts Dictation first. Choose other keys or set Trigger Delay.")
+        }
+        guard let other = extraBindings.first(where: { $0.action != action && keys.includes($0.hotkey) }) else { return nil }
+        return String(localized: "Pressing \(other.hotkey.localizedDisplayString) starts another shortcut first. Choose other keys or set Trigger Delay.")
+    }
+
     func updateDelay(cancelPending: Bool = false) {
         eventTap.updateDelay(cancelPending: cancelPending)
         for channel in extras { channel.updateDelay(cancelPending: cancelPending) }

@@ -26262,6 +26262,62 @@
         }
       }
     },
+    "Pressing %@ starts another shortcut first. Choose other keys or set Trigger Delay." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al pulsar %@ se inicia antes otro atajo. Elige otras teclas o ajusta Retardo de activación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を押した時点で別のショートカットが先に始まります。別のキーを選ぶか「トリガーの遅延」を設定してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下 %@ 会先启动另一个快捷键。请换一组按键，或设置“触发延迟”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下 %@ 會先啟動另一個快速鍵。請換一組按鍵，或設定「觸發延遲」。"
+          }
+        }
+      }
+    },
+    "Pressing %@ starts Dictation first. Choose other keys or set Trigger Delay." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al pulsar %@ se inicia antes Dictado. Elige otras teclas o ajusta Retardo de activación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を押した時点で「音声入力」が先に始まります。別のキーを選ぶか「トリガーの遅延」を設定してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下 %@ 会先启动“听写”。请换一组按键，或设置“触发延迟”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下 %@ 會先啟動「聽寫」。請換一組按鍵，或設定「觸發延遲」。"
+          }
+        }
+      }
+    },
     "Preview Prompt…" : {
       "localizations" : {
         "es" : {

@@ -64,6 +64,8 @@ public final class TextInserter {
         var modifierFlags: () -> UInt64 = { 0 }
         /// Whether macOS lets Glyvox control the app with this bundle ID; nil when it cannot tell.
         var mayControl: (String?) -> Bool? = { _ in true }
+        /// The screen is locked or shows another user, so a key could reach the wrong place.
+        var isAway: () -> Bool = { false }
 
         static var live: Environment {
             Environment(frontmostApplication: {
@@ -96,7 +98,14 @@ public final class TextInserter {
                 return ref as? String
             }, postReturn: { postReturnKey() },
             modifierFlags: { CGEventSource.flagsState(.combinedSessionState).rawValue },
-            mayControl: { AccessibilityAccess.mayControl($0) })
+            mayControl: { AccessibilityAccess.mayControl($0) },
+            isAway: {
+                guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+                // The lock key is undocumented and only there while locked. Without it the
+                // checks of app, field and caret still decide.
+                return session[kCGSessionOnConsoleKey as String] as? Bool == false
+                    || session["CGSSessionScreenIsLocked"] as? Bool == true
+            })
         }
 
         private static func copyFocus(in root: AXUIElement,
@@ -232,6 +241,11 @@ public final class TextInserter {
                             detail: String(localized: "Text insertion isn’t allowed.", bundle: .module),
                             failure: .accessibilityOff)
         }
+        // Never bring an app forward behind the lock screen, or wait for one there.
+        if environment.isAway() {
+            Self.log.notice("insert: the screen is locked or shows another user, copied only")
+            return copyOnly(text, notice: Self.notice(.away, target: target), detail: Self.explanation(.away), failure: .away)
+        }
         // Do not bring an app forward only to find that macOS would drop the paste.
         if let target, isRefused(target) {
             Self.log.notice("insert: macOS does not allow this app, copied only")
@@ -288,6 +302,7 @@ public final class TextInserter {
     private static func explanation(_ failure: InsertionFailure) -> String {
         switch failure {
         case .appNotAllowed: String(localized: "Glyvox isn’t allowed in this app.", bundle: .module)
+        case .away: String(localized: "The screen was locked or showed another user, so nothing was pasted.", bundle: .module)
         case .selectedText: String(localized: "Other text was selected there, so nothing was pasted.", bundle: .module)
         default: String(localized: "Destination changed.", bundle: .module)
         }
@@ -335,7 +350,7 @@ public final class TextInserter {
     private func matchesReview(_ target: InsertionTarget) -> Bool {
         let deadline = ContinuousClock.now.advanced(by: .milliseconds(300))
         // An app's cached field alone cannot establish current keyboard focus.
-        guard !Task.isCancelled, environment.isTrusted(), let field = target.element,
+        guard !Task.isCancelled, environment.isTrusted(), !environment.isAway(), let field = target.element,
               let bundle = target.bundleID, !isRefused(target), bundle != Bundle.main.bundleIdentifier,
               environment.application(target.processID)?.bundleID == bundle,
               environment.frontmostApplication()?.processID == target.processID else { return false }
@@ -443,7 +458,7 @@ public final class TextInserter {
     }
 
     private func stillFocused(on target: InsertionTarget) -> Bool {
-        guard environment.frontmostApplication()?.processID == target.processID else { return false }
+        guard !environment.isAway(), environment.frontmostApplication()?.processID == target.processID else { return false }
         if let original = target.element {
             guard let current = focusedElement(pid: target.processID) else { return false }
             return CFEqual(original, current)
@@ -462,7 +477,7 @@ public final class TextInserter {
         if let target {
             guard !target.isEdit, target.isCaretless, !Self.drawsOwnText(bundleID: target.bundleID) else { return target }
         }
-        guard environment.isTrusted(), !Task.isCancelled else { return target }
+        guard environment.isTrusted(), !environment.isAway(), !Task.isCancelled else { return target }
         guard var fresh = await captureTarget(timeout: .milliseconds(400), forReview: false),
               !fresh.isCaretless, fresh.bundleID != Bundle.main.bundleIdentifier else { return target }
         Self.log.notice("insert: destination refreshed at delivery (was \(target == nil ? "none" : "caretless", privacy: .public))")
@@ -624,6 +639,7 @@ public final class TextInserter {
     /// front and, with a captured caret, the same field and selection.
     /// Otherwise the first check that failed, for the log and the counters.
     private func mismatch(_ target: InsertionTarget) -> InsertionFailure? {
+        if environment.isAway() { return .away }
         guard environment.frontmostApplication()?.processID == target.processID else { return .otherApp }
         // Access can change while the text is on its way.
         if environment.isTrusted(), isRefused(target) { return .appNotAllowed }

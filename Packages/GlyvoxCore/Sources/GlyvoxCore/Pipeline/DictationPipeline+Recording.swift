@@ -340,6 +340,7 @@ extension DictationPipeline {
         startingCapture = nil
         startingCaptureStartedAt = nil
         pendingStartupStop = nil
+        clearRecordingNotice(for: generation)
         stopPreview()
         if recorder.isRecording { recorder.cancel() }
     }
@@ -384,6 +385,30 @@ extension DictationPipeline {
             self.stopping = false
             self.finishRecording()
         }
+    }
+
+    /// The Mac goes to sleep or shows another user (AD-330). However it began, the recording
+    /// ends now, without the release grace: that could still be running after the Mac wakes,
+    /// with the microphone open. Its speech is processed as usual; what sleep interrupts goes
+    /// on afterwards or is kept for retry. Nothing is sent for someone who has left.
+    public func personLeft() {
+        cancelPendingSend()
+        if isBusy { sessionLeft = generation }
+        if recordingRequest != nil, !isRecording {
+            stopAndProcess()
+            // A tap, or nothing heard yet, was cancelled instead.
+            if pendingStartupStop?.token == generation { limitStop = (generation, Self.leftNotice) }
+            return
+        }
+        guard isRecording else { return }
+        // Also while a release is being waited out: the shortcut lets go for the same reason,
+        // before or after this.
+        limitStop = (generation, Self.leftNotice)
+        finishRecording()
+    }
+
+    static var leftNotice: String {
+        String(localized: "Recording stopped because your Mac went to sleep or switched users.", bundle: .module)
     }
 
     /// `keepingSeconds` drops audio captured after a release that arrived

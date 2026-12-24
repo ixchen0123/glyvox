@@ -294,7 +294,7 @@ final class AppContainer {
             timer: { [weak self] in self?.settings.hudTimer ?? HUDTimerOptions() },
             liveText: { [weak self] in self?.settings.liveText ?? LiveTextOptions() })
         indicator = panel
-        screenPresence = ScreenPresence()
+        watchPresence(ScreenPresence())
         pipeline.reviewBeforePaste = { [weak self] review, samples in
             guard let self else { return .draft(review.proposed) }
             self.indicator?.deliveryCompleted()
@@ -378,6 +378,7 @@ final class AppContainer {
             }
             AppContainer.log.notice("pipeline state: \(name, privacy: .public) \(detail, privacy: .private)")
             self.indicator?.update(for: state)
+            self.repeatForReturn(state)
             self.hotkeys.updateDelay(cancelPending: true)
             self.refreshModelBusyState()
             self.updateEscapeHotkey()
@@ -393,6 +394,27 @@ final class AppContainer {
             guard let self else { return }
             self.hotkeys.updateDelay()
             self.refreshModelBusyState()
+        }
+    }
+
+    /// Whoever leaves the Mac ends a recording, also one no held key keeps going (AD-330).
+    func watchPresence(_ presence: ScreenPresence) {
+        screenPresence = presence
+        presence.onLeave = { [weak self] in self?.pipeline.personLeft() }
+    }
+
+    /// A message shown while nobody can see the screen shows once more when they are back.
+    private func repeatForReturn(_ state: PipelineState) {
+        let message: String
+        switch state {
+        case .failed(let text), .notice(let text, requiresAttention: true): message = text
+        default: return
+        }
+        guard let screenPresence, screenPresence.isAway else { return }
+        screenPresence.whenPresent { [weak self] in
+            // A dictation begun meanwhile keeps its window.
+            guard let self, !self.pipeline.state.isBusy else { return }
+            self.indicator?.present(message)
         }
     }
 

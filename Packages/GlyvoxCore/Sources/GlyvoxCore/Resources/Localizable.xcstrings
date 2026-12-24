@@ -2830,6 +2830,34 @@
         }
       }
     },
+    "Recording stopped because your Mac went to sleep or switched users." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo porque el Mac entró en reposo o cambió de usuario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac がスリープしたかユーザが切り替わったため、録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 进入睡眠或切换了用户，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 進入睡眠或切換了使用者，錄音已停止。"
+          }
+        }
+      }
+    },
     "Script delivery failed or was interrupted. It may already have acted; it was not retried." : {
       "localizations" : {
         "es" : {
@@ -16020,6 +16048,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "潤稿服務已達用量上限"
+          }
+        }
+      }
+    },
+    "The screen was locked or showed another user, so nothing was pasted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pantalla estaba bloqueada o mostraba otro usuario, así que no se pegó nada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面がロックされていたか別のユーザが表示されていたため、ペーストしませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "屏幕已锁定或显示的是其他用户，因此没有粘贴。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "螢幕已鎖定或顯示其他使用者，所以沒有貼上。"
           }
         }
       }
