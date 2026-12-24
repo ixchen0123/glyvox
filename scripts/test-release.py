@@ -995,16 +995,16 @@ class DisposableSettingsTests(unittest.TestCase):
     # a folder that is deleted, or settings the app really shares. Tests use TestScratch.defaults and
     # Debug tools DebugScratch.defaults.
     ALLOWED = {
-        'Packages/GlyvoxControl/Tests/GlyvoxControlTests/RunnerTests.swift': 'target.preferences',
         'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift': 'file.path',
         'Sources/App/Debug/DebugScratch.swift': 'file.path',
         'Sources/App/Debug/LocalE2E.swift': 'ControlTarget.isolatedPreferences(directory.path)',
         'Sources/App/Views/OnboardingSteps.swift': '"com.apple.HIToolbox"',
-        'Tests/GlyvoxAppTests/IsolatedContainer.swift': 'root.appendingPathComponent("preferences").path',
         'apps/ios/Shared/AppGroup.swift': 'identifier',
-        'apps/ios/Tests/KeyboardBridgeTests.swift': 'folder.appendingPathComponent("preferences").path',
         'scripts/verify-app-icons.swift': 'folder.appendingPathComponent("preferences").path',
     }
+    # What any test may pass: a path inside the scratch folder it removes.
+    IN_TESTS = {'folder.appendingPathComponent("preferences").path', 'root.appendingPathComponent("preferences").path',
+                'target.preferences', 'TestScratch.domain(suite)'}
 
     def test_settings_opened_by_name_stay_out_of_the_preferences_folder(self):
         found = {}
@@ -1018,7 +1018,9 @@ class DisposableSettingsTests(unittest.TestCase):
                     while depth:
                         depth += {'(': 1, ')': -1}.get(text[end], 0)
                         end += 1
-                    found.setdefault(str(path.relative_to(self.ROOT)), set()).add(text[start.end():end - 1].strip())
+                    name, argument = path.relative_to(self.ROOT), text[start.end():end - 1].strip()
+                    if 'Tests' not in name.parts or argument not in self.IN_TESTS:
+                        found.setdefault(str(name), set()).add(argument)
         self.assertEqual(found, {name: {argument} for name, argument in self.ALLOWED.items()},
                          'Use TestScratch.defaults or DebugScratch.defaults')
 
