@@ -1024,6 +1024,13 @@ and Local releases below.
   refinement, the Chinese script converter and the dictionary. Re-measure guard
   changes with `eval/mixed-asr/run_guards.py` and `score_guards.py`, including the
   English control set.
+- Pieces of one recording are joined only by `TranscriptJoin` (AD-307): decode windows,
+  halves, live segments, cloud messages and Transcribe segments. It decides only the space
+  at the seam and never changes a word or mark; next to Latin letters or digits, Chinese and
+  Japanese follow the spacing the same recording already shows. Casing and final marks an
+  engine needs are added once, after joining. Windows are cut only through
+  `AudioChunker.quietestPoint`, which weighs 0.1 s on each side: the quietest 20 ms alone can
+  be the silence inside a word. Re-measure changes with `eval/chunk-joins`.
 - On-device vocabulary biasing goes only through `TranscriptionHints.onDeviceVocabulary`,
   controlled by Settings > Behavior > Vocabulary in speech recognition (default on)
   and captured at recording start. It sends preferred spellings only, never misheard
