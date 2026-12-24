@@ -49,10 +49,22 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-37-3",
     version: "0.37.3",
-    // Draft: set the publication day.
     date: "2026-12-24",
     title: "Saved recordings and transcripts are better protected",
     changes: [
+      {
+        title:
+          "Pressing the shortcut again right away no longer loses your words",
+        description:
+          "If you let go of the shortcut while Glyvox was still finding where to put your text, then pressed and let go once more, your words disappeared without a message. Glyvox now keeps them and delivers them as usual. Esc still cancels.",
+        kind: "fixed",
+      },
+      {
+        title: "Failures are explained even when you keep dictating",
+        description:
+          "If a script or Add to File failed and you had already started the next dictation, you never saw why. Glyvox now tells you after the newer dictation and gives the time of the one that failed. If your microphone falls silent right after you start, Glyvox tells you that too.",
+        kind: "fixed",
+      },
       {
         title: "Losing your settings no longer deletes recordings",
         description:

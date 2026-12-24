@@ -7,6 +7,17 @@ export const changelog: ChangelogText = {
     title: "Tus grabaciones y transcripciones, mejor protegidas",
     changes: [
       {
+        title:
+          "Volver a pulsar el atajo enseguida ya no te hace perder lo que dijiste",
+        description:
+          "Si soltabas el atajo mientras Glyvox aún buscaba dónde poner el texto y luego lo pulsabas y soltabas otra vez, tus palabras desaparecían sin ningún aviso. Ahora se conservan y se entregan como siempre. Esc sigue cancelando el dictado.",
+      },
+      {
+        title: "Los fallos se explican aunque sigas dictando",
+        description:
+          "Si fallaba un script o «Añadir a un archivo» y ya habías empezado el siguiente dictado, no llegabas a ver el motivo. Ahora Glyvox te lo dice al terminar el dictado más reciente e indica la hora del que falló. También te avisa si el micrófono se queda sin sonido justo después de empezar.",
+      },
+      {
         title: "Perder los ajustes ya no elimina grabaciones",
         description:
           "Si los ajustes de Glyvox se perdían o se dañaban pero tus datos seguían ahí, «Conservar grabaciones» volvía a «Desactivado» y, al abrir Glyvox de nuevo, se eliminaban las grabaciones de tus dictados. Ahora solo se eliminan si tú has elegido «Desactivado» o un plazo.",
