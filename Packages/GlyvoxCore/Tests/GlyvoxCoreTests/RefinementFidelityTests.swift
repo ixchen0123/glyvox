@@ -440,9 +440,7 @@ final class RefinementFidelityTests: XCTestCase {
 
     private func waitUntilIdle(_ pipeline: DictationPipeline) async throws {
         try await Task.sleep(for: .milliseconds(5))
-        let deadline = Date().addingTimeInterval(3)
-        while pipeline.isBusy || pipeline.isFinishingDelivery, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertFalse(pipeline.isBusy, "Dictation did not finish")
+        try await waitUntil("the dictation ends") { !pipeline.isBusy && !pipeline.isFinishingDelivery }
     }
 
     private final class Probe {
@@ -501,12 +499,10 @@ final class RefinementFidelityTests: XCTestCase {
         /// Records through the production start path and waits for the pipeline to release.
         func record() async throws {
             pipeline.startRecording()
-            for _ in 0..<400 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
-            XCTAssertTrue(pipeline.isRecording, "Recording did not start: \(pipeline.state)")
+            try await waitUntil("recording starts") { pipeline.isRecording }
             pipeline.stopAndProcess()
             try await Task.sleep(for: .milliseconds(5))
-            for _ in 0..<600 where pipeline.isBusy || pipeline.isFinishingDelivery { try await Task.sleep(for: .milliseconds(5)) }
-            XCTAssertFalse(pipeline.isBusy, "Dictation did not finish")
+            try await waitUntil("the dictation ends") { !pipeline.isBusy && !pipeline.isFinishingDelivery }
         }
 
         func saveEarlier(_ final: String) throws {

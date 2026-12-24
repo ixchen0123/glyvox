@@ -62,10 +62,7 @@ final class ScriptDeliveryTests: XCTestCase {
         let cancelled = try ScriptFixture(body: "printf 'attempt\\n' >> attempts.txt\nexec /bin/sleep 30\n")
         defer { cancelled.remove() }
         let task = Task { try await ScriptDelivery.send(text: "text", to: cancelled.script.path) }
-        for _ in 0..<500 {
-            if FileManager.default.fileExists(atPath: cancelled.directory.appendingPathComponent("attempts.txt").path) { break }
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await waitUntil("the script notes its attempt") { (try? cancelled.read("attempts.txt")) == "attempt\n" }
         task.cancel()
         do {
             try await task.value
@@ -82,9 +79,9 @@ final class ScriptDeliveryTests: XCTestCase {
         let path = fixture.script.path
         let task = Task { try await ScriptDelivery.send(text: "text", to: path, timeout: 60, scripts: scripts) }
         var child: pid_t?
-        for _ in 0..<500 where child == nil {
+        try await waitUntil("the script starts its child") {
             child = (try? fixture.read("child.txt")).flatMap { pid_t($0) }
-            try await Task.sleep(for: .milliseconds(10))
+            return child != nil
         }
         let started = ContinuousClock.now
         await scripts.stopAll(closing: true)

@@ -84,13 +84,6 @@ final class HUDPreviewNoticeTests: XCTestCase {
 
     /// Polls for a state the manual clock has already made inevitable; the
     /// deadline only bounds a broken test, it is never part of the timing.
-    private func waitUntil(_ condition: @MainActor () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(10)
-        while !condition() {
-            guard Date() < deadline else { return XCTFail("Condition not met") }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-    }
 }
 
 /// Sleeps that end only when the test calls `elapse()`; cancelling the

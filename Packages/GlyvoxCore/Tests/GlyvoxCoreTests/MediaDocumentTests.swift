@@ -312,9 +312,7 @@ final class MediaDocumentTests: XCTestCase {
                 return [.init(start: offset, end: 30, text: "Late")]
             }, windowTimeout: 0)
         runner.resume(id: doc.id)
-        let deadline = Date().addingTimeInterval(5)
-        while runner.isBusy && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertFalse(runner.isBusy)
+        try await waitUntil("the stuck window times out") { !runner.isBusy }
         let failed = try XCTUnwrap(history.document(id: doc.id))
         XCTAssertEqual(failed.stage, .failed)
         XCTAssertEqual(failed.issue, TranscriberError.timedOut.localizedDescription)
@@ -331,14 +329,12 @@ final class MediaDocumentTests: XCTestCase {
             })
         status.set(config.asr.engineID, .loading)
         resumed.resume(id: doc.id)
-        while resumed.document?.stage != .transcribing && Date() < deadline {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        try await waitUntil("the transcription goes on") { resumed.document?.stage == .transcribing }
         XCTAssertTrue(resumed.activity.contains(EngineLoadState.loading.label))
         status.set(config.asr.engineID, .ready)
         XCTAssertEqual(resumed.activity, "Transcribing…")
         ready.continuation.finish()
-        while resumed.isBusy && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the transcription ends") { !resumed.isBusy }
         let saved = try XCTUnwrap(history.document(id: doc.id))
         XCTAssertEqual(saved.stage, .completed)
         XCTAssertNil(saved.issue)

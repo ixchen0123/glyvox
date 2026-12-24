@@ -370,14 +370,4 @@ final class StreamingAdaptersDeepgramXAICartesiaTests: XCTestCase {
             XCTAssertNil(result)
         }
     }
-
-    private func waitUntil(file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while Date() < deadline {
-            if condition() { return }
-            try await Task.sleep(for: .milliseconds(2))
-        }
-        XCTFail("Timed out", file: file, line: line)
-        throw CancellationError()
-    }
 }

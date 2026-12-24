@@ -270,9 +270,7 @@ final class AppProfileRuleTests: XCTestCase {
             fixture.frontmost = "dev.warp.Warp"
             try await fixture.pipeline.startFromAutomation()
             XCTAssertEqual(fixture.preflightASR?.kind, .parakeet)
-            let deadline = ContinuousClock.now.advanced(by: .seconds(4))
-            while fixture.pipeline.isRecording, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
-            XCTAssertFalse(fixture.pipeline.isRecording, "The rule's model limit stops the recording")
+            try await waitUntil("the rule's model limit stops the recording") { !fixture.pipeline.isRecording }
             try await fixture.waitIdle()
             XCTAssertEqual(try fixture.history.recent().first?.asrEngine, bound.engineID)
             guard case .notice(let notice, _) = fixture.pipeline.state else { return XCTFail("The stop must be explained") }
@@ -444,11 +442,7 @@ private final class RuleFixture {
     func failSpeechAgain() async { await failure.set(1) }
 
     func waitIdle() async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while pipeline.isBusy || pipeline.isFinishingDelivery, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTAssertFalse(pipeline.isBusy || pipeline.isFinishingDelivery, "Injected pipeline operation did not complete")
+        try await waitUntil("the dictation ends") { !pipeline.isBusy && !pipeline.isFinishingDelivery }
     }
 
     func close() {

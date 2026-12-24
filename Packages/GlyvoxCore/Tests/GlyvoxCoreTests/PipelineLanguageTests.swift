@@ -144,13 +144,8 @@ final class PipelineLanguageTests: XCTestCase {
     }
 
     private func waitForCompletion(_ pipeline: DictationPipeline, file: StaticString = #filePath, line: UInt = #line) async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while pipeline.isBusy || pipeline.isFinishingDelivery, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertFalse(pipeline.isBusy, "Pipeline did not finish", file: file, line: line)
-        if pipeline.isBusy || pipeline.isFinishingDelivery { throw WaitError.timedOut }
+        try await waitUntil("the dictation ends", file: file, line: line) { !pipeline.isBusy && !pipeline.isFinishingDelivery }
     }
-
-    private enum WaitError: Error { case timedOut }
 }
 
 @MainActor

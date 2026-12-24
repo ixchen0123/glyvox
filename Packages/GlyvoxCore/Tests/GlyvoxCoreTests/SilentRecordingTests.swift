@@ -16,7 +16,7 @@ final class SilentRecordingTests: XCTestCase {
             for samples in [[], [Float](repeating: 0, count: 48_000), [Float](repeating: -0.0, count: 16_000),
                             roomNoise, clickInRoom, Array(roomNoise.dropLast(160))] {
                 fixture.pipeline.processSamples(samples)
-                await settle(fixture.pipeline)
+                try await settle(fixture.pipeline)
                 if samples.count >= 48_000 {
                     let issue = try XCTUnwrap(fixture.pipeline.lastIssue)
                     XCTAssertTrue(issue.hasPrefix("No sound was heard from System Default."), issue)
@@ -40,16 +40,15 @@ final class SilentRecordingTests: XCTestCase {
             let fixture = try Fixture(destination: .cursor)
             defer { fixture.cleanup() }
             fixture.pipeline.processSamples(samples)
-            await settle(fixture.pipeline)
+            try await settle(fixture.pipeline)
             XCTAssertEqual(fixture.pipeline.lastOutcome?.raw, "Quiet speech", "case \(index)")
             XCTAssertEqual(fixture.engineBuilds.value, 1)
             XCTAssertEqual(try fixture.history.recent().count, 1)
         }
     }
 
-    private func settle(_ pipeline: DictationPipeline) async {
-        for _ in 0..<200 where pipeline.isBusy || pipeline.isFinishingDelivery { try? await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertFalse(pipeline.isBusy)
+    private func settle(_ pipeline: DictationPipeline) async throws {
+        try await waitUntil("the dictation ends") { !pipeline.isBusy && !pipeline.isFinishingDelivery }
     }
 
     @MainActor private final class Fixture {

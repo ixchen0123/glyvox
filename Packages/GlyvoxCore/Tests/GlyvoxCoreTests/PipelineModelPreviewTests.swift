@@ -191,10 +191,10 @@ final class PipelineModelPreviewTests: XCTestCase {
             }
             if enabled {
                 // The production session decodes with the same fake engine through the factory lease.
-                try await waitUntil(seconds: 5) { !fixture.pipeline.previewText.isEmpty }
+                try await waitUntil { !fixture.pipeline.previewText.isEmpty }
             }
             fixture.pipeline.stopAndProcess()
-            try await waitUntil(seconds: 5) { fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
+            try await waitUntil { fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
             finals.append(try XCTUnwrap(fixture.pipeline.lastOutcome?.final))
             let received = await fixture.speech.receivedSamples
             previewDecodes.append(received.count - 1)
@@ -216,11 +216,11 @@ final class PipelineModelPreviewTests: XCTestCase {
         defer { fixture.cleanUp() }
         try await begin(fixture)
         fixture.recorder.capture(audio)
-        try await waitUntil(seconds: 5) { await fixture.speech.receivedSamples.contains { $0.count == 432_800 } }
+        try await waitUntil { await fixture.speech.receivedSamples.contains { $0.count == 432_800 } }
         let tail = (0..<16_000).map { Float(sin(Double($0) * 0.03)) * 0.2 }
         fixture.recorder.capture(tail)
         fixture.pipeline.stopAndProcess()
-        try await waitUntil(seconds: 5) { fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
+        try await waitUntil { fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
         let rest = audio.count + tail.count - 432_800
         XCTAssertEqual(fixture.pipeline.lastOutcome?.raw,
                        "\(ModelPreviewTestSpeech.text(for: 432_800)) \(ModelPreviewTestSpeech.text(for: rest))")
@@ -234,17 +234,6 @@ final class PipelineModelPreviewTests: XCTestCase {
     private func begin(_ fixture: Fixture) async throws {
         fixture.pipeline.startRecording()
         try await waitUntil { fixture.pipeline.isRecording }
-    }
-
-    private func waitUntil(seconds: Double = 3, file: StaticString = #filePath, line: UInt = #line,
-                           _ condition: () async -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(seconds)
-        while Date() < deadline {
-            if await condition() { return }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTFail("Timed out", file: file, line: line)
-        throw CancellationError()
     }
 
     private func drainCallbacks() async {

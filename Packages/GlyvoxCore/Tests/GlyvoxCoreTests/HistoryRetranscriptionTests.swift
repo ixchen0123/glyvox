@@ -270,19 +270,6 @@ final class HistoryRetranscriptionTests: XCTestCase {
         }
     }
 
-    private func waitUntil(_ description: String, file: StaticString = #filePath, line: UInt = #line,
-                           condition: () async -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while Date() < deadline {
-            if await condition() { return }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTFail(description + " timed out", file: file, line: line)
-        throw WaitError.timedOut
-    }
-
-    private enum WaitError: Error { case timedOut }
-
     private final class Probe {
         var insertedTexts: [String] = []
         var outcomes: [DictationOutcome] = []

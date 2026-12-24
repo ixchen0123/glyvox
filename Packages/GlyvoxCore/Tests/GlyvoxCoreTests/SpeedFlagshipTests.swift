@@ -1648,21 +1648,8 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(snapshot.ignoredPresses, 1)
         XCTAssertEqual(snapshot.deliveries["com.openai.chat"]?.delivered, 1)
     }
-
-    private func waitUntil(_ description: String, timeout: TimeInterval = 5,
-                           file: StaticString = #filePath, line: UInt = #line,
-                           condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTFail(description + " timed out", file: file, line: line)
-        throw SpeedTestError.timedOut
-    }
 }
 
-private enum SpeedTestError: Error { case timedOut }
 
 @MainActor
 private struct SpeedFixture {
@@ -1756,20 +1743,13 @@ private struct SpeedFixture {
 
     func dictate() async throws {
         pipeline.startRecording()
-        let deadline = Date().addingTimeInterval(5)
-        while !pipeline.isRecording, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("recording starts") { pipeline.isRecording }
         pipeline.stopAndProcess()
         try await finished()
     }
 
     func finished() async throws {
-        let deadline = Date().addingTimeInterval(8)
-        while Date() < deadline {
-            if pipeline.lastOutcome != nil, !pipeline.isBusy, !pipeline.isFinishingDelivery { return }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTFail("Dictation did not finish")
-        throw SpeedTestError.timedOut
+        try await waitUntil("the dictation ends") { pipeline.lastOutcome != nil && !pipeline.isBusy && !pipeline.isFinishingDelivery }
     }
 
     func cleanUp() {

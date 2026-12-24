@@ -11,7 +11,7 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
             var states: [PipelineState] = []
             fixture.pipeline.onStateChange = { states.append($0) }
             let start = Task { try await fixture.pipeline.startFromAutomation() }
-            await fixture.speech.waitForPreparation()
+            try await fixture.speech.waitForPreparation()
             XCTAssertEqual(fixture.pipeline.state, .preparingModel)
             XCTAssertEqual(fixture.recorder.starts, 0)
             XCTAssertEqual(fixture.microphoneRequests, 0)
@@ -41,12 +41,9 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
             let fixture = try StartupFixture()
             defer { fixture.cleanUp() }
             let load = Task { try await fixture.factory.prepare(fixture.settings.asr) }
-            await fixture.speech.waitForPreparation()
+            try await fixture.speech.waitForPreparation()
             let start = Task { try await fixture.pipeline.startFromAutomation() }
-            for _ in 0..<100 where fixture.pipeline.state != .preparingModel {
-                try await Task.sleep(for: .milliseconds(10))
-            }
-            XCTAssertEqual(fixture.pipeline.state, .preparingModel)
+            try await waitUntil("dictation joins the load") { fixture.pipeline.state == .preparingModel }
             await fixture.speech.finishPreparation()
             try await load.value
             try await start.value
@@ -62,7 +59,7 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
             let fixture = try StartupFixture()
             defer { fixture.cleanUp() }
             let start = Task { try await fixture.pipeline.startFromAutomation() }
-            await fixture.speech.waitForPreparation()
+            try await fixture.speech.waitForPreparation()
             fixture.pipeline.stopAndProcess()
             await fixture.speech.finishPreparation()
             do { try await start.value; XCTFail("Released startup must stay cancelled") }
@@ -78,7 +75,7 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
             let fixture = try StartupFixture()
             defer { fixture.cleanUp() }
             let start = Task { try await fixture.pipeline.startFromAutomation() }
-            await fixture.speech.waitForPreparation()
+            try await fixture.speech.waitForPreparation()
             fixture.settings.asr.kind = .senseVoice
             await fixture.speech.finishPreparation()
             do { try await start.value; XCTFail("Changed setup must reject the old request") }
@@ -92,7 +89,7 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
             let fixture = try StartupFixture()
             defer { fixture.cleanUp() }
             let start = Task { try await fixture.pipeline.startFromAutomation() }
-            await fixture.speech.waitForPreparation()
+            try await fixture.speech.waitForPreparation()
             await fixture.speech.finishPreparation(fail: true)
             do { try await start.value; XCTFail("Load failure must stop startup") }
             catch { XCTAssertTrue(error.localizedDescription.contains("Fixture model failed to load")) }
@@ -263,12 +260,8 @@ private actor StartupSpeech: Transcriber {
         try await withCheckedThrowingContinuation { continuation = $0 }
         ready = true
     }
-    func waitForPreparation() async {
-        for _ in 0..<200 {
-            if continuation != nil { return }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        XCTFail("Model preparation did not start")
+    func waitForPreparation() async throws {
+        try await waitUntil("model preparation starts") { continuation != nil }
     }
     func finishPreparation(fail: Bool = false) {
         if fail { continuation?.resume(throwing: RecordingPrerequisiteError("Fixture model failed to load")) }

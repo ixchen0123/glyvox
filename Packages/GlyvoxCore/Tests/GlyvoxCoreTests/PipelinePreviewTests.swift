@@ -222,23 +222,10 @@ final class PipelinePreviewTests: XCTestCase {
         try await waitUntil("Recording starts") { fixture.pipeline.isRecording }
     }
 
-    private func waitUntil(_ description: String, file: StaticString = #filePath, line: UInt = #line,
-                           condition: () async -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while Date() < deadline {
-            if await condition() { return }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTFail(description + " timed out", file: file, line: line)
-        throw WaitError.timedOut
-    }
-
     private func drainCallbacks() async {
         // Preview callbacks enter the pipeline through a main-actor task.
         for _ in 0..<20 { await Task.yield() }
     }
-
-    private enum WaitError: Error { case timedOut }
 
     @MainActor
     private struct Fixture {

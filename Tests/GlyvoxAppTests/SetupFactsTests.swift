@@ -112,7 +112,7 @@ final class SetupFactsTests: XCTestCase {
         }
     }
 
-    func testAnOlderRefreshCannotReplaceANewerOne() async {
+    func testAnOlderRefreshCannotReplaceANewerOne() async throws {
         let gate = DispatchSemaphore(value: 0)
         let calls = Calls()
         let slow = SetupFacts.Inputs(speech: sense, llm: off)
@@ -126,7 +126,7 @@ final class SetupFactsTests: XCTestCase {
         }, measuresDuringRenders: false)
         let older = Task { await facts.refresh(slow) }
         // The older refresh is measuring before the newer one starts.
-        for _ in 0..<200 where calls.count == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+        try await waitUntil("the older refresh measures") { calls.count > 0 }
         XCTAssertEqual(calls.count, 1)
         await facts.refresh(fast)
         gate.signal()

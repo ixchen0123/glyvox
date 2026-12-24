@@ -132,8 +132,7 @@ final class CLIRefinerOutputTests: XCTestCase {
         case .success(let result): XCTAssertEqual(ending, .answer, "\(label): \(result.text)")
         case .failure(let error): XCTAssertNotEqual(ending, .answer, "\(label): \(error)")
         }
-        for _ in 0..<500 where kill(child, 0) == 0 { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertEqual(kill(child, 0), -1, "\(label): the tool's child was left running")
+        try await waitUntil("\(label): the tool's child ends too") { kill(child, 0) == -1 }
     }
 
     /// Looking up the models starts the tool as well.
@@ -146,8 +145,7 @@ final class CLIRefinerOutputTests: XCTestCase {
             defer { kill(child, SIGKILL) }
             list.cancel()
             if case .success = await list.result { XCTFail("\(tool): the stand-in lists no models") }
-            for _ in 0..<500 where kill(child, 0) == 0 { try await Task.sleep(for: .milliseconds(10)) }
-            XCTAssertEqual(kill(child, 0), -1, "\(tool): the tool's child was left running")
+            try await waitUntil("\(tool): the tool's child ends too") { kill(child, 0) == -1 }
         }
     }
 
@@ -488,8 +486,7 @@ final class CLIRefinerOutputTests: XCTestCase {
             // The tool sleeps for 30 s and its deadline is 20 s.
             XCTAssertLessThan(Date().timeIntervalSince(started), 12, "\(tool) warm=\(warm)")
             let pid = try XCTUnwrap(pid_t(String(contentsOf: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
-            for _ in 0..<500 where kill(pid, 0) == 0 { try await Task.sleep(for: .milliseconds(10)) }
-            XCTAssertNotEqual(kill(pid, 0), 0, "\(tool) warm=\(warm) is still running")
+            try await waitUntil("\(tool) warm=\(warm) ends") { kill(pid, 0) != 0 }
         }
         // AMomentaryLossAndAnUnknownStateKeepWaiting
         // The answer takes a second, five times the time a loss has to last here.

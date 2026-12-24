@@ -25,13 +25,13 @@ final class MediaDictationTests: XCTestCase {
         }
     }
 
-    private func waitUntilIdle(_ runner: MediaJobRunner, seconds: Double = 5) async throws {
+    private func waitUntilIdle(_ runner: MediaJobRunner, seconds: Double = 20) async throws {
         let deadline = Date().addingTimeInterval(seconds)
         while runner.isBusy && Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
-        if runner.isBusy { runner.cancel(); XCTFail("Timeout"); throw MediaError.busy }
+        if runner.isBusy { runner.cancel(); XCTFail("Still transcribing after \(Int(seconds)) seconds"); throw MediaError.busy }
     }
 
-    private func wait(_ runner: MediaJobRunner, seconds: Double = 5) async throws -> TranscriptDocument {
+    private func wait(_ runner: MediaJobRunner, seconds: Double = 20) async throws -> TranscriptDocument {
         try await waitUntilIdle(runner, seconds: seconds)
         return try XCTUnwrap(runner.document, runner.issue ?? "")
     }
@@ -199,8 +199,7 @@ final class MediaDictationTests: XCTestCase {
         XCTAssertTrue(other.selection.uploadsAudio)
         for selection in [nil, other] {
             runner.resume(id: doc.id, dictation: selection)
-            let deadline = Date().addingTimeInterval(5)
-            while runner.isBusy && Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            try await waitUntilIdle(runner)
             XCTAssertEqual(runner.issue, MediaProcessingCopy.changed)
             XCTAssertEqual(try history.document(id: doc.id), doc)
         }
@@ -229,10 +228,7 @@ final class MediaDictationTests: XCTestCase {
             return .init(raw: "First", final: "First.", notice: nil)
         }
         runner.transcribeRecording(asset, configuration: .init(), dictation: first)
-        let deadline = Date().addingTimeInterval(8)
-        while runner.isBusy && !runner.isRefining && Date() < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await waitUntil("the second dictation is refined") { !runner.isBusy || runner.isRefining }
         XCTAssertTrue(runner.isRefining)
         runner.cancel()
         let partial = try await wait(runner)

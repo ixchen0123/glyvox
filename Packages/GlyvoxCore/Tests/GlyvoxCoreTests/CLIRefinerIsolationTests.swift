@@ -134,14 +134,13 @@ final class CLIRefinerIsolationTests: XCTestCase {
                 let result = try await refiner.refine(request)
                 XCTAssertEqual(result.text, expected)
                 var environment: [String: String] = [:]
-                for _ in 0..<200 {
+                try await waitUntil("\(expected) the tool writes down its environment") {
                     let lines = (try? String(contentsOf: record, encoding: .utf8)) ?? ""
                     environment = Dictionary(lines.split(separator: "\n").compactMap { line -> (String, String)? in
                         let parts = line.split(separator: "=", maxSplits: 1)
                         return parts.count == 2 ? (String(parts[0]), String(parts[1])) : nil
                     }, uniquingKeysWith: { _, last in last })
-                    if environment["PATH"] != nil { break }
-                    try await Task.sleep(for: .milliseconds(10))
+                    return environment["PATH"] != nil
                 }
                 XCTAssertEqual(environment["CLAUDE_CODE_ATTRIBUTION_HEADER"], "0")
                 XCTAssertEqual(environment["CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"], "1")

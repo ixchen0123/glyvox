@@ -499,8 +499,7 @@ final class MeetingWorkflowTests: XCTestCase {
                     .init(start: 35, end: 35.1, speaker: "B"),
                     .init(start: 35.2, end: 36, speaker: SpeakerInterval.unassigned)] })
             first.resume(id: document.id)
-            let deadline = Date().addingTimeInterval(5)
-            while await speech.calls < 2 && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+            try await waitUntil("the second segment starts") { await speech.calls >= 2 }
             first.cancel(); try await wait(first)
             XCTAssertEqual(first.document?.completedSeconds, 27)
             let second = MediaJobRunner(history: history, directory: root, factory: factory(SegmentSpeech()), credentialReader: { _ in nil },
@@ -523,8 +522,7 @@ final class MeetingWorkflowTests: XCTestCase {
             let first = MediaJobRunner(history: history, directory: root, factory: factory(speech), credentialReader: { _ in nil },
                 speakerDecoder: { _, duration in [.init(start: 0, end: duration, speaker: "A")] })
             first.resume(id: document.id)
-            let deadline = Date().addingTimeInterval(5)
-            while await speech.calls < 2 && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+            try await waitUntil("the second segment starts") { await speech.calls >= 2 }
             first.cancel(); try await wait(first)
             let checkpoint = try XCTUnwrap(history.document(id: document.id))
             XCTAssertEqual(checkpoint.completedSeconds, 25)

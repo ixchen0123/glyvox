@@ -123,16 +123,6 @@ final class CloudLiveTranscriptTests: XCTestCase {
         XCTAssertEqual(values, [0, 32_767, -32_767, 32_767, 0])
         XCTAssertEqual(CloudLiveTranscript.resample([Float](repeating: 0.5, count: 16_000), to: 24_000).count, 24_000)
     }
-
-    private func waitUntil(file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while Date() < deadline {
-            if condition() { return }
-            try await Task.sleep(for: .milliseconds(2))
-        }
-        XCTFail("Timed out", file: file, line: line)
-        throw CancellationError()
-    }
 }
 
 /// A provider whose streaming model is not the batch model.

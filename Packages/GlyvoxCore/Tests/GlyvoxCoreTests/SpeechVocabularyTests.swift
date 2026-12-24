@@ -357,9 +357,7 @@ private final class VocabularyPipelineFixture {
     }
 
     func waitForIdle() async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while pipeline.isBusy || pipeline.isFinishingDelivery, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertFalse(pipeline.isBusy || pipeline.isFinishingDelivery)
+        try await waitUntil("the dictation ends") { !pipeline.isBusy && !pipeline.isFinishingDelivery }
     }
 
     func cleanUp() {

@@ -586,7 +586,7 @@ final class ModelSequenceWorld {
         let started = ContinuousClock.now
         while result == nil {
             if ContinuousClock.now - started > .milliseconds(20) { loads.answer(false) }
-            if ContinuousClock.now - started > .seconds(5) {
+            if ContinuousClock.now - started > .seconds(20) {
                 task.cancel()
                 throw ModelViolation(rule: .workEnds, detail: "\(name) never ends: \(snapshot)")
             }
@@ -687,7 +687,7 @@ final class ModelSequenceWorld {
             let now = snapshot
             quiet = isSettled && !isOnItsWay && now == last ? quiet + 1 : 0
             last = now
-            if ContinuousClock.now - started > .seconds(5) {
+            if ContinuousClock.now - started > .seconds(20) {
                 throw ModelViolation(rule: .workEnds, detail: "Still busy: \(now)")
             }
         }

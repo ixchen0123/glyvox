@@ -94,11 +94,6 @@ final class ControlServerTests: ControlTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: paths.staging.appendingPathComponent(name).path))
     }
 
-    private func waitUntil(_ condition: () -> Bool) async throws {
-        for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertTrue(condition())
-    }
-
     // MARK: Profiles
 
     func testProfilesFromCreationToDeletion() async throws {

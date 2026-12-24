@@ -124,20 +124,13 @@ final class ModelDownloadProgressTests: XCTestCase {
         let config = ASRConfig(kind: .whisperKit)
         var completed = false
         store.start(config) { completed = true }
-        for _ in 0..<200 {
-            if (store.jobs[config.engineID]?.progress?.receivedBytes ?? 0) > 0 { break }
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        try await waitUntil("the first bytes arrive") { (store.jobs[config.engineID]?.progress?.receivedBytes ?? 0) > 0 }
         let live = try XCTUnwrap(store.jobs[config.engineID]?.progress)
         XCTAssertGreaterThan(live.receivedBytes ?? 0, 0)
         XCTAssertLessThan(live.fraction ?? 1, 1)
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
         store.cancel(config)
-        for _ in 0..<200 {
-            if !store.isBusy { break }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTAssertFalse(store.isBusy)
+        try await waitUntil("the cancelled download ends") { !store.isBusy }
         XCTAssertFalse(completed)
         XCTAssertNil(store.jobs[config.engineID]?.progress)
         XCTAssertTrue(store.jobs[config.engineID]?.error?.contains("cancelled") == true)

@@ -66,7 +66,7 @@ final class RefinerCompatibilityTests: XCTestCase {
             let task = Task {
                 try await fixture.chat().prewarmPrompt(fixture.request(transcript: ""), backend: .lmStudio)
             }
-            for _ in 0..<200 where fixture.bodies.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+            try await waitUntil("the warmup request arrives") { !fixture.bodies.isEmpty }
             XCTAssertEqual(fixture.bodies.count, 1, "Warmup must start before cancellation")
             task.cancel()
             do { _ = try await task.value; XCTFail("Cancelled prefix work must report cancellation") }

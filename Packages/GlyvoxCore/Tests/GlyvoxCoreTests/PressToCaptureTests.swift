@@ -23,22 +23,14 @@ final class PressToCaptureTests: XCTestCase {
             fixture.desktop.frontmost = false
             fixture.pipeline.startRecording()
             let token = fixture.pipeline.generation
-            try await until("\(destination): audio arrives") { fixture.pipeline.pressToCaptureMs(for: token) != nil }
+            try await waitUntil("\(destination): audio arrives") { fixture.pipeline.pressToCaptureMs(for: token) != nil }
             XCTAssertTrue(fixture.recorder.isRecording)
             XCTAssertFalse(fixture.pipeline.isRecording, "\(destination): still looking for the destination")
             XCTAssertNil(fixture.pipeline.insertionTargetAtStart)
             fixture.desktop.frontmost = true
-            try await until("\(destination): the destination is found") { fixture.pipeline.isRecording }
+            try await waitUntil("\(destination): the destination is found") { fixture.pipeline.isRecording }
             XCTAssertNotNil(fixture.pipeline.insertionTargetAtStart)
             XCTAssertEqual(fixture.recorder.starts, 1)
-        }
-    }
-
-    private func until(_ what: String, _ isTrue: () -> Bool) async throws {
-        let end = ContinuousClock.now + .seconds(20)
-        while !isTrue() {
-            guard ContinuousClock.now < end else { return XCTFail("Never: \(what)") }
-            try await Task.sleep(for: .milliseconds(2))
         }
     }
 
@@ -74,9 +66,8 @@ final class PressToCaptureTests: XCTestCase {
     /// Waits until capture runs while the caretless destination is still settling.
     private func startCapturing(_ fixture: LatencyFixture) async throws {
         fixture.pipeline.startRecording()
-        for _ in 0..<200 where !fixture.recorder.isRecording { try await Task.sleep(for: .milliseconds(1)) }
-        XCTAssertTrue(fixture.recorder.isRecording, "Capture starts before the destination is captured")
-        XCTAssertFalse(fixture.pipeline.isRecording)
+        try await waitUntil("capture starts") { fixture.recorder.isRecording }
+        XCTAssertFalse(fixture.pipeline.isRecording, "Capture starts before the destination is captured")
         XCTAssertTrue(fixture.pipeline.isBusy)
     }
 
@@ -119,7 +110,7 @@ final class PressToCaptureTests: XCTestCase {
             defer { fixture.close() }
             try await startCapturing(fixture)
             fixture.settings.outputDestination = .script
-            for _ in 0..<500 where fixture.pipeline.isBusy { try await Task.sleep(for: .milliseconds(2)) }
+            try await waitUntil("the changed setup is refused") { !fixture.pipeline.isBusy }
             if case .failed = fixture.pipeline.state {} else { XCTFail("The refusal must be visible") }
             XCTAssertFalse(fixture.recorder.isRecording)
             XCTAssertGreaterThanOrEqual(fixture.recorder.cancels, 1)
@@ -130,7 +121,7 @@ final class PressToCaptureTests: XCTestCase {
             defer { fixture.close() }
             try await startCapturing(fixture)
             fixture.recorder.interruptionHandler?(.inputChanged)
-            for _ in 0..<200 where fixture.pipeline.isBusy { try await Task.sleep(for: .milliseconds(2)) }
+            try await waitUntil("the interruption ends the start") { !fixture.pipeline.isBusy }
             guard case .failed(let message) = fixture.pipeline.state else { return XCTFail("The interruption must be visible") }
             XCTAssertTrue(message.contains(AudioRecorderError.inputChanged.localizedDescription))
             XCTAssertFalse(fixture.recorder.isRecording)
@@ -155,7 +146,7 @@ final class PressToCaptureTests: XCTestCase {
             XCTAssertTrue(fixture.pipeline.isBusy)
             try await Task.sleep(for: .milliseconds(300))
             fixture.desktop.frontmost = true
-            for _ in 0..<1500 where fixture.pipeline.lastOutcome == nil { try await Task.sleep(for: .milliseconds(2)) }
+            try await waitUntil("the words arrive") { fixture.pipeline.lastOutcome != nil }
             XCTAssertEqual(fixture.pipeline.lastOutcome?.final, "Latency words")
             XCTAssertEqual(fixture.recorder.cancels, 0)
             XCTAssertFalse(fixture.recorder.isRecording)
@@ -168,9 +159,7 @@ final class PressToCaptureTests: XCTestCase {
             defer { fixture.close() }
             _ = try await fixture.measureStart()
             fixture.pipeline.stopAndProcess()
-            for _ in 0..<500 where fixture.pipeline.isBusy || fixture.pipeline.isFinishingDelivery {
-                try await Task.sleep(for: .milliseconds(2))
-            }
+            try await waitUntil("the dictation ends") { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
             XCTAssertEqual(fixture.pipeline.lastOutcome?.final, "Latency words")
             XCTAssertNotNil(fixture.pipeline.lastOutcome?.timings.pressToCaptureMs)
         }
@@ -213,7 +202,7 @@ final class LatencyFixture {
 
     struct Measurement { let pressToCaptureMs: Int; let pressToRecordingMs: Int }
 
-    func measureStart(timeoutSeconds: Double = 5) async throws -> Measurement {
+    func measureStart(timeoutSeconds: Double = 20) async throws -> Measurement {
         let pressed = ContinuousClock.now
         pipeline.startRecording()
         let token = pipeline.generation

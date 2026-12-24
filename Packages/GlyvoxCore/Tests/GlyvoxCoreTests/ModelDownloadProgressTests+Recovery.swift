@@ -390,9 +390,8 @@ extension ModelDownloadProgressTests {
             while clock.value < end { try await Task.sleep(for: .milliseconds(1)) }
         })
         let config = ASRConfig(kind: .parakeet)
-        func wait(_ condition: (ModelDownloadStore.Job?) -> Bool) async throws {
-            for _ in 0..<5_000 where !condition(store.jobs[config.engineID]) { try await Task.sleep(for: .milliseconds(1)) }
-            XCTAssertTrue(condition(store.jobs[config.engineID]))
+        func wait(file: StaticString = #filePath, line: UInt = #line, _ condition: (ModelDownloadStore.Job?) -> Bool) async throws {
+            try await waitUntil("the download's next step", file: file, line: line) { condition(store.jobs[config.engineID]) }
         }
         store.start(config)
         try await wait { $0?.progress?.receivedBytes == 100 }
@@ -422,8 +421,7 @@ extension ModelDownloadProgressTests {
                 throw error
             }, installed: { _ in false })
             store.start(config)
-            for _ in 0..<5_000 where store.isBusy { try await Task.sleep(for: .milliseconds(1)) }
-            XCTAssertFalse(store.isBusy)
+            try await waitUntil("the download ends") { !store.isBusy }
             return store
         }
         let kept = try await store(received: 420, Failure.offline)
@@ -469,11 +467,11 @@ extension ModelDownloadProgressTests {
         store.start(config, fromBackup: true)
         XCTAssertEqual(store.jobs[config.engineID]?.progress?.phase, .preparing)
         XCTAssertEqual(store.jobs[config.engineID]?.progress?.totalBytes, bytes)
-        for _ in 0..<1_000 where store.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the download ends") { !store.isBusy }
         XCTAssertEqual(store.jobs[config.engineID]?.isSourceUnreachable, true)
         store.start(config)
         XCTAssertNil(store.jobs[config.engineID]?.progress?.totalBytes)
-        for _ in 0..<1_000 where store.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the download ends") { !store.isBusy }
         XCTAssertEqual(used.value, ["backup", "main"])
         XCTAssertNil(store.jobs[config.engineID]?.error)
     }

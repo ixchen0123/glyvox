@@ -298,7 +298,8 @@ final class ModelSpeechPreviewTests: XCTestCase {
             XCTAssertEqual(finals.tails, [capture.count - 432_800])
             let shown = events.texts.count
             session.append(seconds(2))
-            try await clock.waitUntilTime(clock.now + 3)
+            // The session's clock stands still once it ended; one that still ran would look again every 0.2 ms.
+            try await Task.sleep(for: .milliseconds(200))
             XCTAssertEqual(events.texts.count, shown, "No live text after finishing")
         }
 
@@ -386,15 +387,6 @@ final class ModelSpeechPreviewTests: XCTestCase {
                                  onText: { events.addText($0) }, onIssue: { events.addIssue($0) },
                                  now: { clock.now }, sleep: { try await clock.sleep($0) })
     }
-
-    private func waitUntil(file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while Date() < deadline {
-            if condition() { return }
-            try await Task.sleep(for: .milliseconds(1))
-        }
-        XCTFail("Timed out", file: file, line: line)
-    }
 }
 
 /// AD-123: segment and tail decoders that record their window sizes.
@@ -446,8 +438,7 @@ final class FakePreviewClock: Sendable {
         try await Task.sleep(for: .microseconds(200))
     }
     func waitUntilTime(_ target: Double) async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while now < target, Date() < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        try await waitUntil("the preview's clock reaches \(target)") { now >= target }
     }
 }
 

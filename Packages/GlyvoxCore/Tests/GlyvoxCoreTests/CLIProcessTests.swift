@@ -89,8 +89,7 @@ final class CLIProcessTests: XCTestCase {
         do {
             let process = makeProcess("/bin/sleep", ["30"])
             let operation = Task { try await CLIProcess.run(process, input: String(repeating: "x", count: 8_388_608), timeout: 10) }
-            for _ in 0..<100 where !process.isRunning { try await Task.sleep(for: .milliseconds(10)) }
-            XCTAssertTrue(process.isRunning)
+            try await waitUntil("the tool starts") { process.isRunning }
             let started = Date()
             operation.cancel()
             do {
@@ -129,7 +128,6 @@ final class CLIProcessTests: XCTestCase {
     }
 
     private func waitForExit(_ process: Process) async throws {
-        for _ in 0..<200 where process.isRunning { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertFalse(process.isRunning)
+        try await waitUntil("the tool ends") { !process.isRunning }
     }
 }

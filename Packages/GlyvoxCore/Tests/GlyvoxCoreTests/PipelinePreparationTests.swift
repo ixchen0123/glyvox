@@ -463,18 +463,6 @@ final class PipelinePreparationTests: XCTestCase {
         try await waitUntil("Delivery and history complete") { fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
     }
 
-    private func waitUntil(_ description: String, timeout: TimeInterval = 4,
-                           file: StaticString = #filePath, line: UInt = #line,
-                           condition: () async -> Bool) async throws {
-        let deadline = ProcessInfo.processInfo.systemUptime + timeout
-        while ProcessInfo.processInfo.systemUptime < deadline {
-            if await condition() { return }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTFail(description + " timed out", file: file, line: line)
-        throw PreparationError.timedOut
-    }
-
     @MainActor
     private struct Fixture {
         static let samples = [Float](repeating: 0.125, count: 16_000)
@@ -541,11 +529,10 @@ final class PipelinePreparationTests: XCTestCase {
 }
 
 private enum PreparationError: Error, LocalizedError {
-    case unavailable, timedOut
+    case unavailable
     var errorDescription: String? {
         switch self {
         case .unavailable: return "preparation fixture unavailable"
-        case .timedOut: return "preparation fixture timed out"
         }
     }
 }

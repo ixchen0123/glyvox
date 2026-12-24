@@ -28,8 +28,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             _ = store.addAppRule(.app(bundleID: fixture.editor.bundleID), profileID: destination.id)
             fixture.editor.range = CFRange(location: 0, length: 0)
             pipeline.startRecording()
-            for _ in 0..<200 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
-            XCTAssertTrue(pipeline.isRecording)
+            try await waitUntil("recording starts") { pipeline.isRecording }
             XCTAssertEqual(pipeline.recordingAtStart?.profile.id, destination.id)
             XCTAssertEqual(fixture.editor.countReads > 0, reviewAtDestination)
             pipeline.cancel()
@@ -57,7 +56,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
                 reopened.append(pipeline.reopensRecordingWindow)
             }
             try await fixture.dictate(toggle: false)
-            for _ in 0..<600 where fixture.outcomes.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+            try await waitUntil("the dictation ends") { !fixture.outcomes.isEmpty }
             await fixture.pipeline.finishPendingDelivery()
             XCTAssertEqual(fixture.outcomes, ["Use customer_service"])
             // A posted paste may have arrived after all, so its notice asks to look first.
@@ -89,7 +88,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             return .paste("Use customer_service")
         }
         try await fixture.dictate(toggle: false)
-        for _ in 0..<600 where fixture.outcomes.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the dictation ends") { !fixture.outcomes.isEmpty }
         await fixture.pipeline.finishPendingDelivery()
         XCTAssertEqual(editor.value, "dog")
         XCTAssertEqual(editor.posts, 0)
@@ -162,7 +161,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             return .paste("Use customer_service")
         }
         try await fixture.dictate(toggle: false)
-        for _ in 0..<600 where fixture.outcomes.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the dictation ends") { !fixture.outcomes.isEmpty }
         await fixture.pipeline.finishPendingDelivery()
         XCTAssertEqual(editor.posts, 0)
         XCTAssertEqual(editor.value, "dog")
@@ -408,7 +407,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertFalse(result.didInsert)
         XCTAssertNotNil(result.notice)
         XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
-        for _ in 0..<100 where editor.pasted.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the slow editor takes the paste") { !editor.pasted.isEmpty }
         XCTAssertEqual(editor.value, Editor.dictation)
         XCTAssertEqual(editor.posts, 1)
         XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
@@ -1051,8 +1050,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         fixture.pipeline.accessibilityAccess = { .someApps }
         for expected in [true, false] {
             fixture.pipeline.startRecording()
-            for _ in 0..<200 where !fixture.pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
-            XCTAssertTrue(fixture.pipeline.isRecording)
+            try await waitUntil("recording starts") { fixture.pipeline.isRecording }
             XCTAssertEqual(fixture.pipeline.accessReminder != nil, expected)
             fixture.pipeline.cancel()
             XCTAssertNil(fixture.pipeline.accessReminder)
@@ -1588,7 +1586,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertTrue(fixture.inserter.hasPendingClipboardRestoration)
 
         try await fixture.dictate(toggle: false)
-        for _ in 0..<600 where fixture.pipeline.state != .inserting { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the second paste waits its turn") { fixture.pipeline.state == .inserting || ContinuousClock.now >= deadline }
         guard ContinuousClock.now < deadline else { return false }
         XCTAssertEqual(fixture.pipeline.state, .inserting)
         XCTAssertFalse(fixture.pipeline.deliveryCommitted, "Waiting for the clipboard writes nothing yet")
@@ -1669,13 +1667,12 @@ final class TextDeliveryRegressionTests: XCTestCase {
 
         // The very next press records instead of being swallowed.
         if toggle { fixture.pipeline.toggle() } else { fixture.pipeline.startRecording() }
-        for _ in 0..<200 where !fixture.pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(fixture.pipeline.isRecording, "A press right after delivery must start recording")
+        try await waitUntil("a press right after delivery starts recording") { fixture.pipeline.isRecording }
         XCTAssertEqual(fixture.recorder.starts, 2)
         XCTAssertTrue(fixture.inserter.hasPendingClipboardRestoration,
                       "The first restore is still pending when the next recording starts")
         if toggle { fixture.pipeline.toggle() } else { fixture.pipeline.stopAndProcess() }
-        for _ in 0..<400 where fixture.delivered < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the second dictation arrives") { fixture.delivered >= 2 }
         XCTAssertEqual(fixture.delivered, 2)
         XCTAssertEqual(fixture.editor.pasted, ["First dictation", "Second dictation"],
                        "The second paste is the second transcript, not a restored clipboard")
@@ -1731,11 +1728,10 @@ final class TextDeliveryRegressionTests: XCTestCase {
         // A 3-second notice reset runs in 0.3 s.
         pipeline.resetDelayScale = 0.1
         pipeline.startRecording()
-        for _ in 0..<100 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(pipeline.isRecording)
+        try await waitUntil("recording starts") { pipeline.isRecording }
         if permissionLost { editor.trusted = false }
         pipeline.stopAndProcess()
-        for _ in 0..<200 where pipeline.isBusy || pipeline.isFinishingDelivery { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("the dictation ends") { !pipeline.isBusy && !pipeline.isFinishingDelivery }
         let unconfirmed = (dropPaste && !unverified) || unreadable || (caretless && !selfDrawing)
         let copiedOnly = copyWithinApp || permissionLost || unconfirmed
         // An unreadable caret editor receives the paste; it just cannot confirm it.
@@ -1825,8 +1821,7 @@ private final class DeliveryPipelineFixture {
 
     func dictate(toggle: Bool) async throws {
         if toggle { pipeline.toggle() } else { pipeline.startRecording() }
-        for _ in 0..<200 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(pipeline.isRecording)
+        try await waitUntil("recording starts") { pipeline.isRecording }
         if toggle { pipeline.toggle() } else { pipeline.stopAndProcess() }
     }
 
@@ -1834,25 +1829,20 @@ private final class DeliveryPipelineFixture {
     /// after the destination was captured.
     func process(_ request: RecordingRequest, beforeRelease: () -> Void = {}) async throws {
         pipeline.startRecording(request)
-        for _ in 0..<400 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(pipeline.isRecording)
+        try await waitUntil("recording starts") { pipeline.isRecording }
         beforeRelease()
         pipeline.stopAndProcess()
-        for _ in 0..<1_600 where pipeline.lastOutcome == nil || pipeline.isBusy || pipeline.isFinishingDelivery {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTAssertNotNil(pipeline.lastOutcome)
+        try await waitUntil("the dictation ends") { pipeline.lastOutcome != nil && !pipeline.isBusy && !pipeline.isFinishingDelivery }
     }
 
     /// Returns how long the pipeline stayed busy after confirmed delivery.
     @discardableResult
     func waitUntilReleased() async throws -> Duration {
         let target = delivered + 1
-        for _ in 0..<400 where delivered < target { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil("delivery is confirmed") { delivered >= target }
         XCTAssertEqual(delivered, target, "Delivery must be confirmed")
         let confirmed = ContinuousClock.now
-        for _ in 0..<600 where pipeline.isBusy { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertFalse(pipeline.isBusy)
+        try await waitUntil("the pipeline is free again") { !pipeline.isBusy }
         return confirmed.duration(to: .now)
     }
 
@@ -1905,26 +1895,19 @@ private final class RetryDeliveryFixture {
 
     func record() async throws {
         pipeline.startRecording()
-        for _ in 0..<400 where !pipeline.isRecording { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(pipeline.isRecording)
+        try await waitUntil("recording starts") { pipeline.isRecording }
         pipeline.stopAndProcess()
     }
 
     func recordFailure() async throws {
         try await record()
-        for _ in 0..<400 where !pipeline.hasRecoverableRecording || pipeline.isBusy {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTAssertTrue(pipeline.hasRecoverableRecording)
+        try await waitUntil("the failed recording is kept") { pipeline.hasRecoverableRecording && !pipeline.isBusy }
         XCTAssertEqual(editor.posts, 0)
     }
 
     func waitUntilFinished() async throws {
         try await Task.sleep(for: .milliseconds(20))
-        for _ in 0..<600 where pipeline.isBusy || pipeline.isFinishingDelivery {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTAssertFalse(pipeline.isBusy)
+        try await waitUntil("the dictation ends") { !pipeline.isBusy && !pipeline.isFinishingDelivery }
     }
 
     func close() {

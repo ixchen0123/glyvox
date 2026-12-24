@@ -271,14 +271,4 @@ final class StreamingAdaptersAssemblySpeechmaticsElevenLabsTests: XCTestCase {
         try await waitUntil { server.closed }
         XCTAssertTrue(events.issues.isEmpty)
     }
-
-    private func waitUntil(file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(3)
-        while Date() < deadline {
-            if condition() { return }
-            try await Task.sleep(for: .milliseconds(2))
-        }
-        XCTFail("Timed out", file: file, line: line)
-        throw CancellationError()
-    }
 }

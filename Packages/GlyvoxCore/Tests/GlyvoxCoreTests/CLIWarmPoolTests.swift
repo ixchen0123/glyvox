@@ -221,8 +221,7 @@ final class CLIWarmPoolTests: XCTestCase {
     }
 
     private func waitForExit(_ session: CLISession) async throws {
-        for _ in 0..<200 where session.isAlive { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertFalse(session.isAlive)
+        try await waitUntil("the session ends") { !session.isAlive }
     }
 }
 

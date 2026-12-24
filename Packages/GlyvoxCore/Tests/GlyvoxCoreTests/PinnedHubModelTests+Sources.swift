@@ -131,7 +131,7 @@ extension PinnedHubModelTests {
                                           (URLError(.networkConnectionLost), true, incomplete)] {
             let store = ModelDownloadStore(download: { _, _ in throw failure }, installed: { _ in false })
             store.start(config)
-            for _ in 0..<2_000 where store.isBusy { await Task.yield(); try await Task.sleep(for: .milliseconds(1)) }
+            try await waitUntil("the download ends") { !store.isBusy }
             XCTAssertEqual(store.jobs[config.engineID]?.error, text)
             XCTAssertEqual(store.jobs[config.engineID]?.canRetry, canRetry)
         }

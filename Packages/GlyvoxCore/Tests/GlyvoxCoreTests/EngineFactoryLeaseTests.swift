@@ -331,17 +331,6 @@ final class EngineFactoryLeaseTests: XCTestCase {
             return nil
         }, transcriberBuilder: builder)
     }
-
-    private func waitUntil(_ description: String, timeout: TimeInterval = 3,
-                           condition: () async -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if await condition() { return }
-            try await Task.sleep(for: .milliseconds(25))
-        }
-        XCTFail(description + " timed out")
-        throw LeaseFailure.timedOut
-    }
 }
 
 private enum LeaseFailure: Error { case timedOut }

@@ -223,17 +223,6 @@ final class MemoryPressureTests: XCTestCase {
         XCTAssertEqual(status.state(for: config.engineID), .ready)
         return (factory, status, speech, clock)
     }
-
-    private func waitUntil(_ description: String, timeout: TimeInterval = 3,
-                           condition: () async -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if await condition() { return }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        XCTFail(description + " timed out")
-        throw CancellationError()
-    }
 }
 
 private actor PressureSpeech: Transcriber {

@@ -10,12 +10,7 @@ final class ModelOwnershipTests: XCTestCase {
         let first = ASRConfig(kind: .qwen3, qwen3Model: "a")
         let second = ASRConfig(kind: .qwen3, qwen3Model: "b")
         let inference = Task { try await factory.transcribe([0.2], hints: .init(), config: first) }
-        for _ in 0..<200 {
-            if await a.isTranscribing { break }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        let started = await a.isTranscribing
-        XCTAssertTrue(started)
+        try await waitUntil("the first model transcribes") { await a.isTranscribing }
         let switching = Task { try await factory.prepare(second) }
         try await Task.sleep(for: .milliseconds(30))
         let unloadsDuring = await a.unloads
@@ -40,18 +35,12 @@ final class ModelOwnershipTests: XCTestCase {
             }, installed: { _ in true })
             let config = ASRConfig(kind: .qwen3)
             store.start(config) { completions += 1 }
-            for _ in 0..<200 {
-                if await operation.started { break }
-                try await Task.sleep(for: .milliseconds(5))
-            }
+            try await waitUntil("the download starts") { await operation.started }
             store.start(config) { completions += 1 }
             XCTAssertNotNil(store.jobs[config.engineID]?.progress)
             store.cancel(config)
             await operation.finish()
-            for _ in 0..<200 {
-                if !store.isBusy { break }
-                try await Task.sleep(for: .milliseconds(5))
-            }
+            try await waitUntil("the download ends") { !store.isBusy }
             XCTAssertEqual(completions, 0)
             XCTAssertNil(store.jobs[config.engineID]?.progress)
             XCTAssertTrue(store.jobs[config.engineID]?.error?.contains("cancelled") == true)
@@ -64,10 +53,7 @@ final class ModelOwnershipTests: XCTestCase {
             var completed = false
             let config = ASRConfig(kind: .whisperKit)
             store.start(config) { completed = true }
-            for _ in 0..<200 {
-                if !store.isBusy { break }
-                try await Task.sleep(for: .milliseconds(5))
-            }
+            try await waitUntil("the download ends") { !store.isBusy }
             XCTAssertFalse(completed)
             XCTAssertTrue(store.jobs[config.engineID]?.error?.contains("incomplete") == true)
         }

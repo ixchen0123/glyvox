@@ -511,7 +511,7 @@ final class PipelineAutomationTests: XCTestCase {
             fixture.pipeline.recordingLimitSeconds = { _, _ in 1 }
             let started = Date()
             try await fixture.pipeline.startFromAutomation()
-            try await waitUntil("Maximum recording time delivers the transcript", timeout: 4) {
+            try await waitUntil("Maximum recording time delivers the transcript") {
                 fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery
             }
             XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), 0.9)
@@ -1187,18 +1187,6 @@ final class PipelineAutomationTests: XCTestCase {
 
     private func finished(_ fixture: Fixture) async throws {
         try await waitUntil("Dictation delivery and history finish") { fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
-    }
-
-    private func waitUntil(_ description: String, timeout: TimeInterval = 3,
-                           file: StaticString = #filePath, line: UInt = #line,
-                           condition: () async -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if await condition() { return }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTFail(description + " timed out", file: file, line: line)
-        throw AutomationTestError.timedOut
     }
 
     @MainActor

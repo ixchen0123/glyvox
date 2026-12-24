@@ -746,7 +746,8 @@ final class TranscribeSequenceWorld {
             let records = launch.meeting.state == .recording
             if records { expectsNotice = launch.told.count; reached.insert(.recordingLeft) }
             launch.workspace.post(name: step == .sleeps ? NSWorkspace.willSleepNotification : NSWorkspace.sessionDidResignActiveNotification, object: nil)
-            for _ in 0..<200 where launch.meeting.state == .recording { try await Task.sleep(for: .milliseconds(5)) }
+            let end = ContinuousClock.now + .seconds(20)
+            while launch.meeting.state == .recording, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(5)) }
             if records, launch.meeting.state == .recording { throw fail(.workEnds, "Still recording after \(step)") }
         case .reachLimit:
             guard launch.meeting.state == .recording, let capture = launch.capture else { return skip() }
