@@ -1484,7 +1484,10 @@ resource parameters, `String(localized:)` in the app and
 ternary explicitly: the compiler extracts only the first branch of a
 `LocalizedStringResource` ternary. Never localize prompts, identifiers, persisted
 values, model or provider names, or keycap names, and never compare against
-displayed text. Native menus (`MenuBarExtra`, `NSHostingMenu`, app commands)
+displayed text. A Core sentence that names a page, button or setting only the Mac has carries
+an `iphone` device variation beside `other` in every language (`docs/localization.md`,
+Sentences both apps show); it names the iPhone's pages as Glyvox Settings → …, since the
+keyboard shows it over other apps. Native menus (`MenuBarExtra`, `NSHostingMenu`, app commands)
 resolve SwiftUI keys with an empty environment locale, so their titles, items and
 tooltips must be `String(localized:)` values; the menu fixture checks every
 shipped language, including the Quit title, and fails when a requested language

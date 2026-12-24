@@ -45,6 +45,9 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   keyboard session, the Live Activity and delivery. `TranscribeController` runs
   imports and long recordings through Core's `MediaJobRunner`. Only one of them
   holds the microphone at a time.
+- Failure sentences live in `PhoneFailure` (AD-312): what happened, whether the words or
+  audio are safe, then Core's `FailureText` reason. Never show a bare
+  `localizedDescription`, and read the code before saying that something is kept.
 - New setups start with Apple Speech (no download) and refinement Off. Saved
   choices are never rewritten.
 
@@ -98,6 +101,8 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   simulator with `xcrun simctl boot`, install, launch with the arguments, and
   capture with `xcrun simctl io <device> screenshot`. Check light and dark,
   each shipped language (`-AppleLanguages`) and a large content size.
+- `-GlyvoxFailure <case>` (`DebugFailure`) shows one failure as people read it, and
+  `-GlyvoxScroll <0…1>` opens a page that far down.
 - Unit tests use disposable defaults suites and never record audio.
 
 ## Release
