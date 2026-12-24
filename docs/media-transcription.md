@@ -283,9 +283,9 @@ The document saves returned file and job IDs before the next request. Resume
 reuses those IDs instead of uploading again. Completion deletes known provider
 resources; document deletion and app cleanup also perform that cleanup first.
 A failed cleanup keeps its IDs and error for retry. An upload or job whose ID cannot
-be saved is deleted at once, since nothing could name it later. That is one attempt: Soniox
-refuses to delete a job it is still processing, so such a job's text can stay there until
-its 30-day limit. Cancellation preserves the
+be saved is deleted at once. Soniox refuses that while it still processes the job, so
+`CloudCopies` tries again later (`docs/transcription-apis.md`, Deleting copies at
+providers). Cancellation preserves the
 job for Resume; it does not assert that provider-side processing stopped.
 
 `TranscriptionQueue` removes nothing before its saved list says that a file is finished:

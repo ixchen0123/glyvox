@@ -53,7 +53,10 @@ final class MobileContainer {
             historyError = PhoneFailure.historyClosed(error)
             Self.log.error("history unavailable: \(error.localizedDescription, privacy: .public)")
         }
-        factory = EngineFactory(status: EngineStatus())
+        // Goes on deleting dictation copies that a cloud speech provider still has (AD-324).
+        let cloudCopies = CloudCopies(file: directory.appendingPathComponent("cloud-copies.json"))
+        factory = EngineFactory(status: EngineStatus(), cloudCopies: cloudCopies)
+        Task { await cloudCopies.start() }
         downloads = ModelDownloadStore()
         let recorder = AudioRecorder()
         dictation = MobileDictation(settings: settings, profiles: profiles, dictionary: dictionary,

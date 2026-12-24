@@ -4,9 +4,12 @@ import Foundation
 public struct SonioxMediaTranscriber: Sendable {
     let key: String
     let session: URLSession
+    let copies: CloudCopies?
     var clock = CloudSpeechClock.live
     private static let base = URL(string: "https://api.soniox.com/v1")!
-    public init(key: String, session: URLSession? = nil) { self.key = key; self.session = session ?? ProviderTransport.shared }
+    public init(key: String, session: URLSession? = nil, copies: CloudCopies? = nil) {
+        self.key = key; self.session = session ?? ProviderTransport.shared; self.copies = copies
+    }
     private func request(_ path: String, method: String) -> URLRequest {
         var request = URLRequest(url: Self.base.appendingPathComponent(path))
         request.httpMethod = method; request.timeoutInterval = 120
@@ -84,12 +87,15 @@ public struct SonioxMediaTranscriber: Sendable {
             return TranscriptWord(start: start / 1000, end: end / 1000, text: token.text, speaker: token.speaker)
         }
     }
-    /// Deletes what was just created when its ID cannot be saved, since nothing could delete it
-    /// later. A file whose job was not saved is still named by the document.
+    /// Deletes what was just created when the document cannot save its ID. `copies` tries again
+    /// later: Soniox refuses to delete a job that still runs. A file whose job was not saved is
+    /// still named by the document.
     private func save(file: String?, job: String?, _ checkpoint: @Sendable (String?, String?) async throws -> Void) async throws {
         do { try await checkpoint(file, job) } catch {
-            // A cancelled task could not send the request.
-            await Task { try? await cleanup(fileID: job == nil ? file : nil, jobID: job) }.value
+            if let copy = job.map({ CloudCopy(.sonioxJob, $0) }) ?? file.map({ CloudCopy(.sonioxFile, $0) }) {
+                await copies?.add(copy)
+                await CloudSpeechResources.delete([copy], key: key, http: TranscriptionHTTP(session: session), copies: copies)
+            }
             throw error
         }
     }

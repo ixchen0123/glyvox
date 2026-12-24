@@ -26,7 +26,11 @@ extension AppContainer {
     func performCleanup(_ scope: DataCleanupScope) async {
         let directory = dataDirectory
         var steps: [DataCleanupCoordinator.Step] = [
-            .init("pending", title: String(localized: "Clearing recovery data")) { try await self.pipeline.prepareDataRemoval(scope) },
+            .init("pending", title: String(localized: "Clearing recovery data")) {
+                try await self.pipeline.prepareDataRemoval(scope)
+                // Not waited for: what cannot be deleted now stays listed and is tried again.
+                if scope != .reset { Task { [cloudCopies = self.cloudCopies] in await cloudCopies.deleteNow() } }
+            },
             .init("history", title: scope.title) {
                 guard let history = self.history else {
                     if scope == .reset { return } // Reset can remove an unreadable database after closing.
@@ -55,6 +59,10 @@ extension AppContainer {
         }
         if scope == .reset {
             steps += [
+                // The last chance: the next steps remove this list and the keys it needs.
+                .init("cloudCopies", title: String(localized: "Clearing recovery data")) {
+                    self.cloudCopiesLeft = await self.cloudCopies.finishForReset()
+                },
                 .init("models", title: String(localized: "Unloading models")) {
                     try await self.models.prepareForDataReset()
                 },

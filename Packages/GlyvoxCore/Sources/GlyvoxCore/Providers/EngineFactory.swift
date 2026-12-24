@@ -22,6 +22,8 @@ public actor EngineFactory {
     private let transcriberBuilder: (@Sendable (ASRConfig) -> any Transcriber)?
     private let refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)?
     private let credentialReader: @Sendable (String) throws -> String?
+    /// Finishes deleting what cloud speech providers were sent (AD-324).
+    let cloudCopies: CloudCopies?
     private let streamingConnector: StreamingConnector
     private let now: @Sendable () -> Date
     /// Active dictation sessions keep their speech engine resident. Each pin
@@ -33,6 +35,7 @@ public actor EngineFactory {
     public init(status: EngineStatus,
                 modelLoadTimeout: TimeInterval = 120,
                 credentialReader: @escaping @Sendable (String) throws -> String? = { try Keychain.read($0) },
+                cloudCopies: CloudCopies? = nil,
                 transcriberBuilder: (@Sendable (ASRConfig) -> any Transcriber)? = nil,
                 refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)? = nil,
                 streamingConnector: @escaping StreamingConnector = CloudLiveTranscript.urlSessionConnector,
@@ -43,6 +46,7 @@ public actor EngineFactory {
         self.status = status
         self.modelLoadTimeout = modelLoadTimeout
         self.credentialReader = credentialReader
+        self.cloudCopies = cloudCopies
         self.now = now
         Task { await self.startIdleWatch() }
     }
@@ -115,19 +119,19 @@ public actor EngineFactory {
         case .deepgram:
             return DeepgramTranscriber(model: config.speechModelID, apiKey: key)
         case .soniox:
-            return SonioxTranscriber(model: config.speechModelID, apiKey: key)
+            return SonioxTranscriber(model: config.speechModelID, apiKey: key, copies: cloudCopies)
         case .assemblyAI:
-            return AssemblyAITranscriber(model: config.speechModelID, apiKey: key)
+            return AssemblyAITranscriber(model: config.speechModelID, apiKey: key, copies: cloudCopies)
         case .cartesia:
             return CartesiaTranscriber(model: config.speechModelID, apiKey: key)
         case .speechmatics:
-            return SpeechmaticsTranscriber(model: config.speechModelID, apiKey: key)
+            return SpeechmaticsTranscriber(model: config.speechModelID, apiKey: key, copies: cloudCopies)
         case .xAI:
             return XAITranscriber(model: config.speechModelID, apiKey: key)
         case .mistral:
             return MistralTranscriber(model: config.speechModelID, apiKey: key)
         case .gemini:
-            return GeminiTranscriber(model: config.speechModelID, apiKey: key)
+            return GeminiTranscriber(model: config.speechModelID, apiKey: key, copies: cloudCopies)
         case .openAICompatible:
             let url = URL(string: config.baseURL) ?? URL(string: "https://api.openai.com/v1")!
             return OpenAICompatibleTranscriber(baseURL: url, model: config.model, apiKey: key)

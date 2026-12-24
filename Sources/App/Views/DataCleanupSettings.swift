@@ -225,6 +225,9 @@ struct DataCleanupProgress: View {
             if container.dataAccessIssue == nil, !container.cleanup.isRunning, container.media?.remoteCopyMayRemain == true {
                 SettingsCard { RemoteCopyNotice() }
             }
+            if container.cleanup.finishedScope == .reset {
+                ForEach(container.cloudCopiesLeft, id: \.self) { Text($0).supportingText().textSelection(.enabled) }
+            }
             HStack {
                 if container.cleanup.pendingScope == .reset || container.cleanup.finishedScope == .reset {
                     Button("Open System Settings") {

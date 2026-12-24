@@ -375,7 +375,7 @@ public final class MediaJobRunner {
                 let words: [TranscriptWord]
                 if let cloudTranscriber { words = try await cloudTranscriber(url, initial, checkpoint) } else {
                     let key = try TranscriptionHTTP.requireKey(await credentialReader(initial.configuration.asr.keyRef), provider: "Soniox")
-                    words = try await SonioxMediaTranscriber(key: key).transcribe(url: url,
+                    words = try await SonioxMediaTranscriber(key: key, copies: factory.cloudCopies).transcribe(url: url,
                         stagingDirectory: directory.appendingPathComponent("MediaStaging"), document: initial, checkpoint: checkpoint)
                 }
                 try Task.checkCancellation()

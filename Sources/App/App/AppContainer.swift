@@ -64,6 +64,10 @@ final class AppContainer {
     var history: HistoryStore? { pipeline.historyStore }
     let engineStatus: EngineStatus
     let factory: EngineFactory
+    /// Dictation copies still to delete at cloud speech providers (AD-324).
+    let cloudCopies: CloudCopies
+    /// What Reset could not delete there, for its last screen.
+    var cloudCopiesLeft: [String] = []
     let models: ModelLifecycle
     let pipeline: DictationPipeline
     let media: MediaJobRunner?
@@ -144,15 +148,17 @@ final class AppContainer {
             ? LoginItem(service: loginService ?? .memory(), canRegister: true)
             : LoginItem(service: .system, canRegister: LoginItem.canRegister(Bundle.main.bundleURL))
         engineStatus = EngineStatus()
+        let copiesFile = lease == nil ? nil : dir.appendingPathComponent("cloud-copies.json")
+        cloudCopies = isolatedData ? CloudCopies(file: copiesFile, credentialReader: { _ in nil }) : CloudCopies(file: copiesFile)
         #if DEBUG
         if LocalE2E.isActive {
-            factory = EngineFactory(status: engineStatus, credentialReader: { _ in nil },
+            factory = EngineFactory(status: engineStatus, credentialReader: { _ in nil }, cloudCopies: cloudCopies,
                                     transcriberBuilder: dictationBoundary?.transcriberBuilder)
         } else {
-            factory = EngineFactory(status: engineStatus, transcriberBuilder: dictationBoundary?.transcriberBuilder)
+            factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies, transcriberBuilder: dictationBoundary?.transcriberBuilder)
         }
         #else
-        factory = EngineFactory(status: engineStatus)
+        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies)
         #endif
         dictionary = DictionaryStore(directory: readableDirectory)
         profiles = ProfileStore(directory: readableDirectory)
@@ -303,6 +309,7 @@ final class AppContainer {
         if !cleanup.blocksWork && dataLease != nil {
             models.start(preloadsSpeech: origin.preloadsModels)
             mediaQueue?.start()
+            Task { [cloudCopies] in await cloudCopies.start() }
         }
         if !cleanup.blocksWork && dataLease != nil && !isolatedData {
             Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }

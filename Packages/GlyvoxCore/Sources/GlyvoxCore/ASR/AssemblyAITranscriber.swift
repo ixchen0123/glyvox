@@ -8,6 +8,7 @@ public struct AssemblyAITranscriber: Transcriber {
     public let apiKey: String?
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
+    private let copies: CloudCopies?
     private let pollInterval: TimeInterval
     var clock = CloudSpeechClock.live
     private let now: @Sendable () -> Date
@@ -15,10 +16,11 @@ public struct AssemblyAITranscriber: Transcriber {
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cloud-speech")
 
     public init(model: String = "universal-3-5-pro", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5,
+                copies: CloudCopies? = nil,
                 now: @escaping @Sendable () -> Date = { Date() }) {
         self.model = model
         self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
-        self.pollInterval = pollInterval; self.now = now
+        self.pollInterval = pollInterval; self.now = now; self.copies = copies
     }
 
     public func prepare() async throws {}
@@ -51,7 +53,7 @@ public struct AssemblyAITranscriber: Transcriber {
         // Validate language before uploading audio.
         _ = try payload(audioURL: "", hints: hints)
         let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
-        var jobID: String?
+        var made: [CloudCopy] = []
         do {
             struct Upload: Decodable { let upload_url: String }
             var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("upload"), method: "POST", key: key, prefix: "", deadline: deadline, now: clock.now())
@@ -74,7 +76,8 @@ public struct AssemblyAITranscriber: Transcriber {
             create.httpBody = try JSONSerialization.data(withJSONObject: payload(audioURL: audio, hints: hints))
             let created = try await http.decode(Job.self, from: create)
             guard UUID(uuidString: created.id) != nil else { throw TranscriberError.invalidResponse }
-            jobID = created.id
+            made = [.init(.assemblyAIJob, created.id)]
+            await copies?.add(made[0])
             let reader = CloudSpeechReader(http: http, key: key, prefix: "", deadline: deadline, pollInterval: pollInterval, clock: clock)
             let job = try await reader.poll(Job.self, Self.base.appendingPathComponent("transcript/\(created.id)"), first: created) { job in
                 guard job.id == created.id else { throw TranscriberError.invalidResponse }
@@ -97,8 +100,8 @@ public struct AssemblyAITranscriber: Transcriber {
                 engine = "assemblyAI:\(used)"
                 Self.log.notice("AssemblyAI replaced \(model, privacy: .public) with \(used, privacy: .public)")
             }
-            await cleanup(jobID, key: key)
-            jobID = nil
+            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            made = []
             try Task.checkCancellation()
             var transcript = Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), language: job.language_code ?? hints.isoLanguage,
                                         engine: engine, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
@@ -109,13 +112,8 @@ public struct AssemblyAITranscriber: Transcriber {
             }), engine: engine)
             return transcript
         } catch {
-            await cleanup(jobID, key: key)
+            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
             throw error
         }
-    }
-
-    private func cleanup(_ jobID: String?, key: String) async {
-        let url = jobID.flatMap { UUID(uuidString: $0) != nil ? Self.base.appendingPathComponent("transcript/\($0)") : nil }
-        await CloudSpeechResources.delete(url, key: key, prefix: "", http: http)
     }
 }

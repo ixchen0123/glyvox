@@ -245,7 +245,7 @@ enum DebugRender {
             var ready = false
             Task { @MainActor in
                 await container.cleanup.execute(.reset, prepare: {}, steps: [
-                    .init("files", title: "Files") {},
+                    .init("files", title: "Files") { container.cloudCopiesLeft = await container.cloudCopies.finishForReset() },
                     .init("permissions", title: "Permissions") {
                         if state == "failed" { throw PermissionResetError(message: "macOS could not reset this app’s permissions. Unlock System Settings and retry.") }
                     }

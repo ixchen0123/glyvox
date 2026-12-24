@@ -2216,6 +2216,40 @@
         }
       }
     },
+    "Glyvox could not delete a copy of a recording at %@. %@ deletes it by itself within %lld days." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Glyvox could not delete a copy of a recording at %1$@. %2$@ deletes it by itself within %3$lld days."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox no pudo eliminar una copia de una grabación en %1$@. %2$@ la elimina por sí mismo en un plazo de %3$lld días."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@に残っている録音のコピーを削除できませんでした。%2$@は%3$lld日以内に自動で削除します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 无法删除 %1$@ 上的一份录音副本。%2$@ 会在 %3$lld 天内自动删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 無法刪除 %1$@ 上的一份錄音副本。%2$@ 會在 %3$lld 天內自動刪除。"
+          }
+        }
+      }
+    },
     "History could not be saved. Unsaved dictations are kept only until you quit Glyvox." : {
       "localizations" : {
         "es" : {

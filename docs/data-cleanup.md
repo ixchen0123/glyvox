@@ -56,6 +56,12 @@ editor for their saved references; it does not reopen general data editing.
 Resources whose recovery IDs were already deleted by an older completed cleanup
 cannot be reconstructed by this recovery path.
 
+Copies that dictation left at a cloud speech provider never hold up a cleanup
+(`CloudCopies`, `docs/transcription-apis.md`, Deleting copies at providers). Removing
+history or audio tries to delete them at once and keeps trying later. Reset tries once
+more in its own journaled step, before the files and keys go, and then names each
+provider that may still hold a copy and when it deletes it by itself.
+
 Recording, the window's own media work, downloads and pending history writes must finish first. A
 main-actor pipeline fence blocks all new entry points, save retry and retention.
 History-only cleanup turns pending retained audio into detached assets before

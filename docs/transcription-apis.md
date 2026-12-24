@@ -243,10 +243,8 @@ the selected model, without a fallback to 3.5 Pro. The preview does not inherit
 3.5 Pro's 18-language Auto restriction or the streaming model's 32-language claim.
 The 120-second Sync API is not the adapter used here. AssemblyAI, Speechmatics and
 Gemini share one 180-second deadline per operation. Polling and cancellation are
-bounded, and deletion is attempted only for a validated job/file created by that
-operation, with a separate two-second cleanup deadline. An AssemblyAI upload whose
-job could not be created follows the provider's upload retention policy. No API can
-guarantee remote deletion while unreachable.
+bounded, and only a validated job or file created by that operation is deleted
+(see Deleting copies at providers).
 
 Gemini uses the `steps` response schema with `Api-Revision: 2026-05-20`, accepts
 only completed text output, and sets `store: false` for the interaction. The Files
@@ -265,10 +263,45 @@ speech permissions, balance or transcription quality.
 All providers reject empty input and missing required keys before uploading audio.
 Requests have finite timeouts and propagate HTTP/authentication/rate-limit errors.
 Soniox has a single deadline spanning upload, creation, polling and result retrieval.
-It attempts to delete only the job and file created by that dictation, including on
-failure or cancellation. Each deletion has a two-second limit; cleanup failure is
-logged without credentials or audio and does not discard a successful transcript.
-If the network is unavailable, retained resources can be removed in the Soniox console.
+It deletes only the job and file created by that dictation, including on failure or
+cancellation.
+
+### Deleting copies at providers
+
+Soniox, AssemblyAI, Speechmatics and Gemini keep what a dictation sends them until it is
+deleted. Each dictation tries that once before its text is delivered, with two seconds
+for each copy, and a failed deletion never discards a transcript. `CloudCopies` (AD-324)
+finishes the rest. It lists a job or file as soon as the provider returns its ID, and
+removes it once the provider confirms the deletion or answers 404 or 410. A crash, a lost
+connection or a job that still runs (Soniox answers 409) therefore only delays the
+deletion.
+
+- `cloud-copies.json` in the data folder holds the kind and ID of each copy, its date, the
+  number of refusals and the next try: no text, audio, address or key. The kind decides the
+  address and the key. Entries a newer version added are kept.
+- After a refusal the next try comes 1, 5 and 30 minutes, 2 and 6 hours, and then every 24
+  hours later; the twelfth refusal ends it. Without an answer, or without a key that can be read
+  silently, it is tried again after 15 minutes and does not count. Nothing is tried after
+  the provider's own limit below. Launch goes on with the list.
+- The key saved now is used. After a change to another account's key, that account answers
+  that it has no such copy, or refuses; the provider's limit then applies.
+- Remove History and Remove Audio Files try the whole list at once and keep what is left.
+  Reset tries once more before it removes the keys, and its last screen names each provider
+  that may still hold a copy.
+- Only the copy of the app that owns the data folder reads or writes the list. Custom
+  servers and the other providers return no ID for what they receive, so nothing is listed.
+
+| Provider | Deleted by itself (checked 2026-12-24) | What Glyvox deletes |
+|---|---|---|
+| Soniox | [30 days](https://docs.soniox.com/stt/async/limits-and-quotas), files and transcriptions | The transcription, [refused while it runs](https://docs.soniox.com/api-reference/stt/transcriptions/delete_transcription), then the [file](https://docs.soniox.com/api-reference/stt/files/delete_file) |
+| AssemblyAI | [Audio within 48 hours, transcripts after 30 days](https://www.assemblyai.com/docs/data-retention-and-model-training) | The transcript, [with its uploaded audio](https://www.assemblyai.com/docs/api-reference/transcripts/delete) |
+| Speechmatics | [7 days](https://docs.speechmatics.com/speech-to-text/batch/limits) | The job with everything it holds; [`force=true`](https://docs.speechmatics.com/api-ref/batch/delete-a-job) also ends one that runs |
+| Gemini | [48 hours](https://ai.google.dev/gemini-api/docs/files) | The file; the interaction is not stored |
+
+What cannot be deleted later is a copy whose ID never arrived: the connection or the app
+ended between the provider saving it and its answer, or an AssemblyAI upload had no job
+yet. AssemblyAI does not say how long it keeps such an upload; the other providers' limits
+above apply. Finding one would mean listing everything in the person's account.
 
 AssemblyAI, Gemini, Speechmatics and Soniox, in dictation and in Transcribe, read a
 job's status and its result through one `CloudSpeechReader` (AD-290), because a failed

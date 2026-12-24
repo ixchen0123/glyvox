@@ -6,13 +6,15 @@ public struct SpeechmaticsTranscriber: Transcriber {
     public let apiKey: String?
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
+    private let copies: CloudCopies?
     private let pollInterval: TimeInterval
     var clock = CloudSpeechClock.live
     private static let base = URL(string: "https://eu1.asr.api.speechmatics.com/v2")!
 
-    public init(model: String = "enhanced", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
+    public init(model: String = "enhanced", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5,
+                copies: CloudCopies? = nil) {
         self.model = model; self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
-        self.pollInterval = pollInterval
+        self.pollInterval = pollInterval; self.copies = copies
     }
 
     public func prepare() async throws {}
@@ -31,7 +33,7 @@ public struct SpeechmaticsTranscriber: Transcriber {
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Speechmatics")
         let config = try JSONSerialization.data(withJSONObject: payload(hints: hints))
         let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
-        var jobID: String?
+        var made: [CloudCopy] = []
         do {
             struct Created: Decodable { let id: String }
             let form = MultipartForm()
@@ -41,7 +43,8 @@ public struct SpeechmaticsTranscriber: Transcriber {
                                         wav: WAVEncoder.encode(samples: samples), fileField: "data_file", jsonFields: ["config"])
             let created = try await http.decode(Created.self, from: create)
             guard CloudSpeechResources.isResourceID(created.id) else { throw TranscriberError.invalidResponse }
-            jobID = created.id
+            made = [.init(.speechmaticsJob, created.id)]
+            await copies?.add(made[0])
             struct Details: Decodable {
                 struct Job: Decodable { let id: String; let status: String }
                 let job: Job
@@ -59,21 +62,14 @@ public struct SpeechmaticsTranscriber: Transcriber {
             var components = URLComponents(url: Self.base.appendingPathComponent("jobs/\(created.id)/transcript"), resolvingAgainstBaseURL: false)!
             components.queryItems = [URLQueryItem(name: "format", value: "txt")]
             guard let text = String(data: try await reader.data(components.url!), encoding: .utf8) else { throw TranscriberError.invalidResponse }
-            await cleanup(jobID, key: key)
-            jobID = nil
+            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            made = []
             try Task.checkCancellation()
             return Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), language: hints.isoLanguage,
                               engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
         } catch {
-            await cleanup(jobID, key: key)
+            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
             throw error
         }
-    }
-
-    private func cleanup(_ jobID: String?, key: String) async {
-        guard let jobID, CloudSpeechResources.isResourceID(jobID) else { return }
-        var components = URLComponents(url: Self.base.appendingPathComponent("jobs/\(jobID)"), resolvingAgainstBaseURL: false)!
-        components.queryItems = [URLQueryItem(name: "force", value: "true")]
-        await CloudSpeechResources.delete(components.url, key: key, http: http)
     }
 }

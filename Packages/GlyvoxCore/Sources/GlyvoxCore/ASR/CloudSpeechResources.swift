@@ -21,18 +21,24 @@ enum CloudSpeechResources {
         value.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil
     }
 
-    /// Callers supply only a validated ID from this invocation and a fixed provider host.
-    static func delete(_ url: URL?, key: String, header: String = "Authorization", prefix: String = "Bearer ",
-                       http: TranscriptionHTTP) async {
-        guard let url else { return }
+    /// Tries once to delete copies at their provider, with two seconds for each, and tells
+    /// `copies` how that went. `CloudCopies` tries the others again later.
+    static func delete(_ list: [CloudCopy], key: String, http: TranscriptionHTTP, copies: CloudCopies?) async {
         // Cancellation of the recording must not cancel its cleanup attempt.
         await Task.detached {
-            do {
-                let request = try request(url, method: "DELETE", key: key, header: header, prefix: prefix,
-                                          deadline: Date().addingTimeInterval(2))
-                _ = try await http.send(request)
-            } catch {
-                log.warning("Cloud speech cleanup failed. Check the provider console for retained resources.")
+            for copy in list {
+                let outcome: CloudCopies.Outcome
+                do {
+                    _ = try await http.send(copy.deletion(key: key, deadline: Date().addingTimeInterval(2)))
+                    outcome = .gone
+                } catch TranscriberError.http(let status, _) {
+                    outcome = status == 404 || status == 410 ? .gone : .refused
+                    if outcome == .refused { log.notice("\(copy.provider.rawValue, privacy: .public) did not delete a copy: HTTP \(status, privacy: .public)") }
+                } catch {
+                    outcome = .unanswered
+                    log.notice("\(copy.provider.rawValue, privacy: .public) could not be asked to delete a copy")
+                }
+                await copies?.tried(copy, outcome)
             }
         }.value
     }

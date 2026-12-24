@@ -7,14 +7,16 @@ public struct GeminiTranscriber: Transcriber {
     public let apiKey: String?
     public let timeout: TimeInterval
     private let http: TranscriptionHTTP
+    private let copies: CloudCopies?
     private let pollInterval: TimeInterval
     var clock = CloudSpeechClock.live
     private static let host = "generativelanguage.googleapis.com"
     private static let base = URL(string: "https://generativelanguage.googleapis.com")!
 
-    public init(model: String = "gemini-3.5-transcribe", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5) {
+    public init(model: String = "gemini-3.5-transcribe", apiKey: String?, timeout: TimeInterval = 180, session: URLSession? = nil, pollInterval: TimeInterval = 0.5,
+                copies: CloudCopies? = nil) {
         self.model = model; self.apiKey = apiKey; self.timeout = timeout; http = TranscriptionHTTP(session: session)
-        self.pollInterval = pollInterval
+        self.pollInterval = pollInterval; self.copies = copies
     }
 
     public func prepare() async throws {}
@@ -35,7 +37,7 @@ public struct GeminiTranscriber: Transcriber {
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Gemini")
         _ = try payload(fileURI: "", hints: hints)
         let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
-        var fileName: String?
+        var made: [CloudCopy] = []
         do {
             let wav = WAVEncoder.encode(samples: samples)
             var start = try request("upload/v1beta/files", method: "POST", key: key, deadline: deadline)
@@ -58,8 +60,9 @@ public struct GeminiTranscriber: Transcriber {
             struct Uploaded: Decodable { let file: File }
             let uploaded = try await http.decode(Uploaded.self, from: upload).file
             let originalName = uploaded.name
-            guard Self.isFileName(originalName) else { throw TranscriberError.invalidResponse }
-            fileName = originalName
+            guard CloudCopy.isGeminiFile(originalName) else { throw TranscriberError.invalidResponse }
+            made = [.init(.geminiFile, originalName)]
+            await copies?.add(made[0])
             let reader = CloudSpeechReader(http: http, key: key, header: "x-goog-api-key", prefix: "", deadline: deadline,
                                            pollInterval: pollInterval, clock: clock)
             let file = try await reader.poll(File.self, Self.base.appendingPathComponent("v1beta/\(originalName)"), first: uploaded) { file in
@@ -87,12 +90,12 @@ public struct GeminiTranscriber: Transcriber {
                 throw TranscriberError.invalidResponse
             }
             let text = content.compactMap(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
-            await cleanup(fileName, key: key)
-            fileName = nil
+            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
+            made = []
             try Task.checkCancellation()
             return Transcript(text: text, language: hints.isoLanguage, engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
         } catch {
-            await cleanup(fileName, key: key)
+            await CloudSpeechResources.delete(made, key: key, http: http, copies: copies)
             throw error
         }
     }
@@ -100,14 +103,5 @@ public struct GeminiTranscriber: Transcriber {
     private func request(_ path: String, method: String, key: String, deadline: Date) throws -> URLRequest {
         try CloudSpeechResources.request(Self.base.appendingPathComponent(path), method: method, key: key,
                                          header: "x-goog-api-key", prefix: "", deadline: deadline, now: clock.now())
-    }
-
-    private static func isFileName(_ value: String) -> Bool {
-        value.hasPrefix("files/") && CloudSpeechResources.isResourceID(String(value.dropFirst(6)))
-    }
-
-    private func cleanup(_ name: String?, key: String) async {
-        let url = name.flatMap { Self.isFileName($0) ? Self.base.appendingPathComponent("v1beta/\($0)") : nil }
-        await CloudSpeechResources.delete(url, key: key, header: "x-goog-api-key", prefix: "", http: http)
     }
 }
