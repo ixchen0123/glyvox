@@ -7,6 +7,11 @@ export const changelog: ChangelogText = {
     title: "Las grabaciones conservan su micrófono y tus palabras",
     changes: [
       {
+        title: "Bloquear el Mac termina el dictado",
+        description:
+          "Antes, un dictado seguía grabando tras la pantalla de bloqueo. Ahora se detiene cuando bloqueas el Mac. Lo que dijiste se transcribe igualmente, se copia y se guarda en Historial, y nunca se envía por ti. Con el Mac bloqueado, en reposo o en uso por otro usuario, Atajos de Apple y el comando glyvox no pueden iniciar un dictado y explican el motivo. La pantalla ya no se apaga por inactividad mientras dictas. Las grabaciones de Transcribir continúan con el Mac bloqueado.",
+      },
+      {
         title: "Una grabación sigue con su micrófono",
         description:
           "Con Predeterminado del sistema, si tu micrófono dejaba de enviar audio después de que macOS cambiara a otro, la grabación seguía con el otro micrófono sin avisarte. Ahora Glyvox solo vuelve a abrir el micrófono con el que empezó. Si ya no está, te avisa y conserva lo que dijiste para que puedas reintentarlo.",

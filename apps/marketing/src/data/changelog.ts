@@ -53,6 +53,12 @@ export const changelog: ChangelogEntry[] = [
     title: "Recordings keep their microphone and your words",
     changes: [
       {
+        title: "Locking your Mac ends a dictation",
+        description:
+          "A dictation used to go on behind the lock screen. It now stops when you lock your Mac. What you said is still transcribed, then copied and saved in History, and never sent for you. While the Mac is locked, asleep or showing another user, Apple Shortcuts and the glyvox command can’t start a dictation, and they say why. An idle screen no longer turns off while you dictate. Recordings in Transcribe continue while the Mac is locked.",
+        kind: "improved",
+      },
+      {
         title: "A recording stays with its microphone",
         description:
           "With System Default, if your microphone stopped sending audio after macOS had switched to another one, the recording went on with the other microphone without telling you. Glyvox now reopens only the microphone it started with. If that one is gone, it says so and keeps what you said for a retry.",
