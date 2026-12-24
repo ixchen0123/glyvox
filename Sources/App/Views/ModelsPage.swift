@@ -441,10 +441,11 @@ extension ASRConfig {
     }
 }
 
-private struct CloudModelDetails: View {
+struct CloudModelDetails: View {
     let preset: EndpointPreset.Speech
     let model: SpeechModelInfo
-    @State private var expanded = false
+    /// Renders open it.
+    @State var expanded = false
 
     var body: some View {
         Card(spacing: Theme.controlSpacing) {

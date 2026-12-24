@@ -418,6 +418,19 @@ enum DebugRender {
                                 .padding(Theme.pagePadding)
                         }
                         .background(Color(nsColor: .windowBackgroundColor))
+                    } else if pageName == "cloud-details" {
+                        // Pricing and performance of every cloud speech model, without reading a key.
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
+                                ForEach(EndpointPreset.asr, id: \.kind) { preset in
+                                    ForEach(SpeechModelInfo.models(for: preset.kind), id: \.id) { model in
+                                        Text(verbatim: model.title).appFont(.title)
+                                        CloudModelDetails(preset: preset, model: model, expanded: true)
+                                    }
+                                }
+                            }.padding(Theme.pagePadding)
+                        }
+                        .background(Color(nsColor: .windowBackgroundColor))
                     } else {
                         MainWindowView(previewOverlay: env["GLYVOX_RENDER_OVERLAY"] == "microphone" ? .microphone : nil,
                                        microphoneRenderLevel: env["GLYVOX_RENDER_OVERLAY"] == "microphone"
@@ -447,7 +460,7 @@ enum DebugRender {
                 }
                 host.frame = frame
                 // The main window's buttons, so their inset is checked in each layout direction.
-                let mainWindow = !sheet && !["automation", "speech-preview", "refinement"].contains(pageName)
+                let mainWindow = !sheet && !["automation", "speech-preview", "refinement", "cloud-details"].contains(pageName)
                 let window = NSWindow(contentRect: frame, styleMask: sheet ? [.borderless]
                                       : mainWindow ? [.titled, .closable, .miniaturizable, .fullSizeContentView] : [.titled, .fullSizeContentView],
                                       backing: .buffered, defer: false)
